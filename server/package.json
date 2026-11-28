@@ -145,7 +145,7 @@
     "@types/supertest": "^7.2.1",
     "@types/unzipper": "^0.10.11",
     "@types/ws": "^8.18.2",
-    "@vitest/coverage-istanbul": "^4.1.11",
+    "@vitest/coverage-istanbul": "^5.1.2",
     "eslint": "^9.39.5",
     "eslint-config-flat-gitignore": "^2.4.0",
     "eslint-config-prettier": "^10.1.8",
@@ -154,6 +154,6 @@
     "supertest": "^7.3.1",
     "typescript-eslint": "^8.74.0",
     "unplugin-swc": "^1.6.0",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   }
 }

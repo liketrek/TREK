@@ -28,6 +28,8 @@ export default defineConfig({
     // The Postgres-only suites run in their own lane (vitest.pg.config.ts, `npm run test:pg`).
     exclude: [...configDefaults.exclude, 'tests/postgres/**'],
     globals: true,
+    // Vitest 5 clears every mock's call history before each test; keep 4's behaviour.
+    clearMocks: false,
     // Migrates one database for the whole run and snapshots it; workers open a
     // copy instead of replaying 242 migrations per file. See tests/global-setup.ts.
     globalSetup: ['tests/global-setup.ts'],

@@ -600,7 +600,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: server-blob-${{ matrix.shard }}
-          path: server/.vitest-reports/
+          path: server/.vitest/blob/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -621,7 +621,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           pattern: server-blob-*
-          path: server/.vitest-reports/
+          path: server/.vitest/blob/
           merge-multiple: true
 
       - name: Merge the slices and check the thresholds
@@ -1028,7 +1028,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: client-blob-${{ matrix.shard }}
-          path: client/.vitest-reports/
+          path: client/.vitest/blob/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -1049,7 +1049,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           pattern: client-blob-*
-          path: client/.vitest-reports/
+          path: client/.vitest/blob/
           merge-multiple: true
 
       - name: Merge the slices and check the thresholds

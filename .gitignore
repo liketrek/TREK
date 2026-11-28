@@ -55,7 +55,8 @@ coverage
 coverage-*/
 *.lcov
 .nyc_output
-# Blob reports of a sharded vitest run (test.yml)
+# Blob reports of a sharded vitest run (test.yml) and the other files vitest writes
+.vitest
 .vitest-reports
 
 # Cache
