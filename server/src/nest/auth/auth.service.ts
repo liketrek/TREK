@@ -70,6 +70,7 @@ import {
   parseBackupCodeHashes,
   stripUserForClient,
   appSettingsAudit,
+  publicFeatureFlags,
 } from './auth.helpers';
 import {
   ADMIN_FORM_SETTING_KEYS,
@@ -330,16 +331,6 @@ export class AuthService {
     const hasWebhookEnabled = activeChannels.includes('webhook');
     const hasPushEnabled = activeChannels.includes(WEB_PUSH_CHANNEL_ID);
     const tripRemindersEnabled = tripReminderSetting !== 'false';
-    const placesPhotosEnabled = settings.get('places_photos_enabled') !== 'false';
-    const placesAutocompleteEnabled = settings.get('places_autocomplete_enabled') !== 'false';
-    const placesDetailsEnabled = settings.get('places_details_enabled') !== 'false';
-    const placesEnrichEnabled = settings.get('places_enrich_enabled') !== 'false';
-    // Fail-closed, and deliberately on this unauthenticated endpoint: whether an
-    // instance records what its users search for is something a visitor is
-    // entitled to know before logging in, not a detail to keep behind the door.
-    const placeShadowEnabled = settings.get('place_shadow_enabled') === 'true';
-    // The Atlas comparison of travellers; on until an admin stores 'false'.
-    const atlasCompareEnabled = settings.get('atlas_compare_enabled') !== 'false';
     const setupComplete = userCount > 0 && (await this.usersRepo.findAdminNeedingPasswordChange()) === null;
 
     return {
@@ -389,12 +380,7 @@ export class AuthService {
       notification_channels: activeChannels,
       available_channels: { email: hasSmtpHost, webhook: hasWebhookEnabled, push: hasPushEnabled, inapp: true },
       trip_reminders_enabled: tripRemindersEnabled,
-      places_photos_enabled: placesPhotosEnabled,
-      places_autocomplete_enabled: placesAutocompleteEnabled,
-      places_details_enabled: placesDetailsEnabled,
-      places_enrich_enabled: placesEnrichEnabled,
-      place_shadow_enabled: placeShadowEnabled,
-      atlas_compare_enabled: atlasCompareEnabled,
+      ...publicFeatureFlags(settings),
       permissions: authenticatedUser ? (await this.permissions.getAllPermissions()) : undefined,
       // Case-sensitive on purpose (legacy parity).
       dev_mode: readEnv().app.nodeEnv === 'development',

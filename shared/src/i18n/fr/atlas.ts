@@ -119,7 +119,7 @@ const atlas: TranslationStrings = {
   'atlas.badge.continentsDesc': 'Visitez les six continents habités.',
   'atlas.badge.continentsN': '{count} continents', // same-as-en
   'atlas.badge.continentsN.one': '{count} continent', // same-as-en
-  'atlas.badge.continentsN.many': '{count} continents',
+  'atlas.badge.continentsN.many': '{count} continents', // same-as-en
   'atlas.badge.continentsNDesc': 'Posez le pied sur {count} continents.',
   'atlas.badge.continentsNDesc.one': 'Posez le pied sur {count} continent.',
   'atlas.badge.continentsNDesc.many': 'Posez le pied sur {count} continents.',

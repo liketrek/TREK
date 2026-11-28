@@ -129,7 +129,6 @@
   "src/pages/OAuthAuthorizePage.tsx",
   "src/pages/admin/useAdmin.ts",
   "src/pages/admin/useNotificationDefaults.ts",
-  "src/pages/atlas/useAtlasCountryActions.ts",
   "src/pages/collections/useCollections.ts",
   "src/pages/dashboard/useDashboard.ts",
   "src/pages/dashboard/useTripSearch.ts",
