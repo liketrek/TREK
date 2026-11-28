@@ -1,0 +1,244 @@
+import apiClient from '../api/client';
+import type { AtlasSnapshotPart } from '../db/offlineDb';
+import {
+  ATLAS_RESOURCE,
+  keepAtlasPart,
+  keptAtlasPart,
+  reconcileAtlasWrite,
+  withWaitingWrites,
+} from '../sync/atlasSnapshot';
+import { generateUUID, mutationQueue } from '../sync/mutationQueue';
+import { userMutationQueue } from '../sync/userMutationQueue';
+import { isNetworkError, onlineThenCache } from './withOfflineFallback';
+
+/**
+ * Reads and writes of the globe Atlas, offline-first.
+ *
+ * Reads go to the server first and keep its answer in Dexie (`atlasSnapshot`,
+ * one row per read); offline, or when the request never reached the server,
+ * the kept answer is served. Writes go straight to the server online and wait
+ * in the account's own queue (sync/userMutationQueue) offline, or online while
+ * an older Atlas write is still queued, so they keep their order. Every read
+ * lays the writes still waiting over its answer (sync/atlasSnapshot), so a
+ * mark made offline shows at once and a fresh server answer cannot hide it.
+ *
+ * Online only, said on purpose: the people of the instance (a live directory),
+ * a country's detail, adding a wish (the server refuses a duplicate), and the
+ * globe geometry, which the browser and the service worker cache as hashed files.
+ */
+
+export interface AtlasRegionRow {
+  code: string;
+  name: string;
+  placeCount: number;
+  status?: 'visited' | 'planned' | 'idea';
+  manuallyMarked?: boolean;
+}
+
+export interface AtlasFlightAirport {
+  code: string | null;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+export interface AtlasFlights {
+  routes: Array<{
+    a: AtlasFlightAirport;
+    b: AtlasFlightAirport;
+    count: number;
+    km: number;
+    firstDate: string | null;
+    lastDate: string | null;
+  }>;
+  airports: Array<AtlasFlightAirport & { count: number }>;
+  totals: { flights: number; km: number; airports: number; longestKm: number };
+}
+
+export interface AtlasPerson {
+  id: number;
+  countries: number;
+  continents: number;
+  regions: number;
+  flightKm: number;
+  codes: string[];
+  badges: Array<
+    Pick<import('@trek/shared').Badge, 'id' | 'motif' | 'tier' | 'titleKey' | 'params' | 'year' | 'target'>
+  >;
+}
+
+interface AtlasDirectoryUser {
+  id: number;
+  username: string;
+  avatar_url?: string | null;
+}
+
+/** Thrown by a read offline when this device never read it online. */
+export const ATLAS_NOT_CACHED = 'The Atlas has not been opened online on this device yet';
+
+/**
+ * Network first, the kept answer when there is none, and the waiting writes
+ * laid over either. `fetch` answers what the read returns, unwrapped.
+ */
+async function readThrough<T>(part: AtlasSnapshotPart, fetch: () => Promise<T>): Promise<T> {
+  return onlineThenCache(
+    async () => {
+      const data = await fetch();
+      await keepAtlasPart(part, data);
+      return (await withWaitingWrites(part, data)) as T;
+    },
+    async () => {
+      const kept = await keptAtlasPart(part);
+      if (!kept) throw new Error(ATLAS_NOT_CACHED);
+      return (await withWaitingWrites(part, kept.data)) as T;
+    }
+  );
+}
+
+interface WriteSpec {
+  method: 'POST' | 'DELETE';
+  url: string;
+  body?: unknown;
+  resource: string;
+  /** `<resource>:<code or id>`: the later writes to one entity wait behind a parked one. */
+  entity: string;
+}
+
+/**
+ * Send a write now, or queue it: offline, or while an older Atlas write is
+ * queued (see mustQueue). A request that never reached the server is queued
+ * too, under the same idempotency key, so a write whose answer was lost on the
+ * way is not made twice. A write that went through is laid into the kept
+ * reads, so it stays there offline.
+ */
+async function write(spec: WriteSpec): Promise<void> {
+  const id = generateUUID();
+  const body = spec.body ?? null;
+  if (!(await userMutationQueue.mustQueue(spec.entity, []))) {
+    try {
+      const res = await apiClient.request({
+        method: spec.method,
+        url: spec.url,
+        data: spec.body,
+        headers: { 'X-Idempotency-Key': id },
+      });
+      await reconcileAtlasWrite({ ...spec, ids: {}, body, createdAt: Date.now(), answer: res.data });
+      return;
+    } catch (err) {
+      if (!isNetworkError(err)) throw err;
+    }
+  }
+  await userMutationQueue.enqueue({
+    id,
+    method: spec.method,
+    url: spec.url,
+    ids: {},
+    body,
+    resource: spec.resource,
+    entity: spec.entity,
+  });
+  mutationQueue.sendSoon();
+}
+
+export const atlasRepo = {
+  /** Everyone on this instance (the app's user directory) with their Atlas counts. */
+  async people(): Promise<Array<AtlasPerson & { username: string; avatar_url: string | null }>> {
+    const dir = ((await apiClient.get('/auth/users')).data?.users ?? []) as AtlasDirectoryUser[];
+    if (!dir.length) return [];
+    const ids = dir.map((u) => u.id).join(',');
+    const people = ((await apiClient.get('/addons/atlas/people', { params: { ids } })).data?.people ??
+      []) as AtlasPerson[];
+    const byId = new Map(dir.map((u) => [u.id, u]));
+    return people.map((p) => ({
+      ...p,
+      username: byId.get(p.id)?.username ?? '?',
+      avatar_url: byId.get(p.id)?.avatar_url ?? null,
+    }));
+  },
+
+  async flights(): Promise<AtlasFlights> {
+    return readThrough('flights', async () => (await apiClient.get('/addons/atlas/flights')).data as AtlasFlights);
+  },
+
+  /** A file below /api/addons/atlas/mesh/ (the manifest or a hashed topology). */
+  async mesh(path: string): Promise<unknown> {
+    const res = await apiClient.get(`/addons/atlas/mesh/${path}`, { timeout: 30000 });
+    return res.data;
+  },
+
+  async stats(): Promise<unknown> {
+    return readThrough('stats', async () => (await apiClient.get('/addons/atlas/stats')).data as unknown);
+  },
+
+  async regions(): Promise<Record<string, AtlasRegionRow[]>> {
+    return readThrough('regions', async () => {
+      const res = await apiClient.get('/addons/atlas/regions');
+      return (res.data?.regions ?? {}) as Record<string, AtlasRegionRow[]>;
+    });
+  },
+
+  async bucketList(): Promise<unknown[]> {
+    return readThrough('bucketList', async () => {
+      const res = await apiClient.get('/addons/atlas/bucket-list');
+      return (res.data?.items ?? []) as unknown[];
+    });
+  },
+
+  async countryDetail(code: string): Promise<unknown> {
+    return (await apiClient.get(`/addons/atlas/country/${code}`)).data;
+  },
+
+  async markCountry(code: string): Promise<void> {
+    await write({
+      method: 'POST',
+      url: `/addons/atlas/country/${code}/mark`,
+      resource: ATLAS_RESOURCE.country,
+      entity: `${ATLAS_RESOURCE.country}:${code}`,
+    });
+  },
+
+  async unmarkCountry(code: string): Promise<void> {
+    await write({
+      method: 'DELETE',
+      url: `/addons/atlas/country/${code}/mark`,
+      resource: ATLAS_RESOURCE.country,
+      entity: `${ATLAS_RESOURCE.country}:${code}`,
+    });
+  },
+
+  async markRegion(code: string, name: string, countryCode: string): Promise<void> {
+    await write({
+      method: 'POST',
+      url: `/addons/atlas/region/${code}/mark`,
+      body: { name, country_code: countryCode },
+      resource: ATLAS_RESOURCE.region,
+      entity: `${ATLAS_RESOURCE.region}:${code}`,
+    });
+  },
+
+  async unmarkRegion(code: string): Promise<void> {
+    await write({
+      method: 'DELETE',
+      url: `/addons/atlas/region/${code}/mark`,
+      resource: ATLAS_RESOURCE.region,
+      entity: `${ATLAS_RESOURCE.region}:${code}`,
+    });
+  },
+
+  /** Online only: the server refuses a wish that is on the list already (409). */
+  async addBucketItem(data: Record<string, unknown>): Promise<unknown> {
+    const item = (await apiClient.post('/addons/atlas/bucket-list', data)).data?.item as unknown;
+    const kept = await keptAtlasPart('bucketList');
+    if (kept && Array.isArray(kept.data) && item) await keepAtlasPart('bucketList', [item, ...kept.data]);
+    return item;
+  },
+
+  async deleteBucketItem(id: number): Promise<void> {
+    await write({
+      method: 'DELETE',
+      url: `/addons/atlas/bucket-list/${id}`,
+      resource: ATLAS_RESOURCE.bucket,
+      entity: `${ATLAS_RESOURCE.bucket}:${id}`,
+    });
+  },
+};
