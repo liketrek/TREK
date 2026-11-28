@@ -16,7 +16,7 @@ import type { CostsSettlementResponse } from './costsModel';
 import { useCostsLedger } from './useCostsLedger';
 import { useFreezeMissingRates } from './useFreezeMissingRates';
 
-// FE-BUDGET-LEDGER-001 to FE-BUDGET-LEDGER-023
+// FE-BUDGET-LEDGER-001 to FE-BUDGET-LEDGER-024
 
 const fx = vi.hoisted(() => ({
   // One stable converter, the way useExchangeRates hands out a memoised one: USD is half a euro.
@@ -181,6 +181,28 @@ describe('useCostsLedger: loading', () => {
     act(() => result.current.loadSettlement());
     await waitFor(() => expect(result.current.settlementError).toBe(false));
     expect(result.current.settlement).toEqual(SETTLEMENT);
+  });
+
+  it('FE-BUDGET-LEDGER-024: a settlement answer that lands after the ledger is gone changes no state', async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    settlementMock().mockImplementation(
+      () =>
+        new Promise<CostsSettlementResponse>((_resolve, reject) => {
+          fail = reject;
+        })
+    );
+    const { unmount } = setup();
+    await waitFor(() => expect(settlementMock()).toHaveBeenCalled());
+    unmount();
+    // React reads window.event when a state update is scheduled, and a test
+    // environment that is already torn down has no window.
+    vi.stubGlobal('window', undefined);
+    try {
+      fail(new Error('gone'));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('FE-BUDGET-LEDGER-006: hands the unconverted rows to the rate freeze, which reads the settlement again once healed', async () => {

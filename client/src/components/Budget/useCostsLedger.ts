@@ -120,6 +120,13 @@ export function useCostsLedger({
   // Only the latest read may land: an answer for the currency picked before would
   // otherwise overwrite the one for the currency shown now.
   const latestRead = useRef(0);
+  // An answer that lands after the ledger is gone has nobody to show it to.
+  useEffect(() => {
+    const reads = latestRead;
+    return () => {
+      reads.current += 1;
+    };
+  }, []);
 
   // The browser's own figure for the display currency goes along, for the server to
   // answer in it when it cannot fetch a quote itself.
