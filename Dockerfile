@@ -41,6 +41,9 @@ COPY server/package.json ./server/
 RUN npm ci --workspace=server --ignore-scripts
 COPY --from=shared-builder /app/shared/dist ./shared/dist
 COPY server/ ./server/
+# The globe Atlas geometry is built from the committed boundary files (no network,
+# deterministic) here rather than committed; it lands in server/assets with the rest.
+RUN node server/scripts/build-atlas-mesh.mjs
 RUN npm run build --workspace=server
 
 # ── Stage 4: production runtime ──────────────────────────────────────────────
