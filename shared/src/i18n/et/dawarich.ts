@@ -175,8 +175,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Dawarichist',
   'dawarich.atlas.range': 'Vaadatud ajavahemik {from} kuni {to}',
 
-  'dawarich.atlas.trigger': 'Soovid ja riigid sinu salvestustest',
-  'dawarich.atlas.dialogSubtitle': 'Mida salvestused sinu Atlase kohta näitavad',
   'dawarich.atlas.tab.wishes': 'Soovinimekiri',
   'dawarich.atlas.tab.countries': 'Riigid',
   'dawarich.atlas.window': 'Vaadati viimast 12 kuud.',

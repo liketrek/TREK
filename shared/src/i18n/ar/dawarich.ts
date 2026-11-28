@@ -215,8 +215,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'من Dawarich',
   'dawarich.atlas.range': 'تم الاطلاع على الفترة من {from} إلى {to}',
 
-  'dawarich.atlas.trigger': 'الأمنيات والبلدان من تسجيلاتك',
-  'dawarich.atlas.dialogSubtitle': 'ما تقوله تسجيلاتك عن أطلسك',
   'dawarich.atlas.tab.wishes': 'قائمة الأمنيات',
   'dawarich.atlas.tab.countries': 'البلدان',
   'dawarich.atlas.window': 'تم فحص آخر 12 شهرًا.',

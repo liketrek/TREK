@@ -175,8 +175,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Uit Dawarich',
   'dawarich.atlas.range': 'Gekeken van {from} tot {to}',
 
-  'dawarich.atlas.trigger': 'Wensen en landen uit je opnames',
-  'dawarich.atlas.dialogSubtitle': 'Wat je opnames over je Atlas zeggen',
   'dawarich.atlas.tab.wishes': 'Wensenlijst',
   'dawarich.atlas.tab.countries': 'Landen',
   'dawarich.atlas.window': 'De laatste 12 maanden zijn bekeken.',

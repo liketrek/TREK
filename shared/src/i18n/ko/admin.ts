@@ -1081,5 +1081,8 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': '감사합니다. 이제 장소 정보가 공유됩니다.',
   'admin.servicesCard.title': '장소 검색 및 경로 안내',
   'admin.servicesCard.hint': 'TREK 자체 서비스, 검색과 대중교통에 응답하는 제공자, 그리고 검색 기록.',
+  'admin.atlasCompare.subtitle':
+    '이 인스턴스의 여행자는 Atlas 순위와 서로의 배지를 볼 수 있습니다. 각 사용자는 여전히 자신을 숨길 수 있습니다.',
+  'admin.atlasCompare.title': '순위와 프로필',
 };
 export default admin;

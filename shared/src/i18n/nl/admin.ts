@@ -1155,5 +1155,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Plaatsen zoeken en routeplanning',
   'admin.servicesCard.hint':
     'De eigen diensten van TREK, welke aanbieder zoeken en openbaar vervoer beantwoordt, en het zoeklogboek.',
+  'admin.atlasCompare.subtitle':
+    'Reizigers op deze instantie zien de Atlas-ranglijst en elkaars badges. Elke gebruiker kan zichzelf nog steeds verbergen.',
+  'admin.atlasCompare.title': 'Ranglijst en profielen',
 };
 export default admin;

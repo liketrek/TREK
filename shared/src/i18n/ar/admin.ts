@@ -1171,5 +1171,8 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'شكرًا لك. تُشارك تفاصيل الأماكن الآن.',
   'admin.servicesCard.title': 'البحث عن الأماكن والتوجيه',
   'admin.servicesCard.hint': 'خدمات TREK الخاصة، والمزوّد الذي يجيب عن البحث والنقل العام، وسجل البحث.',
+  'admin.atlasCompare.subtitle':
+    'يرى المسافرون في هذه النسخة ترتيب Atlas وشارات بعضهم بعضًا. ويمكن لكل مستخدم إخفاء نفسه.',
+  'admin.atlasCompare.title': 'الترتيب والملفات الشخصية',
 };
 export default admin;

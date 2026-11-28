@@ -1143,5 +1143,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Kohtade otsing ja marsruutimine',
   'admin.servicesCard.hint':
     'TREKi enda teenused, milline teenusepakkuja vastab otsingule ja ühistranspordile, ning otsingulogi.',
+  'admin.atlasCompare.subtitle':
+    'Selle instantsi reisijad näevad Atlase edetabelit ja üksteise märke. Iga kasutaja saab end siiski peita.',
+  'admin.atlasCompare.title': 'Edetabel ja profiilid',
 };
 export default admin;

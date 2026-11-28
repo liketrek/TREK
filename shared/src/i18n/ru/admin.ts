@@ -1185,5 +1185,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Поиск мест и маршруты',
   'admin.servicesCard.hint':
     'Собственные сервисы TREK, какой провайдер отвечает за поиск и общественный транспорт, и журнал поиска.',
+  'admin.atlasCompare.subtitle':
+    'Путешественники на этом сервере видят рейтинг Atlas и награды друг друга. Каждый пользователь по-прежнему может скрыть себя.',
+  'admin.atlasCompare.title': 'Рейтинг и профили',
 };
 export default admin;

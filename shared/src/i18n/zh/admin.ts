@@ -1033,5 +1033,7 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': '谢谢。地点详情现在已开始分享。',
   'admin.servicesCard.title': '地点搜索与路线',
   'admin.servicesCard.hint': 'TREK 自有服务、负责搜索和公共交通的提供方，以及搜索日志。',
+  'admin.atlasCompare.subtitle': '此实例上的旅行者可以看到 Atlas 排行榜和彼此的徽章。每位用户仍可自行隐藏。',
+  'admin.atlasCompare.title': '排行榜与个人资料',
 };
 export default admin;

@@ -175,8 +175,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Από το Dawarich',
   'dawarich.atlas.range': 'Εξετάστηκε το διάστημα {from} έως {to}',
 
-  'dawarich.atlas.trigger': 'Επιθυμίες και χώρες από τις καταγραφές σας',
-  'dawarich.atlas.dialogSubtitle': 'Τι λένε οι καταγραφές σας για το Atlas σας',
   'dawarich.atlas.tab.wishes': 'Λίστα επιθυμιών',
   'dawarich.atlas.tab.countries': 'Χώρες',
   'dawarich.atlas.window': 'Ελέγχθηκαν οι τελευταίοι 12 μήνες.',

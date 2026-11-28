@@ -138,8 +138,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.unresolved': 'TREK จับคู่รายการเหล่านี้กับประเทศไม่ได้: {names}',
   'dawarich.atlas.source': 'จาก Dawarich',
   'dawarich.atlas.range': 'ตรวจสอบ {from} ถึง {to}',
-  'dawarich.atlas.trigger': 'ความปรารถนาและประเทศจากบันทึกของคุณ',
-  'dawarich.atlas.dialogSubtitle': 'สิ่งที่บันทึกของคุณบอกเกี่ยวกับ Atlas',
   'dawarich.atlas.tab.wishes': 'รายการอยากไป',
   'dawarich.atlas.tab.countries': 'ประเทศ',
   'dawarich.atlas.window': 'ตรวจสอบ 12 เดือนที่ผ่านมา',

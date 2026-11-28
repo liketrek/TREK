@@ -162,8 +162,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Dawarich에서',
   'dawarich.atlas.range': '{from}부터 {to}까지 확인함',
 
-  'dawarich.atlas.trigger': '기록에서 찾은 위시리스트와 국가',
-  'dawarich.atlas.dialogSubtitle': '기록이 당신의 Atlas에 대해 말해 주는 것',
   'dawarich.atlas.tab.wishes': '위시리스트',
   'dawarich.atlas.tab.countries': '국가',
   'dawarich.atlas.window': '최근 12개월을 확인했습니다.',

@@ -1047,5 +1047,7 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'ขอบคุณ ตอนนี้รายละเอียดสถานที่ถูกแชร์แล้ว',
   'admin.servicesCard.title': 'การค้นหาสถานที่และเส้นทาง',
   'admin.servicesCard.hint': 'บริการของ TREK เอง ผู้ให้บริการที่ตอบการค้นหาและการขนส่งสาธารณะ และบันทึกการค้นหา',
+  'admin.atlasCompare.subtitle': 'นักเดินทางในอินสแตนซ์นี้จะเห็นอันดับ Atlas และเหรียญตราของกันและกัน ผู้ใช้แต่ละคนยังซ่อนตัวเองได้',
+  'admin.atlasCompare.title': 'อันดับและโปรไฟล์',
 };
 export default admin;

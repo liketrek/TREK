@@ -161,8 +161,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.unresolved': 'TREK לא הצליח להתאים אלה למדינה: {names}.',
   'dawarich.atlas.source': 'מ-Dawarich',
   'dawarich.atlas.range': 'נבדק מ-{from} עד {to}',
-  'dawarich.atlas.trigger': 'משאלות ומדינות מההקלטות שלכם',
-  'dawarich.atlas.dialogSubtitle': 'מה ההקלטות שלכם אומרות על האטלס',
   'dawarich.atlas.tab.wishes': 'רשימת משאלות',
   'dawarich.atlas.tab.countries': 'מדינות',
   'dawarich.atlas.window': 'נבדקו 12 החודשים האחרונים.',

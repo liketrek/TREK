@@ -1174,6 +1174,9 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Məkan axtarışı və marşrutlaşdırma',
   'admin.servicesCard.hint':
     'TREK-in öz xidmətləri, axtarışa və ictimai nəqliyyata hansı provayderin cavab verdiyi və axtarış jurnalı.',
+  'admin.atlasCompare.subtitle':
+    'Bu instansdakı səyahətçilər Atlas reytinqini və bir-birinin nişanlarını görür. Hər istifadəçi yenə də özünü gizlədə bilər.',
+  'admin.atlasCompare.title': 'Reytinq və profillər',
 };
 
 export default admin;

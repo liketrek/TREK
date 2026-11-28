@@ -1163,5 +1163,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Helykeresés és útvonaltervezés',
   'admin.servicesCard.hint':
     'A TREK saját szolgáltatásai, melyik szolgáltató válaszol a keresésre és a tömegközlekedésre, valamint a keresési napló.',
+  'admin.atlasCompare.subtitle':
+    'Az ezen a példányon lévő utazók látják az Atlas-rangsort és egymás jelvényeit. Mindenki továbbra is elrejtheti magát.',
+  'admin.atlasCompare.title': 'Rangsor és profilok',
 };
 export default admin;

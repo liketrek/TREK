@@ -174,8 +174,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Des de Dawarich',
   'dawarich.atlas.range': 'S’ha mirat de {from} a {to}',
 
-  'dawarich.atlas.trigger': 'Desitjos i països dels teus registres',
-  'dawarich.atlas.dialogSubtitle': 'Què diuen els teus registres sobre el teu Atles',
   'dawarich.atlas.tab.wishes': 'Llista de desitjos',
   'dawarich.atlas.tab.countries': 'Països',
   'dawarich.atlas.window': 'S’han revisat els darrers 12 mesos.',

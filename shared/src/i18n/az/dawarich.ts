@@ -176,8 +176,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Dawarich-dən',
   'dawarich.atlas.range': '{from}–{to} aralığı yoxlanıldı',
 
-  'dawarich.atlas.trigger': 'Qeydlərinizdən arzular və ölkələr',
-  'dawarich.atlas.dialogSubtitle': 'Qeydlərinizin Atlasınız haqqında göstərdikləri',
   'dawarich.atlas.tab.wishes': 'Arzular siyahısı',
   'dawarich.atlas.tab.countries': 'Ölkələr',
   'dawarich.atlas.window': 'Son 12 ay yoxlanıldı.',

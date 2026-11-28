@@ -175,8 +175,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Depuis Dawarich',
   'dawarich.atlas.range': 'Période examinée : du {from} au {to}',
 
-  'dawarich.atlas.trigger': 'Envies et pays issus de vos enregistrements',
-  'dawarich.atlas.dialogSubtitle': 'Ce que vos enregistrements disent de votre Atlas',
   'dawarich.atlas.tab.wishes': 'Liste d’envies',
   'dawarich.atlas.tab.countries': 'Pays',
   'dawarich.atlas.window': 'Les 12 derniers mois ont été examinés.',

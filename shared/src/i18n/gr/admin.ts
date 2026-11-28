@@ -1176,5 +1176,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Αναζήτηση τοποθεσιών και δρομολόγηση',
   'admin.servicesCard.hint':
     'Οι δικές υπηρεσίες του TREK, ποιος πάροχος απαντά στην αναζήτηση και στα μέσα μεταφοράς, και το αρχείο αναζητήσεων.',
+  'admin.atlasCompare.subtitle':
+    'Οι ταξιδιώτες αυτής της εγκατάστασης βλέπουν την κατάταξη του Atlas και τα εμβλήματα των άλλων. Ο καθένας μπορεί και πάλι να κρυφτεί.',
+  'admin.atlasCompare.title': 'Κατάταξη και προφίλ',
 };
 export default admin;

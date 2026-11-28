@@ -161,8 +161,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': '來自 Dawarich',
   'dawarich.atlas.range': '查看範圍 {from} 至 {to}',
 
-  'dawarich.atlas.trigger': '來自紀錄的心願與國家',
-  'dawarich.atlas.dialogSubtitle': '你的紀錄對 Atlas 說了什麼',
   'dawarich.atlas.tab.wishes': '心願清單',
   'dawarich.atlas.tab.countries': '國家',
   'dawarich.atlas.window': '已查看最近 12 個月。',

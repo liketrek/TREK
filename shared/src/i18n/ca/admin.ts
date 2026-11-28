@@ -1163,5 +1163,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Cerca de llocs i rutes',
   'admin.servicesCard.hint':
     'Els serveis propis de TREK, quin proveïdor respon la cerca i el transport públic, i el registre de cerques.',
+  'admin.atlasCompare.subtitle':
+    "Els viatgers d'aquesta instància veuen la classificació d'Atlas i les insígnies dels altres. Cada usuari es pot seguir ocultant.",
+  'admin.atlasCompare.title': 'Classificació i perfils',
 };
 export default admin;

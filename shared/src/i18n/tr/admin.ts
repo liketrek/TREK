@@ -1154,5 +1154,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Yer arama ve rota',
   'admin.servicesCard.hint':
     "TREK'in kendi hizmetleri, aramaya ve toplu taşımaya hangi sağlayıcının yanıt verdiği ve arama kaydı.",
+  'admin.atlasCompare.subtitle':
+    'Bu örnekteki gezginler Atlas sıralamasını ve birbirlerinin rozetlerini görür. Her kullanıcı yine de kendini gizleyebilir.',
+  'admin.atlasCompare.title': 'Sıralama ve profiller',
 };
 export default admin;

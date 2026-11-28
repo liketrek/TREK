@@ -1096,6 +1096,9 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'תודה. פרטי המקומות משותפים עכשיו.',
   'admin.servicesCard.title': 'חיפוש מקומות וניווט',
   'admin.servicesCard.hint': 'השירותים של TREK עצמו, איזה ספק עונה לחיפוש ולתחבורה ציבורית, ויומן החיפוש.',
+  'admin.atlasCompare.subtitle':
+    'מטיילים במופע הזה רואים את דירוג ה-Atlas ואת התגים של כולם. כל משתמש עדיין יכול להסתיר את עצמו.',
+  'admin.atlasCompare.title': 'דירוג ופרופילים',
 };
 
 export default admin;

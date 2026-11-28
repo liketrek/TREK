@@ -1135,5 +1135,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Pencarian tempat dan rute',
   'admin.servicesCard.hint':
     'Layanan milik TREK sendiri, penyedia yang menjawab pencarian dan transportasi umum, serta log pencarian.',
+  'admin.atlasCompare.subtitle':
+    'Pelancong di instans ini melihat peringkat Atlas dan lencana satu sama lain. Setiap pengguna tetap bisa menyembunyikan dirinya.',
+  'admin.atlasCompare.title': 'Peringkat dan profil',
 };
 export default admin;

@@ -161,8 +161,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Dawarich から',
   'dawarich.atlas.range': '{from}から{to}までを対象',
 
-  'dawarich.atlas.trigger': '記録から見つかった願いと国',
-  'dawarich.atlas.dialogSubtitle': '記録があなたの Atlas について語ること',
   'dawarich.atlas.tab.wishes': 'ウィッシュリスト',
   'dawarich.atlas.tab.countries': '国',
   'dawarich.atlas.window': '直近12か月を確認しました。',

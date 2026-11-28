@@ -197,8 +197,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Из Dawarich',
   'dawarich.atlas.range': 'Просмотрен период с {from} по {to}',
 
-  'dawarich.atlas.trigger': 'Желания и страны из ваших записей',
-  'dawarich.atlas.dialogSubtitle': 'Что ваши записи говорят об Атласе',
   'dawarich.atlas.tab.wishes': 'Список желаний',
   'dawarich.atlas.tab.countries': 'Страны',
   'dawarich.atlas.window': 'Просмотрены последние 12 месяцев.',

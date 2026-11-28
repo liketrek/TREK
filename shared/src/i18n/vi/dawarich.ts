@@ -162,8 +162,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Từ Dawarich',
   'dawarich.atlas.range': 'Đã xem từ {from} đến {to}',
 
-  'dawarich.atlas.trigger': 'Điều ước và quốc gia từ bản ghi của bạn',
-  'dawarich.atlas.dialogSubtitle': 'Bản ghi của bạn nói gì về Atlas của bạn',
   'dawarich.atlas.tab.wishes': 'Danh sách điều ước',
   'dawarich.atlas.tab.countries': 'Quốc gia',
   'dawarich.atlas.window': 'Đã xem 12 tháng gần nhất.',

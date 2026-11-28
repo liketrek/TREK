@@ -1119,5 +1119,8 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'Thank you. Place details are now shared.',
   'admin.servicesCard.title': 'Place search and routing',
   'admin.servicesCard.hint': "TREK's own services, which provider answers search and transit, and the search log.",
+  'admin.atlasCompare.title': 'Ranking and profiles',
+  'admin.atlasCompare.subtitle':
+    'Travellers on this instance see the Atlas ranking and each other’s badges. Each user can still hide themselves.',
 };
 export default admin;

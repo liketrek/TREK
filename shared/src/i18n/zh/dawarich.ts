@@ -160,8 +160,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': '来自 Dawarich',
   'dawarich.atlas.range': '查看范围：{from} 至 {to}',
 
-  'dawarich.atlas.trigger': '来自记录的心愿与国家',
-  'dawarich.atlas.dialogSubtitle': '你的记录对足迹地图说了什么',
   'dawarich.atlas.tab.wishes': '心愿单',
   'dawarich.atlas.tab.countries': '国家',
   'dawarich.atlas.window': '已查看最近 12 个月。',

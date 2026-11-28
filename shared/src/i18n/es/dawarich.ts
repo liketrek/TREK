@@ -175,8 +175,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Desde Dawarich',
   'dawarich.atlas.range': 'Revisado del {from} al {to}',
 
-  'dawarich.atlas.trigger': 'Deseos y países de tus registros',
-  'dawarich.atlas.dialogSubtitle': 'Lo que tus registros dicen de tu Atlas',
   'dawarich.atlas.tab.wishes': 'Lista de deseos',
   'dawarich.atlas.tab.countries': 'Países',
   'dawarich.atlas.window': 'Se han revisado los últimos 12 meses.',

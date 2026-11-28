@@ -1133,5 +1133,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Tìm kiếm địa điểm và chỉ đường',
   'admin.servicesCard.hint':
     'Các dịch vụ riêng của TREK, nhà cung cấp trả lời tìm kiếm và giao thông công cộng, và nhật ký tìm kiếm.',
+  'admin.atlasCompare.subtitle':
+    'Du khách trên phiên bản này thấy bảng xếp hạng Atlas và huy hiệu của nhau. Mỗi người dùng vẫn có thể tự ẩn mình.',
+  'admin.atlasCompare.title': 'Xếp hạng và hồ sơ',
 };
 export default admin;

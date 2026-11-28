@@ -1159,5 +1159,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Vyhľadávanie miest a trasovanie',
   'admin.servicesCard.hint':
     'Vlastné služby TREK, ktorý poskytovateľ odpovedá na vyhľadávanie a verejnú dopravu, a protokol vyhľadávania.',
+  'admin.atlasCompare.subtitle':
+    'Cestovatelia na tejto inštancii vidia rebríček Atlasu a navzájom svoje odznaky. Každý používateľ sa môže stále skryť.',
+  'admin.atlasCompare.title': 'Rebríček a profily',
 };
 export default admin;

@@ -1157,5 +1157,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Ortssuche und Routing',
   'admin.servicesCard.hint':
     'TREKs eigene Dienste, welcher Anbieter Suche und ÖPNV beantwortet, und das Suchprotokoll.',
+  'admin.atlasCompare.title': 'Rangliste und Profile',
+  'admin.atlasCompare.subtitle':
+    'Reisende dieser Instanz sehen die Atlas-Rangliste und die Abzeichen der anderen. Jeder kann sich weiterhin selbst ausblenden.',
 };
 export default admin;

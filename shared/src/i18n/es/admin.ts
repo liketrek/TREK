@@ -1167,5 +1167,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Búsqueda de lugares y rutas',
   'admin.servicesCard.hint':
     'Los servicios propios de TREK, qué proveedor responde a la búsqueda y al transporte público, y el registro de búsquedas.',
+  'admin.atlasCompare.subtitle':
+    'Los viajeros de esta instancia ven el ranking de Atlas y las insignias de los demás. Cada usuario puede seguir ocultándose.',
+  'admin.atlasCompare.title': 'Ranking y perfiles',
 };
 export default admin;

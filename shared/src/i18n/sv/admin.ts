@@ -1146,5 +1146,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Platssökning och vägvisning',
   'admin.servicesCard.hint':
     'TREKs egna tjänster, vilken leverantör som svarar på sökning och kollektivtrafik, och sökloggen.',
+  'admin.atlasCompare.subtitle':
+    'Resenärer på den här instansen ser Atlas-rankningen och varandras märken. Varje användare kan fortfarande dölja sig själv.',
+  'admin.atlasCompare.title': 'Rankning och profiler',
 };
 export default admin;
