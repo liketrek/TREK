@@ -593,12 +593,6 @@ function parseRegionFeatures(cc: string): RegionFeature[] {
   return out;
 }
 
-/** A bundled admin-1 region's name by its ISO code (`DE-BY`), or null when the bundle has none. */
-export function regionNameByCode(countryCode: string, regionCode: string): string | null {
-  const code = regionCode.toUpperCase();
-  return getRegionFeatures(countryCode).find((f) => f.code.toUpperCase() === code)?.name ?? null;
-}
-
 // Resolve (lat,lng) to a bundled admin1 region within the given country, smallest
 // matching-part-first (mirroring getCountryFromCoords' candidate ranking) so a point near
 // a shared border prefers the tighter-fitting candidate. Returns null when the country has

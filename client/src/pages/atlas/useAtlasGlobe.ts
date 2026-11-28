@@ -116,7 +116,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     setRegions(regs as VisitedRegionMap);
     setBucket(items as BucketItem[]);
     setFlights(fl);
-  }, []);
+  }, [setBucket]);
 
   // Flight arcs, grouped by how often a route was flown so busy routes draw thicker (#1369).
   const arcLayers = useMemo<ArcLayer[]>(() => {
@@ -134,7 +134,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   useEffect(() => {
     if (!manifest) return;
     globeRef.current?.engine?.setArcs(showFlights ? arcLayers : []);
-  }, [arcLayers, showFlights, manifest]);
+  }, [arcLayers, showFlights, manifest, globeRef]);
 
   // The first read, tried again with growing pauses before it counts as failed:
   // a server that restarts or a connection that drops for a moment answers
@@ -238,22 +238,25 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     const planned = data.countries.filter((c) => countryStatus(c) !== 'visited').map((c) => c.code);
     const wished = bucket.map((b) => b.country_code).filter((c): c is string => !!c && c.length === 2);
     e.prefetchRegions([...visited, ...planned, ...wished]);
-  }, [manifest, data, bucket]);
+  }, [engine, manifest, data, bucket]);
 
-  const selectCountry = useCallback((a2: string, fly = true) => {
-    const e = engine();
-    const m = e?.manifest;
-    if (!e || !m) return;
-    const index = m.countries.findIndex((c) => c.a2 === a2);
-    if (index < 0) return;
-    setSelection({ kind: 'country', a2, index });
-    e.setSelected(index, null);
-    if (fly) {
-      const c = m.countries[index];
-      if (c.anchor) e.flyTo(c.anchor[0], c.anchor[1], Math.max(e.zoom, 1.15));
-    }
-    void e.loadRegionIndex(a2).then(() => setRegionTick((n) => n + 1));
-  }, []);
+  const selectCountry = useCallback(
+    (a2: string, fly = true) => {
+      const e = engine();
+      const m = e?.manifest;
+      if (!e || !m) return;
+      const index = m.countries.findIndex((c) => c.a2 === a2);
+      if (index < 0) return;
+      setSelection({ kind: 'country', a2, index });
+      e.setSelected(index, null);
+      if (fly) {
+        const c = m.countries[index];
+        if (c.anchor) e.flyTo(c.anchor[0], c.anchor[1], Math.max(e.zoom, 1.15));
+      }
+      void e.loadRegionIndex(a2).then(() => setRegionTick((n) => n + 1));
+    },
+    [engine]
+  );
 
   // ---- the classic Atlas dialogs: choose / unmark / bucket (shared with the phone) and the country detail
   const [confirmAction, setConfirmAction] = useState<AtlasConfirmAction | null>(null);
@@ -317,7 +320,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
       selectCountry(hit.a2, false);
       openCountry(hit.a2);
     },
-    [selectCountry, openCountry, regions, resolveName]
+    [engine, selectCountry, openCountry, regions, resolveName]
   );
 
   /** From the detail of a country marked by hand: ask to take the mark off. */
@@ -333,7 +336,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     setDetail(null);
     setSelection(null);
     engine()?.setSelected(-1, null);
-  }, []);
+  }, [engine]);
 
   const executeConfirmAction = useCallback(async () => {
     const a = confirmAction;
@@ -370,7 +373,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
       if (i >= 0 && anchor) e.startInk(i, anchor[0], anchor[1]);
       skyRef.current?.shootingStar();
     }
-  }, [data]);
+  }, [data, engine, skyRef]);
 
   const countryRow = useMemo(() => {
     if (selection?.kind !== 'country') return null;
@@ -488,7 +491,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
         setRegionTick((n) => n + 1);
       });
     },
-    [selectCountry, openCountry]
+    [engine, selectCountry, openCountry]
   );
 
   // Places from the geocoder under the countries and regions (#1115): the globe flies
@@ -514,7 +517,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
         countryName: resolveName(info.country_code),
       });
     },
-    [regions, resolveName, selectCountry]
+    [engine, regions, resolveName, selectCountry]
   );
 
   // Badges are rules over the data on screen; nothing is stored (shared/src/atlas/atlas-badges.ts).
@@ -585,10 +588,13 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     return [...people, mine].sort((a, b) => b.countries - a.countries || b.continents - a.continents);
   }, [people, me, totals, flights]);
 
-  const flyToPoint = useCallback((lon: number, lat: number) => {
-    setPassportOpen(false);
-    engine()?.flyTo(lon, lat, 6);
-  }, []);
+  const flyToPoint = useCallback(
+    (lon: number, lat: number) => {
+      setPassportOpen(false);
+      engine()?.flyTo(lon, lat, 6);
+    },
+    [engine]
+  );
 
   const pins = useMemo<GlobePin[]>(
     () =>
@@ -605,8 +611,8 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     [bucket, openPassport]
   );
 
-  const zoomIn = useCallback(() => engine()?.zoomBy(1.6), []);
-  const zoomOut = useCallback(() => engine()?.zoomBy(1 / 1.6), []);
+  const zoomIn = useCallback(() => engine()?.zoomBy(1.6), [engine]);
+  const zoomOut = useCallback(() => engine()?.zoomBy(1 / 1.6), [engine]);
 
   return {
     t,

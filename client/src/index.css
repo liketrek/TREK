@@ -356,9 +356,7 @@ input, textarea, select {
   transform: translateX(-2px);
 }
 
-/* Global focus-visible ring — konsistent überall. Containers that only take the
-   focus from code (a dialog panel with tabindex="-1") never draw it: the ring and
-   its 4px radius would sit on the whole panel and square off its corners. */
+/* Global focus-visible ring, not on panels focused from code (tabindex="-1"). */
 :focus-visible:not([tabindex="-1"]) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

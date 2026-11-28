@@ -177,7 +177,7 @@ const atlas: TranslationStrings = {
   'atlas.badgeTier.gold': 'Or',
   'atlas.badgeTier.silver': 'Argent',
   'atlas.globe.howTo': 'Comment l’obtenir',
-  'atlas.globe.hub': 'Atlas',
+  'atlas.globe.hub': 'Atlas', // same-as-en
   'atlas.globe.newBadge': 'Nouveau badge',
   'atlas.globe.progress': 'Progression',
   'atlas.globe.worldShare': '{share} % du monde',

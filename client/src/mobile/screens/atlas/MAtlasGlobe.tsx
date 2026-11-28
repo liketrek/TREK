@@ -1,6 +1,6 @@
 import { Globe2, Layers, X } from 'lucide-react';
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import AtlasGlobe, { type AtlasGlobeHandle } from '../../../components/AtlasGlobe/AtlasGlobe';
 import type { GlobeEngine } from '../../../components/AtlasGlobe/GlobeEngine';
 import GlobePins, { type GlobePinsHandle } from '../../../components/AtlasGlobe/GlobePins';
@@ -31,7 +31,6 @@ export default function MAtlasGlobe(): React.ReactElement {
   const skyRef = React.useRef<GlobeSkyHandle>(null);
   const s = useAtlasGlobe({ globeRef, skyRef });
   const stats = useGlobeStats(s);
-  const navigate = useNavigate();
   const [layersOpen, setLayersOpen] = React.useState(false);
   const pinsRef = React.useRef<GlobePinsHandle>(null);
   // The dock's search button hands over with ?search=1, as on every screen: take

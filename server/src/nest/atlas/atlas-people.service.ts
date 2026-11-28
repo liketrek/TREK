@@ -70,7 +70,9 @@ export class AtlasPeopleService {
     if (!(await this.compareEnabled())) return [];
     const asked = [...new Set(ids)].slice(0, ATLAS_PEOPLE_MAX);
     // Each traveller is read on their own; the order of the answer is the order asked.
-    const answers = await Promise.all(asked.map(async (id) => ((await this.isHidden(id)) ? null : await this.person(id))));
+    const answers = await Promise.all(
+      asked.map(async (id) => ((await this.isHidden(id)) ? null : await this.person(id))),
+    );
     return answers.filter((p): p is AtlasPerson => p !== null);
   }
 
