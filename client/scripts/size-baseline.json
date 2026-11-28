@@ -20,7 +20,6 @@
   "src/pages/JourneyDetailPage.test.tsx": 3886,
   "src/pages/LoginPage.tsx": 1273,
   "src/pages/TripPlannerPage.tsx": 1127,
-  "src/pages/atlas/useAtlas.ts": 1207,
   "src/pages/tripPlanner/useTripPlanner.roadtrip.test.tsx": 3518,
   "src/pages/tripPlanner/useTripPlanner.test.tsx": 3267,
   "src/styles/studio.css": 1918

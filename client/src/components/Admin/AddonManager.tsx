@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { useTranslation } from '../../i18n'
-import { Puzzle, ListChecks, Wallet, FileText, CalendarDays, Globe, Briefcase, Image, Terminal, Link2, Compass, BookOpen, Sparkles, Luggage, Plane, Bookmark, Users, Loader2, Mountain, CarFront, Radar } from 'lucide-react'
+import { Puzzle, ListChecks, Wallet, FileText, CalendarDays, Globe, Briefcase, Image, Terminal, Link2, Compass, BookOpen, Sparkles, Luggage, Plane, Bookmark, Users, Loader2, Mountain, CarFront, Radar, Trophy } from 'lucide-react'
 import EmptyState from '../shared/EmptyState'
 import DawarichIcon from '../shared/DawarichIcon'
 import AirTrailIcon from '../shared/AirTrailIcon'
@@ -94,6 +94,8 @@ export default function AddonManager({ bagTrackingEnabled, onToggleBagTracking, 
     wandererOffered,
     toggleToursWanderer,
     mapSwitches,
+    atlasCompare,
+    toggleAtlasCompare,
   } = useAddonManager()
   if (loading) {
     return (
@@ -109,6 +111,17 @@ export default function AddonManager({ bagTrackingEnabled, onToggleBagTracking, 
    *  parent as shelf rows, and each shelf only shows while its parent is on —
    *  a provider toggled under a disabled Journey would hit the server's 409. */
   const shelfFor = (addon: Addon) => {
+    if (addon.id === 'atlas' && addon.enabled) {
+      return (
+        <AddonSubRow
+          icon={<Trophy size={14} />}
+          title={t('admin.atlasCompare.title')}
+          description={t('admin.atlasCompare.subtitle')}
+          enabled={atlasCompare}
+          onToggle={() => void toggleAtlasCompare()}
+        />
+      )
+    }
     if (addon.id === 'packing' && addon.enabled && onToggleBagTracking) {
       return (
         <AddonSubRow

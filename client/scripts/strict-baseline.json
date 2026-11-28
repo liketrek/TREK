@@ -117,7 +117,6 @@
   "src/pages/VacayPage.tsx": 1,
   "src/pages/admin/useAdmin.ts": 4,
   "src/pages/atlas/atlasModel.ts": 2,
-  "src/pages/atlas/useAtlas.ts": 9,
   "src/pages/collections/collectionsModel.ts": 1,
   "src/pages/journeyDetail/useJourneyDetail.ts": 3,
   "src/pages/sharedTrip/SharedPlanView.tsx": 1,

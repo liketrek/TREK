@@ -2,8 +2,8 @@ import { continentForCountry, type VisitStatus } from '@trek/shared';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 
-import apiClient from '../../api/client';
 import { useToast } from '../../components/shared/Toast';
+import { atlasRepo } from '../../repo/atlasRepo';
 import { getApiErrorMessage, type TranslationFn } from '../../types';
 import {
   findBucketDuplicate,
@@ -102,8 +102,8 @@ export function withCountryDroppedAfterRegionUnmark(
  */
 async function isCountryStillMarked(code: string): Promise<boolean> {
   try {
-    const r = await apiClient.get(`/addons/atlas/country/${code}`);
-    return r.data?.manually_marked !== false;
+    const detail = (await atlasRepo.countryDetail(code)) as { manually_marked?: boolean } | null;
+    return detail?.manually_marked !== false;
   } catch {
     return true;
   }
@@ -138,7 +138,8 @@ export function useAtlasCountryActions({
     if (!confirmAction) return;
     const { code } = confirmAction;
     try {
-      await apiClient.post(`/addons/atlas/country/${code}/mark`);
+      // Through the repo: offline it queues behind any older write to this country.
+      await atlasRepo.markCountry(code);
       setData((prev) => (prev ? withCountryMarkedVisited(prev, code) : prev));
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')));
@@ -152,7 +153,7 @@ export function useAtlasCountryActions({
     const { code: countryCode, name: regionName, regionCode } = confirmAction;
     if (!regionCode) return;
     try {
-      await apiClient.post(`/addons/atlas/region/${regionCode}/mark`, { name: regionName, country_code: countryCode });
+      await atlasRepo.markRegion(regionCode, regionName, countryCode);
       const region: VisitedRegion = withVisitedStatus
         ? { code: regionCode, name: regionName, placeCount: 0, status: 'visited', manuallyMarked: true }
         : { code: regionCode, name: regionName, placeCount: 0, manuallyMarked: true };
@@ -169,7 +170,7 @@ export function useAtlasCountryActions({
     const { code: countryCode, regionCode } = confirmAction;
     if (!regionCode) return;
     try {
-      await apiClient.delete(`/addons/atlas/region/${regionCode}/mark`);
+      await atlasRepo.unmarkRegion(regionCode);
       setVisitedRegions((prev) => withRegionUnmarked(prev, countryCode, regionCode));
       if (!(await isCountryStillMarked(countryCode))) {
         setData((prev) => withCountryDroppedAfterRegionUnmark(prev, countryCode, regionCode, visitedRegions));
@@ -195,11 +196,11 @@ export function useAtlasCountryActions({
     }
     try {
       // A region wish hatches that region on the map, not the whole country (#1901).
-      const r = await apiClient.post('/addons/atlas/bucket-list', {
+      const item = (await atlasRepo.addBucketItem({
         ...entry,
         region_code: confirmAction.regionCode ?? null,
-      });
-      setBucketList((prev) => [r.data.item, ...prev]);
+      })) as BucketItem;
+      setBucketList((prev) => [item, ...prev]);
     } catch (err) {
       if (isBucketDuplicateError(err)) {
         toast.error(t('atlas.bucketDuplicate'));
@@ -219,7 +220,8 @@ export function useAtlasCountryActions({
   const wishlistItems = confirmAction ? bucketList.filter((b) => b.country_code === confirmAction.code) : [];
   const removeBucket = async (): Promise<void> => {
     if (!confirmAction) return;
-    await Promise.all(wishlistItems.map((item) => handleDeleteBucketItem(item.id)));
+    // Each delete reports its own failure; one failing must not leave the others undone.
+    await Promise.allSettled(wishlistItems.map((item) => handleDeleteBucketItem(item.id)));
     setConfirmAction(null);
   };
 

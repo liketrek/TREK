@@ -23,7 +23,7 @@ import { periodYear, type ActivityPeriod, type ActivityType } from './tourActivi
 import type { TourActivityStats } from './useTourActivityStats';
 
 /** What a period is called in the filter. */
-function periodLabel(period: ActivityPeriod, t: Translate): string {
+export function periodLabel(period: ActivityPeriod, t: Translate): string {
   if (period === 'all') return t('tours.stats.period.all');
   if (period === 'thisYear') return t('tours.stats.period.thisYear');
   if (period === 'last12') return t('tours.stats.period.last12');

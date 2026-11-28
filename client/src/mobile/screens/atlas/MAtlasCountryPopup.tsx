@@ -1,8 +1,7 @@
 import { ChevronRight, MapPin, Star, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import MSheet from '../../components/MSheet'
-import type { AtlasController } from './atlasController'
-import { useAtlasCountryActions } from '../../../pages/atlas/useAtlasCountryActions'
+import { type AtlasCountryActionsOptions, useAtlasCountryActions } from '../../../pages/atlas/useAtlasCountryActions'
 
 const markTint = 'bg-[rgba(47,163,122,.16)] text-[color:var(--m-st-confirmed)]' // theme-lint-disable — fixed tint from the design's option rows
 const bucketTint = 'bg-[rgba(232,161,58,.16)] text-[color:var(--m-st-pending)]' // theme-lint-disable — fixed tint from the design's option rows
@@ -44,7 +43,8 @@ function OptionRow({ icon: Icon, tint, title, hint, onClick }: OptionRowProps) {
 }
 
 interface MAtlasCountryPopupProps {
-  atlas: AtlasController
+  /** The country actions' state and setters, and what confirming a mark or unmark runs. */
+  atlas: AtlasCountryActionsOptions & { executeConfirmAction: () => void | Promise<void> }
 }
 
 /**

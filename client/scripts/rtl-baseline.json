@@ -90,7 +90,6 @@
   "pages/VacayPage.tsx": 1,
   "pages/admin/AdminNotificationsTab.tsx": 1,
   "pages/admin/AdminSettingsTab.tsx": 1,
-  "pages/atlas/AtlasLayerToggle.tsx": 1,
   "pages/sharedTrip/SharedMap.tsx": 4,
   "styles/collections.css": 1,
   "styles/studio.css": 7,

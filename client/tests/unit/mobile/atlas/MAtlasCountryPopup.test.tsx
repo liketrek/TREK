@@ -2,14 +2,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { render, screen, waitFor, fireEvent } from '../../../helpers/render';
 import { server } from '../../../helpers/msw/server';
-import { buildAtlasController, buildAtlasData, type VisitedRegions } from '../../../helpers/atlas';
+import { buildAtlasController, buildAtlasData, type AtlasPopupState, type VisitedRegions } from '../../../helpers/atlas';
 import MAtlasCountryPopup from '../../../../src/mobile/screens/atlas/MAtlasCountryPopup';
-import type { AtlasController } from '../../../../src/mobile/screens/atlas/atlasController';
 import type { AtlasData } from '../../../../src/pages/atlas/atlasModel';
 
 // FE-MOB-ATLASPOP-001 to FE-MOB-ATLASPOP-026
 
-type ConfirmAction = AtlasController['confirmAction'];
+type ConfirmAction = AtlasPopupState['confirmAction'];
 
 const toast = vi.fn(() => 0);
 
