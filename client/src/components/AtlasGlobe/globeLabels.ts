@@ -51,55 +51,9 @@ export function placeLabels(
   const minArea = minAreaFor(zoom);
   const regionA = engine.regionAlpha;
 
-  // From the region label zoom on, every country in view with regions names them,
-  // and its own name gives way (Kansas, not "United States" above it). The
-  // regions nearest the middle of the view come first, the country under the
-  // middle ahead of all; the collision check below keeps it from being a wall.
   const regionsOn = zoom >= (width < NARROW_WIDTH ? REGION_LABEL_ZOOM_PHONE : REGION_LABEL_ZOOM_WIDE);
-  const focus = regionsOn ? centreCountry(engine) : null;
-  const named = new Set<string>();
-  const cx = width / 2;
-  const cy = height / 2;
-  if (regionsOn) {
-    for (const [a2, idx] of engine.regionIndex) {
-      for (const f of idx.features) {
-        if (!f.anchor) continue;
-        const p = engine.project(f.anchor[0], f.anchor[1]);
-        if (p.visible < 0.1 || p.x < 0 || p.x > width || p.y < 0 || p.y > height) continue;
-        named.add(a2);
-        const near = 1 - Math.min(1, Math.hypot(p.x - cx, p.y - cy) / Math.hypot(cx, cy));
-        cands.push({
-          key: `${a2}:${f.code ?? f.name}`,
-          text: f.nameEn ?? f.name ?? '',
-          x: p.x,
-          y: p.y,
-          rank: (a2 === focus ? 2e7 : 1e7) + near * 1e6,
-          region: true,
-          fade: regionA,
-        });
-      }
-    }
-  }
-  for (const c of m.countries) {
-    if (!c.a2 || !c.anchor) continue;
-    if (named.has(c.a2)) continue;
-    // Countries the user has been to are named earlier than the rest.
-    const mine = labelRegionsOf ? labelRegionsOf(c.a2) : false;
-    if (c.area < minArea * (mine ? 0.3 : 1)) continue;
-    const p = engine.project(c.anchor[0], c.anchor[1]);
-    if (p.visible < 0.12 || p.x < -40 || p.x > width + 40 || p.y < -20 || p.y > height + 20) continue;
-    const text = labelFor(c.a2);
-    if (!text) continue;
-    cands.push({
-      key: c.a2,
-      text,
-      x: p.x,
-      y: p.y,
-      rank: c.area * (mine ? 4 : 1) * (1 - regionA * 0.7),
-      region: false,
-      fade: Math.min(1, p.visible * 4) * (1 - regionA * 0.55),
-    });
-  }
+  const named = regionsOn ? regionCandidates(engine, cands) : new Set<string>();
+  countryCandidates(engine, cands, named, minArea, regionA, labelFor, labelRegionsOf);
   cands.sort((a, b) => b.rank - a.rank);
   let regionCount = 0;
 
@@ -137,6 +91,73 @@ export function placeLabels(
     l.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     l.el.style.opacity = String(Math.max(0, Math.min(1, c.fade)));
   });
+}
+
+/**
+ * From the region label zoom on, every country in view with regions names
+ * them, and its own name gives way (Kansas, not "United States" above it).
+ * The regions nearest the middle of the view come first, the country under the
+ * middle ahead of all; the collision check keeps it from being a wall.
+ * Returns the countries whose regions were named.
+ */
+function regionCandidates(engine: GlobeEngine, cands: Candidate[]): Set<string> {
+  const { width, height } = engine.vp;
+  const focus = centreCountry(engine);
+  const named = new Set<string>();
+  const cx = width / 2;
+  const cy = height / 2;
+  for (const [a2, idx] of engine.regionIndex) {
+    for (const f of idx.features) {
+      if (!f.anchor) continue;
+      const p = engine.project(f.anchor[0], f.anchor[1]);
+      if (p.visible < 0.1 || p.x < 0 || p.x > width || p.y < 0 || p.y > height) continue;
+      named.add(a2);
+      const near = 1 - Math.min(1, Math.hypot(p.x - cx, p.y - cy) / Math.hypot(cx, cy));
+      cands.push({
+        key: `${a2}:${f.code ?? f.name}`,
+        text: f.nameEn ?? f.name ?? '',
+        x: p.x,
+        y: p.y,
+        rank: (a2 === focus ? 2e7 : 1e7) + near * 1e6,
+        region: true,
+        fade: engine.regionAlpha,
+      });
+    }
+  }
+  return named;
+}
+
+/** Country names, the large ones first; the user's own countries are named earlier than the rest. */
+function countryCandidates(
+  engine: GlobeEngine,
+  cands: Candidate[],
+  named: Set<string>,
+  minArea: number,
+  regionA: number,
+  labelFor: (a2: string) => string | null,
+  labelRegionsOf?: (a2: string) => boolean
+): void {
+  const m = engine.manifest;
+  if (!m) return;
+  const { width, height } = engine.vp;
+  for (const c of m.countries) {
+    if (!c.a2 || !c.anchor || named.has(c.a2)) continue;
+    const mine = labelRegionsOf ? labelRegionsOf(c.a2) : false;
+    if (c.area < minArea * (mine ? 0.3 : 1)) continue;
+    const p = engine.project(c.anchor[0], c.anchor[1]);
+    if (p.visible < 0.12 || p.x < -40 || p.x > width + 40 || p.y < -20 || p.y > height + 20) continue;
+    const text = labelFor(c.a2);
+    if (!text) continue;
+    cands.push({
+      key: c.a2,
+      text,
+      x: p.x,
+      y: p.y,
+      rank: c.area * (mine ? 4 : 1) * (1 - regionA * 0.7),
+      region: false,
+      fade: Math.min(1, p.visible * 4) * (1 - regionA * 0.55),
+    });
+  }
 }
 
 /** The country whose label anchor sits nearest the middle of the view. */

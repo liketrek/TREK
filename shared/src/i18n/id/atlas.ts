@@ -57,7 +57,7 @@ const atlas: TranslationStrings = {
   'atlas.globe.continents': 'Benua',
   'atlas.globe.colorBy': 'Warnai menurut',
   'atlas.globe.colorCountry': 'Negara',
-  'atlas.globe.colorStatus': 'Status',
+  'atlas.globe.colorStatus': 'Status', // same-as-en
   'atlas.globe.colorYear': 'Tahun',
   'atlas.globe.visited': 'Dikunjungi',
   'atlas.globe.flights': 'Penerbangan',
@@ -132,7 +132,7 @@ const atlas: TranslationStrings = {
   'atlas.badgeCat.explorer': 'Penjelajah',
   'atlas.badgeCat.flights': 'Penerbangan',
   'atlas.badgeCat.regions': 'Wilayah',
-  'atlas.badgeTier.aurora': 'Aurora',
+  'atlas.badgeTier.aurora': 'Aurora', // same-as-en
   'atlas.badgeTier.bronze': 'Perunggu',
   'atlas.badgeTier.gold': 'Emas',
   'atlas.badgeTier.silver': 'Perak',

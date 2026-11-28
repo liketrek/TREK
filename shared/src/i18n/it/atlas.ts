@@ -172,7 +172,7 @@ const atlas: TranslationStrings = {
   'atlas.badgeCat.explorer': 'Esploratore',
   'atlas.badgeCat.flights': 'Voli',
   'atlas.badgeCat.regions': 'Regioni',
-  'atlas.badgeTier.aurora': 'Aurora',
+  'atlas.badgeTier.aurora': 'Aurora', // same-as-en
   'atlas.badgeTier.bronze': 'Bronzo',
   'atlas.badgeTier.gold': 'Oro',
   'atlas.badgeTier.silver': 'Argento',
@@ -206,7 +206,7 @@ const atlas: TranslationStrings = {
   'atlas.globe.stages': 'Livelli',
   'atlas.globe.toGo': 'Ancora da fare',
   'atlas.globe.tourCount': '{count} tour',
-  'atlas.globe.tourCount.one': '{count} tour',
+  'atlas.globe.tourCount.one': '{count} tour', // same-as-en
   'atlas.globe.wishJustName': 'Usa «{name}» senza luogo',
   'atlas.globe.wishNoPlace': 'Nessun luogo sulla mappa',
   'atlas.globe.wishNote': 'Nota',

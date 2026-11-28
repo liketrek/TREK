@@ -68,12 +68,10 @@ export class AtlasPeopleService {
 
   async people(ids: number[]): Promise<AtlasPerson[]> {
     if (!(await this.compareEnabled())) return [];
-    const out: AtlasPerson[] = [];
-    for (const id of [...new Set(ids)].slice(0, ATLAS_PEOPLE_MAX)) {
-      if (await this.isHidden(id)) continue;
-      out.push(await this.person(id));
-    }
-    return out;
+    const asked = [...new Set(ids)].slice(0, ATLAS_PEOPLE_MAX);
+    // Each traveller is read on their own; the order of the answer is the order asked.
+    const answers = await Promise.all(asked.map(async (id) => ((await this.isHidden(id)) ? null : await this.person(id))));
+    return answers.filter((p): p is AtlasPerson => p !== null);
   }
 
   /** Every badge of one user, earned or not, the way their Passport judges them. */

@@ -81,7 +81,7 @@ const atlas: TranslationStrings = {
   'atlas.globe.continents': 'Kontynenty',
   'atlas.globe.colorBy': 'Koloruj według',
   'atlas.globe.colorCountry': 'Kraj',
-  'atlas.globe.colorStatus': 'Status',
+  'atlas.globe.colorStatus': 'Status', // same-as-en
   'atlas.globe.colorYear': 'Rok',
   'atlas.globe.visited': 'Odwiedzone',
   'atlas.globe.flights': 'Loty',
@@ -125,7 +125,7 @@ const atlas: TranslationStrings = {
   'atlas.globe.onlyYou': 'tylko ty',
   'atlas.globe.gaps': 'Gdzie żadne z was jeszcze nie było',
   'atlas.globe.layers': 'Warstwy',
-  'atlas.globe.ranking': 'Ranking',
+  'atlas.globe.ranking': 'Ranking', // same-as-en
   'atlas.globe.compareOnGlobe': 'Porównaj na globusie',
   'atlas.globe.noBadgesYet': 'Jeszcze brak odznak',
   'atlas.badge.airports': '{count} lotnisk',
@@ -180,7 +180,7 @@ const atlas: TranslationStrings = {
   'atlas.badge.regionsAllDesc': 'Odwiedź wszystkie regiony: {country}.',
   'atlas.badge.regionsHalfDesc': 'Odwiedź połowę regionów: {country}.',
   'atlas.badge.regionsN': '{count} regionów',
-  'atlas.badge.regionsN.one': '{count} region',
+  'atlas.badge.regionsN.one': '{count} region', // same-as-en
   'atlas.badge.regionsN.few': '{count} regiony',
   'atlas.badge.regionsN.many': '{count} regionów',
   'atlas.badge.regionsNDesc': 'Odwiedź {count} stanów, prowincji lub regionów.',

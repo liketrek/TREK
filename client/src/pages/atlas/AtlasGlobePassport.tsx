@@ -2,14 +2,15 @@ import { ArrowLeft, Globe2, Layers } from 'lucide-react';
 import React from 'react';
 import BadgeMedal from '../../components/AtlasGlobe/BadgeMedal';
 import { DialogHeader, DialogShell, DialogTile, NEUTRAL_TINT, fs } from '../../components/shared/DialogShell';
-import AtlasGlobeBadges, { medalLabel } from './AtlasGlobeBadges';
+import AtlasGlobeBadges from './AtlasGlobeBadges';
 import AtlasGlobeDawarich from './AtlasGlobeDawarich';
 import AtlasGlobeOverview from './AtlasGlobeOverview';
 import AtlasGlobeTours from './AtlasGlobeTours';
 import AtlasGlobeTravellers from './AtlasGlobeTravellers';
 import AtlasGlobeWishlist from './AtlasGlobeWishlist';
-import { useHubTabs } from './AtlasHubRail';
+import { medalLabel } from './atlasHubModel';
 import type { AtlasGlobeState, AtlasHubTab } from './useAtlasGlobe';
+import { useHubTabs } from './useHubTabs';
 
 /** The Passport: badges as glass medals, and the other travellers of this instance. */
 export default function AtlasGlobePassport({ s }: { s: AtlasGlobeState }): React.ReactElement | null {

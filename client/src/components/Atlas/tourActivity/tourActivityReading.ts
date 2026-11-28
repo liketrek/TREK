@@ -4,7 +4,7 @@ import { useSettingsStore } from '../../../store/settingsStore';
 import type { DistanceUnit } from '../../../types';
 import { formatDistance, formatElevation } from '../../../utils/units';
 import { tourDayRowIcon } from '../../Tours/tourDayRowIcon';
-import { sumReading, type ActivityType } from './tourActivityStatsModel';
+import { periodYear, sumReading, type ActivityPeriod, type ActivityType } from './tourActivityStatsModel';
 
 export type Translate = (key: string, params?: Record<string, unknown>) => string;
 
@@ -36,4 +36,12 @@ export function heightReading(sum: TourActivityTotals['ascentM'], unit: Distance
 /** How a short sum explains itself: known for some of the tours only. */
 export function partialHint(sum: TourActivityTotals['distanceKm'], t: Translate): string {
   return t('tours.scope.partialBody', { known: sum.known, of: sum.of });
+}
+
+/** What a period is called in the filter. */
+export function periodLabel(period: ActivityPeriod, t: Translate): string {
+  if (period === 'all') return t('tours.stats.period.all');
+  if (period === 'thisYear') return t('tours.stats.period.thisYear');
+  if (period === 'last12') return t('tours.stats.period.last12');
+  return String(periodYear(period));
 }

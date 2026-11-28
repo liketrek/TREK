@@ -85,18 +85,20 @@ const AtlasGlobe = forwardRef<AtlasGlobeHandle, AtlasGlobeProps>(function AtlasG
     };
   }, []);
 
+  const { dark, paint, paintKey } = props;
   useEffect(() => {
-    engineRef.current?.setTheme(globeTheme(props.dark));
-  }, [props.dark]);
+    engineRef.current?.setTheme(globeTheme(dark));
+  }, [dark]);
 
+  // paint changes with everything it reads; paintKey also with the regions that
+  // arrived since, which paint reads from the engine.
   useEffect(() => {
     const e = engineRef.current;
-    if (e && ready) {
-      props.paint(e);
+    if (e && ready && paintKey !== undefined) {
+      paint(e);
       e.kick();
     }
-    // paintKey stands for everything paint() reads.
-  }, [props.paintKey, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paint, paintKey, ready]);
 
   useEffect(() => {
     engineRef.current?.setInsetBottom(props.insetBottom ?? 0);

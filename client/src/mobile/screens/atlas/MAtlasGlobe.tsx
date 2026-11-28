@@ -1,10 +1,10 @@
 import { Globe2, Layers, X } from 'lucide-react';
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import AtlasGlobe from '../../../components/AtlasGlobe/AtlasGlobe';
+import AtlasGlobe, { type AtlasGlobeHandle } from '../../../components/AtlasGlobe/AtlasGlobe';
 import type { GlobeEngine } from '../../../components/AtlasGlobe/GlobeEngine';
 import GlobePins, { type GlobePinsHandle } from '../../../components/AtlasGlobe/GlobePins';
-import GlobeSky from '../../../components/AtlasGlobe/GlobeSky';
+import GlobeSky, { type GlobeSkyHandle } from '../../../components/AtlasGlobe/GlobeSky';
 import '../../../components/AtlasGlobe/atlasGlobe.css';
 import { segmentStyle } from '../../../components/Map/mapControlShadow';
 import AtlasBadgeUnlock from '../../../pages/atlas/AtlasBadgeUnlock';
@@ -27,7 +27,9 @@ import MAtlasHub from './hub/MAtlasHub';
  * same dialogs as the desktop. State and data come from useAtlasGlobe.
  */
 export default function MAtlasGlobe(): React.ReactElement {
-  const s = useAtlasGlobe();
+  const globeRef = React.useRef<AtlasGlobeHandle>(null);
+  const skyRef = React.useRef<GlobeSkyHandle>(null);
+  const s = useAtlasGlobe({ globeRef, skyRef });
   const stats = useGlobeStats(s);
   const navigate = useNavigate();
   const [layersOpen, setLayersOpen] = React.useState(false);
@@ -43,19 +45,18 @@ export default function MAtlasGlobe(): React.ReactElement {
     setSearchParams(next, { replace: true });
     setFocusSearch((n) => n + 1);
   }, [searchParams, setSearchParams]);
-  const onFrame = React.useCallback(
-    (e: GlobeEngine) => {
-      s.skyRef.current?.layout(e);
-      pinsRef.current?.layout(e);
-    },
-    [s.skyRef]
-  );
+  // A plain function: AtlasGlobe reads its props through a ref, so a new one
+  // each render costs nothing.
+  const onFrame = (e: GlobeEngine) => {
+    skyRef.current?.layout(e);
+    pinsRef.current?.layout(e);
+  };
 
   return (
     // h-dvh, as the classic phone Atlas: the shell gives no definite height (#1809).
     <div className="atlas-globe m-bleed relative h-dvh overflow-hidden">
       <AtlasGlobe
-        ref={s.globeRef}
+        ref={globeRef}
         fetchJson={s.fetchJson}
         dark
         labelFor={s.labelFor}
@@ -69,7 +70,7 @@ export default function MAtlasGlobe(): React.ReactElement {
         insetBottom={170}
       />
       <div className="pointer-events-none absolute inset-0">
-        <GlobeSky ref={s.skyRef} dark />
+        <GlobeSky ref={skyRef} dark />
       </div>
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <GlobePins ref={pinsRef} pins={s.pins} />

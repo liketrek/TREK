@@ -3,12 +3,12 @@ import React from 'react';
 import {
   ActivityStatusLine,
   BasisBadges,
-  periodLabel,
   UncountedBadges,
 } from '../../../../components/Atlas/tourActivity/tourActivityParts';
 import {
   distanceReading,
   heightReading,
+  periodLabel,
   typeIcon,
   typeLabel,
   useDistanceUnit,

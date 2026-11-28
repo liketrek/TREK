@@ -1,4 +1,5 @@
 import type { DawarichAtlasSuggestions, DawarichBucketScan } from '@trek/shared';
+import { DAWARICH_BUCKET_MATCH_MIN_MINUTES, DAWARICH_BUCKET_MATCH_RADIUS_M } from '@trek/shared';
 import { useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { DawarichOfflineError, dawarichRepo } from '../../repo/dawarichRepo';
@@ -180,3 +181,25 @@ export function useDawarichAtlas({
 }
 
 export type DawarichAtlasState = ReturnType<typeof useDawarichAtlas>;
+
+/** What Dawarich offers for one question, built once for the desktop tab; the phone builds its own rows. */
+export function dawarichNotes(
+  d: DawarichAtlasState,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string[] {
+  if (d.tab === 'wishes') {
+    return [
+      d.scan && d.scan.skippedWithoutCoordinates > 0
+        ? t('dawarich.bucket.skipped', { count: d.scan.skippedWithoutCoordinates })
+        : null,
+      d.scan?.truncated ? t('dawarich.bucket.truncated') : null,
+      t('dawarich.bucket.rule', { meters: DAWARICH_BUCKET_MATCH_RADIUS_M, count: DAWARICH_BUCKET_MATCH_MIN_MINUTES }),
+    ].filter((n): n is string => !!n);
+  }
+  return [
+    d.countries && d.countries.unresolved.length > 0
+      ? t('dawarich.atlas.unresolved', { names: d.countries.unresolved.join(', ') })
+      : null,
+    d.countries ? t('dawarich.atlas.window') : null,
+  ].filter((n): n is string => !!n);
+}

@@ -1,9 +1,9 @@
-import { Briefcase, Building2, CalendarDays, ChevronRight, Flame, Map as MapIcon, MapPin, Plane } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import React from 'react';
 import { useNavigate } from 'react-router';
 import { fs } from '../../components/shared/DialogShell';
 import { HUB_CARD, HubBar, HubDawarichEntry, HubHero, HubTiles, type HubTileData } from './atlasHubKit';
-import { WORLD_COUNTRIES, continentCounts } from './atlasHubModel';
+import { WORLD_COUNTRIES, continentCounts, overviewFigures } from './atlasHubModel';
 import type { AtlasGlobeState } from './useAtlasGlobe';
 
 const CARD = HUB_CARD;
@@ -25,19 +25,7 @@ export default function AtlasGlobeOverview({ s }: { s: AtlasGlobeState }): React
   // The server also sends how many days are left, which the shared type does not list yet.
   const next = d?.nextTrip as { id: number; title: string; daysUntil?: number } | null | undefined;
 
-  const figures: HubTileData[] = [
-    { Icon: MapIcon, value: s.totals.regions, label: s.t('atlas.regions', { count: s.totals.regions }) },
-    { Icon: Briefcase, value: st?.totalTrips ?? 0, label: s.t('atlas.trips', { count: st?.totalTrips ?? 0 }) },
-    { Icon: MapPin, value: st?.totalPlaces ?? 0, label: s.t('atlas.places', { count: st?.totalPlaces ?? 0 }) },
-    { Icon: Building2, value: st?.totalCities ?? 0, label: s.t('atlas.cities', { count: st?.totalCities ?? 0 }) },
-    { Icon: CalendarDays, value: st?.totalDays ?? 0, label: s.t('atlas.days', { count: st?.totalDays ?? 0 }) },
-    { Icon: Flame, value: d?.streak ?? 0, label: s.t('atlas.yearsInRow', { count: d?.streak ?? 0 }) },
-    {
-      Icon: Plane,
-      value: d?.tripsThisYear ?? 0,
-      label: `${s.t('atlas.tripsIn', { count: d?.tripsThisYear ?? 0 })} ${new Date().getFullYear()}`,
-    },
-  ];
+  const figures: HubTileData[] = overviewFigures(s.t, s.totals.regions, d);
 
   return (
     <div className="grid gap-3 sm:grid-cols-[1fr_1.45fr]">

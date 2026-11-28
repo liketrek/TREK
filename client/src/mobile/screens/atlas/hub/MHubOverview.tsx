@@ -1,7 +1,8 @@
-import { Briefcase, Building2, CalendarDays, ChevronRight, Flame, Map as MapIcon, MapPin, Plane } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import React from 'react';
 import { useNavigate } from 'react-router';
-import { continentCounts, WORLD_COUNTRIES } from '../../../../pages/atlas/atlasHubModel';
+import { fs } from '../../../../components/shared/DialogShell';
+import { continentCounts, overviewFigures, WORLD_COUNTRIES } from '../../../../pages/atlas/atlasHubModel';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
 import MProgress from '../../../components/MProgress';
 import { M_CARD, MHubDawarichEntry, MHubHero, MHubSection, MHubTiles } from './mHubKit';
@@ -41,7 +42,9 @@ export default function MHubOverview({ s }: { s: AtlasGlobeState }): React.React
           {typeof next.daysUntil === 'number' && (
             <span className="flex flex-none flex-col items-center rounded-[14px] bg-m-act px-3 py-1.5 text-m-actfg">
               <span className="text-subtitle font-bold tabular-nums leading-none">{next.daysUntil}</span>
-              <span className="text-[0.625rem] font-semibold">{s.t('atlas.daysLeft')}</span>
+              <span className="font-semibold" style={fs(10, 'caption')}>
+                {s.t('atlas.daysLeft')}
+              </span>
             </span>
           )}
           <span className="min-w-0 flex-1">
@@ -77,21 +80,7 @@ export default function MHubOverview({ s }: { s: AtlasGlobeState }): React.React
         />
       )}
 
-      <MHubTiles
-        tiles={[
-          { Icon: MapIcon, value: s.totals.regions, label: s.t('atlas.regions', { count: s.totals.regions }) },
-          { Icon: Briefcase, value: st?.totalTrips ?? 0, label: s.t('atlas.trips', { count: st?.totalTrips ?? 0 }) },
-          { Icon: MapPin, value: st?.totalPlaces ?? 0, label: s.t('atlas.places', { count: st?.totalPlaces ?? 0 }) },
-          { Icon: Building2, value: st?.totalCities ?? 0, label: s.t('atlas.cities', { count: st?.totalCities ?? 0 }) },
-          { Icon: CalendarDays, value: st?.totalDays ?? 0, label: s.t('atlas.days', { count: st?.totalDays ?? 0 }) },
-          { Icon: Flame, value: d?.streak ?? 0, label: s.t('atlas.yearsInRow', { count: d?.streak ?? 0 }) },
-          {
-            Icon: Plane,
-            value: d?.tripsThisYear ?? 0,
-            label: `${s.t('atlas.tripsIn', { count: d?.tripsThisYear ?? 0 })} ${new Date().getFullYear()}`,
-          },
-        ]}
-      />
+      <MHubTiles tiles={overviewFigures(s.t, s.totals.regions, d)} />
     </div>
   );
 }

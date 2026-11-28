@@ -89,7 +89,7 @@ export default function MAtlasLayersSheet({
           <div className="px-1 text-caption font-bold uppercase tracking-wide text-m-muted">
             {s.t('atlas.globe.colorBy')}
           </div>
-          <MSegmented value={s.colorMode} onChange={s.setColorMode} options={modes} />
+          <MSegmented<GlobeColorMode> value={s.colorMode} onChange={s.setColorMode} options={modes} />
         </div>
       </div>
     </MSheet>

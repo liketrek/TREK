@@ -145,7 +145,7 @@ const atlas: TranslationStrings = {
   'atlas.badge.regionsAllDesc': '{country} ölkəsinin bütün regionlarını gəz.',
   'atlas.badge.regionsHalfDesc': '{country} ölkəsinin regionlarının yarısını gəz.',
   'atlas.badge.regionsN': '{count} region',
-  'atlas.badge.regionsN.one': '{count} region',
+  'atlas.badge.regionsN.one': '{count} region', // same-as-en
   'atlas.badge.regionsNDesc': '{count} ştat, əyalət və ya region gəz.',
   'atlas.badge.regionsNDesc.one': '{count} ştat, əyalət və ya region gəz.',
   'atlas.badge.sevenDesc': 'Antarktida daxil olmaqla yeddi qitənin hamısı.',

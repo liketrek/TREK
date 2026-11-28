@@ -1,10 +1,10 @@
 import { Layers, Minus, Plus, X } from 'lucide-react';
 import React from 'react';
 import { useNavigate } from 'react-router';
-import AtlasGlobe from '../../components/AtlasGlobe/AtlasGlobe';
+import AtlasGlobe, { type AtlasGlobeHandle } from '../../components/AtlasGlobe/AtlasGlobe';
 import type { GlobeEngine } from '../../components/AtlasGlobe/GlobeEngine';
 import GlobePins, { type GlobePinsHandle } from '../../components/AtlasGlobe/GlobePins';
-import GlobeSky from '../../components/AtlasGlobe/GlobeSky';
+import GlobeSky, { type GlobeSkyHandle } from '../../components/AtlasGlobe/GlobeSky';
 import GlobeStatsBar from '../../components/AtlasGlobe/GlobeStatsBar';
 import '../../components/AtlasGlobe/atlasGlobe.css';
 import Navbar from '../../components/Layout/Navbar';
@@ -27,25 +27,26 @@ const PLANNED_DOT = '#818cf8'; // theme-lint-disable: the planned map paint, so 
 
 /** The globe Atlas on desktop. State lives in useAtlasGlobe; this file is layout. */
 export default function AtlasGlobeView(): React.ReactElement {
-  const s = useAtlasGlobe();
+  const globeRef = React.useRef<AtlasGlobeHandle>(null);
+  const skyRef = React.useRef<GlobeSkyHandle>(null);
+  const s = useAtlasGlobe({ globeRef, skyRef });
   const rootRef = React.useRef<HTMLDivElement>(null);
   const [layersOpen, setLayersOpen] = React.useState(false);
   const stats = useGlobeStats(s);
   const pinsRef = React.useRef<GlobePinsHandle>(null);
   const navigate = useNavigate();
 
-  const onFrame = React.useCallback(
-    (e: GlobeEngine) => {
-      s.skyRef.current?.layout(e);
-      pinsRef.current?.layout(e);
-      const root = rootRef.current;
-      if (root) {
-        const moving = e.isMorphing() ? '1' : '0';
-        if (root.dataset.moving !== moving) root.dataset.moving = moving;
-      }
-    },
-    [s.skyRef]
-  );
+  // A plain function: AtlasGlobe reads its props through a ref, so a new one
+  // each render costs nothing.
+  const onFrame = (e: GlobeEngine) => {
+    skyRef.current?.layout(e);
+    pinsRef.current?.layout(e);
+    const root = rootRef.current;
+    if (root) {
+      const moving = e.isMorphing() ? '1' : '0';
+      if (root.dataset.moving !== moving) root.dataset.moving = moving;
+    }
+  };
 
   return (
     <div className="min-h-screen">
@@ -56,7 +57,7 @@ export default function AtlasGlobeView(): React.ReactElement {
         style={{ top: 'var(--nav-h)', height: 'calc(100dvh - var(--nav-h))' }}
       >
         <AtlasGlobe
-          ref={s.globeRef}
+          ref={globeRef}
           fetchJson={s.fetchJson}
           dark
           labelFor={s.labelFor}
@@ -70,7 +71,7 @@ export default function AtlasGlobeView(): React.ReactElement {
           onError={(err) => s.setError(err instanceof Error ? err.message : String(err))}
         />
         <div className="pointer-events-none absolute inset-0">
-          <GlobeSky ref={s.skyRef} dark />
+          <GlobeSky ref={skyRef} dark />
         </div>
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <GlobePins ref={pinsRef} pins={s.pins} />
@@ -139,33 +140,50 @@ export default function AtlasGlobeView(): React.ReactElement {
   );
 }
 
+type HoverHit = NonNullable<AtlasGlobeState['hover']>['hit'];
+
+/** What the hover chip says under the name: trips and places and when, or a region's country and places. */
+function hoverFacts(s: AtlasGlobeState, hit: HoverHit): string[] {
+  const facts: string[] = [];
+  if (hit.kind === 'region') {
+    const regionRow = (s.regions[hit.a2] ?? []).find((r) => r.code === hit.code);
+    facts.push(s.resolveName(hit.a2));
+    if (regionRow?.placeCount)
+      facts.push(`${regionRow.placeCount} ${s.t('atlas.places', { count: regionRow.placeCount })}`);
+    return facts;
+  }
+  const row = s.data?.countries.find((c) => c.code === hit.a2);
+  if (!row || (row.tripCount === 0 && row.placeCount === 0)) return facts;
+  facts.push(
+    `${row.tripCount} ${s.t('atlas.trips', { count: row.tripCount })}, ${row.placeCount} ${s.t('atlas.places', { count: row.placeCount })}`
+  );
+  const first = row.firstVisit?.slice(0, 4);
+  const last = row.lastVisit?.slice(0, 4);
+  if (first) facts.push(first === last || !last ? first : `${first} \u2192 ${last}`);
+  return facts;
+}
+
+/** Whether what is under the pointer is visited or planned, and the colour of its dot. */
+function hoverStatus(s: AtlasGlobeState, hit: HoverHit): { label: string; dot: string | undefined } | null {
+  const row = hit.kind === 'country' ? s.data?.countries.find((c) => c.code === hit.a2) : undefined;
+  const regionRow = hit.kind === 'region' ? (s.regions[hit.a2] ?? []).find((r) => r.code === hit.code) : undefined;
+  const status = row ? countryStatus(row) : regionRow ? (regionRow.status ?? 'visited') : null;
+  if (!status) return null;
+  const a3 = hit.kind === 'country' ? s.manifest?.countries[hit.index]?.a3 : undefined;
+  if (status === 'visited') return { label: s.t('atlas.globe.visited'), dot: a3 ? countryColor(a3) : undefined };
+  return { label: s.t('atlas.planned'), dot: PLANNED_DOT };
+}
+
 function HoverChip({ s }: { s: AtlasGlobeState }): React.ReactElement | null {
   const h = s.hover;
   if (!h) return null;
   const hit = h.hit;
   const name = hit.kind === 'country' ? (hit.a2 ? s.resolveName(hit.a2) : '') : (hit.name ?? '');
   if (!name) return null;
-  const row = hit.kind === 'country' ? s.data?.countries.find((c) => c.code === hit.a2) : undefined;
-  const regionRow = hit.kind === 'region' ? (s.regions[hit.a2] ?? []).find((r) => r.code === hit.code) : undefined;
-  const status = row ? countryStatus(row) : regionRow ? (regionRow.status ?? 'visited') : null;
-  const statusLabel = status === 'visited' ? s.t('atlas.globe.visited') : status ? s.t('atlas.planned') : null;
-  const a3 = hit.kind === 'country' ? s.manifest?.countries[hit.index]?.a3 : undefined;
-  const dotColor = status === 'visited' && a3 ? countryColor(a3) : status ? PLANNED_DOT : undefined;
-  // What the classic tooltip told: trips and places and when, or the country of a region.
-  const facts: string[] = [];
-  if (row && (row.tripCount > 0 || row.placeCount > 0)) {
-    facts.push(
-      `${row.tripCount} ${s.t('atlas.trips', { count: row.tripCount })}, ${row.placeCount} ${s.t('atlas.places', { count: row.placeCount })}`
-    );
-    const first = row.firstVisit?.slice(0, 4);
-    const last = row.lastVisit?.slice(0, 4);
-    if (first) facts.push(first === last || !last ? first : `${first} \u2192 ${last}`);
-  }
-  if (hit.kind === 'region') {
-    facts.push(s.resolveName(hit.a2));
-    if (regionRow?.placeCount)
-      facts.push(`${regionRow.placeCount} ${s.t('atlas.places', { count: regionRow.placeCount })}`);
-  }
+  const status = hoverStatus(s, hit);
+  const statusLabel = status?.label ?? null;
+  const dotColor = status?.dot;
+  const facts = hoverFacts(s, hit);
   return (
     <div
       className="ag-liquid pointer-events-none absolute z-30 whitespace-nowrap rounded-xl px-3 py-1.5"

@@ -1,4 +1,3 @@
-import { DAWARICH_BUCKET_MATCH_MIN_MINUTES, DAWARICH_BUCKET_MATCH_RADIUS_M } from '@trek/shared';
 import {
   Building2,
   CalendarDays,
@@ -14,30 +13,11 @@ import {
 import React from 'react';
 import { cityLine, countryLabel, formatDistance } from '../../components/Dawarich/dawarichAtlasModel';
 import { formatDuration } from '../../components/Dawarich/dawarichSuggestionModel';
-import { useDawarichAtlas, type DawarichAtlasState } from '../../components/Dawarich/useDawarichAtlas';
+import { dawarichNotes, useDawarichAtlas } from '../../components/Dawarich/useDawarichAtlas';
 import CountryFlag from '../../components/shared/CountryFlag';
 import { fs } from '../../components/shared/DialogShell';
 import { HUB_CARD, HubEmpty, HubGhost, HubPill, HubPrimary, HubRow, HubRows } from './atlasHubKit';
 import type { AtlasGlobeState } from './useAtlasGlobe';
-
-/** What Dawarich offers for one question, built once for the desktop tab; the phone builds its own rows. */
-export function dawarichNotes(d: DawarichAtlasState, t: AtlasGlobeState['t']): string[] {
-  if (d.tab === 'wishes') {
-    return [
-      d.scan && d.scan.skippedWithoutCoordinates > 0
-        ? t('dawarich.bucket.skipped', { count: d.scan.skippedWithoutCoordinates })
-        : null,
-      d.scan?.truncated ? t('dawarich.bucket.truncated') : null,
-      t('dawarich.bucket.rule', { meters: DAWARICH_BUCKET_MATCH_RADIUS_M, count: DAWARICH_BUCKET_MATCH_MIN_MINUTES }),
-    ].filter((n): n is string => !!n);
-  }
-  return [
-    d.countries && d.countries.unresolved.length > 0
-      ? t('dawarich.atlas.unresolved', { names: d.countries.unresolved.join(', ') })
-      : null,
-    d.countries ? t('dawarich.atlas.window') : null,
-  ].filter((n): n is string => !!n);
-}
 
 /**
  * Dawarich inside the Atlas hub (addon): which wishes the recordings reached,

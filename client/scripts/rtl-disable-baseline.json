@@ -1,4 +1,5 @@
 {
+  "components/AtlasGlobe/atlasGlobe.css": 1,
   "components/Collections/CollectionMap.tsx": 1,
   "components/Packing/PackingItemDetail.tsx": 1,
   "components/Studio/LineHandles.tsx": 1,
@@ -8,5 +9,6 @@
   "mobile/screens/trip/MTripShell.tsx": 1,
   "mobile/screens/vacay/MVacay.tsx": 1,
   "pages/CollectionsPage.tsx": 1,
+  "pages/atlas/AtlasGlobeView.tsx": 1,
   "pages/tripPlanner/PlanMapStage.tsx": 4
 }

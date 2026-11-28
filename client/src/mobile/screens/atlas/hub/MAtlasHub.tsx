@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import React from 'react';
-import { useHubTabs } from '../../../../pages/atlas/AtlasHubRail';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
+import { useHubTabs } from '../../../../pages/atlas/useHubTabs';
 import MChip from '../../../components/MChip';
 import MChipStrip from '../../../components/MChipStrip';
 import MIconBtn from '../../../components/MIconBtn';

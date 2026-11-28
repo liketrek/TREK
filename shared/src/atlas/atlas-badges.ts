@@ -255,7 +255,7 @@ const TIERS: BadgeTier[] = ['bronze', 'silver', 'gold'];
 function steps(values: number[]): Array<{ target: number; tier: BadgeTier }> {
   return values.map((target, i) => ({
     target,
-    tier: i === values.length - 1 && values.length > 3 ? 'aurora' : TIERS[Math.min(i, 2)],
+    tier: i === values.length - 1 && values.length > 3 ? 'aurora' : (TIERS[Math.min(i, 2)] ?? 'gold'),
   }));
 }
 

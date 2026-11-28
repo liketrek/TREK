@@ -138,7 +138,7 @@ const atlas: TranslationStrings = {
   'atlas.badge.regionsAllDesc': 'Besök alla regioner i {country}.',
   'atlas.badge.regionsHalfDesc': 'Besök hälften av regionerna i {country}.',
   'atlas.badge.regionsN': '{count} regioner',
-  'atlas.badge.regionsN.one': '{count} region',
+  'atlas.badge.regionsN.one': '{count} region', // same-as-en
   'atlas.badge.regionsNDesc': 'Besök {count} delstater, provinser eller regioner.',
   'atlas.badge.regionsNDesc.one': 'Besök {count} delstat, provins eller region.',
   'atlas.badge.sevenDesc': 'Alla sju världsdelar, Antarktis inräknat.',
@@ -161,7 +161,7 @@ const atlas: TranslationStrings = {
   'atlas.badgeTier.aurora': 'Norrsken',
   'atlas.badgeTier.bronze': 'Brons',
   'atlas.badgeTier.gold': 'Guld',
-  'atlas.badgeTier.silver': 'Silver',
+  'atlas.badgeTier.silver': 'Silver', // same-as-en
   'atlas.globe.howTo': 'Så får du det',
   'atlas.globe.hub': 'Atlas',
   'atlas.globe.newBadge': 'Nytt märke',

@@ -1,10 +1,11 @@
 import { BADGE_CATEGORIES, type Badge } from '@trek/shared';
 import { CalendarCheck, CheckCircle2, Hourglass, Target, Users, X } from 'lucide-react';
 import React from 'react';
-import BadgeMedal, { TIERS } from '../../../../components/AtlasGlobe/BadgeMedal';
+import BadgeMedal from '../../../../components/AtlasGlobe/BadgeMedal';
+import { TIERS } from '../../../../components/AtlasGlobe/badgeTiers';
 import CountryFlag from '../../../../components/shared/CountryFlag';
-import { medalLabel } from '../../../../pages/atlas/AtlasGlobeBadges';
-import { badgeHolders, badgeLadder, formatNum } from '../../../../pages/atlas/atlasHubModel';
+import { fs } from '../../../../components/shared/DialogShell';
+import { badgeHolders, badgeLadder, formatNum, medalLabel } from '../../../../pages/atlas/atlasHubModel';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
 import MIconBtn from '../../../components/MIconBtn';
 import MProgress from '../../../components/MProgress';
@@ -52,7 +53,7 @@ export default function MHubBadges({ s }: { s: AtlasGlobeState }): React.ReactEl
                   <span className="line-clamp-2 text-caption font-semibold leading-tight text-m-ink">
                     {titleOf(s, b)}
                   </span>
-                  <span className="text-[0.6875rem] tabular-nums text-m-muted">
+                  <span className="tabular-nums text-m-muted" style={fs(11, 'caption')}>
                     {b.earned ? (b.year ?? '') : `${formatNum(b.current)} / ${formatNum(b.target)}`}
                   </span>
                 </button>
@@ -196,7 +197,9 @@ function BadgeSheet({
                     progress={x.target ? x.current / x.target : 0}
                     label={medalLabel(x)}
                   />
-                  <span className="w-full truncate text-[0.6875rem] font-semibold text-m-muted">{titleOf(s, x)}</span>
+                  <span className="w-full truncate font-semibold text-m-muted" style={fs(11, 'caption')}>
+                    {titleOf(s, x)}
+                  </span>
                 </button>
               ))}
             </div>

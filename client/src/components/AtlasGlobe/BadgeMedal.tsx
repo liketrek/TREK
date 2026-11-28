@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import React from 'react';
+import { TIERS } from './badgeTiers';
 
 /**
  * A badge as a hexagonal glass medal: a tinted glass body, a ring in the tier's
@@ -28,13 +29,6 @@ import React from 'react';
  * follows the pointer (see .ag-medal in atlasGlobe.css). Map/medal paint, not UI
  * surfaces, so the colours are literal here.
  */
-
-export const TIERS: Record<BadgeTier, [string, string]> = {
-  bronze: ['#f5b06b', '#a55a1e'], // theme-lint-disable: medal metal
-  silver: ['#eef2f7', '#8a97ab'], // theme-lint-disable: medal metal
-  gold: ['#fde68a', '#c98a0e'], // theme-lint-disable: medal metal
-  aurora: ['#5eead4', '#a78bfa'], // theme-lint-disable: medal metal
-};
 
 const HEX = '46,3 89,27 89,77 46,101 3,77 3,27';
 const INNER = '46,12 80,31 80,73 46,92 12,73 12,31';

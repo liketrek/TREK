@@ -82,7 +82,6 @@
   "mobile/screens/trip/map/MMapArea.tsx": 3,
   "mobile/screens/trip/tabs/MFileLightbox.tsx": 2,
   "mobile/screens/vacay/MVacayMonth.tsx": 1,
-  "pages/AtlasPage.tsx": 2,
   "pages/JourneyDetailPage.tsx": 1,
   "pages/JourneyPublicPage.tsx": 3,
   "pages/LoginPage.tsx": 23,

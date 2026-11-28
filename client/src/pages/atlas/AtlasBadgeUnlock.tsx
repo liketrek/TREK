@@ -2,7 +2,7 @@ import type { Badge } from '@trek/shared';
 import React from 'react';
 import BadgeMedal from '../../components/AtlasGlobe/BadgeMedal';
 import { fs } from '../../components/shared/DialogShell';
-import { medalLabel } from './AtlasGlobeBadges';
+import { medalLabel } from './atlasHubModel';
 import type { AtlasGlobeState } from './useAtlasGlobe';
 
 const KEY = (userId: number) => `trek_atlas_badges_seen_${userId}`;
@@ -90,7 +90,7 @@ export default function AtlasBadgeUnlock({ s }: { s: AtlasGlobeState }): React.R
   if (typeof params.country === 'string') params.country = s.resolveName(params.country) || params.country;
   const label = medalLabel(current);
   return (
-    <div className="pointer-events-none fixed inset-0 z-[200] grid place-items-center" aria-live="polite">
+    <div className="pointer-events-none fixed inset-0 z-[var(--z-overlay)] grid place-items-center" aria-live="polite">
       <div ref={medalRef} className="flex flex-col items-center gap-3" style={{ perspective: 800 }}>
         <span className="ag-unlock-ring" />
         <BadgeMedal

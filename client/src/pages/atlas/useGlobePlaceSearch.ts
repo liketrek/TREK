@@ -14,23 +14,19 @@ const MAX_HITS = 5;
 
 /**
  * Places for the globe's search (#1115), as the classic Atlas had them: from
- * three characters on, a debounced geocoder lookup; a slow answer for an older
- * query never overwrites a newer one.
+ * three characters on, a debounced geocoder lookup. The answer is kept with
+ * the query it answers, so what shows (and whether it is still loading) is
+ * derived, and a slow answer for an older query never shows for a newer one.
  */
 export function useGlobePlaceSearch(query: string, lang: string) {
-  const [hits, setHits] = useState<GlobePlaceHit[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [answer, setAnswer] = useState<{ q: string; hits: GlobePlaceHit[] }>({ q: '', hits: [] });
   const seq = useRef(0);
+  const q = query.trim();
+  const asking = q.length >= MIN_CHARS;
 
   useEffect(() => {
-    const q = query.trim();
     const mine = ++seq.current;
-    if (q.length < MIN_CHARS) {
-      setHits([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!asking) return;
     const timer = window.setTimeout(() => {
       atlasBucketRepo
         .searchPlaces(q, lang)
@@ -42,19 +38,18 @@ export function useGlobePlaceSearch(query: string, lang: string) {
             out.push({ name: p.name || q, address: p.address || null, lat: p.lat, lng: p.lng });
             if (out.length === MAX_HITS) break;
           }
-          setHits(out);
+          setAnswer({ q, hits: out });
         })
         .catch(() => {
-          if (mine === seq.current) setHits([]);
-        })
-        .finally(() => {
-          if (mine === seq.current) setLoading(false);
+          // A failed lookup answers with no places; the search box itself stays usable.
+          if (mine === seq.current) setAnswer({ q, hits: [] });
         });
     }, DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [query, lang]);
+  }, [q, asking, lang]);
 
-  return { placeHits: hits, placesLoading: loading };
+  const current = asking && answer.q === q;
+  return { placeHits: current ? answer.hits : [], placesLoading: asking && !current };
 }
 
 /** Where a picked place lies; null when the lookup fails (the globe has already moved there). */

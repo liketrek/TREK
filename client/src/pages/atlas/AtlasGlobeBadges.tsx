@@ -1,33 +1,13 @@
 import { BADGE_CATEGORIES, type Badge } from '@trek/shared';
 import { ArrowLeft, CalendarCheck, CheckCircle2, Hourglass, Target, Users } from 'lucide-react';
 import React from 'react';
-import BadgeMedal, { TIERS } from '../../components/AtlasGlobe/BadgeMedal';
+import BadgeMedal from '../../components/AtlasGlobe/BadgeMedal';
+import { TIERS } from '../../components/AtlasGlobe/badgeTiers';
 import CountryFlag from '../../components/shared/CountryFlag';
 import { fs } from '../../components/shared/DialogShell';
 import { HUB_CARD, HubBar, HubGlow, HubPill, HubSection, HubTiles, type HubTileData } from './atlasHubKit';
-import { badgeHolders, badgeLadder, formatNum } from './atlasHubModel';
+import { badgeHolders, badgeLadder, formatNum, medalLabel } from './atlasHubModel';
 import type { AtlasGlobeState } from './useAtlasGlobe';
-
-/** The number a stepped medal carries under its symbol (5, 10, 25 countries; 3/5 regions; five times round). */
-export function medalLabel(b: Pick<Badge, 'motif' | 'target' | 'current'>): string | undefined {
-  switch (b.motif) {
-    case 'countries':
-    case 'continents':
-    case 'flights':
-    case 'airports':
-    case 'streak':
-    case 'burst':
-    case 'wish':
-    case 'islands':
-      return String(b.target);
-    case 'region':
-      return `${b.current}/${b.target}`;
-    case 'earth':
-      return b.target > 40075 ? `${Math.round(b.target / 40075)}×` : undefined;
-    default:
-      return undefined;
-  }
-}
 
 /** Title params with a country code turned into the country's name. */
 function badgeParams(s: AtlasGlobeState, b: Badge): Record<string, string | number> {

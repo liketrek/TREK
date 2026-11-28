@@ -159,7 +159,7 @@ const atlas: TranslationStrings = {
   'atlas.badge.regionsAllDesc': 'Navštiv každý region: {country}.',
   'atlas.badge.regionsHalfDesc': 'Navštiv polovinu regionů: {country}.',
   'atlas.badge.regionsN': '{count} regionů',
-  'atlas.badge.regionsN.one': '{count} region',
+  'atlas.badge.regionsN.one': '{count} region', // same-as-en
   'atlas.badge.regionsN.few': '{count} regiony',
   'atlas.badge.regionsNDesc': 'Navštiv {count} států, provincií nebo regionů.',
   'atlas.badge.regionsNDesc.one': 'Navštiv {count} stát, provincii nebo region.',

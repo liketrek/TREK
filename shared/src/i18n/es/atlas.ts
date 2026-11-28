@@ -158,7 +158,7 @@ const atlas: TranslationStrings = {
   'atlas.badgeCat.explorer': 'Explorador',
   'atlas.badgeCat.flights': 'Vuelos',
   'atlas.badgeCat.regions': 'Regiones',
-  'atlas.badgeTier.aurora': 'Aurora',
+  'atlas.badgeTier.aurora': 'Aurora', // same-as-en
   'atlas.badgeTier.bronze': 'Bronce',
   'atlas.badgeTier.gold': 'Oro',
   'atlas.badgeTier.silver': 'Plata',

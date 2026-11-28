@@ -53,7 +53,7 @@ html:not(.dark) .ag-bar {
 
 .atlas-globe-label {
   position: absolute;
-  left: 0;
+  left: 0; /* rtl-lint-disable: placed by a measured x on the canvas, physical on purpose */
   top: 0;
   white-space: nowrap;
   font-weight: 500;

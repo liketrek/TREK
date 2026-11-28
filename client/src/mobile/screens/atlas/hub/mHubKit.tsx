@@ -1,6 +1,7 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import React from 'react';
 import DawarichIcon from '../../../../components/shared/DawarichIcon';
+import { fs } from '../../../../components/shared/DialogShell';
 
 /**
  * The phone's own pieces for the Atlas hub, on the mobile tokens (--m-*): a
@@ -32,7 +33,9 @@ export function MHubHero({
         }}
       />
       <div className="relative flex items-end gap-2">
-        <span className="text-[3.25rem] font-bold tabular-nums leading-none tracking-tight text-m-ink">{value}</span>
+        <span className="font-bold tabular-nums leading-none tracking-tight text-m-ink" style={fs(52, 'title')}>
+          {value}
+        </span>
         {unit && <span className="mb-1 text-subtitle font-semibold text-m-muted">{unit}</span>}
       </div>
       {children && <div className="relative mt-3.5">{children}</div>}
@@ -60,7 +63,9 @@ export function MHubTiles({ tiles, cols = 2 }: { tiles: MHubTileData[]; cols?: 2
               <span className="whitespace-nowrap text-body font-bold tabular-nums leading-tight text-m-ink">
                 {value}
               </span>
-              <span className="line-clamp-2 text-[0.6875rem] leading-tight text-m-muted">{label}</span>
+              <span className="line-clamp-2 leading-tight text-m-muted" style={fs(11, 'caption')}>
+                {label}
+              </span>
             </div>
           );
         }
@@ -73,12 +78,7 @@ export function MHubTiles({ tiles, cols = 2 }: { tiles: MHubTileData[]; cols?: 2
               <span className="block text-title font-bold tabular-nums leading-tight text-m-ink">{value}</span>
               <span className="block truncate text-caption text-m-muted">{label}</span>
             </span>
-            <Icon
-              size={cols === 3 ? 22 : 30}
-              strokeWidth={1.6}
-              className="flex-none text-m-faint opacity-70"
-              aria-hidden="true"
-            />
+            <Icon size={30} strokeWidth={1.6} className="flex-none text-m-faint opacity-70" aria-hidden="true" />
           </div>
         );
       })}

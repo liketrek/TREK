@@ -62,7 +62,7 @@ const atlas: TranslationStrings = {
   'atlas.planned': 'Planificat',
   'atlas.showPlanned': 'Mostra els països planificats',
   'atlas.antarctica': 'Antàrtida',
-  'atlas.globe.continents': 'Continents',
+  'atlas.globe.continents': 'Continents', // same-as-en
   'atlas.globe.colorBy': 'Acoloreix per',
   'atlas.globe.colorCountry': 'País',
   'atlas.globe.colorStatus': 'Estat',
@@ -113,8 +113,8 @@ const atlas: TranslationStrings = {
   'atlas.badge.burstDesc': 'Arriba a {count} països nous en un any.',
   'atlas.badge.burstDesc.one': 'Arriba a {count} país nou en un any.',
   'atlas.badge.continentsDesc': 'Visita els sis continents habitats.',
-  'atlas.badge.continentsN': '{count} continents',
-  'atlas.badge.continentsN.one': '{count} continent',
+  'atlas.badge.continentsN': '{count} continents', // same-as-en
+  'atlas.badge.continentsN.one': '{count} continent', // same-as-en
   'atlas.badge.continentsNDesc': 'Trepitja {count} continents.',
   'atlas.badge.continentsNDesc.one': 'Trepitja {count} continent.',
   'atlas.badge.countriesDesc': 'Visita {count} països.',
@@ -137,7 +137,7 @@ const atlas: TranslationStrings = {
   'atlas.badge.polarDesc': "Visita un país que arriba a l'Àrtic.",
   'atlas.badge.regionsAllDesc': 'Visita totes les regions de {country}.',
   'atlas.badge.regionsHalfDesc': 'Visita la meitat de les regions de {country}.',
-  'atlas.badge.regionsN': '{count} regions',
+  'atlas.badge.regionsN': '{count} regions', // same-as-en
   'atlas.badge.regionsN.one': '{count} regió',
   'atlas.badge.regionsNDesc': 'Visita {count} estats, províncies o regions.',
   'atlas.badge.regionsNDesc.one': 'Visita {count} estat, província o regió.',
@@ -153,13 +153,13 @@ const atlas: TranslationStrings = {
   'atlas.badge.wishesDesc': 'Arriba a {count} llocs de la teva llista de desitjos.',
   'atlas.badge.wishesDesc.one': 'Arriba a un lloc de la teva llista de desitjos.',
   'atlas.badgeCat.collector': 'Col·leccionista',
-  'atlas.badgeCat.continents': 'Continents',
+  'atlas.badgeCat.continents': 'Continents', // same-as-en
   'atlas.badgeCat.countries': 'Països',
   'atlas.badgeCat.explorer': 'Explorador',
   'atlas.badgeCat.flights': 'Vols',
-  'atlas.badgeCat.regions': 'Regions',
-  'atlas.badgeTier.aurora': 'Aurora',
-  'atlas.badgeTier.bronze': 'Bronze',
+  'atlas.badgeCat.regions': 'Regions', // same-as-en
+  'atlas.badgeTier.aurora': 'Aurora', // same-as-en
+  'atlas.badgeTier.bronze': 'Bronze', // same-as-en
   'atlas.badgeTier.gold': 'Or',
   'atlas.badgeTier.silver': 'Plata',
   'atlas.globe.howTo': 'Com aconseguir-ho',

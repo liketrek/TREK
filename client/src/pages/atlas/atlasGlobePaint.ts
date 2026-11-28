@@ -196,7 +196,9 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
 export function regionProgress(
   engine: GlobeEngine,
   a2: string,
-  rows: AtlasRegionRow[]
+  rows: AtlasRegionRow[],
+  // Which arrival of region files this answer is for; the memo above keys on it.
+  _loaded?: number
 ): { visited: number; total: number } | null {
   const idx = engine.regionIndex.get(a2);
   const entry = engine.manifest?.regions[a2];

@@ -1,4 +1,5 @@
 import { computeBadges, continentForCountry, crossesDateline, type Badge } from '@trek/shared';
+import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AtlasGlobeHandle } from '../../components/AtlasGlobe/AtlasGlobe';
 import type { AtlasMeshManifest, GlobeEngine, GlobeHit } from '../../components/AtlasGlobe/GlobeEngine';
@@ -59,13 +60,21 @@ interface GlobeHover {
  * hovered, the layer switches, and the mark/unmark flows. The engine itself
  * lives in AtlasGlobe; this hook only paints it and reacts to it.
  */
-export function useAtlasGlobe() {
+/**
+ * The refs of the globe and the sky, made by the view that renders them and
+ * handed in: kept out of the returned state, so reading that state while
+ * rendering never counts as reading a ref.
+ */
+export interface AtlasGlobeRefs {
+  globeRef: React.RefObject<AtlasGlobeHandle | null>;
+  skyRef: React.RefObject<GlobeSkyHandle | null>;
+}
+
+export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   const { t, language } = useTranslation();
   const dark = useIsDark();
   const toast = useToast();
   const resolveName = useCountryNames(language);
-  const globeRef = useRef<AtlasGlobeHandle>(null);
-  const skyRef = useRef<GlobeSkyHandle>(null);
   const [data, setData] = useState<AtlasData | null>(null);
   const [regions, setRegions] = useState<VisitedRegionMap>({});
   const placeLang = usePlaceLanguage();
@@ -217,7 +226,7 @@ export function useAtlasGlobe() {
     setHover(hit ? { hit, x, y } : null);
   }, []);
 
-  const engine = (): GlobeEngine | null => globeRef.current?.engine ?? null;
+  const engine = useCallback((): GlobeEngine | null => globeRef.current?.engine ?? null, [globeRef]);
 
   // Once the globe and the data are there, fetch in the background the regions
   // of the countries this user is most likely to zoom into: the visited ones
@@ -368,12 +377,13 @@ export function useAtlasGlobe() {
     return data?.countries.find((c) => c.code === selection.a2) ?? null;
   }, [selection, data]);
 
+  // regionTick counts the region files arrived: the index of a selected country
+  // can arrive after the selection, and the progress must follow it.
   const progress = useMemo(() => {
     const e = engine();
     if (!selection || !e) return null;
-    return regionProgress(e, selection.a2, regions[selection.a2] ?? []);
-    // regionTick: the index arrives after the selection
-  }, [selection, regions, regionTick]); // eslint-disable-line react-hooks/exhaustive-deps
+    return regionProgress(e, selection.a2, regions[selection.a2] ?? [], regionTick);
+  }, [engine, selection, regions, regionTick]);
 
   const selectedRegionVisited = useMemo(() => {
     if (selection?.kind !== 'region') return false;
@@ -543,7 +553,7 @@ export function useAtlasGlobe() {
   type Person = AtlasPerson & { username: string; avatar_url: string | null };
   const [people, setPeople] = useState<Person[] | null>(null);
   const [compareWith, setCompareWith] = useState<Person | null>(null);
-  const hidden = useSettingsStore((st) => (st.settings as Record<string, unknown>).atlas_hidden === true);
+  const hidden = useSettingsStore((st) => (st.settings as unknown as Record<string, unknown>).atlas_hidden === true);
   const updateSetting = useSettingsStore((st) => st.updateSetting);
   const me = useAuthStore((st) => st.user);
   const compareEnabled = useAuthStore((st) => st.atlasCompareEnabled);
@@ -601,8 +611,6 @@ export function useAtlasGlobe() {
   return {
     t,
     dark,
-    globeRef,
-    skyRef,
     data,
     regions,
     bucket,

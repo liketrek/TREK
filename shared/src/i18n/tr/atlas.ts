@@ -158,7 +158,7 @@ const atlas: TranslationStrings = {
   'atlas.badgeCat.explorer': 'Kaşif',
   'atlas.badgeCat.flights': 'Uçuşlar',
   'atlas.badgeCat.regions': 'Bölgeler',
-  'atlas.badgeTier.aurora': 'Aurora',
+  'atlas.badgeTier.aurora': 'Kutup Işığı',
   'atlas.badgeTier.bronze': 'Bronz',
   'atlas.badgeTier.gold': 'Altın',
   'atlas.badgeTier.silver': 'Gümüş',

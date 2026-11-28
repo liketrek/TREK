@@ -1,4 +1,14 @@
 import { getIntlLanguage, type Badge } from '@trek/shared';
+import {
+  Briefcase,
+  Building2,
+  CalendarDays,
+  Flame,
+  Map as MapIcon,
+  MapPin,
+  Plane,
+  type LucideIcon,
+} from 'lucide-react';
 import { A2_TO_A3, type AtlasData, type BucketItem } from './atlasModel';
 
 /**
@@ -24,6 +34,31 @@ export function continentCounts(data: AtlasData | null): Array<{ name: string; k
   return CONTINENTS.map(([name, key]) => ({ name, key, n: data?.continents?.[name] ?? 0 })).filter(
     (c) => c.name !== 'Antarctica' || c.n > 0
   );
+}
+
+/** The small figures under the headline of the hub's statistics, for both shells. */
+export function overviewFigures(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  regions: number,
+  data: AtlasData | null
+): Array<{ Icon: LucideIcon; value: number; label: string }> {
+  const st = data?.stats;
+  const n = (v: number | null | undefined) => v ?? 0;
+  const trips = n(st?.totalTrips);
+  const places = n(st?.totalPlaces);
+  const cities = n(st?.totalCities);
+  const days = n(st?.totalDays);
+  const streak = n(data?.streak);
+  const thisYear = n(data?.tripsThisYear);
+  return [
+    { Icon: MapIcon, value: regions, label: t('atlas.regions', { count: regions }) },
+    { Icon: Briefcase, value: trips, label: t('atlas.trips', { count: trips }) },
+    { Icon: MapPin, value: places, label: t('atlas.places', { count: places }) },
+    { Icon: Building2, value: cities, label: t('atlas.cities', { count: cities }) },
+    { Icon: CalendarDays, value: days, label: t('atlas.days', { count: days }) },
+    { Icon: Flame, value: streak, label: t('atlas.yearsInRow', { count: streak }) },
+    { Icon: Plane, value: thisYear, label: `${t('atlas.tripsIn', { count: thisYear })} ${new Date().getFullYear()}` },
+  ];
 }
 
 /** 12400 as "12k", smaller numbers in the reader's grouping. */
@@ -90,4 +125,25 @@ export function badgeHolders(
     holders: people.filter((p) => p.badges.some((x) => x.id === b.id)).length + (b.earned ? 1 : 0),
     of: people.length + 1,
   };
+}
+
+/** The number a stepped medal carries under its symbol (5, 10, 25 countries; 3/5 regions; five times round). */
+export function medalLabel(b: Pick<Badge, 'motif' | 'target' | 'current'>): string | undefined {
+  switch (b.motif) {
+    case 'countries':
+    case 'continents':
+    case 'flights':
+    case 'airports':
+    case 'streak':
+    case 'burst':
+    case 'wish':
+    case 'islands':
+      return String(b.target);
+    case 'region':
+      return `${b.current}/${b.target}`;
+    case 'earth':
+      return b.target > 40075 ? `${Math.round(b.target / 40075)}×` : undefined;
+    default:
+      return undefined;
+  }
 }

@@ -17,8 +17,6 @@ export default function AtlasGlobeSearch({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const results = s.results;
 
-  React.useEffect(() => setActive(0), [s.query]);
-
   // Asked from outside (the phone dock's search button): focus the field.
   React.useEffect(() => {
     if (focusSignal > 0) inputRef.current?.focus();
@@ -65,7 +63,10 @@ export default function AtlasGlobeSearch({
         <input
           ref={inputRef}
           value={s.query}
-          onChange={(e) => s.setQuery(e.target.value)}
+          onChange={(e) => {
+            s.setQuery(e.target.value);
+            setActive(0);
+          }}
           onFocus={s.loadRegionSearch}
           onKeyDown={onKeyDown}
           placeholder={s.t('atlas.globe.search')}

@@ -2,9 +2,12 @@ import { Check, Globe2, Info, Loader2, RefreshCw, Star } from 'lucide-react';
 import React from 'react';
 import { cityLine, countryLabel, formatDistance } from '../../../../components/Dawarich/dawarichAtlasModel';
 import { formatDuration } from '../../../../components/Dawarich/dawarichSuggestionModel';
-import { useDawarichAtlas } from '../../../../components/Dawarich/useDawarichAtlas';
+import {
+  type DawarichAtlasTab,
+  dawarichNotes,
+  useDawarichAtlas,
+} from '../../../../components/Dawarich/useDawarichAtlas';
 import CountryFlag from '../../../../components/shared/CountryFlag';
-import { dawarichNotes } from '../../../../pages/atlas/AtlasGlobeDawarich';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
 import MSegmented from '../../../components/MSegmented';
 import { M_CARD, M_INNER, MHubAction, MHubEmpty } from './mHubKit';
@@ -24,7 +27,7 @@ export default function MHubDawarich({ s }: { s: AtlasGlobeState }): React.React
 
   return (
     <div className="flex flex-col gap-4">
-      <MSegmented
+      <MSegmented<DawarichAtlasTab>
         value={d.tab}
         onChange={d.setTab}
         options={[

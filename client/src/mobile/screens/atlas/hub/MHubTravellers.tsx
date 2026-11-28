@@ -1,7 +1,8 @@
 import { ChevronRight, Flag, Globe2, Layers, Map as MapIcon, Plane, Users, X } from 'lucide-react';
 import React from 'react';
 import BadgeMedal from '../../../../components/AtlasGlobe/BadgeMedal';
-import { medalLabel } from '../../../../pages/atlas/AtlasGlobeBadges';
+import { fs } from '../../../../components/shared/DialogShell';
+import { medalLabel } from '../../../../pages/atlas/atlasHubModel';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
 import MIconBtn from '../../../components/MIconBtn';
 import MSheet from '../../../components/MSheet';
@@ -82,7 +83,10 @@ export default function MHubTravellers({ s }: { s: AtlasGlobeState }): React.Rea
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate text-body font-semibold text-m-ink">{p.username}</span>
                         {isMe && (
-                          <span className="flex-none rounded-full bg-m-act px-1.5 py-px text-[0.625rem] font-bold text-m-actfg">
+                          <span
+                            className="flex-none rounded-full bg-m-act px-1.5 py-px font-bold text-m-actfg"
+                            style={fs(10, 'caption')}
+                          >
                             {s.t('atlas.globe.you')}
                           </span>
                         )}
@@ -100,7 +104,9 @@ export default function MHubTravellers({ s }: { s: AtlasGlobeState }): React.Rea
                       <span className="text-subtitle font-bold tabular-nums leading-none text-m-ink">
                         {p.countries}
                       </span>
-                      <span className="mt-0.5 text-[0.625rem] text-m-muted">{s.t('atlas.countries')}</span>
+                      <span className="mt-0.5 text-m-muted" style={fs(10, 'caption')}>
+                        {s.t('atlas.countries')}
+                      </span>
                     </span>
                     <ChevronRight
                       size={16}

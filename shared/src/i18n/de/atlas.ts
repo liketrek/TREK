@@ -65,7 +65,7 @@ const atlas: TranslationStrings = {
   'atlas.globe.continents': 'Kontinente',
   'atlas.globe.colorBy': 'Färben nach',
   'atlas.globe.colorCountry': 'Land',
-  'atlas.globe.colorStatus': 'Status',
+  'atlas.globe.colorStatus': 'Status', // same-as-en
   'atlas.globe.colorYear': 'Jahr',
   'atlas.globe.visited': 'Besucht',
   'atlas.globe.flights': 'Flüge',
@@ -163,9 +163,9 @@ const atlas: TranslationStrings = {
   'atlas.badgeCat.collector': 'Sammler',
   'atlas.globe.howTo': 'So bekommst du es',
   'atlas.globe.progress': 'Fortschritt',
-  'atlas.badgeTier.bronze': 'Bronze',
+  'atlas.badgeTier.bronze': 'Bronze', // same-as-en
   'atlas.badgeTier.silver': 'Silber',
-  'atlas.badgeTier.gold': 'Gold',
+  'atlas.badgeTier.gold': 'Gold', // same-as-en
   'atlas.badgeTier.aurora': 'Polarlicht',
   'atlas.globe.showOnGlobe': 'Auf dem Globus zeigen',
   'atlas.globe.reached': 'Erreicht',
