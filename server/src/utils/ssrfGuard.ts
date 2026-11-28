@@ -796,12 +796,18 @@ export function createPinnedDispatcher(
     connect: {
       rejectUnauthorized,
       lookup: (_hostname: string, opts: Record<string, unknown>, callback: Function) => {
-        // Node asks with `all: true` when it may choose between families itself.
-        if (opts?.all) {
-          callback(null, addresses);
-        } else {
-          callback(null, addresses[0].address, addresses[0].family);
-        }
+        // Answered on a later tick, as dns.lookup answers. Called back at once, a
+        // connect that fails right away (no route to the address) tears the socket
+        // down while tls.connect still sets it up, and its error then crashes the
+        // process because nothing listens for it yet.
+        process.nextTick(() => {
+          // Node asks with `all: true` when it may choose between families itself.
+          if (opts?.all) {
+            callback(null, addresses);
+          } else {
+            callback(null, addresses[0].address, addresses[0].family);
+          }
+        });
       },
     },
   });

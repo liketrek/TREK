@@ -81,13 +81,14 @@ describe('createPinnedDispatcher — response ceiling', () => {
     expect(optionsOf().bodyTimeout).toBeUndefined();
   });
 
-  it('still pins the connection to the validated IP', () => {
+  it('still pins the connection to the validated IP', async () => {
     createPinnedDispatcher('10.0.0.5', true, 900_000);
 
     const lookup = (optionsOf().connect as { lookup: (h: string, o: object, cb: (...a: unknown[]) => void) => void })
       .lookup;
-    const seen: unknown[] = [];
-    lookup('evil.example', {}, (...args: unknown[]) => seen.push(...args));
+    const seen = await new Promise<unknown[]>((resolve) =>
+      lookup('evil.example', {}, (...args: unknown[]) => resolve(args)),
+    );
     expect(seen).toContain('10.0.0.5');
   });
 });

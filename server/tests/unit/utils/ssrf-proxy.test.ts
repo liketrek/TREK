@@ -152,8 +152,9 @@ describe('createOutboundDispatcher, connections kept (the routing relay)', () =>
     const lookup = (
       built.agents[1] as { connect: { lookup: (h: string, o: object, cb: (...a: unknown[]) => void) => void } }
     ).connect.lookup;
-    const seen: unknown[] = [];
-    lookup('valhalla.liketrek.com', {}, (...args: unknown[]) => seen.push(...args));
+    const seen = await new Promise<unknown[]>((resolve) =>
+      lookup('valhalla.liketrek.com', {}, (...args: unknown[]) => resolve(args)),
+    );
     expect(seen).toContain('203.0.113.8');
     expect(seen).not.toContain('203.0.113.7');
   });
