@@ -1,4 +1,4 @@
-import { parseLenientJson, toReservationList } from '../../../../src/nest/llm-parse/lenient-json';
+import { parseLenientJson, toReservationList, trimKeys } from '../../../../src/nest/llm-parse/lenient-json';
 
 import { describe, it, expect } from 'vitest';
 
@@ -116,5 +116,58 @@ describe('toReservationList', () => {
   it('keeps an empty list an empty list', () => {
     expect(toReservationList([])).toEqual([]);
     expect(toReservationList('{"reservations":[]}')).toEqual([]);
+  });
+});
+
+/*
+ * A small local model wrote `'departureTime '` for `departureTime` (#3260);
+ * the mapper reads fields by their exact name, so the value was lost.
+ */
+describe('trimKeys', () => {
+  it('trims every key, in nested objects and in arrays, and leaves the values as they are', () => {
+    expect(
+      trimKeys([
+        {
+          ' @type': 'BusReservation',
+          'reservationFor ': { 'departureTime ': ' 13:30 ', stops: [{ '\tname\n': 'A ' }] },
+        },
+      ]),
+    ).toEqual([{ '@type': 'BusReservation', reservationFor: { departureTime: ' 13:30 ', stops: [{ name: 'A ' }] } }]);
+  });
+
+  it('lets a key that was already exact win over one that only trims to it, wherever it stands', () => {
+    expect(trimKeys({ 'price ': 1, price: 2 })).toEqual({ price: 2 });
+    expect(trimKeys({ price: 2, ' price': 1 })).toEqual({ price: 2 });
+  });
+
+  it('keeps the first of two keys that both had to be trimmed', () => {
+    expect(trimKeys({ 'seat ': '12A', ' seat': '14C' })).toEqual({ seat: '12A' });
+  });
+
+  it('keeps the key order of an answer that needed no trimming', () => {
+    expect(Object.keys(trimKeys({ b: 1, a: 2, ' c': 3 }) as object)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('keeps a key that trims to __proto__ a plain field', () => {
+    const out = trimKeys(JSON.parse('{"__proto__ ": {"polluted": true}}')) as Record<string, unknown>;
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(out, '__proto__')).toBe(true);
+    expect((out as { polluted?: unknown }).polluted).toBeUndefined();
+  });
+
+  it('passes scalars and null through', () => {
+    expect(trimKeys(' x ')).toBe(' x ');
+    expect(trimKeys(3)).toBe(3);
+    expect(trimKeys(null)).toBeNull();
+  });
+
+  it('runs on what parseLenientJson and toReservationList hand on', () => {
+    expect(parseLenientJson("{ 'departureTime ': '2026-10-21T13:30:00' }")).toEqual({
+      departureTime: '2026-10-21T13:30:00',
+    });
+    expect(toReservationList({ 'reservations ': [{ '@type ': 'BusReservation' }] })).toEqual([
+      { '@type': 'BusReservation' },
+    ]);
+    expect(toReservationList({ '@type ': 'BusReservation' })).toEqual([{ '@type': 'BusReservation' }]);
   });
 });

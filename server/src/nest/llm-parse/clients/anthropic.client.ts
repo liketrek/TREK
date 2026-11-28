@@ -1,6 +1,6 @@
 import { readEnv } from '../../../app-config';
 import { safeFetchLlm } from '../../../utils/ssrfGuard';
-import { toReservationList } from '../lenient-json';
+import { toReservationList, trimKeys } from '../lenient-json';
 import type { LlmExtractionClient, LlmExtractionInput } from '../llm-provider.interface';
 import { isContextOverflow, LlmContextOverflowError } from './context-overflow';
 import { llmRequestError } from './llm-request-error';
@@ -109,7 +109,11 @@ export class AnthropicClient implements LlmExtractionClient {
 
     const toolUse = data.content?.find((b) => b.type === 'tool_use' && b.name === toolName);
     if (!toolUse) throw new UnreadableLlmResponse(`the model answered without calling ${toolName}`);
-    return toReservationList(toolUse.input?.[rootKey], rootKey);
+    // The root key is looked up here, before toReservationList trims anything,
+    // so the input is trimmed first: a 'reservations ' key would otherwise drop
+    // the whole answer (#3260). A string under the key still unwraps (#1968).
+    const toolInput = trimKeys(toolUse.input) as Record<string, unknown> | undefined;
+    return toReservationList(toolInput?.[rootKey], rootKey);
   }
 }
 

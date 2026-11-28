@@ -24,14 +24,47 @@ export function parseLenientJson(content: string | undefined | null): unknown {
     .replace(/```$/, '')
     .trim();
   try {
-    return JSON.parse(stripped);
+    return trimKeys(JSON.parse(stripped));
   } catch {
     try {
-      return JSON5.parse(stripped);
+      return trimKeys(JSON5.parse(stripped));
     } catch {
       return null;
     }
   }
+}
+
+/**
+ * The value with whitespace trimmed off every object key, at any depth.
+ *
+ * Small local models now and then write a key with a stray space, such as
+ * `'departureTime ': '2026-10-21T13:30:00'` (#3260). The value is right, but
+ * the mappers look the field up by its exact name, so the time never arrived.
+ * Every model answer passes through here (a written answer through
+ * parseLenientJson, a filled tool call through toReservationList), so the
+ * mappers only ever see clean names.
+ *
+ * A key that was already exact wins over one that only trims to the same
+ * name, and between two keys that both had to be trimmed the first one
+ * written wins. Values stay as they are, apart from the keys of the objects
+ * nested in them.
+ */
+export function trimKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(trimKeys);
+  if (!value || typeof value !== 'object') return value;
+  const entries = Object.entries(value as Record<string, unknown>);
+  const out: Record<string, unknown> = {};
+  const put = (key: string, v: unknown) =>
+    // defineProperty, so a key that trims to `__proto__` stays a plain field
+    // and never swaps the prototype of the object handed on.
+    Object.defineProperty(out, key, { value: trimKeys(v), enumerable: true, writable: true, configurable: true });
+  const exact = new Set(entries.map(([key]) => key).filter((key) => key === key.trim()));
+  for (const [key, v] of entries) {
+    const trimmed = key.trim();
+    if (key === trimmed) put(key, v);
+    else if (!exact.has(trimmed) && !Object.prototype.hasOwnProperty.call(out, trimmed)) put(trimmed, v);
+  }
+  return out;
 }
 
 /**
@@ -79,7 +112,7 @@ export function toReservationList(value: unknown, rootKey = 'reservations'): Rec
     return null;
   };
 
-  const direct = list(value);
+  const direct = list(trimKeys(value));
   if (direct) return direct;
   if (typeof value === 'string') return list(parseLenientJson(value)) ?? [];
   return [];
