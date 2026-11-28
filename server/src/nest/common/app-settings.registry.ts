@@ -99,6 +99,9 @@ export const APP_SETTINGS = {
   places_provider: { schema: text, default: 'auto', adminForm: true, publicConfig: true, managedLocked: true },
   // Live flight status from the keyless ADS-B feeds (flight-live). On by default; FLIGHT_LIVE_ENABLED wins over it.
   flight_live_enabled: { schema: flag, default: 'true', env: (e) => e.integrations.flightLiveEnabled, adminForm: true },
+  // Whether the Atlas compares travellers of this instance (ranking, overlays). On by default;
+  // off, GET /api/addons/atlas/people answers nobody and the client hides the ranking.
+  atlas_compare_enabled: { schema: flag, default: 'true', adminForm: true, publicConfig: true },
 
   // Read by name elsewhere.
   oidc_issuer: { schema: text, default: null, env: (e) => e.oidc.issuer, publicConfig: true },

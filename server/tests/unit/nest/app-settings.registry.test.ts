@@ -51,6 +51,7 @@ describe('the derived key lists', () => {
       'webauthn_origins',
       'places_provider',
       'flight_live_enabled',
+      'atlas_compare_enabled',
       'mail_ingest_enabled',
       'mail_ingest_transport',
       'mail_ingest_imap_host',
@@ -104,6 +105,7 @@ describe('the derived key lists', () => {
         'places_enrich_enabled',
         'place_shadow_enabled',
         'oidc_auto_redirect',
+        'atlas_compare_enabled',
       ].sort(),
     );
   });

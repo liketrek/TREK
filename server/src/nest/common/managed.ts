@@ -155,6 +155,7 @@ export const MANAGED_CUSTOMER_KEYS = [
   'admin_webhook_url',
   'allow_registration',
   'allowed_file_types',
+  'atlas_compare_enabled',
   'blur_booking_codes',
   'dark_mode',
   'default_currency',

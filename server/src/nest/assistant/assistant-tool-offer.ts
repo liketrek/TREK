@@ -391,8 +391,9 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     controllers: ['VacayMcp', 'SchoolHolidaysMcp'],
   },
   atlas: {
-    about: 'Atlas: visited countries and regions, the bucket list, and both checked against the Dawarich recordings.',
-    controllers: ['AtlasMcp', 'DawarichAtlasMcp'],
+    about:
+      'Atlas: visited countries and regions, the bucket list, flights, badges and other travellers, and both checked against the Dawarich recordings.',
+    controllers: ['AtlasMcp', 'AtlasGlobeMcp', 'DawarichAtlasMcp'],
   },
   collections: {
     about: 'Collections: saved places across trips, their labels and ratings.',

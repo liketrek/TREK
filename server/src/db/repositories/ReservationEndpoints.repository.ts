@@ -270,6 +270,37 @@ export class ReservationEndpointsRepository extends TrekRepository<ReservationEn
   }
 
   /**
+   * The Atlas flight map: every endpoint of the user's own flight bookings with
+   * its airport and date, in leg order. Same ownership rule as
+   * {@link listOwnedFlightLegsForUser} (TRAVELER_OWNS), cancelled flights left out.
+   */
+  async listOwnedFlightRoutesForUser(userId: number): Promise<
+    {
+      reservation_id: number;
+      sequence: number;
+      code: string | null;
+      name: string;
+      lat: number;
+      lng: number;
+      local_date: string | null;
+    }[]
+  > {
+    return await this.kysely<TravelerOwnedEndpointsWithTripsKyselyDB>()
+      .selectFrom('reservation_endpoints as re')
+      .innerJoin('reservations as r', 'r.id', 're.reservation_id')
+      .innerJoin('trips as t', 't.id', 'r.trip_id')
+      .leftJoin('trip_members as tm', (join) => join.onRef('tm.trip_id', '=', 't.id').on('tm.user_id', '=', userId))
+      .select(['re.reservation_id', 're.sequence', 're.code', 're.name', 're.lat', 're.lng', 're.local_date'])
+      .where((eb) => eb.or([eb('t.user_id', '=', userId), eb('tm.user_id', 'is not', null)]))
+      .where('r.type', '=', 'flight')
+      .where('r.status', '!=', 'cancelled')
+      .where((eb) => travelerOwnsExpr(eb, userId))
+      .orderBy('re.reservation_id', 'asc')
+      .orderBy('re.sequence', 'asc')
+      .execute();
+  }
+
+  /**
    * RPL6 (`RoadtripPlanService.withTerminals`) — `SELECT e.reservation_id,
    * e.role, e.sequence, e.name, e.code, e.lat, e.lng FROM
    * reservation_endpoints e JOIN reservations r ON r.id = e.reservation_id

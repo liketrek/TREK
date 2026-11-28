@@ -1,3 +1,5 @@
+import type { AtlasFlightsService } from '../../../src/nest/atlas/atlas-flights.service';
+import type { AtlasPeopleService } from '../../../src/nest/atlas/atlas-people.service';
 import type { AtlasWritesService } from '../../../src/nest/atlas/atlas-writes.service';
 import { AtlasController } from '../../../src/nest/atlas/atlas.controller';
 import { BucketItemExistsError } from '../../../src/nest/atlas/atlas.service';
@@ -15,7 +17,12 @@ const user = { id: 8 } as User;
 
 /** The reads come from AtlasService, the writes from AtlasWritesService; one stub stands in for both. */
 function makeController(svc: Partial<AtlasService> & Partial<AtlasWritesService>) {
-  return new AtlasController(svc as unknown as AtlasService, svc as unknown as AtlasWritesService);
+  return new AtlasController(
+    svc as unknown as AtlasService,
+    svc as unknown as AtlasWritesService,
+    svc as unknown as AtlasFlightsService,
+    svc as unknown as AtlasPeopleService,
+  );
 }
 
 function makeRes() {

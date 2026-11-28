@@ -890,6 +890,15 @@ describe('getAppConfig', () => {
     await set.run('true');
     expect((await svc.getAppConfig(null)).place_shadow_enabled).toBe(true);
   });
+
+  it('AUTH-DB-052h: atlas_compare_enabled is on until an admin stores false', async () => {
+    createUser(testDb);
+    expect((await svc.getAppConfig(null)).atlas_compare_enabled).toBe(true);
+    await appSetting('atlas_compare_enabled', 'false');
+    expect((await svc.getAppConfig(null)).atlas_compare_enabled).toBe(false);
+    await appSetting('atlas_compare_enabled', 'true');
+    expect((await svc.getAppConfig(null)).atlas_compare_enabled).toBe(true);
+  });
 });
 
 describe('demoLogin', () => {

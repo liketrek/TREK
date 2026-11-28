@@ -338,6 +338,8 @@ export class AuthService {
     // instance records what its users search for is something a visitor is
     // entitled to know before logging in, not a detail to keep behind the door.
     const placeShadowEnabled = settings.get('place_shadow_enabled') === 'true';
+    // The Atlas comparison of travellers; on until an admin stores 'false'.
+    const atlasCompareEnabled = settings.get('atlas_compare_enabled') !== 'false';
     const setupComplete = userCount > 0 && (await this.usersRepo.findAdminNeedingPasswordChange()) === null;
 
     return {
@@ -392,6 +394,7 @@ export class AuthService {
       places_details_enabled: placesDetailsEnabled,
       places_enrich_enabled: placesEnrichEnabled,
       place_shadow_enabled: placeShadowEnabled,
+      atlas_compare_enabled: atlasCompareEnabled,
       permissions: authenticatedUser ? (await this.permissions.getAllPermissions()) : undefined,
       // Case-sensitive on purpose (legacy parity).
       dev_mode: readEnv().app.nodeEnv === 'development',

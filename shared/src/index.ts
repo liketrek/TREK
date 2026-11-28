@@ -34,6 +34,8 @@ export * from './tag/trip-tag.schema';
 export * from './notification/notification.schema';
 export * from './memories/memories.schema';
 export * from './atlas/atlas.schema';
+export * from './atlas/atlas-badges';
+export * from './atlas/atlas-globe.schema';
 export * from './vacay/vacay.schema';
 export * from './packing/packing.schema';
 export * from './packing/packed-count';
