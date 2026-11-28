@@ -27,6 +27,7 @@ import { useRoadtripRoutes } from './useRoadtripRoutes'
 import { DEFAULT_SETTINGS, useSettingsStore } from '../../store/settingsStore'
 import { useTripStore } from '../../store/tripStore'
 import { lineMetres } from './corridor'
+import { routerAnswer } from '../Map/routerAsks'
 
 const HAMBURG: [number, number] = [53.5511, 9.9937]
 const LUENEBURG: [number, number] = [53.2464, 10.4115]
@@ -829,6 +830,45 @@ describe('useRoadtripRoutes', () => {
       } finally {
         clock.mockRestore()
       }
+    })
+
+    it('FE-ROADTRIP-ROUTES-067: days and joins the device answers slowly are still not paced like requests (#3228)', async () => {
+      // After a reload every road is read back from the device rather than from memory,
+      // and on a page busy drawing the map that read can take longer than a request. No
+      // router is asked here, so nothing may wait a request's 1.1 s turn.
+      calculateRouteWithLegs.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve(routed(1)), 100)))
+      const MUNICH: [number, number] = [48.1374, 11.5755]
+      const INNSBRUCK: [number, number] = [47.2692, 11.4041]
+      const BOZEN: [number, number] = [46.4983, 11.3548]
+      setting({ roadtrip_connect_days: true })
+      const daysList = [day(1, 1), day(2, 2), day(3, 3)]
+      const assignments = {
+        ...map(1, [{ id: 1, at: HAMBURG, time: '09:00' }, { id: 2, at: LUENEBURG }]),
+        ...map(2, [{ id: 3, at: BERLIN, time: '09:00' }, { id: 4, at: MUNICH }]),
+        ...map(3, [{ id: 5, at: INNSBRUCK, time: '09:00' }, { id: 6, at: BOZEN }]),
+      } as AssignmentsMap
+      renderHook(() => useRoadtripRoutes(7, daysList, assignments))
+
+      await waitFor(() => {
+        expect(askedFor(INNSBRUCK, BOZEN).length).toBeGreaterThan(0)
+        expect(askedFor(MUNICH, INNSBRUCK).length).toBeGreaterThan(0)
+      }, { timeout: 1000 })
+    })
+
+    it('FE-ROADTRIP-ROUTES-068: days a router answers still go out a request apart (#3228)', async () => {
+      // The other side of FE-ROADTRIP-ROUTES-067: a day that did reach a router keeps its
+      // pause, or the public OSRM gets a burst and answers 429 from the second day on.
+      const askedAt: number[] = []
+      calculateRouteWithLegs.mockImplementation(() => {
+        askedAt.push(performance.now())
+        return routerAnswer(Promise.resolve(routed(1)))
+      })
+      const { days: daysList, assignments } = twoDays()
+      const { result } = renderHook(() => useRoadtripRoutes(7, daysList, assignments))
+      await waitFor(() => expect(result.current.loading).toBe(false), { timeout: 4000 })
+
+      expect(askedAt).toHaveLength(2)
+      expect(askedAt[1] - askedAt[0]).toBeGreaterThanOrEqual(1000)
     })
 
     it('FE-ROADTRIP-ROUTES-051: a join OSRM answered in the engine’s place is drawn, flagged, and asked for again on request', async () => {

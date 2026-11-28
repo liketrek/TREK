@@ -2,6 +2,7 @@ import { useRoadtripSettings } from '../../hooks/useRoadtripSettings'
 import { assembleRoadtrip, bookendStaysOf, carrierLegsFor, carrierSeam, foldRouteRun, hotelBookendsOn, isCarrierMode, isStationaryJoin, mergeRouteSegments, oneNightPerStay, seatCarrierStops, seatNightBookends, standsAsDay, terminalAssignmentId, viasOnLeg, type CarrierSeam, type RoadtripStop, type RoadtripRoutes, type PlanDay, type QuietDay, type RoutedLeg } from '@trek/shared/roadtrip'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { avoidedClasses, calculateRouteWithLegs, routeEngineFor, RoutingRefusedError } from '../Map/RouteCalculator'
+import { routerAsks } from '../Map/routerAsks'
 import { resolveLegMode } from '../Planner/legMode'
 import { splitIntoRuns, parseAvoid, type DriveLimits } from './roadtripModel'
 import { spillChains } from './nightSpill'
@@ -25,8 +26,6 @@ export type { RoadtripStop, RoadtripDay, RoadtripRoutes, QuietDay, AccessSpur, R
  * the first handful answer and the rest come back 429.
  */
 const REQUEST_SPACING_MS = 1100
-/** Anything answered faster than this came out of RouteCalculator cache, not the network. */
-const CACHE_HIT_MS = 60
 /** How often a leg that failed (usually a rate limit) is tried again, and how long after. */
 const RETRY_DELAYS_MS = [1500, 4000]
 
@@ -596,14 +595,15 @@ export function useRoadtripRoutes(
     void (async () => {
       for (let i = 0; i < tasks.length; i++) {
         if (controller.signal.aborted) return
-        const startedAt = performance.now()
+        const asksBefore = routerAsks()
         await tasks[i]()
         if (controller.signal.aborted) return
         publish()
-        // Only pace what actually went out. RouteCalculator answers a repeat from its
-        // cache in well under a millisecond, and switching back into road trip mode is
-        // all repeats — waiting a second between those made a warm view feel broken.
-        const wasNetwork = performance.now() - startedAt > CACHE_HIT_MS
+        // Only pace what actually went out. Switching back into road trip mode is all
+        // repeats, and reopening the trip reads them back from the device, which can take
+        // longer than a request would on a busy page: a second between those made a warm
+        // view feel broken and a reload look like nothing was kept (#3228).
+        const wasNetwork = routerAsks() !== asksBefore
         if (wasNetwork && i < tasks.length - 1) await sleep(REQUEST_SPACING_MS, controller.signal)
       }
       if (controller.signal.aborted) return
@@ -770,7 +770,7 @@ export function useRoadtripRoutes(
           // shape: it is asked for on its own, so the points the traveller dropped on it
           // never reached the router and dragging one did visibly nothing.
           const shaping = viasOnLeg(seam.from, seam.to, viasByDay[seam.from.ownerDayId] ?? [])
-          const startedAt = performance.now()
+          const asksBefore = routerAsks()
           const r = await calculateRouteWithLegs(
             [
               { lat: seam.from.lat, lng: seam.from.lng },
@@ -782,7 +782,7 @@ export function useRoadtripRoutes(
           // A seam this device routed before came back from its cache and went nowhere, so
           // its slot goes back before the store below re-runs this effect. Holding it made a
           // trip of connected days wait a second per join on every open (#2794).
-          if (performance.now() - startedAt <= CACHE_HIT_MS) release()
+          if (routerAsks() === asksBefore) release()
           if (controller.signal.aborted) return
           // One leg per waypoint PAIR, so a shaped seam comes back in pieces and the rail
           // wants the whole drive: merged here, exactly as a day run folds its via legs
