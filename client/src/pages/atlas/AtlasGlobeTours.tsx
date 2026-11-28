@@ -8,13 +8,12 @@ import {
 } from '../../components/Atlas/tourActivity/tourActivityParts';
 import {
   distanceReading,
-  heightReading,
   typeIcon,
   typeLabel,
   useDistanceUnit,
 } from '../../components/Atlas/tourActivity/tourActivityReading';
 import { TourActivityStatsDialog } from '../../components/Atlas/tourActivity/TourActivityStatsDialog';
-import { splitMeasure } from '../../components/Atlas/tourActivity/tourActivityStatsModel';
+import { tourHubFigures } from '../../components/Atlas/tourActivity/tourHubFigures';
 import { useTourActivityStats } from '../../components/Atlas/tourActivity/useTourActivityStats';
 import { fs } from '../../components/shared/DialogShell';
 import { InfoDot } from '../../components/Tours/tourParts';
@@ -60,13 +59,7 @@ export default function AtlasGlobeTours({ s }: { s: AtlasGlobeState }): React.Re
     );
   }
 
-  const distance = distanceReading(totals, unit);
-  const hero = distance ? splitMeasure(distance.text) : { value: String(totals.count), unit: '' };
-  const ascent = heightReading(totals.ascentM, unit);
-  const descent = heightReading(totals.descentM, unit);
-  const types = summary.types;
-  const maxKm = Math.max(1e-9, ...types.map((x) => x.distanceKm.value ?? 0));
-  const uncounted = stats.data?.uncounted ?? { unassigned: 0, undated: 0 };
+  const { hero, ascent, descent, types, maxKm, uncounted } = tourHubFigures(summary, stats.data, unit);
 
   return (
     <div className="flex flex-col gap-5">

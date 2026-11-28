@@ -1,10 +1,9 @@
-import { getIntlLanguage } from '@trek/shared';
 import { ChevronLeft, ChevronRight, Loader2, MapPin, PenLine, Search, Sparkles, Star, X } from 'lucide-react';
 import React from 'react';
 import { fs } from '../../components/shared/DialogShell';
 import { HUB_CARD, HUB_FIELD, HUB_INSET, HubGhost, HubGlow, HubIconButton, HubPrimary } from './atlasHubKit';
 import type { AtlasGlobeState } from './useAtlasGlobe';
-import { useGlobePlaceSearch } from './useGlobePlaceSearch';
+import { useWishAddForm } from './useWishAddForm';
 
 function StepLabel({ n, children }: { n: number; children: React.ReactNode }): React.ReactElement {
   return (
@@ -26,22 +25,8 @@ function StepLabel({ n, children }: { n: number; children: React.ReactNode }): R
  * note survives picking a place; cancel clears everything.
  */
 export default function AtlasGlobeWishAdd({ s }: { s: AtlasGlobeState }): React.ReactElement {
-  const b = s.bucketState;
-  const lang = getIntlLanguage(s.language);
-  const [query, setQuery] = React.useState('');
-  const { placeHits, placesLoading } = useGlobePlaceSearch(query, s.placeLang);
-  const picked = !!b.bucketForm.name;
-  const thisYear = new Date().getFullYear();
-  const year = b.bucketPoiYear;
-  const month = b.bucketPoiMonth;
-  const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i).toLocaleString(lang, { month: 'short' }));
-
-  const takeName = () => {
-    const name = query.trim();
-    if (!name) return;
-    b.setBucketForm({ ...b.bucketForm, name, lat: '', lng: '', address: undefined });
-    setQuery('');
-  };
+  const { b, query, setQuery, placeHits, placesLoading, picked, thisYear, year, month, months, takeName } =
+    useWishAddForm(s);
 
   return (
     <div className={`${HUB_CARD} relative flex flex-col gap-5 overflow-hidden p-5`}>

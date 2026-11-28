@@ -1,4 +1,3 @@
-import { getIntlLanguage } from '@trek/shared';
 import {
   CalendarCheck,
   CalendarClock,
@@ -22,7 +21,7 @@ import CountryFlag from '../../../../components/shared/CountryFlag';
 import { splitWishes, visitedOn, whenLabeller, wishCountry } from '../../../../pages/atlas/atlasHubModel';
 import type { BucketItem } from '../../../../pages/atlas/atlasModel';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
-import { useGlobePlaceSearch } from '../../../../pages/atlas/useGlobePlaceSearch';
+import { useWishAddForm } from '../../../../pages/atlas/useWishAddForm';
 import MIconBtn from '../../../components/MIconBtn';
 import MProgress from '../../../components/MProgress';
 import MSheet from '../../../components/MSheet';
@@ -189,21 +188,8 @@ function WishRow({ s, item, when }: { s: AtlasGlobeState; item: BucketItem; when
 
 /** Adding a wish on the phone: where, when and a note, as one sheet with the save at its foot. */
 function AddWishSheet({ s }: { s: AtlasGlobeState }): React.ReactElement {
-  const b = s.bucketState;
-  const lang = getIntlLanguage(s.language);
-  const [query, setQuery] = React.useState('');
-  const { placeHits, placesLoading } = useGlobePlaceSearch(query, s.placeLang);
-  const picked = !!b.bucketForm.name;
-  const thisYear = new Date().getFullYear();
-  const year = b.bucketPoiYear;
-  const month = b.bucketPoiMonth;
-  const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i).toLocaleString(lang, { month: 'short' }));
-  const takeName = () => {
-    const name = query.trim();
-    if (!name) return;
-    b.setBucketForm({ ...b.bucketForm, name, lat: '', lng: '', address: undefined });
-    setQuery('');
-  };
+  const { b, query, setQuery, placeHits, placesLoading, picked, thisYear, year, month, months, takeName } =
+    useWishAddForm(s);
   const label = (text: string) => (
     <div className="px-1 text-caption font-bold uppercase tracking-wide text-m-muted">{text}</div>
   );
