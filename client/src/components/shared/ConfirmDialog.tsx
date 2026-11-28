@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, type ReactNode } from 'react'
+import { useEffect, useCallback, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, HelpCircle } from 'lucide-react'
 import { useTranslation } from '../../i18n'

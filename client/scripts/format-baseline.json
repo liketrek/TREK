@@ -1497,7 +1497,6 @@
   "src/pages/admin/AdminSettingsTab.test.tsx",
   "src/pages/admin/AdminSettingsTab.tsx",
   "src/pages/admin/AdminStatCard.tsx",
-  "src/pages/admin/AdminUpdateBanner.test.tsx",
   "src/pages/admin/AdminUpdateBanner.tsx",
   "src/pages/admin/AdminUserModals.test.tsx",
   "src/pages/admin/AdminUserModals.tsx",

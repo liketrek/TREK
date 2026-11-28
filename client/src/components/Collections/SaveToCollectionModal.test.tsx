@@ -1,5 +1,4 @@
 // FE-COMP-SAVETOCOL-001 to FE-COMP-SAVETOCOL-020
-import React from 'react';
 import { afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render';
 import type { Collection, CollectionListResponse, CollectionMembership, CollectionSaveResult } from '@trek/shared';

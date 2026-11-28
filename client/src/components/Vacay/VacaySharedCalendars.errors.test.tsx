@@ -1,5 +1,4 @@
 // FE-COMP-VCYSHR-001 to FE-COMP-VCYSHR-006
-import React from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { render, screen, fireEvent, waitFor } from '../../../tests/helpers/render'

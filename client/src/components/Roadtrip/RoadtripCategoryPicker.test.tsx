@@ -1,4 +1,3 @@
-import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { Fuel, Zap, Utensils } from 'lucide-react'
 import { fireEvent, render, screen, within } from '../../../tests/helpers/render'

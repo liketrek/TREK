@@ -1,5 +1,4 @@
 // FE-PLANNER-DAYDETAIL-001 to FE-PLANNER-DAYDETAIL-101
-import React from 'react';
 import { fireEvent, render, screen, waitFor, within, act } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';

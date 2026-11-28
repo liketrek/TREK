@@ -1,5 +1,4 @@
 // FE-MOB-AUDIT-001 to FE-MOB-AUDIT-012
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';

@@ -1,5 +1,4 @@
 // FE-MOB-APERM-001 to FE-MOB-APERM-011
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';

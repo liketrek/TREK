@@ -1,5 +1,4 @@
 // FE-MOB-MVACMS-001 to FE-MOB-MVACMS-002
-import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import MVacayMonth from '../../../../src/mobile/screens/vacay/MVacayMonth';

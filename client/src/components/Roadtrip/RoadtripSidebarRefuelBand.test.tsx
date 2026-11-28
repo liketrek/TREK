@@ -1,4 +1,3 @@
-import React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { TranslationProvider } from '../../i18n'

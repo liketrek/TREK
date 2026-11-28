@@ -1,5 +1,4 @@
 // FE-MOB-MVACSCR-001 to FE-MOB-MVACSCR-023
-import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '../../../helpers/render';
 import MVacay from '../../../../src/mobile/screens/vacay/MVacay';

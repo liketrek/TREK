@@ -1,5 +1,4 @@
 // FE-COMP-MAPCOMPASS-001 to FE-COMP-MAPCOMPASS-007
-import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '../../../tests/helpers/render'
 import { MapCompassPill, type CompassMap } from './MapCompassPill'

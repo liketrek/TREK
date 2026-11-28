@@ -1,7 +1,6 @@
 // FE-COMP-VCYSET-001 to FE-COMP-VCYSET-016
 // Covers the calendar editor / draft rows and the leave-year block of VacaySettings,
 // which VacaySettings.test.tsx only reaches at the surface.
-import React from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render'

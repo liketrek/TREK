@@ -10,7 +10,7 @@
  * The click itself has to keep taking Leaflet's route and the page's: it is what closes
  * an open popup on the map, and an open context menu beside it.
  */
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'
 import { render, waitFor, act } from '../../../tests/helpers/render'

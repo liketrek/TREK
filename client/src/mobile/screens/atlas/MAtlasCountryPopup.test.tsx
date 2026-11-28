@@ -1,5 +1,4 @@
 // FE-COMP-MATLASPOPUP-001 to FE-COMP-MATLASPOPUP-006
-import React from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { render, screen, fireEvent, waitFor } from '../../../../tests/helpers/render'

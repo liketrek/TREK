@@ -1,5 +1,4 @@
 // FE-COMP-MAPLAYER-001 to FE-COMP-MAPLAYER-024
-import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '../../../tests/helpers/render'
 import { MapLayerSwitcher, TourMapLayerSwitcher, MAP_ROUND_CONTROL_SIZE } from './MapLayerSwitcher'

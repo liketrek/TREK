@@ -1,5 +1,4 @@
 // FE-MOB-MVACINV-001 to FE-MOB-MVACINV-010
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { render, screen, fireEvent, waitFor, within, act } from '../../../helpers/render';

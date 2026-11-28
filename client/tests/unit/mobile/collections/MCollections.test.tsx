@@ -1,5 +1,4 @@
 // FE-MOB-COLSCR-001 to FE-MOB-COLSCR-038
-import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '../../../helpers/render'
 import { setSizeClass } from '../../../helpers/sizeClass'

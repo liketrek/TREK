@@ -3,7 +3,6 @@
 // renders, which affordances a role gets, and that every child callback is wired
 // to the hook. The page follows the Page pattern, so useCollections is mocked and
 // each child is stubbed with a prop-driven button.
-import React from 'react'
 import { render, screen, fireEvent, cleanup } from '../../tests/helpers/render'
 import CollectionsPage from './CollectionsPage'
 
