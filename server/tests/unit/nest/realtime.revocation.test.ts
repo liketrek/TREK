@@ -288,7 +288,15 @@ describe('the gateway asks again from inside the room', () => {
   it('WSREV-015: a trip join whose access ended while the first answer was on its way is refused', async () => {
     const findAccessible = vi.fn().mockResolvedValueOnce({ id: 5 }).mockResolvedValueOnce(undefined);
     const trips = { findAccessible } as unknown as TripAccessService;
-    const gw = new RealtimeGateway(trips, tokens, { canAccessJourney: vi.fn() }, users, appSettings, rooms);
+    const gw = new RealtimeGateway(
+      trips,
+      tokens,
+      { canAccessJourney: vi.fn() },
+      users,
+      appSettings,
+      { touchLastSeen: vi.fn() } as never,
+      rooms,
+    );
     const ws = open(1);
 
     expect(await gw.handleJoin({ tripId: 5 }, ws)).toEqual({ type: 'error', message: 'Access denied' });
@@ -298,7 +306,15 @@ describe('the gateway asks again from inside the room', () => {
   it('WSREV-016: so is a book join', async () => {
     const canAccessJourney = vi.fn().mockResolvedValueOnce({ id: 9 }).mockResolvedValueOnce(null);
     const trips = { findAccessible: vi.fn() } as unknown as TripAccessService;
-    const gw = new RealtimeGateway(trips, tokens, { canAccessJourney }, users, appSettings, rooms);
+    const gw = new RealtimeGateway(
+      trips,
+      tokens,
+      { canAccessJourney },
+      users,
+      appSettings,
+      { touchLastSeen: vi.fn() } as never,
+      rooms,
+    );
     const ws = open(1);
 
     expect(await gw.handleBookJoin({ journeyId: 9 }, ws)).toEqual({ type: 'error', message: 'Access denied' });

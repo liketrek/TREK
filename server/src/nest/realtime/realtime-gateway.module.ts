@@ -1,5 +1,6 @@
 import { AppSettings } from '../../db/entities/AppSettings.entity';
 import { Trips } from '../../db/entities/Trips.entity';
+import { UserSessions } from '../../db/entities/UserSessions.entity';
 import { Users } from '../../db/entities/Users.entity';
 import { EphemeralTokenModule } from '../auth-core/ephemeral-token.module';
 import { DatabaseLifecycleModule } from '../database/database-lifecycle.module';
@@ -35,7 +36,7 @@ import { Module, type OnModuleDestroy } from '@nestjs/common';
     TripMembershipModule,
     EphemeralTokenModule,
     DatabaseLifecycleModule,
-    MikroOrmModule.forFeature([Users, AppSettings, Trips]),
+    MikroOrmModule.forFeature([Users, AppSettings, Trips, UserSessions]),
   ],
   // The room registry is the process-wide in-memory one; the constructor
   // below hands whichever one the container resolved to the broadcast

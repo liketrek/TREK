@@ -129,6 +129,7 @@ async function connectInternal(_isReconnect = false): Promise<void> {
 
   socket.onopen = () => {
     reconnectDelay = 1000
+    sendPresence()
     activeBooks.forEach(journeyId => {
       if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ type: 'book:join', journeyId }))
@@ -174,6 +175,17 @@ async function connectInternal(_isReconnect = false): Promise<void> {
 }
 
 /**
+ * Tells the server whether this tab is in front. Online, in the admin's user
+ * list, means a tab someone is looking at, not one left open in the
+ * background, and while one is in front the server keeps the account's
+ * last activity current.
+ */
+function sendPresence(): void {
+  if (!socket || socket.readyState !== WebSocket.OPEN || typeof document === 'undefined') return
+  socket.send(JSON.stringify({ type: 'presence', visible: document.visibilityState === 'visible' }))
+}
+
+/**
  * The network came back or the tab became visible: a socket waiting out its
  * backoff (up to 30 s) reconnects now. Does nothing while logged out or while
  * a socket is open or opening.
@@ -186,6 +198,7 @@ export function reconnectNow(): void {
 
 export function connect(): void {
   shouldReconnect = true
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', sendPresence)
   reconnectDelay = 1000
   if (reconnectTimer) {
     clearTimeout(reconnectTimer)
@@ -196,6 +209,7 @@ export function connect(): void {
 
 export function disconnect(): void {
   shouldReconnect = false
+  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', sendPresence)
   generation++
   if (reconnectTimer) {
     clearTimeout(reconnectTimer)

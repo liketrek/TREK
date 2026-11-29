@@ -1,5 +1,6 @@
 import type { AppSettingsRepository } from '../../../src/db/repositories/AppSettings.repository';
 import type { TripsRepository } from '../../../src/db/repositories/Trips.repository';
+import type { UserSessionsRepository } from '../../../src/db/repositories/UserSessions.repository';
 import type { UsersRepository } from '../../../src/db/repositories/Users.repository';
 import { logError } from '../../../src/nest/audit/audit-log.logger';
 import type { EphemeralTokenService } from '../../../src/nest/auth-core/ephemeral-token.service';
@@ -18,6 +19,7 @@ import {
   joinRoom,
   registerSocket,
   setServer,
+  setSocketVisible,
   userOf,
   type TrekWebSocket,
 } from '../../../src/nest/realtime/ws-state';
@@ -86,6 +88,9 @@ const appSettings = {
   ),
 } as unknown as AppSettingsRepository;
 
+const touchLastSeen = vi.fn(async (_session: string, _now: string) => undefined);
+const sessions = { touchLastSeen } as unknown as UserSessionsRepository;
+
 const consumeWithMeta = vi.fn();
 const tokens = { consumeWithMeta } as unknown as EphemeralTokenService;
 
@@ -94,7 +99,7 @@ const canAccessJourney = vi.fn((journeyId: number) => (journeyId === 4 ? null : 
 const journeys = { canAccessJourney } as unknown as JourneyDomainService;
 
 async function connect(url: string) {
-  const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+  const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
   const ws = socket();
   await gw.handleConnection(ws, { url } as never);
   return { gw, ws };
@@ -164,7 +169,7 @@ describe('RealtimeGateway handshake', () => {
   });
 
   it('WSGW-007b: survives an upgrade request with no url, rather than throwing at it', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const ws = socket();
     await expect(gw.handleConnection(ws, {} as never)).resolves.not.toThrow();
     expect(ws.closedWith).toEqual([4001, 'Authentication required']);
@@ -206,7 +211,7 @@ describe('RealtimeGateway handshake', () => {
         throw new Error('db exploded');
       },
     } as unknown as UsersRepository;
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, throwingUsers, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, throwingUsers, appSettings, sessions);
     const ws = socket();
 
     await gw.handleConnection(ws, { url: '/ws?token=x' } as never);
@@ -221,7 +226,7 @@ describe('RealtimeGateway handshake', () => {
         throw 'db string';
       }, // non-Error throw, pinning the ternary's String(err) fallback
     } as unknown as UsersRepository;
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, throwingUsers, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, throwingUsers, appSettings, sessions);
     const ws = socket();
 
     await gw.handleConnection(ws, { url: '/ws?token=x' } as never);
@@ -266,7 +271,7 @@ describe('RealtimeGateway heartbeat', () => {
       alive.isAlive = true;
       const stale = socket();
       stale.isAlive = false;
-      const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+      const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
       gw.afterInit({ clients: new Set([alive, stale]) } as never);
 
       vi.advanceTimersByTime(30_000);
@@ -287,7 +292,7 @@ describe('RealtimeGateway heartbeat', () => {
     try {
       const ws = socket();
       ws.isAlive = true;
-      const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+      const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
       gw.afterInit({ clients: new Set([ws]) } as never);
       gw.onModuleDestroy();
 
@@ -426,7 +431,7 @@ describe('book rooms', () => {
 
   /** A gateway and a registered socket that has not joined any book yet. */
   function bookSocket() {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
     return { gw, ws };
@@ -447,7 +452,7 @@ describe('book rooms', () => {
 
   /* Same shape as the trip room's refusal, and for the same reason. */
   it('WSGW-BOOK-002: refuses a journey the user cannot see, and adds nobody', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -508,7 +513,7 @@ describe('book pointers', () => {
 
   async function pair() {
     const journeyId = nextJourney++;
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const mine = socket();
     const theirs = socket();
     registerSocket(mine, { id: 3, username: 'm' } as User);
@@ -573,7 +578,7 @@ describe('book messages that are refused', () => {
   let nextJourney = 300;
 
   it('WSGW-BOOK-006: a join without a journey id is ignored', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -583,7 +588,7 @@ describe('book messages that are refused', () => {
 
   /* An unauthenticated socket never got as far as the registry. */
   it('WSGW-BOOK-007: a join from a socket with no user is ignored', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const j = nextJourney++;
 
     expect(await gw.handleBookJoin({ journeyId: j }, socket())).toBeUndefined();
@@ -591,7 +596,7 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-BOOK-008: a journey id that is not a number is refused, not joined', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -602,7 +607,7 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-BOOK-009: a leave without a journey id is ignored', () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -611,7 +616,7 @@ describe('book messages that are refused', () => {
 
   /* Leaving a room nobody is in must not create one on the way out. */
   it('WSGW-BOOK-010: leaving a book that was never joined does nothing', () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
     const j = nextJourney++;
@@ -621,7 +626,7 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-CUR-005: a pointer without a journey id reaches nobody', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const mine = socket();
     const theirs = socket();
     registerSocket(mine, { id: 3, username: 'm' } as User);
@@ -636,7 +641,7 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-CUR-006: a pointer from a socket with no user reaches nobody', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings);
+    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
     const theirs = socket();
     registerSocket(theirs, { id: 4, username: 'o' } as User);
     const j = nextJourney++;
@@ -727,5 +732,82 @@ describe('book rooms with unusable sockets in them', () => {
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
     expect(() => leaveBook(ws, nextJourney++)).not.toThrow();
+  });
+});
+
+/*
+ * Presence: who has TREK in front of them. Online in the admin's user list is
+ * a visible tab, not one left open in the background, and a tab in front keeps
+ * its session's last activity current without any request.
+ */
+describe('RealtimeGateway presence', () => {
+  const gateway = () => new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+
+  it('WSGW-PRES-001: a tab in the background is not online, one in front is, one that never said is', async () => {
+    const hidden = socket();
+    const front = socket();
+    const silent = socket();
+    registerSocket(hidden, { id: 11, username: 'h' } as User);
+    registerSocket(front, { id: 12, username: 'f' } as User);
+    registerSocket(silent, { id: 13, username: 's' } as User);
+    setServer({ clients: new Set([hidden, front, silent]) } as never);
+    const gw = gateway();
+
+    await gw.handlePresence({ visible: false }, hidden);
+    await gw.handlePresence({ visible: true }, front);
+
+    expect(getOnlineUserIds()).toEqual(new Set([12, 13]));
+    setServer(null);
+  });
+
+  it('WSGW-PRES-002: a tab coming to the front writes its session as active, at most once per interval', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-29T09:00:00Z'));
+    const ws = socket();
+    registerSocket(ws, { id: 14, username: 'p' } as User, 'sess-p');
+    const gw = gateway();
+
+    await gw.handlePresence({ visible: true }, ws);
+    await gw.handlePresence({ visible: true }, ws);
+    vi.setSystemTime(new Date('2026-11-29T09:06:00Z'));
+    await gw.handlePresence({ visible: true }, ws);
+
+    expect(touchLastSeen.mock.calls).toEqual([
+      ['sess-p', '2026-11-29 09:00:00'],
+      ['sess-p', '2026-11-29 09:06:00'],
+    ]);
+    vi.useRealTimers();
+  });
+
+  it('WSGW-PRES-003: a hidden tab, a socket without a session and an unknown socket write nothing', async () => {
+    const hidden = socket();
+    const noSession = socket();
+    registerSocket(hidden, { id: 15, username: 'h' } as User, 'sess-h');
+    registerSocket(noSession, { id: 16, username: 'n' } as User);
+    const gw = gateway();
+
+    await gw.handlePresence({ visible: false }, hidden);
+    await gw.handlePresence({ visible: true }, noSession);
+    await gw.handlePresence({ visible: true }, socket());
+
+    expect(touchLastSeen).not.toHaveBeenCalled();
+  });
+
+  it('WSGW-PRES-004: the heartbeat keeps a tab in front active, and a failed write is logged, not thrown', async () => {
+    vi.useFakeTimers();
+    const ws = socket();
+    ws.isAlive = true;
+    registerSocket(ws, { id: 17, username: 'b' } as User, 'sess-b');
+    setSocketVisible(ws, true);
+    touchLastSeen.mockRejectedValueOnce(new Error('busy'));
+    const gw = gateway();
+    gw.afterInit({ clients: new Set([ws]) } as never);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(touchLastSeen).toHaveBeenCalledWith('sess-b', expect.any(String));
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining('ws presence touch failed'));
+    gw.onModuleDestroy();
+    vi.useRealTimers();
   });
 });
