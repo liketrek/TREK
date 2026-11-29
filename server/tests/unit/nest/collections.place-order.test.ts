@@ -18,6 +18,7 @@ import { makeCategory, makePlace } from '../../helpers/factories/places';
 import { findRow, findRows } from '../../helpers/factories/rows';
 import { makeTrip } from '../../helpers/factories/trips';
 import { makeUser } from '../../helpers/factories/users';
+import { oneByOne } from '../../helpers/one-by-one';
 import { resetTestDb } from '../../helpers/test-db';
 import { createTestModule, type TestModule } from '../../helpers/test-module';
 import { MikroORM } from '@mikro-orm/core';
@@ -100,15 +101,17 @@ describe('reorderPlaces (PLC-03)', () => {
     const foreign = await save(user.id, other.id, 'Foreign');
     t.realtime.reset();
 
-    for (const ids of [
-      [b.id, foreign.id],
-      [b.id, b.id, a.id],
-    ]) {
-      await expect(svc.reorderPlaces(user.id, col.id, ids)).rejects.toMatchObject({
-        status: 400,
-        message: 'Every place of the order must be in this list, once',
-      });
-    }
+    await oneByOne(
+      [
+        [b.id, foreign.id],
+        [b.id, b.id, a.id],
+      ],
+      (ids) =>
+        expect(svc.reorderPlaces(user.id, col.id, ids)).rejects.toMatchObject({
+          status: 400,
+          message: 'Every place of the order must be in this list, once',
+        }),
+    );
     expect(await namesInOrder(user.id, col.id)).toEqual(['A', 'B']);
     expect(t.realtime.broadcastToUserMock).not.toHaveBeenCalled();
   });
@@ -185,13 +188,14 @@ describe('a new place goes after the last one (PLC-03)', () => {
     const { user } = await makeUser(orm());
     const col = await svc.createCollection(user.id, { name: 'Coords' });
     const { place } = await svc.savePlace(user.id, { collection_id: col.id, name: 'Pin', lat: 38.7, lng: -9.1 });
+    if (!place) throw new Error('nothing saved');
 
-    await svc.updatePlace(user.id, place!.id, { address: 'Rua Augusta 1' });
-    expect(await findRow(orm(), CollectionPlaces, { id: place!.id })).toMatchObject({ lat: 38.7, lng: -9.1 });
-    await svc.updatePlace(user.id, place!.id, { lat: null, lng: null });
-    expect(await findRow(orm(), CollectionPlaces, { id: place!.id })).toMatchObject({ lat: null, lng: null });
-    await svc.updatePlace(user.id, place!.id, { lat: 38.71, lng: -9.14 });
-    expect(await findRow(orm(), CollectionPlaces, { id: place!.id })).toMatchObject({ lat: 38.71, lng: -9.14 });
+    await svc.updatePlace(user.id, place.id, { address: 'Rua Augusta 1' });
+    expect(await findRow(orm(), CollectionPlaces, { id: place.id })).toMatchObject({ lat: 38.7, lng: -9.1 });
+    await svc.updatePlace(user.id, place.id, { lat: null, lng: null });
+    expect(await findRow(orm(), CollectionPlaces, { id: place.id })).toMatchObject({ lat: null, lng: null });
+    await svc.updatePlace(user.id, place.id, { lat: 38.71, lng: -9.14 });
+    expect(await findRow(orm(), CollectionPlaces, { id: place.id })).toMatchObject({ lat: 38.71, lng: -9.14 });
   });
 });
 
@@ -229,10 +233,12 @@ describe('savePlace keeps only a provenance the caller can stand behind', () => 
       { source_trip_id: mine.id }, // half a pair
       { source_place_id: minePlace.id },
     ];
-    for (const [i, claim] of claims.entries()) {
+    const rows = await oneByOne([...claims.entries()], async ([i, claim]) => {
       const { place } = await svc.savePlace(user.id, { collection_id: col.id, name: `Claim ${i}`, ...claim });
-      const row = await findRow(orm(), CollectionPlaces, { id: place!.id });
-      expect([row?.source_trip_id, row?.source_place_id], JSON.stringify(claim)).toEqual([null, null]);
-    }
+      return place ? await findRow(orm(), CollectionPlaces, { id: place.id }) : null;
+    });
+    rows.forEach((row, i) =>
+      expect([row?.source_trip_id, row?.source_place_id], JSON.stringify(claims[i])).toEqual([null, null]),
+    );
   });
 });

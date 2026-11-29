@@ -4,14 +4,22 @@
  */
 import type {
   LibraryCollectionPlaceRow,
+  LibraryIdentityRow,
   LibraryTripPlaceRow,
+  LibraryUseRow,
 } from '../../../../src/db/repositories/PlacesLibrary.repository';
 import {
+  anchorOfIdentity,
+  anchorOfKey,
   decodeLibraryCursor,
   encodeLibraryCursor,
   entryKey,
   entryOf,
+  firstUseOf,
+  fromListOf,
   groupBy,
+  identityOfAnchor,
+  leadOf,
   ratingOf,
   rowsByAnchor,
 } from '../../../../src/nest/places-library/places-library.helpers';
@@ -27,6 +35,9 @@ const facts = {
   description: null,
   website: null,
   phone: null,
+  google_place_id: null,
+  google_ftid: null,
+  osm_id: null,
   category_id: 3,
   category_name: 'Food',
   category_color: '#f00',
@@ -42,7 +53,7 @@ const trip: LibraryTripPlaceRow = {
   trip_end: null,
   trip_owner_id: 1,
 };
-const saved = (id: number, grouped: number | null, extra: Partial<LibraryCollectionPlaceRow> = {}) =>
+const saved = (id: number, extra: Partial<LibraryCollectionPlaceRow> = {}) =>
   ({
     ...facts,
     id,
@@ -50,7 +61,6 @@ const saved = (id: number, grouped: number | null, extra: Partial<LibraryCollect
     collection_name: 'Food',
     status: 'odd-status',
     name: `Saved ${id}`,
-    grouped_place_id: grouped,
     category_id: null,
     category_name: null,
     ...extra,
@@ -59,9 +69,20 @@ const saved = (id: number, grouped: number | null, extra: Partial<LibraryCollect
 const access = { canEditTrip: () => true, canEditList: () => false };
 
 describe('places-library helpers', () => {
-  it('names an entry by its trip place, else by its saved place', () => {
-    expect(entryKey(10)).toBe('trip:10');
-    expect(entryKey(-4)).toBe('list:4');
+  it('names an entry by its own place, its trip place or its saved place, and reads the key back', () => {
+    expect(entryKey(10 * 4 + 1)).toBe('trip:10');
+    expect(entryKey(4 * 4 + 2)).toBe('list:4');
+    expect(entryKey(anchorOfIdentity(7))).toBe('own:7');
+    expect(anchorOfKey('trip:10')).toBe(41);
+    expect(anchorOfKey('list:4')).toBe(18);
+    expect(anchorOfKey('own:7')).toBe(31);
+    for (const bad of ['trip:0', 'trip:01', 'place:3', 'own:', 'own:1e3', 'list:99999999999999999']) {
+      expect(anchorOfKey(bad)).toBeNull();
+    }
+    expect(identityOfAnchor(31)).toBe(7);
+    expect(identityOfAnchor(41)).toBeNull();
+    expect(fromListOf('trip')).toBe(0);
+    expect(fromListOf('list')).toBe(1);
   });
 
   it('hands out a cursor that only its own sort reads back', () => {
@@ -85,23 +106,67 @@ describe('places-library helpers', () => {
   });
 
   it('puts an entry together from its rows, the trip place leading', () => {
-    const rows = rowsByAnchor([10, -7, -99, 42], [trip], [saved(6, 10, { image_url: '/u/6.jpg' }), saved(7, null)]);
-    expect(rows.map((row) => row.anchor)).toEqual([10, -7]);
+    const uses: LibraryUseRow[] = [
+      { anchor_key: 41, from_list: 0, use_id: 10, linked: false },
+      { anchor_key: 41, from_list: 1, use_id: 6, linked: false },
+      { anchor_key: 30, from_list: 1, use_id: 7, linked: false },
+    ];
+    const rows = rowsByAnchor([41, 30, 398, 170], uses, [trip], [saved(6, { image_url: '/u/6.jpg' }), saved(7)], []);
+    expect(rows.map((row) => row.anchor)).toEqual([41, 30]);
     const [first, second] = rows;
     if (!first || !second) throw new Error('expected two entries');
     const grouped = entryOf(first, access);
     expect(grouped).toMatchObject({
       key: 'trip:10',
+      identity_id: null,
       name: 'Café',
       category: { id: 3, name: 'Food', color: '#f00', icon: null },
       image_url: '/u/6.jpg',
     });
     expect(grouped.origins).toEqual([
-      expect.objectContaining({ kind: 'trip', can_edit: true, read_only: false }),
-      expect.objectContaining({ kind: 'list', collection_place_id: 6, status: 'idea', can_edit: false }),
+      expect.objectContaining({ kind: 'trip', can_edit: true, read_only: false, linked: false }),
+      expect.objectContaining({ kind: 'list', collection_place_id: 6, status: 'idea', can_edit: false, linked: false }),
     ]);
     const alone = entryOf(second, access);
     expect(alone).toMatchObject({ key: 'list:7', name: 'Saved 7', category: null, image_url: null });
+  });
+
+  it('shows an own place under its own name, with every trip and list origin, and leaves a pruned one out', () => {
+    const own: LibraryIdentityRow = {
+      id: 5,
+      name: 'My café',
+      address: 'Somewhere 1',
+      lat: 9,
+      lng: 8,
+      google_place_id: null,
+      google_ftid: null,
+      osm_id: null,
+      updated_at: '2026-11-02 08:00:00',
+      category_id: null,
+      category_name: null,
+      category_color: null,
+      category_icon: null,
+    };
+    const other = { ...trip, id: 11, trip_id: 6, trip_title: 'Rome' };
+    const uses: LibraryUseRow[] = [
+      { anchor_key: 23, from_list: 0, use_id: 10, linked: true },
+      { anchor_key: 23, from_list: 0, use_id: 11, linked: true },
+      { anchor_key: 23, from_list: 1, use_id: 6, linked: false },
+      { anchor_key: 27, from_list: 1, use_id: 7, linked: true },
+    ];
+    const rows = rowsByAnchor([23, 27], uses, [trip, other], [saved(6), saved(7)], [own]);
+    expect(rows).toHaveLength(1);
+    const [only] = rows;
+    if (!only) throw new Error('expected one entry');
+    expect(leadOf(only)).toBe(own);
+    expect(firstUseOf(only)).toBe(trip);
+    const shown = entryOf(only, access);
+    expect(shown).toMatchObject({ key: 'own:5', identity_id: 5, name: 'My café', lat: 9, category: null });
+    expect(shown.origins.map((origin) => [origin.kind, origin.linked])).toEqual([
+      ['trip', true],
+      ['trip', true],
+      ['list', false],
+    ]);
   });
 
   it('groups rows by a numeric field in order', () => {

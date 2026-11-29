@@ -108,6 +108,7 @@ import { TagsModule } from './tags/tags.module';
 import { TodoModule } from './todo/todo.module';
 import { ToursModule } from './tours/tours.module';
 import { TransitModule } from './transit/transit.module';
+import { TripCollectionsModule } from './trip-collections/trip-collections.module';
 import { TripInviteModule } from './trip-invite/trip-invite.module';
 import { TripAccessService } from './trip-membership/trip-access.service';
 import { TripMembershipModule } from './trip-membership/trip-membership.module';
@@ -204,6 +205,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     TripJournalLinkModule,
     CollectionsModule,
     PlacesLibraryModule,
+    TripCollectionsModule,
     ShareModule,
     TripInviteModule,
     TransitModule,

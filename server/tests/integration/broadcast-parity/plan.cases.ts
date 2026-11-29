@@ -7,6 +7,7 @@ import { StorageService } from '../../../src/nest/storage/storage.service';
 import { makeDayAssignment } from '../../helpers/factories/itinerary';
 import { makeTag } from '../../helpers/factories/places';
 import { insertRow, updateRows } from '../../helpers/factories/rows';
+import { linkTripCollection } from '../../helpers/factories/user-places';
 import type { CaseGroup, Scene } from './types';
 import { MikroORM } from '@mikro-orm/core';
 import type { INestApplication } from '@nestjs/common';
@@ -379,6 +380,28 @@ export const plan: CaseGroup = {
         body: (s) => ({ trip_id: s.trip.id, place_ids: [s.collectionPlace.id] }),
       },
       expect: ['place:created'],
+    },
+    {
+      // PLC-15: content-free, so every member asks again with their own list rights.
+      tool: 'link_collection_to_trip',
+      needs: ['collection'],
+      args: (s) => ({ tripId: s.trip.id, collection_id: s.collection.id }),
+      rest: {
+        method: 'post',
+        path: (s) => `/api/trips/${s.trip.id}/collections`,
+        body: (s) => ({ collection_id: s.collection.id }),
+      },
+      expect: ['tripCollections:changed'],
+    },
+    {
+      tool: 'unlink_collection_from_trip',
+      needs: ['collection'],
+      setup: async (s, app) => {
+        await linkTripCollection(app.get(MikroORM), s.trip.id, s.collection.id, s.owner.id);
+      },
+      args: (s) => ({ tripId: s.trip.id, collection_id: s.collection.id }),
+      rest: { method: 'delete', path: (s) => `/api/trips/${s.trip.id}/collections/${s.collection.id}` },
+      expect: ['tripCollections:changed'],
     },
     {
       tool: 'create_day_note',

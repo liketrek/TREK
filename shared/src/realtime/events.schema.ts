@@ -298,6 +298,10 @@ export const TREK_WS_EVENTS = {
   // instance setting: every trip addon as the trip now sees it.
   'tripAddons:changed': { scope: 'trip', payload: z.object({ addons: tripAddonListSchema }) },
 
+  // A list was linked to the trip or unlinked. Content-free: who sees which list
+  // is per person, so every member asks again with their own rights.
+  'tripCollections:changed': { scope: 'trip', payload: empty },
+
   // ── Notifications (user-scoped) ──────────────────────────────────────────
   'notification:new': { scope: 'user', payload: z.object({ notification: entity }) },
   'notification:updated': { scope: 'user', payload: z.object({ notification: entity }) },

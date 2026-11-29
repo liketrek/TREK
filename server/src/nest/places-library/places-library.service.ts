@@ -5,6 +5,7 @@ import {
   type LibraryMatch,
   type LibrarySort,
   type LibraryTripPlaceRow,
+  type LibraryUseRow,
 } from '../../db/repositories/PlacesLibrary.repository';
 import { CollectionsService } from '../collections/collections.service';
 import { badRequest, notFound } from '../common/domain-error';
@@ -15,7 +16,9 @@ import {
   encodeLibraryCursor,
   entryKey,
   entryOf,
+  fromListOf,
   groupBy,
+  identityOfAnchor,
   infoOf,
   ratingOf,
   rowsByAnchor,
@@ -40,7 +43,8 @@ export interface LibraryUser {
 }
 
 /** What the user reaches right now, read anew for every call. */
-interface Reach {
+export interface LibraryReach {
+  userId: number;
   tripIds: number[];
   collectionIds: number[];
 }
@@ -50,7 +54,17 @@ interface LibraryListOptions {
   maxChars?: number;
 }
 
-const placeNotFound = () => notFound('Place not found');
+export const placeNotFound = () => notFound('Place not found');
+
+/** Everything the user reaches, as the repository reads it. */
+function armsOfReach(reach: LibraryReach): LibraryArms {
+  return {
+    userId: reach.userId,
+    tripIds: reach.tripIds,
+    collectionIds: reach.collectionIds,
+    reachableTripIds: reach.tripIds,
+  };
+}
 
 /**
  * PLC-07/PLC-08 "All places": the saved places of every list the user can
@@ -61,6 +75,10 @@ const placeNotFound = () => notFound('Place not found');
  * `TripMembershipService.listAccessibleTripIds`, the list roles for editing a
  * saved place and the trip's 'place_edit' for editing a trip place. A list or
  * trip out of reach is not found, never hinted at.
+ *
+ * Uses the user put together as one place of their own (D5) are one entry,
+ * named and placed as that own place; only the uses the user reaches today
+ * belong to it.
  */
 @Injectable()
 export class PlacesLibraryService {
@@ -89,8 +107,7 @@ export class PlacesLibraryService {
       status: query.status ?? null,
     };
 
-    const facets = { ...arms, tripIds: reach.tripIds, collectionIds: reach.collectionIds };
-    const counts = await this.repo.countEntries(facets, { ...match, status: null });
+    const counts = await this.repo.countEntries(armsOfReach(reach), { ...match, status: null });
     const narrowed =
       query.kind !== undefined ||
       query.collection_id !== undefined ||
@@ -128,40 +145,62 @@ export class PlacesLibraryService {
   /** One entry, opened from the trip place or the saved place `id`, with what each origin keeps. */
   async detail(user: LibraryUser, kind: PlacesLibraryKind, id: number): Promise<PlacesLibraryDetailResponse> {
     const reach = await this.reach(user.id);
-    const anchor =
-      kind === 'trip'
-        ? await this.repo.findTripPlace(id, reach.tripIds)
-        : await this.repo.findSavedPlaceKey(id, reach.collectionIds, reach.tripIds);
+    const anchor = await this.repo.anchorOfUse(armsOfReach(reach), fromListOf(kind), id);
     if (anchor === null) throw placeNotFound();
     const rows = (await this.rows(reach, [anchor]))[0];
     if (!rows) throw placeNotFound();
-    const entry = entryOf(rows, await this.access(user, rows.trip ? [rows.trip] : [], rows.saved));
+    const entry = entryOf(rows, await this.access(user, rows.trips, rows.saved));
     return { entry, details: await this.details(user.id, rows) };
   }
 
-  private async reach(userId: number): Promise<Reach> {
+  /** The trips and lists the user reaches right now. */
+  async reach(userId: number): Promise<LibraryReach> {
     const tripIds = await this.membership.listAccessibleTripIds(userId);
     const collectionIds = await this.collections.accessibleCollectionIds(userId);
-    return { tripIds, collectionIds };
+    return { userId, tripIds, collectionIds };
   }
 
-  private async rows(reach: Reach, anchors: number[]): Promise<EntryRows[]> {
-    const tripPlaceIds = anchors.filter((anchor) => anchor > 0);
-    const savedIds = anchors.filter((anchor) => anchor < 0).map((anchor) => -anchor);
+  /** The entry a use stands for, or null when the user does not reach it. */
+  async anchorOfUse(reach: LibraryReach, kind: PlacesLibraryKind, id: number): Promise<number | null> {
+    return this.repo.anchorOfUse(armsOfReach(reach), fromListOf(kind), id);
+  }
+
+  /** The uses the user reaches, of the entries `anchors` or of all of them. */
+  async usesOf(reach: LibraryReach, anchors: number[] | null): Promise<LibraryUseRow[]> {
+    return this.repo.usesOf(armsOfReach(reach), anchors);
+  }
+
+  /** The rows of the entries `anchors`, in their order, from the uses read for them (or read here). */
+  async rows(reach: LibraryReach, anchors: number[], uses?: LibraryUseRow[]): Promise<EntryRows[]> {
+    if (anchors.length === 0) return [];
+    const own = uses ?? (await this.usesOf(reach, anchors));
+    const tripPlaceIds = own.filter((use) => use.from_list === 0).map((use) => use.use_id);
+    const savedIds = own.filter((use) => use.from_list === 1).map((use) => use.use_id);
+    const identityIds = anchors.flatMap((anchor): number[] => {
+      const id = identityOfAnchor(anchor);
+      return id === null ? [] : [id];
+    });
     const trips = tripPlaceIds.length > 0 ? await this.repo.tripPlaces(tripPlaceIds, reach.tripIds) : [];
-    const saved =
-      anchors.length > 0 ? await this.repo.savedPlaces(reach.collectionIds, reach.tripIds, savedIds, tripPlaceIds) : [];
-    return rowsByAnchor(anchors, trips, saved);
+    const saved = savedIds.length > 0 ? await this.repo.savedPlaces(reach.collectionIds, savedIds) : [];
+    const identities = identityIds.length > 0 ? await this.repo.identities(reach.userId, identityIds) : [];
+    return rowsByAnchor(anchors, own, trips, saved, identities);
   }
 
-  private async entries(user: LibraryUser, reach: Reach, anchors: number[]): Promise<PlacesLibraryEntry[]> {
+  /** The entries `anchors` as the list shows them, in their order. */
+  async entries(user: LibraryUser, reach: LibraryReach, anchors: number[]): Promise<PlacesLibraryEntry[]> {
     const rows = await this.rows(reach, anchors);
     const access = await this.access(
       user,
-      rows.flatMap((row) => (row.trip ? [row.trip] : [])),
+      rows.flatMap((row) => row.trips),
       rows.flatMap((row) => row.saved),
     );
     return rows.map((row) => entryOf(row, access));
+  }
+
+  /** One entry, or null when it has no use the user reaches. */
+  async entry(user: LibraryUser, anchor: number | null): Promise<PlacesLibraryEntry | null> {
+    if (anchor === null) return null;
+    return (await this.entries(user, await this.reach(user.id), [anchor]))[0] ?? null;
   }
 
   /**
@@ -170,7 +209,7 @@ export class PlacesLibraryService {
    * reads the same for every trip the user owns and for every one they are a
    * member of, so it is asked once for each.
    */
-  private async access(
+  async access(
     user: LibraryUser,
     trips: readonly LibraryTripPlaceRow[],
     saved: readonly LibraryCollectionPlaceRow[],
@@ -190,32 +229,34 @@ export class PlacesLibraryService {
     };
   }
 
-  /** What each origin keeps, in the entry's origin order: the trip place first, then the saved places. */
+  /** What each origin keeps, in the entry's origin order: the trip places first, then the saved places. */
   private async details(userId: number, rows: EntryRows): Promise<PlacesLibraryDetail[]> {
     const details: PlacesLibraryDetail[] = [];
-    if (rows.trip) {
-      const placeIds = [rows.trip.id];
-      const notes = await this.repo.tripPlaceNotes(placeIds);
-      const ratings = await this.repo.tripPlaceRatings(placeIds);
-      const days = await this.repo.plannedDays(placeIds);
+    if (rows.trips.length > 0) {
+      const placeIds = rows.trips.map((row) => row.id);
+      const notes = new Map((await this.repo.tripPlaceNotes(placeIds)).map((row) => [row.id, row.notes]));
+      const ratings = groupBy(await this.repo.tripPlaceRatings(placeIds), (row) => row.target_id);
+      const days = groupBy(await this.repo.plannedDays(placeIds), (row) => row.place_id);
       const booked = await this.repo.bookedPlaces(placeIds);
-      details.push({
-        kind: 'trip',
-        place_id: rows.trip.id,
-        info: infoOf(rows.trip),
-        notes: notes[0]?.notes ?? null,
-        rating: ratingOf(ratings, userId),
-        days: days.map((day) => ({
-          day_id: day.day_id,
-          day_number: day.day_number,
-          date: day.date,
-          title: day.title,
-          time: day.time,
-          end_time: day.end_time,
-        })),
-        has_accommodation: booked.stays.includes(rows.trip.id),
-        has_reservation: booked.bookings.includes(rows.trip.id),
-      });
+      for (const row of rows.trips) {
+        details.push({
+          kind: 'trip',
+          place_id: row.id,
+          info: infoOf(row),
+          notes: notes.get(row.id) ?? null,
+          rating: ratingOf(ratings.get(row.id) ?? [], userId),
+          days: (days.get(row.id) ?? []).map((day) => ({
+            day_id: day.day_id,
+            day_number: day.day_number,
+            date: day.date,
+            title: day.title,
+            time: day.time,
+            end_time: day.end_time,
+          })),
+          has_accommodation: booked.stays.includes(row.id),
+          has_reservation: booked.bookings.includes(row.id),
+        });
+      }
     }
     if (rows.saved.length > 0) {
       const savedIds = rows.saved.map((row) => row.id);
@@ -242,13 +283,14 @@ export class PlacesLibraryService {
  * list, a status) leaves the trips out, a filter on a trip the lists; a list
  * or trip out of reach reads as none, so it answers like an empty one.
  */
-function armsFor(reach: Reach, query: PlacesLibraryQuery): LibraryArms {
+function armsFor(reach: LibraryReach, query: PlacesLibraryQuery): LibraryArms {
   const listsOnly = query.kind === 'list' || query.collection_id !== undefined || query.status !== undefined;
   const tripsOnly = query.kind === 'trip' || query.trip_id !== undefined;
   if (listsOnly && tripsOnly) throw badRequest('Filter by a trip or by a list, not both');
   const only = (ids: number[], id: number | undefined) =>
     id === undefined ? ids : ids.filter((reachable) => reachable === id);
   return {
+    userId: reach.userId,
     tripIds: listsOnly ? [] : only(reach.tripIds, query.trip_id),
     collectionIds: tripsOnly ? [] : only(reach.collectionIds, query.collection_id),
     reachableTripIds: reach.tripIds,

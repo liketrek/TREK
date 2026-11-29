@@ -85,6 +85,8 @@ export const placesLibraryListOriginSchema = z.object({
   collection_place_id: z.number().int(),
   status: z.enum(COLLECTION_STATUSES),
   can_edit: z.boolean(),
+  /** True when the user assigned this saved place to the entry's own place (D5), so it can be taken out again. */
+  linked: z.boolean().optional(),
 });
 export type PlacesLibraryListOrigin = z.infer<typeof placesLibraryListOriginSchema>;
 
@@ -98,6 +100,8 @@ export const placesLibraryTripOriginSchema = z.object({
   place_id: z.number().int(),
   can_edit: z.boolean(),
   read_only: z.boolean(),
+  /** True when the user assigned this trip place to the entry's own place (D5), so it can be taken out again. */
+  linked: z.boolean().optional(),
 });
 export type PlacesLibraryTripOrigin = z.infer<typeof placesLibraryTripOriginSchema>;
 
@@ -107,14 +111,24 @@ export const placesLibraryOriginSchema = z.discriminatedUnion('kind', [
 ]);
 export type PlacesLibraryOrigin = z.infer<typeof placesLibraryOriginSchema>;
 
+/** How an entry is named: its own place, else its trip place, else its saved place. */
+export const PLACES_LIBRARY_KEY_PATTERN = /^(own|trip|list):[1-9]\d{0,15}$/;
+export const placesLibraryKeySchema = z
+  .string()
+  .regex(PLACES_LIBRARY_KEY_PATTERN, 'Invalid key')
+  .describe('An entry key of list_all_places: own:<id>, trip:<place_id> or list:<collection_place_id>');
+
 /**
  * One place of "All places". `key` stays the same across pages and sorts:
- * `trip:<place_id>` when the entry has a trip origin, else
- * `list:<collection_place_id>`. Name, address, position, category and picture
- * are the trip place's where there is one; the trip origin comes first.
+ * `own:<identity_id>` for uses the user put together as one place of their
+ * own (D5), else `trip:<place_id>` when the entry has a trip origin, else
+ * `list:<collection_place_id>`. Name, address, position and category are the
+ * own place's, else the trip place's where there is one; trip origins come first.
  */
 export const placesLibraryEntrySchema = z.object({
   key: z.string(),
+  /** The user's own place this entry is, or null for an entry no one put together. */
+  identity_id: z.number().int().nullable().optional(),
   name: z.string(),
   address: z.string().nullable(),
   lat: z.number().nullable(),

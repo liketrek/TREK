@@ -25,6 +25,7 @@ import {
   createDayAssignment,
 } from '../helpers/factories';
 import { countRows, findRow } from '../helpers/factories/rows';
+import { oneByOne } from '../helpers/one-by-one';
 import { createTestMikroOrmModule, createTestOrm, type TestOrm } from '../helpers/test-orm';
 import { TestUnitOfWorkModule } from '../helpers/test-uow';
 import { sessionCookie } from './harness';
@@ -892,13 +893,10 @@ describe('Collections e2e (real auth guard + real service + temp SQLite)', () =>
     const as = (userId: number) => ({ Cookie: sessionCookie(userId) });
     const col = (await request(server).post('/api/addons/collections').set(as(ownerId)).send({ name: 'Ordered' })).body;
     const ids: number[] = [];
-    for (const name of ['One', 'Two', 'Three']) {
-      const saved = await request(server)
-        .post('/api/addons/collections/places')
-        .set(as(ownerId))
-        .send({ collection_id: col.id, name });
-      ids.push(saved.body.place.id);
-    }
+    const saves = await oneByOne(['One', 'Two', 'Three'], (name) =>
+      request(server).post('/api/addons/collections/places').set(as(ownerId)).send({ collection_id: col.id, name }),
+    );
+    ids.push(...saves.map((saved) => saved.body.place.id as number));
     const reorder = (userId: number | null, orderedIds: number[]) => {
       const req = request(server).put(`/api/addons/collections/${col.id}/places/reorder`);
       return (userId === null ? req : req.set(as(userId))).send({ orderedIds });

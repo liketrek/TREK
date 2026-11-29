@@ -227,6 +227,7 @@ export default defineConfig({
         'src/nest/tokens/**/*.ts': { statements: 99, branches: 97, functions: 99, lines: 99 },
         'src/nest/tours/**/*.ts': { statements: 95, branches: 92, functions: 99, lines: 97 },
         'src/nest/transit/**/*.ts': { statements: 92, branches: 83, functions: 97, lines: 94 },
+        'src/nest/trip-collections/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/trip-invite/**/*.ts': { statements: 91, branches: 93, functions: 93, lines: 89 },
         'src/nest/trip-membership/**/*.ts': { statements: 99, branches: 86, functions: 99, lines: 99 },
         'src/nest/trip-members/**/*.ts': { statements: 95, branches: 91, functions: 99, lines: 95 },

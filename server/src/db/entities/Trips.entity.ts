@@ -37,6 +37,7 @@ import { TodoItems } from './TodoItems.entity';
 import { TourDrafts } from './TourDrafts.entity';
 import { TripAddonOverrides } from './TripAddonOverrides.entity';
 import { TripAlbumLinks } from './TripAlbumLinks.entity';
+import { TripCollectionLinks } from './TripCollectionLinks.entity';
 import { TripDocumentLinks } from './TripDocumentLinks.entity';
 import { TripFiles } from './TripFiles.entity';
 import { TripInviteTokens } from './TripInviteTokens.entity';
@@ -101,6 +102,7 @@ export class Trips {
   tour_drafts_collection = new Collection<TourDrafts>(this);
   trip_addon_overrides_collection = new Collection<TripAddonOverrides>(this);
   trip_album_links_collection = new Collection<TripAlbumLinks>(this);
+  trip_collection_links_collection = new Collection<TripCollectionLinks>(this);
   trip_document_links_collection = new Collection<TripDocumentLinks>(this);
   trip_files_collection = new Collection<TripFiles>(this);
   trip_invite_tokens_collection = new Collection<TripInviteTokens>(this);
@@ -181,6 +183,7 @@ export const TripsSchema = defineEntity({
     tour_drafts_collection: () => p.oneToMany(TourDrafts).mappedBy('trip').hidden(),
     trip_addon_overrides_collection: () => p.oneToMany(TripAddonOverrides).mappedBy('trip').hidden(),
     trip_album_links_collection: () => p.oneToMany(TripAlbumLinks).mappedBy('trip').hidden(),
+    trip_collection_links_collection: () => p.oneToMany(TripCollectionLinks).mappedBy('trip').hidden(),
     trip_document_links_collection: () => p.oneToMany(TripDocumentLinks).mappedBy('trip').hidden(),
     trip_files_collection: () => p.oneToMany(TripFiles).mappedBy('trip').hidden(),
     trip_invite_tokens_collection: () => p.oneToMany(TripInviteTokens).mappedBy('trip').hidden(),

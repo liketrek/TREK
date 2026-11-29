@@ -1112,13 +1112,15 @@ export class CollectionsService {
 
   /** The trip's own tag of each name: the one it has, or one made now; `known` keeps the new ones for the next place. */
   private async tripTagIds(tripId: number, userId: number, tags: { name: string; color: string }[], known: Map<string, number>): Promise<number[]> {
-    const ids: number[] = [];
-    for (const { name, color } of tags) {
-      const key = name.trim().toLowerCase();
-      if (!known.has(key)) known.set(key, (await this.tags.createTag({ user_id: userId, trip_id: tripId, name: name.trim(), color })).id);
-      ids.push(known.get(key)!);
-    }
-    return ids;
+    const keyOf = (name: string) => name.trim().toLowerCase();
+    const missing = [...new Map(tags.filter(t => !known.has(keyOf(t.name))).map(t => [keyOf(t.name), t])).entries()];
+    const made = await Promise.all(missing.map(async ([key, { name, color }]) =>
+      [key, (await this.tags.createTag({ user_id: userId, trip_id: tripId, name: name.trim(), color })).id] as const));
+    for (const [key, id] of made) known.set(key, id);
+    return tags.flatMap(({ name }): number[] => {
+      const id = known.get(keyOf(name));
+      return id === undefined ? [] : [id];
+    });
   }
 
   // -------------------------------------------------------------------------

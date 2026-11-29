@@ -12,7 +12,8 @@ import { PlacesLibraryModule } from '../../../../src/nest/places-library/places-
 import { PlacesLibraryService, type LibraryUser } from '../../../../src/nest/places-library/places-library.service';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
 import { updateRows } from '../../../helpers/factories/rows';
-import { expectedKeysByName, seedLibrary, type LibraryFixture } from '../../../helpers/places-library-fixture';
+import { oneByOne } from '../../../helpers/one-by-one';
+import { cafeTie, expectedKeysByName, seedLibrary, type LibraryFixture } from '../../../helpers/places-library-fixture';
 import { resetTestDb } from '../../../helpers/test-db';
 import { createTestModule, type TestModule } from '../../../helpers/test-module';
 import { createTestOrm, type TestOrm } from '../../../helpers/test-orm';
@@ -97,6 +98,7 @@ describe('PlacesLibraryService.list', () => {
         place_id: f.places.cafe.id,
         can_edit: true,
         read_only: false,
+        linked: false,
       },
       {
         kind: 'list',
@@ -105,6 +107,7 @@ describe('PlacesLibraryService.list', () => {
         collection_place_id: f.saved.savedCafe.id,
         status: 'want',
         can_edit: true,
+        linked: false,
       },
     ]);
     // The provider id alone is enough, whatever the copy is called.
@@ -142,8 +145,7 @@ describe('PlacesLibraryService.list', () => {
     ]);
     // A grouped entry has a list origin, so it is one of the list's entries too.
     expect(await by({ collection_id: f.lists.food.id })).toEqual([
-      `list:${f.saved.conflicting.id}`,
-      `trip:${f.places.cafe.id}`,
+      ...cafeTie(f),
       `list:${f.saved.hiddenCopy.id}`,
       `list:${f.saved.lunch.id}`,
       `list:${f.saved.namesake.id}`,
@@ -181,17 +183,15 @@ describe('PlacesLibraryService.list', () => {
   });
 
   it('PLIB-008: pages through every entry once, by name and by last change', async () => {
-    for (const sort of ['name', 'updated'] as const) {
-      const seen: string[] = [];
-      let cursor: string | undefined;
-      for (let round = 0; round < 10; round++) {
-        const page = await library.list(as(f.me.id), { sort, limit: 3, ...(cursor ? { cursor } : {}) });
-        seen.push(...keys(page));
-        if (!page.next_cursor) break;
-        cursor = page.next_cursor;
-      }
-      expect(seen).toHaveLength(10);
-      expect(new Set(seen)).toEqual(new Set(expectedKeysByName(f)));
+    const pageThrough = async (sort: 'name' | 'updated', cursor?: string, round = 0): Promise<string[]> => {
+      const page = await library.list(as(f.me.id), { sort, limit: 3, ...(cursor ? { cursor } : {}) });
+      if (!page.next_cursor || round >= 10) return keys(page);
+      return [...keys(page), ...(await pageThrough(sort, page.next_cursor, round + 1))];
+    };
+    const seen = await oneByOne(['name', 'updated'] as const, (sort) => pageThrough(sort));
+    for (const keysSeen of seen) {
+      expect(keysSeen).toHaveLength(10);
+      expect(new Set(keysSeen)).toEqual(new Set(expectedKeysByName(f)));
     }
   });
 

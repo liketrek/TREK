@@ -71,6 +71,7 @@ import { TourSourceHints } from './TourSourceHints.entity';
 import { TourSources } from './TourSources.entity';
 import { TrekPhotos } from './TrekPhotos.entity';
 import { TripAlbumLinks } from './TripAlbumLinks.entity';
+import { TripCollectionLinks } from './TripCollectionLinks.entity';
 import { TripDocumentLinks } from './TripDocumentLinks.entity';
 import { TripFiles } from './TripFiles.entity';
 import { TripInviteTokens } from './TripInviteTokens.entity';
@@ -81,6 +82,10 @@ import { TripMembers } from './TripMembers.entity';
 import { TripPhotos } from './TripPhotos.entity';
 import { Trips } from './Trips.entity';
 import { UserNoticeDismissals } from './UserNoticeDismissals.entity';
+import { UserPlaceLinks } from './UserPlaceLinks.entity';
+import { UserPlaceMergeDismissals } from './UserPlaceMergeDismissals.entity';
+import { UserPlaceMerges } from './UserPlaceMerges.entity';
+import { UserPlaces } from './UserPlaces.entity';
 import { UserSessions } from './UserSessions.entity';
 import { VacayEntries } from './VacayEntries.entity';
 import { VacayPlanMembers } from './VacayPlanMembers.entity';
@@ -216,6 +221,7 @@ export class Users {
   tour_sources_collection = new Collection<TourSources>(this);
   trek_photos_collection = new Collection<TrekPhotos>(this);
   trip_album_links_collection = new Collection<TripAlbumLinks>(this);
+  trip_collection_links_collection = new Collection<TripCollectionLinks>(this);
   trip_document_links_collection = new Collection<TripDocumentLinks>(this);
   trip_files_collection = new Collection<TripFiles>(this);
   trip_invite_tokens_collection = new Collection<TripInviteTokens>(this);
@@ -227,6 +233,10 @@ export class Users {
   trip_photos_collection = new Collection<TripPhotos>(this);
   trips_collection = new Collection<Trips>(this);
   user_notice_dismissals_collection = new Collection<UserNoticeDismissals>(this);
+  user_place_links_collection = new Collection<UserPlaceLinks>(this);
+  user_place_merge_dismissals_collection = new Collection<UserPlaceMergeDismissals>(this);
+  user_place_merges_collection = new Collection<UserPlaceMerges>(this);
+  user_places_collection = new Collection<UserPlaces>(this);
   user_sessions_collection = new Collection<UserSessions>(this);
   vacay_entries_collection = new Collection<VacayEntries>(this);
   vacay_plan_members_collection = new Collection<VacayPlanMembers>(this);
@@ -379,6 +389,7 @@ export const UsersSchema = defineEntity({
     tour_sources_collection: () => p.oneToMany(TourSources).mappedBy('importedByRef').hidden(),
     trek_photos_collection: () => p.oneToMany(TrekPhotos).mappedBy('owner').hidden(),
     trip_album_links_collection: () => p.oneToMany(TripAlbumLinks).mappedBy('user').hidden(),
+    trip_collection_links_collection: () => p.oneToMany(TripCollectionLinks).mappedBy('linkedByRef').hidden(),
     trip_document_links_collection: () => p.oneToMany(TripDocumentLinks).mappedBy('createdByRef').hidden(),
     trip_files_collection: () => p.oneToMany(TripFiles).mappedBy('uploadedByRef').hidden(),
     trip_invite_tokens_collection: () => p.oneToMany(TripInviteTokens).mappedBy('createdByRef').hidden(),
@@ -390,6 +401,10 @@ export const UsersSchema = defineEntity({
     trip_photos_collection: () => p.oneToMany(TripPhotos).mappedBy('user').hidden(),
     trips_collection: () => p.oneToMany(Trips).mappedBy('user').hidden(),
     user_notice_dismissals_collection: () => p.oneToMany(UserNoticeDismissals).mappedBy('user').hidden(),
+    user_place_links_collection: () => p.oneToMany(UserPlaceLinks).mappedBy('user').hidden(),
+    user_place_merge_dismissals_collection: () => p.oneToMany(UserPlaceMergeDismissals).mappedBy('user').hidden(),
+    user_place_merges_collection: () => p.oneToMany(UserPlaceMerges).mappedBy('user').hidden(),
+    user_places_collection: () => p.oneToMany(UserPlaces).mappedBy('user').hidden(),
     user_sessions_collection: () => p.oneToMany(UserSessions).mappedBy('user').hidden(),
     vacay_entries_collection: () => p.oneToMany(VacayEntries).mappedBy('user').hidden(),
     vacay_plan_members_collection: () => p.oneToMany(VacayPlanMembers).mappedBy('user').hidden(),

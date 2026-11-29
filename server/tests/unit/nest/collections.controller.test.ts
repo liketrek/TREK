@@ -490,9 +490,9 @@ describe('CollectionsController', () => {
           new RuntimeEnvService(),
           storageStub,
         );
-      for (const code of ['not-map', 'unreadable', 'too-many-places'] as const) {
-        expect(await rejected(refuse(code).readMap(upload))).toEqual({ status: 400, body: { error: 'refused', code } });
-      }
+      const codes = ['not-map', 'unreadable', 'too-many-places'] as const;
+      const answers = await Promise.all(codes.map((code) => rejected(refuse(code).readMap(upload))));
+      expect(answers).toEqual(codes.map((code) => ({ status: 400, body: { error: 'refused', code } })));
       expect(await rejected(refuse('too-large').readMap(upload))).toEqual({
         status: 413,
         body: { error: 'refused', code: 'too-large' },

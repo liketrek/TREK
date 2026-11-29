@@ -122,6 +122,10 @@ export * from './geo/longitude';
 export * from './collection/collection.schema';
 export * from './collection/collection-file.schema';
 export * from './places-library/places-library.schema';
+// D5/PLC-13: the user's own places, duplicate suggestions and merges in All places.
+export * from './places-library/place-identity.schema';
+// PLC-15/PLC-16: the lists a trip draws on and their saved places on the trip map.
+export * from './trip-collections/trip-collections.schema';
 export * from './trip/trip.schema';
 export * from './place/place-hours';
 export * from './place/place-kind';

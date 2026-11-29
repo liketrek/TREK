@@ -1,5 +1,18 @@
-import { placesLibraryQuerySchema } from '@trek/shared';
+import {
+  placesLibraryDuplicatesQuerySchema,
+  placesLibraryQuerySchema,
+  placesLibraryLinkRequestSchema,
+  placesLibraryMergeRequestSchema,
+  placesLibraryPairRequestSchema,
+  placesLibraryUnlinkRequestSchema,
+} from '@trek/shared';
 
 import { createZodDto } from 'nestjs-zod';
 
 export class PlacesLibraryQueryDto extends createZodDto(placesLibraryQuerySchema) {}
+
+export class PlacesLibraryLinkDto extends createZodDto(placesLibraryLinkRequestSchema) {}
+export class PlacesLibraryUnlinkDto extends createZodDto(placesLibraryUnlinkRequestSchema) {}
+export class PlacesLibraryDuplicatesQueryDto extends createZodDto(placesLibraryDuplicatesQuerySchema) {}
+export class PlacesLibraryPairDto extends createZodDto(placesLibraryPairRequestSchema) {}
+export class PlacesLibraryMergeDto extends createZodDto(placesLibraryMergeRequestSchema) {}

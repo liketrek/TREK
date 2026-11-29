@@ -151,14 +151,16 @@ export class CollectionPlacesRepository extends TrekRepository<CollectionPlaces>
 
   /** `UPDATE collection_places SET sort_order=? WHERE id=? AND collection_id=?`, per place, inside the caller's transaction. */
   async setSortOrders(collectionId: number, orderedIds: number[]): Promise<void> {
-    for (const [position, id] of orderedIds.entries()) {
-      await this.db_()
-        .updateTable('collection_places')
-        .set({ sort_order: position })
-        .where('id', '=', id)
-        .where('collection_id', '=', collectionId)
-        .execute();
-    }
+    await Promise.all(
+      orderedIds.map((id, position) =>
+        this.db_()
+          .updateTable('collection_places')
+          .set({ sort_order: position })
+          .where('id', '=', id)
+          .where('collection_id', '=', collectionId)
+          .execute(),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------

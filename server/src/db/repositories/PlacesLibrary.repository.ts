@@ -25,6 +25,8 @@ type LibraryDB = Pick<
   | 'place_ratings'
   | 'day_assignments'
   | 'days'
+  | 'user_places'
+  | 'user_place_links'
 >;
 
 /**
@@ -35,6 +37,9 @@ type LibraryDB = Pick<
 const NO_ROW = 0;
 const idsOrNone = (ids: readonly number[]): number[] => (ids.length > 0 ? [...ids] : [NO_ROW]);
 
+/** What reading an entry's uses matches: everything. */
+const NO_MATCH: LibraryMatch = { search: null, categoryId: null, status: null };
+
 /**
  * The road trip stops that belong to the drive rather than to the places of
  * the trip. Lodging ('hotel') is a place like any other, as it is in Days.
@@ -42,11 +47,23 @@ const idsOrNone = (ids: readonly number[]): number[] => (ids.length > 0 ? [...id
 const DRIVE_STOP_TYPES = SERVICE_STOP_TYPES.filter((type) => type !== 'hotel');
 
 /**
+ * How one number names an entry: `id * 4 + kind`, the id being the user's own
+ * place (D5), else the trip place, else the saved place the entry stands for.
+ * Being one number, it orders, pages and counts like a column.
+ */
+export const ANCHOR_TRIP = 1;
+export const ANCHOR_LIST = 2;
+export const ANCHOR_OWN = 3;
+export const ANCHOR_SPAN = 4;
+
+/**
  * What the list reads. A side turned off by a filter (only lists, one trip)
  * comes with no ids for it; `reachableTripIds` stays every trip the user can
- * open, because a saved place groups with a place of any of them.
+ * open, because a saved place groups with a place of any of them. `userId`
+ * names whose own places group the entries.
  */
 export interface LibraryArms {
+  userId: number;
   /** The trips whose places are listed. */
   tripIds: number[];
   /** The lists whose saved places are listed. */
@@ -72,10 +89,7 @@ export interface LibraryPosition {
 
 export type LibrarySort = 'name' | 'updated';
 
-/**
- * One entry of a page: `key` is the trip place id when the entry has one,
- * else the saved place id negated, so one number names an entry.
- */
+/** One entry of a page, named by its anchor (see `ANCHOR_SPAN`). */
 export interface LibraryAnchorRow {
   anchor_key: number;
   sort_name: string;
@@ -85,6 +99,18 @@ export interface LibraryAnchorRow {
 interface UnionRow extends LibraryAnchorRow {
   /** 1 when the row came from a list of saved places. */
   from_list: number;
+  /** The trip place or saved place of the row. */
+  use_id: number;
+  /** 1 when the user assigned this use to an own place of theirs. */
+  linked: number;
+}
+
+/** One use of an entry: a trip place (from_list 0) or a saved place, and whether the user linked it. */
+export interface LibraryUseRow {
+  anchor_key: number;
+  from_list: number;
+  use_id: number;
+  linked: boolean;
 }
 
 interface LibraryCounts {
@@ -103,6 +129,9 @@ interface PlaceFactsRow {
   description: string | null;
   website: string | null;
   phone: string | null;
+  google_place_id: string | null;
+  google_ftid: string | null;
+  osm_id: string | null;
   category_id: number | null;
   category_name: string | null;
   category_color: string | null;
@@ -123,8 +152,23 @@ export interface LibraryCollectionPlaceRow extends PlaceFactsRow {
   collection_id: number;
   collection_name: string;
   status: string;
-  /** The trip place this saved place is grouped with, if any. */
-  grouped_place_id: number | null;
+}
+
+/** A user's own place (D5), with its category. */
+export interface LibraryIdentityRow {
+  id: number;
+  name: string;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  google_place_id: string | null;
+  google_ftid: string | null;
+  osm_id: string | null;
+  updated_at: string | null;
+  category_id: number | null;
+  category_name: string | null;
+  category_color: string | null;
+  category_icon: string | null;
 }
 
 interface LibraryCollectionRole {
@@ -175,6 +219,12 @@ interface LibraryDayRow {
  * the two agree: the same provider id, or the same name (trimmed, case
  * ignored) within `COORD_DEDUP_TOLERANCE` and no provider id that differs.
  * A name alone never groups anything.
+ *
+ * Above that, a use the user linked to an own place of theirs (D5,
+ * `user_place_links`) stands for that place's entry, and so does a saved place
+ * grouped with a linked trip place unless it is linked itself. Only uses the
+ * user reaches today come out, so an own place none of whose uses is open to
+ * them any more has no entry.
  */
 export class PlacesLibraryRepository {
   constructor(private readonly em: EntityManager) {}
@@ -244,16 +294,37 @@ export class PlacesLibraryRepository {
       });
   }
 
-  /** The trip places of the list, one row each. */
+  /** The trip places of the list, one row each; one the user linked stands for their own place's entry. */
   private tripArm(db: Kysely<LibraryDB>, arms: LibraryArms, match: LibraryMatch) {
     const platform = this.em.getPlatform();
     return db
       .selectFrom('places as p')
+      .leftJoin('user_place_links as ul', (join) =>
+        join.onRef('ul.place_id', '=', 'p.id').on('ul.user_id', '=', arms.userId),
+      )
+      .leftJoin('user_places as up', 'up.id', 'ul.user_place_id')
       .select((eb) => [
-        'p.id as anchor_key',
-        eb.fn<string>('lower', ['p.name']).as('sort_name'),
-        eb.fn.coalesce('p.updated_at', eb.val('')).as('sort_time'),
+        eb.fn
+          .coalesce(
+            eb(
+              eb('ul.user_place_id', '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(),
+              '+',
+              eb.lit(ANCHOR_OWN),
+            ).$castTo<number>(),
+            eb(eb('p.id', '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(), '+', eb.lit(ANCHOR_TRIP)).$castTo<number>(),
+          )
+          .as('anchor_key'),
+        eb.fn<string>('lower', [eb.fn.coalesce('up.name', 'p.name')]).as('sort_name'),
+        eb
+          .case()
+          .when('up.id', 'is not', null)
+          .then(eb.fn.coalesce('up.updated_at', eb.val('')))
+          .else(eb.fn.coalesce('p.updated_at', eb.val('')))
+          .end()
+          .as('sort_time'),
         eb.cast<number>(eb.lit(0), 'integer').as('from_list'),
+        'p.id as use_id',
+        eb.case().when('ul.id', 'is not', null).then(eb.lit(1)).else(eb.lit(0)).end().as('linked'),
       ])
       .where((eb) => {
         const conditions: Expression<SqlBool>[] = [
@@ -275,24 +346,60 @@ export class PlacesLibraryRepository {
       .$castTo<UnionRow>();
   }
 
-  /** The saved places of the list; one grouped with a trip place stands for that place's entry. */
+  /**
+   * The saved places of the list. One the user linked stands for their own
+   * place's entry; one grouped with a trip place stands for that place's entry,
+   * or for the own place that trip place is linked to.
+   */
   private listArm(db: Kysely<LibraryDB>, arms: LibraryArms, match: LibraryMatch) {
     const platform = this.em.getPlatform();
     return db
       .selectFrom('collection_places as cp')
       .leftJoin(this.groupLinks(db, arms.reachableTripIds).as('gl'), 'gl.collection_place_id', 'cp.id')
       .leftJoin('places as g', 'g.id', 'gl.place_id')
+      .leftJoin('user_place_links as ulc', (join) =>
+        join.onRef('ulc.collection_place_id', '=', 'cp.id').on('ulc.user_id', '=', arms.userId),
+      )
+      .leftJoin('user_place_links as ulg', (join) =>
+        join.onRef('ulg.place_id', '=', 'gl.place_id').on('ulg.user_id', '=', arms.userId),
+      )
+      .leftJoin('user_places as up', (join) =>
+        join.on((eb) => eb('up.id', '=', eb.fn.coalesce('ulc.user_place_id', 'ulg.user_place_id'))),
+      )
       .select((eb) => [
-        eb.fn.coalesce('gl.place_id', eb.neg('cp.id')).as('anchor_key'),
-        eb.fn<string>('lower', [eb.fn.coalesce('g.name', 'cp.name')]).as('sort_name'),
+        eb.fn
+          .coalesce(
+            eb(
+              eb('ulc.user_place_id', '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(),
+              '+',
+              eb.lit(ANCHOR_OWN),
+            ).$castTo<number>(),
+            eb(
+              eb('ulg.user_place_id', '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(),
+              '+',
+              eb.lit(ANCHOR_OWN),
+            ).$castTo<number>(),
+            eb(
+              eb('gl.place_id', '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(),
+              '+',
+              eb.lit(ANCHOR_TRIP),
+            ).$castTo<number>(),
+            eb(eb('cp.id', '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(), '+', eb.lit(ANCHOR_LIST)).$castTo<number>(),
+          )
+          .as('anchor_key'),
+        eb.fn<string>('lower', [eb.fn.coalesce('up.name', 'g.name', 'cp.name')]).as('sort_name'),
         eb
           .case()
+          .when('up.id', 'is not', null)
+          .then(eb.fn.coalesce('up.updated_at', eb.val('')))
           .when('gl.place_id', 'is not', null)
           .then(eb.fn.coalesce('g.updated_at', eb.val('')))
           .else(eb.fn.coalesce('cp.updated_at', eb.val('')))
           .end()
           .as('sort_time'),
         eb.cast<number>(eb.lit(1), 'integer').as('from_list'),
+        'cp.id as use_id',
+        eb.case().when('ulc.id', 'is not', null).then(eb.lit(1)).else(eb.lit(0)).end().as('linked'),
       ])
       .where((eb) => {
         const conditions: Expression<SqlBool>[] = [eb('cp.collection_id', 'in', idsOrNone(arms.collectionIds))];
@@ -325,7 +432,7 @@ export class PlacesLibraryRepository {
       .select((eb) => [
         eb.fn.count<number>('u.anchor_key').distinct().as('all'),
         eb.fn
-          .count<number>(eb.case().when('u.anchor_key', '>', 0).then(eb.ref('u.anchor_key')).end())
+          .count<number>(eb.case().when('u.from_list', '=', 0).then(eb.ref('u.anchor_key')).end())
           .distinct()
           .as('trip'),
         eb.fn
@@ -373,31 +480,36 @@ export class PlacesLibraryRepository {
     }));
   }
 
-  /** The trip place `placeId` when it is a normal place of one of `tripIds`. */
-  async findTripPlace(placeId: number, tripIds: number[]): Promise<number | null> {
+  /**
+   * The uses of the entries `anchors` the user reaches (every use when
+   * `anchors` is null), with the entry each stands for: trip places first,
+   * then saved places, each in id order.
+   */
+  async usesOf(arms: LibraryArms, anchors: number[] | null): Promise<LibraryUseRow[]> {
     const db = this.db();
-    const row = await db
-      .selectFrom('places as p')
-      .select('p.id')
-      .where('p.id', '=', placeId)
-      .where('p.id', 'in', this.normalPlaceIds(db, tripIds))
-      .executeTakeFirst();
-    return row ? row.id : null;
+    const rows = await db
+      .selectFrom(this.entries(db, arms, NO_MATCH))
+      .select(['u.anchor_key', 'u.from_list', 'u.use_id', 'u.linked'])
+      .$if(anchors !== null, (qb) => qb.where('u.anchor_key', 'in', idsOrNone(anchors ?? [])))
+      .orderBy('u.from_list')
+      .orderBy('u.use_id')
+      .execute();
+    return rows.map((row) => ({
+      anchor_key: Number(row.anchor_key),
+      from_list: Number(row.from_list),
+      use_id: Number(row.use_id),
+      linked: Number(row.linked) === 1,
+    }));
   }
 
-  /** The entry key of the saved place `collectionPlaceId` when it is in one of `collectionIds`. */
-  async findSavedPlaceKey(
-    collectionPlaceId: number,
-    collectionIds: number[],
-    reachableTripIds: number[],
-  ): Promise<number | null> {
+  /** The entry the use stands for (from_list 0: a trip place, 1: a saved place), when the user reaches it. */
+  async anchorOfUse(arms: LibraryArms, fromList: number, useId: number): Promise<number | null> {
     const db = this.db();
     const row = await db
-      .selectFrom('collection_places as cp')
-      .leftJoin(this.groupLinks(db, reachableTripIds).as('gl'), 'gl.collection_place_id', 'cp.id')
-      .select((eb) => eb.fn.coalesce('gl.place_id', eb.neg('cp.id')).as('anchor_key'))
-      .where('cp.id', '=', collectionPlaceId)
-      .where('cp.collection_id', 'in', idsOrNone(collectionIds))
+      .selectFrom(this.entries(db, arms, NO_MATCH))
+      .select('u.anchor_key')
+      .where('u.from_list', '=', fromList)
+      .where('u.use_id', '=', useId)
       .executeTakeFirst();
     return row ? Number(row.anchor_key) : null;
   }
@@ -420,6 +532,9 @@ export class PlacesLibraryRepository {
         'p.description',
         'p.website',
         'p.phone',
+        'p.google_place_id',
+        'p.google_ftid',
+        'p.osm_id',
         'c.id as category_id',
         'c.name as category_name',
         'c.color as category_color',
@@ -431,25 +546,15 @@ export class PlacesLibraryRepository {
       ])
       .where('p.id', 'in', idsOrNone(placeIds))
       .where('p.trip_id', 'in', idsOrNone(tripIds))
+      .orderBy('p.id')
       .execute();
   }
 
-  /**
-   * The saved places of `collectionIds` that are named by `ids` or grouped
-   * with one of the trip places `groupedTo`, each with its list and the trip
-   * place it is grouped with, ordered by list name.
-   */
-  async savedPlaces(
-    collectionIds: number[],
-    reachableTripIds: number[],
-    ids: number[],
-    groupedTo: number[],
-  ): Promise<LibraryCollectionPlaceRow[]> {
-    const db = this.db();
-    const rows = await db
+  /** The saved places `ids` of `collectionIds`, each with its list, ordered by list name. */
+  async savedPlaces(collectionIds: number[], ids: number[]): Promise<LibraryCollectionPlaceRow[]> {
+    return await this.db()
       .selectFrom('collection_places as cp')
       .innerJoin('collections as col', 'col.id', 'cp.collection_id')
-      .leftJoin(this.groupLinks(db, reachableTripIds).as('gl'), 'gl.collection_place_id', 'cp.id')
       .leftJoin('categories as c', 'c.id', 'cp.category_id')
       .select([
         'cp.id',
@@ -465,21 +570,44 @@ export class PlacesLibraryRepository {
         'cp.description',
         'cp.website',
         'cp.phone',
+        'cp.google_place_id',
+        'cp.google_ftid',
+        'cp.osm_id',
         'c.id as category_id',
         'c.name as category_name',
         'c.color as category_color',
         'c.icon as category_icon',
-        'gl.place_id as grouped_place_id',
       ])
       .where('cp.collection_id', 'in', idsOrNone(collectionIds))
-      .where((eb) => eb.or([eb('cp.id', 'in', idsOrNone(ids)), eb('gl.place_id', 'in', idsOrNone(groupedTo))]))
+      .where('cp.id', 'in', idsOrNone(ids))
       .orderBy('col.name')
       .orderBy('cp.id')
       .execute();
-    return rows.map((row) => ({
-      ...row,
-      grouped_place_id: row.grouped_place_id === null ? null : Number(row.grouped_place_id),
-    }));
+  }
+
+  /** The user's own places `ids`, with their category. */
+  async identities(userId: number, ids: number[]): Promise<LibraryIdentityRow[]> {
+    return await this.db()
+      .selectFrom('user_places as up')
+      .leftJoin('categories as c', 'c.id', 'up.category_id')
+      .select([
+        'up.id',
+        'up.name',
+        'up.address',
+        'up.lat',
+        'up.lng',
+        'up.google_place_id',
+        'up.google_ftid',
+        'up.osm_id',
+        'up.updated_at',
+        'c.id as category_id',
+        'c.name as category_name',
+        'c.color as category_color',
+        'c.icon as category_icon',
+      ])
+      .where('up.user_id', '=', userId)
+      .where('up.id', 'in', idsOrNone(ids))
+      .execute();
   }
 
   /**

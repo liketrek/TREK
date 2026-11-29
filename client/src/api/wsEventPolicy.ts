@@ -50,6 +50,9 @@ export const HANDLED_OUTSIDE_TRIP_STORE = [
   // hooks/useTripAddonsSync) puts the trip's list into the store and the device's copy, so the
   // tabs and panels a trip switched off disappear for every member at once.
   'tripAddons:changed',
+  // Linked lists (PLC-15/PLC-16): store/tripCollectionsStore (watchTripCollections) reads the
+  // trip's linked lists and map layer again; content-free because each member's answer differs.
+  'tripCollections:changed',
   // components/Roadtrip/useDayBoundaries reloads the shared boundaries.
   'roadtripBoundary:changed',
   // In-app notifications: hooks/useInAppNotificationListener, which also keeps

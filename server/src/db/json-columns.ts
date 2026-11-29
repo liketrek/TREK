@@ -616,3 +616,10 @@ export const MAIL_INGEST_ATTACHMENTS: JsonColumn<MailIngestAttachment[]> = {
   schema: z.array(mailIngestAttachmentSchema),
   fallback: () => [],
 };
+
+/** The links a merge of two own places moved (D6), for its undo. A broken row moves nothing back. */
+export const USER_PLACE_MERGE_MOVED_LINKS: JsonColumn<number[]> = {
+  column: 'user_place_merges.moved_link_ids',
+  schema: idList,
+  fallback: () => [],
+};

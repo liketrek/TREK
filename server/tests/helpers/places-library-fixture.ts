@@ -153,12 +153,15 @@ export async function seedLibrary(orm: FactoryOrm) {
 
 export type LibraryFixture = Awaited<ReturnType<typeof seedLibrary>>;
 
-/** The keys of `me`'s entries by name, ties by key (a saved place's negative key first). */
+/**
+ * The keys of `me`'s entries by name. Café Central's two entries tie on the
+ * name and then go by their anchor (`id * 4 + kind`, a trip place's kind 1,
+ * a saved place's 2), so their order follows the ids the seed got.
+ */
 export function expectedKeysByName(f: LibraryFixture): string[] {
   const { places, saved } = f;
   return [
-    `list:${saved.conflicting.id}`,
-    `trip:${places.cafe.id}`,
+    ...cafeTie(f),
     `trip:${places.camp.id}`,
     `trip:${places.forum.id}`,
     `list:${saved.hiddenCopy.id}`,
@@ -168,4 +171,12 @@ export function expectedKeysByName(f: LibraryFixture): string[] {
     `trip:${places.museum.id}`,
     `list:${saved.pantheon.id}`,
   ];
+}
+
+/** The two entries named Café Central, in the order their anchors give. */
+export function cafeTie(f: LibraryFixture): string[] {
+  const conflicting = f.saved.conflicting.id * 4 + 2;
+  const cafe = f.places.cafe.id * 4 + 1;
+  const pair = [`list:${f.saved.conflicting.id}`, `trip:${f.places.cafe.id}`];
+  return conflicting < cafe ? pair : [...pair].reverse();
 }

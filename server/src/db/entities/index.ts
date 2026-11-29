@@ -146,6 +146,7 @@ import { TrekPhotoSignalsSchema } from './TrekPhotoSignals.entity';
 import { TrekPhotosSchema } from './TrekPhotos.entity';
 import { TripAddonOverridesSchema } from './TripAddonOverrides.entity';
 import { TripAlbumLinksSchema } from './TripAlbumLinks.entity';
+import { TripCollectionLinksSchema } from './TripCollectionLinks.entity';
 import { TripDocumentLinksSchema } from './TripDocumentLinks.entity';
 import { TripFilesSchema } from './TripFiles.entity';
 import { TripInviteTokensSchema } from './TripInviteTokens.entity';
@@ -156,6 +157,10 @@ import { TripMembersSchema } from './TripMembers.entity';
 import { TripPhotosSchema } from './TripPhotos.entity';
 import { TripsSchema } from './Trips.entity';
 import { UserNoticeDismissalsSchema } from './UserNoticeDismissals.entity';
+import { UserPlaceLinksSchema } from './UserPlaceLinks.entity';
+import { UserPlaceMergeDismissalsSchema } from './UserPlaceMergeDismissals.entity';
+import { UserPlaceMergesSchema } from './UserPlaceMerges.entity';
+import { UserPlacesSchema } from './UserPlaces.entity';
 import { UserSessionsSchema } from './UserSessions.entity';
 import { UsersSchema } from './Users.entity';
 import { VacayCompanyHolidaysSchema } from './VacayCompanyHolidays.entity';
@@ -322,6 +327,7 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   TrekPhotosSchema,
   TripAddonOverridesSchema,
   TripAlbumLinksSchema,
+  TripCollectionLinksSchema,
   TripDocumentLinksSchema,
   TripFilesSchema,
   TripInviteTokensSchema,
@@ -332,6 +338,10 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   TripPhotosSchema,
   TripsSchema,
   UserNoticeDismissalsSchema,
+  UserPlaceLinksSchema,
+  UserPlaceMergeDismissalsSchema,
+  UserPlaceMergesSchema,
+  UserPlacesSchema,
   UserSessionsSchema,
   UsersSchema,
   VacayCompanyHolidaysSchema,

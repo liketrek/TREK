@@ -15,10 +15,12 @@ import { JourneyDomainService } from '../../../src/nest/journey/journey-domain.s
 import { JourneyRecordedDaysService } from '../../../src/nest/journey/journey-recorded-days.service';
 import { PhotoCaptureBackfillService } from '../../../src/nest/memories/photo-capture-backfill.service';
 import { NotificationsService } from '../../../src/nest/notifications/notifications.service';
+import { PlaceIdentitiesService } from '../../../src/nest/places-library/place-identities.service';
 import { addCollectionMember } from '../../helpers/factories/collections';
 import { inContext } from '../../helpers/factories/context';
 import { addJourneyContributor, linkTripToJourney, makeJourneyEntry } from '../../helpers/factories/journeys';
 import { createRow, insertRow, updateRows } from '../../helpers/factories/rows';
+import { linkUserPlace, makeUserPlace } from '../../helpers/factories/user-places';
 import { addVacayPlanMember } from '../../helpers/factories/vacay';
 import { holidayCode } from './harness';
 import type { CaseGroup, ParityCase, RestCall, Scene } from './types';
@@ -35,6 +37,25 @@ import { vi } from 'vitest';
  * that asked, MCP none, so the tab the assistant runs in shows the change.
  */
 const HOLIDAY_CATALOG = "the admin's school holiday catalog is global: no room, and the registry has no event for it";
+const OWN_PLACES =
+  "changes only the caller's own grouping of All places (D5): no trip place or saved place is written and nobody else sees it, so there is nothing to send";
+const placeKeys = (s: Scene) => ({ a: `trip:${s.place.id}`, b: `trip:${s.place2.id}` });
+
+/** The owner's own place holding the scene's first place, for the unlink. */
+async function ownPlace(s: Scene, app: INestApplication): Promise<void> {
+  const own = await makeUserPlace(ormOf(app), s.owner.id);
+  await linkUserPlace(ormOf(app), s.owner.id, own.id, { place: s.place.id });
+}
+
+/** The scene's two places merged by the owner, for the undo. */
+async function mergedPlaces(s: Scene, app: INestApplication): Promise<void> {
+  const merged = await withRequestContext(ormOf(app), () =>
+    app
+      .get(PlaceIdentitiesService)
+      .merge({ id: s.owner.id, role: 'user' }, `trip:${s.place.id}`, `trip:${s.place2.id}`),
+  );
+  keep(s, 'merge', merged.merge_id);
+}
 const TOKEN_ONLY = 'manages a public link token: nothing on any screen follows it live, so there is nothing to send';
 const onJourney = (s: Scene) => ({ journeyId: s.journey.id });
 const WINTER = { name: 'Winter', startDate: '2027-02-01', endDate: '2027-02-12' };
@@ -1304,6 +1325,38 @@ export const user: CaseGroup = {
         "takes a stay out of the caller's own Dawarich review list, for which the registry has no event; the journey day review shows the stay as skipped too, but both read their rows when they open, so only a review left open shows the old state until its next read",
       setup: recordStay,
       args: (s) => ({ suggestionId: kept(s, 'stay') }),
+    },
+    {
+      tool: 'link_library_places',
+      reason: OWN_PLACES,
+      needs: ['place', 'place2'],
+      args: (s) => ({
+        uses: [
+          { kind: 'trip', id: s.place.id },
+          { kind: 'trip', id: s.place2.id },
+        ],
+      }),
+    },
+    {
+      tool: 'unlink_library_place',
+      reason: OWN_PLACES,
+      needs: ['place'],
+      setup: ownPlace,
+      args: (s) => ({ kind: 'trip', id: s.place.id }),
+    },
+    { tool: 'dismiss_library_duplicate', reason: OWN_PLACES, needs: ['place', 'place2'], args: placeKeys },
+    {
+      tool: 'merge_library_places',
+      reason: OWN_PLACES,
+      needs: ['place', 'place2'],
+      args: (s) => ({ leading: `trip:${s.place.id}`, other: `trip:${s.place2.id}` }),
+    },
+    {
+      tool: 'undo_library_merge',
+      reason: OWN_PLACES,
+      needs: ['place', 'place2'],
+      setup: mergedPlaces,
+      args: (s) => ({ merge_id: kept(s, 'merge') }),
     },
     {
       tool: 'create_manual_school_holiday_country',

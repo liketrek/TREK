@@ -152,8 +152,9 @@ describe('CollectionsService.copyToTrip: notes and tags only when asked for (D9)
     await svc.copyToTrip(user.id, { trip_id: trip.id, place_ids: [spot.id] }, svc.tripEvents(trip.id, undefined));
 
     const copy = await findRow(orm, Places, { trip: trip.id, name: 'Cafe' });
-    expect(copy?.notes).toBeNull();
-    expect(await tagsOf(copy!.id)).toEqual([]);
+    if (!copy) throw new Error('the copy is missing');
+    expect(copy.notes).toBeNull();
+    expect(await tagsOf(copy.id)).toEqual([]);
     expect(tripTagEvents()).toEqual([]);
   });
 
@@ -201,7 +202,8 @@ describe('CollectionsService.copyToTrip: notes and tags only when asked for (D9)
 
     const skyBar = await findRow(orm, Places, { trip: trip.id, name: 'Sky Bar' });
     const garden = await findRow(orm, Places, { trip: trip.id, name: 'Garden' });
-    const sky = await tagsOf(skyBar!.id);
+    if (!skyBar || !garden) throw new Error('a copy is missing');
+    const sky = await tagsOf(skyBar.id);
     expect(sky).toHaveLength(2);
     expect(sky).toEqual(
       expect.arrayContaining([
@@ -209,10 +211,10 @@ describe('CollectionsService.copyToTrip: notes and tags only when asked for (D9)
         ['Brunch', trip.id, owner.id],
       ]),
     );
-    expect(await tagsOf(garden!.id)).toEqual([['Brunch', trip.id, owner.id]]);
+    expect(await tagsOf(garden.id)).toEqual([['Brunch', trip.id, owner.id]]);
     // One new trip tag for both places, the trip's own one reused, the personal tags left where they were.
     expect(await countRows(orm, Tags, { trip: trip.id })).toBe(2);
-    expect((await findRows(orm, Tags, { place_tags_inverse: skyBar!.id })).map((tag) => tag.id)).toContain(existing.id);
+    expect((await findRows(orm, Tags, { place_tags_inverse: skyBar.id })).map((tag) => tag.id)).toContain(existing.id);
     expect(tripTagEvents()).toEqual([[trip.id, 'tripTags:changed', {}, 'sock-1']]);
   });
 

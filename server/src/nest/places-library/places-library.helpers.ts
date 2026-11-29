@@ -1,17 +1,25 @@
-import type {
-  LibraryAnchorRow,
-  LibraryCollectionPlaceRow,
-  LibraryPosition,
-  LibraryRatingRow,
-  LibrarySort,
-  LibraryTripPlaceRow,
+import {
+  ANCHOR_LIST,
+  ANCHOR_OWN,
+  ANCHOR_SPAN,
+  ANCHOR_TRIP,
+  type LibraryAnchorRow,
+  type LibraryCollectionPlaceRow,
+  type LibraryIdentityRow,
+  type LibraryPosition,
+  type LibraryRatingRow,
+  type LibrarySort,
+  type LibraryTripPlaceRow,
+  type LibraryUseRow,
 } from '../../db/repositories/PlacesLibrary.repository';
 import {
   collectionStatusSchema,
+  PLACES_LIBRARY_KEY_PATTERN,
   PLACES_LIBRARY_SORTS,
   type PlacesLibraryCategory,
   type PlacesLibraryEntry,
   type PlacesLibraryInfo,
+  type PlacesLibraryKind,
   type PlacesLibraryListOrigin,
   type PlacesLibraryRating,
   type PlacesLibraryTripOrigin,
@@ -22,9 +30,41 @@ import { z } from 'zod';
 /** A cursor as it is encoded: the sort it belongs to, the last entry's sort value and its key. */
 const cursorSchema = z.tuple([z.enum(PLACES_LIBRARY_SORTS), z.string(), z.number().int()]);
 
-/** The key an entry is known by: its trip place id when it has one, else its saved place id negated. */
+const PREFIX_OF_KIND: Record<number, string> = { [ANCHOR_TRIP]: 'trip', [ANCHOR_LIST]: 'list', [ANCHOR_OWN]: 'own' };
+const KIND_OF_PREFIX: Record<string, number> = { trip: ANCHOR_TRIP, list: ANCHOR_LIST, own: ANCHOR_OWN };
+
+/** The key an entry is known by: own:<id>, trip:<place id> or list:<saved place id>. */
 export function entryKey(anchor: number): string {
-  return anchor > 0 ? `trip:${anchor}` : `list:${-anchor}`;
+  return `${PREFIX_OF_KIND[anchor % ANCHOR_SPAN] ?? 'list'}:${Math.floor(anchor / ANCHOR_SPAN)}`;
+}
+
+/** The anchor an entry key names, or null for a key no entry can have. */
+export function anchorOfKey(key: string): number | null {
+  if (!PLACES_LIBRARY_KEY_PATTERN.test(key)) return null;
+  const [prefix = '', digits = ''] = key.split(':');
+  const kind = KIND_OF_PREFIX[prefix];
+  const anchor = Number(digits) * ANCHOR_SPAN + (kind ?? 0);
+  return kind === undefined || !Number.isSafeInteger(anchor) ? null : anchor;
+}
+
+/** The own place an anchor names, or null for an entry no one put together. */
+export function identityOfAnchor(anchor: number): number | null {
+  return anchor % ANCHOR_SPAN === ANCHOR_OWN ? Math.floor(anchor / ANCHOR_SPAN) : null;
+}
+
+/** The anchor of the user's own place `id`. */
+export function anchorOfIdentity(id: number): number {
+  return id * ANCHOR_SPAN + ANCHOR_OWN;
+}
+
+/** How a use is named: `trip:<place id>` or `list:<saved place id>`. */
+export function useKey(fromList: number, id: number): string {
+  return `${fromList === 0 ? 'trip' : 'list'}:${id}`;
+}
+
+/** The `from_list` of a use kind. */
+export function fromListOf(kind: PlacesLibraryKind): number {
+  return kind === 'trip' ? 0 : 1;
 }
 
 /** The position after which the next page starts, opaque to the client. */
@@ -58,8 +98,9 @@ export function ratingOf(rows: readonly LibraryRatingRow[], userId: number): Pla
 }
 
 type FactsRow = LibraryTripPlaceRow | LibraryCollectionPlaceRow;
+type LeadRow = FactsRow | LibraryIdentityRow;
 
-function categoryOf(row: FactsRow): PlacesLibraryCategory | null {
+export function categoryOf(row: LeadRow): PlacesLibraryCategory | null {
   if (row.category_id === null || row.category_name === null) return null;
   return { id: row.category_id, name: row.category_name, color: row.category_color, icon: row.category_icon };
 }
@@ -79,7 +120,7 @@ export function infoOf(row: FactsRow): PlacesLibraryInfo {
   };
 }
 
-function tripOriginOf(row: LibraryTripPlaceRow, canEdit: boolean): PlacesLibraryTripOrigin {
+function tripOriginOf(row: LibraryTripPlaceRow, canEdit: boolean, linked: boolean): PlacesLibraryTripOrigin {
   return {
     kind: 'trip',
     trip_id: row.trip_id,
@@ -89,10 +130,11 @@ function tripOriginOf(row: LibraryTripPlaceRow, canEdit: boolean): PlacesLibrary
     place_id: row.id,
     can_edit: canEdit,
     read_only: !canEdit,
+    linked,
   };
 }
 
-function listOriginOf(row: LibraryCollectionPlaceRow, canEdit: boolean): PlacesLibraryListOrigin {
+function listOriginOf(row: LibraryCollectionPlaceRow, canEdit: boolean, linked: boolean): PlacesLibraryListOrigin {
   return {
     kind: 'list',
     collection_id: row.collection_id,
@@ -100,6 +142,7 @@ function listOriginOf(row: LibraryCollectionPlaceRow, canEdit: boolean): PlacesL
     collection_place_id: row.id,
     status: collectionStatusSchema.parse(row.status),
     can_edit: canEdit,
+    linked,
   };
 }
 
@@ -109,52 +152,91 @@ export interface OriginAccess {
   canEditList: (row: LibraryCollectionPlaceRow) => boolean;
 }
 
-/** One entry's rows: its trip place where it has one, and its saved places. */
+/** One entry's rows: the user's own place where it is one, its trip places and its saved places. */
 export interface EntryRows {
   anchor: number;
-  trip: LibraryTripPlaceRow | null;
+  identity: LibraryIdentityRow | null;
+  trips: LibraryTripPlaceRow[];
   saved: LibraryCollectionPlaceRow[];
+  /** The uses the user linked themselves, by `useKey`. */
+  linked: ReadonlySet<string>;
 }
 
 /**
  * The rows of each anchor, in the anchors' order. An anchor whose rows went
- * away between the reads (a place deleted in between) is left out.
+ * away between the reads (a place deleted in between, an own place pruned) is
+ * left out.
  */
 export function rowsByAnchor(
   anchors: readonly number[],
+  uses: readonly LibraryUseRow[],
   trips: readonly LibraryTripPlaceRow[],
   saved: readonly LibraryCollectionPlaceRow[],
+  identities: readonly LibraryIdentityRow[],
 ): EntryRows[] {
   const tripById = new Map(trips.map((row) => [row.id, row]));
+  const savedById = new Map(saved.map((row) => [row.id, row]));
+  const identityById = new Map(identities.map((row) => [row.id, row]));
   return anchors.flatMap((anchor) => {
-    if (anchor > 0) {
-      const trip = tripById.get(anchor);
-      if (!trip) return [];
-      return [{ anchor, trip, saved: saved.filter((row) => row.grouped_place_id === anchor) }];
-    }
-    const own = saved.filter((row) => row.id === -anchor && row.grouped_place_id === null);
-    return own.length > 0 ? [{ anchor, trip: null, saved: own }] : [];
+    const own = uses.filter((use) => use.anchor_key === anchor);
+    const identityId = identityOfAnchor(anchor);
+    const identity = identityId === null ? null : (identityById.get(identityId) ?? null);
+    if (identityId !== null && identity === null) return [];
+    const entry: EntryRows = {
+      anchor,
+      identity,
+      trips: own.flatMap((use) => {
+        const row = use.from_list === 0 ? tripById.get(use.use_id) : undefined;
+        return row ? [row] : [];
+      }),
+      saved: own.flatMap((use) => {
+        const row = use.from_list === 1 ? savedById.get(use.use_id) : undefined;
+        return row ? [row] : [];
+      }),
+      linked: new Set(own.filter((use) => use.linked).map((use) => useKey(use.from_list, use.use_id))),
+    };
+    return entry.trips.length > 0 || entry.saved.length > 0 ? [entry] : [];
   });
 }
 
-/** An entry of the list: the trip place's facts where there is one, the trip origin first. */
-export function entryOf(rows: EntryRows, access: OriginAccess): PlacesLibraryEntry {
+/** The facts an entry shows: its own place's, else its first trip place's, else its first saved place's. */
+export function leadOf(rows: EntryRows): LeadRow {
+  const lead = rows.identity ?? rows.trips[0] ?? rows.saved[0];
   // rowsByAnchor never hands out an entry with neither a trip place nor a saved place.
-  const lead: FactsRow = rows.trip ?? rows.saved[0];
-  const origins = [
-    ...(rows.trip ? [tripOriginOf(rows.trip, access.canEditTrip(rows.trip))] : []),
-    ...rows.saved.map((row) => listOriginOf(row, access.canEditList(row))),
+  if (!lead) throw new Error('An entry without a place');
+  return lead;
+}
+
+/** The facts of the use that stands first in an entry: its first trip place, else its first saved place. */
+export function firstUseOf(rows: EntryRows): FactsRow {
+  const first = rows.trips[0] ?? rows.saved[0];
+  if (!first) throw new Error('An entry without a place');
+  return first;
+}
+
+/** The origins of an entry: its trip places first, then its saved places. */
+export function originsOf(rows: EntryRows, access: OriginAccess): PlacesLibraryEntry['origins'] {
+  return [
+    ...rows.trips.map((row) => tripOriginOf(row, access.canEditTrip(row), rows.linked.has(useKey(0, row.id)))),
+    ...rows.saved.map((row) => listOriginOf(row, access.canEditList(row), rows.linked.has(useKey(1, row.id)))),
   ];
+}
+
+/** An entry of the list: its own place's facts, else its trip place's where there is one. */
+export function entryOf(rows: EntryRows, access: OriginAccess): PlacesLibraryEntry {
+  const lead = leadOf(rows);
+  const facts: FactsRow[] = [...rows.trips, ...rows.saved];
   return {
     key: entryKey(rows.anchor),
+    identity_id: rows.identity?.id ?? null,
     name: lead.name,
     address: lead.address,
     lat: lead.lat,
     lng: lead.lng,
     category: categoryOf(lead),
-    image_url: lead.image_url ?? rows.saved.find((row) => row.image_url !== null)?.image_url ?? null,
+    image_url: facts.find((row) => row.image_url !== null)?.image_url ?? null,
     updated_at: lead.updated_at,
-    origins,
+    origins: originsOf(rows, access),
   };
 }
 
