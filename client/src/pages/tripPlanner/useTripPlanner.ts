@@ -15,6 +15,7 @@ import { TRANSPORT_TYPES } from '../../utils/dayMerge'
 import { offlineDb } from '../../db/offlineDb'
 import { isEffectivelyOffline } from '../../sync/networkMode'
 import { useAuthStore } from '../../store/authStore'
+import { useAddonStore } from '../../store/addonStore'
 import { useResizablePanels } from '../../hooks/useResizablePanels'
 import { useTripWebSocket } from '../../hooks/useTripWebSocket'
 import { useRouteCalculation } from '../../hooks/useRouteCalculation'
@@ -38,6 +39,8 @@ import { isDeepLinkableTripTab, TRIP_TAB_LABEL_KEYS } from '../../constants/trip
 import { isRoutableReservation } from '../../utils/reservationRoutes'
 import { showReservationOnMap } from '../../components/Planner/bookings/showOnMap'
 import { useTripStays } from '../../components/Planner/useTripStays'
+import { TAB_PANEL_LOADS } from './tabPanelPreload'
+import { warmPackingBags } from '../../components/Packing/usePackingBags'
 import {
   parseStoredConnections, resolveEffectiveConnections, resolveVisibleConnectionIds,
   toggleConnectionId, toggleAllConnections as flipAllConnectionsMode,
@@ -86,6 +89,13 @@ async function fetchRoster(tripId: number): Promise<TripMember[] | null> {
     return null
   }
 }
+
+/** Tabs whose map is kept alive behind the others once it has been opened. */
+const MAP_TABS_KEPT = new Set(['plan', 'tour-planner'])
+
+/** How long an opened trip sits before the other tabs' code loads behind it. */
+const TAB_PANELS_AHEAD_AFTER_MS = 2000
+function loadedOnOpenInstead(): void {}
 
 /**
  * Trip planner page logic, the big one. Owns the trip store wiring, addon
@@ -270,12 +280,31 @@ export function useTripPlanner() {
     }
   }, [activeTab, enabledAddons, addonsLoaded, tripPluginIds, pluginsLoaded, isMobile, largeTouch, journal.settled, journal.openJournalId])
 
+  const bagTracking = useAddonStore(s => s.bagTracking)
+  // The other tabs' code loads while the trip sits open; a load that fails here
+  // is no error, the tab loads it again when it is opened.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      for (const load of TAB_PANEL_LOADS) load().catch(loadedOnOpenInstead)
+      // The packing list's bag sidebar too, so Lists opens with it in place.
+      if (bagTracking && Number.isFinite(tripId) && !isEffectivelyOffline()) warmPackingBags(tripId).catch(loadedOnOpenInstead)
+    }, TAB_PANELS_AHEAD_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [tripId, bagTracking])
+
+  // The map tabs opened so far: their maps stay mounted (hidden) once started,
+  // so going back to one shows it as it was instead of loading it again.
+  const [keptMapTabs, setKeptMapTabs] = useState<ReadonlySet<string>>(
+    () => new Set(MAP_TABS_KEPT.has(activeTab) ? [activeTab] : [])
+  )
+
   const handleTabChange = (rawTabId: string): void => {
     // A core tab a plugin replaced is gone from the bar, but a programmatic jump
     // (e.g. onNavigateToFiles) could still target it and render a dead panel with
     // no active pill — fall back to the plan view like the invalid-tab guard does.
     const tabId = replacedTabs.has(rawTabId) ? 'plan' : rawTabId
     setActiveTab(tabId)
+    if (MAP_TABS_KEPT.has(tabId)) setKeptMapTabs(prev => (prev.has(tabId) ? prev : new Set(prev).add(tabId)))
     sessionStorage.setItem(`trip-tab-${tripId}`, tabId)
     if (tabId === 'finanzplan') tripActions.loadBudgetItems?.(tripId)
     if (tabId === 'dateien' && (!files || files.length === 0)) tripActions.loadFiles?.(tripId)
@@ -754,7 +783,7 @@ export function useTripPlanner() {
     dawarichTrailShown, toggleDawarichTrail, dawarichTrail, dawarichHiddenDates, dawarichEnabled: !!enabledAddons.dawarich,
     followTrack, roadtripViaCounts,
     allowedFileTypes, tripMembers, setTripMembers, refreshMembers, loadAccommodations,
-    TRANSPORT_TYPES, TRIP_TABS, activeTab, setActiveTab, handleTabChange, tabLink,
+    TRANSPORT_TYPES, TRIP_TABS, activeTab, setActiveTab, handleTabChange, keptMapTabs, tabLink,
     leftWidth, rightWidth, viewportWidth, leftCollapsed, rightCollapsed, setLeftCollapsed, setRightCollapsed,
     leftHidden, rightHidden, toggleLeft, toggleRight, narrowPanels,
     startResizeLeft, startResizeRight, nudgeLeft, nudgeRight, resizing, resizeMin, resizeMaxLeft, resizeMaxRight,

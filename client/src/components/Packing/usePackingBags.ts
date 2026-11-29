@@ -14,6 +14,20 @@ interface Toaster {
 }
 
 /**
+ * The last bags read per trip in this tab. A list opened again, or opened after
+ * the trip read them ahead (warmPackingBags), starts with them instead of
+ * drawing the list first and the bag sidebar a moment later; the read that
+ * follows only refreshes them.
+ */
+const keptBags = new Map<number, { bags: PackingBag[]; unassigned: number | null }>();
+
+/** Reads a trip's bags ahead, while it sits open, for the list to start with. */
+export async function warmPackingBags(tripId: number): Promise<void> {
+  const r = await packingApi.listBags(tripId);
+  keptBags.set(tripId, { bags: r.bags || [], unassigned: r.unassigned_weight_grams ?? null });
+}
+
+/**
  * The trip's bags behind both packing lists: the bags with their server-summed
  * weights, kept fresh by the room's totals ping, and the bag writes. The desktop
  * panel and the phone tab draw their own bag sidebar, modal or sheet over it.
@@ -29,9 +43,16 @@ export function usePackingBags({
   t: Translate;
   toast: Toaster;
 }) {
-  const [bags, setBags] = useState<PackingBag[]>([]);
+  const [bags, setBags] = useState<PackingBag[]>(() => keptBags.get(tripId)?.bags ?? []);
   /** Server-summed weight of everything in no bag (#2191); null until the first load. */
-  const [unassignedWeightGrams, setUnassignedWeightGrams] = useState<number | null>(null);
+  const [unassignedWeightGrams, setUnassignedWeightGrams] = useState<number | null>(
+    () => keptBags.get(tripId)?.unassigned ?? null
+  );
+
+  // What the list shows now is what it starts with next time.
+  useEffect(() => {
+    keptBags.set(tripId, { bags, unassigned: unassignedWeightGrams });
+  }, [tripId, bags, unassignedWeightGrams]);
 
   const reloadBags = useCallback(async () => {
     if (!bagTrackingEnabled) return;
