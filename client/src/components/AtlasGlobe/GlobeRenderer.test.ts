@@ -655,7 +655,18 @@ describe('GlobeRenderer dispose', () => {
     const deleted = deletedBuffers(fake);
     expect(deleted).toContain(fake.bufferOf(w.fill.ll));
     expect(deleted).toContain(fake.bufferOf(reg.borders.seg));
-    expect(fake.gl.deleteVertexArray).toHaveBeenCalledTimes(8);
+    // World and region: fill, pick, coast and borders each; then the quad.
+    expect(fake.gl.deleteVertexArray).toHaveBeenCalledTimes(9);
+  });
+
+  it('FE-ATLAS2-RENDER-048: gives back the programs, textures and shared buffers too, so a revisit leaks nothing', () => {
+    const { fake, r } = setup();
+    r.dispose();
+    expect(fake.gl.deleteProgram).toHaveBeenCalledTimes(5);
+    // The status and fx textures; no pick texture before the first pick.
+    expect(fake.gl.deleteTexture).toHaveBeenCalledTimes(2);
+    expect(fake.gl.deleteFramebuffer).not.toHaveBeenCalled();
+    expect(fake.gl.deleteBuffer).toHaveBeenCalledTimes(2);
   });
 });
 

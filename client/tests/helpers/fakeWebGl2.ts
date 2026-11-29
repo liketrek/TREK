@@ -154,6 +154,7 @@ export function createFakeGl(opts: FakeGlOptions = {}) {
     ),
     getShaderInfoLog: vi.fn(() => (opts.shaderLog === undefined ? 'shader log' : opts.shaderLog)),
     deleteShader: vi.fn((_s: FakeShader) => undefined),
+    deleteProgram: vi.fn((_p: FakeProgram) => undefined),
     createProgram: vi.fn((): FakeProgram => {
       const p: FakeProgram = {
         kind: 'program',

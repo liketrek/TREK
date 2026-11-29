@@ -132,6 +132,7 @@ export class GlobeRenderer {
   private skyP: Program;
   private rimP: Program;
   private quad: WebGLVertexArrayObject;
+  private quadBuf: WebGLBuffer | null = null;
   private cornerBuf: WebGLBuffer;
   private statusTex: WebGLTexture;
   private fxTex: WebGLTexture;
@@ -185,6 +186,7 @@ export class GlobeRenderer {
     const vao = gl.createVertexArray() as WebGLVertexArrayObject;
     gl.bindVertexArray(vao);
     const b = gl.createBuffer();
+    this.quadBuf = b;
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     for (const p of [this.skyP, this.rimP]) {
@@ -578,14 +580,40 @@ export class GlobeRenderer {
     return id - 1;
   }
 
+  /**
+   * Gives back everything this renderer put on the GPU. The context itself is
+   * left alive: React mounts twice in development and the second engine takes
+   * over the same canvas, so whatever stayed behind here would pile up on it
+   * with every visit to the Atlas.
+   */
   dispose(): void {
     const gl = this.gl;
     for (const w of this.worlds.values()) this.freeLayer(w);
     this.worlds.clear();
     for (const r of this.regions.values()) this.freeLayer(r);
     this.regions.clear();
-    // The context is left alive: React mounts twice in development and the
-    // second engine takes over the same canvas.
-    void gl;
+    const freeLines = (l: GpuLines) => {
+      for (const b of l.buffers) gl.deleteBuffer(b);
+      gl.deleteVertexArray(l.vao);
+    };
+    if (this.ocean) {
+      freeLines(this.ocean);
+      gl.deleteVertexArray(this.ocean.pickVao);
+      this.ocean = null;
+    }
+    for (const a of this.arcs.values()) freeLines(a);
+    this.arcs.clear();
+    if (this.outline) freeLines(this.outline.gpu);
+    this.outline = null;
+    if (this.pickTex) gl.deleteTexture(this.pickTex);
+    if (this.pickFbo) gl.deleteFramebuffer(this.pickFbo);
+    this.pickTex = null;
+    this.pickFbo = null;
+    gl.deleteTexture(this.statusTex);
+    gl.deleteTexture(this.fxTex);
+    gl.deleteVertexArray(this.quad);
+    if (this.quadBuf) gl.deleteBuffer(this.quadBuf);
+    gl.deleteBuffer(this.cornerBuf);
+    for (const p of [this.fillP, this.pickP, this.lineP, this.skyP, this.rimP]) gl.deleteProgram(p.prog);
   }
 }
