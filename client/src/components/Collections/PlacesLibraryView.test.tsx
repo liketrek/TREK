@@ -368,6 +368,9 @@ describe('PlacesLibraryView: the place sheet', () => {
       await modal.onCopy(7, carry);
     });
     expect(copyToTrip).toHaveBeenCalledWith(7, [900], undefined, carry);
+    // The copy adds an origin, so the place is read again; a saved note does the same.
+    expect(captured(seen.lib).reload).toHaveBeenCalledTimes(1);
+    expect(captured(seen.detail).onNotesSaved).toBe(captured(seen.lib).reload);
 
     act(() => modal.onClose());
     expect(screen.queryByTestId('copy-modal')).not.toBeInTheDocument();

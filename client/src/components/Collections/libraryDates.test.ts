@@ -1,7 +1,7 @@
-// FE-COMP-LIBDATES-001 to FE-COMP-LIBDATES-003
+// FE-COMP-LIBDATES-001 to FE-COMP-LIBDATES-004
 import { describe, expect, it } from 'vitest';
 
-import { dayDate, tripLine, tripRange } from './libraryDates';
+import { dayDate, tripLine, tripRange, visitDate } from './libraryDates';
 
 describe('libraryDates', () => {
   it('FE-COMP-LIBDATES-001: a trip reads as one short range, or one date when only one end is known', () => {
@@ -38,5 +38,12 @@ describe('libraryDates', () => {
     expect(tripLine(trip, { days: [{ ...day(4, null), date: null }] }, 'en-GB', t)).toBe(
       'collections.library.day{"day":4}'
     );
+  });
+  it('FE-COMP-LIBDATES-004: a visit names its weekday and year, with the time when there is one', () => {
+    expect(visitDate('2026-12-02', null, 'en-GB')).toMatch(/^Wed,? 2 Dec 2026$/);
+    expect(visitDate('2026-12-02', '14:30', 'en-GB')).toMatch(/^Wed,? 2 Dec 2026, 14:30$/);
+    expect(visitDate(null, '14:30', 'en-GB')).toBeNull();
+    expect(visitDate(undefined, null, 'en-GB')).toBeNull();
+    expect(visitDate('not a date', null, 'en-GB')).toBeNull();
   });
 });

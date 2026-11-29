@@ -1,4 +1,4 @@
-// FE-COMP-LIBPAIRS-001 to FE-COMP-LIBPAIRS-009
+// FE-COMP-LIBPAIRS-001 to FE-COMP-LIBPAIRS-012
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
 
 import {
@@ -11,7 +11,7 @@ import {
   tripDetail,
   tripOrigin,
 } from '../../../tests/helpers/placesLibrary';
-import { originPairs, saveDraftOf } from './libraryPairs';
+import { libraryCarryOptions, originPairs, saveDraftOf } from './libraryPairs';
 
 describe('originPairs', () => {
   it('FE-COMP-LIBPAIRS-001: nothing open gives nothing', () => {
@@ -84,5 +84,41 @@ describe('originPairs', () => {
       website: 'https://arena.example',
     });
     expect(saveDraftOf(origin, detail, undefined).category_id).toBeNull();
+  });
+});
+
+describe('libraryCarryOptions', () => {
+  it('FE-COMP-LIBPAIRS-010: nothing to carry without an open entry or a picked saved place', () => {
+    expect(libraryCarryOptions(null, 900)).toBeUndefined();
+    expect(libraryCarryOptions(bothOrigins(), null)).toBeUndefined();
+  });
+
+  it("FE-COMP-LIBPAIRS-011: offers the saved place's notes and labels and the reader's own tags", () => {
+    const entry = libraryEntry({
+      origins: [tripOrigin(), listOrigin()],
+      tags: [{ id: 3, name: 'Coffee', color: '#f97316' }],
+    });
+    const data = libraryDetail(entry, [
+      tripDetail(),
+      listDetail({ notes: ' Go early ', labels: [{ id: 7, name: 'Late', color: null }] }),
+    ]);
+    expect(libraryCarryOptions(data, 900)).toEqual({
+      hasNotes: true,
+      tags: [{ id: 7, name: 'Late', color: null }],
+      personalTags: [{ id: 3, name: 'Coffee', color: '#f97316' }],
+    });
+  });
+
+  it('FE-COMP-LIBPAIRS-012: blank notes, an unknown saved place and an entry without tags offer nothing', () => {
+    const entry = libraryEntry({ origins: [listOrigin()] });
+    const data = libraryDetail(entry, [
+      listDetail({ notes: '   ', labels: [{ id: 7, name: 'Late', color: '#123456' }] }),
+    ]);
+    expect(libraryCarryOptions(data, 900)).toEqual({
+      hasNotes: false,
+      tags: [{ id: 7, name: 'Late', color: '#123456' }],
+      personalTags: [],
+    });
+    expect(libraryCarryOptions(data, 12345)).toEqual({ hasNotes: false, tags: [], personalTags: [] });
   });
 });

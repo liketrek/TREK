@@ -23,13 +23,11 @@ describe('LibraryOrigins', () => {
     expect(originName(tripOrigin({ trip_title: 'Japan 2027' }))).toBe('Japan 2027');
   });
 
-  it('FE-COMP-LIBORIGINS-002: trips come before lists, each with a title saying where the place is', () => {
+  it('FE-COMP-LIBORIGINS-002: trips come before lists', () => {
     const { container } = render(
       <Harness origins={[listOrigin({ collection_name: 'Favourites' }), tripOrigin({ trip_title: 'Rome 2026' })]} />
     );
     expect(pillTexts(container)).toEqual(['Rome 2026', 'Favourites']);
-    expect(screen.getByTitle('In the trip Rome 2026')).toBeInTheDocument();
-    expect(screen.getByTitle('In the list Favourites')).toBeInTheDocument();
   });
 
   it('FE-COMP-LIBORIGINS-003: past two origins the rest is counted', () => {

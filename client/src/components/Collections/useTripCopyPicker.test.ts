@@ -1,4 +1,4 @@
-// FE-COMP-TRIPCOPYHOOK-001 to FE-COMP-TRIPCOPYHOOK-011: the "Copy to trip" picker logic
+// FE-COMP-TRIPCOPYHOOK-001 to FE-COMP-TRIPCOPYHOOK-013: the "Copy to trip" picker logic
 // behind both the desktop dialog and the phone sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from 'vitest';
@@ -182,6 +182,42 @@ describe('useTripCopyPicker', () => {
     rerender({ ...props, open: false });
     rerender({ ...props, open: true, carryOptions: { hasNotes: false, tags: [] } });
     expect(result.current.includeNotes).toBe(false);
+    expect(result.current.offersCarry).toBe(false);
+  });
+
+  it('FE-COMP-TRIPCOPYHOOK-012: own tags stay private unless picked, and only the offered ones go along', async () => {
+    const carryOptions = {
+      hasNotes: false,
+      tags: [],
+      personalTags: [
+        { id: 3, name: 'Coffee' },
+        { id: 4, name: 'Wine' },
+      ],
+    };
+    const { result, props } = setup({ carryOptions });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.offersCarry).toBe(true);
+    await act(() => result.current.handleCopy(1));
+    expect(props.onCopy).toHaveBeenLastCalledWith(1, {});
+    act(() => {
+      result.current.togglePersonalTag(4);
+      result.current.togglePersonalTag(99);
+      result.current.togglePersonalTag(3);
+      result.current.togglePersonalTag(3);
+    });
+    expect(result.current.personalTagIds).toEqual([4, 99]);
+    await act(() => result.current.handleCopy(2));
+    expect(props.onCopy).toHaveBeenLastCalledWith(2, { personal_tag_ids: [4] });
+  });
+
+  it('FE-COMP-TRIPCOPYHOOK-013: a reopened picker drops the picked own tags', async () => {
+    const carryOptions = { hasNotes: false, tags: [], personalTags: [{ id: 3, name: 'Coffee' }] };
+    const { result, rerender, props } = setup({ carryOptions });
+    act(() => result.current.togglePersonalTag(3));
+    expect(result.current.personalTagIds).toEqual([3]);
+    rerender({ ...props, open: false });
+    rerender({ ...props, open: true, carryOptions: { hasNotes: false, tags: [], personalTags: [] } });
+    expect(result.current.personalTagIds).toEqual([]);
     expect(result.current.offersCarry).toBe(false);
   });
 });

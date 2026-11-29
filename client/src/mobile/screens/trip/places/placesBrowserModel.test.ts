@@ -34,6 +34,12 @@ describe('placesBrowserModel — planned pool', () => {
     const out = filterPool(named, { filter: 'planned', categoryFilters: noCats, search: 'eiff', plannedIds })
     expect(out.map(p => p.id)).toEqual([3])
   })
+
+  it('MOBILE-POOL-visited: the visited pool keeps the places in the visited set, and none without it', () => {
+    const visitedIds = new Set([2])
+    expect(filterPool(places, { filter: 'visited', categoryFilters: noCats, search: '', plannedIds, visitedIds }).map(p => p.id)).toEqual([2])
+    expect(filterPool(places, { filter: 'visited', categoryFilters: noCats, search: '', plannedIds })).toEqual([])
+  })
 })
 
 // FE-MOB-PMODEL-001 to FE-MOB-PMODEL-012

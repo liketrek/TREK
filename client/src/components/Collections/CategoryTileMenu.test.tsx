@@ -30,7 +30,6 @@ describe('CategoryTileMenu', () => {
     setup();
     const tile = screen.getByRole('button', { name: 'Category: No category' });
     expect(tile).toHaveAttribute('aria-expanded', 'false');
-    expect(tile).toHaveAttribute('title', 'Category: No category');
     expect(tile).toHaveStyle({ width: '46px', height: '46px' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });

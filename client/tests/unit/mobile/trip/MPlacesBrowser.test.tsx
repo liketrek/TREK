@@ -7,11 +7,12 @@ import { toursApi } from '../../../../src/api/client'
 import type { CollectionListResponse, TourListItem } from '@trek/shared'
 import { useAddonStore } from '../../../../src/store/addonStore'
 import { useTripStore } from '../../../../src/store/tripStore'
+import { usePlaceVisitsStore } from '../../../../src/store/placeVisitsStore'
 import { resetAllStores, seedStore } from '../../../helpers/store'
 import type { MTripShellApi, TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
 import type { AssignmentsMap, Category, Day, Place } from '../../../../src/types'
 
-// FE-MOB-PBROW-001 to FE-MOB-PBROW-037
+// FE-MOB-PBROW-001 to FE-MOB-PBROW-038
 
 const CATEGORIES = [
   { id: 1, name: 'Sights', color: '#123456', icon: 'landmark' },
@@ -521,5 +522,21 @@ describe('MPlacesBrowser', () => {
 
     expect(within(row('Typed Cafe')).getByRole('img', { name: 'places.noCoordinates' })).toBeInTheDocument()
     expect(within(row('Louvre')).queryByRole('img', { name: 'places.noCoordinates' })).toBeNull()
+  })
+
+  it('FE-MOB-PBROW-038: the "visited" chip appears once the reader visited a place of the trip, and narrows to it (PLC-23)', async () => {
+    const entry = { placeIds: [2], places: [] }
+    const loadTripVisited = vi.fn(async () => {
+      usePlaceVisitsStore.setState({ visited: { 'anon:1': entry } })
+      return entry
+    })
+    usePlaceVisitsStore.setState({ visited: {}, loadTripVisited })
+    renderBrowser()
+    expect(screen.queryByRole('button', { name: 'places.filterVisited' })).toBeNull()
+    const chip = await screen.findByRole('button', { name: 'places.filterVisited' })
+    expect(loadTripVisited).toHaveBeenCalledWith(1)
+    fireEvent.click(chip)
+    await waitFor(() => expect(screen.queryByText('Louvre')).toBeNull())
+    expect(screen.getByText('Eiffel Tower')).toBeInTheDocument()
   })
 })

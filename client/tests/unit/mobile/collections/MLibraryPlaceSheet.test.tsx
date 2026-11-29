@@ -1,4 +1,4 @@
-// FE-MOB-LIBPLACESHEET-001 to FE-MOB-LIBPLACESHEET-012
+// FE-MOB-LIBPLACESHEET-001 to FE-MOB-LIBPLACESHEET-015
 import userEvent from '@testing-library/user-event';
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
 import type { ComponentProps } from 'react';
@@ -21,6 +21,24 @@ import { render, screen, within } from '../../../helpers/render';
 import { resetAllStores } from '../../../helpers/store';
 
 const nav = vi.hoisted(() => ({ targets: [] as NavigationTarget[] }));
+/** The props each section below the origins was last handed; they read their own stores. */
+const sections = vi.hoisted(() => ({}) as Record<string, Record<string, unknown>>);
+const section = vi.hoisted(
+  () => (name: string) =>
+    function Section(props: Record<string, unknown>) {
+      sections[name] = props;
+      return <div data-testid={`section-${name}`} />;
+    }
+);
+
+vi.mock('../../../../src/mobile/screens/collections/MEntryTagsSection', () => ({ default: section('tags') }));
+vi.mock('../../../../src/mobile/screens/collections/MOriginNotesSection', () => ({ default: section('notes') }));
+vi.mock('../../../../src/mobile/screens/collections/MPlaceMediaSection', () => ({ default: section('media') }));
+vi.mock('../../../../src/mobile/screens/collections/MVisitsSection', () => ({ default: section('visits') }));
+vi.mock('../../../../src/mobile/screens/collections/MPlaceActivitiesSection', () => ({
+  default: section('activities'),
+}));
+vi.mock('../../../../src/mobile/screens/collections/MPlaceHistorySection', () => ({ default: section('history') }));
 
 vi.mock('../../../../src/components/Planner/placeNavigation', () => ({
   getNavigationTargets: () => nav.targets,
@@ -96,6 +114,7 @@ function setup(over: Partial<Props> = {}) {
     onOpenTrip: vi.fn(),
     onSaveToList: vi.fn(),
     onCopyToTrip: vi.fn(),
+    onNotesSaved: vi.fn(),
     ...over,
   };
   const view = render(<Harness {...props} />);
@@ -106,6 +125,7 @@ beforeEach(() => {
   resetAllStores();
   nav.targets = [];
   vi.mocked(openNavigationTarget).mockClear();
+  for (const key of Object.keys(sections)) delete sections[key];
 });
 
 describe('MLibraryPlaceSheet: the sheet', () => {
@@ -151,7 +171,7 @@ describe('MLibraryPlaceSheet: the sheet', () => {
 });
 
 describe('MLibraryPlaceSheet: where the place sits', () => {
-  it('FE-MOB-LIBPLACESHEET-006: a trip shows its days, its name there, a stay, a booking and its notes', async () => {
+  it('FE-MOB-LIBPLACESHEET-006: a trip shows its days, its name there, a stay and a booking, its notes go below', async () => {
     const user = userEvent.setup();
     const { props } = setup();
     expect(screen.getByText('IN YOUR TRIPS')).toBeInTheDocument();
@@ -161,12 +181,13 @@ describe('MLibraryPlaceSheet: where the place sits', () => {
     expect(within(card).getByText('Called Colosseo here')).toBeInTheDocument();
     expect(within(card).getByText('Stay')).toBeInTheDocument();
     expect(within(card).getByText('Booking')).toBeInTheDocument();
-    expect(within(card).getByText('Book the underground tour')).toBeInTheDocument();
+    // The notes moved out of the card into the notes section under the origins.
+    expect(within(card).queryByText('Book the underground tour')).not.toBeInTheDocument();
     await user.click(card);
     expect(props.onOpenTrip).toHaveBeenCalledWith(5, 42);
   });
 
-  it('FE-MOB-LIBPLACESHEET-007: a list shows its status, its name there, labels, votes and notes', async () => {
+  it('FE-MOB-LIBPLACESHEET-007: a list shows its status, its name there, labels and votes', async () => {
     const user = userEvent.setup();
     const { props } = setup();
     expect(screen.getByText('IN YOUR LISTS')).toBeInTheDocument();
@@ -175,7 +196,7 @@ describe('MLibraryPlaceSheet: where the place sits', () => {
     expect(within(card).getByText('Called Il Colosseo here')).toBeInTheDocument();
     expect(within(card).getByText('Must see')).toBeInTheDocument();
     expect(within(card).getByText('4.0 from 1 vote')).toBeInTheDocument();
-    expect(within(card).getByText('Go at sunset')).toBeInTheDocument();
+    expect(within(card).queryByText('Go at sunset')).not.toBeInTheDocument();
     await user.click(card);
     expect(props.onOpenList).toHaveBeenCalledWith(9, 900);
   });
@@ -239,5 +260,37 @@ describe('MLibraryPlaceSheet: what to do with it', () => {
     await user.click(button);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(openNavigationTarget).not.toHaveBeenCalled();
+  });
+});
+
+describe('MLibraryPlaceSheet: the look of its origins and the sections below', () => {
+  it('FE-MOB-LIBPLACESHEET-013: a trip with a cover shows it, a list wears its own colour', () => {
+    const entry = libraryEntry({
+      origins: [tripOrigin({ trip_cover: '/uploads/covers/rome.jpg' }), listOrigin({ collection_color: '#ff0000' })],
+    });
+    setup({ data: libraryDetail(entry, [tripDetail(), listDetail()]) });
+    const trip = screen.getByRole('button', { name: 'Open in the trip: Rome 2026' });
+    expect(trip.querySelector('img')).toHaveAttribute('src', '/uploads/covers/rome.jpg');
+    const list = screen.getByRole('button', { name: 'Open in the list: Favourites' });
+    const tile = list.querySelector<HTMLElement>('[style*="color"]');
+    expect(tile?.style.color).toBe('rgb(255, 0, 0)');
+  });
+
+  it('FE-MOB-LIBPLACESHEET-014: tags, notes, media, visits, activities and history follow, wired to the place', () => {
+    const { props } = setup();
+    for (const name of ['tags', 'notes', 'media', 'visits', 'activities', 'history']) {
+      expect(screen.getByTestId(`section-${name}`)).toBeInTheDocument();
+    }
+    expect(sections.tags).toMatchObject({ data: props.data, onChanged: props.onNotesSaved });
+    expect(sections.notes).toMatchObject({ data: props.data, onSaved: props.onNotesSaved });
+    expect(sections.media).toMatchObject({ entry: props.data?.entry });
+    expect(sections.visits).toMatchObject({ entry: props.data?.entry, language: 'en' });
+    expect(sections.activities).toMatchObject({ entry: props.data?.entry, language: 'en' });
+    expect(sections.history).toMatchObject({ entry: props.data?.entry, language: 'en' });
+  });
+
+  it('FE-MOB-LIBPLACESHEET-015: while it loads no section is drawn', () => {
+    setup({ data: null, loading: true });
+    expect(screen.queryByTestId('section-notes')).toBeNull();
   });
 });

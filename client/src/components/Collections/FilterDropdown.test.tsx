@@ -24,7 +24,6 @@ describe('FilterDropdown', () => {
   it('FE-COMP-FILTERDROPDOWN-001: the trigger names the current option and marks the default one', () => {
     const { trigger } = setup();
     expect(trigger).toHaveTextContent('Everything');
-    expect(trigger).toHaveAttribute('title', 'Everything');
     expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveClass('is-default');

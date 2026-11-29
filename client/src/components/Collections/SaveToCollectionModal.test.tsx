@@ -316,7 +316,7 @@ describe('SaveToCollectionModal', () => {
 
     await screen.findByText('Favorites');
     expect(screen.queryByRole('button', { name: 'Want to go' })).not.toBeInTheDocument();
-    expect(screen.getByTitle('Want to go')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Want to go' })).toBeInTheDocument();
     // Nothing to offer: the only list holding it is one the viewer cannot edit.
     expect(screen.queryByRole('button', { name: /Visited everywhere|Mark visited/ })).not.toBeInTheDocument();
   });

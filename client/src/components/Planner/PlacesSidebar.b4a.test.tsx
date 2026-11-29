@@ -72,7 +72,7 @@ describe('B4A Places pool', () => {
       excludePlaceIds: new Set([1]),
     })} />)
     expect(sidebar.filtered.map(place => place.id)).toEqual([2, 3, 4])
-    expect(sidebar.filterCounts).toEqual({ all: 3, unplanned: 1, planned: 1, tracks: 1 })
+    expect(sidebar.filterCounts).toEqual({ all: 3, unplanned: 1, planned: 1, visited: 0, tracks: 1 })
     expect(sidebar.hasTracks).toBe(false)
     act(() => sidebar.setPlacesSort('name'))
     expect(sidebar.filtered.map(place => place.id)).toEqual([3, 4, 2])
@@ -101,7 +101,7 @@ describe('B4A Places pool', () => {
     const { rerender } = render(<Host {...props} />)
     act(() => { sidebar.setCategoryFilters(new Set(['7'])); sidebar.setSearch('matching') })
     expect(sidebar.filtered.map(place => place.id)).toEqual([2])
-    expect(sidebar.filterCounts).toEqual({ all: 1, unplanned: 1, planned: 0, tracks: 0 })
+    expect(sidebar.filterCounts).toEqual({ all: 1, unplanned: 1, planned: 0, visited: 0, tracks: 0 })
     rerender(<Host {...props} excludePlaceIds={new Set([1, 2])} />)
     expect(sidebar.filtered).toEqual([])
     expect(sidebar.filterCounts.all).toBe(0)

@@ -1,4 +1,4 @@
-// FE-COMP-LIBPLACEDETAIL-001 to FE-COMP-LIBPLACEDETAIL-013
+// FE-COMP-LIBPLACEDETAIL-001 to FE-COMP-LIBPLACEDETAIL-017
 import userEvent from '@testing-library/user-event';
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
 import React from 'react';
@@ -19,6 +19,22 @@ import { type NavigationTarget, openNavigationTarget } from '../Planner/placeNav
 import LibraryPlaceDetail from './LibraryPlaceDetail';
 
 const nav = vi.hoisted(() => ({ targets: [] as NavigationTarget[] }));
+/** The props each section below the origins was last handed; they read their own stores. */
+const sections = vi.hoisted(() => ({}) as Record<string, Record<string, unknown>>);
+const section = vi.hoisted(
+  () => (name: string) =>
+    function Section(props: Record<string, unknown>) {
+      sections[name] = props;
+      return <div data-testid={`section-${name}`} />;
+    }
+);
+
+vi.mock('./EntryTagsSection', () => ({ default: section('tags') }));
+vi.mock('./OriginNotesSection', () => ({ default: section('notes') }));
+vi.mock('./PlaceMediaSection', () => ({ default: section('media') }));
+vi.mock('./VisitsSection', () => ({ default: section('visits') }));
+vi.mock('./PlaceActivitiesSection', () => ({ default: section('activities') }));
+vi.mock('./PlaceHistorySection', () => ({ default: section('history') }));
 
 vi.mock('../Planner/placeNavigation', () => ({
   getNavigationTargets: () => nav.targets,
@@ -82,6 +98,7 @@ function setup(over: Partial<Props> = {}) {
     onOpenTrip: vi.fn(),
     onSaveToList: vi.fn(),
     onCopyToTrip: vi.fn(),
+    onNotesSaved: vi.fn(),
     ...over,
   };
   const view = render(<Harness {...props} />);
@@ -91,6 +108,7 @@ function setup(over: Partial<Props> = {}) {
 beforeEach(() => {
   nav.targets = [];
   vi.mocked(openNavigationTarget).mockClear();
+  for (const key of Object.keys(sections)) delete sections[key];
 });
 
 describe('LibraryPlaceDetail: the sheet', () => {
@@ -142,7 +160,7 @@ describe('LibraryPlaceDetail: the sheet', () => {
 });
 
 describe('LibraryPlaceDetail: where the place sits', () => {
-  it('FE-COMP-LIBPLACEDETAIL-006: a trip shows its planned day, its name there, a stay, a booking and its notes', async () => {
+  it('FE-COMP-LIBPLACEDETAIL-006: a trip shows its planned day, its name there, a stay and a booking, its notes go below', async () => {
     const user = userEvent.setup();
     const { props } = setup();
     expect(screen.getByText('In your trips')).toBeInTheDocument();
@@ -152,18 +170,19 @@ describe('LibraryPlaceDetail: where the place sits', () => {
     expect(within(card).getByText('Called Colosseo here')).toBeInTheDocument();
     expect(within(card).getByText('Stay')).toBeInTheDocument();
     expect(within(card).getByText('Booking')).toBeInTheDocument();
-    expect(within(card).getByText('Book the underground tour')).toBeInTheDocument();
+    // The notes moved out of the card into the notes section under the origins.
+    expect(within(card).queryByText('Book the underground tour')).not.toBeInTheDocument();
 
     await user.click(card);
     expect(props.onOpenTrip).toHaveBeenCalledWith(5, 42);
   });
 
-  it('FE-COMP-LIBPLACEDETAIL-007: a list shows its status, labels and votes, and no notes when they are blank', async () => {
+  it('FE-COMP-LIBPLACEDETAIL-007: a list beside a trip shows its status under its name, its labels and votes', async () => {
     const user = userEvent.setup();
     const { props } = setup();
     expect(screen.getByText('In your lists')).toBeInTheDocument();
     const card = screen.getByRole('button', { name: 'Open in the list: Favourites' });
-    expect(within(card).getByText('Want to go')).toBeInTheDocument();
+    expect(card.querySelector('.col-origin-title .sub')?.textContent).toBe('Want to go');
     expect(within(card).getByText('Must see')).toBeInTheDocument();
     expect(within(card).getByText('4.5 from 2 votes')).toBeInTheDocument();
     expect(within(card).queryByText('Notes')).not.toBeInTheDocument();
@@ -241,5 +260,51 @@ describe('LibraryPlaceDetail: what to do with it', () => {
     await user.click(button);
     await user.click(button);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+});
+
+describe('LibraryPlaceDetail: the look of its origins and the sections below', () => {
+  it('FE-COMP-LIBPLACEDETAIL-014: a trip with a cover shows it, a list wears its own symbol and colour', () => {
+    const entry = libraryEntry({
+      origins: [
+        tripOrigin({ trip_cover: '/uploads/covers/rome.jpg' }),
+        listOrigin({ collection_color: '#ff0000', collection_icon: 'star' }),
+      ],
+    });
+    const { container } = setup({ data: libraryDetail(entry, [tripDetail(), listDetail()]) });
+    expect(container.querySelector('.col-origin-cover')).toHaveAttribute('src', '/uploads/covers/rome.jpg');
+    const ico = container.querySelector<HTMLElement>('.col-origin-ico-list');
+    expect(ico?.style.getPropertyValue('--list')).toBe('#ff0000');
+    expect(container.querySelector('.col-origin-pair')).not.toBeNull();
+  });
+
+  it('FE-COMP-LIBPLACEDETAIL-015: a list on its own keeps its status badge and the accent colour', () => {
+    const entry = libraryEntry({ key: 'list:900', origins: [listOrigin()] });
+    const { container } = setup({ data: libraryDetail(entry, [listDetail()]) });
+    const card = screen.getByRole('button', { name: 'Open in the list: Favourites' });
+    expect(within(card).getByText('Want to go')).toBeInTheDocument();
+    expect(card.querySelector('.col-origin-title .sub')).toBeNull();
+    expect(container.querySelector<HTMLElement>('.col-origin-ico-list')?.style.getPropertyValue('--list')).toBe(
+      'var(--accent)'
+    );
+    expect(container.querySelector('.col-origin-pair')).toBeNull();
+  });
+
+  it('FE-COMP-LIBPLACEDETAIL-016: tags, notes, media, visits, activities and history follow, wired to the place', () => {
+    const { props } = setup();
+    for (const name of ['tags', 'notes', 'media', 'visits', 'activities', 'history']) {
+      expect(screen.getByTestId(`section-${name}`)).toBeInTheDocument();
+    }
+    expect(sections.tags).toMatchObject({ data: props.data, onChanged: props.onNotesSaved });
+    expect(sections.notes).toMatchObject({ data: props.data, onSaved: props.onNotesSaved });
+    expect(sections.media).toMatchObject({ entry: props.data?.entry });
+    expect(sections.visits).toMatchObject({ entry: props.data?.entry, language: 'en' });
+    expect(sections.activities).toMatchObject({ entry: props.data?.entry, language: 'en' });
+    expect(sections.history).toMatchObject({ entry: props.data?.entry, language: 'en' });
+  });
+
+  it('FE-COMP-LIBPLACEDETAIL-017: while it loads no section is drawn', () => {
+    setup({ data: null, loading: true });
+    expect(screen.queryByTestId('section-notes')).toBeNull();
   });
 });
