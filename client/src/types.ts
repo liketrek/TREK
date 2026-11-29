@@ -409,22 +409,6 @@ export interface AtlasPlace {
   trip_id?: number
 }
 
-// GeoJSON types (simplified for atlas map)
-export interface GeoJsonFeature {
-  type: 'Feature'
-  properties: Record<string, string | number | null | undefined>
-  geometry: {
-    type: string
-    coordinates: unknown
-  }
-  id?: string
-}
-
-export interface GeoJsonFeatureCollection {
-  type: 'FeatureCollection'
-  features: GeoJsonFeature[]
-}
-
 // App config from /auth/app-config
 export interface AppConfig {
   has_users: boolean

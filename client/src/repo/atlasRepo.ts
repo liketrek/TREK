@@ -35,7 +35,7 @@ export interface AtlasRegionRow {
   manuallyMarked?: boolean;
 }
 
-export interface AtlasFlightAirport {
+interface AtlasFlightAirport {
   code: string | null;
   name: string;
   lat: number;

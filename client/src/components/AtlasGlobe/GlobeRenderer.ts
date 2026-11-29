@@ -10,8 +10,8 @@ import type { FrameParams } from './globeMath';
 import type { BuiltLayer, FillMesh, LineMesh } from './globeMesh';
 import { FILL_FS, FILL_VS, LINE_FS, LINE_VS, PICK_FS, RIM_FS, SKY_FS, SKY_VS } from './globeShaders';
 
-export const STATUS_TEX_W = 256;
-export const STATUS_TEX_H = 64;
+const STATUS_TEX_W = 256;
+const STATUS_TEX_H = 64;
 export const MAX_FEATURES = STATUS_TEX_W * STATUS_TEX_H;
 
 export type Rgb = [number, number, number];

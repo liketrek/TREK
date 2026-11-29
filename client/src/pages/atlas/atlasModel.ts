@@ -18,7 +18,7 @@ export interface AtlasCountry {
   status?: VisitStatus
 }
 
-export interface AtlasStats {
+interface AtlasStats {
   totalTrips: number
   totalPlaces: number
   totalCountries: number

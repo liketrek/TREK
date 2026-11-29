@@ -39,7 +39,7 @@ type Outcome = 'done' | 'parked' | 'stop';
 let lastCreatedAt = 0;
 
 /** Fill `{name}` placeholders of a path from `ids`. */
-export function fillPath(url: string, ids: Record<string, number>): string {
+function fillPath(url: string, ids: Record<string, number>): string {
   return Object.entries(ids).reduce((path, [name, id]) => path.replace(`{${name}}`, String(id)), url);
 }
 

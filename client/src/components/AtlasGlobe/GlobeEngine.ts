@@ -74,8 +74,8 @@ export type GlobeHit =
   | { kind: 'region'; a2: string; code: string | null; name: string | null };
 
 /** Zoom from which regions crossfade in, and from which the finer region files load. */
-export const REGION_FADE_START = 5;
-export const REGION_FADE_END = 6;
+const REGION_FADE_START = 5;
+const REGION_FADE_END = 6;
 /**
  * From here on the regions in view are fetched ahead, while the zoom is still
  * on its way, so they are drawn by the time they fade in instead of a beat later.

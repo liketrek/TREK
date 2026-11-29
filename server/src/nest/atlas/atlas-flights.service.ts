@@ -3,7 +3,7 @@ import type { ReservationEndpointsRepository } from '../../db/repositories/Reser
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 
-export interface AtlasFlightRoute {
+interface AtlasFlightRoute {
   /** Airports of the route, ordered alphabetically so A→B and B→A are one route. */
   a: AtlasAirport;
   b: AtlasAirport;
@@ -13,7 +13,7 @@ export interface AtlasFlightRoute {
   lastDate: string | null;
 }
 
-export interface AtlasAirport {
+interface AtlasAirport {
   code: string | null;
   name: string;
   lat: number;

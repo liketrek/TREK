@@ -7,7 +7,7 @@ export interface AtlasGlobeHandle {
   engine: GlobeEngine | null;
 }
 
-export interface AtlasGlobeProps {
+interface AtlasGlobeProps {
   fetchJson: (path: string) => Promise<unknown>;
   dark: boolean;
   /** Country name for a label, by ISO A2 (localised by the caller). */

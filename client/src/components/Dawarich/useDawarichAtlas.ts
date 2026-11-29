@@ -14,7 +14,7 @@ export type DawarichAtlasTab = 'wishes' | 'countries';
  * not an error the server reported (nothing was sent), and "something went
  * wrong" for a plane journey sends somebody looking for a bug in Dawarich.
  */
-export function dawarichFailureText(err: unknown, t: (key: string) => string): string {
+function dawarichFailureText(err: unknown, t: (key: string) => string): string {
   if (err instanceof DawarichOfflineError) return t('dawarich.error.offline');
   const data = (err as { response?: { data?: { error?: unknown } } })?.response?.data;
   return typeof data?.error === 'string' ? data.error : t('dawarich.error.unknown');

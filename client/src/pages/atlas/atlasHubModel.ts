@@ -16,7 +16,7 @@ import { A2_TO_A3, type AtlasData, type BucketItem } from './atlasModel';
  * tabs and the phone sheet render this, each in its own markup.
  */
 
-export const CONTINENTS: Array<[string, string]> = [
+const CONTINENTS: Array<[string, string]> = [
   ['Europe', 'atlas.europe'],
   ['Asia', 'atlas.asia'],
   ['North America', 'atlas.northAmerica'],
