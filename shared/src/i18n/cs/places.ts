@@ -63,6 +63,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Zobrazuje se jen otevřený den',
   'places.dayScopedClear': 'Zobrazit celou cestu',
   'places.filterTracks': 'Trasy',
+  'places.filterVisited': 'Navštíveno',
   'places.filterByRating': 'Filtrovat podle hodnocení',
   'places.sortBy': 'Řadit podle',
   'places.sortNewest': 'Naposledy přidané',

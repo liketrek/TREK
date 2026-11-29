@@ -57,6 +57,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Csak a megnyitott nap látszik',
   'places.dayScopedClear': 'Teljes utazás megjelenítése',
   'places.filterTracks': 'Nyomvonalak',
+  'places.filterVisited': 'Meglátogatva',
   'places.filterByRating': 'Szűrés értékelés szerint',
   'places.sortBy': 'Rendezés',
   'places.sortNewest': 'Legutóbb hozzáadott',

@@ -59,6 +59,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Yalnızca açık gün gösteriliyor',
   'places.dayScopedClear': 'Tüm yolculuğu göster',
   'places.filterTracks': 'Parçalar',
+  'places.filterVisited': 'Gidildi',
   'places.filterByRating': 'Puana göre filtrele',
   'places.sortBy': 'Sırala',
   'places.sortNewest': 'Son eklenenler',

@@ -81,6 +81,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'يظهر اليوم المفتوح فقط',
   'places.dayScopedClear': 'عرض الرحلة كاملة',
   'places.filterTracks': 'المسارات',
+  'places.filterVisited': 'تمت الزيارة',
   'places.filterByRating': 'تصفية حسب التقييم',
   'places.sortBy': 'الترتيب حسب',
   'places.sortNewest': 'المضافة مؤخرًا',

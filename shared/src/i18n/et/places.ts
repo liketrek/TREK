@@ -58,6 +58,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Näidatakse ainult avatud päeva',
   'places.dayScopedClear': 'Näita kogu reisi',
   'places.filterTracks': 'Rajad',
+  'places.filterVisited': 'Külastatud',
   'places.filterByRating': 'Filtreeri hinnangu järgi',
   'places.sortBy': 'Sorteeri',
   'places.sortNewest': 'Viimati lisatud',

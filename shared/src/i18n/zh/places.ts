@@ -50,6 +50,7 @@ const places: TranslationStrings = {
   'places.dayScoped': '仅显示当前打开的日期',
   'places.dayScopedClear': '显示整个行程',
   'places.filterTracks': '路线',
+  'places.filterVisited': '已去过',
   'places.filterByRating': '按评分筛选',
   'places.sortBy': '排序方式',
   'places.sortNewest': '最近添加',

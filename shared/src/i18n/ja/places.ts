@@ -51,6 +51,7 @@ const places: TranslationStrings = {
   'places.dayScoped': '開いている日のみ表示中',
   'places.dayScopedClear': '旅行全体を表示',
   'places.filterTracks': 'トラック',
+  'places.filterVisited': '訪問済み',
   'places.filterByRating': '評価で絞り込む',
   'places.sortBy': '並べ替え',
   'places.sortNewest': '追加が新しい順',

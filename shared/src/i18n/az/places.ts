@@ -66,6 +66,7 @@ const places: TranslationStrings = {
   'places.dayScopedClear': 'Bütün səyahəti göstər',
 
   'places.filterTracks': 'İzlər',
+  'places.filterVisited': 'Ziyarət edilib',
   'places.filterByRating': 'Reytinqə görə filtrlə',
   'places.sortBy': 'Sıralama',
   'places.sortNewest': 'Son əlavə edilənlər',

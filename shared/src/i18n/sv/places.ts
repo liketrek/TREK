@@ -57,6 +57,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Visar bara den öppna dagen',
   'places.dayScopedClear': 'Visa hela resan',
   'places.filterTracks': 'Spår',
+  'places.filterVisited': 'Besökt',
   'places.filterByRating': 'Filtrera efter betyg',
   'places.sortBy': 'Sortera efter',
   'places.sortNewest': 'Senast tillagda',

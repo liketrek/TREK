@@ -69,6 +69,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Показано лише відкритий день',
   'places.dayScopedClear': 'Показати всю подорож',
   'places.filterTracks': 'Треки',
+  'places.filterVisited': 'Відвідано',
   'places.filterByRating': 'Фільтр за оцінкою',
   'places.sortBy': 'Сортування',
   'places.sortNewest': 'Нещодавно додані',

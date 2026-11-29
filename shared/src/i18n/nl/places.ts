@@ -57,6 +57,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Alleen de geopende dag wordt getoond',
   'places.dayScopedClear': 'Hele reis tonen',
   'places.filterTracks': 'Tracks', // same-as-en
+  'places.filterVisited': 'Bezocht',
   'places.filterByRating': 'Filteren op beoordeling',
   'places.sortBy': 'Sorteren op',
   'places.sortNewest': 'Laatst toegevoegd',

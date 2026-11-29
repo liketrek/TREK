@@ -58,6 +58,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Se muestra solo el día abierto',
   'places.dayScopedClear': 'Mostrar todo el viaje',
   'places.filterTracks': 'Rutas',
+  'places.filterVisited': 'Visitado',
   'places.filterByRating': 'Filtrar por valoración',
   'places.sortBy': 'Ordenar por',
   'places.sortNewest': 'Añadidos recientemente',

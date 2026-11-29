@@ -51,6 +51,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Chỉ hiển thị ngày đang mở',
   'places.dayScopedClear': 'Hiện toàn bộ chuyến đi',
   'places.filterTracks': 'Đường đi',
+  'places.filterVisited': 'Đã đến',
   'places.filterByRating': 'Lọc theo đánh giá',
   'places.sortBy': 'Sắp xếp theo',
   'places.sortNewest': 'Mới thêm gần đây',

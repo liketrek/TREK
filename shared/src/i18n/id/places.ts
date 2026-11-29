@@ -50,6 +50,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Hanya menampilkan hari yang dibuka',
   'places.dayScopedClear': 'Tampilkan seluruh perjalanan',
   'places.filterTracks': 'Trek',
+  'places.filterVisited': 'Dikunjungi',
   'places.filterByRating': 'Saring menurut penilaian',
   'places.sortBy': 'Urutkan',
   'places.sortNewest': 'Baru ditambahkan',

@@ -62,6 +62,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'מוצג רק היום הפתוח',
   'places.dayScopedClear': 'הצגת כל הטיול',
   'places.filterTracks': 'מסלולים',
+  'places.filterVisited': 'ביקרתי',
   'places.filterByRating': 'סינון לפי דירוג',
   'places.sortBy': 'מיון לפי',
   'places.sortNewest': 'נוספו לאחרונה',

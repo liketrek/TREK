@@ -44,6 +44,7 @@ const places: TranslationStrings = {
   'places.unplanned': 'ไม่ได้วางแผน',
   'places.planned': 'วางแผนแล้ว',
   'places.filterTracks': 'แทร็ก',
+  'places.filterVisited': 'เยี่ยมชมแล้ว',
   'places.filterByRating': 'กรองตามคะแนน',
   'places.sortBy': 'เรียงตาม',
   'places.sortNewest': 'เพิ่มล่าสุด',

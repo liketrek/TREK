@@ -50,6 +50,7 @@ const places: TranslationStrings = {
   'places.dayScoped': '열린 날짜만 표시 중',
   'places.dayScopedClear': '전체 여행 보기',
   'places.filterTracks': '트랙',
+  'places.filterVisited': '방문함',
   'places.filterByRating': '평점으로 필터링',
   'places.sortBy': '정렬',
   'places.sortNewest': '최근 추가순',

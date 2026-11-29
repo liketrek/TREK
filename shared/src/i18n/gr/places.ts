@@ -58,6 +58,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Εμφανίζεται μόνο η ανοιχτή ημέρα',
   'places.dayScopedClear': 'Εμφάνιση όλου του ταξιδιού',
   'places.filterTracks': 'Ίχνη',
+  'places.filterVisited': 'Επισκέφθηκα',
   'places.filterByRating': 'Φιλτράρισμα κατά βαθμολογία',
   'places.sortBy': 'Ταξινόμηση κατά',
   'places.sortNewest': 'Πρόσφατα προστέθηκαν',
