@@ -1,7 +1,6 @@
 {
   "components/AtlasGlobe/atlasGlobe.css": 1,
   "components/Collections/CollectionMap.tsx": 1,
-  "components/Collections/detailDock.ts": 2,
   "components/Packing/PackingItemDetail.tsx": 1,
   "components/Studio/LineHandles.tsx": 1,
   "components/Studio/StudioSelectionChrome.tsx": 2,

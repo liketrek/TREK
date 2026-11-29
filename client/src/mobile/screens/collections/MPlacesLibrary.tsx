@@ -1,10 +1,4 @@
-import type {
-  CollectionPlace,
-  CollectionStatus,
-  PlacesLibraryEntry,
-  PlacesLibrarySort,
-  Tag as TagRow,
-} from '@trek/shared';
+import type { CollectionPlace, CollectionStatus, PlacesLibraryEntry, PlacesLibrarySort } from '@trek/shared';
 import {
   ArrowDownUp,
   Bookmark,
@@ -19,6 +13,7 @@ import {
   MapPin,
   Search,
   Shapes,
+  Star,
   Tag,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -26,7 +21,7 @@ import CollectionMap from '../../../components/Collections/CollectionMap';
 import EntryTagDots from '../../../components/Collections/EntryTagDots';
 import { libraryCarryOptions, saveDraftOf } from '../../../components/Collections/libraryPairs';
 import { originName } from '../../../components/Collections/originName';
-import { usePersonalTags } from '../../../components/Collections/useEntryTags';
+import { ratingBadge } from '../../../components/Collections/ratingLabel';
 import { usePlaceDuplicates } from '../../../components/Collections/usePlaceDuplicates';
 import { usePlacesLibrary, type LibraryKindFilter } from '../../../components/Collections/usePlacesLibrary';
 import VisitedMark from '../../../components/Collections/VisitedMark';
@@ -36,6 +31,7 @@ import { useSaveToCollectionStore } from '../../../store/saveToCollectionStore';
 import type { Category, TranslationFn } from '../../../types';
 import { placesPath } from '../../../utils/placesRoutes';
 import { categoryMeta, STATUS_SPEC, tint, UNCATEGORIZED_META } from './collectionsMobileModel';
+import './libraryCover.css';
 import { CHIP_IDLE, CHIP_ON, DROP_PANEL, DropRow, EmptyNote, FILTER_CHIP } from './MCollFilterKit';
 import MCollTripPickerSheet from './MCollTripPickerSheet';
 import MDuplicatesSheet from './MDuplicatesSheet';
@@ -52,7 +48,17 @@ interface MPlacesLibraryProps {
   t: TranslationFn;
 }
 
-type Drop = 'kind' | 'status' | 'category' | 'tags' | 'sort';
+type Drop = 'kind' | 'status' | 'category' | 'tags' | 'rating' | 'sort';
+
+/** The orders of All places and their names. */
+const SORT_LABELS: Record<PlacesLibrarySort, string> = {
+  name: 'collections.sort.nameAsc',
+  updated: 'collections.library.sortUpdated',
+  rating: 'collections.library.sortRating',
+};
+
+/** The rating floors, as the desktop filter offers them. */
+const RATING_FLOORS = ['all', 5, 4, 3, 2, 1] as const;
 
 /** A map point per entry with a position; the map speaks CollectionPlace, keyed by a running id. */
 function toMapPlaces(entries: PlacesLibraryEntry[]) {
@@ -92,10 +98,19 @@ function Row({ entry, onOpen, t }: { entry: PlacesLibraryEntry; onOpen: () => vo
       className="mt-2 flex w-full items-center gap-[11px] rounded-2xl border border-m-rowbr bg-m-sheetop px-3 py-[11px] text-start"
     >
       <span
-        className="flex h-10 w-10 flex-none items-center justify-center rounded-xl"
+        className="relative flex h-10 w-10 flex-none items-center justify-center rounded-xl"
         style={{ background: tint(meta.color, '1f'), color: meta.color }}
       >
         <Icon size={17} strokeWidth={2.2} />
+        {ratingBadge(entry.rating?.average) && (
+          <span
+            className="m-ratebadge"
+            role="img"
+            aria-label={t('collections.ratingBadge', { rating: ratingBadge(entry.rating?.average) })}
+          >
+            {ratingBadge(entry.rating?.average)}
+          </span>
+        )}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-1">
@@ -140,7 +155,7 @@ function FilterDrop({
   drop,
   lib,
   categories,
-  personalTags,
+  tagOptions,
   kindLabel,
   pick,
   t,
@@ -148,7 +163,7 @@ function FilterDrop({
   drop: Drop;
   lib: Library;
   categories: Category[];
-  personalTags: readonly TagRow[];
+  tagOptions: readonly { name: string; color: string | null }[];
   kindLabel: (k: LibraryKindFilter) => string;
   pick: (fn: () => void) => void;
   t: TranslationFn;
@@ -221,9 +236,9 @@ function FilterDrop({
         </>
       )}
       {drop === 'tags' &&
-        personalTags.map((tag) => (
+        tagOptions.map((tag) => (
           <DropRow
-            key={tag.id}
+            key={tag.name}
             icon={
               // The tag's own colour, the one data-driven value of the row.
               <span
@@ -231,17 +246,27 @@ function FilterDrop({
                 style={{ background: tag.color || 'var(--m-act)' }}
               />
             }
-            label={String(tag.name)}
-            on={lib.tagIds.includes(tag.id)}
-            onPick={() => lib.toggleTag(tag.id)}
+            label={tag.name}
+            on={lib.tagNames.some((name) => name.toLowerCase() === tag.name.toLowerCase())}
+            onPick={() => lib.toggleTagName(tag.name)}
+          />
+        ))}
+      {drop === 'rating' &&
+        RATING_FLOORS.map((floor) => (
+          <DropRow
+            key={floor}
+            icon={<Star size={15} className="flex-none" />}
+            label={floor === 'all' ? t('collections.status.filterAll') : `${floor}+`}
+            on={lib.minRating === floor}
+            onPick={() => pick(() => lib.setMinRating(floor))}
           />
         ))}
       {drop === 'sort' &&
-        (['name', 'updated'] as PlacesLibrarySort[]).map((s) => (
+        (Object.keys(SORT_LABELS) as PlacesLibrarySort[]).map((s) => (
           <DropRow
             key={s}
             icon={<ArrowDownUp size={15} className="flex-none" />}
-            label={t(s === 'name' ? 'collections.sort.nameAsc' : 'collections.library.sortUpdated')}
+            label={t(SORT_LABELS[s])}
             on={lib.sort === s}
             onPick={() => pick(() => lib.setSort(s))}
           />
@@ -318,7 +343,6 @@ function Results({
  */
 export default function MPlacesLibrary({ categories, language, dark, view, onView, navigate, t }: MPlacesLibraryProps) {
   const lib = usePlacesLibrary({ active: true, t });
-  const personalTags = usePersonalTags();
   const dup = usePlaceDuplicates({ active: true, onChanged: lib.reload, t });
   const [showDup, setShowDup] = useState(false);
   const openSave = useSaveToCollectionStore((s) => s.open);
@@ -411,18 +435,28 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
             <ChevronDown size={12} strokeWidth={2} className="flex-none" />
           </button>
         )}
-        {personalTags.length > 0 && (
+        {lib.tagOptions.length > 0 && (
           <button
             type="button"
             onClick={() => setDrop((d) => (d === 'tags' ? null : 'tags'))}
             aria-expanded={drop === 'tags'}
             aria-label={t('placeTags.title')}
-            className={`${chip(lib.tagIds.length > 0)} !flex-none px-3`}
+            className={`${chip(lib.tagNames.length > 0)} !flex-none px-3`}
           >
             <Tag size={13} strokeWidth={2} className="flex-none" />
-            {lib.tagIds.length > 0 && <span>{lib.tagIds.length}</span>}
+            {lib.tagNames.length > 0 && <span>{lib.tagNames.length}</span>}
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => setDrop((d) => (d === 'rating' ? null : 'rating'))}
+          aria-expanded={drop === 'rating'}
+          aria-label={t('places.filterByRating')}
+          className={`${chip(lib.minRating !== 'all')} !flex-none px-3`}
+        >
+          <Star size={13} strokeWidth={2} className="flex-none" />
+          {lib.minRating !== 'all' && <span>{lib.minRating}+</span>}
+        </button>
         <button
           type="button"
           onClick={() => setDrop((d) => (d === 'sort' ? null : 'sort'))}
@@ -464,7 +498,7 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
               drop={drop}
               lib={lib}
               categories={categories}
-              personalTags={personalTags}
+              tagOptions={lib.tagOptions}
               kindLabel={kindLabel}
               pick={pick}
               t={t}
@@ -477,6 +511,7 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
 
       <MLibraryPlaceSheet
         open={lib.selectedKey != null}
+        categories={categories}
         data={lib.detail}
         loading={lib.detailLoading}
         onNotesSaved={lib.reload}

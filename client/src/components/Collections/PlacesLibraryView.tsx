@@ -1,7 +1,6 @@
 import type { CollectionPlace, PlacesLibraryEntry } from '@trek/shared';
 import { Loader2, MapPin, Search } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { useElementRect } from '../../hooks/useElementRect';
 import { useCollectionStore } from '../../store/collectionStore';
 import { useSaveToCollectionStore } from '../../store/saveToCollectionStore';
 import type { Category, TranslationFn } from '../../types';
@@ -11,14 +10,13 @@ import PlaceAvatar from '../shared/PlaceAvatar';
 import CategoryBadge from './CategoryBadge';
 import CollectionMapPanel from './CollectionMapPanel';
 import CopyToTripModal from './CopyToTripModal';
-import { detailDock } from './detailDock';
 import DuplicatesDialog from './DuplicatesDialog';
 import EntryTagDots from './EntryTagDots';
 import LibraryFilterBar from './LibraryFilterBar';
 import LibraryOrigins from './LibraryOrigins';
 import { libraryCarryOptions, saveDraftOf } from './libraryPairs';
 import LibraryPlaceDetail from './LibraryPlaceDetail';
-import { usePersonalTags } from './useEntryTags';
+import { ratingBadge } from './ratingLabel';
 import { usePlaceDuplicates } from './usePlaceDuplicates';
 import { usePlacesLibrary } from './usePlacesLibrary';
 import VisitedMark from './VisitedMark';
@@ -137,6 +135,15 @@ function LibraryRows({
                   : null
               }
             />
+            {ratingBadge(entry.rating?.average) && (
+              <span
+                className="col-lrow-ratebadge"
+                role="img"
+                aria-label={t('collections.ratingBadge', { rating: ratingBadge(entry.rating?.average) })}
+              >
+                {ratingBadge(entry.rating?.average)}
+              </span>
+            )}
           </span>
           <div className="li">
             <div className="t">
@@ -189,14 +196,12 @@ export default function PlacesLibraryView({
   t,
 }: PlacesLibraryViewProps): React.ReactElement {
   const lib = usePlacesLibrary({ active: true, t });
-  const personalTags = usePersonalTags();
   const dup = usePlaceDuplicates({ active: true, onChanged: lib.reload, t });
   const [showDup, setShowDup] = useState(false);
   const openSave = useSaveToCollectionStore((s) => s.open);
+  const saving = useSaveToCollectionStore((s) => s.target != null);
   const copyToTrip = useCollectionStore((s) => s.copyToTrip);
   const [copyId, setCopyId] = useState<number | null>(null);
-  const listCol = useElementRect<HTMLDivElement>();
-  const mapCol = useElementRect<HTMLDivElement>();
   const map = useMemo(() => toMapPlaces(lib.entries), [lib.entries]);
   const selectedMapId = lib.selectedKey ? (map.idOf.get(lib.selectedKey) ?? null) : null;
   const split = isWide && map.places.length > 0;
@@ -213,12 +218,14 @@ export default function PlacesLibraryView({
       onCategory={lib.setCategoryId}
       sort={lib.sort}
       onSort={lib.setSort}
+      minRating={lib.minRating}
+      onMinRating={lib.setMinRating}
       duplicates={dup.pairs.length}
       duplicatesMore={dup.hasMore}
       onDuplicates={() => setShowDup(true)}
-      tags={personalTags}
-      tagIds={lib.tagIds}
-      onToggleTag={lib.toggleTag}
+      tags={lib.tagOptions}
+      tagNames={lib.tagNames}
+      onToggleTag={lib.toggleTagName}
       t={t}
     />
   );
@@ -247,16 +254,12 @@ export default function PlacesLibraryView({
     </>
   );
 
-  const anchor = detailDock(split, view, mapCol.rect, listCol.rect);
-
   return (
     <>
       {split ? (
         <div className={view === 'map' ? 'col-split map-full' : 'col-split'}>
-          <div className="col-split-list" ref={listCol.ref}>
-            {listColumn}
-          </div>
-          <div className="col-split-map" ref={mapCol.ref}>
+          <div className="col-split-list">{listColumn}</div>
+          <div className="col-split-map">
             <CollectionMapPanel
               places={map.places}
               selectedPlaceId={selectedMapId}
@@ -291,7 +294,8 @@ export default function PlacesLibraryView({
           onNotesSaved={lib.reload}
           cover={lib.cover}
           language={language}
-          anchorRect={anchor}
+          categories={categories}
+          blocked={copyId != null || saving}
           onClose={lib.close}
           onOpenList={(collectionId, placeId) => navigate(`${placesPath(collectionId)}?place=${placeId}`)}
           onOpenTrip={(tripId, placeId) => navigate(`/trips/${tripId}?place=${placeId}`)}

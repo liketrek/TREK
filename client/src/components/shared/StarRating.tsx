@@ -8,6 +8,11 @@ import type { PlaceRatingVote } from '@trek/shared'
 
 const STAR_FILL = '#facc15'
 
+/** One filled star in the rating colour, as a filter option's icon. */
+export function FilledStar({ size = 13 }: { size?: number }) {
+  return <Star size={size} color={STAR_FILL} fill={STAR_FILL} />
+}
+
 interface StarsProps {
   /** Value the stars visualize (average for display, own vote while hovering). */
   value: number

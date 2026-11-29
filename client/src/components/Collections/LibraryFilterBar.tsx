@@ -1,8 +1,9 @@
-import type { CollectionStatus, PlacesLibraryCounts, PlacesLibrarySort, Tag as TagRow } from '@trek/shared';
-import { ArrowDownUp, Bookmark, CopyCheck, Globe2, Layers, Luggage, Tag } from 'lucide-react';
+import type { CollectionStatus, PlacesLibraryCounts, PlacesLibrarySort } from '@trek/shared';
+import { ArrowDownUp, Bookmark, CopyCheck, Globe2, Layers, Luggage, Star, Tag } from 'lucide-react';
 import React from 'react';
 import type { Category, TranslationFn } from '../../types';
 import { getCategoryIcon } from '../shared/categoryIcons';
+import { FilledStar } from '../shared/StarRating';
 import { STATUS_META, STATUS_ORDER } from './collectionStatus';
 import FilterDropdown, { type FilterOption } from './FilterDropdown';
 import TagFilterDropdown from './TagFilterDropdown';
@@ -19,21 +20,26 @@ interface LibraryFilterBarProps {
   onCategory: (id: number | 'all') => void;
   sort: PlacesLibrarySort;
   onSort: (sort: PlacesLibrarySort) => void;
+  /** At least this many stars on the average vote, or all places. */
+  minRating?: number | 'all';
+  onMinRating?: (minRating: number | 'all') => void;
   /** How many pairs look like one place (PLC-13); the button shows while there are any. */
   duplicates?: number;
   duplicatesMore?: boolean;
   onDuplicates?: () => void;
-  /** The reader's own tags (PLC-21) and the ones the list is narrowed to. */
-  tags?: readonly TagRow[];
-  tagIds?: readonly number[];
-  onToggleTag?: (id: number) => void;
+  /** The tag names on the places, and the ones the list is narrowed to. */
+  tags?: readonly { name: string; color: string | null }[];
+  tagNames?: readonly string[];
+  onToggleTag?: (name: string) => void;
   t: TranslationFn;
 }
+
+const RATING_FLOORS = [5, 4, 3, 2, 1] as const;
 
 /**
  * The filter row of "All places", built from the same compact dropdowns as the
  * lists' row: where a place comes from (trips, lists or both, with their counts),
- * the status it has in a list, its category, and the order.
+ * the status it has in a list, its category, its rating, and the order.
  */
 export default function LibraryFilterBar({
   kind,
@@ -46,11 +52,13 @@ export default function LibraryFilterBar({
   onCategory,
   sort,
   onSort,
+  minRating = 'all',
+  onMinRating,
   duplicates = 0,
   duplicatesMore = false,
   onDuplicates,
   tags = [],
-  tagIds = [],
+  tagNames = [],
   onToggleTag,
   t,
 }: LibraryFilterBarProps): React.ReactElement {
@@ -77,9 +85,15 @@ export default function LibraryFilterBar({
       return { key: c.id, label: c.name, icon: <Icon size={13} style={{ color: c.color ?? undefined }} /> };
     }),
   ];
+  // As the lists' rating filter: all, then at least 5 down to 1 stars.
+  const ratingOpts: FilterOption[] = [
+    { key: 'all', label: t('common.all') },
+    ...RATING_FLOORS.map((n) => ({ key: n, label: `${n}+`, icon: <FilledStar size={13} /> })),
+  ];
   const sortOpts: FilterOption[] = [
     { key: 'name', label: t('collections.sort.nameAsc') },
     { key: 'updated', label: t('collections.library.sortUpdated') },
+    { key: 'rating', label: t('collections.library.sortRating') },
   ];
   return (
     <div className="col-filterbar">
@@ -103,7 +117,15 @@ export default function LibraryFilterBar({
           lead={<Tag size={13} />}
         />
       )}
-      {onToggleTag && <TagFilterDropdown tags={tags} picked={tagIds} onToggle={onToggleTag} t={t} />}
+      {onMinRating && (
+        <FilterDropdown
+          current={minRating}
+          options={ratingOpts}
+          onSelect={(k) => onMinRating(k as number | 'all')}
+          lead={<Star size={13} />}
+        />
+      )}
+      {onToggleTag && <TagFilterDropdown tags={tags} picked={tagNames} onToggle={onToggleTag} t={t} />}
       <FilterDropdown
         current={sort}
         options={sortOpts}

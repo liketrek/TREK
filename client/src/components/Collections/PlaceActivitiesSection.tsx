@@ -4,6 +4,7 @@ import React from 'react';
 import { useNavigate } from 'react-router';
 import type { TranslationFn } from '../../types';
 import { Tooltip } from '../shared/Tooltip';
+import PlaceCard from './PlaceCard';
 import { activityLine } from './placeExtrasText';
 import { activityHref, usePlaceActivities } from './usePlaceActivities';
 
@@ -20,42 +21,43 @@ function ActivityIcon({ type }: { type: PlaceActivity['type'] }) {
  * offers the bookings and tours of the trips and lists the reader may link in.
  * Not there at all while there is nothing linked and nothing to link.
  */
-export default function PlaceActivitiesSection({
-  entry,
+export function PlaceActivitiesView({
+  state: a,
   language,
   t,
 }: {
-  entry: PlacesLibraryEntry;
+  state: ReturnType<typeof usePlaceActivities>;
   language: string;
   t: TranslationFn;
 }): React.ReactElement | null {
   const navigate = useNavigate();
-  const a = usePlaceActivities({ entry, t });
   if (a.activities.length === 0 && !a.canLink) return null;
   return (
-    <section className="col-detail-field">
-      <div className="flex items-center gap-2">
-        <span className="col-detail-label">
-          <Ticket size={12} /> {t('placeActivities.title')}
-        </span>
-        {a.canLink && !a.picking && (
-          <button
-            type="button"
-            onClick={() => void a.openPicker()}
-            disabled={a.busy}
-            className="col-detail-action ms-auto"
-          >
+    <PlaceCard
+      icon={Ticket}
+      title={t('placeActivities.title')}
+      count={a.activities.length}
+      action={
+        a.canLink &&
+        !a.picking && (
+          <button type="button" onClick={() => void a.openPicker()} disabled={a.busy} className="col-detail-action">
             <Plus size={13} /> {t('placeActivities.link')}
           </button>
-        )}
-      </div>
+        )
+      }
+      rows={a.activities.length > 0}
+    >
       {a.activities.map((act) => (
         <div key={`${act.key}:${act.source.kind}`} className="col-origin">
           <span className="col-origin-head">
             <span className="col-origin-ico">
               <ActivityIcon type={act.type} />
             </span>
-            <button type="button" onClick={() => navigate(activityHref(act))} className="col-origin-title text-start">
+            <button
+              type="button"
+              onClick={() => void navigate(activityHref(act))}
+              className="col-origin-title text-start"
+            >
               <span className="nm">{act.title}</span>
               <span className="sub">{activityLine(act, language, t)}</span>
             </button>
@@ -77,10 +79,20 @@ export default function PlaceActivitiesSection({
           </span>
         </div>
       ))}
-      {a.activities.length === 0 && !a.picking && <p className="col-origin-sub m-0">{t('placeActivities.none')}</p>}
+      {a.activities.length === 0 && !a.picking && (
+        <button
+          type="button"
+          onClick={() => void a.openPicker()}
+          disabled={!a.canLink || a.busy}
+          className="place-composer"
+        >
+          <Link2 size={15} />
+          {t('placeActivities.none')}
+        </button>
+      )}
       {a.picking && (
         <div className="col-origin cursor-default">
-          <span className="flex items-center gap-2 text-caption font-semibold text-content-muted">
+          <span className="place-pick-head">
             <Link2 size={13} /> <span className="flex-1">{t('placeActivities.pickTitle')}</span>
             <button type="button" onClick={a.closePicker} aria-label={t('common.close')} className={ICON_BTN}>
               <X size={14} />
@@ -111,6 +123,19 @@ export default function PlaceActivitiesSection({
           )}
         </div>
       )}
-    </section>
+    </PlaceCard>
   );
+}
+
+export default function PlaceActivitiesSection({
+  entry,
+  language,
+  t,
+}: {
+  entry: PlacesLibraryEntry;
+  language: string;
+  t: TranslationFn;
+}): React.ReactElement | null {
+  const a = usePlaceActivities({ entry, t });
+  return <PlaceActivitiesView state={a} language={language} t={t} />;
 }

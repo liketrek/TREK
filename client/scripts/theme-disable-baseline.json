@@ -59,7 +59,6 @@
   "mobile/screens/atlas/MAtlasCountryPopup.tsx": 2,
   "mobile/screens/atlas/hub/MHubTravellers.tsx": 1,
   "mobile/screens/collections/MCollEditSheet.tsx": 2,
-  "mobile/screens/collections/MCollPlaceSheet.tsx": 2,
   "mobile/screens/collections/MCollShareSheet.tsx": 1,
   "mobile/screens/collections/collectionsMobileModel.ts": 15,
   "mobile/screens/dashboard/MDashboard.tsx": 3,

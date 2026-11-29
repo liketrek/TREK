@@ -508,6 +508,7 @@ export default function MCollections() {
                     onOpen={c.setSelectedPlaceId}
                     onToggleSelect={c.toggleSelect}
                     onSetStatus={(id: number, status: CollectionStatus) => c.handleStatusChange(id, status)}
+                    tags={(p.label_ids ?? []).flatMap(id => c.labels.filter(l => l.id === id)).map(l => ({ name: l.name, color: l.color ?? null }))}
                     reorder={reorder.enabled ? {
                       handle: reorder.handleProps(p.id),
                       row: reorder.rowProps(p.id),

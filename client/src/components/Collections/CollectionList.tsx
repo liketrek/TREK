@@ -4,7 +4,7 @@ import type { CollectionPlace, CollectionStatus, CollectionLabel } from '@trek/s
 import type { TranslationFn } from '../../types'
 import PlaceAvatar from '../shared/PlaceAvatar'
 import StatusBadge from './StatusBadge'
-import CollectionPlaceTags from './CollectionPlaceTags'
+import EntryTagDots from './EntryTagDots'
 import { usePlaceReorder } from './usePlaceReorder'
 import CategoryBadge from './CategoryBadge'
 
@@ -119,7 +119,7 @@ export default function CollectionList({
               <RowAvatar place={place} t={t} />
             )}
             <div className="li">
-              <div className="t">{place.category?.name && <CategoryBadge category={place.category} />}<span className="nm">{place.name}</span></div>
+              <div className="t">{place.category?.name && <CategoryBadge category={place.category} />}<span className="nm">{place.name}</span><EntryTagDots tags={placeLabels} /></div>
               {place.address && (
                 <div className="s">
                   <MapPin size={11} />
@@ -127,7 +127,6 @@ export default function CollectionList({
                 </div>
               )}
             </div>
-            <CollectionPlaceTags place={place} labels={placeLabels} showCategory={false} />
             <div className="col-lrow-status">
               <StatusBadge status={place.status} onChange={selectMode || !onStatusChange ? undefined : next => onStatusChange(place.id, next)} t={t} />
             </div>

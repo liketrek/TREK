@@ -287,7 +287,13 @@
     },
     {
       "feature": "Collection place detail",
-      "hooks": ["src/components/Collections/useCollectionPlaceForm.ts"],
+      "hooks": [
+        "src/components/Collections/useCollectionPlaceForm.ts",
+        "src/components/Collections/useLibraryPlace.ts",
+        "src/components/Collections/usePlaceSheet.ts",
+        "src/components/Collections/usePlaceTags.ts",
+        "src/components/Collections/libraryPairs.ts"
+      ],
       "desktop": ["src/components/Collections/CollectionPlaceDetail.tsx"],
       "mobile": ["src/mobile/screens/collections/MCollPlaceSheet.tsx"]
     },
@@ -305,9 +311,27 @@
     },
     {
       "feature": "Places: a place of all places",
-      "hooks": ["src/components/Collections/libraryDates.ts", "src/components/Collections/libraryPairs.ts"],
+      "hooks": [
+        "src/components/Collections/libraryPairs.ts",
+        "src/components/Collections/usePlaceSheet.ts",
+        "src/components/Collections/usePlaceTags.ts",
+        "src/components/Collections/usePlaceEdit.ts",
+        "src/components/Collections/usePlaceRating.ts"
+      ],
       "desktop": ["src/components/Collections/LibraryPlaceDetail.tsx"],
       "mobile": ["src/mobile/screens/collections/MLibraryPlaceSheet.tsx"]
+    },
+    {
+      "feature": "Places: where a place is kept",
+      "hooks": ["src/components/Collections/libraryDates.ts"],
+      "desktop": ["src/components/Collections/PlaceOrigins.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceOrigins.tsx"]
+    },
+    {
+      "feature": "Places: the tabs of a place",
+      "hooks": ["src/components/Collections/usePlaceSheet.ts"],
+      "desktop": ["src/components/Collections/PlaceSheetTabs.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceSheetTabs.tsx"]
     },
     {
       "feature": "Places: tours and bookings of a place",
@@ -322,12 +346,6 @@
       "mobile": ["src/mobile/screens/collections/MPlaceHistorySection.tsx"]
     },
     {
-      "feature": "Places: personal tags of a place",
-      "hooks": ["src/components/Collections/useEntryTags.ts"],
-      "desktop": ["src/components/Collections/EntryTagsSection.tsx", "src/components/Collections/PlacesLibraryView.tsx"],
-      "mobile": ["src/mobile/screens/collections/MEntryTagsSection.tsx", "src/mobile/screens/collections/MPlacesLibrary.tsx"]
-    },
-    {
       "feature": "Places: notes of a place",
       "hooks": ["src/components/Collections/useOriginNotes.ts"],
       "desktop": ["src/components/Collections/OriginNotesSection.tsx"],
@@ -335,7 +353,7 @@
     },
     {
       "feature": "Places: pictures and files of a place",
-      "hooks": ["src/components/Collections/usePlaceMedia.ts"],
+      "hooks": ["src/components/Collections/usePlaceMedia.ts", "src/components/Collections/mediaAdd.tsx"],
       "desktop": ["src/components/Collections/PlaceMediaSection.tsx"],
       "mobile": ["src/mobile/screens/collections/MPlaceMediaSection.tsx"]
     },
@@ -1186,6 +1204,10 @@
     }
   ],
   "mobileOnly": {
+    "src/mobile/screens/collections/MPlaceCard.tsx": "The frame of a group in the phone's place view; the desktop twin is PlaceCard, plain markup with no logic to share.",
+    "src/mobile/screens/collections/MPlaceEditForm.tsx": "Markup over the usePlaceEdit state MLibraryPlaceSheet passes in; the hook is in the \"a place of all places\" pair.",
+    "src/mobile/screens/collections/MPlaceSheetShell.tsx": "The phone's frame of the one place view (cover, body, bottom row); the desktop frame is DialogShell.",
+    "src/mobile/screens/collections/MPlaceTagsCard.tsx": "Markup over the usePlaceTags state the place sheets pass in; the hook is in their pairs.",
     "src/mobile/screens/collections/MCollFilterKit.tsx": "Markup only: the filter chips, dropdown rows and empty note the phone's lists and all-places screens share; the desktop draws its own filter row (FilterDropdown).",
     "src/mobile/screens/trip/sheets/MReviewNotice.tsx": "The transport sheet's row asking for a look at an imported booking; the desktop dialog folds the same \"looks right\" action into its review pill (ReviewPill in bookingParts.tsx), so there is no separate twin.",
     "src/mobile/screens/mail/MMailInboxHost.tsx": "Mounts the phone shell's one inbox sheet and reads the person's import settings; the desktop mounts its dialog from the Navbar, so there is no twin.",

@@ -20,19 +20,28 @@ export interface CopyResult {
   skipped: { id: number; name: string }[];
 }
 
+/** A tag the copied places carry: one of the list's tags, or an older tag kept on the saved place. */
+export interface CarryTag {
+  /** `label:<id>` or `tag:<id>`: the two kinds number their ids apart. */
+  key: string;
+  name: string;
+  color?: string | null;
+}
+
 /** What the copied places carry that may come along: their notes and their tags (#3168). */
 export interface CopyCarryOptions {
   hasNotes: boolean;
-  tags: { id: number; name: string; color?: string | null }[];
-  /** The reader's own tags on the place (PLC-21), private unless picked here. */
-  personalTags?: { id: number; name: string; color?: string | null }[];
+  tags: CarryTag[];
 }
+
+/** The carry key of a list tag or of an older tag on a saved place. */
+export const carryKey = (source: 'label' | 'tag', id: number) => `${source}:${id}`;
 
 /** What the reader chose to take along. Left as is, nothing private leaves the list. */
 export interface CopyCarry {
   include_notes?: boolean;
   tag_ids?: number[];
-  personal_tag_ids?: number[];
+  label_ids?: number[];
 }
 
 export interface TripCopyPickerOptions {
@@ -74,13 +83,11 @@ export function useTripCopyPicker({
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [busyTripId, setBusyTripId] = useState<number | null>(null);
-  // A personal note or tag stays in the list unless the reader takes it along on purpose.
+  // A note or tag stays in the list unless the reader takes it along on purpose.
   const [includeNotes, setIncludeNotes] = useState(false);
-  const [tagIds, setTagIds] = useState<number[]>([]);
-  const toggleTag = (id: number) => setTagIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-  const [personalTagIds, setPersonalTagIds] = useState<number[]>([]);
-  const togglePersonalTag = (id: number) =>
-    setPersonalTagIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const toggleTag = (key: string) =>
+    setTagIds((keys) => (keys.includes(key) ? keys.filter((x) => x !== key) : [...keys, key]));
 
   useEffect(() => {
     if (!open) return;
@@ -89,7 +96,6 @@ export function useTripCopyPicker({
     setSearch('');
     setIncludeNotes(false);
     setTagIds([]);
-    setPersonalTagIds([]);
     tripsApi
       .list()
       .then((res: { trips?: TripOption[] }) => {
@@ -121,12 +127,12 @@ export function useTripCopyPicker({
     try {
       const carry: CopyCarry = {};
       if (includeNotes && carryOptions?.hasNotes) carry.include_notes = true;
-      const offered = new Set(carryOptions?.tags.map((tag) => tag.id) ?? []);
-      const tags = tagIds.filter((id) => offered.has(id));
-      if (tags.length) carry.tag_ids = tags;
-      const ownOffered = new Set(carryOptions?.personalTags?.map((tag) => tag.id) ?? []);
-      const own = personalTagIds.filter((id) => ownOffered.has(id));
-      if (own.length) carry.personal_tag_ids = own;
+      const offered = new Set(carryOptions?.tags.map((tag) => tag.key) ?? []);
+      const picked = tagIds.filter((key) => offered.has(key));
+      const idsOf = (source: string) =>
+        picked.filter((key) => key.startsWith(`${source}:`)).map((key) => Number(key.slice(source.length + 1)));
+      if (idsOf('label').length) carry.label_ids = idsOf('label');
+      if (idsOf('tag').length) carry.tag_ids = idsOf('tag');
       const res = await onCopy(tripId, carry);
       if (res.copied > 0) toast.success(t('collections.copiedCount', { count: res.copied }));
       if (res.skipped.length > 0) toast.info(t('collections.skippedDuplicates', { count: res.skipped.length }));
@@ -139,8 +145,7 @@ export function useTripCopyPicker({
     }
   };
 
-  const offersCarry =
-    !!carryOptions && (carryOptions.hasNotes || carryOptions.tags.length > 0 || !!carryOptions.personalTags?.length);
+  const offersCarry = !!carryOptions && (carryOptions.hasNotes || carryOptions.tags.length > 0);
 
   return {
     loading,
@@ -155,7 +160,5 @@ export function useTripCopyPicker({
     setIncludeNotes,
     tagIds,
     toggleTag,
-    personalTagIds,
-    togglePersonalTag,
   };
 }

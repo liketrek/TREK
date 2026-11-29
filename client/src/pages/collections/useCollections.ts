@@ -11,7 +11,7 @@ import { collectionsApi } from '../../api/collections'
 import { downloadCollectionFile, downloadCollectionGpx, downloadCollectionKml, type CollectionExportFormat } from '../../components/Collections/collectionFile'
 import { getApiErrorMessage } from '../../types'
 import { PLACES_SAVED, placesPath } from '../../utils/placesRoutes'
-import type { CopyCarry, CopyCarryOptions } from '../../components/Collections/useTripCopyPicker'
+import { carryKey, type CopyCarry, type CopyCarryOptions } from '../../components/Collections/useTripCopyPicker'
 import { canAddToCollection, canRemoveFromCollection, collectionRoleOf } from '../../utils/collectionAccess'
 import { addListener, removeListener } from '../../api/websocket'
 import { useCollectionStore, ALL_SAVED } from '../../store/collectionStore'
@@ -570,10 +570,13 @@ export function useCollections() {
   // What the places about to be copied carry, so the picker can offer to take it along.
   const copyCarryOptions = useMemo<CopyCarryOptions>(() => {
     const picked = places.filter(p => (copyIds ?? []).includes(p.id))
-    const tags = new Map<number, CopyCarryOptions['tags'][number]>()
-    for (const p of picked) for (const tag of p.tags ?? []) if (tag.id != null && tag.name) tags.set(tag.id, { id: tag.id, name: tag.name, color: tag.color })
+    // The list's tags first, then older tags kept on the places; one entry per name.
+    const tags = new Map<string, CopyCarryOptions['tags'][number]>()
+    const add = (key: string, name: string, color?: string | null) => { if (!tags.has(name.toLowerCase())) tags.set(name.toLowerCase(), { key, name, color }) }
+    for (const p of picked) for (const id of p.label_ids ?? []) { const l = labels.find(x => x.id === id); if (l) add(carryKey('label', l.id), l.name, l.color) }
+    for (const p of picked) for (const tag of p.tags ?? []) if (tag.id != null && tag.name) add(carryKey('tag', tag.id), tag.name, tag.color)
     return { hasNotes: picked.some(p => !!p.notes?.trim()), tags: [...tags.values()] }
-  }, [places, copyIds])
+  }, [places, copyIds, labels])
 
   const handleCopyToTrip = useCallback(async (tripId: number, carry: CopyCarry = {}) => {
     const ids = copyIds ?? []

@@ -51,8 +51,7 @@ export function activityLine(
   return [kind, where, when].filter(Boolean).join(', ');
 }
 
-/** The line under a change: where, who and when, leaving out what is not known. */
-export function historyMeta(entry: PlaceHistoryEntry, t: TranslationFn, language: string): string {
-  const where = entry.origin.kind === 'trip' ? entry.origin.trip_title : entry.origin.collection_name;
-  return [where, historyEditor(entry, t), historyWhen(entry, language)].filter(Boolean).join(', ');
+/** A position as the location badge shows it, five decimals, about a metre. */
+export function coordsText(lat: number, lng: number): string {
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }

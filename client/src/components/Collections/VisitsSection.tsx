@@ -5,6 +5,7 @@ import type { TranslationFn } from '../../types';
 import { Avatar } from '../Planner/TravelerPicker';
 import { Tooltip } from '../shared/Tooltip';
 import { visitDate } from './libraryDates';
+import PlaceCard from './PlaceCard';
 import { usePlaceVisits } from './usePlaceVisits';
 
 /** One visit as a card like the trips and lists above it: the day, the trip and who was there. */
@@ -41,6 +42,32 @@ function VisitCard({ visit, language }: { visit: PlaceVisit; language: string })
  * trip it was planned on, newest first. Nothing to enter; without visits the
  * section is not there at all.
  */
+export function VisitsView({
+  state: v,
+  language,
+  t,
+}: {
+  state: ReturnType<typeof usePlaceVisits>;
+  language: string;
+  t: TranslationFn;
+}): React.ReactElement | null {
+  const last = visitDate(v.lastVisit, null, language);
+  if (v.count === 0 || !last) return null;
+  return (
+    <PlaceCard
+      icon={CalendarCheck}
+      title={t('visits.title')}
+      count={v.count}
+      action={<span className="col-origin-sub">{t('visits.summary', { count: v.count, date: last })}</span>}
+      rows
+    >
+      {v.visits.map((visit) => (
+        <VisitCard key={`${visit.trip.id}:${visit.day_id}:${visit.place_id}`} visit={visit} language={language} />
+      ))}
+    </PlaceCard>
+  );
+}
+
 export default function VisitsSection({
   entry,
   language,
@@ -51,19 +78,5 @@ export default function VisitsSection({
   t: TranslationFn;
 }): React.ReactElement | null {
   const v = usePlaceVisits({ entry });
-  const last = visitDate(v.lastVisit, null, language);
-  if (v.count === 0 || !last) return null;
-  return (
-    <section className="col-detail-field">
-      <div className="flex items-center gap-2">
-        <span className="col-detail-label">
-          <CalendarCheck size={12} /> {t('visits.title')}
-        </span>
-        <span className="col-origin-sub ms-auto">{t('visits.summary', { count: v.count, date: last })}</span>
-      </div>
-      {v.visits.map((visit) => (
-        <VisitCard key={`${visit.trip.id}:${visit.day_id}:${visit.place_id}`} visit={visit} language={language} />
-      ))}
-    </section>
-  );
+  return <VisitsView state={v} language={language} t={t} />;
 }

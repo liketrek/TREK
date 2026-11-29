@@ -19,9 +19,11 @@ import type {
 /** A pending invitation the current user has received (derived server-side). */
 export type IncomingCollectionInvite = CollectionListResponse['incomingInvites'][number]
 
-/** What a copy into a trip takes along besides the places (D9): left out, neither notes nor tags. */
-/** What comes along into the trip: the notes, the list's tags, and (PLC-21) the personal tags chosen to share. */
-type CopyToTripCarry = Pick<CollectionCopyToTripRequest, 'include_notes' | 'tag_ids' | 'personal_tag_ids'>
+/**
+ * What a copy into a trip takes along besides the places (D9), only what the reader picked:
+ * the notes, the place's tags (`tag_ids`) and the list's own tags, its labels (`label_ids`, PLC-21).
+ */
+type CopyToTripCarry = Pick<CollectionCopyToTripRequest, 'include_notes' | 'tag_ids' | 'label_ids'>
 
 /** Sentinel id for the client-side "All saved" union pseudo-list. */
 export const ALL_SAVED = 'all' as const

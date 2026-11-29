@@ -4,6 +4,7 @@ import type { CollectionPlace, CollectionStatus } from '@trek/shared'
 import type { TranslationFn } from '../../../types'
 import { nextStatus } from '../../../pages/collections/collectionsModel'
 import { categoryMeta, STATUS_SPEC, tint, UNCATEGORIZED_META } from './collectionsMobileModel'
+import EntryTagDots from '../../../components/Collections/EntryTagDots'
 
 interface MCollPlaceRowProps {
   place: CollectionPlace
@@ -13,6 +14,8 @@ interface MCollPlaceRowProps {
   onOpen: (id: number) => void
   onToggleSelect: (id: number) => void
   onSetStatus: (id: number, status: CollectionStatus) => void
+  /** The list's tags on the place, as dots behind its name. */
+  tags?: readonly { name: string; color: string | null }[]
   /** The drag of the list's own order (#1457), while it may be dragged. */
   reorder?: {
     handle: React.HTMLAttributes<HTMLElement> & { draggable?: boolean }
@@ -32,7 +35,7 @@ interface MCollPlaceRowProps {
  * and a third of a narrow window wide, which cut the names short.
  */
 export default function MCollPlaceRow({
-  place, selectMode, selected, canEdit, onOpen, onToggleSelect, onSetStatus, reorder, t,
+  place, selectMode, selected, canEdit, onOpen, onToggleSelect, onSetStatus, tags, reorder, t,
 }: MCollPlaceRowProps) {
   const cat = categoryMeta(place.category)
   const meta = cat ?? UNCATEGORIZED_META
@@ -79,7 +82,10 @@ export default function MCollPlaceRow({
           {selected ? <Check size={17} strokeWidth={2.4} /> : <TileIcon size={17} strokeWidth={2.2} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span dir="auto" className="block truncate text-[0.78125rem] font-bold text-m-ink">{place.name}</span>
+          <span className="flex min-w-0 items-center gap-[6px]">
+            <span dir="auto" className="truncate text-[0.78125rem] font-bold text-m-ink">{place.name}</span>
+            <EntryTagDots tags={tags} />
+          </span>
           {place.address && (
             <span className="mt-[2px] flex items-center gap-[3px] truncate font-geist text-[0.625rem] text-m-muted">
               <MapPin size={9} strokeWidth={2.2} className="flex-none" />

@@ -21,7 +21,7 @@ interface MCollTripPickerSheetProps {
  * selected places and reconciles the dedup result into toasts.
  */
 export default function MCollTripPickerSheet({ open, count, onCopy, carryOptions, onClose, t }: MCollTripPickerSheetProps) {
-  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy, offersCarry, includeNotes, setIncludeNotes, tagIds, toggleTag, personalTagIds, togglePersonalTag } =
+  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy, offersCarry, includeNotes, setIncludeNotes, tagIds, toggleTag } =
     useTripCopyPicker({ open, onCopy, onClose, t, carryOptions })
 
   const title = t('collections.copyN', { count })
@@ -42,7 +42,7 @@ export default function MCollTripPickerSheet({ open, count, onCopy, carryOptions
         </div>
         {offersCarry && carryOptions && (
           <div className="mb-3">
-            <CopyCarryPanel options={carryOptions} includeNotes={includeNotes} onIncludeNotes={setIncludeNotes} tagIds={tagIds} onToggleTag={toggleTag} personalTagIds={personalTagIds} onTogglePersonalTag={togglePersonalTag} variant="sheet" t={t} />
+            <CopyCarryPanel options={carryOptions} includeNotes={includeNotes} onIncludeNotes={setIncludeNotes} tagIds={tagIds} onToggleTag={toggleTag} variant="sheet" t={t} />
           </div>
         )}
         {loading ? (

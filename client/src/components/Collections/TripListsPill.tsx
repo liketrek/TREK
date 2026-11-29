@@ -112,7 +112,7 @@ export function TripListsPill({ lists, t }: { lists: TripLists; t: TranslationFn
                 <Tooltip label={t('tripLists.open')}>
                   <button
                     type="button"
-                    onClick={() => navigate(placesPath(l.collection_id))}
+                    onClick={() => void navigate(placesPath(l.collection_id))}
                     aria-label={t('tripLists.open')}
                     className={ICON_BTN}
                   >

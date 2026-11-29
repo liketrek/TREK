@@ -18,6 +18,8 @@ interface CollectionHeroProps {
   /** List colour — drives the gradient wash (or tints the cover image). */
   color: string
   coverImage?: string | null
+  /** The two views that are not a list wear their own gradient: every place, and everything saved. */
+  variant?: 'library' | 'saved'
   description?: string | null
   links?: CollectionLink[]
   /** Accepted members (owner first) — shown as an avatar stack when shared. */
@@ -47,7 +49,7 @@ function linkHost(url: string): string {
 }
 
 export default function CollectionHero({
-  eyebrow, title, color, coverImage, description, links,
+  eyebrow, title, color, coverImage, variant, description, links,
   members, canShare, isOwner, canEdit, onEdit, shareMemberCount, onShare, onExport, exporting, t,
 }: CollectionHeroProps): React.ReactElement {
   const accepted = members.filter(m => m.status === 'accepted' || m.is_owner)
@@ -56,7 +58,7 @@ export default function CollectionHero({
   const extra = accepted.length - shown.length
 
   return (
-    <header className="col-hero" style={{ ['--hero-color' as string]: color }}>
+    <header className={variant ? `col-hero is-${variant}` : 'col-hero'} style={{ ['--hero-color' as string]: color }}>
       {coverImage ? (
         <>
           <img className="col-hero-img" src={coverImage} alt="" />

@@ -1,4 +1,5 @@
 import type { PlacesLibraryDetail, PlacesLibraryDetailResponse, PlacesLibraryOrigin } from '@trek/shared';
+import { carryKey } from './useTripCopyPicker';
 
 export type TripOrigin = Extract<PlacesLibraryOrigin, { kind: 'trip' }>;
 export type ListOrigin = Extract<PlacesLibraryOrigin, { kind: 'list' }>;
@@ -47,15 +48,13 @@ export function saveDraftOf(origin: TripOrigin, detail: TripDetail, categoryId: 
 
 /**
  * What a saved place of an entry may take along into a trip: its notes in the
- * list, the list's labels on it, and the reader's own tags on the entry (PLC-21).
- * Nothing of it goes unless picked in the copy dialog.
+ * list and the list's tags on it. Nothing of it goes unless picked in the copy dialog.
  */
 export function libraryCarryOptions(data: PlacesLibraryDetailResponse | null, collectionPlaceId: number | null) {
   if (!data || collectionPlaceId == null) return undefined;
   const pair = originPairs(data).lists.find((p) => p.origin.collection_place_id === collectionPlaceId);
   return {
     hasNotes: !!pair?.detail.notes?.trim(),
-    tags: (pair?.detail.labels ?? []).map((l) => ({ id: l.id, name: l.name, color: l.color })),
-    personalTags: (data.entry.tags ?? []).map((tag) => ({ id: tag.id, name: tag.name, color: tag.color })),
+    tags: (pair?.detail.labels ?? []).map((l) => ({ key: carryKey('label', l.id), name: l.name, color: l.color })),
   };
 }

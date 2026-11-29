@@ -16,7 +16,6 @@ import AddPlaceToCollectionModal from '../components/Collections/AddPlaceToColle
 import ImportFromTripModal from '../components/Collections/ImportFromTripModal'
 import ImportCollectionModal from '../components/Collections/ImportCollectionModal'
 import CollectionPlaceDetail from '../components/Collections/CollectionPlaceDetail'
-import { detailDock } from '../components/Collections/detailDock'
 import PlacesLibraryView from '../components/Collections/PlacesLibraryView'
 import LabelManager from '../components/Collections/LabelManager'
 import BulkAssignLabelModal from '../components/Collections/BulkAssignLabelModal'
@@ -82,9 +81,6 @@ function CollectionsPageDesktop(): React.ReactElement {
   const onMapSelect = (id: number) => showPlace(id)
 
   const desktopSplit = c.isWide && c.hasMappable
-  // Where the place detail docks: over the list in the split, on the map's start
-  // edge when the map has the whole width, and as a centred sheet otherwise.
-  const dock = detailDock(desktopSplit, c.view, c.mapColRect, c.listColRect)
   const mapShown = c.hasMappable && (c.view === 'map' || c.isWide)
   const mapOverlay = c.isWide && mapShown // the map carries the toggle + search
   const canAddPlace = typeof c.activeId === 'number' && c.canEdit // a real list you can edit
@@ -249,6 +245,7 @@ function CollectionsPageDesktop(): React.ReactElement {
                     eyebrow={t('collections.library.eyebrow')}
                     title={t('collections.library.title')}
                     color={heroColor}
+                    variant="library"
                     description={t('collections.library.subtitle')}
                     members={[]}
                     canShare={false}
@@ -295,6 +292,7 @@ function CollectionsPageDesktop(): React.ReactElement {
                     title={title}
                     color={heroColor}
                     coverImage={heroCover}
+                    variant={c.isAllSaved ? 'saved' : undefined}
                     description={c.isAllSaved ? t('collections.allSavedSubtitle') : (c.activeCollection?.description ?? null)}
                     links={c.isAllSaved ? undefined : c.activeCollection?.links}
                     members={c.members}
@@ -403,7 +401,7 @@ function CollectionsPageDesktop(): React.ReactElement {
             canDelete={c.canDelete}
             categories={c.categories}
             labels={c.labels}
-            anchorRect={dock}
+            blocked={c.copyIds != null}
             onClose={c.handleCloseDetail}
             onSetStatus={c.handleDetailStatus}
             onSave={patch => c.updatePlace(c.selectedPlace!.id, patch)}
