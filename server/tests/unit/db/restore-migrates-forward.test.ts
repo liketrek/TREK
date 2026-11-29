@@ -118,7 +118,7 @@ describe('a restored database is migrated forward', () => {
         const rows = (await em?.getConnection().execute('select count(*) as c from mikro_orm_migrations')) as
           Array<{ c: number }> | undefined;
         expect(rows?.[0]?.c).toBe(all.length);
-        await expect(em?.execute('select 1 as one')).resolves.toEqual([{ one: 1 }]);
+        await expect(em?.getConnection().execute('select 1 as one')).resolves.toEqual([{ one: 1 }]);
       });
     } finally {
       await restored.close(true);

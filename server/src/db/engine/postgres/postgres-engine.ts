@@ -1,5 +1,4 @@
 import type { DbEngineSettings } from '../../../app-config/db-settings';
-import { withRequestContext } from '../../../nest/database/request-context';
 import { NO_SAFETY_NET } from '../../legacy-baseline';
 import { finishSchemaBootstrap, type AnyOrm } from '../../orm';
 import type { DatabaseEngine } from '../engine';
@@ -9,7 +8,7 @@ import { bootstrapPostgresSchema, defaultPostgresBootstrapDeps, type PostgresBoo
 import { pgServerAddress } from './server-address';
 import { putTempSchemaLast } from './session-search-path';
 import { sslOptionFor } from './ssl';
-import type { EntityManager } from '@mikro-orm/core';
+import { RequestContext, type EntityManager } from '@mikro-orm/core';
 
 import type { DatabaseConnection } from 'kysely';
 
@@ -77,8 +76,9 @@ export class PostgresEngine implements DatabaseEngine {
     const deps = this.bootstrapDeps(this.settings.url);
     // Migrated in a request context of its own, so the migrations' transaction
     // never lands on a caller's EntityManager (a restore's request, #3264; see
-    // runSchemaBootstrap).
-    await withRequestContext(orm, () =>
+    // runSchemaBootstrap). RequestContext directly: the data layer does not
+    // reach up into nest/ for the helper.
+    await RequestContext.create(orm.em, () =>
       bootstrapPostgresSchema(orm, options.snapshot ? deps : { ...deps, safetyNet: NO_SAFETY_NET }),
     );
     await finishSchemaBootstrap(orm);
