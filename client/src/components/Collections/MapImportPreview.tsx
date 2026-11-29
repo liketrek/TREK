@@ -4,11 +4,17 @@ import React, { useState } from 'react';
 import type { TranslationFn } from '../../types';
 import { fs } from '../shared/DialogShell';
 
-const SKIP_KEYS: Record<CollectionMapSkipReason, string> = {
-  line: 'collections.file.mapSkipLine',
-  no_point: 'collections.file.mapSkipNoPoint',
-  invalid: 'collections.file.mapSkipInvalid',
-};
+/** Why a placemark was left out, in words; a switch, so a new reason does not build without them. */
+function skipText(reason: CollectionMapSkipReason, t: TranslationFn): string {
+  switch (reason) {
+    case 'line':
+      return t('collections.file.mapSkipLine');
+    case 'no_point':
+      return t('collections.file.mapSkipNoPoint');
+    case 'invalid':
+      return t('collections.file.mapSkipInvalid');
+  }
+}
 
 /** What a list file holds for a place; the file schema leaves its places to the server to check. */
 type MapPlace = { name?: string; address?: string | null };
@@ -112,7 +118,7 @@ export default function MapImportPreview({
             <ul className="m-0 flex list-none flex-col gap-0.5 ps-5">
               {map.skipped.map((entry, i) => (
                 <li key={i} className="text-content-faint" style={fs(11.5)}>
-                  {entry.name || t('collections.file.mapUnnamed')}: {t(SKIP_KEYS[entry.reason])}
+                  {entry.name || t('collections.file.mapUnnamed')}: {skipText(entry.reason, t)}
                 </li>
               ))}
             </ul>
