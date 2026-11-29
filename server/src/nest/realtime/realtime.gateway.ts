@@ -1,9 +1,7 @@
 import { runningVersion } from '../../app-config';
 import { AppSettings } from '../../db/entities/AppSettings.entity';
-import { UserSessions } from '../../db/entities/UserSessions.entity';
 import { Users } from '../../db/entities/Users.entity';
 import type { AppSettingsRepository } from '../../db/repositories/AppSettings.repository';
-import type { UserSessionsRepository } from '../../db/repositories/UserSessions.repository';
 import type { UsersRepository } from '../../db/repositories/Users.repository';
 import { dbNow } from '../../db/types/db-timestamp.type';
 import { User } from '../../types';
@@ -12,6 +10,7 @@ import { EphemeralTokenService } from '../auth-core/ephemeral-token.service';
 import { SESSION_TOUCH_INTERVAL_MS } from '../auth-core/jwt-verify';
 import { readAppSetting } from '../common/app-settings.registry';
 import { toRowId } from '../common/row-id';
+import { SessionsService } from '../sessions/sessions.service';
 import { TripAccessService } from '../trip-membership/trip-access.service';
 import { JOURNEY_ACCESS, type JourneyAccess } from './journey-access.types';
 import {
@@ -87,8 +86,9 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     @Inject(JOURNEY_ACCESS) private readonly journeys: JourneyAccess,
     @InjectRepository(Users) private readonly users: UsersRepository,
     @InjectRepository(AppSettings) private readonly appSettings: AppSettingsRepository,
-    // A tab in front keeps its session's last activity current (presence below).
-    @InjectRepository(UserSessions) private readonly sessions: UserSessionsRepository,
+    // A tab in front keeps its session's last activity current (presence below),
+    // written through the sessions domain that owns the table.
+    private readonly sessions: SessionsService,
     // Room membership, behind its port. The container's provider, which
     // RealtimeGatewayModule also installs for the broadcast functions in
     // ws-state.ts; a hand-built gateway takes the installed one.

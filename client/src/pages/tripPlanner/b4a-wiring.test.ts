@@ -105,7 +105,7 @@ test('B4A Tours tab is readable, desktop-only off a large screen, and absent wit
   assert.match(branch.whenTrue.getText(hook), /desktopOnly: tourTab\.desktopOnly/)
   assert.doesNotMatch(tabs.getText(hook), /\bcan\b|canPlaceEdit|canDayEdit/)
   assert.match(hookText, /!validTabIds\.includes\(activeTab\)[\s\S]*?setActiveTab\('plan'\)/)
-  assert.match(pageText, /activeTab === 'tour-planner' && enabledAddons\.tours && !isMobile/)
+  assert.match(pageText, /\(activeTab === 'tour-planner' \|\| tourMapKept\) && enabledAddons\.tours && !isMobile/)
   // The app counts as a phone shell on an iPad too: the workspace follows its tab, not the phone test.
   assert.equal(initializer(workspace, 'workspaceUp').getText(workspace), "activeTab === 'tour-planner' && (!isMobile || largeTouch)")
   assert.doesNotMatch(workspaceText, /!isMobile(?! \|\| largeTouch)/)

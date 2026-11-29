@@ -73,7 +73,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
     dawarichEnabled, dawarichTrailShown, toggleDawarichTrail, dawarichTrail, dawarichHiddenDates,
     followTrack, roadtripViaCounts,
     allowedFileTypes, tripMembers, setTripMembers, refreshMembers, loadAccommodations,
-    TRANSPORT_TYPES, TRIP_TABS, activeTab, setActiveTab, handleTabChange, keptMapTabs,
+    TRANSPORT_TYPES, TRIP_TABS, activeTab, setActiveTab, handleTabChange, planMapKept, tourMapKept, tourStageClass,
     leftWidth, rightWidth,
     leftHidden, rightHidden, toggleLeft, toggleRight,
     startResizeLeft, startResizeRight, nudgeLeft, nudgeRight, resizing, resizeMin, resizeMaxLeft, resizeMaxRight,
@@ -259,11 +259,8 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
             plugins with a tab here, floating bottom overlay for the rest. */}
         <TripWarningsBanner tripId={tripId} onOpenPluginTab={(pid) => handleTabChange(`plugin:${pid}`)} />
 
-        {/* Plan and the tour planner each keep their map once opened, hidden while
-            another tab shows, so switching back does not start a map again. Not on
-            a narrow screen, where the plan tab puts its own controls over the page. */}
-        {(activeTab === 'plan' || (keptMapTabs.has('plan') && !isMobile)) && (
-          <div style={{ position: 'absolute', inset: 0, visibility: activeTab === 'plan' ? undefined : 'hidden' }}>
+        {(activeTab === 'plan' || planMapKept) && (
+          <div className={activeTab === 'plan' ? undefined : 'invisible'} style={{ position: 'absolute', inset: 0 }}>
             <PlanMapStage
               tripId={tripId} trip={trip} can={can} days={days} places={places} reservations={reservations} isMobile={isMobile}
               selectedDayId={selectedDayId} selectedPlaceId={selectedPlaceId} selectedPlace={selectedPlace} showDayDetail={showDayDetail} handleSelectDay={handleSelectDay}
@@ -620,8 +617,8 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
           </div>
         )}
 
-        {(activeTab === 'tour-planner' || keptMapTabs.has('tour-planner')) && enabledAddons.tours && !isMobile && (
-          <TourGpxDropZone gpxImport={tourGpxImport} canEdit={canPlaceEdit} className={activeTab === 'tour-planner' ? 'absolute inset-0' : 'invisible absolute inset-0'}>
+        {(activeTab === 'tour-planner' || tourMapKept) && enabledAddons.tours && !isMobile && (
+          <TourGpxDropZone gpxImport={tourGpxImport} canEdit={canPlaceEdit} className={tourStageClass}>
             <TourPlannerMapStage
               tripId={tripId} mapTileUrl={mapTileUrl} leftHidden={leftHidden} rightHidden={rightHidden} t={t}
               tourPlanner={tourPlanner} tourMap={tourMap} locationSearch={locationSearch} canPlaceEdit={canPlaceEdit}

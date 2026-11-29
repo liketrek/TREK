@@ -22,7 +22,7 @@
     "trek/no-window-globals": 41,
     "react-refresh/only-export-components": 44,
     "unused-disable-directive": 5,
-    "max-depth": 21,
+    "max-depth": 19,
     "react-hooks/void-use-memo": 1,
     "@typescript-eslint/no-unused-expressions": 2,
     "react-hooks/purity": 1,

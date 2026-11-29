@@ -164,7 +164,7 @@ describe('websocket > presence', () => {
   it('FE-WSCORE-017: tells the server on open and on every change whether the tab is in front', async () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
     const sock = await openSocket()
-    sock.onopen!()
+    sock.onopen?.()
     setVisibility('hidden')
     setVisibility('visible')
 
@@ -173,7 +173,7 @@ describe('websocket > presence', () => {
 
   it('FE-WSCORE-018: stops telling it once logged out', async () => {
     const sock = await openSocket()
-    sock.onopen!()
+    sock.onopen?.()
     disconnect()
     setVisibility('hidden')
 
