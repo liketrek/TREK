@@ -1,3 +1,5 @@
+import { inOrder } from './in-order';
+
 /** Told that somebody joined a list or a trip: its id and theirs. */
 export type JoinListener = (containerId: number, userId: number) => Promise<void>;
 
@@ -16,6 +18,6 @@ export class JoinListeners {
   }
 
   async joined(containerId: number, userId: number): Promise<void> {
-    for (const listener of this.listeners) await listener(containerId, userId);
+    await inOrder(this.listeners, (listener) => listener(containerId, userId));
   }
 }

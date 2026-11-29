@@ -186,6 +186,19 @@ export const plan: CaseGroup = {
       expect: ['place:updated'],
     },
     {
+      // The vote by entry key of All places lands on every copy of the place and starts
+      // from none of them, so the voting tab hears of the trip place too.
+      tool: 'rate_library_place',
+      needs: ['place'],
+      args: (s) => ({ key: `trip:${s.place.id}`, rating: 4 }),
+      rest: {
+        method: 'put',
+        path: () => '/api/addons/collections/library/places/rating',
+        body: (s) => ({ key: `trip:${s.place.id}`, rating: 4 }),
+      },
+      expect: [{ event: 'place:updated', all: true }],
+    },
+    {
       // The hotel of a stay: the night and its partner booking go with the place,
       // and the deleting tab hears that too, since it only removed the place.
       tool: 'delete_place',

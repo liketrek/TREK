@@ -115,7 +115,14 @@ describe('the history of a place', () => {
     });
     const page = await changes(f.me.id, 'trip', f.places.cafe.id);
     expect(page.next_cursor).toBeNull();
-    expect(page.entries).toEqual([
+    // The saved copy of Café follows the edit and keeps its own entries, made after the trip's.
+    expect(page.entries.map((entry) => [entry.origin.kind, entry.field])).toEqual([
+      ['list', 'address'],
+      ['list', 'name'],
+      ['trip', 'address'],
+      ['trip', 'name'],
+    ]);
+    expect(page.entries.slice(2)).toEqual([
       expect.objectContaining({
         field: 'address',
         old_value: 'Herrengasse 14, Wien',
@@ -139,7 +146,8 @@ describe('the history of a place', () => {
     expect(status.status).toBe(200);
 
     const fromTrip = await changes(f.me.id, 'trip', f.places.cafe.id);
-    expect(fieldsOf(fromTrip)).toEqual(['status', 'notes', 'phone']);
+    // The phone follows onto the saved copy; notes and status stay the list's own.
+    expect(fieldsOf(fromTrip)).toEqual(['status', 'notes', 'phone', 'phone']);
     expect(fromTrip.entries[0]).toEqual(
       expect.objectContaining({
         old_value: 'want',
@@ -180,11 +188,17 @@ describe('the history of a place', () => {
   it('PHIST-E2E-004: a cleared value takes the earlier changes of its field along, and is no change itself', async () => {
     await editSavedPlace(f.me.id, f.saved.savedCafe.id, { notes: 'First' });
     await editSavedPlace(f.me.id, f.saved.savedCafe.id, { notes: 'Second', address: 'Herrengasse 14' });
-    expect(fieldsOf(await changes(f.me.id, 'list', f.saved.savedCafe.id))).toEqual(['notes', 'address', 'notes']);
+    // The address follows onto the trip place, the notes stay the list's.
+    expect(fieldsOf(await changes(f.me.id, 'list', f.saved.savedCafe.id))).toEqual([
+      'address',
+      'notes',
+      'address',
+      'notes',
+    ]);
 
     await editSavedPlace(f.me.id, f.saved.savedCafe.id, { notes: null });
     const page = await changes(f.me.id, 'list', f.saved.savedCafe.id);
-    expect(fieldsOf(page)).toEqual(['address']);
+    expect(fieldsOf(page)).toEqual(['address', 'address']);
     expect(JSON.stringify(page)).not.toContain('First');
     expect(JSON.stringify(page)).not.toContain('Try the cake');
 
@@ -199,15 +213,21 @@ describe('the history of a place', () => {
     await editTripPlace(f.me.id, f.alps.id, f.places.cafe.id, { website: 'https://b.example' });
     await editTripPlace(f.me.id, f.alps.id, f.places.cafe.id, { website: 'https://c.example' });
 
-    const first = await history(f.me.id, 'trip', f.places.cafe.id, { limit: '2' });
+    // Each edit writes the trip place and the saved copy that follows it.
+    const first = await history(f.me.id, 'trip', f.places.cafe.id, { limit: '4' });
     expect(first.status).toBe(200);
     const one = first.body as PlaceHistoryPageResponse;
-    expect(one.entries.map((entry) => entry.new_value)).toEqual(['https://c.example', 'https://b.example']);
+    expect(one.entries.map((entry) => entry.new_value)).toEqual([
+      'https://c.example',
+      'https://c.example',
+      'https://b.example',
+      'https://b.example',
+    ]);
     expect(one.next_cursor).not.toBeNull();
 
-    const second = await history(f.me.id, 'trip', f.places.cafe.id, { limit: '2', cursor: one.next_cursor ?? '' });
+    const second = await history(f.me.id, 'trip', f.places.cafe.id, { limit: '4', cursor: one.next_cursor ?? '' });
     const two = second.body as PlaceHistoryPageResponse;
-    expect(two.entries.map((entry) => entry.new_value)).toEqual(['https://a.example']);
+    expect(two.entries.map((entry) => entry.new_value)).toEqual(['https://a.example', 'https://a.example']);
     expect(two.next_cursor).toBeNull();
 
     expect((await history(f.me.id, 'trip', f.places.cafe.id, { cursor: 'abc' })).status).toBe(400);
@@ -231,9 +251,12 @@ describe('the history of a place', () => {
     const read = await callTool(f.me.id, 'get_library_place_history', { kind: 'trip', id: f.places.cafe.id });
     expect(read.error).toBeNull();
     const page = read.answer as PlaceHistoryPageResponse;
+    // The saved copy follows over MCP too, with the same editor.
     expect(page.entries).toEqual([
       expect.objectContaining({ field: 'address', editor: expect.objectContaining({ id: f.me.id }) }),
+      expect.objectContaining({ field: 'address', editor: expect.objectContaining({ id: f.me.id }) }),
     ]);
+    expect(page.entries.map((entry) => entry.origin.kind)).toEqual(['list', 'trip']);
 
     const refused = await callTool(f.friend.id, 'get_library_place_history', { kind: 'trip', id: f.places.cafe.id });
     expect(refused.answer).toBeNull();

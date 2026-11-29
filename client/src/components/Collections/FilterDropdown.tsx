@@ -1,5 +1,6 @@
 import { Check, ChevronDown } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
+import { useDropdownOpen } from './useDropdownOpen';
 
 export interface FilterOption {
   key: string | number;
@@ -20,23 +21,7 @@ export default function FilterDropdown({
   onSelect: (key: string | number) => void;
   lead: React.ReactNode;
 }): React.ReactElement {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const { open, setOpen, ref } = useDropdownOpen();
 
   const cur = options.find((o) => o.key === current) ?? options[0];
   return (

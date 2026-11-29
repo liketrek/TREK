@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Tag } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import type { TranslationFn } from '../../types';
+import { useDropdownOpen } from './useDropdownOpen';
 
 /**
  * The tag filter of All places, shaped like the dropdowns beside it but with
@@ -18,23 +19,7 @@ export default function TagFilterDropdown({
   onToggle: (name: string) => void;
   t: TranslationFn;
 }): React.ReactElement | null {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const { open, setOpen, ref } = useDropdownOpen();
 
   if (tags.length === 0) return null;
   const label =

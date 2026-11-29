@@ -22,14 +22,14 @@ export type OriginTagRef =
   | { kind: 'trip'; trip_id: number; place_id: number };
 
 /** What the edit form of All places changes of a place's copy. */
-export interface PlaceDetailsPatch {
+export type PlaceDetailsPatch = {
   name: string;
   category_id: number | null;
   address: string | null;
   description: string | null;
   lat?: number | null;
   lng?: number | null;
-}
+};
 
 /**
  * PLC-07/PLC-08, online only on purpose, like the collections themselves:

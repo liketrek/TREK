@@ -234,7 +234,7 @@ export default function PlaceInspector({
       .catch(() => { if (!cancelled) setProviderDetails([]) })
     return () => { cancelled = true }
   }, [placeIdForDetails])
-  const { t, locale, language } = useTranslation()
+  const { t, locale } = useTranslation()
   const placeLang = usePlaceLanguage()
   // Currency-less prices mean "the trip's currency"; null in collection mode (EUR fallback below).
   const tripCurrency = useTripStore(s => s.trip?.currency)

@@ -1,8 +1,19 @@
 import type { PlacesLibraryEntry } from '@trek/shared';
-import { Bookmark, ChevronRight, FileText, Images, Layers, Loader2, Luggage, Plus, Upload } from 'lucide-react';
+import {
+  Bookmark,
+  ChevronRight,
+  FileText,
+  ImageUp,
+  Images,
+  Layers,
+  Loader2,
+  Luggage,
+  Plus,
+  Upload,
+} from 'lucide-react';
+import PlaceMediaLightbox from '../../../components/Collections/PlaceMediaLightbox';
 import { useMediaAdd } from '../../../components/Collections/mediaAdd';
 import { usePlaceMedia, type MediaTarget } from '../../../components/Collections/usePlaceMedia';
-import PhotoLightbox from '../../../components/Journey/PhotoLightbox';
 import type { TranslationFn } from '../../../types';
 import MPlaceCard, { M_ICO, M_ROW } from './MPlaceCard';
 import './libraryCover.css';
@@ -151,21 +162,7 @@ export function MPlaceMediaView({
           ))}
         </MPlaceCard>
       )}
-      {m.open !== null && (
-        <PhotoLightbox
-          photos={m.photos.map((p) => ({
-            id: p.id,
-            src: p.src,
-            thumbSrc: p.thumbSrc,
-            caption: p.caption,
-            provider: p.provider,
-            mediaType: p.mediaType,
-          }))}
-          startIndex={m.open}
-          onClose={m.close}
-          label={label}
-        />
-      )}
+      <PlaceMediaLightbox media={m} label={label} />
     </>
   );
 }

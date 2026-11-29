@@ -112,7 +112,7 @@ function StatusSegment({
 
 type Form = ReturnType<typeof useCollectionPlaceForm>;
 
-/** The cover: the picture or a gradient, the category, the picture controls, close, and the name. */
+/** The cover: the picture or a gradient, the category, the picture controls and the name. */
 function Cover({
   place,
   form,
@@ -120,7 +120,6 @@ function Cover({
   categories,
   labelId,
   onUploadImage,
-  onClose,
   t,
 }: {
   place: CollectionPlace;
@@ -129,7 +128,6 @@ function Cover({
   categories: Category[];
   labelId: string;
   onUploadImage?: (file: File) => Promise<void>;
-  onClose: () => void;
   t: TranslationFn;
 }) {
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -478,7 +476,6 @@ export default function CollectionPlaceDetail({
           categories={categories}
           labelId={labelId}
           onUploadImage={onUploadImage}
-          onClose={onClose}
           t={t}
         />
         <div className="place-aside-body">

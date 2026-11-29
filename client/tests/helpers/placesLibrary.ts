@@ -154,6 +154,8 @@ export function libraryState(over: Partial<PlacesLibraryState> = {}): PlacesLibr
     setStatus: vi.fn(),
     tagNames: [],
     toggleTagName: vi.fn(),
+    minRating: 'all',
+    setMinRating: vi.fn(),
     filtered: false,
     resetFilters: vi.fn(),
     entries: [],

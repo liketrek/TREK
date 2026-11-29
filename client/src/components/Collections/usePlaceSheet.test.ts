@@ -102,7 +102,7 @@ describe('usePlaceSheet', () => {
   it('FE-COMP-PLACESHEET-003: each tab counts what it holds, the files and pictures together', () => {
     parts.notes = { notes: [1, 2], targets: [] };
     parts.activities = { activities: [1], canLink: false };
-    parts.media = { photos: [1, 2], files: [1] };
+    parts.media = { photos: [1, 2], files: [1], targets: [] };
     parts.history = { entries: [1, 2, 3, 4] };
     const { result } = setup(bothOrigins());
     expect(result.current.counts).toEqual({ overview: 0, notes: 2, activities: 1, media: 3, history: 4 });

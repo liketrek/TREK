@@ -282,7 +282,7 @@ export default function MCollPlaceSheet({
     <MPlaceSheetShell
       open={place != null}
       name={held?.name ?? null}
-      category={held?.category}
+      category={held?.category?.name ? { ...held.category, name: held.category.name } : null}
       cover={form.cover}
       seed={held?.id ?? 0}
       // While editing, the form's address and position fields stand for them (#1870).
