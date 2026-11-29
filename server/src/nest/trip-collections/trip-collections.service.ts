@@ -38,9 +38,11 @@ const collectionNotFound = () => notFound('Collection not found');
  * PLC-15/PLC-16: the lists of saved places a trip draws on. A link gives no
  * one access: each member sees a linked list, its count included, only while
  * the list is open to them on their own (owner or accepted member), and
- * nothing of a list that is not. Linking and unlinking take 'place_edit' on
- * the trip and a list the caller can see; a list they cannot see is not
- * found. A trip or list deleted takes its links along (ON DELETE CASCADE).
+ * nothing of a list that is not. Linking takes 'place_edit' on the trip and
+ * a list the caller can see (a list they cannot see is not found); unlinking
+ * takes 'place_edit' alone. A trip or list deleted takes its links along
+ * (ON DELETE CASCADE), and a member leaving or taken off the trip takes the
+ * links nobody left on it can open (`TripMembersRepository.dropUnseenCollectionLinks`).
  * Nothing here writes a trip place or a saved place.
  */
 @Injectable()
@@ -110,9 +112,14 @@ export class TripCollectionsService {
     return this.list(tripId, { id: writer.userId, role: writer.role });
   }
 
-  /** Unlinks a list the writer can open from the trip; the list itself stays as it is. */
+  /**
+   * Unlinks a list from the trip; the list itself stays as it is. 'place_edit'
+   * on the trip is enough, so a link to a list the writer cannot open (its
+   * owner left the trip, the list was unshared) can still be taken off; a list
+   * not linked answers the same whether the writer could open it or not.
+   */
   async unlink(tripId: number, collectionId: number, writer: TripWriter): Promise<TripCollectionLinksResponse> {
-    await this.gate(tripId, collectionId, writer);
+    await this.requireLinkWrite(tripId, writer);
     if (!(await this.links.unlink(tripId, collectionId))) throw notFound('This list is not linked to the trip');
     writer.events.emit('tripCollections:changed', {});
     return this.list(tripId, { id: writer.userId, role: writer.role });
@@ -149,7 +156,12 @@ export class TripCollectionsService {
 
   /** The trip with 'place_edit' (404, 403) and a list the writer can see (404). */
   private async gate(tripId: number, collectionId: number, writer: TripWriter): Promise<void> {
-    await requireTripWrite({ access: this.trips, permissions: this.permissions }, LINK_PERMISSION, tripId, writer);
+    await this.requireLinkWrite(tripId, writer);
     if ((await this.collections.roleOf(writer.userId, collectionId)) === null) throw collectionNotFound();
+  }
+
+  /** The trip with 'place_edit' (404, 403). */
+  private async requireLinkWrite(tripId: number, writer: TripWriter): Promise<void> {
+    await requireTripWrite({ access: this.trips, permissions: this.permissions }, LINK_PERMISSION, tripId, writer);
   }
 }

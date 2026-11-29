@@ -73,7 +73,7 @@ export class PlaceIdentitiesMcp {
 
   @Tool({
     name: 'unlink_library_place',
-    description: `Take one trip place (kind trip) or saved place (kind list) out of the own place of yours it is part of; it is an entry of its own again. Answers the entry it belongs to now. ${OWN_ONLY}`,
+    description: `Take one trip place (kind trip) or saved place (kind list) out of the own place of yours it is part of; it is an entry of its own again. Works also for a place in a trip or list you can no longer open; the answer then holds no entry. Answers the entry it belongs to now. ${OWN_ONLY}`,
     inputSchema: placesLibraryUnlinkRequestSchema.shape,
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: addonGate(ADDON_IDS.COLLECTIONS),
@@ -123,7 +123,7 @@ export class PlaceIdentitiesMcp {
   @Tool({
     name: 'undo_library_merge',
     description:
-      'Take a merge of merge_library_places back by its merge_id: the places the merged entry brought along are an own place of their own again.',
+      'Take a merge of merge_library_places back by its merge_id: both entries are as they were before it. The places the merged entry brought along are its own again, and an own place the merge made for an entry that was none goes again; a place moved since stays where it is now.',
     inputSchema: placesLibraryUndoMergeRequestSchema.shape,
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
     when: addonGate(ADDON_IDS.COLLECTIONS),

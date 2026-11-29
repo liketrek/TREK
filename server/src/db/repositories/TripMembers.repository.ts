@@ -322,6 +322,71 @@ export class TripMembersRepository extends TrekRepository<TripMembers> {
       .execute();
   }
 
+  /**
+   * Drops the trip's list links (PLC-15) whose list no one left on the trip,
+   * its owner or a member, can open: such a link shows to nobody, and would
+   * come back unasked once the list is shared with one of them again. Runs
+   * inside the caller's transaction, after the member is gone.
+   */
+  async dropUnseenCollectionLinks(tripId: number): Promise<void> {
+    const db =
+      this.kysely<
+        Pick<DB, 'trip_collection_links' | 'collections' | 'collection_members' | 'trips' | 'trip_members'>
+      >();
+    await db
+      .deleteFrom('trip_collection_links')
+      .where('trip_id', '=', tripId)
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('collections as c')
+              .select('c.id')
+              .whereRef('c.id', '=', 'trip_collection_links.collection_id')
+              .where((seen) =>
+                seen.or([
+                  seen(
+                    'c.owner_id',
+                    'in',
+                    seen.selectFrom('trips as t').select('t.user_id').where('t.id', '=', tripId),
+                  ),
+                  seen(
+                    'c.owner_id',
+                    'in',
+                    seen.selectFrom('trip_members as tm').select('tm.user_id').where('tm.trip_id', '=', tripId),
+                  ),
+                  seen.exists(
+                    seen
+                      .selectFrom('collection_members as cm')
+                      .select('cm.id')
+                      .whereRef('cm.collection_id', '=', 'c.id')
+                      .where('cm.status', '=', 'accepted')
+                      .where((member) =>
+                        member.or([
+                          member(
+                            'cm.user_id',
+                            'in',
+                            member.selectFrom('trips as t2').select('t2.user_id').where('t2.id', '=', tripId),
+                          ),
+                          member(
+                            'cm.user_id',
+                            'in',
+                            member
+                              .selectFrom('trip_members as tm2')
+                              .select('tm2.user_id')
+                              .where('tm2.trip_id', '=', tripId),
+                          ),
+                        ]),
+                      ),
+                  ),
+                ]),
+              ),
+          ),
+        ),
+      )
+      .execute();
+  }
+
   // ---------------------------------------------------------------------------
   // Plan 3c Task 7 (`trips.rpc.ts::members`) — additive: no other repository
   // is rooted at `trip_members` joined to `users`, and RP3's shape is

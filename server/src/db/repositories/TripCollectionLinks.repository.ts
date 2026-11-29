@@ -47,7 +47,7 @@ export class TripCollectionLinksRepository extends TrekRepository<TripCollection
     return this.kysely<TripCollectionLinksDB>();
   }
 
-  /** The lists linked to the trip, by list name. */
+  /** The lists linked to the trip, by list name (case ignored, the same on both engines), then by id. */
   async listForTrip(tripId: number): Promise<TripCollectionLinkRow[]> {
     const rows = await this.db()
       .selectFrom('trip_collection_links as l')
@@ -66,7 +66,7 @@ export class TripCollectionLinksRepository extends TrekRepository<TripCollection
           .as('place_count'),
       ])
       .where('l.trip_id', '=', tripId)
-      .orderBy('c.name')
+      .orderBy((eb) => eb.fn<string>('lower', ['c.name']))
       .orderBy('l.collection_id')
       .execute();
     return rows.map((row) => ({ ...row, place_count: Number(row.place_count ?? 0) }));
@@ -97,7 +97,7 @@ export class TripCollectionLinksRepository extends TrekRepository<TripCollection
    * with the trip place it came from: the same provider id, or the same name
    * (trimmed, case ignored) within `COORD_DEDUP_TOLERANCE` and no provider id
    * that differs. The stored source alone proves nothing, since any editor of
-   * the list may have written it. By list, then by name.
+   * the list may have written it. By list, then by name (case ignored), then by id.
    */
   async layerPlaces(tripId: number, collectionIds: number[]): Promise<TripCollectionLayerRow[]> {
     const rows = await this.db()
@@ -154,7 +154,7 @@ export class TripCollectionLinksRepository extends TrekRepository<TripCollection
       .where('cp.lat', 'is not', null)
       .where('cp.lng', 'is not', null)
       .orderBy('cp.collection_id')
-      .orderBy('cp.name')
+      .orderBy((eb) => eb.fn<string>('lower', ['cp.name']))
       .orderBy('cp.id')
       .execute();
     return rows.flatMap((row) =>

@@ -81,7 +81,7 @@ export class TripCollectionsMcp {
   @Tool({
     name: 'unlink_collection_from_trip',
     description:
-      'Unlink a list of saved places from a trip. The list and its places stay as they are. Needs the permission to edit the trip places and the list to be open to you.',
+      'Unlink a list of saved places from a trip. The list and its places stay as they are. Needs the permission to edit the trip places; the list need not be open to you, so a link nobody on the trip can open any more can still be taken off.',
     inputSchema: linkInput,
     annotations: TOOL_ANNOTATIONS_DELETE,
     when: addonGate(ADDON_IDS.COLLECTIONS),

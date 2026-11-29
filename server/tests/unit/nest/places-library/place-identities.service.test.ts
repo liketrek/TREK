@@ -11,6 +11,7 @@ import { Places } from '../../../../src/db/entities/Places.entity';
 import { TripMembers } from '../../../../src/db/entities/TripMembers.entity';
 import { Trips } from '../../../../src/db/entities/Trips.entity';
 import { UserPlaceLinks } from '../../../../src/db/entities/UserPlaceLinks.entity';
+import { UserPlaceMergeDismissals } from '../../../../src/db/entities/UserPlaceMergeDismissals.entity';
 import { UserPlaceMerges } from '../../../../src/db/entities/UserPlaceMerges.entity';
 import { UserPlaces } from '../../../../src/db/entities/UserPlaces.entity';
 import { DomainError } from '../../../../src/nest/common/domain-error';
@@ -177,11 +178,27 @@ describe('PlaceIdentitiesService.link and unlink', () => {
     expect(await countRows(orm, UserPlaces, { id: alone.entry?.identity_id ?? 0 })).toBe(0);
     expect(await countRows(orm, UserPlaces, { id: entry?.identity_id ?? 0 })).toBe(1);
   });
+
+  it('PID-006: takes a use out of an own place also once its trip is out of reach', async () => {
+    const { entry } = await identities.link(as(f.me.id), {
+      uses: [
+        { kind: 'trip', id: f.places.forum.id },
+        { kind: 'list', id: f.saved.pantheon.id },
+      ],
+    });
+    await deleteRows(orm, TripMembers, { trip: f.rome.id, user: f.me.id });
+    expect(await identities.unlink(as(f.me.id), { kind: 'trip', id: f.places.forum.id })).toEqual({ entry: null });
+    expect(await countRows(orm, UserPlaceLinks, { place: f.places.forum.id })).toBe(0);
+    // What is left holds only uses in reach, so it can be merged again.
+    const own = `own:${entry?.identity_id}`;
+    const merged = await identities.merge(as(f.me.id), own, `trip:${f.places.cafe.id}`);
+    expect(merged.entry?.key).toBe(own);
+  });
 });
 
 describe('PlaceIdentitiesService.merge and undo', () => {
   it('PID-010: merges two entries into one own place with the leading name, and undoes it', async () => {
-    const before = await sharedRows();
+    const before = { rows: await sharedRows(), keys: await keysOf(f.me.id) };
     const cafeKey = `trip:${f.places.cafe.id}`;
     const conflictingKey = `list:${f.saved.conflicting.id}`;
     const merged = await identities.merge(as(f.me.id), cafeKey, conflictingKey);
@@ -193,16 +210,19 @@ describe('PlaceIdentitiesService.merge and undo', () => {
     expect(keys).not.toContain(cafeKey);
     expect(keys).not.toContain(conflictingKey);
     expect(keys).toHaveLength(9);
-    expect(await sharedRows()).toBe(before);
+    expect(await sharedRows()).toBe(before.rows);
 
     expect(await identities.undoMerge(as(f.me.id), merged.merge_id)).toEqual({ success: true });
-    expect(await keysOf(f.me.id)).toHaveLength(10);
+    // Back as before: the same entries under their own keys, nothing the merge made left behind.
+    expect(new Set(await keysOf(f.me.id))).toEqual(new Set(before.keys));
     expect(await countRows(orm, UserPlaceMerges, {})).toBe(0);
+    expect(await countRows(orm, UserPlaces, {})).toBe(0);
+    expect(await countRows(orm, UserPlaceLinks, {})).toBe(0);
     expect(await refusal(identities.undoMerge(as(f.me.id), merged.merge_id))).toEqual({
       status: 404,
       message: 'Merge not found',
     });
-    expect(await sharedRows()).toBe(before);
+    expect(await sharedRows()).toBe(before.rows);
   });
 
   it('PID-011: refuses one entry twice, a key no entry has and a merge of someone else', async () => {
@@ -218,6 +238,36 @@ describe('PlaceIdentitiesService.merge and undo', () => {
     expect(await refusal(identities.merge(as(f.me.id), key, 'nonsense'))).toMatchObject({ status: 404 });
     const merged = await identities.merge(as(f.me.id), key, `list:${f.saved.lunch.id}`);
     expect(await refusal(identities.undoMerge(as(f.friend.id), merged.merge_id))).toMatchObject({ status: 404 });
+  });
+
+  it('PID-013: undoing a merge into an own place keeps that place as it was', async () => {
+    const { entry } = await identities.link(as(f.me.id), {
+      uses: [
+        { kind: 'trip', id: f.places.forum.id },
+        { kind: 'list', id: f.saved.pantheon.id },
+      ],
+    });
+    const own = `own:${entry?.identity_id}`;
+    const merged = await identities.merge(as(f.me.id), own, `trip:${f.places.cafe.id}`);
+    expect(merged.entry?.origins).toHaveLength(4);
+    await identities.undoMerge(as(f.me.id), merged.merge_id);
+    const keys = await keysOf(f.me.id);
+    expect(keys).toContain(own);
+    expect(keys).toContain(`trip:${f.places.cafe.id}`);
+    expect(await countRows(orm, UserPlaces, {})).toBe(1);
+    expect(await countRows(orm, UserPlaceLinks, { userPlace: entry?.identity_id ?? 0 })).toBe(2);
+  });
+
+  it('PID-014: a link moved on since the merge no longer counts for it, whatever id it got', async () => {
+    const merged = await identities.merge(as(f.me.id), `trip:${f.places.cafe.id}`, `list:${f.saved.lunch.id}`);
+    // Lunch spot moves to an own place of its own; its new link may get the id the old one had.
+    const moved = await identities.link(as(f.me.id), { uses: [{ kind: 'list', id: f.saved.lunch.id }] });
+    expect(await refusal(identities.undoMerge(as(f.me.id), merged.merge_id))).toEqual({
+      status: 404,
+      message: 'Merge not found',
+    });
+    const link = await findRows(orm, UserPlaceLinks, { collectionPlace: f.saved.lunch.id });
+    expect(link.map((row) => row.user_place_id)).toEqual([moved.entry?.identity_id]);
   });
 
   it('PID-012: refuses while an own place still holds a use the user can no longer open', async () => {
@@ -270,6 +320,30 @@ describe('PlaceDuplicatesService', () => {
       new Set([`list:${f.saved.lunch.id}`, `trip:${f.places.forum.id}`]),
     );
     expect(byProvider?.differing).toEqual(expect.arrayContaining(['name', 'position']));
+  });
+
+  it('PID-023: a turned-down pair stays out once a side becomes an own place, and is kept by its uses', async () => {
+    await identities.dismiss(f.me.id, `list:${f.saved.namesake.id}`, `trip:${f.places.museum.id}`);
+    const own = await identities.link(as(f.me.id), { uses: [{ kind: 'list', id: f.saved.namesake.id }] });
+    const page = await duplicates.list(as(f.me.id), {});
+    expect(page.duplicates).toHaveLength(1);
+    expect(page.duplicates.flatMap((pair) => [pair.a.key, pair.b.key])).not.toContain(own.entry?.key);
+    // An own place and its own first use are one side, not a pair.
+    expect(
+      await refusal(identities.dismiss(f.me.id, own.entry?.key ?? '', `list:${f.saved.namesake.id}`)),
+    ).toMatchObject({ status: 400 });
+
+    const conflicting = await identities.link(as(f.me.id), { uses: [{ kind: 'list', id: f.saved.conflicting.id }] });
+    await identities.dismiss(f.me.id, conflicting.entry?.key ?? '', `trip:${f.places.cafe.id}`);
+    expect((await duplicates.list(as(f.me.id), {})).duplicates).toEqual([]);
+    const kept = await findRows(orm, UserPlaceMergeDismissals, { user: f.me.id }, { id: 'asc' });
+    expect(kept.map((row) => [row.key_a, row.key_b])).toEqual([
+      [`list:${f.saved.namesake.id}`, `trip:${f.places.museum.id}`],
+      [`list:${f.saved.conflicting.id}`, `trip:${f.places.cafe.id}`],
+    ]);
+    expect(await refusal(identities.dismiss(f.me.id, 'own:999999', `trip:${f.places.cafe.id}`))).toMatchObject({
+      status: 404,
+    });
   });
 
   it('PID-022: cannot be merged while one side holds a use out of reach', async () => {

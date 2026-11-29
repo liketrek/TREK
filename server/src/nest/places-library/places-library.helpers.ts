@@ -62,6 +62,21 @@ export function useKey(fromList: number, id: number): string {
   return `${fromList === 0 ? 'trip' : 'list'}:${id}`;
 }
 
+/** How many ids one `IN (...)` of the library binds at most. */
+export const IN_LIST_CHUNK = 500;
+
+/**
+ * Reads `items` in blocks of `IN_LIST_CHUNK` and joins what each block
+ * answered, in the blocks' order; nothing is read for no items. Keeps a large
+ * library under SQLite's and Postgres' limits on bound parameters.
+ */
+export async function readInChunks<T, R>(items: readonly T[], read: (chunk: T[]) => Promise<R[]>): Promise<R[]> {
+  const chunks = Array.from({ length: Math.ceil(items.length / IN_LIST_CHUNK) }, (_, index) =>
+    items.slice(index * IN_LIST_CHUNK, (index + 1) * IN_LIST_CHUNK),
+  );
+  return (await Promise.all(chunks.map(read))).flat();
+}
+
 /** The `from_list` of a use kind. */
 export function fromListOf(kind: PlacesLibraryKind): number {
   return kind === 'trip' ? 0 : 1;

@@ -19,8 +19,10 @@ import {
   fromListOf,
   groupBy,
   identityOfAnchor,
+  IN_LIST_CHUNK,
   leadOf,
   ratingOf,
+  readInChunks,
   rowsByAnchor,
 } from '../../../../src/nest/places-library/places-library.helpers';
 
@@ -175,5 +177,26 @@ describe('places-library helpers', () => {
       [1, [{ k: 1 }, { k: 1 }]],
       [2, [{ k: 2 }]],
     ]);
+  });
+});
+
+describe('readInChunks', () => {
+  it('reads a long id list in blocks and joins the answers in order; nothing for no ids', async () => {
+    const ids = Array.from({ length: IN_LIST_CHUNK * 2 + 1 }, (_, index) => index + 1);
+    const sizes: number[] = [];
+    const rows = await readInChunks(ids, (chunk) => {
+      sizes.push(chunk.length);
+      return Promise.resolve(chunk.map((id) => ({ id })));
+    });
+    expect(sizes).toEqual([IN_LIST_CHUNK, IN_LIST_CHUNK, 1]);
+    expect(rows.map((row) => row.id)).toEqual(ids);
+    let called = false;
+    expect(
+      await readInChunks([], () => {
+        called = true;
+        return Promise.resolve([1]);
+      }),
+    ).toEqual([]);
+    expect(called).toBe(false);
   });
 });

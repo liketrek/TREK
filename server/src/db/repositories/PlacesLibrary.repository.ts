@@ -494,12 +494,23 @@ export class PlacesLibraryRepository {
       .orderBy('u.from_list')
       .orderBy('u.use_id')
       .execute();
-    return rows.map((row) => ({
-      anchor_key: Number(row.anchor_key),
-      from_list: Number(row.from_list),
-      use_id: Number(row.use_id),
-      linked: Number(row.linked) === 1,
-    }));
+    return rows.map(useRowOf);
+  }
+
+  /** Which of the uses (from_list 0: a trip place, 1: a saved place) the user reaches, each with its entry. */
+  async reachedUses(arms: LibraryArms, uses: readonly { fromList: number; useId: number }[]): Promise<LibraryUseRow[]> {
+    if (uses.length === 0) return [];
+    const db = this.db();
+    const rows = await db
+      .selectFrom(this.entries(db, arms, NO_MATCH))
+      .select(['u.anchor_key', 'u.from_list', 'u.use_id', 'u.linked'])
+      .where((eb) =>
+        eb.or(uses.map((use) => eb.and([eb('u.from_list', '=', use.fromList), eb('u.use_id', '=', use.useId)]))),
+      )
+      .orderBy('u.from_list')
+      .orderBy('u.use_id')
+      .execute();
+    return rows.map(useRowOf);
   }
 
   /** The entry the use stands for (from_list 0: a trip place, 1: a saved place), when the user reaches it. */
@@ -719,4 +730,14 @@ export class PlacesLibraryRepository {
       rows.flatMap((row) => (row.place_id === null ? [] : [row.place_id]));
     return { stays: present(stays), bookings: present(bookings) };
   }
+}
+
+/** A use as the union reads it, its numbers as numbers whatever the engine hands back. */
+function useRowOf(row: { anchor_key: unknown; from_list: unknown; use_id: unknown; linked: unknown }): LibraryUseRow {
+  return {
+    anchor_key: Number(row.anchor_key),
+    from_list: Number(row.from_list),
+    use_id: Number(row.use_id),
+    linked: Number(row.linked) === 1,
+  };
 }

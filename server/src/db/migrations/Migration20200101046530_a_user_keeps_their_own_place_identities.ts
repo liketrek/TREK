@@ -16,9 +16,9 @@ import { Migration } from '@mikro-orm/migrations';
  * The links go with the use, so a deleted place or list drops them; an identity
  * left without links is removed by the service, not here.
  *
- * `user_place_merges` keeps what a merge moved (the link ids, JSON) so it can
- * be undone, and `user_place_merge_dismissals` the duplicate suggestions the
- * user turned down, by the two entry keys in order.
+ * `user_place_merges` keeps what a merge moved and made (each link id with the
+ * use it names, JSON) so it can be undone, and `user_place_merge_dismissals`
+ * the duplicate suggestions the user turned down, by one use of each side in order.
  */
 export class Migration20200101046530_a_user_keeps_their_own_place_identities extends Migration {
   override name = 'Migration20200101046530_a_user_keeps_their_own_place_identities';

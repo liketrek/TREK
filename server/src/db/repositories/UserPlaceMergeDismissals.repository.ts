@@ -4,7 +4,7 @@ import { TrekRepository } from './_shared/trek-repository';
 
 type DismissalsDB = Pick<DB, 'user_place_merge_dismissals'>;
 
-/** A turned-down suggestion by its two entry keys, the smaller first. */
+/** A turned-down suggestion by one use of each side (`trip:<id>`, `list:<id>`), the smaller first. */
 interface DismissedPair {
   key_a: string;
   key_b: string;

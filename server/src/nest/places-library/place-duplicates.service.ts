@@ -8,7 +8,15 @@ import {
   type DuplicateCandidate,
 } from './place-duplicates.helpers';
 import { PlaceIdentitiesService } from './place-identities.service';
-import { categoryOf, entryKey, leadOf, originsOf, type EntryRows, type OriginAccess } from './places-library.helpers';
+import {
+  categoryOf,
+  entryKey,
+  leadOf,
+  originsOf,
+  useKey,
+  type EntryRows,
+  type OriginAccess,
+} from './places-library.helpers';
 import { PlacesLibraryService, type LibraryUser } from './places-library.service';
 import { Injectable } from '@nestjs/common';
 import {
@@ -44,6 +52,18 @@ function candidateOf(rows: EntryRows): DuplicateCandidate {
   };
 }
 
+/** The uses of an entry by `useKey`, which a turned-down pair is kept by. */
+function useKeysOf(rows: EntryRows): string[] {
+  return [...rows.trips.map((row) => useKey(0, row.id)), ...rows.saved.map((row) => useKey(1, row.id))];
+}
+
+/** Whether the user turned the pair down: a dismissal names one use of each side. */
+function isDismissed(dismissed: ReadonlySet<string>, a: EntryRows | undefined, b: EntryRows | undefined): boolean {
+  if (!a || !b || dismissed.size === 0) return false;
+  const usesOfB = useKeysOf(b);
+  return useKeysOf(a).some((x) => usesOfB.some((y) => dismissed.has(pairKey(x, y))));
+}
+
 function sideOf(rows: EntryRows, candidate: DuplicateCandidate, access: OriginAccess): PlacesLibraryDuplicateSide {
   return {
     key: candidate.key,
@@ -65,7 +85,8 @@ function sideOf(rows: EntryRows, candidate: DuplicateCandidate, access: OriginAc
  * on request over the entries they reach today and paged: two entries that
  * share a provider id, or carry the same name (trimmed, case ignored) within
  * `COORD_DEDUP_TOLERANCE`. Entries are bucketed first (`findDuplicates`), so
- * no entry is compared with every other. Pairs the user turned down stay out.
+ * no entry is compared with every other. Pairs the user turned down stay out,
+ * matched by the uses each side holds, so a dismissal outlives a key change.
  */
 @Injectable()
 export class PlaceDuplicatesService {
@@ -87,7 +108,9 @@ export class PlaceDuplicatesService {
     const dismissed = await this.identities.dismissedPairs(user.id);
     const pairs = findDuplicates(rows.map(candidateOf)).filter((pair) => {
       const key = pairKey(pair.a.key, pair.b.key);
-      return !dismissed.has(key) && (after === null || key > after);
+      return (
+        !isDismissed(dismissed, rowsByKey.get(pair.a.key), rowsByKey.get(pair.b.key)) && (after === null || key > after)
+      );
     });
     const page = pairs.slice(0, limit);
 

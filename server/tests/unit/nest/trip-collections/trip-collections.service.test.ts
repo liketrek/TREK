@@ -3,19 +3,22 @@
  * migrated test db: linking and unlinking a list, who sees a linked list
  * (only someone the list is open to), the permission and the list check, the
  * saved places for the trip map with whether the trip already has them, and
- * what a deleted list leaves. Broadcasts go to a FakeRealtimeService.
+ * what a deleted list or a member leaving leaves. Broadcasts go to a
+ * FakeRealtimeService.
  */
 import { Collections } from '../../../../src/db/entities/Collections.entity';
 import { TripCollectionLinks } from '../../../../src/db/entities/TripCollectionLinks.entity';
+import { TripMembers } from '../../../../src/db/entities/TripMembers.entity';
 import { DomainError } from '../../../../src/nest/common/domain-error';
 import { restTripWriter } from '../../../../src/nest/common/trip-writer';
 import { PermissionsService } from '../../../../src/nest/permissions/permissions.service';
 import { TripCollectionsModule } from '../../../../src/nest/trip-collections/trip-collections.module';
 import { TripCollectionsService } from '../../../../src/nest/trip-collections/trip-collections.service';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
-import { addCollectionMember } from '../../../helpers/factories/collections';
-import { countRows, deleteRows } from '../../../helpers/factories/rows';
+import { addCollectionMember, makeCollection } from '../../../helpers/factories/collections';
+import { countRows, deleteRows, findRows } from '../../../helpers/factories/rows';
 import { addTripMember } from '../../../helpers/factories/trips';
+import { linkTripCollection } from '../../../helpers/factories/user-places';
 import { seedLibrary, type LibraryFixture } from '../../../helpers/places-library-fixture';
 import { resetTestDb } from '../../../helpers/test-db';
 import { createTestModule, type TestModule } from '../../../helpers/test-module';
@@ -134,5 +137,46 @@ describe('TripCollectionsService', () => {
     await service.link(f.alps.id, f.lists.food.id, writer(f.me.id));
     await deleteRows(orm, Collections, { id: f.lists.food.id });
     expect(await countRows(orm, TripCollectionLinks, {})).toBe(0);
+  });
+
+  it('TCL-006: a writer with place_edit unlinks a list closed to them; a list not linked answers alike', async () => {
+    await service.link(f.alps.id, f.lists.food.id, writer(f.me.id));
+    await addTripMember(orm, f.alps.id, f.friend.id);
+    vi.spyOn(t.get(PermissionsService), 'checkPermission').mockResolvedValue(true);
+    expect((await service.unlink(f.alps.id, f.lists.food.id, writer(f.friend.id))).links).toEqual([]);
+    expect(await countRows(orm, TripCollectionLinks, {})).toBe(0);
+    const notLinked = { status: 404, message: 'This list is not linked to the trip' };
+    expect(await refusal(service.unlink(f.alps.id, f.lists.secrets.id, writer(f.friend.id)))).toEqual(notLinked);
+    expect(await refusal(service.unlink(f.alps.id, f.lists.food.id, writer(f.friend.id)))).toEqual(notLinked);
+  });
+
+  it('TCL-007: a member leaving takes the links nobody left on the trip can open, and only those', async () => {
+    await addTripMember(orm, f.alps.id, f.friend.id);
+    const own = await makeCollection(orm, f.friend.id, { name: 'Only mine' });
+    await linkTripCollection(orm, f.alps.id, own.id, f.friend.id);
+    // Rome sights is open to me as a viewer, so it stays once the friend is gone.
+    await linkTripCollection(orm, f.alps.id, f.lists.sights.id, f.friend.id);
+    await linkTripCollection(orm, f.alps.id, f.lists.food.id, f.me.id);
+    await deleteRows(orm, TripMembers, { trip: f.alps.id, user: f.friend.id });
+    await orm.repo(TripMembers).dropUnseenCollectionLinks(f.alps.id);
+    const left = await findRows(orm, TripCollectionLinks, {}, { collection: 'asc' });
+    expect(new Set(left.map((link) => link.collection_id))).toEqual(new Set([f.lists.food.id, f.lists.sights.id]));
+    // A list the owner can open through a membership stays too.
+    await addTripMember(orm, f.alps.id, f.friend.id);
+    const shared = await makeCollection(orm, f.stranger.id, { name: 'Shared with me' });
+    await addCollectionMember(orm, shared.id, f.me.id, { role: 'viewer' });
+    await linkTripCollection(orm, f.alps.id, shared.id, f.friend.id);
+    await orm.repo(TripMembers).dropUnseenCollectionLinks(f.alps.id);
+    expect(await countRows(orm, TripCollectionLinks, { collection: shared.id })).toBe(1);
+  });
+
+  it('TCL-008: lists the linked lists by name with case ignored, then by id', async () => {
+    const banana = await makeCollection(orm, f.me.id, { name: 'banana' });
+    const apple = await makeCollection(orm, f.me.id, { name: 'Apple' });
+    await service.link(f.alps.id, banana.id, writer(f.me.id));
+    await service.link(f.alps.id, f.lists.food.id, writer(f.me.id));
+    await service.link(f.alps.id, apple.id, writer(f.me.id));
+    const { links } = await service.list(f.alps.id, reader(f.me.id));
+    expect(links.map((link) => link.name)).toEqual(['Apple', 'banana', 'Food']);
   });
 });

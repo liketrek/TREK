@@ -17,6 +17,7 @@ import {
   entryKey,
   entryOf,
   fromListOf,
+  readInChunks,
   groupBy,
   identityOfAnchor,
   infoOf,
@@ -165,6 +166,15 @@ export class PlacesLibraryService {
     return this.repo.anchorOfUse(armsOfReach(reach), fromListOf(kind), id);
   }
 
+  /** Which of `uses` the user reaches, each with the entry it stands for. */
+  async reachedUses(
+    reach: LibraryReach,
+    uses: readonly { kind: PlacesLibraryKind; id: number }[],
+  ): Promise<LibraryUseRow[]> {
+    const wanted = uses.map((use) => ({ fromList: fromListOf(use.kind), useId: use.id }));
+    return readInChunks(wanted, (chunk) => this.repo.reachedUses(armsOfReach(reach), chunk));
+  }
+
   /** The uses the user reaches, of the entries `anchors` or of all of them. */
   async usesOf(reach: LibraryReach, anchors: number[] | null): Promise<LibraryUseRow[]> {
     return this.repo.usesOf(armsOfReach(reach), anchors);
@@ -180,9 +190,10 @@ export class PlacesLibraryService {
       const id = identityOfAnchor(anchor);
       return id === null ? [] : [id];
     });
-    const trips = tripPlaceIds.length > 0 ? await this.repo.tripPlaces(tripPlaceIds, reach.tripIds) : [];
-    const saved = savedIds.length > 0 ? await this.repo.savedPlaces(reach.collectionIds, savedIds) : [];
-    const identities = identityIds.length > 0 ? await this.repo.identities(reach.userId, identityIds) : [];
+    // In blocks, so a large library stays under the engines' limits on bound parameters.
+    const trips = await readInChunks(tripPlaceIds, (chunk) => this.repo.tripPlaces(chunk, reach.tripIds));
+    const saved = await readInChunks(savedIds, (chunk) => this.repo.savedPlaces(reach.collectionIds, chunk));
+    const identities = await readInChunks(identityIds, (chunk) => this.repo.identities(reach.userId, chunk));
     return rowsByAnchor(anchors, own, trips, saved, identities);
   }
 

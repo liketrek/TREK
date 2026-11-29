@@ -4,7 +4,7 @@
  * listing fields an update writes, the cursor of a page of places, and a saved
  * place as the list file carries it, the grouping of the batched hydration
  * reads, the trip dedup set a copy checks, the place fields a trip save takes
- * and the order a reorder writes. COLLECTIONS-HELPERS-001 to 013.
+ * the order a reorder writes and the trip tags a copy takes. COLLECTIONS-HELPERS-001 to 014.
  */
 import type { CollectionPlaceRow } from '../../../src/db/repositories/Collections.repository';
 import type { PlaceRow } from '../../../src/db/repositories/Places.repository';
@@ -17,8 +17,10 @@ import {
   parseLinks,
   placeOrderOf,
   serializeLinks,
+  tagKeyOf,
   tripDedupSet,
   tripPlaceFields,
+  tripTagIdsOf,
 } from '../../../src/nest/collections/collections.helpers';
 
 import { describe, expect, it } from 'vitest';
@@ -237,5 +239,35 @@ describe('placeOrderOf (PLC-03)', () => {
     expect(placeOrderOf([1, 2], [2, 1])).toEqual([2, 1]);
     expect(placeOrderOf([1, 2], [2, 9])).toBeNull();
     expect(placeOrderOf([1, 2], [2, 2])).toBeNull();
+  });
+});
+
+describe('tripTagIdsOf', () => {
+  it('COLLECTIONS-HELPERS-014: reuses known tags, makes each missing name once, the first spelling wins', async () => {
+    const known = new Map([[tagKeyOf(' Food '), 7]]);
+    const made: Array<[string, string]> = [];
+    let next = 100;
+    const makeTag = (name: string, color: string) => {
+      made.push([name, color]);
+      next += 1;
+      return Promise.resolve(next);
+    };
+    const ids = await tripTagIdsOf(
+      [
+        { name: 'food', color: '#111111' },
+        { name: ' Rooftop ', color: '#222222' },
+        { name: 'rooftop', color: '#333333' },
+        { name: 'Quiet', color: '#444444' },
+      ],
+      known,
+      makeTag,
+    );
+    expect(ids).toEqual([7, 101, 101, 102]);
+    expect(made).toEqual([
+      ['Rooftop', '#222222'],
+      ['Quiet', '#444444'],
+    ]);
+    expect(known.get('rooftop')).toBe(101);
+    expect(await tripTagIdsOf([], known, makeTag)).toEqual([]);
   });
 });
