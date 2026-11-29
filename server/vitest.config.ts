@@ -183,6 +183,7 @@ export default defineConfig({
         // that it is off the 80 catch-all, where a new domain could shed twenty
         // points without anything noticing.
         'src/nest/place-shadow/**/*.ts': { statements: 90, branches: 80, functions: 90, lines: 95 },
+        'src/nest/places-library/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/places/**/*.ts': { statements: 91, branches: 82, functions: 96, lines: 94 },
         'src/nest/platform/**/*.ts': { statements: 99, branches: 99, functions: 99, lines: 99 },
         'src/nest/plugins/**/*.ts': { statements: 86, branches: 81, functions: 78, lines: 89 },

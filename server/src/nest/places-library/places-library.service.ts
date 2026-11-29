@@ -1,0 +1,269 @@
+import {
+  PlacesLibraryRepository,
+  type LibraryArms,
+  type LibraryCollectionPlaceRow,
+  type LibraryMatch,
+  type LibrarySort,
+  type LibraryTripPlaceRow,
+} from '../../db/repositories/PlacesLibrary.repository';
+import { CollectionsService } from '../collections/collections.service';
+import { badRequest, notFound } from '../common/domain-error';
+import { PermissionsService } from '../permissions/permissions.service';
+import { TripMembershipService } from '../trip-membership/trip-membership.service';
+import {
+  decodeLibraryCursor,
+  encodeLibraryCursor,
+  entryKey,
+  entryOf,
+  groupBy,
+  infoOf,
+  ratingOf,
+  rowsByAnchor,
+  type EntryRows,
+  type OriginAccess,
+} from './places-library.helpers';
+import { Injectable } from '@nestjs/common';
+import {
+  PLACES_LIBRARY_PAGE_DEFAULT,
+  type PlacesLibraryDetail,
+  type PlacesLibraryDetailResponse,
+  type PlacesLibraryEntry,
+  type PlacesLibraryKind,
+  type PlacesLibraryPageResponse,
+  type PlacesLibraryQuery,
+} from '@trek/shared';
+
+/** Who asks, as the permission check reads them. */
+export interface LibraryUser {
+  id: number;
+  role: string;
+}
+
+/** What the user reaches right now, read anew for every call. */
+interface Reach {
+  tripIds: number[];
+  collectionIds: number[];
+}
+
+interface LibraryListOptions {
+  /** End a page early once its entries run this long as JSON (the assistant cuts long tool answers). */
+  maxChars?: number;
+}
+
+const placeNotFound = () => notFound('Place not found');
+
+/**
+ * PLC-07/PLC-08 "All places": the saved places of every list the user can
+ * open and the places of every trip they can open, read only and paged, and
+ * one entry in detail with what each of its origins keeps. Who sees what is
+ * the existing checks, asked anew for every call: the lists of
+ * `CollectionsService.accessibleCollectionIds`, the trips of
+ * `TripMembershipService.listAccessibleTripIds`, the list roles for editing a
+ * saved place and the trip's 'place_edit' for editing a trip place. A list or
+ * trip out of reach is not found, never hinted at.
+ */
+@Injectable()
+export class PlacesLibraryService {
+  constructor(
+    private readonly repo: PlacesLibraryRepository,
+    private readonly collections: CollectionsService,
+    private readonly membership: TripMembershipService,
+    private readonly permissions: PermissionsService,
+  ) {}
+
+  async list(
+    user: LibraryUser,
+    query: PlacesLibraryQuery,
+    options: LibraryListOptions = {},
+  ): Promise<PlacesLibraryPageResponse> {
+    const sort: LibrarySort = query.sort ?? 'name';
+    const after = query.cursor === undefined ? null : decodeLibraryCursor(sort, query.cursor);
+    if (query.cursor !== undefined && after === null) {
+      throw badRequest('Invalid cursor: pass the next_cursor of the page before');
+    }
+    const reach = await this.reach(user.id);
+    const arms = armsFor(reach, query);
+    const match: LibraryMatch = {
+      search: query.q ? query.q : null,
+      categoryId: query.category_id ?? null,
+      status: query.status ?? null,
+    };
+
+    const facets = { ...arms, tripIds: reach.tripIds, collectionIds: reach.collectionIds };
+    const counts = await this.repo.countEntries(facets, { ...match, status: null });
+    const narrowed =
+      query.kind !== undefined ||
+      query.collection_id !== undefined ||
+      query.trip_id !== undefined ||
+      query.status !== undefined;
+    const total = narrowed ? (await this.repo.countEntries(arms, match)).all : counts.all;
+
+    const limit = query.limit ?? PLACES_LIBRARY_PAGE_DEFAULT;
+    // One entry more than the page holds says whether another page follows.
+    const anchors = await this.repo.pageEntries(arms, match, sort, after, limit + 1);
+    const candidates = anchors.slice(0, limit);
+    const entries = fitPage(
+      await this.entries(
+        user,
+        reach,
+        candidates.map((anchor) => anchor.anchor_key),
+      ),
+      options.maxChars,
+    );
+    // The page goes on after its last entry; a place deleted between the reads leaves no gap in the order.
+    const lastKey = entries[entries.length - 1]?.key;
+    const last =
+      lastKey === undefined
+        ? candidates[candidates.length - 1]
+        : candidates.find((anchor) => entryKey(anchor.anchor_key) === lastKey);
+    const more = anchors.length > limit || (last !== undefined && last !== candidates[candidates.length - 1]);
+    return {
+      entries,
+      total,
+      counts,
+      next_cursor: more && last ? encodeLibraryCursor(sort, last) : null,
+    };
+  }
+
+  /** One entry, opened from the trip place or the saved place `id`, with what each origin keeps. */
+  async detail(user: LibraryUser, kind: PlacesLibraryKind, id: number): Promise<PlacesLibraryDetailResponse> {
+    const reach = await this.reach(user.id);
+    const anchor =
+      kind === 'trip'
+        ? await this.repo.findTripPlace(id, reach.tripIds)
+        : await this.repo.findSavedPlaceKey(id, reach.collectionIds, reach.tripIds);
+    if (anchor === null) throw placeNotFound();
+    const rows = (await this.rows(reach, [anchor]))[0];
+    if (!rows) throw placeNotFound();
+    const entry = entryOf(rows, await this.access(user, rows.trip ? [rows.trip] : [], rows.saved));
+    return { entry, details: await this.details(user.id, rows) };
+  }
+
+  private async reach(userId: number): Promise<Reach> {
+    const tripIds = await this.membership.listAccessibleTripIds(userId);
+    const collectionIds = await this.collections.accessibleCollectionIds(userId);
+    return { tripIds, collectionIds };
+  }
+
+  private async rows(reach: Reach, anchors: number[]): Promise<EntryRows[]> {
+    const tripPlaceIds = anchors.filter((anchor) => anchor > 0);
+    const savedIds = anchors.filter((anchor) => anchor < 0).map((anchor) => -anchor);
+    const trips = tripPlaceIds.length > 0 ? await this.repo.tripPlaces(tripPlaceIds, reach.tripIds) : [];
+    const saved =
+      anchors.length > 0 ? await this.repo.savedPlaces(reach.collectionIds, reach.tripIds, savedIds, tripPlaceIds) : [];
+    return rowsByAnchor(anchors, trips, saved);
+  }
+
+  private async entries(user: LibraryUser, reach: Reach, anchors: number[]): Promise<PlacesLibraryEntry[]> {
+    const rows = await this.rows(reach, anchors);
+    const access = await this.access(
+      user,
+      rows.flatMap((row) => (row.trip ? [row.trip] : [])),
+      rows.flatMap((row) => row.saved),
+    );
+    return rows.map((row) => entryOf(row, access));
+  }
+
+  /**
+   * Whether the user may change each origin: a saved place with any list role
+   * but viewer (assertCanEdit's rule), a trip place with 'place_edit', which
+   * reads the same for every trip the user owns and for every one they are a
+   * member of, so it is asked once for each.
+   */
+  private async access(
+    user: LibraryUser,
+    trips: readonly LibraryTripPlaceRow[],
+    saved: readonly LibraryCollectionPlaceRow[],
+  ): Promise<OriginAccess> {
+    const listIds = [...new Set(saved.map((row) => row.collection_id))];
+    const roles = listIds.length > 0 ? await this.repo.collectionRoles(user.id, listIds) : [];
+    const editableLists = new Set(roles.filter((role) => role.role !== 'viewer').map((role) => role.id));
+    const asOwner = trips.some((row) => row.trip_owner_id === user.id)
+      ? await this.permissions.checkPermission('place_edit', user.role, user.id, user.id, false)
+      : false;
+    const asMember = trips.some((row) => row.trip_owner_id !== user.id)
+      ? await this.permissions.checkPermission('place_edit', user.role, null, user.id, true)
+      : false;
+    return {
+      canEditTrip: (row) => (row.trip_owner_id === user.id ? asOwner : asMember),
+      canEditList: (row) => editableLists.has(row.collection_id),
+    };
+  }
+
+  /** What each origin keeps, in the entry's origin order: the trip place first, then the saved places. */
+  private async details(userId: number, rows: EntryRows): Promise<PlacesLibraryDetail[]> {
+    const details: PlacesLibraryDetail[] = [];
+    if (rows.trip) {
+      const placeIds = [rows.trip.id];
+      const notes = await this.repo.tripPlaceNotes(placeIds);
+      const ratings = await this.repo.tripPlaceRatings(placeIds);
+      const days = await this.repo.plannedDays(placeIds);
+      const booked = await this.repo.bookedPlaces(placeIds);
+      details.push({
+        kind: 'trip',
+        place_id: rows.trip.id,
+        info: infoOf(rows.trip),
+        notes: notes[0]?.notes ?? null,
+        rating: ratingOf(ratings, userId),
+        days: days.map((day) => ({
+          day_id: day.day_id,
+          day_number: day.day_number,
+          date: day.date,
+          title: day.title,
+          time: day.time,
+          end_time: day.end_time,
+        })),
+        has_accommodation: booked.stays.includes(rows.trip.id),
+        has_reservation: booked.bookings.includes(rows.trip.id),
+      });
+    }
+    if (rows.saved.length > 0) {
+      const savedIds = rows.saved.map((row) => row.id);
+      const notes = new Map((await this.repo.savedPlaceNotes(savedIds)).map((row) => [row.id, row.notes]));
+      const labels = groupBy(await this.repo.savedPlaceLabels(savedIds), (row) => row.collection_place_id);
+      const ratings = groupBy(await this.repo.savedPlaceRatings(savedIds), (row) => row.target_id);
+      for (const row of rows.saved) {
+        details.push({
+          kind: 'list',
+          collection_place_id: row.id,
+          info: infoOf(row),
+          notes: notes.get(row.id) ?? null,
+          labels: (labels.get(row.id) ?? []).map(({ id, name, color }) => ({ id, name, color })),
+          rating: ratingOf(ratings.get(row.id) ?? [], userId),
+        });
+      }
+    }
+    return details;
+  }
+}
+
+/**
+ * Which trips and lists the page reads. A filter on a list (its kind, one
+ * list, a status) leaves the trips out, a filter on a trip the lists; a list
+ * or trip out of reach reads as none, so it answers like an empty one.
+ */
+function armsFor(reach: Reach, query: PlacesLibraryQuery): LibraryArms {
+  const listsOnly = query.kind === 'list' || query.collection_id !== undefined || query.status !== undefined;
+  const tripsOnly = query.kind === 'trip' || query.trip_id !== undefined;
+  if (listsOnly && tripsOnly) throw badRequest('Filter by a trip or by a list, not both');
+  const only = (ids: number[], id: number | undefined) =>
+    id === undefined ? ids : ids.filter((reachable) => reachable === id);
+  return {
+    tripIds: listsOnly ? [] : only(reach.tripIds, query.trip_id),
+    collectionIds: tripsOnly ? [] : only(reach.collectionIds, query.collection_id),
+    reachableTripIds: reach.tripIds,
+  };
+}
+
+/** The entries in order until their JSON would pass `maxChars`; always at least one. */
+function fitPage(entries: PlacesLibraryEntry[], maxChars: number | undefined): PlacesLibraryEntry[] {
+  if (maxChars === undefined) return entries;
+  const page: PlacesLibraryEntry[] = [];
+  let chars = 0;
+  for (const entry of entries) {
+    chars += JSON.stringify(entry).length + 1;
+    if (page.length > 0 && chars > maxChars) break;
+    page.push(entry);
+  }
+  return page;
+}

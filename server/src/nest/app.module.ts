@@ -80,6 +80,7 @@ import { PlaceContribModule } from './place-contrib/place-contrib.module';
 import { PlaceEnrichmentModule } from './place-enrichment/place-enrichment.module';
 import { PlaceImportModule } from './place-import/place-import.module';
 import { PlaceShadowModule } from './place-shadow/place-shadow.module';
+import { PlacesLibraryModule } from './places-library/places-library.module';
 import { PlacesModule } from './places/places.module';
 import { PlatformModule } from './platform/platform.module';
 import { SpaFallbackFilter } from './platform/spa-fallback.filter';
@@ -202,6 +203,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     JourneyRecordingsModule,
     TripJournalLinkModule,
     CollectionsModule,
+    PlacesLibraryModule,
     ShareModule,
     TripInviteModule,
     TransitModule,

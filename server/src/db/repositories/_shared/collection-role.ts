@@ -83,5 +83,14 @@ export async function resolveCollectionRole(
     { fields: ['role'] },
   );
   if (!member) return null;
-  return member.role === 'admin' || member.role === 'viewer' ? (member.role as 'admin' | 'viewer') : 'editor';
+  return memberRoleOf(member.role);
+}
+
+/**
+ * The role an accepted member row grants: `'admin'`/`'viewer'` as stored,
+ * anything else `'editor'` (the legacy `roleOf` fallback). Shared with the
+ * reads that resolve the roles of many lists at once.
+ */
+export function memberRoleOf(stored: string | null | undefined): 'admin' | 'editor' | 'viewer' {
+  return stored === 'admin' || stored === 'viewer' ? stored : 'editor';
 }

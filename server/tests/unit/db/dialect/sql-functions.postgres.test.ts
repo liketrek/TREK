@@ -1,6 +1,7 @@
 import {
   castIntegerKysely,
   concatKysely,
+  containsIgnoringCaseKysely,
   currentTimestampKysely,
   integerTextEqualsKysely,
   nowPlusSecondsKysely,
@@ -274,6 +275,28 @@ describe('kysely-functions (postgres)', () => {
       .compile();
     expect(now.sql).toBe(`select to_char(${NOW}, 'YYYY-MM-DD HH24:MI:SS') as "v" from "users"`);
     expect(now.parameters).toEqual([]);
+  });
+
+  it('SQLFPG-026: containsIgnoringCaseKysely is strpos over both sides lowered, the needle cast to text', () => {
+    const compiled = db
+      .selectFrom('users')
+      .select((eb) => containsIgnoringCaseKysely(pg, eb, 'username', '50%').as('v'))
+      .compile();
+    expect(compiled.sql).toBe('select strpos(lower("username"), lower(cast($1 as text))) > 0 as "v" from "users"');
+    expect(compiled.parameters).toEqual(['50%']);
+
+    // The same statement spelled for SQLite, rendered by this compiler: only the function differs.
+    const onSqlite = db
+      .selectFrom('users')
+      .select((eb) => containsIgnoringCaseKysely(new SqlitePlatform(), eb, 'username', 'x').as('v'))
+      .compile();
+    expect(onSqlite.sql).toBe('select instr(lower("username"), lower(cast($1 as text))) > 0 as "v" from "users"');
+
+    class FakePlatform extends Platform {}
+    const eb = expressionBuilder<ProbeDB, 'users'>();
+    expect(() => containsIgnoringCaseKysely(new FakePlatform(), eb, 'username', 'x')).toThrow(
+      /no implementation for platform FakePlatform/,
+    );
   });
 
   it('SQLFPG-025: an unknown platform still fails closed in the Kysely twins', () => {

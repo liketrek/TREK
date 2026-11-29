@@ -121,6 +121,7 @@ export * from './geo/haversine';
 export * from './geo/longitude';
 export * from './collection/collection.schema';
 export * from './collection/collection-file.schema';
+export * from './places-library/places-library.schema';
 export * from './trip/trip.schema';
 export * from './place/place-hours';
 export * from './place/place-kind';
