@@ -32,8 +32,8 @@ import { TIERS } from './badgeTiers';
 
 const HEX = '46,3 89,27 89,77 46,101 3,77 3,27';
 const INNER = '46,12 80,31 80,73 46,92 12,73 12,31';
-const INK = '#e0f2fe'; // theme-lint-disable: medal line art
-const ACCENT = '#7dd3fc'; // theme-lint-disable: medal line art
+const INK = '#f4f4f5'; // theme-lint-disable: medal line art
+const ACCENT = '#d4d4d8'; // theme-lint-disable: medal line art
 
 /**
  * One drawn symbol per motif, from the same icon set as the rest of TREK so every
@@ -131,9 +131,9 @@ export default function BadgeMedal({
           <stop offset="1" stopColor={c1} />
         </linearGradient>
         <radialGradient id={`${g}-f`} cx="0.35" cy="0.25" r="0.9">
-          <stop offset="0" stopColor="rgb(125 211 252 / 0.32)" />
-          <stop offset="0.55" stopColor="rgb(30 41 70 / 0.82)" />
-          <stop offset="1" stopColor="rgb(10 14 28 / 0.96)" />
+          <stop offset="0" stopColor="rgb(255 255 255 / 0.22)" />
+          <stop offset="0.55" stopColor="rgb(39 39 42 / 0.82)" />
+          <stop offset="1" stopColor="rgb(14 14 16 / 0.96)" />
         </radialGradient>
         <filter id={`${g}-g`} x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation="2" result="b" />

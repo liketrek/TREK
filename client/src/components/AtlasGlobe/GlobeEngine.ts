@@ -10,6 +10,7 @@ import type { Topology } from 'topojson-specification';
 import { GlobeRenderer, MAX_FEATURES, type ArcLayer, type GlobeTheme } from './GlobeRenderer';
 import {
   frameParams,
+  latLimits,
   MAX_ZOOM,
   MIN_ZOOM,
   morphOf,
@@ -486,7 +487,7 @@ export class GlobeEngine {
       const dx = p.x - prev.x;
       const dy = p.y - prev.y;
       this.cam.lon -= dx * kx;
-      this.cam.lat = Math.max(-80, Math.min(80, this.cam.lat + dy * k));
+      this.cam.lat = this.clampLat(this.cam.lat + dy * k);
       this.vx = dx * kx * 0.85 + this.vx * 0.15;
       this.vy = dy * k * 0.85 + this.vy * 0.15;
       this.kick();
@@ -564,7 +565,7 @@ export class GlobeEngine {
     for (let i = 0; i < 2; i++) {
       const f = frameParams(this.cam, this.vp);
       const k = 1 / (f.scale * RAD);
-      this.cam.lat = Math.max(-80, Math.min(80, a.lat + (a.y - f.originY) * k));
+      this.cam.lat = this.clampLat(a.lat + (a.y - f.originY) * k);
       this.cam.lon = a.lon - ((a.x - f.originX) * k) / xSqueeze(f);
     }
   }
@@ -642,6 +643,12 @@ export class GlobeEngine {
     if (!this.raf && this.alive) this.raf = requestAnimationFrame(this.tick);
   }
 
+  /** A latitude for the view's centre, held where the map's edges stay off screen. */
+  private clampLat(lat: number): number {
+    const [south, north] = latLimits(this.cam.zoom, this.vp);
+    return Math.max(south, Math.min(north, lat));
+  }
+
   private tick = (): void => {
     this.raf = 0;
     if (!this.alive) return;
@@ -665,7 +672,7 @@ export class GlobeEngine {
     }
     if (!this.dragging && !this.fly && (Math.abs(this.vx) > 1e-3 || Math.abs(this.vy) > 1e-3)) {
       this.cam.lon -= this.vx;
-      this.cam.lat = Math.max(-80, Math.min(80, this.cam.lat + this.vy));
+      this.cam.lat = this.clampLat(this.cam.lat + this.vy);
       this.vx *= 0.93;
       this.vy *= 0.93;
       moving = true;
@@ -683,6 +690,8 @@ export class GlobeEngine {
       this.zoomAnchor = null;
     }
     this.cam.lon = ((this.cam.lon + 540) % 360) - 180;
+    // Zooming into the flat map narrows how far north and south it may look.
+    this.cam.lat = this.clampLat(this.cam.lat);
 
     this.frame = frameParams(this.cam, this.vp);
     const want = this.wantedWorld();

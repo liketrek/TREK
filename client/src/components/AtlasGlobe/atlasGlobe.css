@@ -6,34 +6,34 @@
  */
 .atlas-globe {
   --ag-glass: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.04));
-  --ag-glass-solid: rgb(16 20 34 / 0.9);
+  --ag-glass-solid: rgb(22 22 24 / 0.9);
   --ag-edge: rgb(255 255 255 / 0.13);
   --ag-edge-hi: rgb(255 255 255 / 0.3);
   --ag-hi: inset 0 1px 0 rgb(255 255 255 / 0.22);
   --ag-shadow: 0 12px 32px rgb(0 0 0 / 0.38);
-  --ag-ink: rgb(238 242 255);
-  --ag-muted: rgb(150 160 182);
-  --ag-faint: rgb(100 110 132);
-  --ag-accent: rgb(125 211 252);
-  --ag-mint: rgb(94 234 212);
-  --ag-label: rgb(226 232 245 / 0.92);
+  --ag-ink: rgb(244 244 245);
+  --ag-muted: rgb(161 161 170);
+  --ag-faint: rgb(113 113 122);
+  --ag-accent: rgb(244 244 245);
+  --ag-mint: rgb(161 161 170);
+  --ag-label: rgb(235 235 237 / 0.92);
   --ag-label-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 10px rgb(0 0 0 / 0.55);
   position: relative;
   color: var(--ag-ink);
-  background: rgb(3 5 12);
+  background: rgb(4 4 5);
 }
 
 html:not(.dark) .ag-btn {
-  background: rgb(15 23 42 / 0.04);
+  background: rgb(24 24 27 / 0.04);
 }
 
 html:not(.dark) .ag-btn[data-on='1'] {
-  background: rgb(37 99 235 / 0.12);
-  border-color: rgb(37 99 235 / 0.4);
+  background: rgb(24 24 27 / 0.12);
+  border-color: rgb(24 24 27 / 0.4);
 }
 
 html:not(.dark) .ag-bar {
-  background: rgb(15 23 42 / 0.08);
+  background: rgb(24 24 27 / 0.08);
 }
 
 .ag-glass {
@@ -96,8 +96,8 @@ html:not(.dark) .ag-bar {
 }
 
 .ag-btn[data-on='1'] {
-  background: rgb(125 211 252 / 0.18);
-  border-color: rgb(125 211 252 / 0.5);
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.45);
 }
 
 .ag-bar {
@@ -112,7 +112,7 @@ html:not(.dark) .ag-bar {
   height: 100%;
   border-radius: 99px;
   background: linear-gradient(90deg, var(--ag-accent), var(--ag-mint));
-  box-shadow: 0 0 12px rgb(125 211 252 / 0.55);
+  box-shadow: 0 0 12px rgb(255 255 255 / 0.35);
   transition: width 0.9s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
@@ -159,10 +159,10 @@ html:not(.dark) .ag-bar {
     radial-gradient(60% 45% at var(--mx, 30%) var(--my, 20%), rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 60%),
     linear-gradient(
       115deg,
-      rgb(125 211 252 / 0) 30%,
-      rgb(167 139 250 / 0.22) 45%,
-      rgb(94 234 212 / 0.2) 55%,
-      rgb(125 211 252 / 0) 70%
+      rgb(255 255 255 / 0) 30%,
+      rgb(255 255 255 / 0.18) 45%,
+      rgb(255 255 255 / 0.14) 55%,
+      rgb(255 255 255 / 0) 70%
     );
   mix-blend-mode: screen;
   pointer-events: none;
@@ -179,7 +179,7 @@ html:not(.dark) .ag-bar {
   border-radius: 99px;
   transform-origin: right center;
   background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.95));
-  box-shadow: 0 0 10px rgb(186 230 253 / 0.8);
+  box-shadow: 0 0 10px rgb(255 255 255 / 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -294,7 +294,7 @@ html:not(.dark) .ag-bar {
   height: 220px;
   margin-top: -36px;
   border-radius: 999px;
-  background: radial-gradient(circle, rgb(125 211 252 / 0.35) 0%, rgb(167 139 250 / 0.18) 40%, transparent 70%);
+  background: radial-gradient(circle, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0.12) 40%, transparent 70%);
   animation: ag-unlock-pulse 1.6s ease-out infinite;
   pointer-events: none;
 }

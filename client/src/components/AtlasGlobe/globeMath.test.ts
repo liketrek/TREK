@@ -4,6 +4,7 @@ import {
   arcSegments,
   frameParams,
   interpolateGreatCircle,
+  latLimits,
   moonPhase,
   MORPH_END,
   MORPH_START,
@@ -107,5 +108,34 @@ describe('globeMath', () => {
     expect(full.lit).toBeGreaterThan(0.95);
     const fresh = moonPhase(new Date(Date.UTC(2026, 0, 18, 19)));
     expect(fresh.lit).toBeLessThan(0.05);
+  });
+
+  describe('latLimits', () => {
+    it('lets the globe tilt to 80 degrees either way', () => {
+      expect(latLimits(1, VP)).toEqual([-80, 80]);
+    });
+
+    it('keeps the cut edges of the flat map off the screen', () => {
+      const zoom = MORPH_END * 2;
+      const [south, north] = latLimits(zoom, VP);
+      const scale = VP.baseRadius * zoom;
+      // At the northern limit the top of the screen shows exactly the pole, and no further.
+      expect(north + VP.flatY / scale / (Math.PI / 180)).toBeCloseTo(90);
+      expect(south - (VP.height - VP.flatY) / scale / (Math.PI / 180)).toBeCloseTo(-90);
+    });
+
+    it('holds a flat map lower than the screen in the middle', () => {
+      const [south, north] = latLimits(MORPH_END, { ...VP, height: 4000, flatY: 2000 });
+      expect(south).toBeCloseTo(0);
+      expect(north).toBeCloseTo(0);
+    });
+
+    it('narrows the range as the globe unrolls', () => {
+      const half = (MORPH_START + MORPH_END) / 2;
+      const [, mid] = latLimits(half, VP);
+      const [, flat] = latLimits(MORPH_END, VP);
+      expect(mid).toBeLessThan(80);
+      expect(mid).toBeGreaterThan(flat);
+    });
   });
 });

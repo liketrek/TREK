@@ -359,7 +359,10 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   // running out from its centre and a shooting star.
   const visitedBefore = useRef<Set<string> | null>(null);
   useEffect(() => {
-    const now = new Set((data?.countries ?? []).filter((c) => countryStatus(c) === 'visited').map((c) => c.code));
+    // Until the Atlas has loaded there is nothing to compare with: the first
+    // answer is what was already visited, not countries visited just now.
+    if (!data) return;
+    const now = new Set(data.countries.filter((c) => countryStatus(c) === 'visited').map((c) => c.code));
     const before = visitedBefore.current;
     visitedBefore.current = now;
     if (!before) return;

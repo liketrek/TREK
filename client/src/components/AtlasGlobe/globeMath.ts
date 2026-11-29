@@ -73,6 +73,22 @@ export function frameParams(cam: GlobeCamera, vp: GlobeViewport): FrameParams {
   };
 }
 
+/**
+ * How far south and north the view's centre may go, in degrees. On the globe a
+ * fixed 80; as it unrolls into the flat map, as far as keeps the map's cut
+ * edges at the poles off the screen (the middle when the map is lower than the
+ * screen, where nothing hides them).
+ */
+export function latLimits(zoom: number, vp: GlobeViewport): [number, number] {
+  const t = morphOf(zoom);
+  if (t <= 0) return [-80, 80];
+  const scale = vp.baseRadius * zoom;
+  let north = 90 - vp.flatY / scale / RAD;
+  let south = -90 + (vp.height - vp.flatY) / scale / RAD;
+  if (south > north) north = south = (north + south) / 2;
+  return [-80 + (south + 80) * t, 80 + (north - 80) * t];
+}
+
 export interface ScreenPoint {
   x: number;
   y: number;

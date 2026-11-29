@@ -52,7 +52,11 @@ export function placeLabels(
   const regionsOn = zoom >= (width < NARROW_WIDTH ? REGION_LABEL_ZOOM_PHONE : REGION_LABEL_ZOOM_WIDE);
   const named = regionsOn ? regionCandidates(engine, cands) : new Set<string>();
   countryCandidates(engine, cands, named, labelFor, labelRegionsOf);
-  cands.sort((a, b) => b.rank - a.rank);
+  // A name on screen keeps its place against a near equal one, so two labels
+  // that overlap while the globe turns do not take turns frame by frame.
+  const shown = new Set(pool.filter((l) => l.key && l.el.style.opacity !== '0').map((l) => l.key));
+  const held = (c: Candidate) => (shown.has(c.key) ? (c.region ? c.rank + 3e5 : c.rank * 1.5) : c.rank);
+  cands.sort((a, b) => held(b) - held(a));
   let regionCount = 0;
 
   const placed: Array<[number, number, number, number]> = [];
@@ -69,26 +73,32 @@ export function placeLabels(
     if (c.region) regionCount++;
   }
 
-  while (pool.length < chosen.length) {
-    const el = document.createElement('div');
-    el.className = 'atlas-globe-label text-caption';
-    host.appendChild(el);
-    pool.push({ el, key: '' });
+  // Every name keeps its own element while it shows; an element only takes a
+  // new name once its old one is gone, so no label jumps to another's place.
+  const wanted = new Set(chosen.map((c) => c.key));
+  const byKey = new Map(pool.filter((l) => wanted.has(l.key)).map((l) => [l.key, l]));
+  const free = pool.filter((l) => !wanted.has(l.key));
+  for (const l of free) {
+    if (l.el.style.opacity !== '0') l.el.style.opacity = '0';
   }
-  pool.forEach((l, i) => {
-    const c = chosen[i];
-    if (!c) {
-      if (l.el.style.opacity !== '0') l.el.style.opacity = '0';
-      return;
-    }
-    if (l.key !== c.key) {
+  for (const c of chosen) {
+    let l = byKey.get(c.key);
+    if (!l) {
+      l = free.pop();
+      if (!l) {
+        const el = document.createElement('div');
+        el.className = 'atlas-globe-label text-caption';
+        host.appendChild(el);
+        l = { el, key: '' };
+        pool.push(l);
+      }
       l.key = c.key;
       l.el.textContent = c.text;
       l.el.dataset.region = c.region ? '1' : '';
     }
     l.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     l.el.style.opacity = String(Math.max(0, Math.min(1, c.fade)));
-  });
+  }
 }
 
 /**

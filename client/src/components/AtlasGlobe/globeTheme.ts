@@ -33,17 +33,17 @@ export function globeTheme(dark: boolean): GlobeTheme {
   const accent = hexToRgb(readCssColor('--accent', dark ? '#e4e4e7' : '#111827'));
   if (dark) {
     return {
-      land: [0.15, 0.18, 0.27],
-      ocean: [0.07, 0.11, 0.22],
-      oceanDeep: [0.025, 0.04, 0.09],
-      space0: [0.008, 0.012, 0.03],
-      space1: [0.04, 0.06, 0.13],
-      glow: [0.49, 0.78, 0.99],
-      border: [0.03, 0.04, 0.09, 0.9],
-      coast: [0.55, 0.75, 1.0, 0.16],
-      regionBorder: [0.9, 0.95, 1.0, 0.32],
+      land: [0.19, 0.19, 0.2],
+      ocean: [0.085, 0.085, 0.09],
+      oceanDeep: [0.03, 0.03, 0.032],
+      space0: [0.006, 0.006, 0.007],
+      space1: [0.035, 0.035, 0.038],
+      glow: [0.18, 0.18, 0.185],
+      border: [0.05, 0.05, 0.055, 0.9],
+      coast: [0.85, 0.85, 0.87, 0.14],
+      regionBorder: [0.95, 0.95, 0.95, 0.3],
       selection: [1, 1, 1, 0.95],
-      arc: [0.88, 0.95, 1.0, 0.95],
+      arc: [0.95, 0.95, 0.95, 0.95],
       dark: true,
     };
   }

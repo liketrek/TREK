@@ -404,7 +404,6 @@ export class GlobeRenderer {
     gl.uniform1f(this.skyP.u.u_radius, f.scale * s.dpr);
     gl.uniform1f(this.skyP.u.u_t, f.t);
     gl.uniform1f(this.skyP.u.u_time, s.time);
-    gl.uniform2f(this.skyP.u.u_drift, f.centerLon, f.centerLat);
     gl.uniform3fv(this.skyP.u.u_space0, th.space0);
     gl.uniform3fv(this.skyP.u.u_space1, th.space1);
     gl.uniform3fv(this.skyP.u.u_glow, th.glow);
