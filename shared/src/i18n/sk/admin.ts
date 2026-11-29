@@ -901,9 +901,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Cestovný denník',
   'admin.addons.catalog.journey.description':
     'Sledovanie cesty a cestovný denník s odbaveniami, fotkami a dennými príbehmi',
-  'admin.addons.catalog.collections.name': 'Zbierky',
+  'admin.addons.catalog.collections.name': 'Moje miesta',
   'admin.addons.catalog.collections.description':
-    'Zbierajte miesta z ľubovoľnej cesty do pomenovaných zoznamov a znovu ich používajte',
+    'Každé miesto z vašich ciest a zoznamov v jednom zobrazení, s pomenovanými zoznamami na zhromažďovanie a opätovné použitie',
   'admin.passkey.title': 'Prihlásenie prístupovým kľúčom',
   'admin.passkey.cardHint':
     'Umožnite používateľom prihlásiť sa pomocou prístupových kľúčov (WebAuthn). V predvolenom nastavení vypnuté.',

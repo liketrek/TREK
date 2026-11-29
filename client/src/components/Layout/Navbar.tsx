@@ -17,6 +17,7 @@ import { useCollapseOnOverflow } from '../../hooks/useCollapseOnOverflow'
 import { openMailInbox } from '../MailIngest/mailInboxOpener'
 import { useMailInboxShell } from '../MailIngest/useMailInboxShell'
 import MailInboxDialog from '../MailIngest/MailInboxDialog'
+import { addonPath } from './navItems'
 import UserMenuFooter from './UserMenuFooter'
 
 const ADDON_ICONS: Record<string, LucideIcon> = { CalendarDays, Briefcase, Globe, Compass, Bookmark }
@@ -105,7 +106,7 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
   }
 
   const tabs = [{ id: '__trips', path: '/dashboard', label: t('nav.myTrips'), Icon: Briefcase },
-    ...globalAddons.map(a => ({ id: a.id, path: `/${a.id}`, label: getAddonName(a), Icon: ADDON_ICONS[a.icon] || CalendarDays })),
+    ...globalAddons.map(a => ({ id: a.id, path: addonPath(a.id), label: getAddonName(a), Icon: ADDON_ICONS[a.icon] || CalendarDays })),
     ...pagePlugins.map(p => ({ id: `plugin:${p.id}`, path: `/plugins/${p.id}`, label: p.name, Icon: resolvePluginIcon(p.icon) })),
     // Empty in this repository — see client/src/managed.
     ...visibleManagedNavItems(user?.role === 'admin').map(m => ({ id: `managed:${m.id}`, path: m.path, label: m.label, Icon: m.Icon }))

@@ -726,8 +726,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'สิทธิ์',
   'admin.addons.catalog.journey.name': 'การเดินทาง',
   'admin.addons.catalog.journey.description': 'ติดตามการเดินทางและบันทึกการเดินทางพร้อมการเช็คอิน รูปภาพ และเรื่องราวประจำวัน',
-  'admin.addons.catalog.collections.name': 'คอลเลกชัน',
-  'admin.addons.catalog.collections.description': 'รวบรวมสถานที่จากการเดินทางใดๆ ลงในรายการที่มีชื่อและนำกลับมาใช้ใหม่',
+  'admin.addons.catalog.collections.name': 'สถานที่ของฉัน',
+  'admin.addons.catalog.collections.description':
+    'ทุกสถานที่จากทริปและรายการของคุณในมุมมองเดียว พร้อมรายการที่ตั้งชื่อไว้สำหรับรวบรวมและนำกลับมาใช้ซ้ำ',
   'admin.passkey.title': 'รหัสผ่านเข้าสู่ระบบ',
   'admin.passkey.cardHint': 'อนุญาตให้ผู้ใช้ลงชื่อเข้าใช้ด้วยรหัสผ่าน (WebAuthn) ปิดโดยค่าเริ่มต้น',
   'admin.passkey.login': 'เปิดใช้งานรหัสผ่านเข้าสู่ระบบ',

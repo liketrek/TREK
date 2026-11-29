@@ -28,7 +28,7 @@ export function usePlaceNameLayout(
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const scope = container.parentElement ?? container;
-        const controls = enabled ? controlBoxes(scope, PLACE_NAMES_CONTROLS).filter((b) => b.right > b.left) : [];
+        const controls = enabled ? controlBoxes(scope, PLACE_NAMES_CONTROLS).filter((b) => b.x1 > b.x0) : [];
         layoutPlaceNames(container, enabled, controls);
       });
     };

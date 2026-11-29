@@ -304,6 +304,18 @@
       "mobile": ["src/mobile/screens/collections/MCollLocationSearch.tsx"]
     },
     {
+      "feature": "Places: a place of all places",
+      "hooks": ["src/components/Collections/libraryDates.ts"],
+      "desktop": ["src/components/Collections/LibraryPlaceDetail.tsx"],
+      "mobile": ["src/mobile/screens/collections/MLibraryPlaceSheet.tsx"]
+    },
+    {
+      "feature": "Places: all places",
+      "hooks": ["src/components/Collections/usePlacesLibrary.ts"],
+      "desktop": ["src/components/Collections/PlacesLibraryView.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlacesLibrary.tsx"]
+    },
+    {
       "feature": "Collection sharing",
       "hooks": ["src/components/Collections/useCollectionSharing.ts"],
       "desktop": ["src/components/Collections/ShareCollectionModal.tsx"],
@@ -1132,6 +1144,7 @@
     }
   ],
   "mobileOnly": {
+    "src/mobile/screens/collections/MCollFilterKit.tsx": "Markup only: the filter chips, dropdown rows and empty note the phone's lists and all-places screens share; the desktop draws its own filter row (FilterDropdown).",
     "src/mobile/screens/trip/sheets/MReviewNotice.tsx": "The transport sheet's row asking for a look at an imported booking; the desktop dialog folds the same \"looks right\" action into its review pill (ReviewPill in bookingParts.tsx), so there is no separate twin.",
     "src/mobile/screens/mail/MMailInboxHost.tsx": "Mounts the phone shell's one inbox sheet and reads the person's import settings; the desktop mounts its dialog from the Navbar, so there is no twin.",
     "src/mobile/screens/admin/MAdminOidcCard.tsx": "Markup only; the OIDC card of MAdminSettingsSection, with the form state from useAdmin and the save from its useAdminSettingsActions handed in through props.",

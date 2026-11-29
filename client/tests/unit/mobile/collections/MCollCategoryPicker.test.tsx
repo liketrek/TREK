@@ -5,7 +5,7 @@ import MCollCategoryPicker from '../../../../src/mobile/screens/collections/MCol
 import type { Category } from '../../../../src/types'
 import { useTranslation } from '../../../../src/i18n'
 
-// FE-MOB-CCATP-001 to FE-MOB-CCATP-010
+// FE-MOB-CCATP-001 to FE-MOB-CCATP-011
 
 const CATEGORIES = [
   // In CATEGORY_SPEC — takes the design colour/icon, not the DB row.
@@ -100,5 +100,20 @@ describe('MCollCategoryPicker', () => {
     const options = screen.getAllByRole('button').slice(1)
     expect(options).toHaveLength(1)
     expect(options[0]).toHaveTextContent('No category')
+  })
+
+  it('FE-MOB-CCATP-011: as a tile it sits in front of the name field and opens the same list', () => {
+    const onChange = vi.fn<(id: number | null) => void>()
+    render(
+      <Harness variant="tile" categories={CATEGORIES} value={2} onChange={onChange}>
+        <input aria-label="Name" />
+      </Harness>,
+    )
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument()
+    const tile = screen.getByRole('button', { name: /Winery/ })
+    expect(tile).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(tile)
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurant' }))
+    expect(onChange).toHaveBeenCalledWith(1)
   })
 })

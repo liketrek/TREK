@@ -7,13 +7,13 @@ import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, D
 import { AddRowButton, EditorField, INPUT, Segmented, TEXTAREA } from '../shared/dialogParts'
 import NoteFormatToolbar from '../shared/NoteFormatToolbar'
 import { Tooltip } from '../shared/Tooltip'
-import { getCategoryIcon } from '../shared/categoryIcons'
 import { normalizeLinkUrl, STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { Category, TranslationFn } from '../../types'
 import type { CollectionStatus } from '@trek/shared'
 import { str } from './addPlaceModel'
 import { useAddPlaceToCollection } from './useAddPlaceToCollection'
 import { PlaceFormLocation } from '../Planner/PlaceFormLocation'
+import CategoryTileMenu from './CategoryTileMenu'
 
 /**
  * The search row, pinned to the top of the scrolling body. The dialog stays open
@@ -22,10 +22,6 @@ import { PlaceFormLocation } from '../Planner/PlaceFormLocation'
  * margins let its background cover the body's padding while it is stuck.
  */
 const STICKY_SEARCH = 'sticky top-0 z-20 -mx-6 -mt-5 bg-surface-card px-6 pb-4 pt-5'
-/** A chip of the category row; the picked one wears the category's own colour. */
-const CHIP = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold'
-const CHIP_OFF = 'border-edge-faint bg-surface-card text-content-muted hover:text-content'
-const CHIP_NONE_ON = 'border-content bg-surface-card text-content'
 const ROW_ACTION = 'grid h-8 w-8 flex-none place-items-center rounded-[9px] text-content-faint hover:bg-surface-secondary'
 
 interface AddPlaceToCollectionModalProps {
@@ -65,7 +61,10 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
 
   const header = (
     <DialogHeader
-      tile={<DialogTile><MapPinned size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
+      // The category is the tile in front of the name: one tap picks it, no chip row below.
+      tile={categories.length > 0
+        ? <CategoryTileMenu categories={categories} value={categoryId} onChange={setCategoryId} t={t} />
+        : <DialogTile><MapPinned size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
       tint={NEUTRAL_TINT}
       labelId={labelId}
       onClose={onClose}
@@ -177,39 +176,6 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
           })}
         />
       </EditorField>
-
-      {categories.length > 0 && (
-        <EditorField label={t('collections.category')}>
-          <div role="group" aria-label={t('collections.category')} className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCategoryId(null)}
-              aria-pressed={categoryId == null}
-              className={`${CHIP} ${categoryId == null ? CHIP_NONE_ON : CHIP_OFF}`}
-              style={fs(12, 'body')}
-            >
-              {t('collections.noCategory')}
-            </button>
-            {categories.map(cat => {
-              const Icon = getCategoryIcon(cat.icon ?? undefined)
-              const on = categoryId === cat.id
-              const col = cat.color || '#6366f1' // theme-lint-disable: the category's own colour, and the default one without a colour is drawn in
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryId(cat.id)}
-                  aria-pressed={on}
-                  className={`${CHIP} ${CHIP_OFF}`}
-                  style={{ ...fs(12, 'body'), ...(on ? { color: col, background: `color-mix(in oklch, ${col} 15%, transparent)`, borderColor: `color-mix(in oklch, ${col} 40%, transparent)` } : {}) }}
-                >
-                  <Icon size={13} /> {cat.name}
-                </button>
-              )
-            })}
-          </div>
-        </EditorField>
-      )}
 
       <DialogSection
         label={<label htmlFor={`${fieldId}-description`}>{t('collections.description')}</label>}

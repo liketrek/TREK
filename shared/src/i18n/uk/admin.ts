@@ -901,9 +901,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Щоденник подорожей',
   'admin.addons.catalog.journey.description':
     'Відстеження поїздок і щоденник подорожей з позначками, фото та щоденними історіями',
-  'admin.addons.catalog.collections.name': 'Колекції',
+  'admin.addons.catalog.collections.name': 'Мої місця',
   'admin.addons.catalog.collections.description':
-    'Збирайте місця з будь-яких подорожей у іменовані списки та використовуйте їх знову',
+    'Усі місця з ваших подорожей і списків в одному вигляді, а також іменовані списки, щоб збирати й повторно використовувати місця',
   'admin.passkey.title': 'Вхід за допомогою passkey',
   'admin.passkey.cardHint':
     'Дозволити користувачам входити за допомогою passkey (WebAuthn). За замовчуванням вимкнено.',

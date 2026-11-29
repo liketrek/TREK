@@ -10,6 +10,9 @@ const SKIP_KEYS: Record<CollectionMapSkipReason, string> = {
   invalid: 'collections.file.mapSkipInvalid',
 };
 
+/** What a list file holds for a place; the file schema leaves its places to the server to check. */
+type MapPlace = { name?: string; address?: string | null };
+
 interface MapImportPreviewProps {
   file: CollectionFile;
   map: Pick<CollectionMapReadResult, 'skipped' | 'folders'>;
@@ -51,7 +54,7 @@ export default function MapImportPreview({
         </button>
       </div>
       <ul className="m-0 flex max-h-[34vh] list-none flex-col gap-0.5 overflow-y-auto rounded-[14px] border border-edge-faint bg-surface-secondary p-1.5">
-        {file.places.map((place, index) => {
+        {(file.places as MapPlace[]).map((place, index) => {
           const on = picked.has(index);
           const folder = map.folders[index];
           return (

@@ -8,6 +8,7 @@ import type {
   TrekCard,
 } from '@trek/shared';
 
+import { placesPath } from '../../../../utils/placesRoutes';
 import type { EntityTarget } from '../cardTypes';
 
 /**
@@ -26,12 +27,12 @@ export const MAX_FACTS = 4;
 
 /** Where a list opens in Collections. */
 export function listTarget(listId: number | null): EntityTarget {
-  return { kind: 'page', path: listId === null ? '/collections' : `/collections/${listId}` };
+  return { kind: 'page', path: placesPath(listId === null ? 'saved' : listId) };
 }
 
 /** Where a saved place opens: its list, with the place selected. */
 function placeTarget(listId: number, placeId: number | null): EntityTarget {
-  const path = `/collections/${listId}`;
+  const path = placesPath(listId);
   return { kind: 'page', path: placeId === null ? path : `${path}?place=${placeId}` };
 }
 

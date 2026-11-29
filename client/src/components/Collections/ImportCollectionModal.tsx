@@ -280,8 +280,6 @@ export default function ImportCollectionModal({
       onClose={onClose}
       labelledBy={titleId}
       width="narrow"
-      // The body grows once a file is read; the top edge stays where it was.
-      align="top"
       header={(
         <DialogHeader
           tile={<DialogTile><FileDown size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}

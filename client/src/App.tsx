@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState, useRef, ReactNode, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router'
+import LegacyCollectionsRedirect from './components/Collections/LegacyCollectionsRedirect'
 import { useAuthStore } from './store/authStore'
 import { useSettingsStore } from './store/settingsStore'
 import { applyAppearance } from './theme/applyAppearance'
@@ -637,22 +638,20 @@ export default function App() {
                 journey, not navigated away to. */}
             <Route path="studio" element={<JourneyStudioPage />} />
           </Route>
-          <Route
-            path="/collections"
-            element={
-              <ProtectedRoute addonId="collections">
-                <ViewportRoute phone={MCollectionsScreen} desktop={CollectionsPage} />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/collections/:id"
-            element={
-              <ProtectedRoute addonId="collections">
-                <ViewportRoute phone={MCollectionsScreen} desktop={CollectionsPage} />
-              </ProtectedRoute>
-            }
-          />
+          {['/places', '/places/saved', '/places/:id'].map(path => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <ProtectedRoute addonId="collections">
+                  <ViewportRoute phone={MCollectionsScreen} desktop={CollectionsPage} />
+                </ProtectedRoute>
+              }
+            />
+          ))}
+          {/* Collections became Places (PLC-07); the old links keep working. */}
+          <Route path="/collections" element={<LegacyCollectionsRedirect />} />
+          <Route path="/collections/:id" element={<LegacyCollectionsRedirect />} />
           <Route
             path="/notifications"
             element={

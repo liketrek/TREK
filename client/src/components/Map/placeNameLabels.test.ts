@@ -3,17 +3,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { controlBoxes, layoutPlaceNames, tagPlaceName } from './placeNameLabels';
 
-type Rect = { left: number; top: number; width: number; height: number };
+type Rect = { x: number; y: number; w: number; h: number };
 
 /** jsdom lays nothing out, so every element answers the box it was given. */
 function place(el: Element, r: Rect): void {
-  el.getBoundingClientRect = () =>
-    ({ ...r, right: r.left + r.width, bottom: r.top + r.height, x: r.left, y: r.top, toJSON: () => ({}) }) as DOMRect;
+  el.getBoundingClientRect = () => ({ x: r.x, y: r.y, width: r.w, height: r.h, toJSON: () => ({}) }) as DOMRect;
 }
 
 function mapWith(pins: { name: string; priority: 0 | 1 | 2; at: Rect; label: Rect }[]): HTMLElement {
   const container = document.createElement('div');
-  place(container, { left: 0, top: 0, width: 800, height: 600 });
+  place(container, { x: 0, y: 0, w: 800, h: 600 });
   document.body.appendChild(container);
   for (const pin of pins) {
     const el = document.createElement('div');
@@ -42,8 +41,8 @@ describe('place names on the map', () => {
       {
         name: '<b>Senso-ji</b>',
         priority: 0,
-        at: { left: 10, top: 10, width: 20, height: 20 },
-        label: { left: 36, top: 12, width: 80, height: 16 },
+        at: { x: 10, y: 10, w: 20, h: 20 },
+        label: { x: 36, y: 12, w: 80, h: 16 },
       },
     ]);
     layoutPlaceNames(c, true);
@@ -57,14 +56,14 @@ describe('place names on the map', () => {
       {
         name: 'Plain',
         priority: 0,
-        at: { left: 10, top: 10, width: 20, height: 20 },
-        label: { left: 36, top: 12, width: 80, height: 16 },
+        at: { x: 10, y: 10, w: 20, h: 20 },
+        label: { x: 36, y: 12, w: 80, h: 16 },
       },
       {
         name: 'Picked',
         priority: 2,
-        at: { left: 10, top: 60, width: 20, height: 20 },
-        label: { left: 40, top: 14, width: 80, height: 16 },
+        at: { x: 10, y: 60, w: 20, h: 20 },
+        label: { x: 40, y: 14, w: 80, h: 16 },
       },
     ]);
     layoutPlaceNames(c, true);
@@ -78,29 +77,29 @@ describe('place names on the map', () => {
       {
         name: 'Covers a pin',
         priority: 0,
-        at: { left: 10, top: 10, width: 20, height: 20 },
-        label: { left: 36, top: 12, width: 80, height: 16 },
+        at: { x: 10, y: 10, w: 20, h: 20 },
+        label: { x: 36, y: 12, w: 80, h: 16 },
       },
       {
         name: 'Neighbour',
         priority: 0,
-        at: { left: 60, top: 8, width: 20, height: 20 },
-        label: { left: 300, top: 300, width: 40, height: 16 },
+        at: { x: 60, y: 8, w: 20, h: 20 },
+        label: { x: 300, y: 300, w: 40, h: 16 },
       },
       {
         name: 'Edge',
         priority: 0,
-        at: { left: 760, top: 200, width: 20, height: 20 },
-        label: { left: 786, top: 202, width: 80, height: 16 },
+        at: { x: 760, y: 200, w: 20, h: 20 },
+        label: { x: 786, y: 202, w: 80, h: 16 },
       },
       {
         name: 'Under control',
         priority: 0,
-        at: { left: 400, top: 500, width: 20, height: 20 },
-        label: { left: 426, top: 502, width: 80, height: 16 },
+        at: { x: 400, y: 500, w: 20, h: 20 },
+        label: { x: 426, y: 502, w: 80, h: 16 },
       },
     ]);
-    layoutPlaceNames(c, true, [{ left: 450, top: 490, right: 520, bottom: 530 }]);
+    layoutPlaceNames(c, true, [{ x0: 450, y0: 490, x1: 520, y1: 530 }]);
     const hidden = labels(c).map((l) => l.hasAttribute('data-hidden'));
     expect(hidden).toEqual([true, false, true, true]);
   });
@@ -110,8 +109,8 @@ describe('place names on the map', () => {
       {
         name: 'Senso-ji',
         priority: 0,
-        at: { left: 10, top: 10, width: 20, height: 20 },
-        label: { left: 36, top: 12, width: 80, height: 16 },
+        at: { x: 10, y: 10, w: 20, h: 20 },
+        label: { x: 36, y: 12, w: 80, h: 16 },
       },
     ]);
     layoutPlaceNames(c, true);
@@ -123,9 +122,9 @@ describe('place names on the map', () => {
   it('FE-MAP-PLACENAMES-005: control boxes are read off the elements the selector finds', () => {
     const c = document.createElement('div');
     const btn = document.createElement('button');
-    place(btn, { left: 5, top: 6, width: 30, height: 30 });
+    place(btn, { x: 5, y: 6, w: 30, h: 30 });
     c.appendChild(btn);
-    expect(controlBoxes(c, 'button')).toEqual([{ left: 5, top: 6, right: 35, bottom: 36 }]);
+    expect(controlBoxes(c, 'button')).toEqual([{ x0: 5, y0: 6, x1: 35, y1: 36 }]);
     expect(controlBoxes(null, 'button')).toEqual([]);
   });
 });

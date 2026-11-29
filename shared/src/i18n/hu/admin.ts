@@ -891,9 +891,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Útinaplók',
   'admin.addons.catalog.journey.description':
     'Utazáskövetés és útinapló bejelentkezésekkel, fotókkal és napi történetekkel',
-  'admin.addons.catalog.collections.name': 'Gyűjtemények',
+  'admin.addons.catalog.collections.name': 'Helyeim',
   'admin.addons.catalog.collections.description':
-    'Gyűjtsd össze bármely utazás helyeit elnevezett listákba, és használd fel őket újra',
+    'Minden hely az utazásaidból és a listáidból egy nézetben, elnevezett listákkal a gyűjtéshez és az újrahasznosításhoz',
   'admin.passkey.title': 'Passkey-bejelentkezés',
   'admin.passkey.cardHint':
     'Engedélyezd a felhasználóknak a bejelentkezést passkey-vel (WebAuthn). Alapból kikapcsolva.',

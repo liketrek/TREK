@@ -800,8 +800,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': '許可權',
   'admin.addons.catalog.journey.name': '旅程',
   'admin.addons.catalog.journey.description': '旅行追蹤與旅行日誌，包含打卡、照片和每日故事',
-  'admin.addons.catalog.collections.name': '收藏',
-  'admin.addons.catalog.collections.description': '把任何行程的地點收進命名清單，隨時再次使用',
+  'admin.addons.catalog.collections.name': '我的地點',
+  'admin.addons.catalog.collections.description':
+    '你的旅行和清單中的每個地點集中在同一個檢視中，並提供命名清單用於收集和重複使用',
   'admin.passkey.title': 'Passkey 登入',
   'admin.passkey.cardHint': '讓使用者使用 Passkey（WebAuthn）登入。預設為關閉。',
   'admin.passkey.login': '啟用 Passkey 登入',

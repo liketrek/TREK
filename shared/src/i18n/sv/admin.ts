@@ -898,8 +898,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'Behörigheter',
   'admin.addons.catalog.journey.name': 'Journey', // same-as-en
   'admin.addons.catalog.journey.description': 'Resespårning och resedagbok med incheckningar, foton och dagliga inlägg',
-  'admin.addons.catalog.collections.name': 'Samlingar',
-  'admin.addons.catalog.collections.description': 'Samla platser från alla resor i namngivna listor och återanvänd dem',
+  'admin.addons.catalog.collections.name': 'Mina platser',
+  'admin.addons.catalog.collections.description':
+    'Varje plats från dina resor och listor i en enda vy, med namngivna listor att samla och återanvända dem i',
   'admin.passkey.title': 'Inloggningsnyckel',
   'admin.passkey.cardHint': 'Låter användare att logga in med inloggningsnyckel (WebAuthn). Avstängt som standard.',
   'admin.passkey.login': 'Aktivera inloggningsnyckel',

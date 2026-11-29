@@ -892,9 +892,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Travesía',
   'admin.addons.catalog.journey.description':
     'Seguimiento de viajes y diario de viajero con registros de ubicación, fotos e historias diarias',
-  'admin.addons.catalog.collections.name': 'Colecciones',
+  'admin.addons.catalog.collections.name': 'Mis lugares',
   'admin.addons.catalog.collections.description':
-    'Reúne lugares de cualquier viaje en listas con nombre y reutilízalos',
+    'Todos los lugares de tus viajes y listas en una sola vista, con listas con nombre para reunirlos y reutilizarlos',
   'admin.passkey.title': 'Inicio de sesión con passkey',
   'admin.passkey.cardHint':
     'Permite que los usuarios inicien sesión con passkeys (WebAuthn). Desactivado de forma predeterminada.',

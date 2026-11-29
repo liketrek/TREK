@@ -6,6 +6,7 @@ import { normalizeLinkUrl } from '../../../pages/collections/collectionsModel'
 import MSheet from '../../components/MSheet'
 import MCollLinksEditor from './MCollLinksEditor'
 import { listCoverGradient, SWATCH_COLORS } from './collectionsMobileModel'
+import { LIST_ICONS, LIST_ICON_NAMES } from '../../../components/Collections/listIcons'
 import { CancelPill, INPUT_CLS, PrimaryPill, SheetFooter, SheetHeader, TEXTAREA_CLS } from './MCollSheetKit'
 
 // Scrims over the cover photo / Unsplash thumbs — fixed dark overlays in both themes.
@@ -30,7 +31,7 @@ interface MCollEditSheetProps {
  */
 export default function MCollEditSheet({ target, onClose, onCreated, onRequestDelete, t }: MCollEditSheetProps) {
   const {
-    editing, fileRef, name, setName, color, setColor, description, setDescription, links, setLinks,
+    editing, fileRef, name, setName, color, setColor, icon, setIcon, description, setDescription, links, setLinks,
     coverPreview, coverQuery, setCoverQuery, coverResults, searchingCover, saving, close, pickCover, searchCover, pickUnsplash, save,
   } = useListEditor({ target, onClose, onCreated, t, defaultColor: SWATCH_COLORS[0], holdLastTarget: true, normalizeLinkUrl })
 
@@ -131,6 +132,27 @@ export default function MCollEditSheet({ target, onClose, onCreated, onRequestDe
               style={{ background: col }}
             />
           ))}
+        </div>
+
+        <div className={`${label} mt-[14px] mb-[6px]`}>{t('collections.listIcon')}</div>
+        <div role="group" aria-label={t('collections.listIcon')} className="flex flex-wrap gap-[6px]">
+          {LIST_ICON_NAMES.map(name => {
+            const Icon = LIST_ICONS[name]
+            const on = icon === name
+            return (
+              <button
+                key={name}
+                type="button"
+                onClick={() => setIcon(name)}
+                aria-label={name}
+                aria-pressed={on}
+                className={`grid h-9 w-9 place-items-center rounded-[10px] ${on ? '' : 'text-m-muted'}`}
+                style={on ? { color, background: `${color}26` } : undefined}
+              >
+                <Icon size={17} strokeWidth={2} />
+              </button>
+            )
+          })}
         </div>
 
         <div className={`${label} mt-[14px]`}>{t('collections.description')}</div>

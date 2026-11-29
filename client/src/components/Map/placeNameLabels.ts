@@ -25,18 +25,24 @@ export function tagPlaceName(el: HTMLElement | null | undefined, name: string, p
   el.setAttribute(PRIORITY_ATTR, String(priority));
 }
 
+/** A screen box: x0/y0 the top corner the reading starts at on screen, x1/y1 the opposite one. Plain geometry. */
 interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
+const boxOf = (el: Element): Box => {
+  const r = el.getBoundingClientRect();
+  return { x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height };
+};
+
 // Overlaps nothing: a marker that was not measured cannot push a label away.
-const NO_BOX: Box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+const NO_BOX: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
 
 const overlaps = (a: Box, b: Box, gap = 2): boolean =>
-  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
+  a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap;
 
 function ensureLabel(marker: HTMLElement): HTMLElement {
   const name = marker.getAttribute(PLACE_NAME_ATTR) ?? '';
@@ -64,12 +70,9 @@ export function layoutPlaceNames(container: HTMLElement | null, enabled: boolean
     container.querySelectorAll(`.${LABEL_CLASS}`).forEach((label) => label.remove());
     return;
   }
-  const frame = container.getBoundingClientRect();
+  const frame = boxOf(container);
   const markerBoxes = new Map<HTMLElement, Box>();
-  for (const marker of markers) {
-    const r = marker.getBoundingClientRect();
-    markerBoxes.set(marker, { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-  }
+  for (const marker of markers) markerBoxes.set(marker, boxOf(marker));
   const ordered = markers
     .map((marker, index) => ({ marker, index, priority: Number(marker.getAttribute(PRIORITY_ATTR) ?? 0) }))
     .sort((a, b) => b.priority - a.priority || a.index - b.index);
@@ -78,10 +81,8 @@ export function layoutPlaceNames(container: HTMLElement | null, enabled: boolean
   for (const { marker } of ordered) {
     const label = ensureLabel(marker);
     label.removeAttribute(HIDDEN_ATTR);
-    const r = label.getBoundingClientRect();
-    const box: Box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    const offFrame =
-      box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom;
+    const box = boxOf(label);
+    const offFrame = box.x0 < frame.x0 || box.x1 > frame.x1 || box.y0 < frame.y0 || box.y1 > frame.y1;
     const coversMarker = markers.some(
       (other) => other !== marker && overlaps(box, markerBoxes.get(other) ?? NO_BOX, 0)
     );
@@ -95,10 +96,7 @@ export function layoutPlaceNames(container: HTMLElement | null, enabled: boolean
 /** The boxes of the map controls inside `container` that a label must leave free. */
 export function controlBoxes(container: HTMLElement | null, selector: string): Box[] {
   if (!container) return [];
-  return Array.from(container.querySelectorAll<HTMLElement>(selector)).map((el) => {
-    const r = el.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-  });
+  return Array.from(container.querySelectorAll<HTMLElement>(selector)).map(boxOf);
 }
 
 /** What no label may cover: the controls drawn over the map beside it. */

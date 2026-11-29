@@ -108,7 +108,10 @@ export default function MCollAddSheet({ open, collectionId, collectionName, list
         )}
 
         <Eyebrow className="mb-[6px] mt-4">{t('common.name').toUpperCase()}</Eyebrow>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder={t('common.name')} className={INPUT_CLS} />
+        {/* The category rides in front of the name: one row instead of two. */}
+        <MCollCategoryPicker variant="tile" categories={categories} value={categoryId} onChange={setCategoryId} t={t}>
+          <input value={name} onChange={e => setName(e.target.value)} placeholder={t('common.name')} className={INPUT_CLS} />
+        </MCollCategoryPicker>
 
         {/* Address (#1870): a picked hit fills it, but it stays editable so a
             hand-typed place can carry one too (the desktop dialog always could). */}
@@ -121,8 +124,6 @@ export default function MCollAddSheet({ open, collectionId, collectionName, list
           </p>
         )}
 
-        <Eyebrow className="mb-[6px] mt-[14px]">{t('collections.category').toUpperCase()}</Eyebrow>
-        <MCollCategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} t={t} />
 
         <Eyebrow className="mb-[6px] mt-[14px]">{t('mobileCollections.status').toUpperCase()}</Eyebrow>
         {/* Two by two on a phone, so every status label keeps its room */}

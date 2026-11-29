@@ -830,8 +830,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': '권한',
   'admin.addons.catalog.journey.name': '여정',
   'admin.addons.catalog.journey.description': '체크인, 사진, 일별 이야기가 있는 여행 기록 및 여행 일지',
-  'admin.addons.catalog.collections.name': '컬렉션',
-  'admin.addons.catalog.collections.description': '어떤 여행의 장소든 이름 붙인 목록에 모아 다시 사용',
+  'admin.addons.catalog.collections.name': '내 장소',
+  'admin.addons.catalog.collections.description':
+    '여행과 목록에 있는 모든 장소를 한곳에 모으고, 이름 붙인 목록으로 수집해 다시 활용합니다',
   'admin.passkey.title': '패스키 로그인',
   'admin.passkey.cardHint': '사용자가 패스키(WebAuthn)로 로그인할 수 있게 합니다. 기본값은 꺼짐입니다.',
   'admin.passkey.login': '패스키 로그인 활성화',

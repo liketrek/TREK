@@ -207,7 +207,7 @@ describe('MCollAddSheet', () => {
     await user.click(screen.getByRole('button', { name: /collections.status.visited/ }))
     expect(screen.getByRole('button', { name: /collections.status.visited/ })).toHaveAttribute('aria-pressed', 'true')
 
-    await user.click(screen.getByText('collections.noCategory'))
+    await user.click(screen.getByRole('button', { name: 'collections.category: collections.noCategory' }))
     await user.click(screen.getByText('Museum', { selector: 'span' }))
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 

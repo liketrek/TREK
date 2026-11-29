@@ -901,9 +901,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Ταξίδι',
   'admin.addons.catalog.journey.description':
     'Παρακολούθηση ταξιδιών & ημερολόγιο ταξιδιών με αφίξεις, φωτογραφίες και καθημερινές ιστορίες',
-  'admin.addons.catalog.collections.name': 'Συλλογές',
+  'admin.addons.catalog.collections.name': 'Τα μέρη μου',
   'admin.addons.catalog.collections.description':
-    'Συγκεντρώστε τοποθεσίες από κάθε ταξίδι σε λίστες με όνομα και χρησιμοποιήστε τις ξανά',
+    'Κάθε μέρος από τα ταξίδια και τις λίστες σου σε μία προβολή, με ονομασμένες λίστες για συλλογή και επαναχρησιμοποίηση',
   'admin.passkey.title': 'Σύνδεση με passkey',
   'admin.passkey.cardHint':
     'Επιτρέψτε στους χρήστες να συνδέονται με passkeys (WebAuthn). Απενεργοποιημένο από προεπιλογή.',

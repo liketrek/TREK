@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import type { Category, TranslationFn } from '../../../types'
 import { categoryMeta, NO_CATEGORY_META, tint } from './collectionsMobileModel'
@@ -7,6 +7,13 @@ interface MCollCategoryPickerProps {
   categories: Category[]
   value: number | null
   onChange: (id: number | null) => void
+  /**
+   * `tile` puts the category in front of the place's name as a tinted tile, with the
+   * name field (the children) beside it: the category belongs to the place, and the
+   * form loses a whole row. `row` is the full-width trigger.
+   */
+  variant?: 'row' | 'tile'
+  children?: ReactNode
   t: TranslationFn
 }
 
@@ -14,7 +21,7 @@ interface MCollCategoryPickerProps {
  * Category dropdown of the add/edit-place sheets: a trigger row with the tinted
  * 26px icon chip and an overlay list of "No category" + the admin categories.
  */
-export default function MCollCategoryPicker({ categories, value, onChange, t }: MCollCategoryPickerProps) {
+export default function MCollCategoryPicker({ categories, value, onChange, variant = 'row', children, t }: MCollCategoryPickerProps) {
   const [open, setOpen] = useState(false)
 
   const selected = value != null ? categories.find(c => c.id === value) ?? null : null
@@ -27,8 +34,18 @@ export default function MCollCategoryPicker({ categories, value, onChange, t }: 
     ...categories.map(c => ({ id: c.id, name: c.name })),
   ]
 
-  return (
-    <div className="relative">
+  const trigger = variant === 'tile' ? (
+    <button
+      type="button"
+      onClick={() => setOpen(v => !v)}
+      aria-expanded={open}
+      aria-label={`${t('collections.category')}: ${selected?.name ?? t('collections.noCategory')}`}
+      className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full border border-m-rowbr"
+      style={{ background: tint(selectedMeta.color, '1f'), color: selectedMeta.color }}
+    >
+      <SelectedIcon size={17} strokeWidth={2.2} />
+    </button>
+  ) : (
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
@@ -45,6 +62,11 @@ export default function MCollCategoryPicker({ categories, value, onChange, t }: 
         </span>
         <Chevron size={15} strokeWidth={2.2} className="flex-none text-m-faint" />
       </button>
+  )
+
+  return (
+    <div className="relative">
+      {variant === 'tile' ? <div className="flex items-center gap-2">{trigger}<div className="min-w-0 flex-1">{children}</div></div> : trigger}
       {open && (
         <div className="absolute inset-x-0 top-[calc(100%+6px)] z-[5] max-h-[210px] overflow-y-auto rounded-[14px] border border-[color:var(--m-rowbr)] bg-m-sheetop shadow-[0_20px_44px_-18px_rgba(0,0,0,.45)]">
           {options.map((opt, i) => {

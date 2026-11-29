@@ -2,7 +2,8 @@
    element, so it pans with it; placeNameLabels.ts decides which ones stay visible. */
 .trek-place-name {
   position: absolute;
-  left: calc(100% + 6px); /* rtl-lint-disable: map geometry, the label sits beside the pin on screen */
+  /* After the pin in the reading direction, so an Arabic map reads the name from the pin outward. */
+  inset-inline-start: calc(100% + 6px);
   top: 50%;
   transform: translateY(-50%);
   max-width: 13em;

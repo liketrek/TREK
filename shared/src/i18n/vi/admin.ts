@@ -890,8 +890,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Hành trình',
   'admin.addons.catalog.journey.description':
     'Theo dõi chuyến đi & nhật ký du lịch với nhận phòng, ảnh và câu chuyện hàng ngày',
-  'admin.addons.catalog.collections.name': 'Bộ sưu tập',
-  'admin.addons.catalog.collections.description': 'Gom địa điểm từ mọi chuyến đi vào danh sách có tên và dùng lại',
+  'admin.addons.catalog.collections.name': 'Địa điểm của tôi',
+  'admin.addons.catalog.collections.description':
+    'Mọi địa điểm từ các chuyến đi và danh sách của bạn trong một chế độ xem, kèm danh sách đặt tên để thu thập và dùng lại',
   'admin.passkey.title': 'Đăng nhập bằng mật mã',
   'admin.passkey.cardHint': 'Cho phép người dùng đăng nhập bằng mật mã (WebAuthn). Tắt theo mặc định.',
   'admin.passkey.login': 'Kích hoạt đăng nhập bằng mật mã',

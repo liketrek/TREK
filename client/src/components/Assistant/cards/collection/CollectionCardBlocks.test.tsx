@@ -54,7 +54,7 @@ describe('collection answer cards', () => {
     expect(within(card).getByText('Idea')).toBeInTheDocument();
     expect(within(card).getByText('3')).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('button', { name: /Open list/ }));
-    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/collections/12' });
+    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/places/12' });
   });
 
   it('FE-AI-COLL-040: the places to revisit have a pill of their own in the head, in the visited tone (#2567)', () => {
@@ -86,7 +86,7 @@ describe('collection answer cards', () => {
     expect(screen.getByText('Spot 4')).toBeInTheDocument();
     expect(screen.queryByText('Spot 5')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '7 more in this list' }));
-    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/collections/12' });
+    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/places/12' });
   });
 
   it('FE-AI-COLL-013: a roomy chat shows eight rows', () => {
@@ -144,7 +144,7 @@ describe('collection answer cards', () => {
     expect(screen.queryByText('Paris food')).toBeNull();
     expect(screen.getByText('Invite from Maya')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Rome/ }));
-    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/collections/40' });
+    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/places/40' });
   });
 
   it('FE-AI-COLL-018: where a place is saved reads as its lists with its status in each', () => {

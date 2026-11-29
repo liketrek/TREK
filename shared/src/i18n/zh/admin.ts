@@ -799,8 +799,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': '通知',
   'admin.addons.catalog.journey.name': '旅程',
   'admin.addons.catalog.journey.description': '旅行追踪与旅行日志，包含签到、照片和每日故事',
-  'admin.addons.catalog.collections.name': '收藏',
-  'admin.addons.catalog.collections.description': '把任意行程的地点收进命名列表，随时再次使用',
+  'admin.addons.catalog.collections.name': '我的地点',
+  'admin.addons.catalog.collections.description':
+    '你的旅行和清单中的每个地点集中在一个视图里，并提供命名清单用于收集和重复使用',
   'admin.passkey.title': '通行密钥登录',
   'admin.passkey.cardHint': '允许用户使用通行密钥（WebAuthn）登录。默认关闭。',
   'admin.passkey.login': '启用通行密钥登录',

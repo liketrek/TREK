@@ -63,9 +63,9 @@ describe('MBottomNav', () => {
   it('FE-COMP-MBOTTOMNAV-002: on the collections overview the "+" adds a place', async () => {
     const user = userEvent.setup();
     withCollections();
-    render(<MBottomNav />, { initialEntries: ['/collections'] });
+    render(<MBottomNav />, { initialEntries: ['/places'] });
     await user.click(screen.getByRole('button', { name: 'Add a place' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections?create=place');
+    expect(mockNavigate).toHaveBeenCalledWith('/places?create=place');
   });
 
   // #1930: picking a list moves the route to /collections/:id, which the exact
@@ -73,18 +73,18 @@ describe('MBottomNav', () => {
   it('FE-COMP-MBOTTOMNAV-003: inside a collection the "+" adds a place, not a trip', async () => {
     const user = userEvent.setup();
     withCollections();
-    render(<MBottomNav />, { initialEntries: ['/collections/7'] });
+    render(<MBottomNav />, { initialEntries: ['/places/7'] });
     await user.click(screen.getByRole('button', { name: 'Add a place' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections/7?create=place');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/7?create=place');
     expect(mockNavigate).not.toHaveBeenCalledWith('/dashboard?create=1');
   });
 
   it('FE-COMP-MBOTTOMNAV-004: the handoff keeps the list the user is looking at', async () => {
     const user = userEvent.setup();
     withCollections();
-    render(<MBottomNav />, { initialEntries: ['/collections/123'] });
+    render(<MBottomNav />, { initialEntries: ['/places/123'] });
     await user.click(screen.getByRole('button', { name: 'Add a place' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections/123?create=place');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/123?create=place');
   });
 
   it('FE-COMP-MBOTTOMNAV-005: on the journey list the "+" starts a journey', async () => {

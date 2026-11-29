@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useMatch, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from '../../i18n'
 import { useElementSize } from '../../hooks/useElementSize'
 import { useElementRect } from '../../hooks/useElementRect'
@@ -10,6 +10,7 @@ import { useToast } from '../../components/shared/Toast'
 import { collectionsApi } from '../../api/collections'
 import { downloadCollectionFile, downloadCollectionGpx, downloadCollectionKml, type CollectionExportFormat } from '../../components/Collections/collectionFile'
 import { getApiErrorMessage } from '../../types'
+import { PLACES_SAVED, placesPath } from '../../utils/placesRoutes'
 import type { CopyCarry, CopyCarryOptions } from '../../components/Collections/useTripCopyPicker'
 import { canAddToCollection, canRemoveFromCollection, collectionRoleOf } from '../../utils/collectionAccess'
 import { addListener, removeListener } from '../../api/websocket'
@@ -28,13 +29,15 @@ const WS_RELOAD_SETTLE_MS = 400
  * Collections page logic — owns the page-local UI state (new/edit-list forms,
  * mobile rail drawer), pulls the collection store, wires the WebSocket live sync
  * (incl. collections:deleted clearing the active list) and keeps the route param
- * (/collections/:id) in sync with the active list. CollectionsPage stays a pure
+ * (/places/:id) in sync with the active list. CollectionsPage stays a pure
  * wiring container around the rail + toolbar + view JSX.
  */
 export function useCollections() {
   const { t, language } = useTranslation()
   const navigate = useNavigate()
   const { id: routeId } = useParams<{ id: string }>()
+  // /places is the overview of every place (PLC-07); the lists live below it.
+  const isLibrary = useMatch({ path: '/places', end: true }) != null
   const toast = useToast()
 
   const dm = useSettingsStore(s => s.settings.dark_mode)
@@ -117,7 +120,7 @@ export function useCollections() {
     return () => cancelAnimationFrame(raf)
   }, [view, isWide])
 
-  // The invite notification links to /collections/:id, a list the invitee
+  // The invite notification links to /collections/:id (now /places/:id), a list the invitee
   // cannot read before they accept (#2645). When the route is such an invite
   // the page offers it instead of opening the list, and lists it first.
   const routeInvite = useMemo(() => {
@@ -130,8 +133,8 @@ export function useCollections() {
     [routeInvite, incomingInvites],
   )
 
-  // Keep the active list in sync with the URL (/collections/:id, or the
-  // "All saved" union at /collections). A pending invite on the route shows
+  // Keep the active list in sync with the URL (/places/:id, or the
+  // "All saved" union at /places/saved and behind the overview at /places). A pending invite on the route shows
   // the union behind its card.
   useEffect(() => {
     const next: ActiveCollectionId = routeId && !routeInvite ? Number(routeId) : ALL_SAVED
@@ -150,10 +153,10 @@ export function useCollections() {
     const id = Number(routeId)
     if (Number.isNaN(id)) return
     if (collections.some(l => l.id === id) || incomingInvites.some(inv => inv.collection_id === id)) return
-    navigate('/collections', { replace: true })
+    navigate(PLACES_SAVED, { replace: true })
   }, [listsLoaded, loading, routeId, collections, incomingInvites, navigate])
 
-  // A link to one saved place (/collections/:id?place=<id>, the assistant's
+  // A link to one saved place (/places/:id?place=<id>, the assistant's
   // "Open in Collections") opens it once the list on the route holds it, and
   // then drops the param, so a reload or the back button does not reopen it.
   // A list that has loaded without the place (deleted or moved since) drops
@@ -182,7 +185,7 @@ export function useCollections() {
     if (!msg.type?.startsWith('collections:')) return
     if (msg.type === 'collections:deleted' || msg.type === 'collections:removed') {
       if (msg.collectionId != null && activeId === msg.collectionId) {
-        navigate('/collections')
+        navigate(PLACES_SAVED)
       }
       loadAll()
       return
@@ -280,15 +283,15 @@ export function useCollections() {
   const counts = useMemo(() => statusCounts(places), [places])
 
   // ── Handlers ────────────────────────────────────────────────────────
-  const handleSelectList = useCallback((id: ActiveCollectionId) => {
+  const handleSelectList = useCallback((id: ActiveCollectionId | 'library') => {
     setMobileRailOpen(false)
-    navigate(id === ALL_SAVED || id === null ? '/collections' : `/collections/${id}`)
+    navigate(placesPath(id === 'library' ? 'library' : id === ALL_SAVED || id === null ? 'saved' : id))
   }, [navigate])
 
   // The editor modal owns its own form + create/update/upload calls; the hook
   // just opens it and navigates to a freshly created list.
   const handleEditorCreated = useCallback((id: number) => {
-    navigate(`/collections/${id}`)
+    navigate(placesPath(id))
   }, [navigate])
 
   const handlePlaceAdded = useCallback(() => { refreshActive() }, [refreshActive])
@@ -351,7 +354,7 @@ export function useCollections() {
     const result = await collectionsApi.importFile({ file, name })
     await loadAll()
     const created = result.collection as Collection
-    navigate(`/collections/${created.id}`)
+    navigate(placesPath(created.id))
     if (result.skipped > 0) {
       toast.info(t('collections.file.doneSkipped', { count: result.imported, skipped: result.skipped }))
     } else {
@@ -374,7 +377,7 @@ export function useCollections() {
     const duplicates = result.duplicates ?? 0
     await loadAll()
     if (activeId === collectionId) refreshActive()
-    else navigate(`/collections/${collectionId}`)
+    else navigate(placesPath(collectionId))
     if (result.imported === 0 && duplicates > 0) {
       toast.info(t('collections.file.doneIntoNothing', { name }))
     } else if (duplicates > 0) {
@@ -393,7 +396,7 @@ export function useCollections() {
     setConfirmDeleteList(null)
     try {
       await deleteCollection(id)
-      if (activeId === id) navigate('/collections')
+      if (activeId === id) navigate(PLACES_SAVED)
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
@@ -501,7 +504,7 @@ export function useCollections() {
   const handleAcceptInvite = useCallback(async (collectionId: number) => {
     try {
       await acceptInvite(collectionId)
-      navigate(`/collections/${collectionId}`)
+      navigate(placesPath(collectionId))
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
@@ -519,7 +522,7 @@ export function useCollections() {
   // the rail and close the share modal. Errors are surfaced inside the modal.
   const handleAfterLeave = useCallback(() => {
     setShowShare(false)
-    navigate('/collections')
+    navigate(PLACES_SAVED)
   }, [navigate])
 
   // ── Detail panel (re-pointed PlaceInspector in collection mode) ──────
@@ -580,7 +583,7 @@ export function useCollections() {
   }, [copyIds, copyToTrip, selectMode, clearSelection])
 
   return {
-    t, language, dark, navigate,
+    t, language, dark, navigate, isLibrary,
     isWide, heroRef: hero.ref, heroHeight: hero.height,
     listColRef: listCol.ref, listColRect: listCol.rect, mapColRef: mapCol.ref, mapColRect: mapCol.rect, categories,
     mapLocked, toggleMapLocked,

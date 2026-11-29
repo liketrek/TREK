@@ -107,7 +107,7 @@ describe('MSaveToCollectionSheet', () => {
     expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /New list/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
   });
 
@@ -239,7 +239,7 @@ describe('MSaveToCollectionSheet', () => {
     await screen.findByText('Favorites');
 
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
   });
 

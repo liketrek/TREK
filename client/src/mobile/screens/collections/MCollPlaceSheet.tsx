@@ -162,13 +162,13 @@ export default function MCollPlaceSheet({
             {editing ? (
               <>
                 <Eyebrow className="mb-[6px] mt-4">{t('common.name').toUpperCase()}</Eyebrow>
-                <input value={name} onChange={e => setName(e.target.value)} className={INPUT_CLS} />
+                <MCollCategoryPicker variant="tile" categories={categories} value={categoryId} onChange={setCategoryId} t={t}>
+                  <input value={name} onChange={e => setName(e.target.value)} className={INPUT_CLS} />
+                </MCollCategoryPicker>
                 {/* Address (#1870): free text, same as the add sheet offers */}
                 <Eyebrow className="mb-[6px] mt-[14px]">{t('places.formAddress').toUpperCase()}</Eyebrow>
                 <input value={address} onChange={e => setAddress(e.target.value)} placeholder={t('places.formAddressPlaceholder')} className={INPUT_CLS} />
                 {needsPosition && <MCollLocationSearch picked={positionPicked} onPick={pickPosition} t={t} />}
-                <Eyebrow className="mb-[6px] mt-[14px]">{t('collections.category').toUpperCase()}</Eyebrow>
-                <MCollCategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} t={t} />
                 {labels.length > 0 && (
                   <>
                     <Eyebrow className="mb-[6px] mt-[14px]">{t('collections.labels.title').toUpperCase()}</Eyebrow>

@@ -6,6 +6,7 @@ import { collectionToursRepo } from '../../../repo/collectionToursRepo';
 import { OnlineOnlyError } from '../../../repo/onlineOnly';
 import { useAuthStore } from '../../../store/authStore';
 import { canAddToCollection } from '../../../utils/collectionAccess';
+import { PLACES_SAVED } from '../../../utils/placesRoutes';
 import { useToast } from '../../shared/Toast';
 
 /** The saved tour of a trip that is to be kept. */
@@ -127,7 +128,7 @@ export function useSaveTourToCollection(target: TourSaveTarget, { startOpen = fa
     retry: () => setOpening((value) => value + 1),
     openCollections: () => {
       setOpen(false);
-      void navigate('/collections');
+      void navigate(PLACES_SAVED);
     },
   };
 }

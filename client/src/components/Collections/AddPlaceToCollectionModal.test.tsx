@@ -308,13 +308,17 @@ describe('AddPlaceToCollectionModal', () => {
   it('FE-COMP-ADDPLACECOL-018: a category can be picked and cleared again', async () => {
     setup()
     typeName('Manual spot')
-    fireEvent.click(screen.getByRole('button', { name: /Food/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Museum/ }))
+    // The category is the tile in front of the name; it opens the list to pick from.
+    fireEvent.click(screen.getByRole('button', { name: 'Category: No category' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Food' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Category: Food' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Museum' }))
     fireEvent.click(screen.getByRole('button', { name: /Add$/ }))
     await waitFor(() => expect(savedBodies).toHaveLength(1))
     expect(savedBodies[0]).toMatchObject({ category_id: 4 })
 
-    fireEvent.click(screen.getByRole('button', { name: 'No category' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Category: / }))
+    fireEvent.click(screen.getByRole('option', { name: 'No category' }))
     typeName('Second spot')
     fireEvent.click(screen.getByRole('button', { name: /Add$/ }))
     await waitFor(() => expect(savedBodies).toHaveLength(2))
@@ -323,8 +327,7 @@ describe('AddPlaceToCollectionModal', () => {
 
   it('FE-COMP-ADDPLACECOL-019: without categories the category row is not rendered', () => {
     setup({ categories: [] })
-    expect(screen.queryByText('Category')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'No category' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Category: / })).not.toBeInTheDocument()
   })
 
   it('FE-COMP-ADDPLACECOL-020: links are normalised and blank rows dropped', async () => {

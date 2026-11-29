@@ -49,7 +49,7 @@ export function isInstalledApp(): boolean {
 
 /** Routes that are a place to come back to; the root, auth pages and settings are not. */
 function resumable(path: string): boolean {
-  return /^\/(trips\/\d+|journey(\/\d+)?|collections|vacay|atlas|files)(\/|\?|$)/.test(path)
+  return /^\/(trips\/\d+|journey(\/\d+)?|collections|places|vacay|atlas|files)(\/|\?|$)/.test(path)
 }
 
 const tripIdOf = (path: string): string | null => /^\/trips\/(\d+)/.exec(path)?.[1] ?? null

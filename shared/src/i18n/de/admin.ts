@@ -886,9 +886,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': 'Benachrichtigungen',
   'admin.addons.catalog.journey.name': 'Journey', // same-as-en
   'admin.addons.catalog.journey.description': 'Reise-Tracking & Tagebuch mit Check-ins, Fotos und Tagesberichten',
-  'admin.addons.catalog.collections.name': 'Sammlungen',
+  'admin.addons.catalog.collections.name': 'Meine Orte',
   'admin.addons.catalog.collections.description':
-    'Orte aus allen Reisen in benannten Listen sammeln und wiederverwenden',
+    'Alle Orte aus deinen Reisen und Listen an einem Platz, dazu benannte Listen zum Sammeln und Wiederverwenden',
   'admin.passkey.title': 'Passkey-Anmeldung',
   'admin.passkey.cardHint': 'Erlaube Benutzern die Anmeldung mit Passkeys (WebAuthn). Standardmäßig deaktiviert.',
   'admin.passkey.login': 'Passkey-Anmeldung aktivieren',

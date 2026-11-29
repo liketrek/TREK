@@ -242,10 +242,10 @@ describe('MCollectionsWidget', () => {
     render(<><MobileDashWidget id="collections" upcoming={[]} /><LocationEcho /></>);
 
     fireEvent.click(await screen.findByText('Tokyo eats'));
-    expect(screen.getByTestId('loc')).toHaveTextContent('/collections/7');
+    expect(screen.getByTestId('loc')).toHaveTextContent('/places/7');
 
     fireEvent.click(screen.getByRole('button', { name: 'Collections' }));
-    expect(screen.getByTestId('loc')).toHaveTextContent('/collections');
+    expect(screen.getByTestId('loc')).toHaveTextContent('/places');
   });
 
   it('FE-MOB-DWID-018: a failed fetch falls back to the empty hint', async () => {

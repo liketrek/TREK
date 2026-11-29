@@ -1,11 +1,16 @@
 import React, { useEffect, useMemo, useRef } from 'react'
-import { Check, GripVertical, Info, MapPin } from 'lucide-react'
+import { Check, GripVertical, Info, MapPin, Star } from 'lucide-react'
 import type { CollectionPlace, CollectionStatus, CollectionLabel } from '@trek/shared'
 import type { TranslationFn } from '../../types'
 import PlaceAvatar from '../shared/PlaceAvatar'
 import StatusBadge from './StatusBadge'
 import CollectionPlaceTags from './CollectionPlaceTags'
 import { usePlaceReorder } from './usePlaceReorder'
+import CategoryBadge from './CategoryBadge'
+
+/** A vote average as the map's pins write it: a whole number bare, else one decimal. */
+const ratingLabel = (rating: number): string => (Number.isInteger(rating) ? String(rating) : rating.toFixed(1))
+
 
 interface CollectionListProps {
   places: CollectionPlace[]
@@ -82,10 +87,20 @@ export default function CollectionList({
             {selectMode ? (
               <span className={`col-lcheck${selected ? ' on' : ''}`}>{selected && <Check size={14} strokeWidth={3} />}</span>
             ) : (
-              <PlaceAvatar place={place} size={40} category={place.category ? { color: place.category.color ?? undefined, icon: place.category.icon ?? undefined } : null} />
+              <span className="col-lrow-avatar">
+                <PlaceAvatar place={place} size={40} category={place.category ? { color: place.category.color ?? undefined, icon: place.category.icon ?? undefined } : null} />
+                {/* The category rides on the tile's corner, so the row keeps to two lines. */}
+                {/* The list's average vote on the other corner, so the row needs no line for it. */}
+                {typeof place.rating_avg === 'number' && place.rating_avg > 0 && (
+                  <span className="col-lrow-ratebadge" role="img" aria-label={t('collections.ratingBadge', { rating: ratingLabel(place.rating_avg) })}>
+                    <Star aria-hidden="true" />
+                    <span className={Number.isInteger(place.rating_avg) ? 'n' : 'n frac'}>{ratingLabel(place.rating_avg)}</span>
+                  </span>
+                )}
+              </span>
             )}
             <div className="li">
-              <div className="t">{place.name}</div>
+              <div className="t">{place.category?.name && <CategoryBadge category={place.category} />}<span className="nm">{place.name}</span></div>
               {place.address && (
                 <div className="s">
                   <MapPin size={11} />
@@ -93,7 +108,7 @@ export default function CollectionList({
                 </div>
               )}
             </div>
-            <CollectionPlaceTags place={place} labels={placeLabels} />
+            <CollectionPlaceTags place={place} labels={placeLabels} showCategory={false} />
             <div className="col-lrow-status">
               <StatusBadge status={place.status} onChange={selectMode || !onStatusChange ? undefined : next => onStatusChange(place.id, next)} t={t} />
             </div>

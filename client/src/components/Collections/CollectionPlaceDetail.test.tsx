@@ -298,14 +298,15 @@ describe('CollectionPlaceDetail', () => {
     renderDetail({ canEdit: true, categories: CATEGORIES, place: { ...place, category_id: 1 } });
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
 
-    expect(screen.getByText('Category')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Food$/ })).toHaveClass('on');
+    // The category is the tile in front of the name; it opens the list to pick from.
+    await user.click(screen.getByRole('button', { name: 'Category: Food' }));
+    expect(screen.getByRole('option', { name: 'Food' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('option', { name: 'Museums' }));
+    expect(screen.getByRole('button', { name: 'Category: Museums' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /^Museums$/ }));
-    expect(screen.getByRole('button', { name: /^Museums$/ })).toHaveClass('on');
-
-    await user.click(screen.getByRole('button', { name: 'No category' }));
-    expect(screen.getByRole('button', { name: 'No category' })).toHaveClass('on');
+    await user.click(screen.getByRole('button', { name: 'Category: Museums' }));
+    await user.click(screen.getByRole('option', { name: 'No category' }));
+    expect(screen.getByRole('button', { name: 'Category: No category' })).toBeInTheDocument();
   });
 
   it('FE-COMP-COLDETAIL-023: saving from edit mode sends the whole patch and leaves edit mode', async () => {
@@ -318,10 +319,11 @@ describe('CollectionPlaceDetail', () => {
     });
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
 
-    const nameInput = screen.getByLabelText('List name');
+    const nameInput = screen.getByLabelText('Name');
     await user.clear(nameInput);
     await user.type(nameInput, '  Renamed Cafe  ');
-    await user.click(screen.getByRole('button', { name: /^Museums$/ }));
+    await user.click(screen.getByRole('button', { name: /^Category: / }));
+    await user.click(screen.getByRole('option', { name: 'Museums' }));
     await user.click(screen.getByRole('button', { name: /Nightlife/ }));
     const desc = screen.getByPlaceholderText('Add a description…');
     await user.clear(desc);
@@ -351,7 +353,7 @@ describe('CollectionPlaceDetail', () => {
     const props = renderDetail({ canEdit: true, place: { ...place, description: 'Nice spot', links: [] } });
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
 
-    await user.clear(screen.getByLabelText('List name'));
+    await user.clear(screen.getByLabelText('Name'));
     await user.clear(screen.getByPlaceholderText('Add a description…'));
     await user.click(screen.getByRole('button', { name: /Save/ }));
 
@@ -372,7 +374,7 @@ describe('CollectionPlaceDetail', () => {
     await user.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => expect(addToast).toHaveBeenCalledWith('Name taken', 'error', undefined));
-    expect(screen.getByLabelText('List name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toBeInTheDocument();
   });
 
   it('FE-COMP-COLDETAIL-026: Cancel discards the edits and returns to read mode', async () => {
@@ -380,7 +382,7 @@ describe('CollectionPlaceDetail', () => {
     const props = renderDetail({ canEdit: true });
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
 
-    await user.type(screen.getByLabelText('List name'), ' Extra');
+    await user.type(screen.getByLabelText('Name'), ' Extra');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(props.onSave).not.toHaveBeenCalled();
@@ -452,7 +454,7 @@ describe('CollectionPlaceDetail', () => {
     const user = userEvent.setup();
     const props = renderDetail({ canEdit: true });
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
-    expect(screen.getByLabelText('List name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toBeInTheDocument();
 
     const other: CollectionPlace = { ...place, id: 2, name: 'Second Bar', description: null, links: [] };
     render(<TranslatedDetail {...{ ...props, place: other }} />);

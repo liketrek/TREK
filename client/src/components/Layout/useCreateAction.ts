@@ -27,8 +27,8 @@ export function useCreateAction(phone: boolean): CreateAction {
   const inJourney = useMatch('/journey/:id');
   const onJourneyList = useMatch('/journey');
   const onAtlas = useMatch('/atlas');
-  const onCollections = useMatch('/collections');
-  const inCollection = useMatch('/collections/:id');
+  const onCollections = useMatch('/places');
+  const inCollection = useMatch('/places/:id');
 
   if (inTrip) {
     const id = inTrip.params.id ?? '';
@@ -52,10 +52,10 @@ export function useCreateAction(phone: boolean): CreateAction {
     return { label: t('atlas.searchCountry'), run: () => navigate('/atlas?search=1') };
   }
   if (phone && (onCollections || inCollection)) {
-    // Picking a list moves the route to /collections/:id, so the exact match
+    // Picking a list moves the route to /places/:id, so the exact match
     // alone dropped the "+" through to creating a trip (#1930). The handoff keeps
     // the id, otherwise adding would land on "All saved".
-    const path = inCollection ? `/collections/${inCollection.params.id}` : '/collections';
+    const path = inCollection ? `/places/${inCollection.params.id}` : '/places';
     return { label: t('collections.addPlace'), run: () => navigate(`${path}?create=place`) };
   }
   return { label: t('dashboard.newTrip'), run: () => navigate('/dashboard?create=1') };

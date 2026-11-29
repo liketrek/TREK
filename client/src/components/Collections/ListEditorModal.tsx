@@ -1,11 +1,12 @@
 import React, { useId } from 'react'
-import { Bookmark, ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
+import { ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
 import { DeleteButton, DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, fs } from '../shared/DialogShell'
 import { AddRowButton, EditorField, INPUT, TEXTAREA } from '../shared/dialogParts'
 import { Tooltip } from '../shared/Tooltip'
 import { normalizeLinkUrl } from '../../pages/collections/collectionsModel'
 import type { TranslationFn } from '../../types'
 import type { Collection } from '@trek/shared'
+import { LIST_ICONS, LIST_ICON_NAMES, listIcon } from './listIcons'
 import { useListEditor } from './useListEditor'
 
 const SWATCHES = ['#6366f1', '#ec4899', '#14b8a6', '#f97316', '#8b5cf6', '#ef4444', '#3b82f6', '#22c55e']
@@ -32,16 +33,17 @@ interface ListEditorModalProps {
 export default function ListEditorModal({ target, onClose, onCreated, onRequestDelete, t }: ListEditorModalProps): React.ReactElement | null {
   const labelId = useId()
   const {
-    editing, fileRef, name, setName, color, setColor, description, setDescription, links, setLinks, setLink,
+    editing, fileRef, name, setName, color, setColor, icon, setIcon, description, setDescription, links, setLinks, setLink,
     coverPreview, coverQuery, setCoverQuery, coverResults, searchingCover, saving, pickCover, searchCover, pickUnsplash, save,
   } = useListEditor({ target, onClose, onCreated, t, defaultColor: '#6366f1', normalizeLinkUrl })
+  const TileIcon = listIcon(icon)
 
   if (!target) return null
 
   // The list's own colour runs through the dialog: the head band, its tile and the cover.
   const header = (
     <DialogHeader
-      tile={<DialogTile><Bookmark size={20} strokeWidth={1.9} style={{ color }} /></DialogTile>}
+      tile={<DialogTile><TileIcon size={20} strokeWidth={1.9} style={{ color }} /></DialogTile>}
       tint={`color-mix(in srgb, ${color} 12%, transparent)`}
       labelId={labelId}
       onClose={onClose}
@@ -146,6 +148,29 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
               style={{ background: col }}
             />
           ))}
+        </div>
+      </EditorField>
+
+      <EditorField label={t('collections.listIcon')}>
+        <div role="group" aria-label={t('collections.listIcon')} className="flex flex-wrap gap-1.5">
+          {LIST_ICON_NAMES.map(name => {
+            const Icon = LIST_ICONS[name]
+            const on = icon === name
+            return (
+              <button
+                key={name}
+                type="button"
+                onClick={() => setIcon(name)}
+                aria-label={name}
+                aria-pressed={on}
+                className={`grid h-9 w-9 place-items-center rounded-[10px] transition-colors ${on ? '' : 'text-content-muted hover:bg-surface-secondary hover:text-content'}`}
+                // The list's own colour on the picked symbol, the one data-driven value here.
+                style={on ? { color, background: `color-mix(in srgb, ${color} 16%, transparent)` } : undefined}
+              >
+                <Icon size={17} strokeWidth={2} />
+              </button>
+            )
+          })}
         </div>
       </EditorField>
 

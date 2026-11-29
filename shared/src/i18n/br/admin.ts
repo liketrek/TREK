@@ -878,8 +878,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Jornada',
   'admin.addons.catalog.journey.description':
     'Rastreamento de viagens e diário de viajante com check-ins, fotos e histórias diárias',
-  'admin.addons.catalog.collections.name': 'Coleções',
-  'admin.addons.catalog.collections.description': 'Reúna lugares de qualquer viagem em listas nomeadas e reutilize-os',
+  'admin.addons.catalog.collections.name': 'Meus lugares',
+  'admin.addons.catalog.collections.description':
+    'Todos os lugares das suas viagens e listas em uma só visão, com listas nomeadas para reunir e reutilizar',
   'admin.passkey.title': 'Login com passkey',
   'admin.passkey.cardHint': 'Permite que os usuários entrem com passkeys (WebAuthn). Desativado por padrão.',
   'admin.passkey.login': 'Ativar login com passkey',

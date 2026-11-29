@@ -892,9 +892,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': 'Notifications', // same-as-en
   'admin.addons.catalog.journey.name': 'Journal de voyage',
   'admin.addons.catalog.journey.description': 'Suivi de voyages et journal avec check-ins, photos et récits quotidiens',
-  'admin.addons.catalog.collections.name': 'Collections', // same-as-en
+  'admin.addons.catalog.collections.name': 'Mes lieux',
   'admin.addons.catalog.collections.description':
-    'Rassemblez des lieux de tous vos voyages dans des listes nommées et réutilisez-les',
+    'Tous les lieux de vos voyages et de vos listes en une seule vue, avec des listes nommées pour les rassembler et les réutiliser',
   'admin.passkey.title': 'Connexion par passkey',
   'admin.passkey.cardHint':
     'Permettez aux utilisateurs de se connecter avec des passkeys (WebAuthn). Désactivé par défaut.',

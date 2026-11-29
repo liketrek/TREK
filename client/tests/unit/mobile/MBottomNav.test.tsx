@@ -174,7 +174,7 @@ describe('MBottomNav', () => {
   it.each([
     ['/journey', 'New Journey', '/journey?create=1'],
     ['/journey/4', 'Add Entry', '/journey/4?create=entry'],
-    ['/collections', 'Add a place', '/collections?create=place'],
+    ['/places', 'Add a place', '/places?create=place'],
     ['/trips/7', 'Add Place/Activity', '/trips/7?create=place'],
     ['/dashboard', 'New Trip', '/dashboard?create=1'],
     ['/atlas', 'Search a country...', '/atlas?search=1'],
@@ -216,7 +216,7 @@ describe('MBottomNav', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: /Collections/ }));
 
-    expect(at()).toBe('/collections');
+    expect(at()).toBe('/places');
   });
 
   it('FE-MOB-NAV-018: vacay owns its centre slot, so the dock offers no create action (#1811)', () => {

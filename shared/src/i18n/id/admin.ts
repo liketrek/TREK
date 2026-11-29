@@ -875,9 +875,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'Izin',
   'admin.addons.catalog.journey.name': 'Jurnal perjalanan',
   'admin.addons.catalog.journey.description': 'Pelacakan perjalanan & jurnal dengan check-in, foto, dan cerita harian',
-  'admin.addons.catalog.collections.name': 'Koleksi',
+  'admin.addons.catalog.collections.name': 'Tempatku',
   'admin.addons.catalog.collections.description':
-    'Kumpulkan tempat dari perjalanan mana pun ke dalam daftar bernama dan gunakan lagi',
+    'Setiap tempat dari perjalanan dan daftarmu dalam satu tampilan, dengan daftar bernama untuk mengumpulkan dan memakainya lagi',
   'admin.passkey.title': 'Login dengan passkey',
   'admin.passkey.cardHint': 'Izinkan pengguna masuk dengan passkey (WebAuthn). Nonaktif secara default.',
   'admin.passkey.login': 'Aktifkan login dengan passkey',

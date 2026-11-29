@@ -92,14 +92,17 @@ function labelsThatFit(row: HTMLElement): number {
 export default function CollectionPlaceTags({
   place,
   labels,
+  showCategory = true,
 }: {
   place: CollectionPlace;
   labels: CollectionLabel[];
+  /** Off where the row shows the category on the place's tile instead. */
+  showCategory?: boolean;
 }): React.ReactElement | null {
   const ref = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(labels.length);
   const labelKey = labels.map((l) => `${l.id}:${l.name}`).join('|');
-  const categoryName = place.category?.name ?? null;
+  const categoryName = showCategory ? (place.category?.name ?? null) : null;
 
   // Fitted on every change of the row's width and once more whenever its labels change:
   // observing anew hands the observer's first notification to the new labels.

@@ -438,8 +438,9 @@ const admin: TranslationStrings = {
     'Planifica trajectes amb parades: els temps de conducció i les hores d’arribada es recalculen sols',
   'admin.addons.catalog.tours.name': 'Excursions',
   'admin.addons.catalog.tours.description': 'Caminades, sortides en bici i altres excursions que segueixen una ruta',
-  'admin.addons.catalog.collections.name': 'Col·leccions',
-  'admin.addons.catalog.collections.description': 'Recull llocs de qualsevol viatge en llistes amb nom i reutilitza’ls',
+  'admin.addons.catalog.collections.name': 'Els meus llocs',
+  'admin.addons.catalog.collections.description':
+    'Tots els llocs dels teus viatges i llistes en una sola vista, amb llistes amb nom per recollir-los i reutilitzar-los',
   'admin.oidcOnlyMode': 'Desactivar autenticació per contrasenya',
   'admin.oidcOnlyModeHint':
     "Si està activat, només es permet l'inici de sessió amb SSO. L'inici de sessió i registre amb contrasenya es bloquegen.",

@@ -402,18 +402,18 @@ describe('collectionsApi', () => {
       folders: ['Views'],
       skipped: [{ name: 'Tram 28', folder: null, reason: 'line' }],
     }
-    let upload: File | null = null
+    let contentType: string | null = null
     server.use(
-      http.post(`${BASE}/map/read`, async ({ request }) => {
-        upload = (await request.formData()).get('file') as File | null
+      // jsdom cannot read a multipart body back, so the header says what was sent.
+      http.post(`${BASE}/map/read`, ({ request }) => {
+        contentType = request.headers.get('content-type')
         return HttpResponse.json(read)
       }),
     )
 
     const res = await collectionsApi.readMap(new File(['<kml/>'], 'lisbon.kml'))
 
-    expect(upload).not.toBeNull()
-    expect((upload as unknown as File).name).toBe('lisbon.kml')
+    expect(contentType).toMatch(/^multipart\/form-data/)
     expect(res).toEqual(read)
   })
 })

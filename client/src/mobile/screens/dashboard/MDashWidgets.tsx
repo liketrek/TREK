@@ -14,6 +14,7 @@ import { shortZone, useDashboardTimezones, zoneOptionLabel } from '../../../comp
 import { formatTime, splitReservationDateTime } from '../../../utils/formatters'
 import { normalizeAppearance, MOBILE_DASH_TOKENS, type MobileDashToken } from '@trek/shared'
 import { MOMENT_LABEL, upcomingKey, type UpcomingReservation } from '../../../pages/dashboard/dashboardModel'
+import { PLACES_ROOT, placesPath } from '../../../utils/placesRoutes'
 
 const RES_ICON: Record<string, React.ReactElement> = {
   flight: <Plane size={14} strokeWidth={2} />,
@@ -179,7 +180,7 @@ function MCollectionsWidget(): React.ReactElement {
       icon={<Bookmark size={12} strokeWidth={2.2} />}
       title={t('collections.widget.title')}
       action={
-        <button type="button" aria-label={t('collections.widget.title')} onClick={() => navigate('/collections')} className="flex text-m-faint">
+        <button type="button" aria-label={t('collections.widget.title')} onClick={() => navigate(PLACES_ROOT)} className="flex text-m-faint">
           <ArrowRight size={13} strokeWidth={2} />
         </button>
       }
@@ -191,7 +192,7 @@ function MCollectionsWidget(): React.ReactElement {
           <button
             key={list.id}
             type="button"
-            onClick={() => navigate(`/collections/${list.id}`)}
+            onClick={() => navigate(placesPath(list.id))}
             className="mt-[11px] flex w-full items-center rounded-[14px] p-[15px_14px] text-start text-white"
             style={{ background: list.color || entityGradient(list.id) }}
           >

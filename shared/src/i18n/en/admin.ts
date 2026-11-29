@@ -875,8 +875,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Journey',
   'admin.addons.catalog.journey.description':
     'Trip tracking & travel journal with check-ins, photos, and daily stories',
-  'admin.addons.catalog.collections.name': 'Collections',
-  'admin.addons.catalog.collections.description': 'Collect places from any trip into named lists and reuse them',
+  'admin.addons.catalog.collections.name': 'Places',
+  'admin.addons.catalog.collections.description':
+    'Every place from your trips and lists in one view, with named lists to collect and reuse them',
   'admin.passkey.title': 'Passkey login',
   'admin.passkey.cardHint': 'Let users sign in with passkeys (WebAuthn). Off by default.',
   'admin.passkey.login': 'Enable passkey login',

@@ -16,6 +16,7 @@ import AddPlaceToCollectionModal from '../components/Collections/AddPlaceToColle
 import ImportFromTripModal from '../components/Collections/ImportFromTripModal'
 import ImportCollectionModal from '../components/Collections/ImportCollectionModal'
 import CollectionPlaceDetail from '../components/Collections/CollectionPlaceDetail'
+import PlacesLibraryView from '../components/Collections/PlacesLibraryView'
 import LabelManager from '../components/Collections/LabelManager'
 import BulkAssignLabelModal from '../components/Collections/BulkAssignLabelModal'
 import { ActiveCollectionTours } from '../components/Tours/collection/CollectionToursSection'
@@ -37,7 +38,9 @@ export default function CollectionsPage(): React.ReactElement {
 }
 
 function CollectionsPageDesktop(): React.ReactElement {
-  const c = useCollections()
+  // The refs are taken out first: read through the same object as the rest, every
+  // field of it counted as a ref read during render.
+  const { heroRef, listColRef, mapColRef, ...c } = useCollections()
   const { t } = c
 
   const title = c.isAllSaved ? t('collections.allSaved') : (c.activeCollection?.name ?? t('collections.title'))
@@ -193,8 +196,8 @@ function CollectionsPageDesktop(): React.ReactElement {
   } else if (desktopSplit) {
     body = (
       <div className={`col-split${c.view === 'map' ? ' map-full' : ''}`}>
-        <div className="col-split-list" ref={c.listColRef}>{listColumn}</div>
-        <div className="col-split-map" ref={c.mapColRef}>{mapPanel(true)}</div>
+        <div className="col-split-list" ref={listColRef}>{listColumn}</div>
+        <div className="col-split-map" ref={mapColRef}>{mapPanel(true)}</div>
       </div>
     )
   } else if (c.view === 'map' && c.hasMappable) {
@@ -208,6 +211,9 @@ function CollectionsPageDesktop(): React.ReactElement {
       ownedLists={c.ownedLists}
       sharedLists={c.sharedLists}
       activeId={c.activeId}
+      libraryActive={c.isLibrary}
+      savedCount={c.collections.reduce((n, l) => n + (l.place_count ?? 0), 0)}
+      onSelectLibrary={() => c.handleSelectList('library')}
       incomingInvites={c.incomingInvites}
       onSelect={c.handleSelectList}
       onNewList={() => { c.setMobileRailOpen(false); c.setEditorTarget('new') }}
@@ -237,7 +243,45 @@ function CollectionsPageDesktop(): React.ReactElement {
                 ))}
               </section>
             )}
-            {noLists ? (
+            {c.isLibrary ? (
+              <>
+                <div ref={heroRef}>
+                  <CollectionHero
+                    eyebrow={t('collections.library.eyebrow')}
+                    title={t('collections.library.title')}
+                    color={heroColor}
+                    description={t('collections.library.subtitle')}
+                    members={[]}
+                    canShare={false}
+                    isOwner={false}
+                    canEdit={false}
+                    onEdit={() => {}}
+                    shareMemberCount={0}
+                    onShare={() => {}}
+                    t={t}
+                  />
+                </div>
+                {!c.isWide && (
+                  <div className="col-toolbar">
+                    <button type="button" className="col-rail-toggle" onClick={() => c.setMobileRailOpen(true)}>
+                      <Bookmark size={15} /> {t('collections.title')}
+                    </button>
+                  </div>
+                )}
+                <PlacesLibraryView
+                  categories={c.categories}
+                  dark={c.dark}
+                  isWide={c.isWide}
+                  language={c.language}
+                  view={c.view}
+                  onView={c.setView}
+                  mapLocked={c.mapLocked}
+                  onToggleMapLocked={c.toggleMapLocked}
+                  navigate={c.navigate}
+                  t={t}
+                />
+              </>
+            ) : noLists ? (
               <div className="flex flex-col items-center">
                 <EmptyState scene="collections" title={t('collections.empty.firstTitle')} className="pb-4" />
                 <button type="button" onClick={() => c.setEditorTarget('new')} className="col-cta">
@@ -246,13 +290,13 @@ function CollectionsPageDesktop(): React.ReactElement {
               </div>
             ) : (
               <>
-                <div ref={c.heroRef}>
+                <div ref={heroRef}>
                   <CollectionHero
                     eyebrow={eyebrow}
                     title={title}
                     color={heroColor}
                     coverImage={heroCover}
-                    description={c.isAllSaved ? null : (c.activeCollection?.description ?? null)}
+                    description={c.isAllSaved ? t('collections.allSavedSubtitle') : (c.activeCollection?.description ?? null)}
                     links={c.isAllSaved ? undefined : c.activeCollection?.links}
                     members={c.members}
                     canShare={c.canShare}

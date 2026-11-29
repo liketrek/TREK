@@ -37,6 +37,7 @@ import { useSettingsStore } from '../store/settingsStore'
 import { useAddonStore } from '../store/addonStore'
 import { normalizeAppearance } from '@trek/shared'
 import '../styles/dashboard.css'
+import { PLACES_ROOT } from '../utils/placesRoutes'
 
 const GRADIENTS = [
   'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -274,7 +275,7 @@ function DashboardPageDesktop(): React.ReactElement {
           {sidebarVisible && (
             <aside className="page-sidebar">
               {showCurrency && <CurrencyTool />}
-              {showCollections && <CollectionsWidget onOpen={() => navigate('/collections')} />}
+              {showCollections && <CollectionsWidget onOpen={() => navigate(PLACES_ROOT)} />}
               {showTimezones && <TimezoneTool locale={locale} />}
               {showUpcoming && <UpcomingTool items={upcoming} locale={locale} onOpen={(tripId) => navigate(`/trips/${tripId}`)} />}
               <PluginWidgets plugins={widgetPlugins} tripId={spotlight ? String(spotlight.id) : null} />

@@ -219,7 +219,7 @@ describe('MCollections', () => {
 
   it('FE-MOB-COLSCR-002: with no lists at all the dock + button starts the first one; the screen has no button of its own', async () => {
     mocks.coll = makeHook({ collections: [], ownedLists: [], activeCollection: null, activeId: null, canShare: false })
-    render(<MCollections />, { initialEntries: ['/collections?create=place'] })
+    render(<MCollections />, { initialEntries: ['/places?create=place'] })
 
     expect(screen.getByText('collections.empty.firstTitle')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^collections.newList$/ })).not.toBeInTheDocument()
@@ -628,7 +628,7 @@ describe('MCollections', () => {
   })
 
   it('FE-MOB-COLSCR-025: the ?create= hand-off from the bottom nav opens the add sheet once', async () => {
-    render(<MCollections />, { initialEntries: ['/collections?create=place'] })
+    render(<MCollections />, { initialEntries: ['/places?create=place'] })
 
     await waitFor(() => expect(fn('setShowAddPlace')).toHaveBeenCalledWith(true))
     // The param is consumed so a re-render does not re-open the sheet.
@@ -637,21 +637,21 @@ describe('MCollections', () => {
 
   it('FE-MOB-COLSCR-026: the union hand-off opens the sheet when at least one list can take the place', async () => {
     mocks.coll = makeHook({ isAllSaved: true, activeId: ALL_SAVED, activeCollection: null, canShare: false, canEdit: false })
-    render(<MCollections />, { initialEntries: ['/collections?create=1'] })
+    render(<MCollections />, { initialEntries: ['/places?create=1'] })
 
     await waitFor(() => expect(fn('setShowAddPlace')).toHaveBeenCalledWith(true))
   })
 
   it('FE-MOB-COLSCR-027: without an editable target the hand-off is ignored', async () => {
     mocks.coll = makeHook({ activeId: null, activeCollection: null, canEdit: false, canShare: false, ownedLists: [] })
-    render(<MCollections />, { initialEntries: ['/collections?create=place'] })
+    render(<MCollections />, { initialEntries: ['/places?create=place'] })
 
     await waitFor(() => expect(screen.getByText('collections.title')).toBeInTheDocument())
     expect(fn('setShowAddPlace')).not.toHaveBeenCalled()
   })
 
   it('FE-MOB-COLSCR-028: an unrelated query param leaves the sheet closed', () => {
-    render(<MCollections />, { initialEntries: ['/collections?tab=map'] })
+    render(<MCollections />, { initialEntries: ['/places?tab=map'] })
     expect(fn('setShowAddPlace')).not.toHaveBeenCalled()
   })
 

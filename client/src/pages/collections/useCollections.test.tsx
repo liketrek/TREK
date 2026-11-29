@@ -16,11 +16,13 @@ import { useCollections } from './useCollections'
 
 const navigate = vi.fn()
 let routeParams: { id?: string } = {}
+let onLibrary = false
 let searchParams = new URLSearchParams()
 const setSearchParams = vi.fn()
 vi.mock('react-router', () => ({
   useNavigate: () => navigate,
   useParams: () => routeParams,
+  useMatch: () => (onLibrary ? { params: {} } : null),
   useSearchParams: () => [searchParams, setSearchParams],
 }))
 
@@ -157,6 +159,7 @@ beforeEach(() => {
   store = makeStore()
   hoisted.store = store
   routeParams = {}
+  onLibrary = false
   searchParams = new URLSearchParams()
   setSearchParams.mockClear()
   wideMedia = false
@@ -480,23 +483,23 @@ describe('useCollections — list handlers', () => {
     expect(result.current.mobileRailOpen).toBe(true)
 
     act(() => result.current.handleSelectList(4))
-    expect(navigate).toHaveBeenCalledWith('/collections/4')
+    expect(navigate).toHaveBeenCalledWith('/places/4')
     expect(result.current.mobileRailOpen).toBe(false)
   })
 
   it('FE-PAGE-COLL-032: the All-saved entry and a null id both go to the index route', async () => {
     const { result } = await setup()
     act(() => result.current.handleSelectList('all'))
-    expect(navigate).toHaveBeenLastCalledWith('/collections')
+    expect(navigate).toHaveBeenLastCalledWith('/places/saved')
 
     act(() => result.current.handleSelectList(null))
-    expect(navigate).toHaveBeenLastCalledWith('/collections')
+    expect(navigate).toHaveBeenLastCalledWith('/places/saved')
   })
 
   it('FE-PAGE-COLL-033: a freshly created list is opened', async () => {
     const { result } = await setup()
     act(() => result.current.handleEditorCreated(11))
-    expect(navigate).toHaveBeenCalledWith('/collections/11')
+    expect(navigate).toHaveBeenCalledWith('/places/11')
   })
 
   it('FE-PAGE-COLL-034: adding a place refreshes the active list', async () => {
@@ -518,7 +521,7 @@ describe('useCollections — list handlers', () => {
     await act(async () => { await result.current.handleDeleteList() })
 
     expect(store.deleteCollection).toHaveBeenCalledWith(3)
-    expect(navigate).toHaveBeenCalledWith('/collections')
+    expect(navigate).toHaveBeenCalledWith('/places/saved')
     expect(result.current.confirmDeleteList).toBeNull()
   })
 
@@ -720,7 +723,7 @@ describe('useCollections — invites and leaving', () => {
     const { result } = await setup()
     await act(async () => { await result.current.handleAcceptInvite(12) })
     expect(store.acceptInvite).toHaveBeenCalledWith(12)
-    expect(navigate).toHaveBeenCalledWith('/collections/12')
+    expect(navigate).toHaveBeenCalledWith('/places/12')
   })
 
   it('FE-PAGE-COLL-057: a failing accept toasts and does not navigate', async () => {
@@ -747,7 +750,7 @@ describe('useCollections — invites and leaving', () => {
     act(() => result.current.handleAfterLeave())
 
     expect(result.current.showShare).toBe(false)
-    expect(navigate).toHaveBeenCalledWith('/collections')
+    expect(navigate).toHaveBeenCalledWith('/places/saved')
   })
 })
 
@@ -854,7 +857,7 @@ describe('useCollections — websocket sync', () => {
     store.loadAll.mockClear()
     act(() => wsHandler()({ type: 'collections:deleted', collectionId: 4 }))
 
-    expect(navigate).toHaveBeenCalledWith('/collections')
+    expect(navigate).toHaveBeenCalledWith('/places/saved')
     expect(store.loadAll).toHaveBeenCalledTimes(1)
   })
 
@@ -1104,7 +1107,7 @@ describe('useCollections — export and import as a file', () => {
     await act(async () => { await result.current.handleImportFile(listFile as never) })
 
     expect(store.loadAll).toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith('/collections/42')
+    expect(navigate).toHaveBeenCalledWith('/places/42')
     expect(addToast).toHaveBeenCalledWith('2 places imported', 'success', undefined)
     expect(result.current.showImportFile).toBe(false)
   })
@@ -1126,7 +1129,7 @@ describe('useCollections — export and import as a file', () => {
 
     await expect(act(async () => { await result.current.handleImportFile(listFile as never) })).rejects.toBeTruthy()
 
-    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/collections/'))
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/places/'))
     expect(result.current.showImportFile).toBe(true)
   })
 
@@ -1142,7 +1145,7 @@ describe('useCollections — export and import as a file', () => {
 
     expect(seen[0]).toEqual({ id: '11', body: { file: listFile } })
     expect(store.loadAll).toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith('/collections/11')
+    expect(navigate).toHaveBeenCalledWith('/places/11')
     expect(addToast).toHaveBeenCalledWith('2 added to Lisbon 2027, 1 were already there', 'success', undefined)
     expect(result.current.showImportFile).toBe(false)
   })
@@ -1157,7 +1160,7 @@ describe('useCollections — export and import as a file', () => {
     await act(async () => { await result.current.handleImportFileInto(listFile as never, 11) })
 
     expect(store.refreshActive).toHaveBeenCalled()
-    expect(navigate).not.toHaveBeenCalledWith('/collections/11')
+    expect(navigate).not.toHaveBeenCalledWith('/places/11')
     expect(addToast).toHaveBeenCalledWith('2 places added to Lisbon 2027', 'success', undefined)
   })
 
@@ -1349,7 +1352,7 @@ describe('useCollections — route that is an invite (#2645)', () => {
     routeParams = { id: '14' }
     store.collections = [collection({ id: 2 })]
     await setup()
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/collections', { replace: true }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/places/saved', { replace: true }))
   })
 
   it('FE-PAGE-COLL-089: no bounce while the lists are still loading', async () => {
@@ -1359,7 +1362,7 @@ describe('useCollections — route that is an invite (#2645)', () => {
     await setup()
     expect(navigate).not.toHaveBeenCalled()
     await act(async () => { finish() })
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/collections', { replace: true }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/places/saved', { replace: true }))
   })
 
   it('FE-PAGE-COLL-090: a route id that is one of the lists stays put', async () => {
@@ -1442,5 +1445,15 @@ describe('useCollections — route that is an invite (#2645)', () => {
     })
     await act(async () => { await result.current.handleCopyToTrip(20, { include_notes: true }) })
     expect(store.copyToTrip).toHaveBeenCalledWith(20, [4, 5], undefined, { include_notes: true })
+  })
+
+  it('FE-PAGE-COLL-098: /places is the overview, and the rail goes there and back', async () => {
+    onLibrary = true
+    const { result } = await setup()
+    expect(result.current.isLibrary).toBe(true)
+    act(() => result.current.handleSelectList('library'))
+    expect(navigate).toHaveBeenLastCalledWith('/places')
+    act(() => result.current.handleSelectList('all'))
+    expect(navigate).toHaveBeenLastCalledWith('/places/saved')
   })
 })

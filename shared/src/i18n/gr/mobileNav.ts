@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Πλοήγηση',
   'mobileNav.railSettings': 'Ρυθμίσεις',
   'mobileNav.railAdmin': 'Διαχείριση',
-  'mobileNav.railCollections': 'Συλλογές',
+  'mobileNav.railCollections': 'Τα μέρη μου',
 };
 
 export default mobileNav;

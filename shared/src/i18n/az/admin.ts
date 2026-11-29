@@ -917,9 +917,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Səyahət gündəliyi',
   'admin.addons.catalog.journey.description':
     'Qeydiyyatlar, fotolar və gündəlik hekayələrlə səyahət izləmə və səyahət gündəliyi',
-  'admin.addons.catalog.collections.name': 'Kolleksiyalar',
+  'admin.addons.catalog.collections.name': 'Məkanlarım',
   'admin.addons.catalog.collections.description':
-    'İstənilən səyahətdən məkanları adlandırılmış siyahılarda toplayın və yenidən istifadə edin',
+    'Səyahətlərinizdəki və siyahılarınızdakı bütün məkanlar bir görünüşdə, onları toplamaq və təkrar istifadə etmək üçün adlandırılmış siyahılarla',
   'admin.passkey.title': 'Keçid açarı ilə giriş',
   'admin.passkey.cardHint':
     'İstifadəçilərə keçid açarları (WebAuthn) ilə daxil olmağa icazə verin. Standart olaraq deaktivdir.',

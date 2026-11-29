@@ -913,9 +913,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Dziennik podróży',
   'admin.addons.catalog.journey.description':
     'Śledzenie podróży i dziennik z zameldowaniami, zdjęciami i codziennymi historiami',
-  'admin.addons.catalog.collections.name': 'Kolekcje',
+  'admin.addons.catalog.collections.name': 'Moje miejsca',
   'admin.addons.catalog.collections.description':
-    'Zbieraj miejsca ze wszystkich podróży na nazwane listy i używaj ich ponownie',
+    'Każde miejsce z Twoich podróży i list w jednym widoku, z nazwanymi listami do zbierania i ponownego użycia',
   'admin.passkey.title': 'Logowanie kluczem dostępu',
   'admin.passkey.cardHint': 'Pozwól użytkownikom logować się kluczami dostępu (WebAuthn). Domyślnie wyłączone.',
   'admin.passkey.login': 'Włącz logowanie kluczem dostępu',

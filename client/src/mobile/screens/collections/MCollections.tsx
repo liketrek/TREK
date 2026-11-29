@@ -6,7 +6,6 @@ import {
   Tag, Tags, Trash2,
 } from 'lucide-react'
 import type { CollectionStatus } from '@trek/shared'
-import MDancingTrek, { type TrekScene } from '../../components/MDancingTrek'
 import { useCollections } from '../../../pages/collections/useCollections'
 import { STATUS_ORDER } from '../../../pages/collections/collectionsModel'
 import type { StatusFilter } from '../../../store/collectionStore'
@@ -25,6 +24,8 @@ import MCollInvites from './MCollInvites'
 import { STATUS_SPEC, categoryMeta } from './collectionsMobileModel'
 import MConfirmSheet from '../settings/MConfirmSheet'
 import MCollListNav from './MCollListNav'
+import MPlacesLibrary from './MPlacesLibrary'
+import { CHIP_IDLE, CHIP_ON, DROP_PANEL, DropRow, EmptyNote, FILTER_CHIP } from './MCollFilterKit'
 import { usePlaceReorder } from '../../../components/Collections/usePlaceReorder'
 import { useIsSplit } from '../../../hooks/sizeClass'
 import { skipNextRouteTransition } from '../../routeTransition'
@@ -38,51 +39,8 @@ const HEADER_CIRCLE =
 // its chips. The labels are short enough to fit in every locale now, but a long
 // label name in the filter chip, or a bumped-up text size, still has to ellipsise
 // inside the panel rather than spill out of it.
-const FILTER_CHIP =
-  'flex min-w-0 flex-1 items-center justify-center gap-[5px] rounded-full py-2 text-[0.75rem] font-semibold'
-
-const CHIP_IDLE = 'border border-[color:var(--m-rowbr)] bg-m-sheetop text-m-ink'
-const CHIP_ON = 'border border-transparent bg-m-act text-m-actfg'
-
-const DROP_PANEL =
-  'rounded-[14px] border border-[color:var(--m-rowbr)] bg-m-sheetop shadow-[0_20px_44px_-18px_rgba(0,0,0,.45)]'
-
 /** The filter chips that open a dropdown; at most one is open at a time. */
 type FilterDrop = 'status' | 'category' | 'label'
-
-/** One row of the status or category dropdown: icon, name, count. */
-function DropRow({ icon, label, count, on, onPick }: {
-  icon: ReactNode
-  label: string
-  count: number
-  on: boolean
-  onPick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onPick}
-      className={`flex w-full items-center gap-[9px] rounded-[11px] p-[10px] text-[0.8125rem] font-semibold text-m-ink ${on ? 'bg-[color:var(--m-ic)]' : ''}`}
-    >
-      {icon}
-      <span dir="auto" className="min-w-0 flex-1 truncate text-start">{label}</span>
-      <span className="font-geist text-[0.6875rem] font-bold text-m-faint">{count}</span>
-    </button>
-  )
-}
-
-function EmptyNote({ icon, scene, title }: { icon?: ReactNode; scene?: TrekScene; title: string }) {
-  return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-[6px] px-6 text-center">
-      {scene ? (
-        <MDancingTrek scene={scene} className="mb-2" />
-      ) : (
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--m-ic)] text-m-faint">{icon}</span>
-      )}
-      <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{title}</p>
-    </div>
-  )
-}
 
 /**
  * Mobile collections screen: list switcher (dropdown + left drawer), list/map
@@ -142,7 +100,7 @@ export default function MCollections() {
     if (ratingFilter !== 'all') setRatingFilter('all')
   }, [ratingFilter, setRatingFilter])
 
-  const title = c.isAllSaved ? t('collections.allSaved') : (c.activeCollection?.name ?? t('collections.title'))
+  const title = c.isLibrary ? t('collections.library.title') : c.isAllSaved ? t('collections.allSaved') : (c.activeCollection?.name ?? t('collections.title'))
   const isRealList = !c.isAllSaved && typeof c.activeId === 'number'
   const canManageLabels = isRealList && c.canEdit
   const canEditList = isRealList && c.isOwner && c.activeCollection != null
@@ -169,7 +127,7 @@ export default function MCollections() {
       ? (c.labelOptions.find(l => l.id === c.labelFilter[0])?.name ?? '1')
       : String(c.labelFilter.length)
 
-  const selectList = (id: number | typeof ALL_SAVED) => {
+  const selectList = (id: number | typeof ALL_SAVED | 'library') => {
     setDrop(false)
     // Another list is the same screen with other content, not a page opened
     // over it: the URL changes, but the page must not slide in.
@@ -202,12 +160,14 @@ export default function MCollections() {
   }
 
   const navLists = [...c.ownedLists, ...c.sharedLists].map(l => ({
-    id: l.id, name: l.name, place_count: l.place_count, color: l.color || '#6366F1',
+    id: l.id, name: l.name, place_count: l.place_count, color: l.color || '#6366F1', icon: l.icon,
   }))
   const listNav = (
     <MCollListNav
       lists={navLists}
-      allSaved={c.isAllSaved}
+      library={c.isLibrary}
+      onSelectLibrary={() => selectList('library')}
+      allSaved={!c.isLibrary && c.isAllSaved}
       activeId={c.activeId}
       onSelect={selectList}
       onNewList={openNewList}
@@ -280,7 +240,12 @@ export default function MCollections() {
 
       <MCollInvites invites={c.orderedInvites} onAccept={c.handleAcceptInvite} onDecline={c.handleDeclineInvite} t={t} />
 
-      {c.loading && c.collections.length === 0 ? (
+      {c.isLibrary ? (
+        // Every place of the trips and lists (PLC-07); it needs no list of one's own.
+        <div className={`mt-3 ${c.view === 'map' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
+          <MPlacesLibrary categories={c.categories} language={c.language} dark={c.dark} view={c.view} onView={c.setView} navigate={c.navigate} t={t} />
+        </div>
+      ) : c.loading && c.collections.length === 0 ? (
         <MSkeleton variant="rows" count={5} className="pt-2" />
       ) : noLists ? (
         <div className="mt-6">

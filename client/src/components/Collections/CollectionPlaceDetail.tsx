@@ -3,7 +3,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { markdownLinkComponents } from '../shared/markdownLink'
-import { X, Pencil, Copy, Trash2, MapPin, Link2, Plus, ExternalLink, Check, Tag, Tags, Camera, Loader2, Navigation } from 'lucide-react'
+import { X, Pencil, Copy, Trash2, MapPin, Link2, Plus, ExternalLink, Check, Tags, Camera, Loader2, Navigation } from 'lucide-react'
 import type { CollectionPlace, CollectionStatus, CollectionLink, CollectionLabel } from '@trek/shared'
 import type { Category, TranslationFn } from '../../types'
 import MarkdownToolbar from '../Journey/MarkdownToolbar'
@@ -17,6 +17,7 @@ import { Tooltip } from '../shared/Tooltip'
 import PlaceRating from '../shared/StarRating'
 import { useCollectionPlaceForm } from './useCollectionPlaceForm'
 import { CollectionLocationSearch } from './CollectionLocationSearch'
+import CategoryTileMenu from './CategoryTileMenu'
 
 function linkHost(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
@@ -134,9 +135,13 @@ export default function CollectionPlaceDetail({
           </div>
         </div>
         <div className="col-detail-head">
-          {editing
-            ? <input value={name} onChange={e => setName(e.target.value)} className="col-detail-name-input" autoFocus aria-label={t('collections.listName')} />
-            : <h2 className="col-detail-name">{place.name}</h2>}
+          {editing ? (
+            // The category rides in front of the name instead of a chip row in the form.
+            <div className="flex items-center gap-2.5">
+              {categories.length > 0 && <CategoryTileMenu categories={categories} value={categoryId} onChange={setCategoryId} size={40} t={t} />}
+              <input value={name} onChange={e => setName(e.target.value)} className="col-detail-name-input min-w-0 flex-1" autoFocus aria-label={t('common.name')} />
+            </div>
+          ) : <h2 className="col-detail-name">{place.name}</h2>}
         </div>
       </div>
 
@@ -176,22 +181,6 @@ export default function CollectionPlaceDetail({
 
         {editing ? (
           <div className="col-detail-edit">
-            {/* Category */}
-            <div className="col-detail-field">
-              <div className="col-detail-label"><Tag size={12} /> {t('collections.category')}</div>
-              <div className="col-detail-cats">
-                <button type="button" onClick={() => setCategoryId(null)} className={`col-detail-cat${categoryId == null ? ' on' : ''}`}>{t('collections.noCategory')}</button>
-                {categories.map(cat => {
-                  const Icon = getCategoryIcon(cat.icon ?? undefined)
-                  const on = categoryId === cat.id
-                  return (
-                    <button key={cat.id} type="button" onClick={() => setCategoryId(cat.id)} className={`col-detail-cat${on ? ' on' : ''}`} style={{ ['--cat' as string]: cat.color || '#6366f1' }}>
-                      <Icon size={12} /> {cat.name}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
             {/* A place that has no position yet can be looked up here (#2837). */}
             {needsPosition && <CollectionLocationSearch picked={positionPicked} onPick={pickPosition} t={t} />}
             {/* Address (#1870): free text, the coordinates stay separate */}

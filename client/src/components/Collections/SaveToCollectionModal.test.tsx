@@ -112,7 +112,7 @@ describe('SaveToCollectionModal', () => {
 
     expect(await screen.findByText('Create a list first to save places.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /New list/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
   });
 
@@ -327,7 +327,7 @@ describe('SaveToCollectionModal', () => {
     await screen.findByText('Favorites');
 
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
     unmount();
 

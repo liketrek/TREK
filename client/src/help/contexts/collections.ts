@@ -17,7 +17,7 @@ const TOURS = { slug: COLLECTIONS, anchor: 'whole-tours' }
 
 export const { context: collectionsContext, guides: collectionsGuides } = defineScreen({
   id: 'collections',
-  route: '/collections',
+  route: '/places',
   icon: 'bookmark',
   bullets: 7,
   docs: [{ slug: COLLECTIONS }, { slug: 'Admin-Categories' }, { slug: 'Admin-Addons' }],

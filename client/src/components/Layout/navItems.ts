@@ -54,6 +54,11 @@ export const MOBILE_NAV_MAX_BAR = 2
  * assistant comes last: it takes a slot only one of the addons left free, rather
  * than sitting alone behind the More button.
  */
+/** Where an addon's page lives: its id, except Collections, which became Places (PLC-07). */
+export function addonPath(id: string): string {
+  return id === 'collections' ? '/places' : `/${id}`
+}
+
 export const DEFAULT_DOCK_IDS = ['vacay', 'journey', 'atlas', 'collections', ASSISTANT_NAV_ID]
 
 export function buildNavItems(
@@ -68,7 +73,7 @@ export function buildNavItems(
       const translated = t(key)
       return {
         id: a.id,
-        to: `/${a.id}`,
+        to: addonPath(a.id),
         label: translated && translated !== key ? translated : a.name || a.id,
         icon: ADDON_ICONS[a.id] ?? resolvePluginIcon(a.icon),
       }

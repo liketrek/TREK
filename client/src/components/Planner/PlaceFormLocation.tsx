@@ -1,4 +1,5 @@
 import { MapPinOff } from 'lucide-react';
+import type React from 'react';
 
 import { useTranslation } from '../../i18n';
 import { EditorField, GRID_2, INPUT, PANEL } from '../shared/dialogParts';
@@ -24,6 +25,15 @@ interface PlaceFormLocationProps {
  */
 export function PlaceFormLocation({ fieldId, form, onChange, warnWithoutCoordinates }: PlaceFormLocationProps) {
   const { t } = useTranslation();
+  // "48.85, 2.35" pasted into either coordinate fills both halves.
+  const pastePair = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pair = parseCoordinatePair(e.clipboardData.getData('text'));
+    if (pair) {
+      e.preventDefault();
+      onChange('lat', pair[0]);
+      onChange('lng', pair[1]);
+    }
+  };
   const hint = warnWithoutCoordinates && addressWithoutCoordinates(form) && (
     <span className="flex items-start gap-1 text-content-muted">
       <MapPinOff size={12} strokeWidth={2} aria-hidden="true" className="mt-px flex-none text-warning" />
@@ -49,15 +59,7 @@ export function PlaceFormLocation({ fieldId, form, onChange, warnWithoutCoordina
             mode="signed"
             value={form.lat}
             onValueChange={(v) => onChange('lat', v)}
-            onPaste={(e) => {
-              // "48.85, 2.35" pasted into the latitude fills both halves.
-              const pair = parseCoordinatePair(e.clipboardData.getData('text'));
-              if (pair) {
-                e.preventDefault();
-                onChange('lat', pair[0]);
-                onChange('lng', pair[1]);
-              }
-            }}
+            onPaste={pastePair}
             placeholder={t('places.formLat')}
             className={INPUT}
           />
@@ -68,6 +70,7 @@ export function PlaceFormLocation({ fieldId, form, onChange, warnWithoutCoordina
             mode="signed"
             value={form.lng}
             onValueChange={(v) => onChange('lng', v)}
+            onPaste={pastePair}
             placeholder={t('places.formLng')}
             className={INPUT}
           />

@@ -131,6 +131,7 @@ describe('ListEditorModal', () => {
     expect(actions.createCollection).toHaveBeenCalledWith({
       name: 'Rome',
       color: '#6366f1',
+      icon: 'Bookmark',
       description: 'gelato',
       links: [],
     })

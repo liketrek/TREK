@@ -4,6 +4,7 @@ import type {
   PlacesLibraryPageResponse,
   PlacesLibraryQueryInput,
 } from '@trek/shared';
+import { mapsApi } from '../api/client';
 import { placesLibraryApi } from '../api/placesLibrary';
 import { requireOnline } from './onlineOnly';
 
@@ -22,5 +23,16 @@ export const placesLibraryRepo = {
   async detail(kind: PlacesLibraryKind, id: number, signal?: AbortSignal): Promise<PlacesLibraryDetailResponse> {
     requireOnline();
     return await placesLibraryApi.detail(kind, id, signal);
+  },
+
+  /**
+   * A cover photo from the maps provider for a place without its own image, the one
+   * the lists show too: looked up by the place's position. Null when there is none.
+   */
+  async coverPhoto(place: { name: string; lat: number | null; lng: number | null }): Promise<string | null> {
+    if (place.lat == null || place.lng == null) return null;
+    requireOnline();
+    const res = await mapsApi.placePhoto(`${place.lat},${place.lng}`, place.lat, place.lng, place.name);
+    return res?.photoUrl ?? null;
   },
 };

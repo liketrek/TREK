@@ -887,9 +887,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Seyahat',
   'admin.addons.catalog.journey.description':
     'Check-in, fotoğraf ve günlük hikâyelerle seyahat takibi ve seyahat günlüğü',
-  'admin.addons.catalog.collections.name': 'Koleksiyonlar',
+  'admin.addons.catalog.collections.name': 'Yerlerim',
   'admin.addons.catalog.collections.description':
-    'Her geziden yerleri adlandırılmış listelerde toplayın ve yeniden kullanın',
+    'Gezilerindeki ve listelerindeki her yer tek bir görünümde, toplamak ve yeniden kullanmak için adlandırılmış listelerle',
   'admin.passkey.title': 'Passkey ile oturum açma',
   'admin.passkey.cardHint':
     'Kullanıcıların passkey (WebAuthn) ile oturum açmasına izin verin. Varsayılan olarak kapalı.',

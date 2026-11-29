@@ -1,6 +1,13 @@
-import { Layers, Plus } from 'lucide-react';
+import { Globe2, Layers, Plus } from 'lucide-react';
 
+import { listIcon } from '../../../components/Collections/listIcons';
 import { ALL_SAVED } from '../../../store/collectionStore';
+
+/** A list's symbol in its colour, in the slot the dot used to take. */
+function ListIcon({ name, color }: { name?: string | null; color: string }) {
+  const Icon = listIcon(name);
+  return <Icon size={15} strokeWidth={2.2} className="flex-none" style={{ color }} />;
+}
 
 interface ListEntry {
   id: number;
@@ -8,10 +15,15 @@ interface ListEntry {
   /** The list's own colour, already resolved to the default for a list without one. */
   color: string;
   place_count?: number | null;
+  /** The list's symbol (Bookmark when it never got one). */
+  icon?: string | null;
 }
 
 interface MCollListNavProps {
   lists: ListEntry[];
+  /** "All places" (PLC-07) is open; it sits above the saved places. */
+  library?: boolean;
+  onSelectLibrary?: () => void;
   allSaved: boolean;
   activeId: number | typeof ALL_SAVED | null;
   onSelect: (id: number | typeof ALL_SAVED) => void;
@@ -25,11 +37,31 @@ interface MCollListNavProps {
  * room for two panes they stand in a column of their own beside the places,
  * the way Notes on an iPad keeps its folders in view.
  */
-export default function MCollListNav({ lists, allSaved, activeId, onSelect, onNewList, t }: MCollListNavProps) {
+export default function MCollListNav({
+  lists,
+  library = false,
+  onSelectLibrary,
+  allSaved,
+  activeId,
+  onSelect,
+  onNewList,
+  t,
+}: MCollListNavProps) {
   const row =
     'flex w-full items-center gap-[10px] rounded-[11px] p-[10px] text-start outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--m-act)]';
   return (
     <>
+      {onSelectLibrary && (
+        <button
+          type="button"
+          onClick={onSelectLibrary}
+          aria-current={library ? 'page' : undefined}
+          className={`${row} text-[length:calc(13px*var(--fs-scale-body,1))] font-semibold text-m-ink ${library ? 'bg-m-ic' : 'hover:bg-m-ic'}`}
+        >
+          <Globe2 size={15} strokeWidth={2} className="flex-none" />
+          <span className="min-w-0 flex-1 truncate">{t('collections.library.title')}</span>
+        </button>
+      )}
       <button
         type="button"
         onClick={() => onSelect(ALL_SAVED)}
@@ -51,7 +83,7 @@ export default function MCollListNav({ lists, allSaved, activeId, onSelect, onNe
             className={`${row} ${active ? 'bg-[color:var(--m-ic)]' : 'hover:bg-[color:var(--m-ic)]'}`}
             style={active ? { boxShadow: `inset 0 0 0 1.5px ${l.color}` } : undefined}
           >
-            <span className="h-[9px] w-[9px] flex-none rounded-full" style={{ background: l.color }} />
+            <ListIcon name={l.icon} color={l.color} />
             <span className="min-w-0 flex-1 truncate text-[length:calc(13px*var(--fs-scale-body,1))] font-semibold text-m-ink">
               {l.name}
             </span>

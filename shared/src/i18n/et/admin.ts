@@ -895,9 +895,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Reisilugu',
   'admin.addons.catalog.journey.description':
     'Reisi jälgimine ja reisipäevik registreerimiste, fotode ning igapäevaste lugudega',
-  'admin.addons.catalog.collections.name': 'Kogumikud',
+  'admin.addons.catalog.collections.name': 'Minu kohad',
   'admin.addons.catalog.collections.description':
-    'Kogu eri reiside kohti nimelistesse nimekirjadesse ja kasuta neid uuesti',
+    'Kõik kohad sinu reisidest ja nimekirjadest ühes vaates, koos nimega nimekirjadega kogumiseks ja taaskasutamiseks',
   'admin.passkey.title': 'Pääsuvõtmega sisselogimine',
   'admin.passkey.cardHint': 'Luba kasutajatel pääsuvõtmetega (WebAuthn) sisse logida. Vaikimisi välja lülitatud.',
   'admin.passkey.login': 'Luba pääsuvõtmega sisselogimine',

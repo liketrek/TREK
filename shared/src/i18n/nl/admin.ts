@@ -884,9 +884,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': 'Meldingen',
   'admin.addons.catalog.journey.name': 'Reisverslag',
   'admin.addons.catalog.journey.description': "Reistracking & reisdagboek met check-ins, foto's en dagelijkse verhalen",
-  'admin.addons.catalog.collections.name': 'Collecties',
+  'admin.addons.catalog.collections.name': 'Mijn plekken',
   'admin.addons.catalog.collections.description':
-    'Verzamel plaatsen uit al je reizen in benoemde lijsten en gebruik ze opnieuw',
+    'Elke plek uit je reizen en lijsten in één overzicht, met benoemde lijsten om te verzamelen en opnieuw te gebruiken',
   'admin.passkey.title': 'Inloggen met passkey',
   'admin.passkey.cardHint': 'Laat gebruikers inloggen met passkeys (WebAuthn). Standaard uit.',
   'admin.passkey.login': 'Inloggen met passkey inschakelen',

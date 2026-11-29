@@ -885,9 +885,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': 'Notifiche',
   'admin.addons.catalog.journey.name': 'Diario di viaggio',
   'admin.addons.catalog.journey.description': 'Tracciamento viaggi e diario con check-in, foto e storie quotidiane',
-  'admin.addons.catalog.collections.name': 'Raccolte',
+  'admin.addons.catalog.collections.name': 'I miei luoghi',
   'admin.addons.catalog.collections.description':
-    'Raccogli luoghi da tutti i viaggi in elenchi con nome e riutilizzali',
+    "Ogni luogo dei tuoi viaggi e delle tue liste in un'unica vista, con liste con nome per raccoglierli e riutilizzarli",
   'admin.passkey.title': 'Accesso con passkey',
   'admin.passkey.cardHint':
     'Consenti agli utenti di accedere con le passkey (WebAuthn). Disattivato per impostazione predefinita.',

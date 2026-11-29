@@ -859,8 +859,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'הרשאות',
   'admin.addons.catalog.journey.name': 'יומן מסע',
   'admin.addons.catalog.journey.description': 'מעקב טיולים ויומן מסע עם צ׳ק-אינים, תמונות וסיפורים יומיים',
-  'admin.addons.catalog.collections.name': 'אוספים',
-  'admin.addons.catalog.collections.description': 'איסוף מקומות מכל טיול לרשימות עם שם ושימוש חוזר בהם',
+  'admin.addons.catalog.collections.name': 'המקומות שלי',
+  'admin.addons.catalog.collections.description':
+    'כל מקום מהטיולים והרשימות שלכם בתצוגה אחת, עם רשימות בשם לאיסוף ולשימוש חוזר',
   'admin.passkey.title': 'התחברות עם מפתח גישה',
   'admin.passkey.cardHint': 'אפשרו למשתמשים להתחבר עם מפתחות גישה (WebAuthn). כבוי כברירת מחדל.',
   'admin.passkey.login': 'הפעלת התחברות עם מפתח גישה',

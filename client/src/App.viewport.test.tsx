@@ -56,6 +56,10 @@ const ROUTES: [string, string, string][] = [
   ['/atlas', 'm-atlas', 'd-atlas'],
   ['/journey', 'm-journey', 'd-journey'],
   ['/journey/1', 'm-journey-detail', 'd-journey-detail'],
+  ['/places', 'm-collections', 'd-collections'],
+  ['/places/saved', 'm-collections', 'd-collections'],
+  ['/places/1', 'm-collections', 'd-collections'],
+  // The old Collections links land in Places (PLC-07).
   ['/collections', 'm-collections', 'd-collections'],
   ['/collections/1', 'm-collections', 'd-collections'],
   ['/notifications', 'm-notifications', 'd-notifications'],

@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': '탐색',
   'mobileNav.railSettings': '설정',
   'mobileNav.railAdmin': '관리자',
-  'mobileNav.railCollections': '컬렉션',
+  'mobileNav.railCollections': '내 장소',
 };
 
 export default mobileNav;

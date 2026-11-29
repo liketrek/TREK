@@ -62,9 +62,9 @@ describe('collection look', () => {
   it('FE-AI-COLL-002: an applied list opens in Collections, unless the change deleted it or declined its invite', () => {
     const look = ENTITY_LOOK.collection;
     expect(look.openLabelKey).toBe('assistant.card.collection.openList');
-    expect(look.open?.(applied('collection', [12]), null)).toEqual({ kind: 'page', path: '/collections/12' });
+    expect(look.open?.(applied('collection', [12]), null)).toEqual({ kind: 'page', path: '/places/12' });
     const card = listsCard({ lists: [listRow({ id: 13 })] });
-    expect(look.open?.(applied('collection', []), card)).toEqual({ kind: 'page', path: '/collections/13' });
+    expect(look.open?.(applied('collection', []), card)).toEqual({ kind: 'page', path: '/places/13' });
     for (const change of ['remove', 'decline'] as const) {
       expect(look.open?.(applied('collection', [12]), listsCard({ lists: [listRow({ change })] }))).toBeNull();
     }
@@ -76,10 +76,10 @@ describe('collection look', () => {
     const card = placesCard();
     expect(look.open?.(applied('collection_place', [34]), card)).toEqual({
       kind: 'page',
-      path: '/collections/12?place=34',
+      path: '/places/12?place=34',
     });
     const removed = placesCard({ places: [savedPlace({ delta: emptyDelta({ removed: true }) })] });
-    expect(look.open?.(applied('collection_place', [34]), removed)).toEqual({ kind: 'page', path: '/collections/12' });
+    expect(look.open?.(applied('collection_place', [34]), removed)).toEqual({ kind: 'page', path: '/places/12' });
     expect(look.open?.(applied('collection_place', [34]), null)).toBeNull();
   });
 
