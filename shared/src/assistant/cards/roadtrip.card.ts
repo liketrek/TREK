@@ -69,7 +69,7 @@ export const roadtripCardStopSchema = z.object({
     .object({
       reservationId: idSchema,
       type: z.string().min(1).max(20),
-      role: z.enum(['departure', 'arrival', 'pickup', 'return']),
+      role: z.enum(['departure', 'arrival', 'pickup', 'return', 'stop']),
       title: cardText(80),
       code: z.string().min(1).max(8).nullable(),
       at: cardClockSchema.nullable(),

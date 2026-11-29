@@ -16,6 +16,7 @@
  */
 import { assembleRoadtrip } from './assemble';
 import {
+  carrierStopAssignmentId,
   CHECK_IN_MINUTES,
   carrierClock,
   carrierLeg,
@@ -40,6 +41,7 @@ import {
 } from './carriers';
 import { planDayWindow } from './dayWindow';
 import type { PlanDay, RoadtripStop, RoutedLeg } from './planning-types';
+import { standsAsDay } from './roadtripModel';
 import { roadtripLegKey } from './routeRun';
 
 import { describe, expect, it } from 'vitest';
@@ -1049,5 +1051,119 @@ describe('tonight’s stay at the far end of a ride within one day', () => {
       '78:arrival',
       'Hamburg hotel',
     ]);
+  });
+});
+
+describe('the stops a hire car names between its desks', () => {
+  const driven = (over = {}) =>
+    ({
+      id: 42,
+      type: 'car',
+      title: 'Sixt Hamburg',
+      day_id: 1,
+      end_day_id: 1,
+      reservation_time: '2026-06-01T10:00',
+      endpoints: [
+        { role: 'from', sequence: 0, name: 'Hamburg', code: null, lat: 53.5511, lng: 9.9937 },
+        { role: 'stop', sequence: 1, name: 'Lüneburg', code: null, lat: 53.2464, lng: 10.4115 },
+        { role: 'to', sequence: 2, name: 'Berlin', code: null, lat: 52.52, lng: 13.405 },
+      ],
+      ...over,
+    }) as CarrierBooking;
+
+  it('ROADTRIP-CARRIERS-038: a hire car keeps the places it is driven through, a ride keeps none', () => {
+    expect(carrierSeam(driven())!.waypoints).toEqual([{ lat: 53.2464, lng: 10.4115, name: 'Lüneburg' }]);
+    // A train calls at its intermediate stations; nobody drives between them.
+    expect(carrierSeam(driven({ type: 'train' }))!.waypoints).toEqual([]);
+    // Nothing between the two desks is nothing to drive through.
+    expect(
+      carrierSeam(
+        driven({
+          endpoints: [
+            { role: 'from', sequence: 0, name: 'Hamburg', code: null, lat: 53.5511, lng: 9.9937 },
+            { role: 'to', sequence: 1, name: 'Berlin', code: null, lat: 52.52, lng: 13.405 },
+          ],
+        }),
+      )!.waypoints,
+    ).toEqual([]);
+  });
+
+  /** The day the car is taken out and handed back on, with a stop of the day's own. */
+  const sameDay = (over = {}) =>
+    carrierSeam(driven({ end_day_id: 1, reservation_end_time: '2026-06-01T18:00', ...over }))!;
+
+  it('ROADTRIP-CARRIERS-039: the places it is driven through are stops of the drive, behind the pick-up', () => {
+    const seated = seatCarrierStops(1, [stop({ ownerIndex: 0, time: '12:00' })], [0], [sameDay()]);
+    // Taken out, driven through Lüneburg, and the day's own stop still on the road.
+    expect(seated.map((s) => (s.carrier ? `${s.carrier.role}:${s.name}` : s.name))).toEqual([
+      'pickup:Hamburg',
+      'stop:Lüneburg',
+      'Stop 0',
+      'return:Berlin',
+    ]);
+    const through = seated[1]!;
+    // A place driven through keeps no minutes of its own: the drive passes and goes on.
+    expect(through).toMatchObject({
+      dwellMinutes: 0,
+      time: null,
+      leaveAt: null,
+      night: false,
+      legMode: null,
+      incomingLegMode: null,
+      lat: 53.2464,
+      lng: 10.4115,
+    });
+    // An id of its own, below every terminal's, so no stop of the day collides with it.
+    expect(through.assignmentId).toBe(carrierStopAssignmentId(42, 0));
+    expect(through.assignmentId).toBeLessThan(terminalAssignmentId(42, 'return'));
+  });
+
+  it('ROADTRIP-CARRIERS-040: a car still out tomorrow puts them on the day it was taken out, and a ride puts none', () => {
+    // The road leaves the pick-up and runs over them whether the car goes back that day
+    // or days later. Kept off the day it sets off, a hire car booked across two days had
+    // one desk on each and the drive ran over neither of the places it was booked through.
+    const stillOut = seatCarrierStops(1, [stop({ ownerIndex: 0 })], [0], [carrierSeam(driven({ end_day_id: 3 }))!]);
+    expect(stillOut.map((s) => s.carrier?.role ?? s.name)).toEqual(['pickup', 'stop', 'Stop 0']);
+    // The day it goes back on holds its desk, and stands as a day on that alone.
+    expect(standsAsDay(seatCarrierStops(3, [], [], [carrierSeam(driven({ end_day_id: 3 }))!]))).toBe(true);
+    // A train calls at its intermediate stations and nobody drives between them.
+    const ride = seatCarrierStops(
+      1,
+      [stop({ ownerIndex: 0 })],
+      [0],
+      [carrierSeam(driven({ type: 'train', end_day_id: 1, reservation_end_time: '2026-06-01T18:00' }))!],
+    );
+    expect(ride.map((s) => s.carrier?.role ?? s.name).sort()).toEqual(['Stop 0', 'arrival', 'departure']);
+    // Two of them keep the booking's own order.
+    const twice = sameDay({
+      endpoints: [
+        { role: 'from', sequence: 0, name: 'Hamburg', code: null, lat: 53.5511, lng: 9.9937 },
+        { role: 'stop', sequence: 1, name: 'Lüneburg', code: null, lat: 53.2464, lng: 10.4115 },
+        { role: 'stop', sequence: 2, name: 'Wittenberge', code: null, lat: 52.9939, lng: 11.7536 },
+        { role: 'to', sequence: 3, name: 'Berlin', code: null, lat: 52.52, lng: 13.405 },
+      ],
+    });
+    expect(
+      seatCarrierStops(1, [stop({ ownerIndex: 0 })], [0], [twice])
+        .filter((s) => s.carrier?.role === 'stop')
+        .map((s) => s.name),
+    ).toEqual(['Lüneburg', 'Wittenberge']);
+  });
+
+  it('ROADTRIP-CARRIERS-041: a booking that states no hours still puts the places it is driven through on the drive', () => {
+    // Reported on a car booked with neither hour filled in: the desks are seated by the
+    // day's shape alone (the pick-up opens it, the hand-back closes it), and the places
+    // between them are the booking's whatever the clock says. Stating the hours is what
+    // made the road run over them before, which is no part of what they are.
+    const noHours = carrierSeam(driven({ reservation_time: null, reservation_end_time: null, end_day_id: 1 }))!;
+    expect(noHours.arrival).toMatchObject({ dayId: 1, clock: null, name: 'Berlin' });
+    const seated = seatCarrierStops(1, [stop({ ownerIndex: 0 })], [0], [noHours]);
+    expect(seated.map((s) => (s.carrier ? `${s.carrier.role}:${s.name}` : s.name))).toEqual([
+      'pickup:Hamburg',
+      'stop:Lüneburg',
+      'Stop 0',
+      'return:Berlin',
+    ]);
+    expect(seated[1]).toMatchObject({ dwellMinutes: 0, time: null });
   });
 });

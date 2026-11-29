@@ -41,10 +41,16 @@ export function TerminalStop({ stop, booking, entry, late, continues, starts, on
   const { t } = useTranslation()
   const is12h = useSettingsStore(s => s.settings.time_format) === '12h'
   const { end, desk, checkIn } = terminalReading(stop, entry, late, t, is12h)
+  // Only ever called for a stop a booking put on the day, which is what carries one.
+  const carrier = stop.carrier!
+  // A place the booking is driven through is that place. The booking's own name belongs
+  // on the desks, where the car changes hands and the name is what the traveller asks
+  // for; on the road between them it says the same thing twice and names no place.
+  const title = carrier.role === 'stop' ? end.place : (booking?.title ?? end.place)
   return (
     <TransportCard
-      type={booking?.type ?? stop.carrier!.type}
-      title={booking?.title ?? end.place}
+      type={booking?.type ?? carrier.type}
+      title={title}
       clock={end.clock ? <TimetableClock end={end} /> : entry?.arrival ? <Arrival entry={entry} /> : null}
       checkIn={checkIn?.state === 'ok' ? checkIn : null}
       starts={starts}

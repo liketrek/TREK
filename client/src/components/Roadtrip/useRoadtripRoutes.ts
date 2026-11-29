@@ -701,6 +701,18 @@ export function useRoadtripRoutes(
         const to = routingChains[d + 1].stops[0]
         if (from && to) want(from, to, routingChains[d + 1].dayId)
       }
+    } else {
+      // The drive back to a hire car's desk is the booking's own road, not the gap
+      // between two cards, so it is drawn whether or not one continuous drive was asked
+      // for. A car taken out in the morning and handed back after midnight had the day
+      // it set out on drawn and nothing from there to the desk, which reads as a drive
+      // that stops halfway.
+      for (let d = 1; d < routingChains.length; d++) {
+        const to = routingChains[d].stops[0]
+        if (to?.carrier?.role !== 'return') continue
+        const from = routingChains[d - 1].stops[routingChains[d - 1].stops.length - 1]
+        if (from) want(from, to, routingChains[d].dayId)
+      }
     }
     return { seams: out, seamMisses: misses }
   }, [chains, plan, quietDays, window, legsByDay, seamLegs, rideLegs, viasByDay, connectDays, legModeOf, avoidKey, distanceUnit])

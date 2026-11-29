@@ -19,7 +19,12 @@ export interface CarrierTerminal {
   reservationId: number;
   /** flight | train | ferry | cruise | bus for a ride, car for a hire car. */
   type: string;
-  role: 'departure' | 'arrival' | 'pickup' | 'return';
+  /**
+   * Which end of the booking this is, or `stop` for a place it names between its ends: a
+   * hire car taken Hamburg → Lüneburg → Berlin is driven through Lüneburg, and that is a
+   * stop of the drive rather than a desk (`seatCarrierStops`).
+   */
+  role: 'departure' | 'arrival' | 'pickup' | 'return' | 'stop';
   /** The booking's title, which is what the rail prints on the ride. */
   title: string;
   /** IATA code or station code, when the booking carries one. */

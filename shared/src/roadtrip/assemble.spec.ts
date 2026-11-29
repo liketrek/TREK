@@ -118,10 +118,10 @@ describe('assembleRoadtrip connected days', () => {
     ],
   });
 
-  function assembleTwoDays(connectDays: boolean) {
+  function assembleTwoDays(connectDays: boolean, opensSecond: Partial<RoadtripStop> = {}) {
     const first = [stop({ ownerIndex: 0 }), stop({ ownerIndex: 1 }), stop({ ownerIndex: 2 })];
     const second = [
-      stop({ ownerDayId: 2, ownerIndex: 0, assignmentId: 300, placeId: 400, lat: 60 }),
+      stop({ ownerDayId: 2, ownerIndex: 0, assignmentId: 300, placeId: 400, lat: 60, ...opensSecond }),
       stop({ ownerDayId: 2, ownerIndex: 1, assignmentId: 301, placeId: 401, lat: 61 }),
     ];
     const allLegs: Record<string, RoutedLeg> = {};
@@ -199,6 +199,23 @@ describe('assembleRoadtrip connected days', () => {
 
     expect(routes.days[1]!.arrivingFrom).toBeUndefined();
     expect(routes.days[1]!.geometry[0]).toEqual([60, 10]);
+  });
+
+  it('ROADTRIP-ASSEMBLE-028: the drive back to a hire car’s desk is drawn without one continuous drive', () => {
+    // A car taken out in the morning and handed back after midnight: the desk opens the
+    // day it goes back on, and the road to it is the booking's own rather than the gap a
+    // day-at-a-time routing leaves. Drawn only for a connected trip, the day it set out
+    // on was drawn and nothing led from there to the desk, which reads as a drive that
+    // stops halfway.
+    const routes = assembleTwoDays(false, {
+      carrier: { reservationId: 42, type: 'car', role: 'return', title: 'Sixt Hamburg', code: null, at: '02:00' },
+    });
+
+    expect(routes.days[1]!.arrivingFrom).toEqual(expect.objectContaining({ ownerDayId: 1, ownerIndex: 2 }));
+    expect(routes.days[1]!.geometry[0]).toEqual([52, 10]);
+    // Still the road leading into the day it arrives on, the way a connected one is.
+    expect(routes.lineDays).toEqual([1, 1, 2, 2]);
+    expect(routes.lineJoins).toEqual([false, false, true, false]);
   });
 
   it('ROADTRIP-ASSEMBLE-006: that drive is marked as the connection it is, in the colour of the day it arrives on (#3123)', () => {

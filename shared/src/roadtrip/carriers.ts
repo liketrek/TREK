@@ -108,6 +108,7 @@ export interface CarrierSeam {
    * booking by its own clock, so the seat by geography (`rideSeatAfter`) leaves it alone.
    */
   stopover: boolean;
+  waypoints: { lat: number; lng: number; name: string }[];
   departure: CarrierEnd;
   /**
    * A ride always has both ends. A hire car has a return only when the booking says
@@ -178,7 +179,7 @@ function isLocated(e: Endpoint): e is LocatedEndpoint {
 function seamEnds(
   booking: CarrierBooking,
   kind: CarrierSeam['kind'],
-): { from: LocatedEndpoint; to: LocatedEndpoint | undefined } | null {
+): { from: LocatedEndpoint; to: LocatedEndpoint | undefined; between: LocatedEndpoint[] } | null {
   const located = (booking.endpoints ?? []).filter(isLocated).sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
   const from =
     kind === 'ride' ? (located.find((e) => e.role === 'from') ?? located[0]) : located.find((e) => e.role === 'from');
@@ -188,7 +189,8 @@ function seamEnds(
       : [...located].reverse().find((e) => e.role === 'to');
   if (!from) return null;
   if (kind === 'ride' && (!to || from === to)) return null;
-  return { from, to };
+  const between = kind === 'rental' && to ? located.slice(located.indexOf(from) + 1, located.indexOf(to)) : [];
+  return { from, to, between };
 }
 
 /** The day a booking leaves on: its first leg's, else its own. Null when it names none. */
@@ -213,7 +215,7 @@ export function carrierSeam(booking: CarrierBooking): CarrierSeam | null {
   if (!kind) return null;
   const ends = seamEnds(booking, kind);
   if (!ends) return null;
-  const { from, to } = ends;
+  const { from, to, between } = ends;
 
   const legs = legsOf(booking);
   const first = legs[0];
@@ -250,6 +252,7 @@ export function carrierSeam(booking: CarrierBooking): CarrierSeam | null {
     title: booking.title,
     kind,
     stopover: legs.length > 1,
+    waypoints: between.map((e) => ({ lat: e.lat, lng: e.lng, name: e.name })),
     departure: {
       dayId: depDayId,
       position: positionOn(first?.day_positions, depDayId) ?? bookingPosition(depDayId),
@@ -429,6 +432,18 @@ export function terminalAssignmentId(reservationId: number, role: CarrierTermina
   return TERMINAL_ID_BASE - reservationId * 2 - (role === 'arrival' || role === 'return' ? 1 : 0);
 }
 
+/**
+ * Below the terminals, which take two ids per booking: a booking's stops need one id each,
+ * and there is no room for them between its two desks. A booking names at most
+ * `MAX_CARRIER_STOPS` of them, so an id of one booking never reaches the next one's.
+ */
+const CARRIER_STOP_ID_BASE = -4_000_000_000;
+const MAX_CARRIER_STOPS = 64;
+
+export function carrierStopAssignmentId(reservationId: number, sequence: number): number {
+  return CARRIER_STOP_ID_BASE - reservationId * MAX_CARRIER_STOPS - (sequence % MAX_CARRIER_STOPS);
+}
+
 /** The two roles of a seam, by which end of it a terminal stands at. */
 function rolesOf(seam: CarrierSeam): { start: CarrierTerminal['role']; end: CarrierTerminal['role'] } {
   return seam.kind === 'rental' ? { start: 'pickup', end: 'return' } : { start: 'departure', end: 'arrival' };
@@ -475,6 +490,52 @@ function terminalStop(
     endDay: false,
     legMode: role === 'departure' ? seam.type : null,
     incomingLegMode: role === 'arrival' ? seam.type : null,
+    stopType: null,
+    fillPercent: null,
+  };
+}
+
+/**
+ * A place a hire car's booking names between its desks, as a stop of the drive.
+ *
+ * A car taken Hamburg → Lüneburg → Berlin is driven through Lüneburg, so the drive stops
+ * there on the way: the day plan has always routed through it (`orderedWaypoints`), while
+ * the road trip saw only the two desks and drew the short way round, which reads as a
+ * shorter journey than the one booked, on a road nobody takes. It is a stop the booking
+ * makes rather than a place the trip is for, so it keeps no minutes of its own — the drive
+ * passes through and goes on — and carries no number on the rail, as a desk carries none.
+ */
+function carrierWaypointStop(
+  seam: CarrierSeam,
+  point: CarrierSeam['waypoints'][number],
+  sequence: number,
+  dayId: number,
+  ownerIndex: number,
+): RoadtripStop {
+  return {
+    carrier: {
+      reservationId: seam.reservationId,
+      type: seam.type,
+      role: 'stop',
+      title: seam.title,
+      code: null,
+      at: null,
+    },
+    assignmentId: carrierStopAssignmentId(seam.reservationId, sequence),
+    ownerDayId: dayId,
+    ownerIndex,
+    placeId: -seam.reservationId,
+    name: point.name,
+    lat: point.lat,
+    lng: point.lng,
+    time: null,
+    leaveAt: null,
+    dwellMinutes: 0,
+    checkInTime: null,
+    night: false,
+    endDay: false,
+    legMode: null,
+    incomingLegMode: null,
     stopType: null,
     fillPercent: null,
   };
@@ -674,6 +735,16 @@ export function seatCarrierStops(
     // The index of the stored stop that follows the one the terminal is seated behind.
     const insertAt = slot.after + 1;
     out.push(terminalStop(slot.seam, slot.role, dayId, insertAt));
+    // The places the booking is driven through follow its pick-up, in its own order, as
+    // stops of the drive: the road leaves that desk and runs over them, whether the car
+    // goes back the same day or days later. Held to the day it is taken out on, because
+    // that is the one day the booking names for the drive; a stop the traveller reaches
+    // on a later day of a long hire is theirs to move, and moving it is what says so.
+    if (slot.role === 'pickup') {
+      slot.seam.waypoints.forEach((point, sequence) =>
+        out.push(carrierWaypointStop(slot.seam, point, sequence, dayId, insertAt)),
+      );
+    }
     if (slot.role === 'departure' && slot.seam.arrival?.dayId === dayId) {
       out.push(terminalStop(slot.seam, 'arrival', dayId, insertAt));
       for (const index of waiting.get(slot.seam) ?? []) out.push(reachedFrom(stops[index]!, slot.seam));

@@ -224,9 +224,11 @@ export class RoadtripPlanService {
       stops.forEach((stop, index) => {
         stopAt.push(points.length);
         points.push({ lat: stop.lat, lng: stop.lng });
-        // None bend the drive from or to a booked night's hotel (`viasOnLeg`).
-        if (index < stops.length - 1)
+        // A via dropped on the leg shapes the drive between its stops. None bend the drive
+        // from or to a booked night's hotel (`viasOnLeg`).
+        if (index < stops.length - 1) {
           points.push(...viasOnLeg(stop, stops[index + 1], context.vias).map((v) => ({ lat: v.lat, lng: v.lng })));
+        }
       });
       try {
         if (points.length > 100) throw new Error('Too many waypoints');

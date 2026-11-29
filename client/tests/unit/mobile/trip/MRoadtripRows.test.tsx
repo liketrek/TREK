@@ -293,7 +293,7 @@ function carrier(role: CarrierTerminal['role'], over: Partial<CarrierTerminal> =
     role,
     title: car ? 'Sixt Hamburg' : 'LH 2020',
     code: role === 'departure' ? 'HAM' : role === 'arrival' ? 'MUC' : null,
-    at: { departure: '13:20', arrival: '14:30', pickup: '09:00', return: '11:30' }[role],
+    at: { departure: '13:20', arrival: '14:30', pickup: '09:00', return: '11:30', stop: null }[role],
     ...over,
   }
 }

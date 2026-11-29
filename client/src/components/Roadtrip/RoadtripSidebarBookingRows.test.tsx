@@ -102,6 +102,23 @@ describe('TerminalStop', () => {
     expect(screen.getByText('HAM')).toBeInTheDocument()
   })
 
+  it('FE-ROADTRIP-BOOKINGROWS-001d: a place the booking is driven through reads the place, not the booking', () => {
+    // The booking's name belongs on the desks, where the car changes hands. On a place
+    // the drive only passes through, it says the same thing twice and names no place:
+    // a car taken Hanover → Osnabrück → Bremen read "Weird Roadtrip" where Osnabrück goes.
+    wrap(
+      <TerminalStop
+        stop={stop({ name: 'Osnabrück', carrier: carrier({ type: 'car', role: 'stop', code: null }) })}
+        booking={booking({ id: 7, type: 'car', title: 'Weird Roadtrip' })}
+        entry={entry()}
+        late={[]}
+        continues
+      />,
+    )
+    expect(screen.getByText('Osnabrück')).toBeInTheDocument()
+    expect(screen.queryByText('Weird Roadtrip')).toBeNull()
+  })
+
   it('FE-ROADTRIP-BOOKINGROWS-001c: a check-in the drive cannot make takes no pill on the card, neither the check-in nor that it is missed', () => {
     wrap(
       <TerminalStop

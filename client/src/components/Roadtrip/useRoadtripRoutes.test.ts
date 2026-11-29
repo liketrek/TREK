@@ -1146,6 +1146,99 @@ describe('a booking the traveller rides (#2428)', () => {
     expect(result.current.totalStops).toBe(2)
     expect(result.current.lines).toHaveLength(3)
   })
+
+  it('FE-ROADTRIP-ROUTES-069: the drive to the return desk runs over the stops the booking names', async () => {
+    // Reported on a hire car booked with a stop in the middle: the day plan routed over
+    // that stop and the road trip drew the short way round, which is a different
+    // journey from the one booked.
+    calculateRouteWithLegs.mockImplementation(async (points: { lat: number; lng: number }[]) => hourly(points))
+    const viaBerlin = flight({
+      id: 72,
+      type: 'car',
+      title: 'Sixt Hamburg',
+      reservation_time: '09:00',
+      reservation_end_time: '18:00',
+      endpoints: [
+        { role: 'from', sequence: 0, name: 'Hamburg', code: null, lat: HAMBURG[0], lng: HAMBURG[1], timezone: null, local_time: null, local_date: null },
+        { role: 'stop', sequence: 1, name: 'Lüneburg', code: null, lat: LUENEBURG[0], lng: LUENEBURG[1], timezone: null, local_time: null, local_date: null },
+        { role: 'to', sequence: 2, name: 'Berlin', code: null, lat: BERLIN[0], lng: BERLIN[1], timezone: null, local_time: null, local_date: null },
+      ],
+    })
+    const { result } = renderHook(() => useRoadtripRoutes(7, [day(1, 1)], map(1, []), 'driving', {}, [], [], [viaBerlin]))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    // Two desks with the place it is driven through standing between them as a stop of
+    // the drive, and the road asked for runs over it.
+    expect(result.current.days[0].stops.map(s => `${s.carrier?.role}:${s.name}`))
+      .toEqual(['pickup:Hamburg', 'stop:Lüneburg', 'return:Berlin'])
+    // Driven through and nothing more: it holds the drive up by no minutes at all.
+    expect(result.current.days[0].stops[1]).toMatchObject({ dwellMinutes: 0, time: null })
+    const asked = calculateRouteWithLegs.mock.calls.map(c => c[0].map((p: { lat: number }) => p.lat))
+    expect(asked).toEqual([[HAMBURG[0], LUENEBURG[0], BERLIN[0]]])
+  })
+
+  it('FE-ROADTRIP-ROUTES-070: the destination standing on the day as well keeps the road on the booking', async () => {
+    // The usual shape: the car goes back to a desk at the destination, and the destination
+    // is on the day as a place too (a stay seats it there, a clock here), so the run holds
+    // a stop of the day's own between the two desks. The booking's own stop keeps its
+    // place behind the pick-up, and the drive still passes through it first.
+    calculateRouteWithLegs.mockImplementation(async (points: { lat: number; lng: number }[]) => hourly(points))
+    const viaBerlin = flight({
+      id: 72,
+      type: 'car',
+      title: 'Sixt Hamburg',
+      reservation_time: '09:00',
+      reservation_end_time: '18:00',
+      endpoints: [
+        { role: 'from', sequence: 0, name: 'Hamburg', code: null, lat: HAMBURG[0], lng: HAMBURG[1], timezone: null, local_time: null, local_date: null },
+        { role: 'stop', sequence: 1, name: 'Lüneburg', code: null, lat: LUENEBURG[0], lng: LUENEBURG[1], timezone: null, local_time: null, local_date: null },
+        { role: 'to', sequence: 2, name: 'Berlin', code: null, lat: BERLIN[0], lng: BERLIN[1], timezone: null, local_time: null, local_date: null },
+      ],
+    })
+    const berlinOnTheDay = map(1, [{ id: 1, at: BERLIN, time: '17:00' }])
+    const { result } = renderHook(() => useRoadtripRoutes(7, [day(1, 1)], berlinOnTheDay, 'driving', {}, [], [], [viaBerlin]))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.days[0].stops.map(s => s.carrier?.role ?? 'day')).toEqual(['pickup', 'stop', 'day', 'return'])
+    const asked = calculateRouteWithLegs.mock.calls.map(c => c[0].map((p: { lat: number }) => p.lat))
+    // Hamburg → Lüneburg → the day's Berlin stop → the desk there, not Hamburg → Berlin.
+    expect(asked).toEqual([[HAMBURG[0], LUENEBURG[0], BERLIN[0], BERLIN[0]]])
+  })
+
+  it('FE-ROADTRIP-ROUTES-071: the drive back to the desk is asked for across midnight without one continuous drive', async () => {
+    // A car taken out in the morning and handed back at 02:00 the next day. The road to
+    // the desk is the booking's own, not the gap a day-at-a-time routing leaves between
+    // two cards, so it is asked for with "one continuous drive" off, as it is here.
+    calculateRouteWithLegs.mockImplementation(async (points: { lat: number; lng: number }[]) => hourly(points))
+    const overnight = flight({
+      id: 73,
+      type: 'car',
+      title: 'Sixt Hamburg',
+      day_id: 1,
+      end_day_id: 2,
+      reservation_time: '06:00',
+      reservation_end_time: '02:00',
+      endpoints: [
+        { role: 'from', sequence: 0, name: 'Hamburg', code: null, lat: HAMBURG[0], lng: HAMBURG[1], timezone: null, local_time: null, local_date: null },
+        { role: 'stop', sequence: 1, name: 'Lüneburg', code: null, lat: LUENEBURG[0], lng: LUENEBURG[1], timezone: null, local_time: null, local_date: null },
+        { role: 'to', sequence: 2, name: 'Berlin', code: null, lat: BERLIN[0], lng: BERLIN[1], timezone: null, local_time: null, local_date: null },
+      ],
+    })
+    const days = [day(1, 1), day(2, 2)]
+    const { result } = renderHook(() => useRoadtripRoutes(7, days, map(1, []), 'driving', {}, [], [], [overnight]))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    // A desk on each day, and the place it is driven through on the day it set out.
+    expect(result.current.days.map(d => d.stops.map(s => `${s.carrier?.role}:${s.name}`))).toEqual([
+      ['pickup:Hamburg', 'stop:Lüneburg'],
+      ['return:Berlin'],
+    ])
+    await waitFor(() => {
+      const asked = calculateRouteWithLegs.mock.calls.map(c => c[0].map((p: { lat: number }) => p.lat))
+      // The day's own road, then the one leading to the desk it goes back to.
+      expect(asked).toEqual([[HAMBURG[0], LUENEBURG[0]], [LUENEBURG[0], BERLIN[0]]])
+    })
+  })
 })
 
 /**

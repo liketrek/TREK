@@ -407,9 +407,16 @@ export function isStoredStop(stop: Pick<RoadtripStop, 'automaticNight' | 'carrie
  * used to need company, and a hotel entered under Days for the arrival day was filed
  * at the bottom of the rail under "only X so far", which reads as the hotel missing
  * from the road trip altogether.
+ *
+ * So does a booking's own terminal. A car taken out on one day and handed back on the
+ * next leaves one desk on each of them, and a day holding a single desk read as quiet:
+ * a hire car booked across two days was listed under "nothing planned yet" on both,
+ * which reads as the drive missing from the road trip altogether, and the one day the
+ * traveller set out on asked them for stops. A desk or a terminal is something the day
+ * holds, whatever else it does not.
  */
-export function standsAsDay(stops: readonly { night?: boolean }[]): boolean {
-  return stops.length > 1 || stops.some((stop) => stop.night === true);
+export function standsAsDay(stops: readonly { night?: boolean; carrier?: unknown }[]): boolean {
+  return stops.length > 1 || stops.some((stop) => stop.night === true || !!stop.carrier);
 }
 
 export function splitIntoRuns<T>(stops: T[], modeOfLeg: (from: T, to: T) => string): { stops: T[]; mode: string }[] {
