@@ -1,12 +1,12 @@
 import { Globe2, Layers, Plus } from 'lucide-react';
+import { createElement } from 'react';
 
 import { listIcon } from '../../../components/Collections/listIcons';
 import { ALL_SAVED } from '../../../store/collectionStore';
 
 /** A list's symbol in its colour, in the slot the dot used to take. */
 function ListIcon({ name, color }: { name?: string | null; color: string }) {
-  const Icon = listIcon(name);
-  return <Icon size={15} strokeWidth={2.2} className="flex-none" style={{ color }} />;
+  return createElement(listIcon(name), { size: 15, strokeWidth: 2.2, className: 'flex-none', style: { color } });
 }
 
 interface ListEntry {

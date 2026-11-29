@@ -43,7 +43,9 @@ export default function FilterDropdown({
     <div className="col-filter" ref={ref}>
       <button
         type="button"
-        className={`col-filter-btn${open ? 'open' : ''}${cur.key === options[0]?.key ? 'is-default' : ''}`}
+        className={['col-filter-btn', open && 'open', cur.key === options[0]?.key && 'is-default']
+          .filter(Boolean)
+          .join(' ')}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -61,7 +63,7 @@ export default function FilterDropdown({
               type="button"
               role="option"
               aria-selected={o.key === current}
-              className={`col-filter-opt${o.key === current ? 'on' : ''}`}
+              className={['col-filter-opt', o.key === current && 'on'].filter(Boolean).join(' ')}
               onClick={() => {
                 onSelect(o.key);
                 setOpen(false);

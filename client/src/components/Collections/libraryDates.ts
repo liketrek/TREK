@@ -20,7 +20,14 @@ export function tripRange(
 ): string | null {
   const a = asDate(start);
   const b = asDate(end);
-  if (a && b) return new Intl.DateTimeFormat(language, SHORT).formatRange(a, b);
+  if (a && b) {
+    // ES2020's lib does not know formatRange yet; every browser TREK runs in has it.
+    const range = new Intl.DateTimeFormat(language, SHORT) as Intl.DateTimeFormat & {
+      formatRange?: (from: Date, to: Date) => string;
+    };
+    if (range.formatRange) return range.formatRange(a, b);
+    return `${range.format(a)} – ${range.format(b)}`;
+  }
   const one = a ?? b;
   return one ? new Intl.DateTimeFormat(language, SHORT).format(one) : null;
 }

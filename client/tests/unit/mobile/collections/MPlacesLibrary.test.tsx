@@ -40,6 +40,21 @@ vi.mock('../../../../src/components/Collections/usePlacesLibrary', () => ({
 }));
 
 // Keep the map stack out of jsdom; what the screen hands it is the contract.
+// The review of possible duplicates has its own tests; here it has none to offer.
+vi.mock('../../../../src/components/Collections/usePlaceDuplicates', () => ({
+  usePlaceDuplicates: () => ({
+    pairs: [],
+    hasMore: false,
+    loading: false,
+    busy: null,
+    lastMerge: null,
+    merge: vi.fn(),
+    dismiss: vi.fn(),
+    undo: vi.fn(),
+    reload: vi.fn(),
+  }),
+}));
+
 vi.mock('../../../../src/components/Collections/CollectionMap', () => ({
   default: (props: MapProps) => {
     seen.map = props;

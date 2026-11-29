@@ -1,5 +1,5 @@
 import type { CollectionStatus, PlacesLibraryCounts, PlacesLibrarySort } from '@trek/shared';
-import { ArrowDownUp, Bookmark, Globe2, Layers, Luggage, Tag } from 'lucide-react';
+import { ArrowDownUp, Bookmark, CopyCheck, Globe2, Layers, Luggage, Tag } from 'lucide-react';
 import React from 'react';
 import { STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel';
 import type { Category, TranslationFn } from '../../types';
@@ -18,6 +18,10 @@ interface LibraryFilterBarProps {
   onCategory: (id: number | 'all') => void;
   sort: PlacesLibrarySort;
   onSort: (sort: PlacesLibrarySort) => void;
+  /** How many pairs look like one place (PLC-13); the button shows while there are any. */
+  duplicates?: number;
+  duplicatesMore?: boolean;
+  onDuplicates?: () => void;
   t: TranslationFn;
 }
 
@@ -37,6 +41,9 @@ export default function LibraryFilterBar({
   onCategory,
   sort,
   onSort,
+  duplicates = 0,
+  duplicatesMore = false,
+  onDuplicates,
   t,
 }: LibraryFilterBarProps): React.ReactElement {
   const kindOpts: FilterOption[] = [
@@ -94,6 +101,20 @@ export default function LibraryFilterBar({
         onSelect={(k) => onSort(k as PlacesLibrarySort)}
         lead={<ArrowDownUp size={13} />}
       />
+      {duplicates > 0 && onDuplicates && (
+        <button
+          type="button"
+          onClick={onDuplicates}
+          className="col-filter-btn ms-auto"
+          title={t('collections.duplicates.title')}
+        >
+          <CopyCheck size={13} />
+          <span className="col-filter-lbl">
+            {t('collections.duplicates.button', { count: duplicates })}
+            {duplicatesMore ? '+' : ''}
+          </span>
+        </button>
+      )}
     </div>
   );
 }

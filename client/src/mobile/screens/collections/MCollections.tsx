@@ -243,7 +243,7 @@ export default function MCollections() {
       {c.isLibrary ? (
         // Every place of the trips and lists (PLC-07); it needs no list of one's own.
         <div className={`mt-3 ${c.view === 'map' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
-          <MPlacesLibrary categories={c.categories} language={c.language} dark={c.dark} view={c.view} onView={c.setView} navigate={c.navigate} t={t} />
+          <MPlacesLibrary categories={c.categories} language={c.language} dark={c.dark} view={c.view} onView={c.setView} navigate={to => void c.navigate(to)} t={t} />
         </div>
       ) : c.loading && c.collections.length === 0 ? (
         <MSkeleton variant="rows" count={5} className="pt-2" />

@@ -1,5 +1,5 @@
 import { Check, Shapes } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createElement, useEffect, useRef, useState } from 'react';
 import type { Category, TranslationFn } from '../../types';
 import { getCategoryIcon } from '../shared/categoryIcons';
 
@@ -67,7 +67,7 @@ export default function CategoryTileMenu({
           ...(tone ? { background: `color-mix(in srgb, ${tone} 16%, var(--bg-card))`, color: tone } : {}),
         }}
       >
-        <Icon size={Math.round(size * 0.43)} strokeWidth={1.9} />
+        {createElement(Icon, { size: Math.round(size * 0.43), strokeWidth: 1.9 })}
       </button>
       {open && (
         <div

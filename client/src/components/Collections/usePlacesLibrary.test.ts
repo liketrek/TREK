@@ -1,4 +1,4 @@
-// FE-COMP-PLACESLIBHOOK-001 to FE-COMP-PLACESLIBHOOK-025: the "All places" logic behind
+// FE-COMP-PLACESLIBHOOK-001 to FE-COMP-PLACESLIBHOOK-026: the "All places" logic behind
 // the desktop view and the phone screen (PLC-07, PLC-08).
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PlacesLibraryDetailResponse, PlacesLibraryPageResponse } from '@trek/shared';
@@ -16,7 +16,7 @@ import {
 import { OnlineOnlyError } from '../../repo/onlineOnly';
 import { placesLibraryRepo } from '../../repo/placesLibraryRepo';
 import type { TranslationFn } from '../../types';
-import { entryHasPosition, parseEntryKey, usePlacesLibrary } from './usePlacesLibrary';
+import { entryHasPosition, firstOrigin, parseEntryKey, usePlacesLibrary } from './usePlacesLibrary';
 
 vi.mock('../../repo/placesLibraryRepo', () => ({
   placesLibraryRepo: { list: vi.fn(), detail: vi.fn(), coverPhoto: vi.fn() },
@@ -427,5 +427,15 @@ describe('usePlacesLibrary: the cover', () => {
     });
     expect(result.current.cover).toBeNull();
     expect(result.current.detail).not.toBeNull();
+  });
+
+  it('FE-COMP-PLACESLIBHOOK-026: an own place opens through its first use', () => {
+    const trip = libraryEntry({ key: 'own:3' });
+    expect(firstOrigin([trip], 'own:3')).toEqual(
+      trip.origins[0].kind === 'trip'
+        ? { kind: 'trip', id: trip.origins[0].place_id }
+        : { kind: 'list', id: trip.origins[0].collection_place_id }
+    );
+    expect(firstOrigin([trip], 'own:9')).toBeNull();
   });
 });

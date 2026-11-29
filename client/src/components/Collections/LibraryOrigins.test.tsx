@@ -4,7 +4,8 @@ import React from 'react';
 import { listOrigin, tripOrigin } from '../../../tests/helpers/placesLibrary';
 import { render, screen } from '../../../tests/helpers/render';
 import { useTranslation } from '../../i18n/TranslationContext';
-import LibraryOrigins, { originName } from './LibraryOrigins';
+import LibraryOrigins from './LibraryOrigins';
+import { originName } from './originName';
 
 type Props = Omit<React.ComponentProps<typeof LibraryOrigins>, 't'>;
 

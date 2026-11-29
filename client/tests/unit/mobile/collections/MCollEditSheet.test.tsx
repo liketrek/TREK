@@ -117,6 +117,7 @@ describe('MCollEditSheet', () => {
       name: 'Kopenhagen',
       color: SWATCH_COLORS[2],
       description: 'Kanaltour',
+      icon: 'Bookmark',
       links: [{ label: 'Tips', url: 'https://visitcopenhagen.com' }],
     })
     expect(props.onCreated).toHaveBeenCalledWith(11)

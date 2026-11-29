@@ -11,9 +11,12 @@ import PlaceAvatar from '../shared/PlaceAvatar';
 import CategoryBadge from './CategoryBadge';
 import CollectionMapPanel from './CollectionMapPanel';
 import CopyToTripModal from './CopyToTripModal';
+import DuplicatesDialog from './DuplicatesDialog';
 import LibraryFilterBar from './LibraryFilterBar';
 import LibraryOrigins from './LibraryOrigins';
 import LibraryPlaceDetail from './LibraryPlaceDetail';
+import { detailDock } from './detailDock';
+import { usePlaceDuplicates } from './usePlaceDuplicates';
 import { usePlacesLibrary } from './usePlacesLibrary';
 
 interface PlacesLibraryViewProps {
@@ -56,6 +59,111 @@ function toMapPlaces(entries: PlacesLibraryEntry[]) {
   return { places, keyOf, idOf };
 }
 
+/** The rows of "All places": offline, an error, loading, empty, or the places with "more". */
+function LibraryRows({
+  lib,
+  idOf,
+  t,
+}: {
+  lib: ReturnType<typeof usePlacesLibrary>;
+  idOf: ReadonlyMap<string, number>;
+  t: TranslationFn;
+}): React.ReactElement {
+  if (lib.offline) return <EmptyState scene="search" title={t('collections.library.offline')} />;
+  if (lib.error)
+    return (
+      <p role="alert" className="m-0 rounded-xl bg-danger-soft px-3 py-2 text-body text-danger">
+        {lib.error}
+      </p>
+    );
+  if (lib.loading && lib.entries.length === 0)
+    return (
+      <div className="col-loading">
+        <div className="col-spinner" />
+      </div>
+    );
+  if (lib.entries.length === 0) {
+    return (
+      <div className="flex flex-col items-center">
+        <EmptyState
+          scene={lib.filtered ? 'search' : 'collections'}
+          title={t(lib.filtered ? 'collections.empty.noMatchTitle' : 'collections.library.emptyTitle')}
+          className={lib.filtered ? 'pb-4' : undefined}
+        />
+        {lib.filtered && (
+          <button type="button" onClick={lib.resetFilters} className="col-cta col-cta-ghost">
+            {t('collections.library.resetFilters')}
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="col-listview">
+      {lib.entries.map((entry) => (
+        <div
+          key={entry.key}
+          role="button"
+          tabIndex={0}
+          data-no-press
+          onClick={() => lib.open(entry.key)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              lib.open(entry.key);
+            }
+          }}
+          className={lib.selectedKey === entry.key ? 'col-lrow sel' : 'col-lrow'}
+        >
+          <span className="col-lrow-avatar">
+            <PlaceAvatar
+              place={{
+                id: idOf.get(entry.key) ?? 0,
+                name: entry.name,
+                image_url: entry.image_url,
+                google_place_id: null,
+                osm_id: null,
+                lat: entry.lat,
+                lng: entry.lng,
+              }}
+              size={40}
+              category={
+                entry.category
+                  ? ({ color: entry.category.color ?? undefined, icon: entry.category.icon ?? undefined } as Category)
+                  : null
+              }
+            />
+          </span>
+          <div className="li">
+            <div className="t">
+              {entry.category?.name && <CategoryBadge category={entry.category} />}
+              <span className="nm">{entry.name}</span>
+            </div>
+            {entry.address && (
+              <div className="s">
+                <MapPin size={11} />
+                <span>{entry.address}</span>
+              </div>
+            )}
+          </div>
+          <LibraryOrigins origins={entry.origins} t={t} />
+        </div>
+      ))}
+      {lib.hasMore && (
+        <button
+          type="button"
+          onClick={() => void lib.loadMore()}
+          disabled={lib.loadingMore}
+          className="col-cta col-cta-ghost self-center"
+        >
+          {lib.loadingMore && <Loader2 size={15} className="animate-spin" />}{' '}
+          {t('collections.library.more', { count: lib.total - lib.entries.length })}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * "All places" on the desktop (PLC-07): every place of the user's trips and lists,
  * one row each with where it comes from, beside a map of them, with the same filter
@@ -75,6 +183,8 @@ export default function PlacesLibraryView({
   t,
 }: PlacesLibraryViewProps): React.ReactElement {
   const lib = usePlacesLibrary({ active: true, t });
+  const dup = usePlaceDuplicates({ active: true, onChanged: lib.reload, t });
+  const [showDup, setShowDup] = useState(false);
   const openSave = useSaveToCollectionStore((s) => s.open);
   const copyToTrip = useCollectionStore((s) => s.copyToTrip);
   const [copyId, setCopyId] = useState<number | null>(null);
@@ -96,105 +206,14 @@ export default function PlacesLibraryView({
       onCategory={lib.setCategoryId}
       sort={lib.sort}
       onSort={lib.setSort}
+      duplicates={dup.pairs.length}
+      duplicatesMore={dup.hasMore}
+      onDuplicates={() => setShowDup(true)}
       t={t}
     />
   );
 
-  let rows: React.ReactNode;
-  if (lib.offline) rows = <EmptyState scene="search" title={t('collections.library.offline')} />;
-  else if (lib.error)
-    rows = (
-      <p role="alert" className="m-0 rounded-xl bg-danger-soft px-3 py-2 text-body text-danger">
-        {lib.error}
-      </p>
-    );
-  else if (lib.loading && lib.entries.length === 0)
-    rows = (
-      <div className="col-loading">
-        <div className="col-spinner" />
-      </div>
-    );
-  else if (lib.entries.length === 0) {
-    rows = (
-      <div className="flex flex-col items-center">
-        <EmptyState
-          scene={lib.filtered ? 'search' : 'collections'}
-          title={t(lib.filtered ? 'collections.empty.noMatchTitle' : 'collections.library.emptyTitle')}
-          className={lib.filtered ? 'pb-4' : undefined}
-        />
-        {lib.filtered && (
-          <button type="button" onClick={lib.resetFilters} className="col-cta col-cta-ghost">
-            {t('collections.library.resetFilters')}
-          </button>
-        )}
-      </div>
-    );
-  } else {
-    rows = (
-      <div className="col-listview">
-        {lib.entries.map((entry) => (
-          <div
-            key={entry.key}
-            role="button"
-            tabIndex={0}
-            data-no-press
-            onClick={() => lib.open(entry.key)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                lib.open(entry.key);
-              }
-            }}
-            className={`col-lrow${lib.selectedKey === entry.key ? 'sel' : ''}`}
-          >
-            <span className="col-lrow-avatar">
-              <PlaceAvatar
-                place={{
-                  id: map.idOf.get(entry.key) ?? 0,
-                  name: entry.name,
-                  image_url: entry.image_url,
-                  google_place_id: null,
-                  osm_id: null,
-                  lat: entry.lat,
-                  lng: entry.lng,
-                }}
-                size={40}
-                category={
-                  entry.category
-                    ? ({ color: entry.category.color ?? undefined, icon: entry.category.icon ?? undefined } as Category)
-                    : null
-                }
-              />
-            </span>
-            <div className="li">
-              <div className="t">
-                {entry.category?.name && <CategoryBadge category={entry.category} />}
-                <span className="nm">{entry.name}</span>
-              </div>
-              {entry.address && (
-                <div className="s">
-                  <MapPin size={11} />
-                  <span>{entry.address}</span>
-                </div>
-              )}
-            </div>
-            <LibraryOrigins origins={entry.origins} t={t} />
-          </div>
-        ))}
-        {lib.hasMore && (
-          <button
-            type="button"
-            onClick={() => void lib.loadMore()}
-            disabled={lib.loadingMore}
-            className="col-cta col-cta-ghost self-center"
-          >
-            {lib.loadingMore && <Loader2 size={15} className="animate-spin" />}{' '}
-            {t('collections.library.more', { count: lib.total - lib.entries.length })}
-          </button>
-        )}
-      </div>
-    );
-  }
+  const rows = <LibraryRows lib={lib} idOf={map.idOf} t={t} />;
 
   // The map carries the search on a wide screen, as it does for a list; without it the row above the places does.
   const listColumn = (
@@ -218,18 +237,12 @@ export default function PlacesLibraryView({
     </>
   );
 
-  const anchor = !split
-    ? null
-    : view === 'map'
-      ? mapCol.rect
-        ? { left: mapCol.rect.left + 12, width: Math.min(420, mapCol.rect.width - 24) }
-        : null // rtl-lint-disable: a measured viewport position, like the list dock
-      : listCol.rect;
+  const anchor = detailDock(split, view, mapCol.rect, listCol.rect);
 
   return (
     <>
       {split ? (
-        <div className={`col-split${view === 'map' ? 'map-full' : ''}`}>
+        <div className={view === 'map' ? 'col-split map-full' : 'col-split'}>
           <div className="col-split-list" ref={listCol.ref}>
             {listColumn}
           </div>
@@ -287,6 +300,21 @@ export default function PlacesLibraryView({
             })
           }
           onCopyToTrip={setCopyId}
+          t={t}
+        />
+      )}
+
+      {showDup && (
+        <DuplicatesDialog
+          pairs={dup.pairs}
+          hasMore={dup.hasMore}
+          loading={dup.loading}
+          busy={dup.busy}
+          lastMerge={dup.lastMerge}
+          onMerge={(pair, leading) => void dup.merge(pair, leading)}
+          onDismiss={(pair) => void dup.dismiss(pair)}
+          onUndo={() => void dup.undo()}
+          onClose={() => setShowDup(false)}
           t={t}
         />
       )}

@@ -96,9 +96,9 @@ describe('CollectionList', () => {
     expect(screen.getByText('Golden Gate, San Francisco')).toBeInTheDocument();
   });
 
-  it('FE-COMP-COLLIST-003: renders the category name for the categorised place', () => {
+  it('FE-COMP-COLLIST-003: names the category of the categorised place on its icon', () => {
     renderList();
-    expect(screen.getByText('Cafe')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Cafe' })).toBeInTheDocument();
   });
 
   it('FE-COMP-COLLIST-004: clicking a row calls onOpenPlace with the place id', async () => {

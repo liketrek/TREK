@@ -3,6 +3,7 @@ import {
   ArrowDownUp,
   Bookmark,
   ChevronDown,
+  CopyCheck,
   Globe2,
   Layers,
   List,
@@ -15,7 +16,8 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import CollectionMap from '../../../components/Collections/CollectionMap';
-import { originName } from '../../../components/Collections/LibraryOrigins';
+import { originName } from '../../../components/Collections/originName';
+import { usePlaceDuplicates } from '../../../components/Collections/usePlaceDuplicates';
 import { usePlacesLibrary, type LibraryKindFilter } from '../../../components/Collections/usePlacesLibrary';
 import { STATUS_ORDER } from '../../../pages/collections/collectionsModel';
 import { useCollectionStore } from '../../../store/collectionStore';
@@ -25,6 +27,7 @@ import { placesPath } from '../../../utils/placesRoutes';
 import { categoryMeta, STATUS_SPEC, tint, UNCATEGORIZED_META } from './collectionsMobileModel';
 import { CHIP_IDLE, CHIP_ON, DROP_PANEL, DropRow, EmptyNote, FILTER_CHIP } from './MCollFilterKit';
 import MCollTripPickerSheet from './MCollTripPickerSheet';
+import MDuplicatesSheet from './MDuplicatesSheet';
 import MLibraryPlaceSheet from './MLibraryPlaceSheet';
 
 interface MPlacesLibraryProps {
@@ -115,6 +118,166 @@ function Row({ entry, onOpen, t }: { entry: PlacesLibraryEntry; onOpen: () => vo
   );
 }
 
+type Library = ReturnType<typeof usePlacesLibrary>;
+
+/** The open dropdown's choices: where from, status, category or order. */
+function FilterDrop({
+  drop,
+  lib,
+  categories,
+  kindLabel,
+  pick,
+  t,
+}: {
+  drop: Drop;
+  lib: Library;
+  categories: Category[];
+  kindLabel: (k: LibraryKindFilter) => string;
+  pick: (fn: () => void) => void;
+  t: TranslationFn;
+}) {
+  return (
+    <>
+      {drop === 'kind' &&
+        (['all', 'trip', 'list'] as const).map((k) => (
+          <DropRow
+            key={k}
+            icon={
+              k === 'trip' ? (
+                <Luggage size={15} className="flex-none" />
+              ) : k === 'list' ? (
+                <Bookmark size={15} className="flex-none" />
+              ) : (
+                <Globe2 size={15} className="flex-none" />
+              )
+            }
+            label={kindLabel(k)}
+            count={lib.counts[k]}
+            on={lib.kind === k}
+            onPick={() => pick(() => lib.setKind(k))}
+          />
+        ))}
+      {drop === 'status' && (
+        <>
+          <DropRow
+            icon={<Layers size={15} className="flex-none" />}
+            label={t('collections.status.filterAll')}
+            on={lib.status === 'all'}
+            onPick={() => pick(() => lib.setStatus('all'))}
+          />
+          {STATUS_ORDER.map((s: CollectionStatus) => {
+            const meta = STATUS_SPEC[s];
+            const Icon = meta.icon;
+            return (
+              <DropRow
+                key={s}
+                icon={<Icon size={15} className="flex-none" style={{ color: meta.color }} />}
+                label={t(meta.labelKey)}
+                on={lib.status === s}
+                onPick={() => pick(() => lib.setStatus(s))}
+              />
+            );
+          })}
+        </>
+      )}
+      {drop === 'category' && (
+        <>
+          <DropRow
+            icon={<Shapes size={15} className="flex-none" />}
+            label={t('collections.status.filterAll')}
+            on={lib.categoryId === 'all'}
+            onPick={() => pick(() => lib.setCategoryId('all'))}
+          />
+          {categories.map((c) => {
+            const meta = categoryMeta(c) ?? UNCATEGORIZED_META;
+            const Icon = meta.icon;
+            return (
+              <DropRow
+                key={c.id}
+                icon={<Icon size={15} className="flex-none" style={{ color: meta.color }} />}
+                label={c.name}
+                on={lib.categoryId === c.id}
+                onPick={() => pick(() => lib.setCategoryId(c.id))}
+              />
+            );
+          })}
+        </>
+      )}
+      {drop === 'sort' &&
+        (['name', 'updated'] as PlacesLibrarySort[]).map((s) => (
+          <DropRow
+            key={s}
+            icon={<ArrowDownUp size={15} className="flex-none" />}
+            label={t(s === 'name' ? 'collections.sort.nameAsc' : 'collections.library.sortUpdated')}
+            on={lib.sort === s}
+            onPick={() => pick(() => lib.setSort(s))}
+          />
+        ))}
+    </>
+  );
+}
+
+/** What sits under the filters: offline, an error, loading, empty, the map or the rows. */
+function Results({
+  lib,
+  view,
+  map,
+  dark,
+  t,
+}: {
+  lib: Library;
+  view: 'list' | 'map';
+  map: ReturnType<typeof toMapPlaces>;
+  dark: boolean;
+  t: TranslationFn;
+}) {
+  return lib.offline ? (
+    <EmptyNote scene="collections" title={t('collections.library.offline')} />
+  ) : lib.error ? (
+    <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-3 py-2 text-body text-danger">
+      {lib.error}
+    </p>
+  ) : lib.loading && lib.entries.length === 0 ? (
+    <div className="flex justify-center py-16 text-m-faint">
+      <Loader2 size={20} className="animate-spin" />
+    </div>
+  ) : lib.entries.length === 0 ? (
+    <EmptyNote
+      scene={lib.filtered ? 'search' : 'collections'}
+      title={t(lib.filtered ? 'collections.empty.noMatchTitle' : 'collections.library.emptyTitle')}
+    />
+  ) : view === 'map' ? (
+    <div className="mt-3 min-h-0 flex-1 overflow-hidden rounded-2xl border border-m-rowbr">
+      <CollectionMap
+        places={map.places}
+        selectedPlaceId={null}
+        onOpenPlace={(id) => {
+          const key = map.keyOf.get(id);
+          if (key) lib.show(key);
+        }}
+        dark={dark}
+      />
+    </div>
+  ) : (
+    <div className="wide:grid wide:grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] wide:gap-x-3">
+      {lib.entries.map((entry) => (
+        <Row key={entry.key} entry={entry} onOpen={() => lib.show(entry.key)} t={t} />
+      ))}
+      {lib.hasMore && (
+        <button
+          type="button"
+          onClick={() => void lib.loadMore()}
+          disabled={lib.loadingMore}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop py-[10px] text-body font-semibold text-m-ink"
+        >
+          {lib.loadingMore && <Loader2 size={15} className="animate-spin" />}
+          {t('collections.library.more', { count: lib.total - lib.entries.length })}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * "All places" on the phone (PLC-07): every place of the user's trips and lists as
  * cards, with the same filter chips as a list (where from, status, category, order),
@@ -122,6 +285,8 @@ function Row({ entry, onOpen, t }: { entry: PlacesLibraryEntry; onOpen: () => vo
  */
 export default function MPlacesLibrary({ categories, language, dark, view, onView, navigate, t }: MPlacesLibraryProps) {
   const lib = usePlacesLibrary({ active: true, t });
+  const dup = usePlaceDuplicates({ active: true, onChanged: lib.reload, t });
+  const [showDup, setShowDup] = useState(false);
   const openSave = useSaveToCollectionStore((s) => s.open);
   const copyToTrip = useCollectionStore((s) => s.copyToTrip);
   const [drop, setDrop] = useState<Drop | null>(null);
@@ -221,6 +386,21 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
           <ArrowDownUp size={13} strokeWidth={2} className="flex-none" />
         </button>
 
+        {dup.pairs.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowDup(true)}
+            aria-label={t('collections.duplicates.title')}
+            className={`${chip(true)} !flex-none px-3`}
+          >
+            <CopyCheck size={13} strokeWidth={2} className="flex-none" />
+            <span>
+              {dup.pairs.length}
+              {dup.hasMore ? '+' : ''}
+            </span>
+          </button>
+        )}
+
         {drop && (
           <button
             type="button"
@@ -233,130 +413,12 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
           <div
             className={`absolute inset-x-0 top-[calc(100%+6px)] z-20 max-h-[300px] overflow-y-auto p-[6px] ${DROP_PANEL}`}
           >
-            {drop === 'kind' &&
-              (['all', 'trip', 'list'] as const).map((k) => (
-                <DropRow
-                  key={k}
-                  icon={
-                    k === 'trip' ? (
-                      <Luggage size={15} className="flex-none" />
-                    ) : k === 'list' ? (
-                      <Bookmark size={15} className="flex-none" />
-                    ) : (
-                      <Globe2 size={15} className="flex-none" />
-                    )
-                  }
-                  label={kindLabel(k)}
-                  count={lib.counts[k]}
-                  on={lib.kind === k}
-                  onPick={() => pick(() => lib.setKind(k))}
-                />
-              ))}
-            {drop === 'status' && (
-              <>
-                <DropRow
-                  icon={<Layers size={15} className="flex-none" />}
-                  label={t('collections.status.filterAll')}
-                  on={lib.status === 'all'}
-                  onPick={() => pick(() => lib.setStatus('all'))}
-                />
-                {STATUS_ORDER.map((s: CollectionStatus) => {
-                  const meta = STATUS_SPEC[s];
-                  const Icon = meta.icon;
-                  return (
-                    <DropRow
-                      key={s}
-                      icon={<Icon size={15} className="flex-none" style={{ color: meta.color }} />}
-                      label={t(meta.labelKey)}
-                      on={lib.status === s}
-                      onPick={() => pick(() => lib.setStatus(s))}
-                    />
-                  );
-                })}
-              </>
-            )}
-            {drop === 'category' && (
-              <>
-                <DropRow
-                  icon={<Shapes size={15} className="flex-none" />}
-                  label={t('collections.status.filterAll')}
-                  on={lib.categoryId === 'all'}
-                  onPick={() => pick(() => lib.setCategoryId('all'))}
-                />
-                {categories.map((c) => {
-                  const meta = categoryMeta(c) ?? UNCATEGORIZED_META;
-                  const Icon = meta.icon;
-                  return (
-                    <DropRow
-                      key={c.id}
-                      icon={<Icon size={15} className="flex-none" style={{ color: meta.color }} />}
-                      label={c.name}
-                      on={lib.categoryId === c.id}
-                      onPick={() => pick(() => lib.setCategoryId(c.id))}
-                    />
-                  );
-                })}
-              </>
-            )}
-            {drop === 'sort' &&
-              (['name', 'updated'] as PlacesLibrarySort[]).map((s) => (
-                <DropRow
-                  key={s}
-                  icon={<ArrowDownUp size={15} className="flex-none" />}
-                  label={t(s === 'name' ? 'collections.sort.nameAsc' : 'collections.library.sortUpdated')}
-                  on={lib.sort === s}
-                  onPick={() => pick(() => lib.setSort(s))}
-                />
-              ))}
+            <FilterDrop drop={drop} lib={lib} categories={categories} kindLabel={kindLabel} pick={pick} t={t} />
           </div>
         )}
       </div>
 
-      {lib.offline ? (
-        <EmptyNote scene="collections" title={t('collections.library.offline')} />
-      ) : lib.error ? (
-        <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-3 py-2 text-body text-danger">
-          {lib.error}
-        </p>
-      ) : lib.loading && lib.entries.length === 0 ? (
-        <div className="flex justify-center py-16 text-m-faint">
-          <Loader2 size={20} className="animate-spin" />
-        </div>
-      ) : lib.entries.length === 0 ? (
-        <EmptyNote
-          scene={lib.filtered ? 'search' : 'collections'}
-          title={t(lib.filtered ? 'collections.empty.noMatchTitle' : 'collections.library.emptyTitle')}
-        />
-      ) : view === 'map' ? (
-        <div className="mt-3 min-h-0 flex-1 overflow-hidden rounded-2xl border border-m-rowbr">
-          <CollectionMap
-            places={map.places}
-            selectedPlaceId={null}
-            onOpenPlace={(id) => {
-              const key = map.keyOf.get(id);
-              if (key) lib.show(key);
-            }}
-            dark={dark}
-          />
-        </div>
-      ) : (
-        <div className="wide:grid wide:grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] wide:gap-x-3">
-          {lib.entries.map((entry) => (
-            <Row key={entry.key} entry={entry} onOpen={() => lib.show(entry.key)} t={t} />
-          ))}
-          {lib.hasMore && (
-            <button
-              type="button"
-              onClick={() => void lib.loadMore()}
-              disabled={lib.loadingMore}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop py-[10px] text-body font-semibold text-m-ink"
-            >
-              {lib.loadingMore && <Loader2 size={15} className="animate-spin" />}
-              {t('collections.library.more', { count: lib.total - lib.entries.length })}
-            </button>
-          )}
-        </div>
-      )}
+      <Results lib={lib} view={view} map={map} dark={dark} t={t} />
 
       <MLibraryPlaceSheet
         open={lib.selectedKey != null}
@@ -388,6 +450,7 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
         }}
         t={t}
       />
+      <MDuplicatesSheet open={showDup} d={dup} onClose={() => setShowDup(false)} t={t} />
       <MCollTripPickerSheet
         open={copyId != null}
         count={1}

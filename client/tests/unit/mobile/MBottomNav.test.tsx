@@ -95,7 +95,7 @@ describe('MBottomNav', () => {
     expect(screen.queryByRole('button', { name: 'Atlas' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { expanded: false }));
     expect(screen.getByRole('button', { name: /Atlas/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Collections/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Places/ })).toBeInTheDocument();
   });
 
   it('FE-MOB-NAV-006b: the dock keeps Journey next to Vacay when both are enabled', () => {
@@ -214,7 +214,7 @@ describe('MBottomNav', () => {
     nav('/dashboard');
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: /Collections/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Places/ }));
 
     expect(at()).toBe('/places');
   });

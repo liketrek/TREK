@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react'
-import { Check, GripVertical, Info, MapPin, Star } from 'lucide-react'
+import { Check, GripVertical, Info, MapPin } from 'lucide-react'
 import type { CollectionPlace, CollectionStatus, CollectionLabel } from '@trek/shared'
 import type { TranslationFn } from '../../types'
 import PlaceAvatar from '../shared/PlaceAvatar'
@@ -34,6 +34,35 @@ interface CollectionListProps {
  * category/address, and a one-tap status cycle on the badge. Click the row to
  * open the place (or toggle it in select mode).
  */
+/** The row's classes: picked, draggable, being dragged, and the side a drop would land on. */
+function rowClass(on: boolean, canReorder: boolean, dragging: boolean, dropSide: string | null | undefined): string {
+  const parts = ['col-lrow', 'col-lrow-place']
+  if (on) parts.push('sel')
+  if (canReorder) parts.push('can-reorder')
+  if (dragging) parts.push('dragging')
+  if (dropSide) parts.push(`drop-${dropSide}`)
+  return parts.join(' ')
+}
+
+/**
+ * The place's picture with the list's average vote on its corner, so the row needs no
+ * line for it; the category stands as an icon before the name instead.
+ */
+function RowAvatar({ place, t }: { place: CollectionPlace; t: TranslationFn }) {
+  const category = place.category ? { color: place.category.color ?? undefined, icon: place.category.icon ?? undefined } : null
+  const rating = typeof place.rating_avg === 'number' && place.rating_avg > 0 ? ratingLabel(place.rating_avg) : null
+  return (
+    <span className="col-lrow-avatar">
+      <PlaceAvatar place={place} size={40} category={category} />
+      {rating && (
+        <span className="col-lrow-ratebadge" role="img" aria-label={t('collections.ratingBadge', { rating })}>
+          {rating}
+        </span>
+      )}
+    </span>
+  )
+}
+
 export default function CollectionList({
   places, labels, selectedPlaceId, selectMode, selectedIds, onOpenPlace, onStatusChange, onToggleSelect,
   reorderEnabled = false, reorderBlocked = false, onReorder, t,
@@ -69,7 +98,7 @@ export default function CollectionList({
             tabIndex={0}
             onClick={() => (selectMode ? onToggleSelect(place.id) : onOpenPlace(place.id))}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (selectMode) onToggleSelect(place.id); else onOpenPlace(place.id) } }}
-            className={`col-lrow col-lrow-place${active || selected ? ' sel' : ''}${reorder.enabled ? ' can-reorder' : ''}${reorder.dragId === place.id ? ' dragging' : ''}${reorder.dropSide(place.id) ? ` drop-${reorder.dropSide(place.id)}` : ''}`}
+            className={rowClass(active || selected, reorder.enabled, reorder.dragId === place.id, reorder.dropSide(place.id))}
             {...reorder.rowProps(place.id)}
           >
             {reorder.enabled && (
@@ -87,17 +116,7 @@ export default function CollectionList({
             {selectMode ? (
               <span className={`col-lcheck${selected ? ' on' : ''}`}>{selected && <Check size={14} strokeWidth={3} />}</span>
             ) : (
-              <span className="col-lrow-avatar">
-                <PlaceAvatar place={place} size={40} category={place.category ? { color: place.category.color ?? undefined, icon: place.category.icon ?? undefined } : null} />
-                {/* The category rides on the tile's corner, so the row keeps to two lines. */}
-                {/* The list's average vote on the other corner, so the row needs no line for it. */}
-                {typeof place.rating_avg === 'number' && place.rating_avg > 0 && (
-                  <span className="col-lrow-ratebadge" role="img" aria-label={t('collections.ratingBadge', { rating: ratingLabel(place.rating_avg) })}>
-                    <Star aria-hidden="true" />
-                    <span className={Number.isInteger(place.rating_avg) ? 'n' : 'n frac'}>{ratingLabel(place.rating_avg)}</span>
-                  </span>
-                )}
-              </span>
+              <RowAvatar place={place} t={t} />
             )}
             <div className="li">
               <div className="t">{place.category?.name && <CategoryBadge category={place.category} />}<span className="nm">{place.name}</span></div>

@@ -288,9 +288,9 @@ describe('CollectionPicker in the place dialog', () => {
   it('FE-COMP-COLPICKER-021: each filter has its own label, which names its trigger and its list', async () => {
     setup()
     await screen.findByText('Zebra Cafe')
-    const lists = screen.getByRole('button', { name: 'Collections All lists' })
+    const lists = screen.getByRole('button', { name: 'Places All lists' })
     const status = screen.getByRole('button', { name: 'Status All' })
-    expect(screen.getByText('Collections', { selector: 'span' })).toHaveAttribute('id', lists.getAttribute('aria-labelledby')?.split(' ')[0])
+    expect(screen.getByText('Places', { selector: 'span' })).toHaveAttribute('id', lists.getAttribute('aria-labelledby')?.split(' ')[0])
     fireEvent.click(status)
     expect(screen.getByRole('listbox', { name: 'Status' })).toBeInTheDocument()
     // Picking changes the value half of the name, never the label half.

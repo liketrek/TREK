@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import { dockStyle, type DockRect } from './detailDock'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
@@ -31,7 +32,7 @@ interface CollectionPlaceDetailProps {
   /** The active list's custom labels, for the assign chips. */
   labels: CollectionLabel[]
   /** When set, dock the sheet over that column (desktop split) instead of centred. */
-  anchorRect?: { left: number; width: number } | null
+  anchorRect?: DockRect | null
   onClose: () => void
   onSetStatus: (status: CollectionStatus) => void
   onSave: (patch: { name?: string; description?: string | null; notes?: string | null; links?: CollectionLink[]; category_id?: number | null; label_ids?: number[]; image_url?: string | null; lat?: number | null; lng?: number | null; address?: string | null }) => Promise<void>
@@ -87,11 +88,10 @@ export default function CollectionPlaceDetail({
     if (match) { e.preventDefault(); setLat(match[1]); setLng(match[2]) }
   }
 
-  const dockStyle = anchorRect ? { left: anchorRect.left, width: anchorRect.width, transform: 'none' as const } : undefined
   const CatIcon = getCategoryIcon(place.category?.icon)
 
   return (
-    <div className={`col-detail${anchorRect ? ' docked' : ''}`} style={dockStyle} role="presentation" onClick={e => e.stopPropagation()}>
+    <div className={`col-detail${anchorRect ? ' docked' : ''}`} style={dockStyle(anchorRect)} role="presentation" onClick={e => e.stopPropagation()}>
       <div className="col-detail-cover" style={banner ? undefined : { backgroundImage: entityGradient(place.id) }}>
         {banner && <img src={banner} alt="" />}
         <div className="col-detail-cover-scrim" />

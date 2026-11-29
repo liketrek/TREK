@@ -1,6 +1,8 @@
 import type {
   PlacesLibraryDetail,
   PlacesLibraryDetailResponse,
+  PlacesLibraryDuplicate,
+  PlacesLibraryDuplicateSide,
   PlacesLibraryEntry,
   PlacesLibraryInfo,
   PlacesLibraryListDetail,
@@ -189,4 +191,34 @@ export function threeEntries(): PlacesLibraryEntry[] {
       origins: [listOrigin({ collection_place_id: 30, collection_name: 'Wishlist' })],
     }),
   ];
+}
+
+/** One side of a suggested pair: the Colosseum as one trip place, with its provider ids unset. */
+export function duplicateSide(over: Partial<PlacesLibraryDuplicateSide> = {}): PlacesLibraryDuplicateSide {
+  return {
+    key: 'trip:42',
+    identity_id: null,
+    name: 'Colosseum',
+    address: 'Piazza del Colosseo',
+    lat: 41.89,
+    lng: 12.49,
+    category: null,
+    google_place_id: null,
+    google_ftid: null,
+    osm_id: null,
+    origins: [tripOrigin()],
+    ...over,
+  };
+}
+
+/** A suggested pair: the trip's Colosseum and a saved "Colosseo", the same name nearby, mergeable. */
+export function duplicatePair(over: Partial<PlacesLibraryDuplicate> = {}): PlacesLibraryDuplicate {
+  return {
+    a: duplicateSide(),
+    b: duplicateSide({ key: 'list:900', name: 'Colosseo', origins: [listOrigin()] }),
+    reasons: ['name_nearby'],
+    differing: ['name'],
+    can_merge: true,
+    ...over,
+  };
 }

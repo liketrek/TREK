@@ -2,14 +2,10 @@ import type { PlacesLibraryOrigin } from '@trek/shared';
 import { Bookmark, Luggage } from 'lucide-react';
 import React from 'react';
 import type { TranslationFn } from '../../types';
+import { originName } from './originName';
 
 /** How many origins a row names before it counts the rest. */
 const SHOWN = 2;
-
-/** The name an origin goes by: the list's or the trip's. */
-export function originName(origin: PlacesLibraryOrigin): string {
-  return origin.kind === 'list' ? origin.collection_name : origin.trip_title;
-}
 
 /**
  * Where an entry of "All places" comes from (PLC-07): a chip per list and per trip,

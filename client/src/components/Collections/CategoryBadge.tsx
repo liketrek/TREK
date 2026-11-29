@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createElement } from 'react';
 import { getCategoryIcon } from '../shared/categoryIcons';
 import { Tooltip } from '../shared/Tooltip';
 
@@ -8,7 +8,6 @@ export default function CategoryBadge({
 }: {
   category: { name?: string | null; color?: string | null; icon?: string | null };
 }): React.ReactElement {
-  const Icon = getCategoryIcon(category.icon ?? undefined);
   return (
     <Tooltip label={category.name ?? ''} placement="top">
       <span
@@ -17,7 +16,7 @@ export default function CategoryBadge({
         aria-label={category.name ?? undefined}
         role="img"
       >
-        <Icon size={14} strokeWidth={2.2} />
+        {createElement(getCategoryIcon(category.icon ?? undefined), { size: 14, strokeWidth: 2.2 })}
       </span>
     </Tooltip>
   );

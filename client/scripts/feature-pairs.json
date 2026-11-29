@@ -305,13 +305,19 @@
     },
     {
       "feature": "Places: a place of all places",
-      "hooks": ["src/components/Collections/libraryDates.ts"],
+      "hooks": ["src/components/Collections/libraryDates.ts", "src/components/Collections/libraryPairs.ts"],
       "desktop": ["src/components/Collections/LibraryPlaceDetail.tsx"],
       "mobile": ["src/mobile/screens/collections/MLibraryPlaceSheet.tsx"]
     },
     {
+      "feature": "Places: possible duplicates",
+      "hooks": ["src/components/Collections/DuplicatePairCard.tsx"],
+      "desktop": ["src/components/Collections/DuplicatesDialog.tsx"],
+      "mobile": ["src/mobile/screens/collections/MDuplicatesSheet.tsx"]
+    },
+    {
       "feature": "Places: all places",
-      "hooks": ["src/components/Collections/usePlacesLibrary.ts"],
+      "hooks": ["src/components/Collections/usePlacesLibrary.ts", "src/components/Collections/usePlaceDuplicates.ts"],
       "desktop": ["src/components/Collections/PlacesLibraryView.tsx"],
       "mobile": ["src/mobile/screens/collections/MPlacesLibrary.tsx"]
     },

@@ -1,4 +1,4 @@
-import React, { useId } from 'react'
+import React, { createElement, useId } from 'react'
 import { ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
 import { DeleteButton, DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, fs } from '../shared/DialogShell'
 import { AddRowButton, EditorField, INPUT, TEXTAREA } from '../shared/dialogParts'
@@ -43,7 +43,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
   // The list's own colour runs through the dialog: the head band, its tile and the cover.
   const header = (
     <DialogHeader
-      tile={<DialogTile><TileIcon size={20} strokeWidth={1.9} style={{ color }} /></DialogTile>}
+      tile={<DialogTile>{createElement(TileIcon, { size: 20, strokeWidth: 1.9, style: { color } })}</DialogTile>}
       tint={`color-mix(in srgb, ${color} 12%, transparent)`}
       labelId={labelId}
       onClose={onClose}

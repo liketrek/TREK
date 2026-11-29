@@ -38,6 +38,21 @@ vi.mock('./usePlacesLibrary', () => ({
   usePlacesLibrary: () => seen.lib,
 }));
 
+// The review of possible duplicates has its own tests; here it has none to offer.
+vi.mock('./usePlaceDuplicates', () => ({
+  usePlaceDuplicates: () => ({
+    pairs: [],
+    hasMore: false,
+    loading: false,
+    busy: null,
+    lastMerge: null,
+    merge: vi.fn(),
+    dismiss: vi.fn(),
+    undo: vi.fn(),
+    reload: vi.fn(),
+  }),
+}));
+
 // The map stack does not render in jsdom; the panel's contract is what the view hands it.
 vi.mock('./CollectionMapPanel', () => ({
   default: (props: MapProps) => {

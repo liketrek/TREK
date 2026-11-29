@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { createElement } from 'react'
 import { Plus, Layers, Users, Upload, Globe2 } from 'lucide-react'
 import type { Collection } from '@trek/shared'
 import type { TranslationFn } from '../../types'
@@ -33,7 +33,7 @@ function ListRow({ list, active, onSelect }: { list: Collection; active: boolean
     <div className="col-row">
       <button type="button" onClick={() => onSelect(list.id)} className={`col-row-btn${active ? ' on' : ''}`}>
         {/* The list's own symbol in its own colour (the default one without a colour). */}
-        <span className="ico tile list" style={{ ['--list' as string]: list.color || '#6366f1' }}><ListIcon size={15} /></span>
+        <span className="ico tile list" style={{ ['--list' as string]: list.color || '#6366f1' }}>{createElement(ListIcon, { size: 15 })}</span>
         <span className="nm">{list.name}</span>
         <span className="ct">{list.place_count ?? 0}</span>
       </button>

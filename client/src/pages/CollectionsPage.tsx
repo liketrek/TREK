@@ -16,6 +16,7 @@ import AddPlaceToCollectionModal from '../components/Collections/AddPlaceToColle
 import ImportFromTripModal from '../components/Collections/ImportFromTripModal'
 import ImportCollectionModal from '../components/Collections/ImportCollectionModal'
 import CollectionPlaceDetail from '../components/Collections/CollectionPlaceDetail'
+import { detailDock } from '../components/Collections/detailDock'
 import PlacesLibraryView from '../components/Collections/PlacesLibraryView'
 import LabelManager from '../components/Collections/LabelManager'
 import BulkAssignLabelModal from '../components/Collections/BulkAssignLabelModal'
@@ -83,9 +84,7 @@ function CollectionsPageDesktop(): React.ReactElement {
   const desktopSplit = c.isWide && c.hasMappable
   // Where the place detail docks: over the list in the split, on the map's start
   // edge when the map has the whole width, and as a centred sheet otherwise.
-  const detailDock = !desktopSplit ? null
-    : c.view === 'map' ? (c.mapColRect ? { left: c.mapColRect.left + 12, width: Math.min(420, c.mapColRect.width - 24) } : null) // rtl-lint-disable: a measured viewport position, like the list dock
-    : c.listColRect
+  const dock = detailDock(desktopSplit, c.view, c.mapColRect, c.listColRect)
   const mapShown = c.hasMappable && (c.view === 'map' || c.isWide)
   const mapOverlay = c.isWide && mapShown // the map carries the toggle + search
   const canAddPlace = typeof c.activeId === 'number' && c.canEdit // a real list you can edit
@@ -277,7 +276,7 @@ function CollectionsPageDesktop(): React.ReactElement {
                   onView={c.setView}
                   mapLocked={c.mapLocked}
                   onToggleMapLocked={c.toggleMapLocked}
-                  navigate={c.navigate}
+                  navigate={(to: string) => void c.navigate(to)}
                   t={t}
                 />
               </>
@@ -404,7 +403,7 @@ function CollectionsPageDesktop(): React.ReactElement {
             canDelete={c.canDelete}
             categories={c.categories}
             labels={c.labels}
-            anchorRect={detailDock}
+            anchorRect={dock}
             onClose={c.handleCloseDetail}
             onSetStatus={c.handleDetailStatus}
             onSave={patch => c.updatePlace(c.selectedPlace!.id, patch)}
