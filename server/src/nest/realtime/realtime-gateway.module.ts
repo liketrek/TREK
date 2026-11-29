@@ -4,7 +4,6 @@ import { Users } from '../../db/entities/Users.entity';
 import { EphemeralTokenModule } from '../auth-core/ephemeral-token.module';
 import { DatabaseLifecycleModule } from '../database/database-lifecycle.module';
 import { DatabaseLifecycle } from '../database/database-lifecycle.service';
-import { SessionsModule } from '../sessions/sessions.module';
 import { TripMembershipModule } from '../trip-membership/trip-membership.module';
 import { RealtimeGateway } from './realtime.gateway';
 import { closeSockets, processRooms, RoomRegistry, roomsSlot } from './ws-state';
@@ -36,7 +35,6 @@ import { Module, type OnModuleDestroy } from '@nestjs/common';
     TripMembershipModule,
     EphemeralTokenModule,
     DatabaseLifecycleModule,
-    SessionsModule,
     MikroOrmModule.forFeature([Users, AppSettings, Trips]),
   ],
   // The room registry is the process-wide in-memory one; the constructor

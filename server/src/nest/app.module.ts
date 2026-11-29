@@ -96,6 +96,7 @@ import { RoutingRelayModule } from './routing-relay/routing-relay.module';
 import { SchedulingModule } from './scheduling/scheduling.module';
 import { SchoolHolidaysModule } from './school-holidays/school-holidays.module';
 import { ServiceIdentityModule } from './service-identity/service-identity.module';
+import { SessionActivityModule } from './sessions/session-activity.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { SettingsModule } from './settings/settings.module';
 import { ShareModule } from './share/share.module';
@@ -130,6 +131,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     RealtimeModule,
     RealtimeGatewayModule,
     JourneyAccessModule,
+    SessionActivityModule,
     SchedulingModule,
     McpModule.forRoot({
       accessPolicy: trekMcpAccessPolicy,

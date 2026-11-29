@@ -6,6 +6,7 @@ import type { EphemeralTokenService } from '../../../src/nest/auth-core/ephemera
 import type { JourneyDomainService } from '../../../src/nest/journey/journey-domain.service';
 import { hostVersion } from '../../../src/nest/plugins/install/host-compat';
 import { RealtimeGateway } from '../../../src/nest/realtime/realtime.gateway';
+import type { SessionActivity } from '../../../src/nest/realtime/session-activity.types';
 import {
   bookPeers,
   broadcast,
@@ -22,7 +23,6 @@ import {
   userOf,
   type TrekWebSocket,
 } from '../../../src/nest/realtime/ws-state';
-import type { SessionsService } from '../../../src/nest/sessions/sessions.service';
 import { TripAccessService } from '../../../src/nest/trip-membership/trip-access.service';
 import { emitPluginEvent } from '../../../src/plugin-event-sink';
 import type { User } from '../../../src/types';
@@ -89,7 +89,7 @@ const appSettings = {
 } as unknown as AppSettingsRepository;
 
 const touchLastSeen = vi.fn(async (_session: string, _now: string) => undefined);
-const sessions = { touchLastSeen } as unknown as SessionsService;
+const sessions: SessionActivity = { touchLastSeen };
 
 const consumeWithMeta = vi.fn();
 const tokens = { consumeWithMeta } as unknown as EphemeralTokenService;

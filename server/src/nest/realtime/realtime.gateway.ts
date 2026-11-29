@@ -10,9 +10,9 @@ import { EphemeralTokenService } from '../auth-core/ephemeral-token.service';
 import { SESSION_TOUCH_INTERVAL_MS } from '../auth-core/jwt-verify';
 import { readAppSetting } from '../common/app-settings.registry';
 import { toRowId } from '../common/row-id';
-import { SessionsService } from '../sessions/sessions.service';
 import { TripAccessService } from '../trip-membership/trip-access.service';
 import { JOURNEY_ACCESS, type JourneyAccess } from './journey-access.types';
+import { SESSION_ACTIVITY, type SessionActivity } from './session-activity.types';
 import {
   announceBookPeers,
   bookPeers,
@@ -88,7 +88,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     @InjectRepository(AppSettings) private readonly appSettings: AppSettingsRepository,
     // A tab in front keeps its session's last activity current (presence below),
     // written through the sessions domain that owns the table.
-    private readonly sessions: SessionsService,
+    @Inject(SESSION_ACTIVITY) private readonly sessionActivity: SessionActivity,
     // Room membership, behind its port. The container's provider, which
     // RealtimeGatewayModule also installs for the broadcast functions in
     // ws-state.ts; a hand-built gateway takes the installed one.
@@ -236,7 +236,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     if (now - (this.touchedAt.get(socket) ?? 0) < SESSION_TOUCH_INTERVAL_MS) return;
     this.touchedAt.set(socket, now);
     try {
-      await this.sessions.touchLastSeen(session, dbNow(new Date(now)));
+      await this.sessionActivity.touchLastSeen(session, dbNow(new Date(now)));
     } catch (err) {
       // Bookkeeping for the user list only: a busy database must not cost the socket.
       logError(`ws presence touch failed: ${err instanceof Error ? err.message : String(err)}`);
