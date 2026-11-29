@@ -2,7 +2,7 @@ import type { Place } from '../types'
 
 /**
  * The trip's places filter, in one place: the pool (all / unplanned / planned /
- * tracks), the category set, which the tags filter through as well, and the
+ * visited / tracks), the category set, which the tags filter through as well, and the
  * minimum rating. The desktop list, the phone list and the map markers of both
  * shells apply this same predicate to the same values, held in the trip store
  * (#1541). The map keeps two deliberate differences of its own: with a day
@@ -62,11 +62,14 @@ export interface PoolFilterSets {
    * open day (#2024) while 'unplanned' stays trip-wide.
    */
   plannedFilterIds?: ReadonlySet<number> | null
+  /** The places of the trip the reader confirmed a visit at, there or at the same place elsewhere (PLC-23). */
+  visitedIds?: ReadonlySet<number> | null
 }
 
 /** A null set means "not needed for this filter" and filters nothing out. */
-export function matchesPoolFilter(place: Place, filter: string, { plannedIds, plannedFilterIds = plannedIds }: PoolFilterSets): boolean {
+export function matchesPoolFilter(place: Place, filter: string, { plannedIds, plannedFilterIds = plannedIds, visitedIds }: PoolFilterSets): boolean {
   if (filter === 'unplanned') return !plannedIds?.has(place.id)
+  if (filter === 'visited') return !!visitedIds?.has(place.id)
   if (filter === 'planned') return !plannedFilterIds || plannedFilterIds.has(place.id)
   if (filter === 'tracks') return !!place.route_geometry
   return true

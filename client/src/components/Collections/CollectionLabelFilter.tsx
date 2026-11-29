@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Plus, Settings2, Tags } from 'lucide-react'
+import { Tooltip } from '../shared/Tooltip'
 import type { LabelOption } from '../../pages/collections/collectionsModel'
 import type { TranslationFn } from '../../types'
 
@@ -108,9 +109,11 @@ export default function CollectionLabelFilter({
   const toggle = (id: number) => onLabelFilter(labelFilter.includes(id) ? labelFilter.filter(x => x !== id) : [...labelFilter, id])
   const manageLabel = labelOptions.length ? t('collections.labels.manage') : t('collections.labels.add')
   const manage = canManageLabels && onManageLabels && (
-    <button type="button" className="col-filter-addlabel" onClick={onManageLabels} title={manageLabel} aria-label={manageLabel}>
-      {labelOptions.length ? <Settings2 size={13} /> : <Plus size={13} />}
-    </button>
+    <Tooltip label={manageLabel}>
+      <button type="button" className="col-filter-addlabel" onClick={onManageLabels} aria-label={manageLabel}>
+        {labelOptions.length ? <Settings2 size={13} /> : <Plus size={13} />}
+      </button>
+    </Tooltip>
   )
 
   const tray = (

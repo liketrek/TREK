@@ -1,10 +1,11 @@
-import type { CollectionStatus, PlacesLibraryCounts, PlacesLibrarySort } from '@trek/shared';
+import type { CollectionStatus, PlacesLibraryCounts, PlacesLibrarySort, Tag as TagRow } from '@trek/shared';
 import { ArrowDownUp, Bookmark, CopyCheck, Globe2, Layers, Luggage, Tag } from 'lucide-react';
 import React from 'react';
 import type { Category, TranslationFn } from '../../types';
 import { getCategoryIcon } from '../shared/categoryIcons';
 import { STATUS_META, STATUS_ORDER } from './collectionStatus';
 import FilterDropdown, { type FilterOption } from './FilterDropdown';
+import TagFilterDropdown from './TagFilterDropdown';
 import type { LibraryKindFilter } from './usePlacesLibrary';
 
 interface LibraryFilterBarProps {
@@ -22,6 +23,10 @@ interface LibraryFilterBarProps {
   duplicates?: number;
   duplicatesMore?: boolean;
   onDuplicates?: () => void;
+  /** The reader's own tags (PLC-21) and the ones the list is narrowed to. */
+  tags?: readonly TagRow[];
+  tagIds?: readonly number[];
+  onToggleTag?: (id: number) => void;
   t: TranslationFn;
 }
 
@@ -44,6 +49,9 @@ export default function LibraryFilterBar({
   duplicates = 0,
   duplicatesMore = false,
   onDuplicates,
+  tags = [],
+  tagIds = [],
+  onToggleTag,
   t,
 }: LibraryFilterBarProps): React.ReactElement {
   const kindOpts: FilterOption[] = [
@@ -95,6 +103,7 @@ export default function LibraryFilterBar({
           lead={<Tag size={13} />}
         />
       )}
+      {onToggleTag && <TagFilterDropdown tags={tags} picked={tagIds} onToggle={onToggleTag} t={t} />}
       <FilterDropdown
         current={sort}
         options={sortOpts}
@@ -102,12 +111,7 @@ export default function LibraryFilterBar({
         lead={<ArrowDownUp size={13} />}
       />
       {duplicates > 0 && onDuplicates && (
-        <button
-          type="button"
-          onClick={onDuplicates}
-          className="col-filter-btn ms-auto"
-          title={t('collections.duplicates.title')}
-        >
+        <button type="button" onClick={onDuplicates} className="col-filter-btn ms-auto">
           <CopyCheck size={13} />
           <span className="col-filter-lbl">
             {t('collections.duplicates.button', { count: duplicates })}

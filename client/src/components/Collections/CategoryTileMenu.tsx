@@ -2,6 +2,7 @@ import { Check, Shapes } from 'lucide-react';
 import React, { createElement, useEffect, useRef, useState } from 'react';
 import type { Category, TranslationFn } from '../../types';
 import { getCategoryIcon } from '../shared/categoryIcons';
+import { Tooltip } from '../shared/Tooltip';
 
 interface CategoryTileMenuProps {
   categories: Category[];
@@ -52,23 +53,24 @@ export default function CategoryTileMenu({
 
   return (
     <div className="relative flex-none" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={label}
-        title={label}
-        className={`grid place-items-center rounded-[14px] shadow-sm transition-transform hover:scale-[1.03] ${tone ? '' : 'bg-surface-card text-content-muted'}`}
-        // The category's own colour, the one data-driven value of the tile.
-        style={{
-          width: size,
-          height: size,
-          ...(tone ? { background: `color-mix(in srgb, ${tone} 16%, var(--bg-card))`, color: tone } : {}),
-        }}
-      >
-        {createElement(Icon, { size: Math.round(size * 0.43), strokeWidth: 1.9 })}
-      </button>
+      <Tooltip label={label} disabled={open}>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={label}
+          className={`grid place-items-center rounded-[14px] shadow-sm transition-transform hover:scale-[1.03] ${tone ? '' : 'bg-surface-card text-content-muted'}`}
+          // The category's own colour, the one data-driven value of the tile.
+          style={{
+            width: size,
+            height: size,
+            ...(tone ? { background: `color-mix(in srgb, ${tone} 16%, var(--bg-card))`, color: tone } : {}),
+          }}
+        >
+          {createElement(Icon, { size: Math.round(size * 0.43), strokeWidth: 1.9 })}
+        </button>
+      </Tooltip>
       {open && (
         <div
           role="listbox"

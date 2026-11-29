@@ -49,7 +49,6 @@ export default function FilterDropdown({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={cur.label}
       >
         {cur.icon ?? lead}
         <span className="col-filter-lbl">{cur.label}</span>

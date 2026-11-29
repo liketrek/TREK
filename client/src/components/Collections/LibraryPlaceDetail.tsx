@@ -7,10 +7,7 @@ import {
   Hotel,
   Loader2,
   Luggage,
-  MapPin,
-  MapPinOff,
   Navigation,
-  NotebookPen,
   Star,
   Ticket,
   X,
@@ -21,7 +18,9 @@ import { entityGradient } from '../../utils/gradients';
 import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
 import { getCategoryIcon } from '../shared/categoryIcons';
 import { NavigationMenu } from '../shared/NavigationMenu';
+import { STATUS_META } from './collectionStatus';
 import { dockStyle, type DockRect } from './detailDock';
+import EntryTagsSection from './EntryTagsSection';
 import { tripLine } from './libraryDates';
 import {
   originPairs,
@@ -32,8 +31,15 @@ import {
   type TripOrigin,
   type TripPair,
 } from './libraryPairs';
+import { listIcon } from './listIcons';
 import { originName } from './originName';
+import OriginNotesSection from './OriginNotesSection';
+import PlaceActivitiesSection from './PlaceActivitiesSection';
+import PlaceHistorySection from './PlaceHistorySection';
+import PlaceLocationBadge from './PlaceLocationBadge';
+import PlaceMediaSection from './PlaceMediaSection';
 import StatusBadge from './StatusBadge';
+import VisitsSection from './VisitsSection';
 
 interface LibraryPlaceDetailProps {
   data: PlacesLibraryDetailResponse | null;
@@ -50,19 +56,9 @@ interface LibraryPlaceDetailProps {
   onSaveToList: (origin: TripOrigin, detail: TripDetail) => void;
   /** Copies a saved place into a trip (the list's own copy flow). */
   onCopyToTrip: (collectionPlaceId: number) => void;
+  /** A note was saved: read the place again. */
+  onNotesSaved: () => void;
   t: TranslationFn;
-}
-
-function Notes({ text, t }: { text: string | null; t: TranslationFn }) {
-  if (!text?.trim()) return null;
-  return (
-    <span className="col-origin-notes">
-      <span className="col-detail-label">
-        <NotebookPen size={11} /> {t('collections.notes')}
-      </span>
-      <span className="txt">{text}</span>
-    </span>
-  );
 }
 
 function TripCard({
@@ -91,7 +87,11 @@ function TripCard({
     >
       <span className="col-origin-head">
         <span className="col-origin-ico">
-          <Luggage size={15} />
+          {origin.trip_cover ? (
+            <img src={origin.trip_cover} alt="" className="col-origin-cover" />
+          ) : (
+            <Luggage size={15} />
+          )}
         </span>
         <span className="col-origin-title">
           <span className="nm">{originName(origin)}</span>
@@ -117,7 +117,6 @@ function TripCard({
           )}
         </span>
       )}
-      <Notes text={detail.notes} t={t} />
     </button>
   );
 }
@@ -126,12 +125,15 @@ function ListCard({
   origin,
   detail,
   entryName,
+  compact,
   onOpen,
   t,
 }: {
   origin: ListOrigin;
   detail: ListDetail;
   entryName: string;
+  /** Beside the trips: the status under the name.  */
+  compact: boolean;
   onOpen: () => void;
   t: TranslationFn;
 }) {
@@ -144,13 +146,26 @@ function ListCard({
       aria-label={`${t('collections.library.openList')}: ${originName(origin)}`}
     >
       <span className="col-origin-head">
-        <span className="col-origin-ico">
-          <Bookmark size={15} />
+        <span
+          className="col-origin-ico col-origin-ico-list"
+          style={{ ['--list' as string]: origin.collection_color || 'var(--accent)' }}
+        >
+          {createElement(listIcon(origin.collection_icon), { size: 15 })}
         </span>
         <span className="col-origin-title">
           <span className="nm">{originName(origin)}</span>
+          {compact && (
+            <span className="sub inline-flex items-center gap-1">
+              {createElement(STATUS_META[origin.status].icon, {
+                size: 12,
+                strokeWidth: 2.4,
+                style: { color: STATUS_META[origin.status].color },
+              })}
+              {t(STATUS_META[origin.status].labelKey)}
+            </span>
+          )}
         </span>
-        <StatusBadge status={origin.status} t={t} />
+        {!compact && <StatusBadge status={origin.status} t={t} />}
         <ChevronRight size={16} className="col-origin-chev" />
       </span>
       {extras && (
@@ -178,7 +193,6 @@ function ListCard({
           )}
         </span>
       )}
-      <Notes text={detail.notes} t={t} />
     </button>
   );
 }
@@ -219,27 +233,8 @@ function DetailCover({
       {entry && (
         <div className="col-detail-head">
           <h2 className="col-detail-name">{entry.name}</h2>
+          <PlaceLocationBadge address={entry.address} lat={entry.lat} lng={entry.lng} t={t} />
         </div>
-      )}
-    </div>
-  );
-}
-
-/** Where the place is, or that it has no position yet. */
-function DetailMeta({ entry, t }: { entry: Entry; t: TranslationFn }) {
-  const unplaced = entry.lat == null || entry.lng == null;
-  if (!entry.address && !unplaced) return null;
-  return (
-    <div className="col-detail-meta">
-      {entry.address && (
-        <span className="col-detail-addr">
-          <MapPin size={13} /> {entry.address}
-        </span>
-      )}
-      {unplaced && (
-        <span className="col-detail-addr">
-          <MapPinOff size={13} className="text-warning" /> {t('places.noCoordinates')}
-        </span>
       )}
     </div>
   );
@@ -247,6 +242,8 @@ function DetailMeta({ entry, t }: { entry: Entry; t: TranslationFn }) {
 
 /** The body: where it is, its description, then every trip and every list it sits in. */
 function DetailBody({
+  data,
+  onNotesSaved,
   entry,
   trips,
   lists,
@@ -256,6 +253,8 @@ function DetailBody({
   onOpenList,
   t,
 }: {
+  data: PlacesLibraryDetailResponse | null;
+  onNotesSaved: () => void;
   entry: Entry;
   trips: TripPair[];
   lists: ListPair[];
@@ -265,45 +264,55 @@ function DetailBody({
   onOpenList: (collectionId: number, collectionPlaceId: number) => void;
   t: TranslationFn;
 }) {
+  const paired = trips.length > 0 && lists.length > 0;
   return (
     <>
-      <DetailMeta entry={entry} t={t} />
       {description && <div className="col-detail-md whitespace-pre-wrap">{description}</div>}
-      {trips.length > 0 && (
-        <section className="col-detail-field">
-          <div className="col-detail-label">
-            <Luggage size={12} /> {t('collections.library.inTrips')}
-          </div>
-          {trips.map(({ origin, detail }) => (
-            <TripCard
-              key={origin.place_id}
-              origin={origin}
-              detail={detail}
-              entryName={entry.name}
-              language={language}
-              onOpen={() => onOpenTrip(origin.trip_id, origin.place_id)}
-              t={t}
-            />
-          ))}
-        </section>
-      )}
-      {lists.length > 0 && (
-        <section className="col-detail-field">
-          <div className="col-detail-label">
-            <Bookmark size={12} /> {t('collections.library.inLists')}
-          </div>
-          {lists.map(({ origin, detail }) => (
-            <ListCard
-              key={origin.collection_place_id}
-              origin={origin}
-              detail={detail}
-              entryName={entry.name}
-              onOpen={() => onOpenList(origin.collection_id, origin.collection_place_id)}
-              t={t}
-            />
-          ))}
-        </section>
-      )}
+      {/* Trips and lists side by side when the place is in both, so neither is pushed below the fold. */}
+      <div className={paired ? 'col-origin-pair' : 'contents'}>
+        {trips.length > 0 && (
+          <section className="col-detail-field">
+            <div className="col-detail-label">
+              <Luggage size={12} /> {t('collections.library.inTrips')}
+            </div>
+            {trips.map(({ origin, detail }) => (
+              <TripCard
+                key={origin.place_id}
+                origin={origin}
+                detail={detail}
+                entryName={entry.name}
+                language={language}
+                onOpen={() => onOpenTrip(origin.trip_id, origin.place_id)}
+                t={t}
+              />
+            ))}
+          </section>
+        )}
+        {lists.length > 0 && (
+          <section className="col-detail-field">
+            <div className="col-detail-label">
+              <Bookmark size={12} /> {t('collections.library.inLists')}
+            </div>
+            {lists.map(({ origin, detail }) => (
+              <ListCard
+                key={origin.collection_place_id}
+                origin={origin}
+                detail={detail}
+                entryName={entry.name}
+                compact={paired}
+                onOpen={() => onOpenList(origin.collection_id, origin.collection_place_id)}
+                t={t}
+              />
+            ))}
+          </section>
+        )}
+      </div>
+      <EntryTagsSection data={data} onChanged={onNotesSaved} t={t} />
+      <OriginNotesSection data={data} onSaved={onNotesSaved} t={t} />
+      <PlaceMediaSection entry={entry} t={t} />
+      <VisitsSection entry={entry} language={language} t={t} />
+      <PlaceActivitiesSection entry={entry} language={language} t={t} />
+      <PlaceHistorySection entry={entry} language={language} t={t} />
     </>
   );
 }
@@ -375,6 +384,7 @@ export default function LibraryPlaceDetail({
   onOpenTrip,
   onSaveToList,
   onCopyToTrip,
+  onNotesSaved,
   t,
 }: LibraryPlaceDetailProps): React.ReactElement {
   const entry = data?.entry ?? null;
@@ -396,6 +406,8 @@ export default function LibraryPlaceDetail({
         )}
         {entry && (
           <DetailBody
+            data={data}
+            onNotesSaved={onNotesSaved}
             entry={entry}
             trips={trips}
             lists={lists}

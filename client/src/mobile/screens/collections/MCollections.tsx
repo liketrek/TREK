@@ -651,7 +651,6 @@ function SelectionAction({ label, onClick, disabled, danger = false, children }:
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      title={label}
       className={`flex h-10 min-w-0 flex-1 items-center justify-center rounded-full border border-[color:var(--m-rowbr)] bg-m-sheetop disabled:opacity-40 ${danger ? 'text-[color:var(--m-st-danger)]' : 'text-m-ink'}`}
     >
       {children}

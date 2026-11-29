@@ -2,6 +2,7 @@ import type { PlacesLibraryOrigin } from '@trek/shared';
 import { Bookmark, Luggage } from 'lucide-react';
 import React from 'react';
 import type { TranslationFn } from '../../types';
+import { Tooltip } from '../shared/Tooltip';
 import { originName } from './originName';
 
 /** How many origins a row names before it counts the rest. */
@@ -28,11 +29,6 @@ export default function LibraryOrigins({
           <span
             key={origin.kind === 'trip' ? `t${origin.place_id}` : `l${origin.collection_place_id}`}
             className="col-origin-pill"
-            title={
-              origin.kind === 'trip'
-                ? t('collections.library.fromTrip', { name: originName(origin) })
-                : t('collections.library.fromList', { name: originName(origin) })
-            }
           >
             <Icon size={12} className="flex-none" aria-hidden="true" />
             <span>{originName(origin)}</span>
@@ -40,7 +36,9 @@ export default function LibraryOrigins({
         );
       })}
       {rest > 0 && (
-        <span className="col-origin-pill more">{t('collections.library.moreOrigins', { count: rest })}</span>
+        <Tooltip label={ordered.slice(SHOWN).map(originName).join(', ')}>
+          <span className="col-origin-pill more">{t('collections.library.moreOrigins', { count: rest })}</span>
+        </Tooltip>
       )}
     </div>
   );

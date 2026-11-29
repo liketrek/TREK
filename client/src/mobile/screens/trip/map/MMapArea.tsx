@@ -4,6 +4,9 @@ import { MapCompassPill, type CompassMap } from '../../../../components/Map/MapC
 import { MAP_LAYER_SWITCHER_INSET, MAP_ROUND_CONTROL_SIZE } from '../../../../components/Map/MapLayerSwitcher'
 import { TripRouteOverviewPill, TripRouteOverviewPanel } from '../../../../components/Map/TripRouteOverview'
 import { PlaceNamesPill } from '../../../../components/Map/PlaceNamesPill'
+import { TripListsPill } from '../../../../components/Collections/TripListsPill'
+import { useTripLists } from '../../../../components/Collections/useTripLists'
+import { useTranslation } from '../../../../i18n'
 import { DawarichTrailPill } from '../../../../components/Map/DawarichTrailPill'
 import PoiCategoryPill from '../../../../components/Map/PoiCategoryPill'
 import { usePoiExplore } from '../../../../components/Map/usePoiExplore'
@@ -342,11 +345,23 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
     return vias.filter(v => !v.nightPause || v.nightPause.day === stage.dayNumber)
   }, [onStage, planner.roadtripMapVias, planner.routeVias, stage])
 
-  const pois = useMergedMapPois(
+  const merged = useMergedMapPois(
     onStage ? planner.roadtripCorridor.visible : null,
     onStage ? NO_POIS : poi.pois,
     planner.refuel.offered,
   )
+  // PLC-15/16: the lists the trip draws on, their places as pins beside the POIs.
+  const { t } = useTranslation()
+  const lists = useTripLists({ tripId: Number(planner.tripId), canEdit: planner.can('place_edit', planner.trip), t })
+  const pois = useMemo(() => (lists.pois.length ? [...merged, ...lists.pois] : merged), [merged, lists.pois])
+  const { claim } = lists
+  const { handlePoiClick, openAddPlaceFromPoi, selectedDayId } = planner
+  // Stable, so neither renderer rebuilds every POI pin on each render.
+  const onPoiClick = useCallback((marker: Poi) => {
+    if (claim(marker)) return
+    if (onStage) handlePoiClick(marker)
+    else openAddPlaceFromPoi(marker, selectedDayId)
+  }, [claim, onStage, handlePoiClick, openAddPlaceFromPoi, selectedDayId])
 
   return (
     // `isolate` keeps the map's internal z-indexes (Leaflet panes, the z-1000
@@ -443,9 +458,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
         // the distance it carries and sends it to the draft sheet with the stop kind, the
         // stay and the position in the chain already worked out. The plan tab has no
         // chain to place anything in, so there it stays the plain place form.
-        onPoiClick={onStage
-          ? planner.handlePoiClick
-          : marker => planner.openAddPlaceFromPoi(marker, planner.selectedDayId)}
+        onPoiClick={onPoiClick}
         onViewportChange={onViewportChange}
         onMapReady={setGlMap}
         // Other ways of driving the leg the stage asked about, and the one lit up.
@@ -539,6 +552,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
           {!planner.roadtripActive && (
             <TripRouteOverviewPill active={planner.overviewShown} onToggle={planner.toggleOverview} />
           )}
+          <TripListsPill lists={lists} t={t} />
           <PlaceNamesPill />
         </div>
       )}

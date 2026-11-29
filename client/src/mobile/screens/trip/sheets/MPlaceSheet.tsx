@@ -22,6 +22,7 @@ import { resolveTrackColor, inheritedTrackColor } from '../../../../components/M
 import { avatarSrc } from '../../../../utils/avatarSrc'
 import { safeHttpUrl } from '../../../../utils/safeUrl'
 import { openFile } from '../../../../utils/fileDownload'
+import { MTripPlaceVisits } from '../../collections/MVisitsSection'
 import { filesForPlace } from '../../../../utils/placeFiles'
 import { navigationTargetLabel, getNavigationTargets, openNavigationTarget } from '../../../../components/Planner/placeNavigation'
 import { addressWithoutCoordinates } from '../../../../components/Planner/placeCoordinates'
@@ -543,6 +544,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
               </>
             )}
 
+            {planner.trip && <MTripPlaceVisits trip={planner.trip} place={place} language={language} t={t} />}
             {/* ── Files ── */}
             <div className={`mt-3 rounded-[13px] px-3 py-[9px] ${INNER_CLS}`}>
               <div

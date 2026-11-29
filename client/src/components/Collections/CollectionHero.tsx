@@ -95,7 +95,7 @@ export default function CollectionHero({
           <h1 className="col-hero-title">{title}</h1>
           <div className="col-hero-actions">
             {canEdit && (
-              <button type="button" onClick={onEdit} aria-label={t('common.edit')} title={t('common.edit')} className="col-glass-btn">
+              <button type="button" onClick={onEdit} aria-label={t('common.edit')} className="col-glass-btn">
                 <Pencil size={15} />
                 <span className="txt">{t('common.edit')}</span>
               </button>
@@ -106,7 +106,6 @@ export default function CollectionHero({
                 type="button"
                 onClick={onShare}
                 aria-label={isOwner ? t('collections.share.button') : t('collections.shared')}
-                title={isOwner ? t('collections.share.button') : t('collections.shared')}
                 className={`col-glass-btn${isOwner && shareMemberCount > 0 ? ' has-count' : ''}`}
               >
                 {isOwner ? <Share2 size={15} /> : <Users size={15} />}

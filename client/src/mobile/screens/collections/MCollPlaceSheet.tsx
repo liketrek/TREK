@@ -3,6 +3,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { Camera, Check, Copy, ExternalLink, Loader2, MapPin, Navigation, Pencil, Trash2, X } from 'lucide-react'
+import PlaceLocationBadge from '../../../components/Collections/PlaceLocationBadge'
 import type { CollectionLabel, CollectionLink, CollectionPlace, CollectionStatus } from '@trek/shared'
 import type { Category, TranslationFn } from '../../../types'
 import { useCollectionPlaceForm } from '../../../components/Collections/useCollectionPlaceForm'
@@ -119,14 +120,10 @@ export default function MCollPlaceSheet({
               </div>
             </div>
             <div className="relative mt-1 text-[1.3125rem] font-extrabold text-white">{held.name}</div>
+            {!editing && <div className="relative"><PlaceLocationBadge address={held.address} lat={held.lat} lng={held.lng} t={t} /></div>}
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
-            {!editing && held.address && (
-              <div className="flex items-start gap-[6px] font-geist text-[0.75rem] leading-[1.5] text-m-muted">
-                <MapPin size={13} strokeWidth={2} className="mt-[1px] flex-none" /> {held.address}
-              </div>
-            )}
 
             {/* Status cycle: two by two on a phone, so every label keeps its room */}
             <div className="mt-3 grid grid-cols-2 gap-[6px] wide:grid-cols-4">

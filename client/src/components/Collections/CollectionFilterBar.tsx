@@ -3,6 +3,7 @@ import { Layers, Tag, CheckSquare, Star, Plus, ArrowDownUp, DownloadCloud } from
 import type { StatusFilter, CollectionSortMode } from '../../store/collectionStore'
 import type { TranslationFn } from '../../types'
 import { getCategoryIcon } from '../shared/categoryIcons'
+import { Tooltip } from '../shared/Tooltip'
 import { STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { CategoryOption, LabelOption } from '../../pages/collections/collectionsModel'
 import CollectionLabelFilter from './CollectionLabelFilter'
@@ -87,9 +88,11 @@ export default function CollectionFilterBar({
   return (
     <div className="col-filterbar">
       {canAddPlace && (
-        <button type="button" onClick={onAddPlace} className="col-filter-btn col-filter-add" aria-label={t('collections.addPlace')} title={t('collections.addPlace')}>
-          <Plus size={15} />
-        </button>
+        <Tooltip label={t('collections.addPlace')}>
+          <button type="button" onClick={onAddPlace} className="col-filter-btn col-filter-add" aria-label={t('collections.addPlace')}>
+            <Plus size={15} />
+          </button>
+        </Tooltip>
       )}
       <FilterDropdown current={statusFilter} options={statusOpts} onSelect={k => onStatusFilter(k as StatusFilter)} lead={<Layers size={13} />} />
       {categoryOptions.length > 0 && (
@@ -98,27 +101,29 @@ export default function CollectionFilterBar({
       <FilterDropdown current={ratingFilter} options={ratingOpts} onSelect={k => onRatingFilter(k as number | 'all')} lead={<Star size={13} />} />
       <FilterDropdown current={sortMode} options={sortOpts} onSelect={k => onSortMode(k as CollectionSortMode)} lead={<ArrowDownUp size={13} />} />
       {showSelect && (
-        <button
-          type="button"
-          onClick={onToggleSelect}
-          className={`col-filter-btn col-filter-icon col-filter-select${selectMode ? ' on' : ''}`}
-          aria-pressed={selectMode}
-          aria-label={t('collections.select')}
-          title={t('collections.select')}
-        >
-          <CheckSquare size={15} />
-        </button>
+        <Tooltip label={t('collections.select')}>
+          <button
+            type="button"
+            onClick={onToggleSelect}
+            className={`col-filter-btn col-filter-icon col-filter-select${selectMode ? ' on' : ''}`}
+            aria-pressed={selectMode}
+            aria-label={t('collections.select')}
+          >
+            <CheckSquare size={15} />
+          </button>
+        </Tooltip>
       )}
       {canImport && (
-        <button
-          type="button"
-          onClick={onImport}
-          className="col-filter-btn col-filter-icon"
-          aria-label={t('collections.importFromTrip')}
-          title={t('collections.importFromTrip')}
-        >
-          <DownloadCloud size={15} />
-        </button>
+        <Tooltip label={t('collections.importFromTrip')}>
+          <button
+            type="button"
+            onClick={onImport}
+            className="col-filter-btn col-filter-icon"
+            aria-label={t('collections.importFromTrip')}
+          >
+            <DownloadCloud size={15} />
+          </button>
+        </Tooltip>
       )}
       {showLabels && (labelOptions.length > 0 || canManageLabels) && (
         <CollectionLabelFilter

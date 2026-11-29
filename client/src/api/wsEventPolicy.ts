@@ -53,6 +53,9 @@ export const HANDLED_OUTSIDE_TRIP_STORE = [
   // Linked lists (PLC-15/PLC-16): store/tripCollectionsStore (watchTripCollections) reads the
   // trip's linked lists and map layer again; content-free because each member's answer differs.
   'tripCollections:changed',
+  // Place activities (PLC-18): store/placeActivitiesStore (watchPlaceActivities) reads the
+  // bookings and tours of the held trip place, and the All places entries it is an origin of, again.
+  'placeActivities:changed',
   // components/Roadtrip/useDayBoundaries reloads the shared boundaries.
   'roadtripBoundary:changed',
   // In-app notifications: hooks/useInAppNotificationListener, which also keeps

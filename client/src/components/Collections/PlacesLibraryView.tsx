@@ -11,14 +11,17 @@ import PlaceAvatar from '../shared/PlaceAvatar';
 import CategoryBadge from './CategoryBadge';
 import CollectionMapPanel from './CollectionMapPanel';
 import CopyToTripModal from './CopyToTripModal';
+import { detailDock } from './detailDock';
 import DuplicatesDialog from './DuplicatesDialog';
+import EntryTagDots from './EntryTagDots';
 import LibraryFilterBar from './LibraryFilterBar';
 import LibraryOrigins from './LibraryOrigins';
+import { libraryCarryOptions, saveDraftOf } from './libraryPairs';
 import LibraryPlaceDetail from './LibraryPlaceDetail';
-import { detailDock } from './detailDock';
-import { saveDraftOf } from './libraryPairs';
+import { usePersonalTags } from './useEntryTags';
 import { usePlaceDuplicates } from './usePlaceDuplicates';
 import { usePlacesLibrary } from './usePlacesLibrary';
+import VisitedMark from './VisitedMark';
 
 interface PlacesLibraryViewProps {
   categories: Category[];
@@ -139,6 +142,8 @@ function LibraryRows({
             <div className="t">
               {entry.category?.name && <CategoryBadge category={entry.category} />}
               <span className="nm">{entry.name}</span>
+              <VisitedMark count={entry.visit_count} t={t} />
+              <EntryTagDots tags={entry.tags} />
             </div>
             {entry.address && (
               <div className="s">
@@ -184,6 +189,7 @@ export default function PlacesLibraryView({
   t,
 }: PlacesLibraryViewProps): React.ReactElement {
   const lib = usePlacesLibrary({ active: true, t });
+  const personalTags = usePersonalTags();
   const dup = usePlaceDuplicates({ active: true, onChanged: lib.reload, t });
   const [showDup, setShowDup] = useState(false);
   const openSave = useSaveToCollectionStore((s) => s.open);
@@ -210,6 +216,9 @@ export default function PlacesLibraryView({
       duplicates={dup.pairs.length}
       duplicatesMore={dup.hasMore}
       onDuplicates={() => setShowDup(true)}
+      tags={personalTags}
+      tagIds={lib.tagIds}
+      onToggleTag={lib.toggleTag}
       t={t}
     />
   );
@@ -279,6 +288,7 @@ export default function PlacesLibraryView({
         <LibraryPlaceDetail
           data={lib.detail}
           loading={lib.detailLoading}
+          onNotesSaved={lib.reload}
           cover={lib.cover}
           language={language}
           anchorRect={anchor}
@@ -308,10 +318,16 @@ export default function PlacesLibraryView({
 
       {copyId != null && (
         <CopyToTripModal
+          carryOptions={libraryCarryOptions(lib.detail, copyId)}
           isOpen
           placeIds={[copyId]}
           onClose={() => setCopyId(null)}
-          onCopy={(tripId, carry) => copyToTrip(tripId, [copyId], undefined, carry)}
+          onCopy={(tripId, carry) =>
+            copyToTrip(tripId, [copyId], undefined, carry).then((res) => {
+              lib.reload();
+              return res;
+            })
+          }
           t={t}
         />
       )}

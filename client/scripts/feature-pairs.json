@@ -310,6 +310,42 @@
       "mobile": ["src/mobile/screens/collections/MLibraryPlaceSheet.tsx"]
     },
     {
+      "feature": "Places: tours and bookings of a place",
+      "hooks": ["src/components/Collections/usePlaceActivities.ts", "src/components/Collections/placeExtrasText.ts"],
+      "desktop": ["src/components/Collections/PlaceActivitiesSection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceActivitiesSection.tsx"]
+    },
+    {
+      "feature": "Places: changes of a place",
+      "hooks": ["src/components/Collections/usePlaceHistory.ts", "src/components/Collections/placeExtrasText.ts"],
+      "desktop": ["src/components/Collections/PlaceHistorySection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceHistorySection.tsx"]
+    },
+    {
+      "feature": "Places: personal tags of a place",
+      "hooks": ["src/components/Collections/useEntryTags.ts"],
+      "desktop": ["src/components/Collections/EntryTagsSection.tsx", "src/components/Collections/PlacesLibraryView.tsx"],
+      "mobile": ["src/mobile/screens/collections/MEntryTagsSection.tsx", "src/mobile/screens/collections/MPlacesLibrary.tsx"]
+    },
+    {
+      "feature": "Places: notes of a place",
+      "hooks": ["src/components/Collections/useOriginNotes.ts"],
+      "desktop": ["src/components/Collections/OriginNotesSection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MOriginNotesSection.tsx"]
+    },
+    {
+      "feature": "Places: pictures and files of a place",
+      "hooks": ["src/components/Collections/usePlaceMedia.ts"],
+      "desktop": ["src/components/Collections/PlaceMediaSection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceMediaSection.tsx"]
+    },
+    {
+      "feature": "Places: visits of a place",
+      "hooks": ["src/components/Collections/usePlaceVisits.ts"],
+      "desktop": ["src/components/Collections/VisitsSection.tsx", "src/components/Collections/TripPlaceVisits.tsx"],
+      "mobile": ["src/mobile/screens/collections/MVisitsSection.tsx"]
+    },
+    {
       "feature": "Places: possible duplicates",
       "hooks": ["src/components/Collections/DuplicatePairCard.tsx"],
       "desktop": ["src/components/Collections/DuplicatesDialog.tsx"],

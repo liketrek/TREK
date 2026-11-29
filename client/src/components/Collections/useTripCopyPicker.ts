@@ -24,12 +24,15 @@ export interface CopyResult {
 export interface CopyCarryOptions {
   hasNotes: boolean;
   tags: { id: number; name: string; color?: string | null }[];
+  /** The reader's own tags on the place (PLC-21), private unless picked here. */
+  personalTags?: { id: number; name: string; color?: string | null }[];
 }
 
 /** What the reader chose to take along. Left as is, nothing private leaves the list. */
 export interface CopyCarry {
   include_notes?: boolean;
   tag_ids?: number[];
+  personal_tag_ids?: number[];
 }
 
 export interface TripCopyPickerOptions {
@@ -75,6 +78,9 @@ export function useTripCopyPicker({
   const [includeNotes, setIncludeNotes] = useState(false);
   const [tagIds, setTagIds] = useState<number[]>([]);
   const toggleTag = (id: number) => setTagIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  const [personalTagIds, setPersonalTagIds] = useState<number[]>([]);
+  const togglePersonalTag = (id: number) =>
+    setPersonalTagIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   useEffect(() => {
     if (!open) return;
@@ -83,6 +89,7 @@ export function useTripCopyPicker({
     setSearch('');
     setIncludeNotes(false);
     setTagIds([]);
+    setPersonalTagIds([]);
     tripsApi
       .list()
       .then((res: { trips?: TripOption[] }) => {
@@ -117,6 +124,9 @@ export function useTripCopyPicker({
       const offered = new Set(carryOptions?.tags.map((tag) => tag.id) ?? []);
       const tags = tagIds.filter((id) => offered.has(id));
       if (tags.length) carry.tag_ids = tags;
+      const ownOffered = new Set(carryOptions?.personalTags?.map((tag) => tag.id) ?? []);
+      const own = personalTagIds.filter((id) => ownOffered.has(id));
+      if (own.length) carry.personal_tag_ids = own;
       const res = await onCopy(tripId, carry);
       if (res.copied > 0) toast.success(t('collections.copiedCount', { count: res.copied }));
       if (res.skipped.length > 0) toast.info(t('collections.skippedDuplicates', { count: res.skipped.length }));
@@ -129,7 +139,8 @@ export function useTripCopyPicker({
     }
   };
 
-  const offersCarry = !!carryOptions && (carryOptions.hasNotes || carryOptions.tags.length > 0);
+  const offersCarry =
+    !!carryOptions && (carryOptions.hasNotes || carryOptions.tags.length > 0 || !!carryOptions.personalTags?.length);
 
   return {
     loading,
@@ -144,5 +155,7 @@ export function useTripCopyPicker({
     setIncludeNotes,
     tagIds,
     toggleTag,
+    personalTagIds,
+    togglePersonalTag,
   };
 }

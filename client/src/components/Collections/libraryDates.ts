@@ -54,3 +54,15 @@ export function tripLine(
     ? `${first} ${t('collections.library.moreOrigins', { count: detail.days.length - 1 })}`
     : first;
 }
+
+/** When a visit was, with its year, since a history reaches back over years: "Wed, 2 Dec 2026, 14:30". */
+export function visitDate(
+  date: string | null | undefined,
+  time: string | null | undefined,
+  language: string
+): string | null {
+  const d = asDate(date);
+  if (!d) return null;
+  const day = new Intl.DateTimeFormat(language, { ...SHORT, weekday: 'short', year: 'numeric' }).format(d);
+  return time ? `${day}, ${time}` : day;
+}

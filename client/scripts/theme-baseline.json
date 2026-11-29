@@ -171,7 +171,7 @@
   "mobile/screens/collections/MCollLinksEditor.tsx": 2,
   "mobile/screens/collections/MCollListPickerSheet.tsx": 3,
   "mobile/screens/collections/MCollPlaceRow.tsx": 3,
-  "mobile/screens/collections/MCollPlaceSheet.tsx": 11,
+  "mobile/screens/collections/MCollPlaceSheet.tsx": 10,
   "mobile/screens/collections/MCollShareSheet.tsx": 14,
   "mobile/screens/collections/MCollSheetKit.tsx": 5,
   "mobile/screens/collections/MCollTripPickerSheet.tsx": 4,

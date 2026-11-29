@@ -1,20 +1,5 @@
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
-import {
-  Bookmark,
-  BookmarkPlus,
-  ChevronRight,
-  Copy,
-  Hotel,
-  Loader2,
-  Luggage,
-  MapPin,
-  MapPinOff,
-  Navigation,
-  NotebookPen,
-  Star,
-  Ticket,
-  X,
-} from 'lucide-react';
+import { BookmarkPlus, ChevronRight, Copy, Hotel, Loader2, Luggage, Navigation, Star, Ticket, X } from 'lucide-react';
 import { createElement, useRef, useState } from 'react';
 import { tripLine } from '../../../components/Collections/libraryDates';
 import {
@@ -24,7 +9,9 @@ import {
   type TripOrigin,
   type TripPair,
 } from '../../../components/Collections/libraryPairs';
+import { listIcon } from '../../../components/Collections/listIcons';
 import { originName } from '../../../components/Collections/originName';
+import PlaceLocationBadge from '../../../components/Collections/PlaceLocationBadge';
 import {
   getNavigationTargets,
   navigationTargetLabel,
@@ -37,6 +24,12 @@ import MSheet from '../../components/MSheet';
 import { categoryMeta, STATUS_SPEC, tint, UNCATEGORIZED_META } from './collectionsMobileModel';
 import './libraryCover.css';
 import { Eyebrow } from './MCollSheetKit';
+import MEntryTagsSection from './MEntryTagsSection';
+import MOriginNotesSection from './MOriginNotesSection';
+import MPlaceActivitiesSection from './MPlaceActivitiesSection';
+import MPlaceHistorySection from './MPlaceHistorySection';
+import MPlaceMediaSection from './MPlaceMediaSection';
+import MVisitsSection from './MVisitsSection';
 
 interface MLibraryPlaceSheetProps {
   open: boolean;
@@ -49,6 +42,8 @@ interface MLibraryPlaceSheetProps {
   onOpenTrip: (tripId: number, placeId: number) => void;
   onSaveToList: (origin: TripOrigin, detail: TripDetail) => void;
   onCopyToTrip: (collectionPlaceId: number) => void;
+  /** A note was saved: read the place again. */
+  onNotesSaved: () => void;
   t: TranslationFn;
 }
 
@@ -58,20 +53,6 @@ const CHIP =
   'inline-flex items-center gap-1 rounded-full border border-m-rowbr bg-m-ic px-[9px] py-[3px] text-caption font-semibold text-m-muted';
 const ACTION =
   'flex flex-1 items-center justify-center gap-[6px] rounded-[13px] border border-m-rowbr bg-m-sheet px-2 py-[11px] text-caption font-semibold text-m-ink';
-
-function Notes({ text, t }: { text: string | null; t: TranslationFn }) {
-  if (!text?.trim()) return null;
-  return (
-    <span className="block rounded-xl bg-m-ic px-3 py-2">
-      <span className="flex items-center gap-1 text-caption font-semibold text-m-faint">
-        <NotebookPen size={11} /> {t('collections.notes')}
-      </span>
-      <span dir="auto" className="mt-1 block whitespace-pre-wrap text-body text-m-ink">
-        {text}
-      </span>
-    </span>
-  );
-}
 
 type Entry = NonNullable<PlacesLibraryDetailResponse['entry']>;
 
@@ -116,9 +97,12 @@ function SheetCover({
         </button>
       </div>
       {entry && (
-        <h2 dir="auto" className="m-libcover-name absolute inset-x-4 bottom-3 m-0 truncate text-title font-extrabold">
-          {entry.name}
-        </h2>
+        <div className="absolute inset-x-4 bottom-3 min-w-0">
+          <h2 dir="auto" className="m-libcover-name m-0 truncate text-title font-extrabold">
+            {entry.name}
+          </h2>
+          <PlaceLocationBadge address={entry.address} lat={entry.lat} lng={entry.lng} t={t} />
+        </div>
       )}
     </div>
   );
@@ -149,8 +133,12 @@ function TripCard({
       aria-label={`${t('collections.library.openTrip')}: ${originName(origin)}`}
     >
       <span className="flex items-center gap-[10px]">
-        <span className={ICO}>
-          <Luggage size={15} />
+        <span className={`${ICO} overflow-hidden`}>
+          {origin.trip_cover ? (
+            <img src={origin.trip_cover} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <Luggage size={15} />
+          )}
         </span>
         <span className="min-w-0 flex-1">
           <span dir="auto" className="block truncate text-body font-bold text-m-ink">
@@ -176,7 +164,6 @@ function TripCard({
           )}
         </span>
       )}
-      <Notes text={detail.notes} t={t} />
     </button>
   );
 }
@@ -205,8 +192,15 @@ function ListCard({
       aria-label={`${t('collections.library.openList')}: ${originName(origin)}`}
     >
       <span className="flex items-center gap-[10px]">
-        <span className={ICO}>
-          <Bookmark size={15} />
+        <span
+          className={ICO}
+          // The list's own colour, the one data-driven value of the tile.
+          style={{
+            color: origin.collection_color || 'var(--m-act)',
+            background: `color-mix(in srgb, ${origin.collection_color || 'var(--m-act)'} 16%, var(--m-ic))`,
+          }}
+        >
+          {createElement(listIcon(origin.collection_icon), { size: 15 })}
         </span>
         <span dir="auto" className="min-w-0 flex-1 truncate text-body font-bold text-m-ink">
           {originName(origin)}
@@ -236,7 +230,6 @@ function ListCard({
           )}
         </span>
       )}
-      <Notes text={detail.notes} t={t} />
     </button>
   );
 }
@@ -306,21 +299,12 @@ function SheetBody({
   onOpenTrip,
   onSaveToList,
   onCopyToTrip,
+  onNotesSaved,
   t,
 }: Omit<MLibraryPlaceSheetProps, 'open' | 'loading' | 'cover' | 'onClose'> & { entry: Entry }) {
   const { trips, lists, description } = originPairs(data);
   return (
     <>
-      {entry.address && (
-        <p dir="auto" className="m-0 flex items-center gap-1 text-caption text-m-muted">
-          <MapPin size={12} className="flex-none" /> {entry.address}
-        </p>
-      )}
-      {(entry.lat == null || entry.lng == null) && (
-        <p className="m-0 mt-1 flex items-center gap-1 text-caption text-m-muted">
-          <MapPinOff size={12} className="flex-none text-warning" /> {t('places.noCoordinates')}
-        </p>
-      )}
       {description && (
         <p dir="auto" className="m-0 mt-3 whitespace-pre-wrap text-body text-m-ink">
           {description}
@@ -359,6 +343,12 @@ function SheetBody({
           </div>
         </>
       )}
+      <MEntryTagsSection data={data} onChanged={onNotesSaved} t={t} />
+      <MOriginNotesSection data={data} onSaved={onNotesSaved} t={t} />
+      <MPlaceMediaSection entry={entry} t={t} />
+      <MVisitsSection entry={entry} language={language} t={t} />
+      <MPlaceActivitiesSection entry={entry} language={language} t={t} />
+      <MPlaceHistorySection entry={entry} language={language} t={t} />
       <SheetActions
         entry={entry}
         trip={trips[0]}

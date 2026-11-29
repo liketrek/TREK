@@ -149,7 +149,7 @@ function CategoryChoice({ on, onClick, tile, label }: { on: boolean; onClick: ()
 function ShowDropdown(S: SidebarState) {
   const { t, filter, pickFilter, filterCounts } = S
   const [open, setOpen] = useState(false)
-  const tabs = placesFilterTabs(t, S.hasTracks)
+  const tabs = placesFilterTabs(t, S.hasTracks, S.hasVisited)
   const current = tabs.find(tab => tab.id === filter) ?? tabs[0]
   return (
     <FilterDropdown

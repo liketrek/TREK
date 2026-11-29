@@ -1,4 +1,10 @@
-import type { CollectionPlace, CollectionStatus, PlacesLibraryEntry, PlacesLibrarySort } from '@trek/shared';
+import type {
+  CollectionPlace,
+  CollectionStatus,
+  PlacesLibraryEntry,
+  PlacesLibrarySort,
+  Tag as TagRow,
+} from '@trek/shared';
 import {
   ArrowDownUp,
   Bookmark,
@@ -13,13 +19,17 @@ import {
   MapPin,
   Search,
   Shapes,
+  Tag,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import CollectionMap from '../../../components/Collections/CollectionMap';
-import { saveDraftOf } from '../../../components/Collections/libraryPairs';
+import EntryTagDots from '../../../components/Collections/EntryTagDots';
+import { libraryCarryOptions, saveDraftOf } from '../../../components/Collections/libraryPairs';
 import { originName } from '../../../components/Collections/originName';
+import { usePersonalTags } from '../../../components/Collections/useEntryTags';
 import { usePlaceDuplicates } from '../../../components/Collections/usePlaceDuplicates';
 import { usePlacesLibrary, type LibraryKindFilter } from '../../../components/Collections/usePlacesLibrary';
+import VisitedMark from '../../../components/Collections/VisitedMark';
 import { STATUS_ORDER } from '../../../pages/collections/collectionsModel';
 import { useCollectionStore } from '../../../store/collectionStore';
 import { useSaveToCollectionStore } from '../../../store/saveToCollectionStore';
@@ -42,7 +52,7 @@ interface MPlacesLibraryProps {
   t: TranslationFn;
 }
 
-type Drop = 'kind' | 'status' | 'category' | 'sort';
+type Drop = 'kind' | 'status' | 'category' | 'tags' | 'sort';
 
 /** A map point per entry with a position; the map speaks CollectionPlace, keyed by a running id. */
 function toMapPlaces(entries: PlacesLibraryEntry[]) {
@@ -88,8 +98,12 @@ function Row({ entry, onOpen, t }: { entry: PlacesLibraryEntry; onOpen: () => vo
         <Icon size={17} strokeWidth={2.2} />
       </span>
       <span className="min-w-0 flex-1">
-        <span dir="auto" className="block truncate text-body font-bold text-m-ink">
-          {entry.name}
+        <span className="flex min-w-0 items-center gap-1">
+          <span dir="auto" className="truncate text-body font-bold text-m-ink">
+            {entry.name}
+          </span>
+          <VisitedMark count={entry.visit_count} t={t} />
+          <EntryTagDots tags={entry.tags} />
         </span>
         {entry.address && (
           <span className="mt-[2px] flex items-center gap-[3px] truncate text-caption text-m-muted">
@@ -126,6 +140,7 @@ function FilterDrop({
   drop,
   lib,
   categories,
+  personalTags,
   kindLabel,
   pick,
   t,
@@ -133,6 +148,7 @@ function FilterDrop({
   drop: Drop;
   lib: Library;
   categories: Category[];
+  personalTags: readonly TagRow[];
   kindLabel: (k: LibraryKindFilter) => string;
   pick: (fn: () => void) => void;
   t: TranslationFn;
@@ -204,6 +220,22 @@ function FilterDrop({
           })}
         </>
       )}
+      {drop === 'tags' &&
+        personalTags.map((tag) => (
+          <DropRow
+            key={tag.id}
+            icon={
+              // The tag's own colour, the one data-driven value of the row.
+              <span
+                className="h-2.5 w-2.5 flex-none rounded-full"
+                style={{ background: tag.color || 'var(--m-act)' }}
+              />
+            }
+            label={String(tag.name)}
+            on={lib.tagIds.includes(tag.id)}
+            onPick={() => lib.toggleTag(tag.id)}
+          />
+        ))}
       {drop === 'sort' &&
         (['name', 'updated'] as PlacesLibrarySort[]).map((s) => (
           <DropRow
@@ -286,12 +318,14 @@ function Results({
  */
 export default function MPlacesLibrary({ categories, language, dark, view, onView, navigate, t }: MPlacesLibraryProps) {
   const lib = usePlacesLibrary({ active: true, t });
+  const personalTags = usePersonalTags();
   const dup = usePlaceDuplicates({ active: true, onChanged: lib.reload, t });
   const [showDup, setShowDup] = useState(false);
   const openSave = useSaveToCollectionStore((s) => s.open);
   const copyToTrip = useCollectionStore((s) => s.copyToTrip);
   const [drop, setDrop] = useState<Drop | null>(null);
   const [copyId, setCopyId] = useState<number | null>(null);
+  const [copyCarry, setCopyCarry] = useState<ReturnType<typeof libraryCarryOptions>>(undefined);
   const map = useMemo(() => toMapPlaces(lib.entries), [lib.entries]);
 
   const kindLabel = (k: LibraryKindFilter) =>
@@ -377,6 +411,18 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
             <ChevronDown size={12} strokeWidth={2} className="flex-none" />
           </button>
         )}
+        {personalTags.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setDrop((d) => (d === 'tags' ? null : 'tags'))}
+            aria-expanded={drop === 'tags'}
+            aria-label={t('placeTags.title')}
+            className={`${chip(lib.tagIds.length > 0)} !flex-none px-3`}
+          >
+            <Tag size={13} strokeWidth={2} className="flex-none" />
+            {lib.tagIds.length > 0 && <span>{lib.tagIds.length}</span>}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setDrop((d) => (d === 'sort' ? null : 'sort'))}
@@ -414,7 +460,15 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
           <div
             className={`absolute inset-x-0 top-[calc(100%+6px)] z-20 max-h-[300px] overflow-y-auto p-[6px] ${DROP_PANEL}`}
           >
-            <FilterDrop drop={drop} lib={lib} categories={categories} kindLabel={kindLabel} pick={pick} t={t} />
+            <FilterDrop
+              drop={drop}
+              lib={lib}
+              categories={categories}
+              personalTags={personalTags}
+              kindLabel={kindLabel}
+              pick={pick}
+              t={t}
+            />
           </div>
         )}
       </div>
@@ -425,6 +479,7 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
         open={lib.selectedKey != null}
         data={lib.detail}
         loading={lib.detailLoading}
+        onNotesSaved={lib.reload}
         cover={lib.cover}
         language={language}
         onClose={lib.close}
@@ -432,6 +487,8 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
         onOpenTrip={(tripId, placeId) => navigate(`/trips/${tripId}?place=${placeId}`)}
         onSaveToList={(origin, d) => openSave(saveDraftOf(origin, d, lib.detail?.entry.category?.id))}
         onCopyToTrip={(id) => {
+          // Read now: the sheet closes, and its place with it.
+          setCopyCarry(libraryCarryOptions(lib.detail, id));
           lib.close();
           setCopyId(id);
         }}
@@ -439,9 +496,15 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
       />
       <MDuplicatesSheet open={showDup} d={dup} onClose={() => setShowDup(false)} t={t} />
       <MCollTripPickerSheet
+        carryOptions={copyCarry}
         open={copyId != null}
         count={1}
-        onCopy={(tripId, carry) => copyToTrip(tripId, copyId != null ? [copyId] : [], undefined, carry)}
+        onCopy={(tripId, carry) =>
+          copyToTrip(tripId, copyId != null ? [copyId] : [], undefined, carry).then((res) => {
+            lib.reload();
+            return res;
+          })
+        }
         onClose={() => setCopyId(null)}
         t={t}
       />

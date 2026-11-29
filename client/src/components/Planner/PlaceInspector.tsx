@@ -42,6 +42,7 @@ import type { EndDayControlProps } from '../Roadtrip/EndDayControl'
 import VisitControls, { type RoadtripStayControl } from '../Roadtrip/VisitControls'
 import { DialogButton, DialogIconButton, DialogSection, DeleteButton, FooterSpacer, fs } from '../shared/DialogShell'
 import { BOX, Field, TypeTile, toneOf, toneTint, useOpenFile } from './bookings/bookingParts'
+import TripPlaceVisits from '../Collections/TripPlaceVisits'
 import { parseMeta } from './bookings/bookingsModel'
 import { MoreButton, SoftPill } from './planParts'
 import { InspectorHead } from './PlaceInspectorHead'
@@ -446,6 +447,7 @@ export default function PlaceInspector({
             onFileUpload={onFileUpload} filesExpanded={filesExpanded} setFilesExpanded={setFilesExpanded}
             fileInputRef={fileInputRef} handleFileUpload={handleFileUpload} isUploading={isUploading}
             distanceUnit={distanceUnit} onUpdatePlace={onUpdatePlace} />
+          {mode === 'trip' && trip && <TripPlaceVisits trip={trip} place={place} language={locale} t={t} />}
 
           {/* Extra native rows from placeDetailProvider plugins (#1429). */}
           {mode === 'trip' && providerDetails.length > 0 && (

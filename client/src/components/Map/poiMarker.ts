@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { PLUGIN_POI_DETAILS_MAX, isPluginPoiIcon, parsePluginPoiCategoryKey, type PluginPoiDetail } from '@trek/shared'
 import { renderIconMarkup } from '../../utils/iconMarkup'
-import { poiAppearance, type Poi } from './poiCategories'
+import { poiAppearance, SAVED_PLACE_POI_CATEGORY, type Poi } from './poiCategories'
 import { pluginPoiColor } from './pluginPoiIcons'
 
 /**
@@ -32,6 +32,8 @@ export function poiPinParts(poi: PoiLook): { color: string; svg: string } {
  * icon: a pin cached before the update is never handed out after it.
  */
 export function poiPinCacheKey(poi: PoiLook): string {
+  // A saved place is drawn in its list's colour and symbol, so lists apart are pins apart.
+  if (poi.category === SAVED_PLACE_POI_CATEGORY) return `${poi.category}|${poi.color ?? ''}|${poi.icon ?? ''}`
   if (!parsePluginPoiCategoryKey(poi.category)) return poi.category
   const icon = isPluginPoiIcon(poi.icon) ? poi.icon : ''
   return `${poi.category}|${pluginPoiColor(poi.color)}|${icon}`

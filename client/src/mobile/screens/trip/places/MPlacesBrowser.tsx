@@ -1,3 +1,4 @@
+import { useTripVisitedIds } from '../../../../hooks/useTripVisitedIds'
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import {
   Bookmark, CheckCheck, CheckCircle2, Download, ListChecks, Loader2, MapPinOff, Plus,
@@ -76,14 +77,15 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
 
   // A hotel is linked through its stay and a venue through its booking; neither is
   // ever dragged onto a day, and the pool used to call both unplanned (#2072).
+  const visitedIds = useTripVisitedIds(tripId)
   const plannedIds = useMemo(
     () => plannedPlaceIds(assignments, planner.tripAccommodations, planner.reservations),
     [assignments, planner.tripAccommodations, planner.reservations],
   )
   const dayNumberByPlace = useMemo(() => firstPlannedDayNumbers(assignments, days), [assignments, days])
   const filtered = useMemo(() => {
-    return filterPool(poolPlaces, { filter, categoryFilters, ratingFilter, search, plannedIds })
-  }, [poolPlaces, filter, categoryFilters, ratingFilter, search, plannedIds])
+    return filterPool(poolPlaces, { filter, categoryFilters, ratingFilter, search, plannedIds, visitedIds })
+  }, [poolPlaces, filter, categoryFilters, ratingFilter, search, plannedIds, visitedIds])
 
   // Compare the ids, not just the counts: a place removed remotely while another
   // one is selected keeps the sizes equal without the sets matching.
@@ -159,6 +161,13 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
             label={t('places.planned')}
             onClick={() => pickFilter('planned')}
           />
+          {(visitedIds.size > 0 || filter === 'visited') && (
+            <FilterChip
+              active={filter === 'visited'}
+              label={t('places.filterVisited')}
+              onClick={() => pickFilter('visited')}
+            />
+          )}
           {hasTracks && (
             <FilterChip
               active={filter === 'tracks'}

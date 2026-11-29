@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import PlaceLocationBadge from './PlaceLocationBadge'
 import { dockStyle, type DockRect } from './detailDock'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -141,20 +142,16 @@ export default function CollectionPlaceDetail({
               {categories.length > 0 && <CategoryTileMenu categories={categories} value={categoryId} onChange={setCategoryId} size={40} t={t} />}
               <input value={name} onChange={e => setName(e.target.value)} className="col-detail-name-input min-w-0 flex-1" autoFocus aria-label={t('common.name')} />
             </div>
-          ) : <h2 className="col-detail-name">{place.name}</h2>}
+          ) : (
+            <>
+              <h2 className="col-detail-name">{place.name}</h2>
+              <PlaceLocationBadge address={place.address} lat={place.lat} lng={place.lng} t={t} />
+            </>
+          )}
         </div>
       </div>
 
       <div className="col-detail-body">
-        {/* Meta (view only) */}
-        {!editing && place.address && (
-          <div className="col-detail-meta">
-            {place.address && <span className="col-detail-addr"><MapPin size={12} /> {place.address}</span>}
-            {/* Same picker as inside a trip (#1455). A saved place is somewhere
-                you intend to go, and until now the only way to get directions
-                was to add it to a trip first. */}
-          </div>
-        )}
 
         {/* Status — live for editors, read-only for viewers */}
         <StatusSegment status={place.status} onSet={canEdit ? onSetStatus : () => {}} t={t} />

@@ -8,8 +8,8 @@ import { offlineOr } from '../../utils/needsConnection';
 import { tagChoices } from '../../utils/placeTags';
 import { useToast } from '../shared/Toast';
 
-/** What the pool shows: everything, what is not on a day yet, what is, or the tracks. */
-export type PlacesFilter = 'all' | 'unplanned' | 'planned' | 'tracks';
+/** What the pool shows: everything, what is not on a day yet, what is, what the reader visited, or the tracks. */
+export type PlacesFilter = 'all' | 'unplanned' | 'planned' | 'visited' | 'tracks';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 
@@ -18,13 +18,14 @@ export function poolHasTracks(places: Place[], toursEnabled: boolean | undefined
   return !toursEnabled && places.some((p) => p.route_geometry);
 }
 
-/** The "show" choices; tracks only once a place has one. */
-export function placesFilterTabs(t: Translate, hasTracks: boolean) {
+/** The "show" choices; "visited" once the reader confirmed a visit at a place of the trip, tracks once a place has one. */
+export function placesFilterTabs(t: Translate, hasTracks: boolean, hasVisited = false) {
   const tabs: Array<{ id: PlacesFilter; label: string }> = [
     { id: 'all', label: t('places.all') },
     { id: 'unplanned', label: t('places.unplanned') },
     { id: 'planned', label: t('places.planned') },
   ];
+  if (hasVisited) tabs.push({ id: 'visited', label: t('places.filterVisited') });
   if (hasTracks) tabs.push({ id: 'tracks', label: t('places.filterTracks') });
   return tabs;
 }

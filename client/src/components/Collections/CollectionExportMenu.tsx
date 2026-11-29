@@ -126,7 +126,6 @@ export default function CollectionExportMenu({ onExport, exporting, t }: Collect
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={t('collections.file.export')}
-        title={t('collections.file.exportTitle')}
         className="col-glass-btn"
       >
         {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
