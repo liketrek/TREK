@@ -233,7 +233,7 @@ export class PlacesMcp {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
     const before = await this.origins.valuesBefore(placeId);
-    const place = await this.places.update(String(tripId), String(placeId), { name, description, lat, lng, address, category_id, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours: opening_hours === undefined ? undefined : hoursText(opening_hours), image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent, tags });
+    const place = await this.places.update(String(tripId), String(placeId), { name, description, lat, lng, address, category_id, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours: opening_hours === undefined ? undefined : hoursText(opening_hours), image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent, tags }, undefined, ctx.userId);
     // No base version is sent, so the update never answers a conflict; the guard only narrows the type.
     if (!place || isUpdateConflict(place)) return { content: [{ type: 'text' as const, text: 'Place not found.' }], isError: true };
     this.guards.safeBroadcast(tripId, 'place:updated', { place });
@@ -261,7 +261,7 @@ export class PlacesMcp {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
     const before = await this.origins.valuesBefore(placeId);
-    const result = await this.places.setImageFromFile(String(tripId), String(placeId), fileId);
+    const result = await this.places.setImageFromFile(String(tripId), String(placeId), fileId, ctx.userId);
     if (result === 'not_found') return errorResult('File not found.');
     if (result === 'not_image') return errorResult('That file is not a jpg, png, gif or webp image.');
     if (result === 'too_large') return errorResult('That image is too large.');
@@ -561,7 +561,7 @@ export class PlacesMcp {
     const before = new Map(
       await Promise.all(placeIds.map(async (id) => [id, await this.origins.valuesBefore(id)] as const)),
     );
-    const updated = await this.places.updateMany(String(tripId), placeIds, fields);
+    const updated = await this.places.updateMany(String(tripId), placeIds, fields, ctx.userId);
     // Per place, the event and then the journey hook, in the order POST /places/bulk-update keeps.
     await inOrder(updated, async (place) => {
       this.guards.safeBroadcast(tripId, 'place:updated', { place });

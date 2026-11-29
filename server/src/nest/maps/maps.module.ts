@@ -4,6 +4,7 @@ import { Places } from '../../db/entities/Places.entity';
 import { Users } from '../../db/entities/Users.entity';
 import { AppConfigModule } from '../app-config/app-config.module';
 import { GoogleQuotaModule } from '../google-quota/google-quota.module';
+import { PlaceChangesModule } from '../place-changes/place-changes.module';
 import { PlacePhotosModule } from '../place-photos/place-photos.module';
 import { StorageModule } from '../storage/storage.module';
 import { MapsUrlResolver } from './maps-url.resolver';
@@ -51,6 +52,7 @@ import { Module } from '@nestjs/common';
     PlacePhotosModule,
     StorageModule,
     GoogleQuotaModule,
+    PlaceChangesModule,
     MikroOrmModule.forFeature([AppSettings, Users, PlaceDetailsCache, Places]),
   ],
   controllers: [MapsController],

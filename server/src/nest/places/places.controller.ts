@@ -426,7 +426,12 @@ export class PlacesController {
     if (!('category_id' in body)) {
       throw new HttpException({ error: 'Provide at least one field to update' }, 400);
     }
-    const updated = await this.places.updateMany(tripId, ids, { category_id: body.category_id as number | null });
+    const updated = await this.places.updateMany(
+      tripId,
+      ids,
+      { category_id: body.category_id as number | null },
+      user.id,
+    );
     for (const place of updated) {
       this.places.broadcast(tripId, 'place:updated', { place }, socketId);
       await this.places.onUpdated(place.id);
@@ -470,7 +475,13 @@ export class PlacesController {
     await this.storage.put('places', file.filename, { tmpPath: file.path });
     // Reuse the existing image_url slot (the top-precedence thumbnail source); the
     // update path reclaims any previously uploaded file it replaces.
-    const result = await this.places.update(tripId, id, { image_url: placeImageUrl(file.filename) } as never);
+    const result = await this.places.update(
+      tripId,
+      id,
+      { image_url: placeImageUrl(file.filename) } as never,
+      undefined,
+      user.id,
+    );
     if (!result || isUpdateConflict(result)) {
       throw new HttpException({ error: 'Place not found' }, 404);
     }
@@ -494,7 +505,7 @@ export class PlacesController {
     if (isDemoWriteBlocked(this.env, user.email)) {
       throw new HttpException(DEMO_WRITE_ERROR, 403);
     }
-    const result = await this.places.setImageFromFile(tripId, id, body.file_id);
+    const result = await this.places.setImageFromFile(tripId, id, body.file_id, user.id);
     if (result === 'not_found') throw new HttpException({ error: 'File not found' }, 404);
     if (result === 'not_image') throw new HttpException({ error: 'Only jpg, png, gif, webp images allowed' }, 400);
     if (result === 'too_large') throw new HttpException({ error: 'Image too large' }, 400);
@@ -567,7 +578,7 @@ export class PlacesController {
     validateRouteColor(body);
     validateUrlFields(body);
     await this.requireEdit(trip, user);
-    const result = await this.places.update(tripId, id, body as never, ifMatch);
+    const result = await this.places.update(tripId, id, body as never, ifMatch, user.id);
     if (!result) {
       throw new HttpException({ error: 'Place not found' }, 404);
     }

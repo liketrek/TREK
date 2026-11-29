@@ -2,6 +2,7 @@ import { Collection, EntityRepositoryType, type Opt, type Ref, defineEntity, p }
 import { TagsRepository } from '../repositories/Tags.repository';
 import { DbTimestampType } from '../types';
 import { CollectionPlaces } from './CollectionPlaces.entity';
+import { PersonalPlaceTags } from './PersonalPlaceTags.entity';
 import { Places } from './Places.entity';
 import { Trips } from './Trips.entity';
 import { Users } from './Users.entity';
@@ -17,6 +18,7 @@ export class Tags {
   trip?: Ref<Trips> | null;
   trip_id?: number | null;
   collection_place_tags_inverse = new Collection<CollectionPlaces>(this);
+  personal_place_tags_collection = new Collection<PersonalPlaceTags>(this);
   place_tags_inverse = new Collection<Places>(this);
 }
 
@@ -33,6 +35,7 @@ export const TagsSchema = defineEntity({
     trip: () => p.manyToOne(Trips).ref().deleteRule('cascade').nullable().hidden().index('idx_tags_trip_id'),
     trip_id: p.integer().nullable().persist(false).index('idx_tags_trip_id'),
     collection_place_tags_inverse: () => p.manyToMany(CollectionPlaces).mappedBy('collection_place_tags').hidden(),
+    personal_place_tags_collection: () => p.oneToMany(PersonalPlaceTags).mappedBy('tag').hidden(),
     place_tags_inverse: () => p.manyToMany(Places).mappedBy('place_tags').hidden(),
   },
 });

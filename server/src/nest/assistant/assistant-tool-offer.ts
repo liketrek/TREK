@@ -306,8 +306,16 @@ const CORE_TOOL_GROUPS: ToolGroups = {
   bookings: {
     about:
       "The trip's bookings: flights, trains, stays and every other reservation, the hotels and other " +
-      'accommodation, airports and the live status of a flight.',
-    controllers: ['ReservationsMcp', 'ReservationsReadMcp', 'AccommodationsMcp', 'AirportsMcp', 'FlightLiveMcp'],
+      'accommodation, airports, the live status of a flight, and the bookings and tours a place of the trip is ' +
+      'about (linking them to it).',
+    controllers: [
+      'ReservationsMcp',
+      'ReservationsReadMcp',
+      'AccommodationsMcp',
+      'AirportsMcp',
+      'FlightLiveMcp',
+      'PlaceActivitiesMcp',
+    ],
     tripPart: true,
   },
   packing: {
@@ -398,9 +406,20 @@ const CORE_TOOL_GROUPS: ToolGroups = {
   collections: {
     about:
       'Collections and all places: saved places across trips, their labels and ratings, every place of the user ' +
-      'in one library, the places that are one and the same (linking, merging and undoing a merge, duplicates) ' +
-      'and the lists linked to this trip.',
-    controllers: ['CollectionsMcp', 'PlacesLibraryMcp', 'PlaceIdentitiesMcp', 'TripCollectionsMcp'],
+      'in one library, the places that are one and the same (linking, merging and undoing a merge, duplicates), ' +
+      'your personal tags on them, the lists linked to this trip and the places visited on past trip days, with ' +
+      'their photos and files, the history of who changed which detail of a place, and the bookings and tours ' +
+      'a saved place or a place of the library is about.',
+    controllers: [
+      'CollectionsMcp',
+      'PlacesLibraryMcp',
+      'PlaceIdentitiesMcp',
+      'PlaceTagsMcp',
+      'TripCollectionsMcp',
+      'PlaceVisitsMcp',
+      'PlaceHistoryMcp',
+      'SavedPlaceActivitiesMcp',
+    ],
   },
   collab: {
     about: 'Trip chat: notes, polls, shared links and messages to the people on the trip.',

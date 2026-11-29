@@ -302,6 +302,11 @@ export const TREK_WS_EVENTS = {
   // is per person, so every member asks again with their own rights.
   'tripCollections:changed': { scope: 'trip', payload: empty },
 
+  // A booking or tour was linked to a place of the trip or unlinked (PLC-18): the
+  // place detail reads its activities again. Every member sees the trip's
+  // bookings and tours, so the place is all it needs.
+  'placeActivities:changed': { scope: 'trip', payload: z.object({ placeId: id }) },
+
   // ── Notifications (user-scoped) ──────────────────────────────────────────
   'notification:new': { scope: 'user', payload: z.object({ notification: entity }) },
   'notification:updated': { scope: 'user', payload: z.object({ notification: entity }) },

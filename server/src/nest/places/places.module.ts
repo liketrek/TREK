@@ -17,6 +17,7 @@ import { JourneyDomainModule } from '../journey/journey-domain.module';
 import { MapsModule } from '../maps/maps.module';
 import { McpSharedModule } from '../mcp-shared/mcp-shared.module';
 import { PermissionsModule } from '../permissions/permissions.module';
+import { PlaceChangesModule } from '../place-changes/place-changes.module';
 import { PlaceContribModule } from '../place-contrib/place-contrib.module';
 import { PlaceImportModule } from '../place-import/place-import.module';
 import { PlacePhotosModule } from '../place-photos/place-photos.module';
@@ -79,6 +80,8 @@ import { MulterModule } from '@nestjs/platform-express';
     // Every place write records where its shareable details came from, and the
     // user's values go to the community enrichment's queue there.
     PlaceContribModule,
+    // PLC-14: every write of a place's details keeps its history, in the write's transaction.
+    PlaceChangesModule,
     // Plan 3c Task 4: `PlacesService`'s and `PlacesMcp`'s own `@InjectRepository`
     // constructor params (`PlacesRepository`, `TagsRepository`,
     // `PlaceRatingsRepository`, `TripMembersRepository`,

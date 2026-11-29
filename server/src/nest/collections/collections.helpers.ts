@@ -193,3 +193,42 @@ export async function tripTagIdsOf(
     return [...ids, id];
   }, Promise.resolve([]));
 }
+
+/** A tag as a copy into a trip brings it along: the name and colour a trip tag of that name takes. */
+interface CarriedTag {
+  name: string;
+  color: string;
+}
+
+/** The colour a personal tag stored without one comes along with, the tags' own default. */
+const DEFAULT_TAG_COLOR = '#10b981';
+
+/**
+ * D9/PLC-21: the tags each copied saved place brings into the trip, by saved
+ * place id. A saved place's tags and the copier's personal tags stay where they
+ * are unless asked for: `tag_ids` names the list's tags to bring where the
+ * place carries them, `personal_tag_ids` the copier's own personal tags to
+ * share, which come along on every copy (an id that is not one of the
+ * copier's personal tags is ignored). Null when neither is asked for, so no
+ * tag is read or made. Each becomes a tag of the trip, independent of the tag
+ * it came from.
+ */
+export async function tagsToCarry(
+  body: { tag_ids?: number[]; personal_tag_ids?: number[] },
+  placeIds: number[],
+  lists: { loadTagsByPlaceIds(ids: number[]): Promise<{ pid: number; id: number; name: string; color: string }[]> },
+  personalTags: () => Promise<{ id: number; name: string; color: string | null; trip_id: number | null }[]>,
+): Promise<Record<number, CarriedTag[]> | null> {
+  const asked = new Set(body.tag_ids ?? []);
+  const shared = new Set(body.personal_tag_ids ?? []);
+  if (asked.size === 0 && shared.size === 0) return null;
+  const listed = asked.size ? (await lists.loadTagsByPlaceIds(placeIds)).filter((tag) => asked.has(tag.id)) : [];
+  const personal = shared.size
+    ? (await personalTags())
+        .filter((tag) => tag.trip_id === null && shared.has(tag.id))
+        // A legacy row can hold a number as its name, so it is read as text.
+        .map((tag) => ({ name: String(tag.name), color: tag.color ?? DEFAULT_TAG_COLOR }))
+    : [];
+  const byPlace = groupByPid(listed, (tag) => ({ name: tag.name, color: tag.color }));
+  return Object.fromEntries(placeIds.map((id) => [id, [...(byPlace[id] ?? []), ...personal]]));
+}

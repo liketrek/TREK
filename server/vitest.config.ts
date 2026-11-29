@@ -168,6 +168,12 @@ export default defineConfig({
         // close. Set with a few points of slack against the Linux/Windows drift.
         // New domain: community enrichment of place details. On the floor until a
         // full CI run measures it; raise it with scripts/coverage-thresholds.mjs then.
+        // New domain (PLC-14): the history of a place's details. On the floor until a
+        // full CI run measures it; raise it with scripts/coverage-thresholds.mjs then.
+        // New domain (PLC-18): the bookings and tours a place names. On the floor until a
+        // full CI run measures it; raise it with scripts/coverage-thresholds.mjs then.
+        'src/nest/place-activities/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
+        'src/nest/place-changes/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/place-contrib/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/place-enrichment/**/*.ts': { statements: 96, branches: 95, functions: 94, lines: 97 },
         // New domain: the file and list readers that moved out of places/ and

@@ -293,6 +293,13 @@ export const collectionCopyToTripRequestSchema = z.object({
     .describe(
       'Ids of tags the saved places carry that should come along. Each becomes a tag of the trip, reusing a trip tag of the same name; ids a place does not carry are ignored. Left out, no tags are copied',
     ),
+  personal_tag_ids: z
+    .array(z.number().int())
+    .max(50)
+    .optional()
+    .describe(
+      "PLC-21: ids of the caller's own personal tags to share with the trip. Each becomes a tag of the trip on every copied place, reusing a trip tag of the same name; ids that are not the caller's personal tags are ignored. Left out, personal tags stay private",
+    ),
 });
 export type CollectionCopyToTripRequest = z.infer<typeof collectionCopyToTripRequestSchema>;
 

@@ -69,11 +69,12 @@ import type {
   CollectionImportablesResponse,
 } from '@trek/shared';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PlaceChangesService, savedPlaceTarget } from '../place-changes/place-changes.service';
 import { PlaceImportService, type ExportedCollectionFile } from '../place-import/place-import.service';
 import { UnitOfWork } from '../database/unit-of-work';
 import {
-  filePlaceOf, groupByPid, listingWriteOf, parseLinks, placeOrderOf, serializeLinks, tagKeyOf, tripDedupSet, tripPlaceFields,
-  tripTagIdsOf,
+  filePlaceOf, groupByPid, listingWriteOf, parseLinks, placeOrderOf, serializeLinks, tagKeyOf, tripDedupSet,
+  tagsToCarry, tripPlaceFields, tripTagIdsOf,
 } from './collections.helpers';
 
 // Errors: a DomainError carrying a status; TrekExceptionFilter maps it to that code with an `{ error }` body.
@@ -122,6 +123,7 @@ export class CollectionsService {
     @InjectRepository(Users) private readonly users: UsersRepository,
     private readonly placeImport: PlaceImportService,
     private readonly places: PlacesService, // the journey hook of every place copyToTrip adds
+    private readonly changes: PlaceChangesService, // PLC-14: the history of every details write, in its transaction
   ) {}
 
   // -------------------------------------------------------------------------
@@ -861,7 +863,7 @@ export class CollectionsService {
     // Field update + tag rewrite + label rewrite are one logical write, so one transaction.
     await this.uow.transactional(async () => {
       if (movedTo) write.sort_order = await this.nextPlaceOrder(movedTo); // a moved place joins the end of its new list
-      await this.collectionPlaces.updateFields(placeId, write);
+      await this.changes.track(savedPlaceTarget(placeId), userId, () => this.collectionPlaces.updateFields(placeId, write));
 
       if (body.tag_ids !== undefined) {
         await this.collectionPlaces.deleteTags(placeId);
@@ -883,7 +885,7 @@ export class CollectionsService {
   async setStatus(userId: number, placeId: number, status: CollectionStatus, socketId?: string): Promise<CollectionPlace> {
     const collectionId = await this.collectionIdOfPlace(placeId);
     await this.assertCanEdit(userId, collectionId);
-    await this.collectionPlaces.setStatus(placeId, status);
+    await this.uow.transactional(() => this.changes.track(savedPlaceTarget(placeId), userId, () => this.collectionPlaces.setStatus(placeId, status)));
     await this.notifyCollectionUsers(collectionId, socketId, 'collections:updated');
     return this.getPlaceById(placeId);
   }
@@ -957,7 +959,7 @@ export class CollectionsService {
     let updated = 0;
     await this.uow.transactional(async () => {
       for (const id of ids) {
-        updated += await this.collectionPlaces.setStatusIfChanged(id, status);
+        updated += await this.changes.track(savedPlaceTarget(id), userId, () => this.collectionPlaces.setStatusIfChanged(id, status));
       }
     });
     if (updated > 0) for (const cid of touched) await this.notifyCollectionUsers(cid, socketId, 'collections:updated');
@@ -1027,7 +1029,7 @@ export class CollectionsService {
     const collectionId = await this.collectionIdOfPlace(placeId);
     await this.assertCanEdit(userId, collectionId);
     const prev = (await this.collectionPlaces.imageUrl(placeId)) ?? null;
-    await this.collectionPlaces.setImageUrl(placeId, imageUrl);
+    await this.uow.transactional(() => this.changes.track(savedPlaceTarget(placeId), userId, () => this.collectionPlaces.setImageUrl(placeId, imageUrl)));
     await this.release.releaseValues([prev]);
     await this.notifyCollectionUsers(collectionId, socketId, 'collections:updated');
     return this.getPlaceById(placeId);
@@ -1064,11 +1066,9 @@ export class CollectionsService {
     }
 
     const dedup = tripDedupSet(await this.tripPlaces.dedupCandidatesForTrip(body.trip_id));
-    // D9: only the tags asked for, where the saved place carries them, and as tags of the trip, never the person's own.
-    const asked = new Set(body.tag_ids ?? []);
-    const carried = asked.size
-      ? groupByPid((await this.collectionsRepo.loadTagsByPlaceIds(sources.map(s => s.id))).filter(t => asked.has(t.id)), t => t)
-      : null;
+    // D9/PLC-21: only the tags asked for (the list's, the caller's own), as tags of the trip.
+    const mine = () => this.tags.listByUser(userId);
+    const carried = await tagsToCarry(body, sources.map(s => s.id), this.collectionsRepo, mine);
     const tripTags = new Map<string, number>(); // by name, read in the transaction that adds to them
     let tagsBefore = 0;
 
@@ -1079,10 +1079,7 @@ export class CollectionsService {
       if (carried) for (const t of await this.tags.listByTrip(body.trip_id)) tripTags.set(tagKeyOf(t.name), t.id);
       tagsBefore = tripTags.size;
       for (const s of sources) {
-        if (!body.force && isPlaceDuplicate({
-          name: s.name, lat: s.lat, lng: s.lng,
-          google_place_id: s.google_place_id, google_ftid: s.google_ftid, osm_id: s.osm_id,
-        }, dedup)) {
+        if (!body.force && isPlaceDuplicate(s, dedup)) { // by its name, position and provider ids
           skipped.push({ id: s.id, name: s.name });
           continue;
         }

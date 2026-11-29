@@ -11,6 +11,8 @@ import { CollectionsService } from '../collections/collections.service';
 import { badRequest, notFound } from '../common/domain-error';
 import { PermissionsService } from '../permissions/permissions.service';
 import { TripMembershipService } from '../trip-membership/trip-membership.service';
+import { tagsByEntry, tagTargetsOf } from './place-tags.helpers';
+import { PlaceVisitsReaderService } from './place-visits-reader.service';
 import {
   decodeLibraryCursor,
   encodeLibraryCursor,
@@ -35,6 +37,7 @@ import {
   type PlacesLibraryKind,
   type PlacesLibraryPageResponse,
   type PlacesLibraryQuery,
+  type PlacesLibraryTag,
 } from '@trek/shared';
 
 /** Who asks, as the permission check reads them. */
@@ -80,6 +83,10 @@ function armsOfReach(reach: LibraryReach): LibraryArms {
  * Uses the user put together as one place of their own (D5) are one entry,
  * named and placed as that own place; only the uses the user reaches today
  * belong to it.
+ *
+ * Every entry carries the user's visits to it (D7/PLC-10), read from the
+ * plans of the trips they reach (`PlaceVisitsReaderService`): each day once
+ * per entry, the same ones the visit history of the place lists.
  */
 @Injectable()
 export class PlacesLibraryService {
@@ -88,6 +95,7 @@ export class PlacesLibraryService {
     private readonly collections: CollectionsService,
     private readonly membership: TripMembershipService,
     private readonly permissions: PermissionsService,
+    private readonly visits: PlaceVisitsReaderService,
   ) {}
 
   async list(
@@ -106,6 +114,8 @@ export class PlacesLibraryService {
       search: query.q ? query.q : null,
       categoryId: query.category_id ?? null,
       status: query.status ?? null,
+      // PLC-21: a tag on any use the user reaches counts, whatever the page's other filters leave out.
+      tags: query.tag_ids === undefined ? null : { tagIds: query.tag_ids, reach: armsOfReach(reach) },
     };
 
     const counts = await this.repo.countEntries(armsOfReach(reach), { ...match, status: null });
@@ -151,7 +161,12 @@ export class PlacesLibraryService {
     const rows = (await this.rows(reach, [anchor]))[0];
     if (!rows) throw placeNotFound();
     const entry = entryOf(rows, await this.access(user, rows.trips, rows.saved));
-    return { entry, details: await this.details(user.id, rows) };
+    const [summary] = await this.visits.summaries(reach, [rows]);
+    const [tags] = await this.tagsOf(user.id, [rows]);
+    return {
+      entry: { ...entry, ...summary, tags: tags ?? [] },
+      details: await this.details(user.id, rows),
+    };
   }
 
   /** The trips and lists the user reaches right now. */
@@ -205,7 +220,15 @@ export class PlacesLibraryService {
       rows.flatMap((row) => row.trips),
       rows.flatMap((row) => row.saved),
     );
-    return rows.map((row) => entryOf(row, access));
+    const summaries = await this.visits.summaries(reach, rows);
+    const tags = await this.tagsOf(user.id, rows);
+    return rows.map((row, index) => ({ ...entryOf(row, access), ...summaries[index], tags: tags[index] ?? [] }));
+  }
+
+  /** PLC-21: the user's own personal tags of each entry, in the entries' order. */
+  private async tagsOf(userId: number, rows: readonly EntryRows[]): Promise<PlacesLibraryTag[][]> {
+    const tagRows = await readInChunks(rows, (chunk) => this.repo.entryTags(userId, tagTargetsOf(chunk)));
+    return tagsByEntry(rows, tagRows);
   }
 
   /** One entry, or null when it has no use the user reaches. */

@@ -8,7 +8,10 @@ import { DayAccommodations } from './DayAccommodations.entity';
 import { DayAssignments } from './DayAssignments.entity';
 import { FileLinks } from './FileLinks.entity';
 import { JourneyEntries } from './JourneyEntries.entity';
+import { PersonalPlaceTags } from './PersonalPlaceTags.entity';
 import { Photos } from './Photos.entity';
+import { PlaceActivityLinks } from './PlaceActivityLinks.entity';
+import { PlaceChangeLog } from './PlaceChangeLog.entity';
 import { PlaceContribOutbox } from './PlaceContribOutbox.entity';
 import { PlaceFieldOrigin } from './PlaceFieldOrigin.entity';
 import { PlaceRatings } from './PlaceRatings.entity';
@@ -67,7 +70,10 @@ export class Places {
   day_assignments_collection = new Collection<DayAssignments>(this);
   file_links_collection = new Collection<FileLinks>(this);
   journey_entries_collection = new Collection<JourneyEntries>(this);
+  personal_place_tags_collection = new Collection<PersonalPlaceTags>(this);
   photos_collection = new Collection<Photos>(this);
+  place_activity_links_collection = new Collection<PlaceActivityLinks>(this);
+  place_change_log_collection = new Collection<PlaceChangeLog>(this);
   place_contrib_outbox_collection = new Collection<PlaceContribOutbox>(this);
   place_field_origin_collection = new Collection<PlaceFieldOrigin>(this);
   place_ratings_collection = new Collection<PlaceRatings>(this);
@@ -128,7 +134,10 @@ export const PlacesSchema = defineEntity({
     day_assignments_collection: () => p.oneToMany(DayAssignments).mappedBy('place').hidden(),
     file_links_collection: () => p.oneToMany(FileLinks).mappedBy('place').hidden(),
     journey_entries_collection: () => p.oneToMany(JourneyEntries).mappedBy('sourcePlace').hidden(),
+    personal_place_tags_collection: () => p.oneToMany(PersonalPlaceTags).mappedBy('place').hidden(),
     photos_collection: () => p.oneToMany(Photos).mappedBy('place').hidden(),
+    place_activity_links_collection: () => p.oneToMany(PlaceActivityLinks).mappedBy('place').hidden(),
+    place_change_log_collection: () => p.oneToMany(PlaceChangeLog).mappedBy('place').hidden(),
     place_contrib_outbox_collection: () => p.oneToMany(PlaceContribOutbox).mappedBy('place').hidden(),
     place_field_origin_collection: () => p.oneToMany(PlaceFieldOrigin).mappedBy('place').hidden(),
     place_ratings_collection: () => p.oneToMany(PlaceRatings).mappedBy('place').hidden(),

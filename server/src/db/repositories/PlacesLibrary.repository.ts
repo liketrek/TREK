@@ -27,6 +27,8 @@ type LibraryDB = Pick<
   | 'days'
   | 'user_places'
   | 'user_place_links'
+  | 'tags'
+  | 'personal_place_tags'
 >;
 
 /**
@@ -38,7 +40,7 @@ const NO_ROW = 0;
 const idsOrNone = (ids: readonly number[]): number[] => (ids.length > 0 ? [...ids] : [NO_ROW]);
 
 /** What reading an entry's uses matches: everything. */
-const NO_MATCH: LibraryMatch = { search: null, categoryId: null, status: null };
+const NO_MATCH: LibraryMatch = { search: null, categoryId: null, status: null, tags: null };
 
 /**
  * The road trip stops that belong to the drive rather than to the places of
@@ -79,6 +81,29 @@ export interface LibraryMatch {
   categoryId: number | null;
   /** A list's status; only saved places have one. */
   status: string | null;
+  /** PLC-21: only entries carrying at least one of these personal tags of the user. */
+  tags: LibraryTagMatch | null;
+}
+
+/**
+ * The personal tags an entry must carry one of (PLC-21). `reach` is every trip
+ * and list the user can open: a tag on any use of an entry counts, also on a
+ * use another filter of the page leaves out.
+ */
+interface LibraryTagMatch {
+  tagIds: number[];
+  reach: LibraryArms;
+}
+
+/** One personal tag on one target, with the own place a merged one went into. */
+export interface LibraryEntryTagRow {
+  id: number;
+  name: string;
+  color: string | null;
+  user_place_id: number | null;
+  merged_into_id: number | null;
+  place_id: number | null;
+  collection_place_id: number | null;
 }
 
 /** Where an entry stands in the list's order: its sort value and its key. */
@@ -145,12 +170,17 @@ export interface LibraryTripPlaceRow extends PlaceFactsRow {
   trip_start: string | null;
   trip_end: string | null;
   trip_owner_id: number;
+  /** The trip's cover picture, for the card that names it. */
+  trip_cover?: string | null;
 }
 
 export interface LibraryCollectionPlaceRow extends PlaceFactsRow {
   id: number;
   collection_id: number;
   collection_name: string;
+  /** The list's own colour and symbol, as its rail row shows them. */
+  collection_color?: string | null;
+  collection_icon?: string | null;
   status: string;
 }
 
@@ -424,11 +454,68 @@ export class PlacesLibraryRepository {
       .as('u');
   }
 
+  /** The user's personal tags among `tagIds`, the only tags a statement here matches. */
+  private ownTagIds(db: Kysely<LibraryDB>, userId: number, tagIds: readonly number[]) {
+    return db
+      .selectFrom('tags as tg')
+      .select('tg.id')
+      .where('tg.user_id', '=', userId)
+      .where('tg.trip_id', 'is', null)
+      .where('tg.id', 'in', idsOrNone(tagIds));
+  }
+
+  /**
+   * The entries that carry one of the tags (PLC-21): a tag on one of an
+   * entry's uses, or on its own place or one merged into that.
+   */
+  private taggedAnchors(db: Kysely<LibraryDB>, tags: LibraryTagMatch) {
+    const onUses = db
+      .selectFrom(this.entries(db, tags.reach, NO_MATCH))
+      .select('u.anchor_key')
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('personal_place_tags as pt')
+            .select('pt.id')
+            .where('pt.tag_id', 'in', this.ownTagIds(db, tags.reach.userId, tags.tagIds))
+            .where((inner) =>
+              inner.or([
+                inner.and([inner('u.from_list', '=', 0), inner('pt.place_id', '=', inner.ref('u.use_id'))]),
+                inner.and([inner('u.from_list', '=', 1), inner('pt.collection_place_id', '=', inner.ref('u.use_id'))]),
+              ]),
+            ),
+        ),
+      )
+      .$castTo<{ anchor_key: number }>();
+    const onIdentities = db
+      .selectFrom('personal_place_tags as pi')
+      .innerJoin('user_places as upi', 'upi.id', 'pi.user_place_id')
+      .select((eb) =>
+        eb(
+          eb(eb.fn.coalesce('upi.merged_into_id', 'upi.id'), '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(),
+          '+',
+          eb.lit(ANCHOR_OWN),
+        )
+          .$castTo<number>()
+          .as('anchor_key'),
+      )
+      .where('upi.user_id', '=', tags.reach.userId)
+      .where('pi.tag_id', 'in', this.ownTagIds(db, tags.reach.userId, tags.tagIds))
+      .$castTo<{ anchor_key: number }>();
+    return db.selectFrom(onUses.union(onIdentities).as('tagged')).select('tagged.anchor_key');
+  }
+
+  /** The union of the entries, narrowed to the ones carrying a tag when the match names tags. */
+  private matching(db: Kysely<LibraryDB>, arms: LibraryArms, match: LibraryMatch) {
+    const tags = match.tags;
+    const all = db.selectFrom(this.entries(db, arms, match));
+    return tags === null ? all : all.where('u.anchor_key', 'in', this.taggedAnchors(db, tags));
+  }
+
   /** How many entries match: all of them, those with a trip place, those with a saved place. */
   async countEntries(arms: LibraryArms, match: LibraryMatch): Promise<LibraryCounts> {
     const db = this.db();
-    const row = await db
-      .selectFrom(this.entries(db, arms, match))
+    const row = await this.matching(db, arms, match)
       .select((eb) => [
         eb.fn.count<number>('u.anchor_key').distinct().as('all'),
         eb.fn
@@ -455,8 +542,7 @@ export class PlacesLibraryRepository {
     const db = this.db();
     const value = after?.value ?? '';
     const key = after?.key ?? 0;
-    const rows = await db
-      .selectFrom(this.entries(db, arms, match))
+    const rows = await this.matching(db, arms, match)
       .select(['u.anchor_key', 'u.sort_name', 'u.sort_time'])
       .distinct()
       .$if(after !== null && sort === 'name', (qb) =>
@@ -525,6 +611,47 @@ export class PlacesLibraryRepository {
     return row ? Number(row.anchor_key) : null;
   }
 
+  /**
+   * The user's personal tags on the targets (PLC-21), by name: on their own
+   * places or ones merged into them, on trip places, on saved places. Only
+   * the user's own personal tags, so nobody reads another person's.
+   */
+  async entryTags(
+    userId: number,
+    targets: { identityIds: number[]; placeIds: number[]; collectionPlaceIds: number[] },
+  ): Promise<LibraryEntryTagRow[]> {
+    const { identityIds, placeIds, collectionPlaceIds } = targets;
+    if (identityIds.length + placeIds.length + collectionPlaceIds.length === 0) return [];
+    return await this.db()
+      .selectFrom('personal_place_tags as pt')
+      .innerJoin('tags as tg', 'tg.id', 'pt.tag_id')
+      .leftJoin('user_places as upt', 'upt.id', 'pt.user_place_id')
+      .select([
+        'tg.id',
+        'tg.name',
+        'tg.color',
+        'pt.user_place_id',
+        'upt.merged_into_id',
+        'pt.place_id',
+        'pt.collection_place_id',
+      ])
+      .where('tg.user_id', '=', userId)
+      .where('tg.trip_id', 'is', null)
+      .where((eb) =>
+        eb.or([
+          eb.and([
+            eb('upt.user_id', '=', userId),
+            eb.or([eb('upt.id', 'in', idsOrNone(identityIds)), eb('upt.merged_into_id', 'in', idsOrNone(identityIds))]),
+          ]),
+          eb('pt.place_id', 'in', idsOrNone(placeIds)),
+          eb('pt.collection_place_id', 'in', idsOrNone(collectionPlaceIds)),
+        ]),
+      )
+      .orderBy('tg.name')
+      .orderBy('tg.id')
+      .execute();
+  }
+
   /** The trip places with their trip and category, for the entries of a page. */
   async tripPlaces(placeIds: number[], tripIds: number[]): Promise<LibraryTripPlaceRow[]> {
     return await this.db()
@@ -554,6 +681,7 @@ export class PlacesLibraryRepository {
         't.start_date as trip_start',
         't.end_date as trip_end',
         't.user_id as trip_owner_id',
+        't.cover_image as trip_cover',
       ])
       .where('p.id', 'in', idsOrNone(placeIds))
       .where('p.trip_id', 'in', idsOrNone(tripIds))
@@ -571,6 +699,8 @@ export class PlacesLibraryRepository {
         'cp.id',
         'cp.collection_id',
         'col.name as collection_name',
+        'col.color as collection_color',
+        'col.icon as collection_icon',
         'cp.status',
         'cp.name',
         'cp.address',

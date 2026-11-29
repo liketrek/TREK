@@ -19,6 +19,8 @@ import { PlaceIdentitiesService } from '../../../src/nest/places-library/place-i
 import { addCollectionMember } from '../../helpers/factories/collections';
 import { inContext } from '../../helpers/factories/context';
 import { addJourneyContributor, linkTripToJourney, makeJourneyEntry } from '../../helpers/factories/journeys';
+import { linkPlaceActivity, makeKeptTour } from '../../helpers/factories/place-activities';
+import { makeTag } from '../../helpers/factories/places';
 import { createRow, insertRow, updateRows } from '../../helpers/factories/rows';
 import { linkUserPlace, makeUserPlace } from '../../helpers/factories/user-places';
 import { addVacayPlanMember } from '../../helpers/factories/vacay';
@@ -55,6 +57,13 @@ async function mergedPlaces(s: Scene, app: INestApplication): Promise<void> {
       .merge({ id: s.owner.id, role: 'user' }, `trip:${s.place.id}`, `trip:${s.place2.id}`),
   );
   keep(s, 'merge', merged.merge_id);
+}
+const PERSONAL_TAGS =
+  "puts the caller's own personal tags on entries of All places (PLC-21): no trip place or saved place is written and nobody else sees them, so there is nothing to send";
+
+/** A personal tag of the owner, for tagging the scene's places. */
+async function personalTag(s: Scene, app: INestApplication): Promise<void> {
+  keep(s, 'tag', (await makeTag(ormOf(app), s.owner.id, { name: `Personal ${s.n}` })).id);
 }
 const TOKEN_ONLY = 'manages a public link token: nothing on any screen follows it live, so there is nothing to send';
 const onJourney = (s: Scene) => ({ journeyId: s.journey.id });
@@ -1068,6 +1077,36 @@ const collectionCases: ParityCase[] = [
       { event: 'collections:removed', user: 'actor' },
     ],
   },
+  {
+    // PLC-18: the list's members read the saved place's kept tours again.
+    tool: 'link_saved_place_tour',
+    needs: ['collection'],
+    setup: async (s, app) => {
+      keep(s, 'keptTour', (await makeKeptTour(ormOf(app), s.collection.id, { name: `Kept ridge ${s.n}` })).id);
+    },
+    args: (s) => ({ collection_place_id: s.collectionPlace.id, collection_tour_id: kept(s, 'keptTour') }),
+    rest: {
+      method: 'post',
+      path: (s) => `${COLLECTIONS}/places/${s.collectionPlace.id}/activities`,
+      body: (s) => ({ collection_tour_id: kept(s, 'keptTour') }),
+    },
+    expect: [{ event: 'collections:updated', user: 'actor' }],
+  },
+  {
+    tool: 'unlink_saved_place_tour',
+    needs: ['collection'],
+    setup: async (s, app) => {
+      const tour = await makeKeptTour(ormOf(app), s.collection.id, { name: `Kept ridge ${s.n}` });
+      await linkPlaceActivity(ormOf(app), { collectionPlace: s.collectionPlace.id, collectionTour: tour.id });
+      keep(s, 'keptTour', tour.id);
+    },
+    args: (s) => ({ collection_place_id: s.collectionPlace.id, collection_tour_id: kept(s, 'keptTour') }),
+    rest: {
+      method: 'delete',
+      path: (s) => `${COLLECTIONS}/places/${s.collectionPlace.id}/activities/tours/${kept(s, 'keptTour')}`,
+    },
+    expect: [{ event: 'collections:updated', user: 'actor' }],
+  },
 ];
 
 /** The page ids of the scenes' books, in page order, so the tools can name them. */
@@ -1357,6 +1396,20 @@ export const user: CaseGroup = {
       needs: ['place', 'place2'],
       setup: mergedPlaces,
       args: (s) => ({ merge_id: kept(s, 'merge') }),
+    },
+    {
+      tool: 'set_library_place_tags',
+      reason: PERSONAL_TAGS,
+      needs: ['place'],
+      setup: personalTag,
+      args: (s) => ({ key: `trip:${s.place.id}`, tag_ids: [kept(s, 'tag')] }),
+    },
+    {
+      tool: 'tag_library_places',
+      reason: PERSONAL_TAGS,
+      needs: ['place', 'place2'],
+      setup: personalTag,
+      args: (s) => ({ keys: [`trip:${s.place.id}`, `trip:${s.place2.id}`], add: [kept(s, 'tag')] }),
     },
     {
       tool: 'create_manual_school_holiday_country',

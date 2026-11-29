@@ -76,10 +76,13 @@ import { PaddleObstaclesModule } from './paddle-obstacles/paddle-obstacles.modul
 import { PaddleRoutingModule } from './paddle-routing/paddle-routing.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { PhotosModule } from './photos/photos.module';
+import { PlaceActivitiesModule } from './place-activities/place-activities.module';
 import { PlaceContribModule } from './place-contrib/place-contrib.module';
 import { PlaceEnrichmentModule } from './place-enrichment/place-enrichment.module';
 import { PlaceImportModule } from './place-import/place-import.module';
 import { PlaceShadowModule } from './place-shadow/place-shadow.module';
+import { PlaceHistoryModule } from './places-library/place-history.module';
+import { PlaceVisitsModule } from './places-library/place-visits.module';
 import { PlacesLibraryModule } from './places-library/places-library.module';
 import { PlacesModule } from './places/places.module';
 import { PlatformModule } from './platform/platform.module';
@@ -205,6 +208,9 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     TripJournalLinkModule,
     CollectionsModule,
     PlacesLibraryModule,
+    PlaceVisitsModule,
+    PlaceHistoryModule,
+    PlaceActivitiesModule,
     TripCollectionsModule,
     ShareModule,
     TripInviteModule,

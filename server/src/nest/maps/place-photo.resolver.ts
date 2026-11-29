@@ -10,6 +10,8 @@
  */
 import { Places } from '../../db/entities/Places.entity';
 import type { PlacesRepository } from '../../db/repositories/Places.repository';
+import { PlaceChangesService } from '../place-changes/place-changes.service';
+import { AUTOMATIC_CHANGE, tripPlaceTarget } from '../place-changes/place-changes.types';
 import { PlacePhotoCacheService } from '../place-photos/place-photo-cache.service';
 import { isGooglePlaceId } from './maps.helpers';
 import { withPhotoFetchSlot } from './photo-fetch-slot';
@@ -27,6 +29,8 @@ export class PlacePhotoResolver {
     private readonly googlePlaces: GooglePlacesClient,
     private readonly wiki: WikimediaClient,
     private readonly selector: PlacesProviderSelector,
+    // PLC-14: the picture filled in here is a change of each place it lands on.
+    private readonly changes: PlaceChangesService,
   ) {}
 
   /**
@@ -109,7 +113,11 @@ export class PlacePhotoResolver {
 
           // Persist stable proxy URL to database
           try {
-            await this.placesRepo.setImageUrlIfUnset(placeId, cached.photoUrl);
+            await this.changes.track(
+              async () => (await this.changes.tripPlacesWithoutImage(placeId)).map(tripPlaceTarget),
+              AUTOMATIC_CHANGE,
+              () => this.placesRepo.setImageUrlIfUnset(placeId, cached.photoUrl),
+            );
           } catch (dbErr) {
             console.error('Failed to persist photo URL to database:', dbErr);
           }

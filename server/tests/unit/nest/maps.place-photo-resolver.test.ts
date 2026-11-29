@@ -10,6 +10,7 @@ import type { PlacesProviderSelector } from '../../../src/nest/maps/places-provi
 import type { GooglePlacesClient } from '../../../src/nest/maps/providers/google-places.provider';
 import type { WikimediaClient } from '../../../src/nest/maps/providers/wikimedia.client';
 import type { PlacePhotoCacheService } from '../../../src/nest/place-photos/place-photo-cache.service';
+import { passThroughPlaceChanges } from '../../helpers/place-changes';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -45,6 +46,7 @@ function resolver(
     google as unknown as GooglePlacesClient,
     wiki as unknown as WikimediaClient,
     selector as unknown as PlacesProviderSelector,
+    passThroughPlaceChanges(),
   );
   return { r, places, google, wiki };
 }

@@ -55,6 +55,8 @@ import { PackingItemContributors } from './PackingItemContributors.entity';
 import { PackingItems } from './PackingItems.entity';
 import { PackingTemplates } from './PackingTemplates.entity';
 import { PasswordResetTokens } from './PasswordResetTokens.entity';
+import { PlaceActivityLinks } from './PlaceActivityLinks.entity';
+import { PlaceChangeLog } from './PlaceChangeLog.entity';
 import { PlaceRatings } from './PlaceRatings.entity';
 import { PushSubscriptions } from './PushSubscriptions.entity';
 import { ReservationTravelers } from './ReservationTravelers.entity';
@@ -205,6 +207,8 @@ export class Users {
   packing_item_recipients_inverse = new Collection<PackingItems>(this);
   packing_templates_collection = new Collection<PackingTemplates>(this);
   password_reset_tokens_collection = new Collection<PasswordResetTokens>(this);
+  place_activity_links_collection = new Collection<PlaceActivityLinks>(this);
+  place_change_log_collection = new Collection<PlaceChangeLog>(this);
   place_ratings_collection = new Collection<PlaceRatings>(this);
   push_subscriptions_collection = new Collection<PushSubscriptions>(this);
   reservation_travelers_collection = new Collection<ReservationTravelers>(this);
@@ -373,6 +377,8 @@ export const UsersSchema = defineEntity({
     packing_item_recipients_inverse: () => p.manyToMany(PackingItems).mappedBy('packing_item_recipients').hidden(),
     packing_templates_collection: () => p.oneToMany(PackingTemplates).mappedBy('createdByRef').hidden(),
     password_reset_tokens_collection: () => p.oneToMany(PasswordResetTokens).mappedBy('user').hidden(),
+    place_activity_links_collection: () => p.oneToMany(PlaceActivityLinks).mappedBy('linkedByRef').hidden(),
+    place_change_log_collection: () => p.oneToMany(PlaceChangeLog).mappedBy('user').hidden(),
     place_ratings_collection: () => p.oneToMany(PlaceRatings).mappedBy('user').hidden(),
     push_subscriptions_collection: () => p.oneToMany(PushSubscriptions).mappedBy('user').hidden(),
     reservation_travelers_collection: () => p.oneToMany(ReservationTravelers).mappedBy('user').hidden(),

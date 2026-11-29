@@ -15,6 +15,7 @@ import { WikimediaClient } from '../../src/nest/maps/providers/wikimedia.client'
 import type { PlacePhotoCacheService } from '../../src/nest/place-photos/place-photo-cache.service';
 import { noGoogleQuota } from './google-quota';
 import { photonOff } from './photon';
+import { passThroughPlaceChanges } from './place-changes';
 
 /** MapsService and the outbound clients it was wired with, for tests that reach a client directly. */
 export interface MapsParts {
@@ -43,7 +44,7 @@ export function buildMapsParts(
   const osm = new OsmClient(photonOff());
   const wiki = new WikimediaClient();
   const selector = new PlacesProviderSelector(appSettings, users, googleQuota);
-  const photos = new PlacePhotoResolver(photoCache, places, google, wiki, selector);
+  const photos = new PlacePhotoResolver(photoCache, places, google, wiki, selector, passThroughPlaceChanges());
   const links = new MapsUrlResolver(osm);
   const details = new PlaceDetailsResolver(placeDetailsCache, google, osm, selector);
   const along = new PoisAlongResolver(osm);

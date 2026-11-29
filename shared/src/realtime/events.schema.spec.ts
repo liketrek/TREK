@@ -24,6 +24,7 @@ const FIXTURES: Record<TrekWsEventName, Record<string, unknown>> = {
   'place:deleted': { placeId: 3 },
   'tripTags:changed': {},
   'tripCollections:changed': {},
+  'placeActivities:changed': { placeId: 3 },
   'tours:changed': { placeIds: [3] },
   'tours:visits': { assignmentId: 9, visits: [{ assignment_id: 9, station_key: 'abcdef', status: 'visited' }] },
   'assignment:created': { assignment: { id: 9, day_id: 2 } },
@@ -204,7 +205,7 @@ const DRIFT_VARIANTS: Partial<Record<TrekWsEventName, Record<string, unknown>[]>
 };
 
 describe('@trek/shared realtime event registry', () => {
-  it('WSEVT-REG-001: pins the authoritative inventory counts (83 trip + 43 user = 126)', () => {
+  it('WSEVT-REG-001: pins the authoritative inventory counts (84 trip + 43 user = 127)', () => {
     // 67th to 69th trip event: the three collab:link:* a shared link emits.
     // 70th and 71st: the road trip's vias and tracks, which used to be written silently.
     // 74th: docsync:changed, so a sync run that moved documents refreshes the
@@ -230,9 +231,11 @@ describe('@trek/shared realtime event registry', () => {
     // or off for the trip shows or hides for every member at once.
     // 83rd trip event: tripCollections:changed, so the lists a trip draws on
     // follow a link or unlink for every member, each with their own rights.
-    expect(TREK_WS_TRIP_EVENT_NAMES).toHaveLength(83);
+    // 84th trip event: placeActivities:changed, so a booking or tour linked to a
+    // place of the trip or unlinked shows in its place detail for every member.
+    expect(TREK_WS_TRIP_EVENT_NAMES).toHaveLength(84);
     expect(TREK_WS_USER_EVENT_NAMES).toHaveLength(43);
-    expect(TREK_WS_EVENT_NAMES).toHaveLength(126);
+    expect(TREK_WS_EVENT_NAMES).toHaveLength(127);
   });
 
   it('WSEVT-REG-002: every name is domain:action shaped and outside the reserved plugin: namespace', () => {

@@ -1,7 +1,7 @@
 /**
  * Unit tests for TagsService — TAG-SVC-001 through TAG-SVC-015.
  * Uses a real in-memory SQLite DB so SQL logic is exercised faithfully. The
- * service is constructed directly (new TagsService(repo)) over a
+ * service is constructed directly (new TagsService(repo, uow)) over a
  * TagsRepository resolved from the suite's own ORM (Plan 3a Task 3;
  * `createTestTagsRepo`/`sharedTestOrm` from tests/helpers/test-uow.ts, same
  * pattern as audit.service.test.ts) — no Nest container needed.
@@ -13,7 +13,7 @@ import { createSnapshotTestDb } from '../../helpers/db-mock';
 import { createUser } from '../../helpers/factories';
 import { resetTestDb } from '../../helpers/test-db';
 import type { TestOrm } from '../../helpers/test-orm';
-import { createTestTagsRepo, sharedTestOrm } from '../../helpers/test-uow';
+import { createTestTagsRepo, createTestUnitOfWork, sharedTestOrm } from '../../helpers/test-uow';
 
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 
@@ -26,7 +26,7 @@ let svc: TagsService;
 
 beforeAll(async () => {
   t = await sharedTestOrm(testDb);
-  svc = new TagsService(await createTestTagsRepo(testDb));
+  svc = new TagsService(await createTestTagsRepo(testDb), await createTestUnitOfWork(testDb));
 });
 
 beforeEach(() => {
@@ -184,5 +184,32 @@ describe('remove', () => {
     const tag = await svc.create(user.id, 'Untouched');
     await expect(svc.remove('abc')).resolves.not.toThrow();
     expect(await svc.getByIdAndUser(tag.id, user.id)).toBeDefined();
+  });
+});
+
+// ── one name per person (PLC-21) ─────────────────────────────────────────────
+
+describe('names', () => {
+  it('TAG-SVC-021 — creating a name the user has already, whatever its case, answers that tag', async () => {
+    const { user } = createUser(testDb);
+    const { user: other } = createUser(testDb);
+    const first = await svc.create(user.id, 'Wine', '#aa0000');
+    const again = await svc.create(user.id, '  wINE ', '#00aa00');
+    expect(again.id).toBe(first.id);
+    expect(again.color).toBe('#aa0000');
+    expect((await svc.create(other.id, 'Wine')).id).not.toBe(first.id);
+    expect(await svc.list(user.id)).toHaveLength(1);
+  });
+
+  it('TAG-SVC-022 — renaming onto another of the user’s names is refused; a new case of its own is not', async () => {
+    const { user } = createUser(testDb);
+    const wine = await svc.create(user.id, 'Wine');
+    const view = await svc.create(user.id, 'View');
+    await expect(svc.update(view.id, 'WINE', undefined)).rejects.toMatchObject({
+      publicMessage: 'A tag with this name already exists',
+    });
+    expect((await svc.getByIdAndUser(view.id, user.id))?.name).toBe('View');
+    expect((await svc.update(wine.id, 'wine', undefined)).name).toBe('wine');
+    expect((await svc.update(view.id, undefined, '#123456')).color).toBe('#123456');
   });
 });

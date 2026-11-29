@@ -91,6 +91,7 @@ import {
 import type { AppSettingsRepository } from '../../../src/db/repositories/AppSettings.repository';
 import type { UsersRepository } from '../../../src/db/repositories/Users.repository';
 import { isUpdateConflict, type UpdateConflict } from '../../../src/nest/common/conflictResult';
+import { passThroughPlaceChanges } from '../../helpers/place-changes';
 
 /**
  * Narrows `PlacesService.update`'s `PlaceWithTags | UpdateConflict | null`
@@ -157,8 +158,7 @@ async function makePlacesService(
     await createTestCategoriesRepo(testDb),
   await createTestTripsRepo(testDb),
   await createTestBudgetItemsRepo(testDb),
-  placesRelease,
-    buildPlaceImportService(),
+  placesRelease, buildPlaceImportService(), passThroughPlaceChanges(),
   );
 }
 

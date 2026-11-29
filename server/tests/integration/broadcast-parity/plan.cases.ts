@@ -5,6 +5,7 @@ import type { ListImportResult } from '../../../src/nest/places/places.helpers';
 import { PlacesService } from '../../../src/nest/places/places.service';
 import { StorageService } from '../../../src/nest/storage/storage.service';
 import { makeDayAssignment } from '../../helpers/factories/itinerary';
+import { linkPlaceActivity } from '../../helpers/factories/place-activities';
 import { makeTag } from '../../helpers/factories/places';
 import { insertRow, updateRows } from '../../helpers/factories/rows';
 import { linkTripCollection } from '../../helpers/factories/user-places';
@@ -402,6 +403,31 @@ export const plan: CaseGroup = {
       args: (s) => ({ tripId: s.trip.id, collection_id: s.collection.id }),
       rest: { method: 'delete', path: (s) => `/api/trips/${s.trip.id}/collections/${s.collection.id}` },
       expect: ['tripCollections:changed'],
+    },
+    {
+      // PLC-18: the members' place detail reads the place's activities again.
+      tool: 'link_place_activity',
+      needs: ['place', 'transport'],
+      args: (s) => ({ tripId: s.trip.id, placeId: s.place.id, reservation_id: s.transport.id }),
+      rest: {
+        method: 'post',
+        path: (s) => `/api/trips/${s.trip.id}/places/${s.place.id}/activities`,
+        body: (s) => ({ reservation_id: s.transport.id }),
+      },
+      expect: ['placeActivities:changed'],
+    },
+    {
+      tool: 'unlink_place_activity',
+      needs: ['place', 'tour'],
+      setup: async (s, app) => {
+        await linkPlaceActivity(app.get(MikroORM), { place: s.place.id, tourPlace: s.tourPlace.id });
+      },
+      args: (s) => ({ tripId: s.trip.id, placeId: s.place.id, tour_id: s.tourPlace.id }),
+      rest: {
+        method: 'delete',
+        path: (s) => `/api/trips/${s.trip.id}/places/${s.place.id}/activities/tours/${s.tourPlace.id}`,
+      },
+      expect: ['placeActivities:changed'],
     },
     {
       tool: 'create_day_note',

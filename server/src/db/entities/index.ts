@@ -83,9 +83,12 @@ import { PaddleRegionRequestsSchema } from './PaddleRegionRequests.entity';
 import { PaddleRegionsSchema } from './PaddleRegions.entity';
 import { PaddleWaterGraphsSchema } from './PaddleWaterGraphs.entity';
 import { PasswordResetTokensSchema } from './PasswordResetTokens.entity';
+import { PersonalPlaceTagsSchema } from './PersonalPlaceTags.entity';
 import { PhotoProviderFieldsSchema } from './PhotoProviderFields.entity';
 import { PhotoProvidersSchema } from './PhotoProviders.entity';
 import { PhotosSchema } from './Photos.entity';
+import { PlaceActivityLinksSchema } from './PlaceActivityLinks.entity';
+import { PlaceChangeLogSchema } from './PlaceChangeLog.entity';
 import { PlaceContribLogSchema } from './PlaceContribLog.entity';
 import { PlaceContribOutboxSchema } from './PlaceContribOutbox.entity';
 import { PlaceDetailsCacheSchema } from './PlaceDetailsCache.entity';
@@ -264,9 +267,12 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   PaddleRegionsSchema,
   PaddleWaterGraphsSchema,
   PasswordResetTokensSchema,
+  PersonalPlaceTagsSchema,
   PhotoProviderFieldsSchema,
   PhotoProvidersSchema,
   PhotosSchema,
+  PlaceActivityLinksSchema,
+  PlaceChangeLogSchema,
   PlaceContribLogSchema,
   PlaceContribOutboxSchema,
   PlaceDetailsCacheSchema,

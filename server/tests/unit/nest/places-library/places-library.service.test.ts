@@ -95,7 +95,7 @@ describe('PlacesLibraryService.list', () => {
       lng: 16.3655,
     });
     expect(cafe.origins).toEqual([
-      {
+      expect.objectContaining({
         kind: 'trip',
         trip_id: f.alps.id,
         trip_title: 'Alps',
@@ -105,8 +105,9 @@ describe('PlacesLibraryService.list', () => {
         can_edit: true,
         read_only: false,
         linked: false,
-      },
-      {
+        trip_cover: null,
+      }),
+      expect.objectContaining({
         kind: 'list',
         collection_id: f.lists.food.id,
         collection_name: 'Food',
@@ -114,8 +115,10 @@ describe('PlacesLibraryService.list', () => {
         status: 'want',
         can_edit: true,
         linked: false,
-      },
+      }),
     ]);
+    // A list origin carries the list's own colour and symbol for its card.
+    expect(cafe.origins[1]).toHaveProperty('collection_icon');
     // The provider id alone is enough, whatever the copy is called.
     expect(entry(page, `trip:${f.places.museum.id}`).origins.map((origin) => origin.kind)).toEqual(['trip', 'list']);
     // A renamed copy, one with another provider id, one without a source and one from a trip out of reach stay apart.

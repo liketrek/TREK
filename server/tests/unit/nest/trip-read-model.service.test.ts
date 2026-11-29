@@ -77,6 +77,7 @@ import {
   createTestPackingTemplateCategoriesRepo,
   createTestPackingTemplateItemsRepo,
 } from '../../helpers/packing-repos';
+import { passThroughPlaceChanges } from '../../helpers/place-changes';
 import { buildPlaceImportService } from '../../helpers/place-import';
 import {
   createTestShareTokensRepo,
@@ -238,6 +239,7 @@ beforeAll(async () => {
     await createTestBudgetItemsRepo(testDb),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    passThroughPlaceChanges(),
   );
   membersSvc = new TripMembersService(
     budgetSvc,

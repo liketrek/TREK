@@ -23,6 +23,26 @@ export type PlacesLibraryKind = (typeof PLACES_LIBRARY_KINDS)[number];
 export const PLACES_LIBRARY_SORTS = ['name', 'updated'] as const;
 export type PlacesLibrarySort = (typeof PLACES_LIBRARY_SORTS)[number];
 
+/** PLC-21: the most personal tags one filter or one assignment names. */
+export const PLACES_LIBRARY_TAGS_MAX = 50;
+
+/**
+ * Personal tag ids as a filter takes them: a list of ids (MCP, JSON), or the
+ * ids joined by commas as a query string carries them (`tag_ids=3,7`). Each
+ * one is decimal digits naming a positive safe integer.
+ */
+export const placesLibraryTagIdsSchema = z
+  .union([
+    z.array(z.number().int().positive()),
+    z
+      .string()
+      .regex(/^\d+(,\d+)*$/, 'Invalid id')
+      .transform((joined) => joined.split(',').map(Number)),
+  ])
+  .pipe(
+    z.array(z.number().int().positive().refine(Number.isSafeInteger, 'Invalid id')).min(1).max(PLACES_LIBRARY_TAGS_MAX),
+  );
+
 /** A count from a query string: its digits, or a number from a client that sends one. */
 const pageLimitSchema = z
   .union([z.number().int(), z.string().regex(/^\d+$/)])
@@ -40,6 +60,11 @@ export const placesLibraryQuerySchema = z
     collection_id: idParamSchema.optional().describe('Only entries in this list'),
     trip_id: idParamSchema.optional().describe('Only entries in this trip'),
     status: z.enum(COLLECTION_STATUSES).optional().describe('Only entries with this status in one of the lists'),
+    tag_ids: placesLibraryTagIdsSchema
+      .optional()
+      .describe(
+        'Only entries carrying at least one of these personal tags of the user (ids from list_tags; in a query string joined by commas)',
+      ),
     sort: z
       .enum(PLACES_LIBRARY_SORTS)
       .optional()
@@ -69,6 +94,14 @@ export const placesLibraryDetailRequestSchema = z
   .strict();
 export type PlacesLibraryDetailRequest = z.infer<typeof placesLibraryDetailRequestSchema>;
 
+/** PLC-21: a personal tag of the user on an entry. Nobody else sees it. */
+export const placesLibraryTagSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  color: z.string().nullable(),
+});
+export type PlacesLibraryTag = z.infer<typeof placesLibraryTagSchema>;
+
 export const placesLibraryCategorySchema = z.object({
   id: z.number().int(),
   name: z.string(),
@@ -82,6 +115,9 @@ export const placesLibraryListOriginSchema = z.object({
   kind: z.literal('list'),
   collection_id: z.number().int(),
   collection_name: z.string(),
+  /** The list's own colour and symbol, null for the defaults. */
+  collection_color: z.string().nullable().optional(),
+  collection_icon: z.string().nullable().optional(),
   collection_place_id: z.number().int(),
   status: z.enum(COLLECTION_STATUSES),
   can_edit: z.boolean(),
@@ -97,6 +133,8 @@ export const placesLibraryTripOriginSchema = z.object({
   trip_title: z.string(),
   trip_start: z.string().nullable(),
   trip_end: z.string().nullable(),
+  /** The trip's cover picture, null without one. */
+  trip_cover: z.string().nullable().optional(),
   place_id: z.number().int(),
   can_edit: z.boolean(),
   read_only: z.boolean(),
@@ -137,6 +175,20 @@ export const placesLibraryEntrySchema = z.object({
   image_url: z.string().nullable(),
   updated_at: z.string().nullable(),
   origins: z.array(placesLibraryOriginSchema).min(1),
+  /**
+   * D7/PLC-10: how many days the user visited this entry, read from the
+   * trips they reach (a dated day up to today with the place planned on it,
+   * the stop naming no one or them), each day once however many of its uses
+   * name it, and the latest of them; 0 and null for none.
+   */
+  visit_count: z.number().int().nonnegative().optional(),
+  last_visit: z.string().nullable().optional(),
+  /**
+   * PLC-21: the user's own personal tags on this entry, by name: the ones on
+   * its own place (and on one merged into it) and on any of its uses. Private:
+   * only ever the asking user's.
+   */
+  tags: z.array(placesLibraryTagSchema).optional(),
 });
 export type PlacesLibraryEntry = z.infer<typeof placesLibraryEntrySchema>;
 
@@ -152,7 +204,7 @@ export const placesLibraryPageResponseSchema = z.object({
   entries: z.array(placesLibraryEntrySchema),
   /** Entries every filter of the query matches, on every page. */
   total: z.number().int().nonnegative(),
-  /** Entries `q` and `category_id` match, whatever the other filters say, for the kind tabs. */
+  /** Entries `q`, `category_id` and `tag_ids` match, whatever the other filters say, for the kind tabs. */
   counts: placesLibraryCountsSchema,
   next_cursor: z.string().nullable(),
 });

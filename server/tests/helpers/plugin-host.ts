@@ -134,6 +134,7 @@ import {
   createTestPackingTemplateCategoriesRepo,
   createTestPackingTemplateItemsRepo,
 } from './packing-repos';
+import { passThroughPlaceChanges } from './place-changes';
 import { buildPlaceImportService } from './place-import';
 import { createTestVacayHolidayCalendarsRepo, createTestSchoolHolidayRegionsRepo } from './school-holidays-repos';
 import { createTestShareTokensRepo, createTestPluginsRepo, createTestPluginUserErasureQueueRepo } from './share-repos';
@@ -465,6 +466,7 @@ export async function createPluginRpcHostParts(
     await createTestBudgetItemsRepo(db),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    passThroughPlaceChanges(),
   );
   // After places: copying saved places into a trip runs the places journey hook.
   const collections = new CollectionsService(
@@ -494,6 +496,7 @@ export async function createPluginRpcHostParts(
     usersRepo,
     buildPlaceImportService(),
     places,
+    passThroughPlaceChanges(),
   );
   // After accommodations: a hotel booking writes the stay's day stop through it.
   const reservations = new ReservationsService(
@@ -576,7 +579,7 @@ export async function createPluginRpcHostParts(
   const guards = new PluginGuards(await createTestTripsRepo(db), permissions, addons, usersRepo);
 
   const controllers: object[] = [
-    new TagsRpc(new TagsService(await createTestTagsRepo(db))),
+    new TagsRpc(new TagsService(await createTestTagsRepo(db), await createTestUnitOfWork(db))),
     new CategoriesRpc(new CategoriesService(await createTestCategoriesRepo(db))),
     new WeatherRpc(new WeatherService()),
     new ExchangeRatesRpc(exchangeRates),
