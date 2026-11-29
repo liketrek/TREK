@@ -156,7 +156,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} bejegyzésnek nincs koordinátája, ezért nem volt ellenőrizhető.',
   'dawarich.bucket.skipped.one': '{count} bejegyzésnek nincs koordinátája, ezért nem volt ellenőrizhető.',
   'dawarich.bucket.truncated': 'Csak az első bejegyzések lettek ellenőrizve. Futtasd le újra a többihez.',
-  'dawarich.bucket.visitedFrom': 'A Dawarich-rögzítéseid alapján kipipálva',
   'dawarich.bucket.clearVisit': 'Visszavonás',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

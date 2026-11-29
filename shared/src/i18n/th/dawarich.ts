@@ -124,7 +124,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': 'ทำเครื่องหมายว่าสำเร็จแล้ว {count} รายการ',
   'dawarich.bucket.skipped': 'มี {count} รายการที่ไม่มีพิกัด จึงตรวจสอบไม่ได้',
   'dawarich.bucket.truncated': 'ตรวจสอบเฉพาะรายการแรก ๆ แล้ว เรียกใช้อีกครั้งสำหรับส่วนที่เหลือ',
-  'dawarich.bucket.visitedFrom': 'ทำเครื่องหมายว่าสำเร็จจากบันทึก Dawarich ของคุณ',
   'dawarich.bucket.clearVisit': 'เลิกทำ',
   'dawarich.atlas.title': 'ประเทศจาก Dawarich',
   'dawarich.atlas.description':

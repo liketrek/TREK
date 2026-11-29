@@ -154,7 +154,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} voci non hanno coordinate e non sono state controllate.',
   'dawarich.bucket.skipped.one': '{count} voce non ha coordinate e non è stata controllata.',
   'dawarich.bucket.truncated': 'Sono state controllate solo le prime voci. Esegui di nuovo il controllo per le altre.',
-  'dawarich.bucket.visitedFrom': 'Spuntato dalle tue registrazioni Dawarich',
   'dawarich.bucket.clearVisit': 'Annulla',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

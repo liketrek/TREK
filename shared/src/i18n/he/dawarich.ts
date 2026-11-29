@@ -141,7 +141,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.one': 'לרשומה אחת אין קואורדינטות ולכן לא ניתן היה לבדוק אותה.',
   'dawarich.bucket.skipped.two': 'לשתי רשומות אין קואורדינטות ולכן לא ניתן היה לבדוק אותן.',
   'dawarich.bucket.truncated': 'רק הרשומות הראשונות נבדקו. הריצו שוב לשאר.',
-  'dawarich.bucket.visitedFrom': 'סומן מההקלטות שלכם ב-Dawarich',
   'dawarich.bucket.clearVisit': 'ביטול',
   'dawarich.atlas.title': 'מדינות מ-Dawarich',
   'dawarich.atlas.description':

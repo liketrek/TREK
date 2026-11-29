@@ -155,7 +155,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} καταχωρήσεις δεν έχουν συντεταγμένες και δεν ήταν δυνατό να ελεγχθούν.',
   'dawarich.bucket.skipped.one': '{count} καταχώρηση δεν έχει συντεταγμένες και δεν ήταν δυνατό να ελεγχθεί.',
   'dawarich.bucket.truncated': 'Ελέγχθηκαν μόνο οι πρώτες καταχωρήσεις. Εκτελέστε το ξανά για τις υπόλοιπες.',
-  'dawarich.bucket.visitedFrom': 'Σημειώθηκε ως εκπληρωμένη από τις καταγραφές σας στο Dawarich',
   'dawarich.bucket.clearVisit': 'Αναίρεση',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

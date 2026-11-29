@@ -51,7 +51,6 @@ const common: TranslationStrings = {
   'common.change': 'Změnit',
   'common.uploading': 'Nahrávání…',
   'common.backToPlanning': 'Zpět k plánování',
-  'common.reset': 'Resetovat',
   'common.copy': 'Kopírovat',
   'common.copied': 'Zkopírováno',
   'common.justNow': 'právě teď',

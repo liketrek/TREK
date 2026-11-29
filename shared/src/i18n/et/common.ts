@@ -54,7 +54,6 @@ const common: TranslationStrings = {
   'common.change': 'Muuda',
   'common.uploading': 'Üleslaadimine…',
   'common.backToPlanning': 'Tagasi planeerimisse',
-  'common.reset': 'Lähtesta',
   'common.expand': 'Laienda',
   'common.collapse': 'Ahenda',
   'common.copy': 'Kopeeri',

@@ -144,7 +144,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': '{count}件のウィッシュにチェックを付けました',
   'dawarich.bucket.skipped': '{count}件は座標がないため照合できませんでした。',
   'dawarich.bucket.truncated': '最初の項目のみ照合しました。残りはもう一度実行してください。',
-  'dawarich.bucket.visitedFrom': 'Dawarich の記録からチェックを付けました',
   'dawarich.bucket.clearVisit': '元に戻す',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

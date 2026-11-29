@@ -162,7 +162,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.one': '{count} položka nemá souřadnice a nešlo ji zkontrolovat.',
   'dawarich.bucket.skipped.few': '{count} položky nemají souřadnice a nešlo je zkontrolovat.',
   'dawarich.bucket.truncated': 'Zkontrolovány byly jen první položky. Zbytek zkontrolujete dalším spuštěním.',
-  'dawarich.bucket.visitedFrom': 'Odškrtnuto podle vašich záznamů v Dawarichu',
   'dawarich.bucket.clearVisit': 'Vrátit zpět',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

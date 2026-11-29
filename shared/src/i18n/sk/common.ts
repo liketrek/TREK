@@ -56,7 +56,6 @@ const common: TranslationStrings = {
   'common.change': 'Zmeniť',
   'common.uploading': 'Nahráva sa…',
   'common.backToPlanning': 'Späť k plánovaniu',
-  'common.reset': 'Obnoviť',
   'common.expand': 'Rozbaliť',
   'common.collapse': 'Zbaliť',
   'common.copy': 'Kopírovať',

@@ -52,7 +52,6 @@ const common: TranslationStrings = {
   'common.change': 'เปลี่ยน',
   'common.uploading': 'กำลังอัปโหลด...',
   'common.backToPlanning': 'กลับไปที่การวางแผน',
-  'common.reset': 'รีเซ็ต',
   'common.expand': 'ขยาย',
   'common.collapse': 'ยุบ',
   'common.copy': 'คัดลอก',

@@ -155,7 +155,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} kirjel pole koordinaate ja neid ei saanud kontrollida.',
   'dawarich.bucket.skipped.one': '{count} kirjel pole koordinaate ja seda ei saanud kontrollida.',
   'dawarich.bucket.truncated': 'Kontrolliti ainult esimesi kirjeid. Ülejäänute jaoks käivita uuesti.',
-  'dawarich.bucket.visitedFrom': 'Täidetuks märgitud sinu Dawarichi salvestuste põhjal',
   'dawarich.bucket.clearVisit': 'Võta tagasi',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

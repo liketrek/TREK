@@ -49,7 +49,6 @@ const common: TranslationStrings = {
   'common.change': 'تغيير',
   'common.uploading': 'جارٍ الرفع...',
   'common.backToPlanning': 'العودة إلى التخطيط',
-  'common.reset': 'إعادة تعيين',
   'common.expand': 'توسيع',
   'common.collapse': 'طي',
   'common.copy': 'نسخ',

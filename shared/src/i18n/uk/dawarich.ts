@@ -171,7 +171,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.few': 'Не вдалося перевірити {count} записи без координат.',
   'dawarich.bucket.skipped.many': 'Не вдалося перевірити {count} записів без координат.',
   'dawarich.bucket.truncated': 'Перевірено лише перші записи. Запустіть ще раз для решти.',
-  'dawarich.bucket.visitedFrom': 'Позначено виконаним за вашими записами Dawarich',
   'dawarich.bucket.clearVisit': 'Скасувати',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

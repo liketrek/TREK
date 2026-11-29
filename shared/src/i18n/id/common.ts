@@ -52,7 +52,6 @@ const common: TranslationStrings = {
   'common.change': 'Ubah',
   'common.uploading': 'Mengunggah…',
   'common.backToPlanning': 'Kembali ke Perencanaan',
-  'common.reset': 'Atur ulang',
   'common.expand': 'Perluas',
   'common.collapse': 'Ciutkan',
   'common.copy': 'Salin',

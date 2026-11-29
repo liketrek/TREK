@@ -154,7 +154,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} entrades no tenen coordenades i no s’han pogut comprovar.',
   'dawarich.bucket.skipped.one': '{count} entrada no té coordenades i no s’ha pogut comprovar.',
   'dawarich.bucket.truncated': 'Només s’han comprovat les primeres entrades. Torna-ho a executar per a la resta.',
-  'dawarich.bucket.visitedFrom': 'Marcat a partir dels teus enregistraments de Dawarich',
   'dawarich.bucket.clearVisit': 'Desfés',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

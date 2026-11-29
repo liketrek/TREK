@@ -56,7 +56,6 @@ const common: TranslationStrings = {
   'common.change': 'Ändern',
   'common.uploading': 'Hochladen…',
   'common.backToPlanning': 'Zurück zur Planung',
-  'common.reset': 'Zurücksetzen',
   'common.copy': 'Kopieren',
   'common.copied': 'Kopiert',
   'common.datepicker.prevMonth': 'Vormonat',

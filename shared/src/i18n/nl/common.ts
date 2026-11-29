@@ -51,7 +51,6 @@ const common: TranslationStrings = {
   'common.change': 'Wijzigen',
   'common.uploading': 'Uploaden…',
   'common.backToPlanning': 'Terug naar planning',
-  'common.reset': 'Resetten',
   'common.copy': 'Kopiëren',
   'common.copied': 'Gekopieerd',
   'common.justNow': 'zojuist',

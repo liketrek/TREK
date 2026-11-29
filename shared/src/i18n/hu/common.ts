@@ -51,7 +51,6 @@ const common: TranslationStrings = {
   'common.change': 'Módosítás',
   'common.uploading': 'Feltöltés…',
   'common.backToPlanning': 'Vissza a tervezéshez',
-  'common.reset': 'Visszaállítás',
   'common.copy': 'Másolás',
   'common.copied': 'Másolva',
   'common.justNow': 'az imént',

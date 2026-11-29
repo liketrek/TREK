@@ -51,7 +51,6 @@ const common: TranslationStrings = {
   'common.change': '修改',
   'common.uploading': '上传中…',
   'common.backToPlanning': '返回规划',
-  'common.reset': '重置',
   'common.copy': '复制',
   'common.copied': '已复制',
   'common.justNow': '刚刚',

@@ -171,7 +171,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.few': '{count} pozycje nie mają współrzędnych i nie dało się ich sprawdzić.',
   'dawarich.bucket.skipped.many': '{count} pozycji nie ma współrzędnych i nie dało się ich sprawdzić.',
   'dawarich.bucket.truncated': 'Sprawdzono tylko pierwsze pozycje. Uruchom ponownie, aby sprawdzić resztę.',
-  'dawarich.bucket.visitedFrom': 'Odhaczone na podstawie Twoich zapisów z Dawarich',
   'dawarich.bucket.clearVisit': 'Cofnij',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

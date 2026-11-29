@@ -155,7 +155,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} vermeldingen hebben geen coördinaten en konden niet worden gecontroleerd.',
   'dawarich.bucket.skipped.one': '{count} vermelding heeft geen coördinaten en kon niet worden gecontroleerd.',
   'dawarich.bucket.truncated': 'Alleen de eerste vermeldingen zijn gecontroleerd. Voer het opnieuw uit voor de rest.',
-  'dawarich.bucket.visitedFrom': 'Afgevinkt op basis van je Dawarich-opnames',
   'dawarich.bucket.clearVisit': 'Ongedaan maken',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

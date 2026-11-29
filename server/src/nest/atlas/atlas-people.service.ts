@@ -103,9 +103,10 @@ export class AtlasPeopleService {
    * One traveller's counts and badges, read through the Atlas reads the user's
    * own Atlas uses.
    *
-   * @txStandalone its only writes are those reads' region cache refreshes, each
-   * complete on its own and safe to repeat, so nothing a caller does around
-   * them needs to share their transaction.
+   * @txIndependent its only writes are those reads' region cache refreshes, each
+   * complete on its own and safe to repeat; nothing ties one to the other.
+   * @txStandalone for the same reason nothing a caller does around them needs
+   * to share their transaction.
    */
   private async profile(id: number): Promise<{ person: Omit<AtlasPerson, 'badges'>; badges: Badge[] }> {
     const stats = await this.atlas.stats(id);

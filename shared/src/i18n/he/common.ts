@@ -56,7 +56,6 @@ const common: TranslationStrings = {
   'common.change': 'שינוי',
   'common.uploading': 'מעלה…',
   'common.backToPlanning': 'חזרה לתכנון',
-  'common.reset': 'איפוס',
   'common.expand': 'הרחבה',
   'common.collapse': 'כיווץ',
   'common.copy': 'העתקה',

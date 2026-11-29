@@ -183,7 +183,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.few': 'تعذّر فحص {count} مُدخلات لأنها بلا إحداثيات.',
   'dawarich.bucket.skipped.many': 'تعذّر فحص {count} مُدخلاً لأنها بلا إحداثيات.',
   'dawarich.bucket.truncated': 'تم فحص المُدخلات الأولى فقط. شغّل الفحص مجدداً للبقية.',
-  'dawarich.bucket.visitedFrom': 'شُطبت اعتماداً على تسجيلات Dawarich',
   'dawarich.bucket.clearVisit': 'تراجع',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

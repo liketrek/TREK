@@ -156,7 +156,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.one': '{count} Eintrag hat keine Koordinaten und konnte nicht geprüft werden.',
   'dawarich.bucket.truncated':
     'Es wurden nur die ersten Einträge geprüft. Starte den Abgleich für den Rest noch einmal.',
-  'dawarich.bucket.visitedFrom': 'Anhand deiner Dawarich-Aufzeichnungen abgehakt',
   'dawarich.bucket.clearVisit': 'Rückgängig',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

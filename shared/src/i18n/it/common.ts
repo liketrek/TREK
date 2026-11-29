@@ -51,7 +51,6 @@ const common: TranslationStrings = {
   'common.change': 'Cambia',
   'common.uploading': 'Caricamento…',
   'common.backToPlanning': 'Torna al Programma',
-  'common.reset': 'Reimposta',
   'common.copy': 'Copia',
   'common.copied': 'Copiato',
   'common.justNow': 'proprio ora',

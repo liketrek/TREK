@@ -54,7 +54,6 @@ const common: TranslationStrings = {
   'common.change': 'Değiştir',
   'common.uploading': 'Yükleniyor…',
   'common.backToPlanning': 'Planlamaya dön',
-  'common.reset': 'Sıfırla',
   'common.expand': 'Genişlet',
   'common.collapse': 'Daralt',
   'common.copy': 'Kopyala',

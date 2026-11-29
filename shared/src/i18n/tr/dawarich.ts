@@ -153,7 +153,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} kaydın koordinatı yok, denetlenemedi.',
   'dawarich.bucket.skipped.one': '{count} kaydın koordinatı yok, denetlenemedi.',
   'dawarich.bucket.truncated': 'Yalnızca ilk kayıtlar denetlendi. Kalanı için yeniden çalıştırın.',
-  'dawarich.bucket.visitedFrom': 'Dawarich kayıtlarınızdan işaretlendi',
   'dawarich.bucket.clearVisit': 'Geri al',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

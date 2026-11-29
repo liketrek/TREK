@@ -66,7 +66,6 @@ const common: TranslationStrings = {
   'common.change': 'Ändra',
   'common.uploading': 'Laddar upp…',
   'common.backToPlanning': 'Tillbaka till planering',
-  'common.reset': 'Återställ',
   'common.expand': 'Expandera',
   'common.collapse': 'Dölj',
   'common.copy': 'Kopiera',

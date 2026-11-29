@@ -146,7 +146,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': '{count} keinginan dicoret',
   'dawarich.bucket.skipped': '{count} entri tidak punya koordinat dan tidak dapat diperiksa.',
   'dawarich.bucket.truncated': 'Hanya entri pertama yang diperiksa. Jalankan lagi untuk sisanya.',
-  'dawarich.bucket.visitedFrom': 'Dicoret dari rekaman Dawarich milikmu',
   'dawarich.bucket.clearVisit': 'Batalkan',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

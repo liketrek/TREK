@@ -155,7 +155,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} entrées n’ont pas de coordonnées et n’ont pas pu être vérifiées.',
   'dawarich.bucket.skipped.one': '{count} entrée n’a pas de coordonnées et n’a pas pu être vérifiée.',
   'dawarich.bucket.truncated': 'Seules les premières entrées ont été vérifiées. Relancez pour traiter le reste.',
-  'dawarich.bucket.visitedFrom': 'Coché à partir de vos enregistrements Dawarich',
   'dawarich.bucket.clearVisit': 'Annuler',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

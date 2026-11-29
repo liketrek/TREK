@@ -152,7 +152,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} poster saknar koordinater och kunde inte kontrolleras.',
   'dawarich.bucket.skipped.one': '{count} post saknar koordinater och kunde inte kontrolleras.',
   'dawarich.bucket.truncated': 'Bara de första posterna kontrollerades. Kör igen för resten.',
-  'dawarich.bucket.visitedFrom': 'Avbockad utifrån dina Dawarich-inspelningar',
   'dawarich.bucket.clearVisit': 'Ångra',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────

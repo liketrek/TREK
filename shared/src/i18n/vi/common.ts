@@ -64,7 +64,6 @@ const common: TranslationStrings = {
   'common.change': 'Thay đổi',
   'common.uploading': 'Đang tải lên…',
   'common.backToPlanning': 'Quay lại Kế hoạch',
-  'common.reset': 'Đặt lại',
   'common.expand': 'Mở rộng',
   'common.collapse': 'Thu gọn',
   'common.copy': 'Sao chép',
