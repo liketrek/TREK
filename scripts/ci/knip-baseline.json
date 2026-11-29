@@ -215,7 +215,6 @@
   },
   "unlisted": {
     "client/src/components/Map/MapView.tsx": 1,
-    "client/src/components/Map/hazardPopup.ts": 1,
     "client/src/components/Map/mapZoomCeiling.test.ts": 1,
     "client/src/components/Map/markerCluster.test.ts": 1,
     "client/src/pages/sharedTrip/SharedMap.tsx": 1,
