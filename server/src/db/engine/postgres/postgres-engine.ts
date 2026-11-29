@@ -1,4 +1,5 @@
 import type { DbEngineSettings } from '../../../app-config/db-settings';
+import { withRequestContext } from '../../../nest/database/request-context';
 import { NO_SAFETY_NET } from '../../legacy-baseline';
 import { finishSchemaBootstrap, type AnyOrm } from '../../orm';
 import type { DatabaseEngine } from '../engine';
@@ -74,7 +75,12 @@ export class PostgresEngine implements DatabaseEngine {
   /** `snapshot: false` (a restore, whose archive is the copy) migrates without a pg_dump first. */
   async schemaBootstrap(orm: AnyOrm, options: { snapshot: boolean }): Promise<void> {
     const deps = this.bootstrapDeps(this.settings.url);
-    await bootstrapPostgresSchema(orm, options.snapshot ? deps : { ...deps, safetyNet: NO_SAFETY_NET });
+    // Migrated in a request context of its own, so the migrations' transaction
+    // never lands on a caller's EntityManager (a restore's request, #3264; see
+    // runSchemaBootstrap).
+    await withRequestContext(orm, () =>
+      bootstrapPostgresSchema(orm, options.snapshot ? deps : { ...deps, safetyNet: NO_SAFETY_NET }),
+    );
     await finishSchemaBootstrap(orm);
   }
 
