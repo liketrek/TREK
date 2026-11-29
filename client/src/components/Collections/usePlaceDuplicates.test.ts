@@ -1,12 +1,19 @@
 // FE-COMP-PLACEDUPES-001 to FE-COMP-PLACEDUPES-019: the logic behind the duplicates dialog and sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PlacesLibraryDuplicate } from '@trek/shared';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { duplicatePair, duplicateSide } from '../../../tests/helpers/placesLibrary';
 import { OnlineOnlyError } from '../../repo/onlineOnly';
 import { placeIdentitiesRepo } from '../../repo/placeIdentitiesRepo';
 import { pairKey, usePlaceDuplicates } from './usePlaceDuplicates';
+
+// The toasts the hook shows, read through a module mock rather than the window hook.
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('../shared/Toast', () => {
+  const toast = { error: toastError, success: vi.fn(), warning: vi.fn(), info: vi.fn() };
+  return { useToast: () => toast };
+});
 
 vi.mock('../../repo/placeIdentitiesRepo', () => ({
   placeIdentitiesRepo: {
@@ -31,8 +38,6 @@ const OTHER_PAIR = duplicatePair({
   b: duplicateSide({ key: 'trip:8', name: 'Pantheon Rome' }),
 });
 
-let addToast: ReturnType<typeof vi.fn>;
-
 function page(pairs: PlacesLibraryDuplicate[], next_cursor: string | null = null) {
   return { duplicates: pairs, next_cursor };
 }
@@ -55,12 +60,6 @@ async function loaded(pairs: PlacesLibraryDuplicate[] = [PAIR, OTHER_PAIR], next
 
 beforeEach(() => {
   vi.clearAllMocks();
-  addToast = vi.fn();
-  window.__addToast = addToast as unknown as typeof window.__addToast;
-});
-
-afterEach(() => {
-  delete window.__addToast;
 });
 
 describe('pairKey', () => {
@@ -111,7 +110,7 @@ describe('usePlaceDuplicates', () => {
     const { result } = setup();
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.pairs).toEqual([]);
-    expect(addToast).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it('FE-COMP-PLACEDUPES-007: any other load failure empties the list and says so', async () => {
@@ -119,14 +118,14 @@ describe('usePlaceDuplicates', () => {
     const { result } = setup();
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.pairs).toEqual([]);
-    expect(addToast).toHaveBeenCalledWith('common.error', 'error', undefined);
+    expect(toastError).toHaveBeenCalledWith('common.error');
   });
 
   it('FE-COMP-PLACEDUPES-008: the server message is shown when the load is refused with one', async () => {
     duplicates.mockRejectedValue({ response: { data: { error: 'Not allowed' } } });
     const { result } = setup();
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(addToast).toHaveBeenCalledWith('Not allowed', 'error', undefined);
+    expect(toastError).toHaveBeenCalledWith('Not allowed');
   });
 
   it('FE-COMP-PLACEDUPES-009: keeping side a merges a into b, drops the pair and reports the change', async () => {
@@ -162,7 +161,7 @@ describe('usePlaceDuplicates', () => {
     expect(result.current.lastMerge).toBeNull();
     expect(result.current.busy).toBeNull();
     expect(onChanged).not.toHaveBeenCalled();
-    expect(addToast).toHaveBeenCalledWith('common.error', 'error', undefined);
+    expect(toastError).toHaveBeenCalledWith('common.error');
   });
 
   it('FE-COMP-PLACEDUPES-012: marks the pair busy while it merges and ignores a second click', async () => {
@@ -210,7 +209,7 @@ describe('usePlaceDuplicates', () => {
     });
     expect(result.current.pairs).toEqual([PAIR, OTHER_PAIR]);
     expect(onChanged).not.toHaveBeenCalled();
-    expect(addToast).toHaveBeenCalledWith('Gone', 'error', undefined);
+    expect(toastError).toHaveBeenCalledWith('Gone');
   });
 
   it('FE-COMP-PLACEDUPES-015: undo takes the last merge back, clears it and reloads the pairs', async () => {
@@ -256,7 +255,7 @@ describe('usePlaceDuplicates', () => {
     expect(result.current.busy).toBeNull();
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(duplicates).toHaveBeenCalledTimes(1);
-    expect(addToast).toHaveBeenCalledWith('common.error', 'error', undefined);
+    expect(toastError).toHaveBeenCalledWith('common.error');
   });
 
   it('FE-COMP-PLACEDUPES-018: reload asks the server for the pairs again', async () => {

@@ -11,7 +11,7 @@ import './placeNames.css';
  * A place folded into a cluster has no element, so it has no label either.
  */
 
-export const PLACE_NAME_ATTR = 'data-place-name';
+const PLACE_NAME_ATTR = 'data-place-name';
 const PRIORITY_ATTR = 'data-place-name-priority';
 const LABEL_CLASS = 'trek-place-name';
 const HIDDEN_ATTR = 'data-hidden';

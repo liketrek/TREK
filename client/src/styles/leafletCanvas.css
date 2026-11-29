@@ -1,0 +1,5 @@
+/* Leaflet's own grey showed as a bright band past the edge of the world when a map
+   framed places on several continents, and while tiles were still loading. */
+.leaflet-container {
+  background: var(--bg-secondary);
+}

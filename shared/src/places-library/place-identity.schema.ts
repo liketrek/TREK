@@ -47,7 +47,9 @@ export const placesLibraryLinkRequestSchema = z
 export type PlacesLibraryLinkRequest = z.infer<typeof placesLibraryLinkRequestSchema>;
 
 /** Take one use out of the user's own place again. */
-export const placesLibraryUnlinkRequestSchema = placesLibraryUseSchema;
+export const placesLibraryUnlinkRequestSchema = placesLibraryUseSchema.describe(
+  'The trip place or saved place to take out of the own place it belongs to',
+);
 export type PlacesLibraryUnlinkRequest = PlacesLibraryUse;
 
 /** The entry a use belongs to after the change, null when it is out of reach by now. */

@@ -39,7 +39,7 @@ describe('MNavRail', () => {
     seedAddons(['vacay', 'journey', 'atlas', 'collections']);
     render(<MNavRail />, { initialEntries: ['/dashboard'] });
 
-    for (const name of ['My Trips', 'Vacay', 'Journey', 'Atlas', 'Collections', 'Settings']) {
+    for (const name of ['My Trips', 'Vacay', 'Journey', 'Atlas', 'Places', 'Settings']) {
       expect(within(rail()).getByRole('button', { name })).toBeInTheDocument();
     }
     expect(within(rail()).queryByRole('button', { name: 'More' })).not.toBeInTheDocument();

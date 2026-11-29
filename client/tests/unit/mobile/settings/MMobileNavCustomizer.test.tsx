@@ -37,7 +37,7 @@ describe('MMobileNavCustomizer', () => {
     render(<MMobileNavCustomizer value={{ bar: [], more: [] }} onChange={vi.fn()} />);
 
     expect(rowLabels('In the bar')).toEqual(['Vacay', 'Journey']);
-    expect(rowLabels('Under “More”')).toEqual(['Atlas', 'Collections']);
+    expect(rowLabels('Under “More”')).toEqual(['Atlas', 'Places']);
   });
 
   it('FE-MOB-SETNAVC-002: Dashboard is listed pinned and has no reorder buttons', () => {

@@ -68,7 +68,7 @@
   "components/Map/locationMarkerMapbox.ts": 2,
   "components/Map/placePopup.ts": 6,
   "components/Map/poiCategories.ts": 7,
-  "components/Map/ratingBadge.ts": 2,
+  "components/Map/ratingBadge.ts": 1,
   "components/Map/reservationsMapbox.ts": 1,
   "components/Map/switcherRow.ts": 1,
   "components/Packing/PackingListPanelBagModal.tsx": 2,

@@ -1,3 +1,5 @@
+import './ratingBadge.css';
+
 /**
  * The rating a place carries, as a disc on the corner of its marker.
  *
@@ -12,15 +14,15 @@
 export function ratingBadgeHtml(rating: number | null | undefined): string {
   if (typeof rating !== 'number' || !(rating > 0)) return '';
   const label = Number.isInteger(rating) ? String(rating) : rating.toFixed(1);
-  return `<span style="
+  // Its amber and white live in ratingBadge.css, beside the list's badge of the same look.
+  return `<span class="trek-rating-badge" style="
     position:absolute;bottom:-4px;right:-4px;
     min-width:18px;height:18px;border-radius:9px;
     padding:0 4px;
-    background:#f59e0b;
     border:1.5px solid rgba(255,255,255,0.92);
     box-shadow:0 1px 4px rgba(0,0,0,0.25);
     display:flex;align-items:center;justify-content:center;
-    font-size:9px;font-weight:800;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45);
+    font-size:9px;font-weight:800;
     font-family:var(--font-system);line-height:1;
     box-sizing:border-box;white-space:nowrap;
   ">${label}</span>`;

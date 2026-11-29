@@ -153,6 +153,7 @@ describe('MCollEditSheet', () => {
       name: 'Hamburg',
       color: '#38BDF8',
       description: null,
+      icon: 'Bookmark',
       links: [{ label: 'Guide', url: 'https://hamburg.de' }],
     })
     // An edit must not re-navigate the way a create does.

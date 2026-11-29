@@ -1,4 +1,4 @@
-import { UserPlaceLinks } from '../../db/entities/UserPlaceLinks.entity';
+import { UserPlaceLinks, UserPlaceLinksLinkedBy } from '../../db/entities/UserPlaceLinks.entity';
 import { UserPlaceMergeDismissals } from '../../db/entities/UserPlaceMergeDismissals.entity';
 import { UserPlaceMerges } from '../../db/entities/UserPlaceMerges.entity';
 import { UserPlaces } from '../../db/entities/UserPlaces.entity';
@@ -93,11 +93,11 @@ export class PlaceIdentitiesService {
     }
     const first = uses[0];
     if (!first) throw placeNotFound();
-    const target =
-      request.identity_id === undefined ? { facts: await this.factsOfUse(reach, first) } : { id: request.identity_id };
+    const joining = request.identity_id;
     const identityId = await this.uow.transactional(async () => {
-      const id = 'id' in target ? target.id : await this.identities.createOwn(user.id, target.facts);
-      await this.attach(user.id, id, uses, 'user');
+      const id =
+        joining !== undefined ? joining : await this.identities.createOwn(user.id, await this.factsOfUse(reach, first));
+      await this.attach(user.id, id, uses, UserPlaceLinksLinkedBy.USER);
       await this.identities.touch(user.id, id);
       await this.prune(user.id);
       return id;
@@ -288,7 +288,7 @@ export class PlaceIdentitiesService {
       google_ftid: first.google_ftid,
       osm_id: first.osm_id,
     });
-    await this.attach(userId, id, usesOfRows(rows), 'merge');
+    await this.attach(userId, id, usesOfRows(rows), UserPlaceLinksLinkedBy.MERGE);
     return id;
   }
 

@@ -61,5 +61,6 @@ export async function searchMapSpots(query: string, lang?: string): Promise<MapM
   const q = query.trim();
   if (!q || isEffectivelyOffline()) return [];
   const res = lang ? await mapsApi.search(q, lang) : await mapsApi.search(q);
-  return (res?.places ?? []).map((row) => toMatch(row, q)).filter((m): m is MapMatch => m !== null);
+  const rows: readonly unknown[] = res?.places ?? [];
+  return rows.map((row: unknown) => toMatch(row, q)).filter((m: MapMatch | null): m is MapMatch => m !== null);
 }

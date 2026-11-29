@@ -23,6 +23,6 @@ export function originPairs(data: PlacesLibraryDetailResponse | null): {
   return {
     trips: pairs.filter((p): p is TripPair => p.origin.kind === 'trip' && p.detail.kind === 'trip'),
     lists: pairs.filter((p): p is ListPair => p.origin.kind === 'list' && p.detail.kind === 'list'),
-    description: pairs.map((p) => p.detail.info.description).find((d) => d?.trim()),
+    description: pairs.map((p) => p.detail.info.description).find((d) => d?.trim()) ?? undefined,
   };
 }
