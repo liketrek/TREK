@@ -7,7 +7,6 @@
   "components/Budget/CostsPanel.tsx": 1,
   "components/Budget/CostsToolbar.tsx": 1,
   "components/Collab/CollabNotesFilePreviewPortal.tsx": 3,
-  "components/Collections/AddPlaceToCollectionModal.tsx": 1,
   "components/Collections/BulkAssignLabelModal.tsx": 1,
   "components/Collections/CollectionPicker.tsx": 1,
   "components/Collections/ImportCollectionModal.tsx": 1,
