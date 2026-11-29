@@ -1,0 +1,13 @@
+/* The cover of a place of "All places" on the phone sits on a photo or a gradient,
+   so its scrim, close button and name keep the same dark glass and white in every
+   theme, as the desktop sheet's cover does in collections.css. */
+.m-libcover-scrim {
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.6));
+}
+.m-libcover-btn {
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+.m-libcover-name {
+  color: #fff;
+}

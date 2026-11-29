@@ -1,7 +1,7 @@
 import type { CollectionStatus, PlacesLibraryCounts, PlacesLibrarySort } from '@trek/shared';
 import { ArrowDownUp, Bookmark, CopyCheck, Globe2, Layers, Luggage, Tag } from 'lucide-react';
 import React from 'react';
-import { STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel';
+import { STATUS_META, STATUS_ORDER } from './collectionStatus';
 import type { Category, TranslationFn } from '../../types';
 import { getCategoryIcon } from '../shared/categoryIcons';
 import FilterDropdown, { type FilterOption } from './FilterDropdown';

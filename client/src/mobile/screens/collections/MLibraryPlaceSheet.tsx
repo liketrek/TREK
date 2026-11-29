@@ -35,6 +35,7 @@ import type { TranslationFn } from '../../../types';
 import { entityGradient } from '../../../utils/gradients';
 import MSheet from '../../components/MSheet';
 import { categoryMeta, STATUS_SPEC, tint, UNCATEGORIZED_META } from './collectionsMobileModel';
+import './libraryCover.css';
 import { Eyebrow } from './MCollSheetKit';
 
 interface MLibraryPlaceSheetProps {
@@ -94,7 +95,7 @@ function SheetCover({
       style={cover ? undefined : { backgroundImage: entityGradient(gradient) }}
     >
       {cover && <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/60" />
+      <div className="m-libcover-scrim absolute inset-0" />
       <div className="absolute inset-x-3 top-3 flex items-center gap-2">
         {entry?.category && (
           <span
@@ -109,13 +110,13 @@ function SheetCover({
           type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-black/30 text-white"
+          className="m-libcover-btn ms-auto flex h-8 w-8 items-center justify-center rounded-full"
         >
           <X size={16} />
         </button>
       </div>
       {entry && (
-        <h2 dir="auto" className="absolute inset-x-4 bottom-3 m-0 truncate text-title font-extrabold text-white">
+        <h2 dir="auto" className="m-libcover-name absolute inset-x-4 bottom-3 m-0 truncate text-title font-extrabold">
           {entry.name}
         </h2>
       )}
