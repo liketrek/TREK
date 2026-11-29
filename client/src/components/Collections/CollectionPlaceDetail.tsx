@@ -16,6 +16,7 @@ import { STATUS_META, STATUS_ORDER, normalizeLinkUrl } from '../../pages/collect
 import { Tooltip } from '../shared/Tooltip'
 import PlaceRating from '../shared/StarRating'
 import { useCollectionPlaceForm } from './useCollectionPlaceForm'
+import { CollectionLocationSearch } from './CollectionLocationSearch'
 
 function linkHost(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
@@ -75,7 +76,7 @@ export default function CollectionPlaceDetail({
   const descRef = useRef<HTMLTextAreaElement>(null)
   const {
     editing, setEditing, name, setName, categoryId, setCategoryId, description, setDescription, notes, setNotes, links, setLinks, setLink,
-    labelIds, toggleLabel, address, setAddress, lat, setLat, lng, setLng, saving, imgBusy, cover: banner, assignedLabels,
+    labelIds, toggleLabel, address, setAddress, lat, setLat, lng, setLng, pickPosition, positionPicked, needsPosition, saving, imgBusy, cover: banner, assignedLabels,
     handleImagePick: handleCoverPick, handleImageRemove, cancelEdit: resetForm, save,
   } = useCollectionPlaceForm({ place, labels, onSave, onUploadImage, t, normalizeLinkUrl, withCoordinates: true })
 
@@ -191,6 +192,8 @@ export default function CollectionPlaceDetail({
                 })}
               </div>
             </div>
+            {/* A place that has no position yet can be looked up here (#2837). */}
+            {needsPosition && <CollectionLocationSearch picked={positionPicked} onPick={pickPosition} t={t} />}
             {/* Address (#1870): free text, the coordinates stay separate */}
             <div className="col-detail-field">
               <div className="col-detail-label"><MapPin size={12} /> {t('places.formAddress')}</div>

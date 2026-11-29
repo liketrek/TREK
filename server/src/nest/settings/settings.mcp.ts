@@ -49,6 +49,9 @@ export { MAX_DASHBOARD_TIMEZONES };
  * refusal it can act on instead of parking 'kelvin' in a row the client then
  * silently ignores.
  */
+/** A display switch the client keeps as true or false. */
+const onOff = z.boolean();
+
 const DISPLAY_PREFERENCES = {
   start_page: z.enum(['dashboard', 'active_trip']),
   // The planner falls back to its plan view for a tab that does not exist, and
@@ -79,11 +82,13 @@ const DISPLAY_PREFERENCES = {
   // path accepts, and refusing them here would make a value TREK itself wrote
   // unwritable through this tool.
   dark_mode: z.union([z.enum(['light', 'dark', 'auto']), z.boolean()]),
-  map_booking_labels: z.boolean(),
-  map_always_show_routes: z.boolean(),
-  map_poi_pill_enabled: z.boolean(),
-  blur_booking_codes: z.boolean(),
-  optimize_from_accommodation: z.boolean(),
+  map_booking_labels: onOff,
+  // The names of a trip's places beside their pins on the trip map (PLC-05).
+  map_place_labels: onOff,
+  map_always_show_routes: onOff,
+  map_poi_pill_enabled: onOff,
+  blur_booking_codes: onOff,
+  optimize_from_accommodation: onOff,
   // The dashboard world clocks (#3044). [] is a valid choice and shows none;
   // leaving the key unset keeps the widget's own fallback list.
   dashboard_timezones: dashboardTimezonesSchema,

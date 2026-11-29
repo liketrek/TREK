@@ -784,6 +784,86 @@ describe('Tool: copy_collection_places_to_trip', () => {
     // A refused copy reaches nobody.
     expect(realtime.broadcastMock.mock.calls.filter(([, event]) => event === 'place:created')).toHaveLength(0);
   });
+
+  it('MCP-COLL-COPY-002: the notes stay in the list unless include_notes is passed (D9)', async () => {
+    const { user } = await makeUser(orm);
+    await makeCategory(orm);
+    const trip = await makeTrip(orm, user.id);
+    const col = await seedCollection(user.id, 'Plan');
+    const quiet = await insertRow(orm, CollectionPlaces, {
+      collection: col,
+      owner: user.id,
+      name: 'Quiet',
+      notes: 'mine',
+    });
+    const open = await insertRow(orm, CollectionPlaces, {
+      collection: col,
+      owner: user.id,
+      name: 'Open',
+      notes: 'ours',
+    });
+    await withHarness(user.id, async (h) => {
+      await h.client.callTool({
+        name: 'copy_collection_places_to_trip',
+        arguments: { trip_id: trip.id, place_ids: [quiet] },
+      });
+      await h.client.callTool({
+        name: 'copy_collection_places_to_trip',
+        arguments: { trip_id: trip.id, place_ids: [open], include_notes: true },
+      });
+    });
+    expect((await findRow(orm, Places, { trip: trip.id, name: 'Quiet' }))?.notes).toBeNull();
+    expect((await findRow(orm, Places, { trip: trip.id, name: 'Open' }))?.notes).toBe('ours');
+  });
+});
+
+describe('Tool: reorder_collection_places', () => {
+  it('MCP-COLL-ORDER-001: puts the places in the order named, the rest after them, as get_collection reads it', async () => {
+    const { user } = await makeUser(orm);
+    const col = await seedCollection(user.id, 'Order');
+    const a = await seedPlace(col, user.id, 'A');
+    const b = await seedPlace(col, user.id, 'B');
+    const c = await seedPlace(col, user.id, 'C');
+    await withHarness(user.id, async (h) => {
+      const done = parseToolResult(
+        await h.client.callTool({
+          name: 'reorder_collection_places',
+          arguments: { collectionId: col, orderedIds: [c, a] },
+        }),
+      );
+      expect(done).toEqual({ success: true });
+      const detail = parseToolResult(
+        await h.client.callTool({ name: 'get_collection', arguments: { collectionId: col } }),
+      ) as { places: { id: number }[] };
+      expect(detail.places.map((p) => p.id)).toEqual([c, a, b]);
+    });
+  });
+
+  it('MCP-COLL-ORDER-002: a place of another list is refused with the REST text, a viewer gets the read-only one', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: viewer } = await makeUser(orm);
+    const col = await seedCollection(owner.id, 'Mine');
+    const other = await seedCollection(owner.id, 'Other');
+    const a = await seedPlace(col, owner.id, 'A');
+    const foreign = await seedPlace(other, owner.id, 'Foreign');
+    await addMember(col, viewer.id, 'viewer');
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'reorder_collection_places',
+        arguments: { collectionId: col, orderedIds: [foreign, a] },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toBe('Every place of the order must be in this list, once');
+    });
+    await withHarness(viewer.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'reorder_collection_places',
+        arguments: { collectionId: col, orderedIds: [a] },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toBe('You have read-only access to this list');
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1138,6 +1218,7 @@ const WRITE_TOOLS = [
   'rate_collection_place',
   'delete_collection_place',
   'copy_collection_places_to_trip',
+  'reorder_collection_places',
   'create_collection_label',
   'update_collection_label',
   'delete_collection_label',
@@ -1161,7 +1242,7 @@ describe('Collection tools — scope gating', () => {
     }
   }
 
-  it('registers all 29 tools with null scopes (full access)', async () => {
+  it('registers all 30 tools with null scopes (full access)', async () => {
     const { user } = await makeUser(orm);
     const names = await listToolNames(user.id, null);
     for (const tool of [...READ_TOOLS, ...WRITE_TOOLS]) expect(names).toContain(tool);

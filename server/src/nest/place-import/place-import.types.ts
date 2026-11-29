@@ -4,7 +4,7 @@
  * insert, track colours, enrichment) stays with the domain that owns the rows,
  * PlacesService for a trip and CollectionsService for a list.
  */
-import type { CollectionGpxProblem } from '@trek/shared';
+import type { CollectionGpxProblem, CollectionMapProblem } from '@trek/shared';
 
 /** One place parsed out of a GPX file, not yet persisted. */
 export interface PreparedGpxPlace {
@@ -152,6 +152,17 @@ export class CollectionGpxError extends Error {
   ) {
     super(message);
     this.name = 'CollectionGpxError';
+  }
+}
+
+/** Why a KML or KMZ file was refused for a list (PLC-22), carried to the controller as the response's `code`. */
+export class CollectionMapError extends Error {
+  constructor(
+    readonly code: CollectionMapProblem,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'CollectionMapError';
   }
 }
 

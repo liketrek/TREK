@@ -80,6 +80,7 @@ function makeStore() {
     moveToList: vi.fn(async (_ids: number[], _target: number) => {}),
     duplicateToList: vi.fn(async (_ids: number[], _target: number) => {}),
     setSelectedIds: vi.fn((_ids: number[]) => {}),
+    reorderPlaces: vi.fn(async (_ids: number[]) => {}),
     createLabel: vi.fn(async (_name: string, _color?: string) => {}),
     updateLabel: vi.fn(async (_id: number, _body: Record<string, unknown>) => {}),
     deleteLabel: vi.fn(async (_id: number) => {}),
@@ -826,7 +827,7 @@ describe('useCollections — detail panel and copy to trip', () => {
     let res: { copied: number } | undefined
     await act(async () => { res = await result.current.handleCopyToTrip(20) })
 
-    expect(store.copyToTrip).toHaveBeenCalledWith(20, [4, 5])
+    expect(store.copyToTrip).toHaveBeenCalledWith(20, [4, 5], undefined, {})
     expect(res?.copied).toBe(2)
     expect(store.clearSelection).toHaveBeenCalled()
   })
@@ -834,7 +835,7 @@ describe('useCollections — detail panel and copy to trip', () => {
   it('FE-PAGE-COLL-070: copying without an open modal sends an empty id list', async () => {
     const { result } = await setup()
     await act(async () => { await result.current.handleCopyToTrip(20) })
-    expect(store.copyToTrip).toHaveBeenCalledWith(20, [])
+    expect(store.copyToTrip).toHaveBeenCalledWith(20, [], undefined, {})
     expect(store.clearSelection).not.toHaveBeenCalled()
   })
 })
@@ -1405,5 +1406,41 @@ describe('useCollections — route that is an invite (#2645)', () => {
     expect(setSearchParams).toHaveBeenCalledTimes(1)
     const drop = setSearchParams.mock.calls[0]?.[0] as (prev: URLSearchParams) => URLSearchParams
     expect(drop(new URLSearchParams('place=34&x=1')).toString()).toBe('x=1')
+  })
+
+  it('FE-PAGE-COLL-096: a list of its own, in its own order, with nothing filtered can be dragged; a search says why not', async () => {
+    store.collections = [collection({ id: 1 })]
+    store.activeId = 1
+    store.places = [place({ id: 4 }), place({ id: 5 })]
+    const { result, rerender } = await setup()
+    expect(result.current.reorderEnabled).toBe(true)
+    expect(result.current.reorderBlocked).toBe(false)
+    act(() => result.current.commitOrder([5, 4]))
+    expect(store.reorderPlaces).toHaveBeenCalledWith([5, 4])
+    store.search = 'kissa'
+    rerender()
+    expect(result.current.reorderEnabled).toBe(false)
+    expect(result.current.reorderBlocked).toBe(true)
+    store.activeId = 'all'
+    rerender()
+    expect(result.current.reorderBlocked).toBe(false)
+  })
+
+  it('FE-PAGE-COLL-097: the copy picker is offered the notes and the tags of the places about to be copied', async () => {
+    store.places = [
+      place({ id: 4, notes: '  ', tags: [{ id: 7, name: 'Coffee', color: '#f00' }] } as Partial<CollectionPlace> & { id: number }),
+      place({ id: 5, notes: 'Go early', tags: [{ id: 7, name: 'Coffee', color: '#f00' }, { id: 8, name: 'Late' }] } as Partial<CollectionPlace> & { id: number }),
+      place({ id: 6, notes: 'Not picked' }),
+    ]
+    store.selectedIds = [4, 5]
+    const { result } = await setup()
+    expect(result.current.copyCarryOptions).toEqual({ hasNotes: false, tags: [] })
+    act(() => result.current.openCopyForSelection())
+    expect(result.current.copyCarryOptions).toEqual({
+      hasNotes: true,
+      tags: [{ id: 7, name: 'Coffee', color: '#f00' }, { id: 8, name: 'Late', color: undefined }],
+    })
+    await act(async () => { await result.current.handleCopyToTrip(20, { include_notes: true }) })
+    expect(store.copyToTrip).toHaveBeenCalledWith(20, [4, 5], undefined, { include_notes: true })
   })
 })

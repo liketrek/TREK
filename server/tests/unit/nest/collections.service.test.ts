@@ -500,7 +500,7 @@ describe('status + updatePlace move', () => {
 // ── copy to trip ─────────────────────────────────────────────────────────────
 
 describe('copyToTrip', () => {
-  it('COLLECTIONS-SVC-020: reduced INSERT (itinerary defaults), skips dups, copies tags', async () => {
+  it('COLLECTIONS-SVC-020: reduced INSERT (itinerary defaults), skips dups, leaves tags unless asked (D9)', async () => {
     const u = createUser(testDb).user;
     createCategory(testDb);
     const trip = createTrip(testDb, u.id);
@@ -520,7 +520,7 @@ describe('copyToTrip', () => {
     expect(inserted.reservation_status).toBe('none'); // itinerary column took the table default
     expect(inserted.duration_minutes).toBe(60);
     const tagLink = { n: await countRows(await orm(), Tags, { place_tags_inverse: inserted.id }) };
-    expect(tagLink).toEqual({ n: 1 });
+    expect(tagLink).toEqual({ n: 0 }); // collections.copy-to-trip.test.ts covers the tags that are asked for
   });
 
   it('COLLECTIONS-SVC-021: rejects place_ids from a collection the user cannot see', async () => {

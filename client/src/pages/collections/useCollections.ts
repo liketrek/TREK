@@ -10,6 +10,7 @@ import { useToast } from '../../components/shared/Toast'
 import { collectionsApi } from '../../api/collections'
 import { downloadCollectionFile, downloadCollectionGpx, downloadCollectionKml, type CollectionExportFormat } from '../../components/Collections/collectionFile'
 import { getApiErrorMessage } from '../../types'
+import type { CopyCarry, CopyCarryOptions } from '../../components/Collections/useTripCopyPicker'
 import { canAddToCollection, canRemoveFromCollection, collectionRoleOf } from '../../utils/collectionAccess'
 import { addListener, removeListener } from '../../api/websocket'
 import { useCollectionStore, ALL_SAVED } from '../../store/collectionStore'
@@ -66,7 +67,7 @@ export function useCollections() {
     loadAll, setActive, refreshActive, loadCollection,
     deleteCollection,
     setStatus, updatePlace, uploadPlaceImage, ratePlace, deletePlace, deleteMany, copyToTrip, clearSelection,
-    moveToList, duplicateToList, setSelectedIds,
+    moveToList, duplicateToList, setSelectedIds, reorderPlaces,
     createLabel, updateLabel, deleteLabel, assignLabels,
     acceptInvite, declineInvite,
     setView, setStatusFilter, setCategoryFilter, setRatingFilter, setLabelFilter, setSortMode, setSearch, setSelectedPlaceId, setSelectMode, toggleSelect,
@@ -254,6 +255,16 @@ export function useCollections() {
     () => sortPlaces(filterPlaces(places, statusFilter, search, categoryFilter, isAllSaved ? [] : labelFilter, ratingFilter), sortMode),
     [places, statusFilter, search, categoryFilter, isAllSaved, labelFilter, ratingFilter, sortMode],
   )
+  // The list's own order can be dragged (#1457) only while every place of it is on
+  // screen in that order: a single list, its own sort, no search or filter hiding
+  // places, edit rights, not mid selection. With a filter on, the list says why not.
+  const orderShown = typeof activeId === 'number' && sortMode === 'default' && canEdit && !selectMode
+  const orderFiltered = !!search.trim() || statusFilter !== 'all' || categoryFilter !== 'all' || ratingFilter !== 'all' || labelFilter.length > 0
+  const reorderEnabled = orderShown && !orderFiltered
+  const reorderBlocked = orderShown && orderFiltered
+  const commitOrder = useCallback((orderedIds: number[]) => {
+    reorderPlaces(orderedIds).catch((err: unknown) => toast.error(getApiErrorMessage(err, t('common.error'))))
+  }, [reorderPlaces, toast, t])
   // Categories actually present in this list, for the category filter dropdown.
   const categoryOptions = useMemo(() => presentCategories(places), [places])
   // The active list's labels (with per-label counts) for the filter + manager.
@@ -327,6 +338,8 @@ export function useCollections() {
     (gpx: string, fileName: string) => collectionsApi.readGpx({ gpx, file_name: fileName }),
     [],
   )
+  /** A KML or KMZ map read the same way (PLC-22): the server reads it, nothing is written yet. */
+  const handleReadMap = useCallback((file: File) => collectionsApi.readMap(file), [])
 
   /**
    * Read a chosen file and create the list it describes.
@@ -551,9 +564,17 @@ export function useCollections() {
 
   const closeCopy = useCallback(() => setCopyIds(null), [])
 
-  const handleCopyToTrip = useCallback(async (tripId: number) => {
+  // What the places about to be copied carry, so the picker can offer to take it along.
+  const copyCarryOptions = useMemo<CopyCarryOptions>(() => {
+    const picked = places.filter(p => (copyIds ?? []).includes(p.id))
+    const tags = new Map<number, CopyCarryOptions['tags'][number]>()
+    for (const p of picked) for (const tag of p.tags ?? []) if (tag.id != null && tag.name) tags.set(tag.id, { id: tag.id, name: tag.name, color: tag.color })
+    return { hasNotes: picked.some(p => !!p.notes?.trim()), tags: [...tags.values()] }
+  }, [places, copyIds])
+
+  const handleCopyToTrip = useCallback(async (tripId: number, carry: CopyCarry = {}) => {
     const ids = copyIds ?? []
-    const res = await copyToTrip(tripId, ids)
+    const res = await copyToTrip(tripId, ids, undefined, carry)
     if (selectMode) clearSelection()
     return res
   }, [copyIds, copyToTrip, selectMode, clearSelection])
@@ -565,7 +586,8 @@ export function useCollections() {
     mapLocked, toggleMapLocked,
     // store data
     collections, ownedLists, sharedLists, activeCollection, isAllSaved, isOwner,
-    myRole, canEdit, canDelete,
+    copyCarryOptions,
+    myRole, canEdit, canDelete, reorderEnabled, reorderBlocked, commitOrder,
     canShare, shareMemberCount,
     activeId, places, visiblePlaces, mappable, hasMappable, members, incomingInvites, routeInvite, orderedInvites, counts,
     view, statusFilter, categoryFilter, categoryOptions, ratingFilter, sortMode, search, selectedPlaceId, selectMode, selectedIds,
@@ -582,7 +604,7 @@ export function useCollections() {
     showAddPlace, setShowAddPlace, handlePlaceAdded,
     showImport, setShowImport,
     exporting, handleExportList,
-    showImportFile, setShowImportFile, handleImportFile, handleImportFileInto, handleReadGpx,
+    showImportFile, setShowImportFile, handleImportFile, handleImportFileInto, handleReadGpx, handleReadMap,
     writableLists,
     confirmDeleteList, setConfirmDeleteList,
     mobileRailOpen, setMobileRailOpen,

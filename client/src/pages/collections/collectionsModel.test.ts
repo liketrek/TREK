@@ -182,14 +182,14 @@ describe('collectionsModel', () => {
       expect(sortPlaces(places).map(p => p.id)).toEqual([2, 3, 1]);
     });
 
-    it('FE-COLLECTIONS-MODEL-011: ties on sort_order fall back to created_at newest-first', () => {
+    it('FE-COLLECTIONS-MODEL-011: ties on sort_order fall back to oldest first, then id, as the server orders them', () => {
       const places = [
+        cp({ id: 4, name: 'D', status: 'idea', sort_order: 0, created_at: '2025-02-01T00:00:00Z' }),
         cp({ id: 1, name: 'A', status: 'idea', sort_order: 0, created_at: '2025-01-01T00:00:00Z' }),
         cp({ id: 2, name: 'B', status: 'idea', sort_order: 0, created_at: '2025-03-01T00:00:00Z' }),
         cp({ id: 3, name: 'C', status: 'idea', sort_order: 0, created_at: '2025-02-01T00:00:00Z' }),
       ];
-      // newest created_at first
-      expect(sortPlaces(places).map(p => p.id)).toEqual([2, 3, 1]);
+      expect(sortPlaces(places).map(p => p.id)).toEqual([1, 3, 4, 2]);
     });
 
     it('FE-COLLECTIONS-MODEL-012: missing sort_order is treated as 0', () => {

@@ -3,6 +3,7 @@ import { MapViewAuto } from '../../../../components/Map/MapViewAuto'
 import { MapCompassPill, type CompassMap } from '../../../../components/Map/MapCompassPill'
 import { MAP_LAYER_SWITCHER_INSET, MAP_ROUND_CONTROL_SIZE } from '../../../../components/Map/MapLayerSwitcher'
 import { TripRouteOverviewPill, TripRouteOverviewPanel } from '../../../../components/Map/TripRouteOverview'
+import { PlaceNamesPill } from '../../../../components/Map/PlaceNamesPill'
 import { DawarichTrailPill } from '../../../../components/Map/DawarichTrailPill'
 import PoiCategoryPill from '../../../../components/Map/PoiCategoryPill'
 import { usePoiExplore } from '../../../../components/Map/usePoiExplore'
@@ -388,6 +389,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
         className="pointer-events-none invisible absolute start-0 top-0 pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)]"
       />
       <MapViewAuto
+        placeNames
         tripId={planner.tripId}
         dawarichTrack={planner.dawarichTrail.track}
         places={stageMap ? stagePlaces : planner.mapPlaces}
@@ -537,6 +539,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
           {!planner.roadtripActive && (
             <TripRouteOverviewPill active={planner.overviewShown} onToggle={planner.toggleOverview} />
           )}
+          <PlaceNamesPill />
         </div>
       )}
     </div>

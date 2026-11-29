@@ -159,6 +159,10 @@ export interface Settings {
   /** Places not planned into any day are drawn as small markers without their photo (#2024). */
   map_compact_unplanned?: boolean
   map_booking_labels?: boolean
+  /** The names of a trip's places stand beside their pins on the trip map (PLC-05); absent reads as off. */
+  map_place_labels?: boolean
+  /** Place names beside the trip map's markers (#2796). */
+  map_place_labels?: boolean
   map_poi_pill_enabled?: boolean
   /** The trip map pans to where the assistant searches and suggests places; absent reads as on. */
   assistant_map_follow?: boolean

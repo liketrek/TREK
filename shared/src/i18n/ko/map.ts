@@ -31,6 +31,8 @@ const map: TranslationStrings = {
     '위치 접근이 차단되어 있습니다. 기기 설정을 확인하세요. 설치된 앱은 브라우저와 별도의 위치 권한을 사용합니다.',
   'map.location.unavailable': '현재 위치를 확인할 수 없습니다.',
   'map.location.timeout': '위치를 확인하는 데 시간이 너무 오래 걸렸습니다. 하늘이 잘 보이는 곳에서 다시 시도하세요.',
+  'map.placeNames.show': '장소 이름 표시',
+  'map.placeNames.hide': '장소 이름 숨기기',
   'map.overview.show': '전체 여행 보기',
   'map.lock.lock': '지도 보기 고정',
   'map.lock.unlock': '선택 항목에 따라 지도 이동',

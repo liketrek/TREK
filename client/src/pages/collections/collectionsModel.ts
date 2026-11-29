@@ -12,17 +12,18 @@ import { textMatchesSearch } from '../../utils/placeSearch'
 // draw it too); re-exported here for the page and its views.
 export { STATUS_META, STATUS_ORDER, nextStatus } from '../../components/Collections/collectionStatus'
 
-/** Order the places for display. 'default' keeps the saved order (sort_order,
- *  then newest first); 'name_asc' sorts alphabetically by name (locale-aware). */
+/** Order the places for display. 'default' is the list's own order, the one the
+ *  server keeps and the reader can drag (#1457): sort_order, then oldest first, then
+ *  id, exactly as the server answers; 'name_asc' sorts by name (locale-aware). */
 export function sortPlaces(places: CollectionPlace[], mode: CollectionSortMode = 'default'): CollectionPlace[] {
   if (mode === 'name_asc') {
     return [...places].sort((a, b) => a.name.localeCompare(b.name))
   }
-  return [...places].sort((a, b) => {
-    const so = (a.sort_order ?? 0) - (b.sort_order ?? 0)
-    if (so !== 0) return so
-    return (b.created_at ?? '').localeCompare(a.created_at ?? '')
-  })
+  return [...places].sort((a, b) =>
+    (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    || (a.created_at ?? '').localeCompare(b.created_at ?? '')
+    || a.id - b.id,
+  )
 }
 
 /** Apply the active status filter + free-text search (name/address/notes) +

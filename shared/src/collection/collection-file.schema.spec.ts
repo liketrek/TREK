@@ -1,6 +1,8 @@
 import {
   COLLECTION_GPX_PLACE_FIELDS,
   MAX_COLLECTION_FILE_BYTES,
+  COLLECTION_FILE_FORMAT,
+  collectionMapReadResultSchema,
   collectionFilePlaceSchema,
   collectionGpxReadRequestSchema,
 } from './collection-file.schema';
@@ -54,5 +56,23 @@ describe('collectionFilePlaceSchema website (#2483)', () => {
     expect(place('https://example.fr').website).toBe('https://example.fr');
     expect(place('javascript:alert(1)').website).toBeNull();
     expect(place('Chapelle').website).toBeNull();
+  });
+});
+
+describe('collectionMapReadResultSchema (PLC-22)', () => {
+  const file = { format: COLLECTION_FILE_FORMAT, version: 1, name: 'Lisbon', places: [{ name: 'Miradouro' }] };
+
+  it('carries the file, a folder per place and every placemark left out with its reason', () => {
+    const read = {
+      file,
+      folders: ['Views'],
+      skipped: [{ name: 'Tram 28', folder: null, reason: 'line' }],
+    };
+    expect(collectionMapReadResultSchema.parse(read)).toEqual(read);
+  });
+
+  it('refuses a skip reason it does not know', () => {
+    const read = { file, folders: [null], skipped: [{ name: null, folder: null, reason: 'polygon' }] };
+    expect(collectionMapReadResultSchema.safeParse(read).success).toBe(false);
   });
 });

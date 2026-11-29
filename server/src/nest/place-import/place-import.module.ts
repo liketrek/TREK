@@ -1,5 +1,6 @@
 import { PlaceImportService } from './place-import.service';
 import { CollectionGpxProvider } from './providers/collection-gpx.provider';
+import { CollectionKmlProvider } from './providers/collection-kml.provider';
 import { GoogleDirectionsProvider } from './providers/google-directions.provider';
 import { GoogleListProvider } from './providers/google-list.provider';
 import { GoogleMapsShortLinkProvider } from './providers/google-maps-short-link.provider';
@@ -24,6 +25,7 @@ import { Module } from '@nestjs/common';
     GpxProvider,
     CollectionGpxProvider,
     KmlProvider,
+    CollectionKmlProvider,
     GoogleListProvider,
     GoogleDirectionsProvider,
     NaverListProvider,

@@ -1,4 +1,4 @@
-// FE-COMP-COLPLACEHOOK-001 to FE-COMP-COLPLACEHOOK-013: the saved place detail logic
+// FE-COMP-COLPLACEHOOK-001 to FE-COMP-COLPLACEHOOK-015: the saved place detail logic
 // behind both the desktop detail sheet and the phone sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { CollectionLabel, CollectionPlace } from '@trek/shared';
@@ -271,5 +271,31 @@ describe('useCollectionPlaceForm', () => {
     });
     expect(onSave).toHaveBeenCalledWith({ image_url: null });
     expect(addToast).toHaveBeenCalledTimes(2);
+  });
+
+  it('FE-COMP-COLPLACEHOOK-014: a picked position is saved even where the form has no coordinate fields (#2837)', async () => {
+    const { result, props } = setup({ place: place({ address: null, lat: null, lng: null }) });
+    expect(result.current.needsPosition).toBe(true);
+    act(() => result.current.pickPosition({ lat: 35.66, lng: 139.7, address: 'Shibuya, Tokyo' }));
+    expect(result.current.address).toBe('Shibuya, Tokyo');
+    expect(result.current.positionPicked).toBe(true);
+    await act(() => result.current.save());
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ lat: 35.66, lng: 139.7, address: 'Shibuya, Tokyo' })
+    );
+  });
+
+  it('FE-COMP-COLPLACEHOOK-015: without a pick the phone form never sends coordinates, and a pick keeps a typed address', async () => {
+    const { result, props } = setup();
+    expect(result.current.needsPosition).toBe(false);
+    act(() => result.current.setAddress('Typed by hand'));
+    await act(() => result.current.save());
+    expect(props.onSave).toHaveBeenLastCalledWith(expect.not.objectContaining({ lat: expect.anything() }));
+    act(() => result.current.pickPosition({ lat: 0, lng: 0, address: 'Somewhere else' }));
+    expect(result.current.address).toBe('Typed by hand');
+    await act(() => result.current.save());
+    expect(props.onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lat: 0, lng: 0, address: 'Typed by hand' })
+    );
   });
 });

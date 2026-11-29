@@ -672,3 +672,22 @@
 .trek-dash .col-drawer-head button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--ink-2); }
 .trek-dash .col-drawer-head button:hover { background: var(--surface-2); color: var(--ink); }
 @media (max-width: 720px) { .trek-dash .col-drawer { padding-top: calc(16px + env(safe-area-inset-top, 0px)); } }
+
+/* The list's own order (#1457): a grip in the row's start padding, shown on hover and
+   focus, and a line where a dragged place would land. */
+.trek-dash .col-lrow.can-reorder { position: relative; }
+.trek-dash .col-lgrip {
+  position: absolute; inset-block: 0; inset-inline-start: 0; width: 16px;
+  display: grid; place-items: center; color: var(--ink-3); opacity: 0; cursor: grab;
+  border-radius: var(--r-md) 0 0 var(--r-md); transition: opacity .12s;
+}
+.trek-dash .col-lgrip:active { cursor: grabbing; }
+.trek-dash .col-lrow:hover .col-lgrip, .trek-dash .col-lgrip:focus-visible { opacity: 1; }
+.trek-dash .col-lrow.dragging { opacity: .45; }
+.trek-dash .col-lrow.drop-before::before, .trek-dash .col-lrow.drop-after::after {
+  content: ''; position: absolute; inset-inline: 8px; height: 2px; border-radius: 2px;
+  background: var(--accent); pointer-events: none;
+}
+.trek-dash .col-lrow.drop-before::before { top: -5px; }
+.trek-dash .col-lrow.drop-after::after { bottom: -5px; }
+.trek-dash .col-reorder-note { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; font-size: 12px; color: var(--ink-3); }

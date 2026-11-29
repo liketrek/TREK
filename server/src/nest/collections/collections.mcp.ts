@@ -25,6 +25,7 @@ import {
   collectionSavePlaceRequestSchema,
   collectionPlaceUpdateRequestSchema,
   collectionCopyToTripRequestSchema,
+  collectionPlacesReorderRequestSchema,
   collectionLabelCreateRequestSchema,
   collectionLabelUpdateRequestSchema,
   collectionLabelAssignRequestSchema,
@@ -45,6 +46,7 @@ import type {
   CollectionSavePlaceRequest,
   CollectionPlaceUpdateRequest,
   CollectionCopyToTripRequest,
+  CollectionPlacesReorderRequest,
   CollectionInviteRequest,
   CollectionLabelCreateRequest,
   CollectionLabelUpdateRequest,
@@ -445,7 +447,7 @@ export class CollectionsMcp {
   @Tool({
     name: 'copy_collection_places_to_trip',
     description:
-      'Copy one or more saved collection places into a trip (dedup precheck on the server). Ratings (#1435) travel into the trip; trip members keep voting there. Requires edit access to the target trip.',
+      "Copy one or more saved collection places into a trip (dedup precheck on the server). Ratings (#1435) travel into the trip; trip members keep voting there. A saved place's notes and tags stay in the list unless asked for: include_notes: true copies the notes, tag_ids names the tags (of those the places carry) to bring, each as a tag of the trip, reusing a trip tag of the same name. Without either field, neither is copied. Requires edit access to the target trip.",
     inputSchema: collectionCopyToTripRequestSchema.shape,
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
     when: collectionsAddonOn,
@@ -455,6 +457,27 @@ export class CollectionsMcp {
     try {
       // The copies reach every tab of the trip, the asking one included.
       return ok(await this.collections.copyToTrip(ctx.userId, body, this.guards.tripEvents(body.trip_id)));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+
+  @Tool({
+    name: 'reorder_collection_places',
+    description:
+      "Put a list's saved places in a new order, the order every member sees and get_collection and list_collection_places read. Pass the list's place ids (collection place ids) first to last; places left out follow in the order they had. Every id must be a place of that list. Needs edit rights on the list (owner, admin or editor).",
+    inputSchema: { collectionId: idSchema, ...collectionPlacesReorderRequestSchema.shape },
+    annotations: TOOL_ANNOTATIONS_WRITE,
+    when: collectionsAddonOn,
+    access: { group: 'collections', mode: 'write' },
+  })
+  async reorderCollectionPlaces(
+    { collectionId, orderedIds }: { collectionId: number } & CollectionPlacesReorderRequest,
+    ctx: McpContext,
+  ) {
+    try {
+      await this.collections.reorderPlaces(ctx.userId, collectionId, orderedIds);
+      return ok({ success: true });
     } catch (err) {
       return fail(err);
     }

@@ -1,6 +1,7 @@
 import { CalendarDays, Copy, Loader2, MapPin, Search, Luggage } from 'lucide-react'
 import type { TranslationFn } from '../../../types'
-import { useTripCopyPicker } from '../../../components/Collections/useTripCopyPicker'
+import { useTripCopyPicker, type CopyCarry, type CopyCarryOptions } from '../../../components/Collections/useTripCopyPicker'
+import CopyCarryPanel from '../../../components/Collections/CopyCarryPanel'
 import MSheet from '../../components/MSheet'
 import { SheetHeader } from './MCollSheetKit'
 import MSkeleton from '../../components/MSkeleton'
@@ -8,7 +9,9 @@ import MSkeleton from '../../components/MSkeleton'
 interface MCollTripPickerSheetProps {
   open: boolean
   count: number
-  onCopy: (tripId: number) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  onCopy: (tripId: number, carry: CopyCarry) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  /** The notes and tags the copied places carry, offered to take along. */
+  carryOptions?: CopyCarryOptions
   onClose: () => void
   t: TranslationFn
 }
@@ -17,9 +20,9 @@ interface MCollTripPickerSheetProps {
  * "Copy to trip" trip picker: searchable trip rows; tapping one copies the
  * selected places and reconciles the dedup result into toasts.
  */
-export default function MCollTripPickerSheet({ open, count, onCopy, onClose, t }: MCollTripPickerSheetProps) {
-  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy } =
-    useTripCopyPicker({ open, onCopy, onClose, t })
+export default function MCollTripPickerSheet({ open, count, onCopy, carryOptions, onClose, t }: MCollTripPickerSheetProps) {
+  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy, offersCarry, includeNotes, setIncludeNotes, tagIds, toggleTag } =
+    useTripCopyPicker({ open, onCopy, onClose, t, carryOptions })
 
   const title = t('collections.copyN', { count })
 
@@ -37,6 +40,11 @@ export default function MCollTripPickerSheet({ open, count, onCopy, onClose, t }
             className="min-w-0 flex-1 bg-transparent font-geist text-[0.78125rem] text-m-ink outline-none placeholder:text-m-faint"
           />
         </div>
+        {offersCarry && carryOptions && (
+          <div className="mb-3">
+            <CopyCarryPanel options={carryOptions} includeNotes={includeNotes} onIncludeNotes={setIncludeNotes} tagIds={tagIds} onToggleTag={toggleTag} variant="sheet" t={t} />
+          </div>
+        )}
         {loading ? (
           <MSkeleton variant="rows" count={4} />
         ) : filtered.length === 0 ? (

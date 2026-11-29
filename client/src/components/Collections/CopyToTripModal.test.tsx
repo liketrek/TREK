@@ -162,7 +162,7 @@ describe('CopyToTripModal', () => {
     fireEvent.click(await screen.findByText('Rome 2026'));
 
     await waitFor(() => expect(props.onClose).toHaveBeenCalled());
-    expect(onCopy).toHaveBeenCalledWith(1);
+    expect(onCopy).toHaveBeenCalledWith(1, {});
     expect(addToast).toHaveBeenCalledWith('Copied 2 places', 'success', undefined);
   });
 

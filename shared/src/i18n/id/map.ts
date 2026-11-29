@@ -31,6 +31,8 @@ const map: TranslationStrings = {
   'map.location.unavailable': 'Lokasi Anda tidak dapat ditentukan.',
   'map.location.timeout':
     'Penentuan lokasi terlalu lama. Coba lagi di tempat dengan pandangan langit yang lebih terbuka.',
+  'map.placeNames.show': 'Tampilkan nama tempat',
+  'map.placeNames.hide': 'Sembunyikan nama tempat',
   'map.overview.show': 'Tampilkan seluruh perjalanan',
   'map.lock.lock': 'Kunci tampilan peta',
   'map.lock.unlock': 'Biarkan peta mengikuti pilihan',

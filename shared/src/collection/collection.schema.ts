@@ -271,11 +271,28 @@ export const collectionDeleteManyRequestSchema = z.object({
 });
 export type CollectionDeleteManyRequest = z.infer<typeof collectionDeleteManyRequestSchema>;
 
-/** Copy one or many saved places INTO a trip (dedup precheck on server). */
+/**
+ * Copy one or many saved places INTO a trip (dedup precheck on server).
+ *
+ * A saved place's notes and tags stay in the list unless the request asks for
+ * them (D9): a note is often private, and a tag is somebody's own. Older clients
+ * that send neither field get the places without both.
+ */
 export const collectionCopyToTripRequestSchema = z.object({
   trip_id: z.number().int(),
   place_ids: z.array(z.number().int()).min(1),
   force: z.boolean().optional(),
+  include_notes: z
+    .boolean()
+    .optional()
+    .describe("true copies each saved place's notes into the trip; left out or false, the notes stay in the list"),
+  tag_ids: z
+    .array(z.number().int())
+    .max(50)
+    .optional()
+    .describe(
+      'Ids of tags the saved places carry that should come along. Each becomes a tag of the trip, reusing a trip tag of the same name; ids a place does not carry are ignored. Left out, no tags are copied',
+    ),
 });
 export type CollectionCopyToTripRequest = z.infer<typeof collectionCopyToTripRequestSchema>;
 
@@ -286,6 +303,23 @@ export const collectionCopyToTripResponseSchema = z.object({
   created: z.array(z.object({ id: z.number(), source_id: z.number() })),
 });
 export type CollectionCopyToTripResponse = z.infer<typeof collectionCopyToTripResponseSchema>;
+
+/** The most places one reorder names; well past the size lists grow to. */
+export const MAX_COLLECTION_REORDER_PLACES = 10000;
+
+/**
+ * A list's places in the order its members want them (PLC-03). Every id must
+ * be a place of that list. Places it leaves out (saved by someone else since
+ * the list was loaded) keep their relative order and follow the named ones.
+ */
+export const collectionPlacesReorderRequestSchema = z.object({
+  orderedIds: z
+    .array(z.number().int())
+    .min(1)
+    .max(MAX_COLLECTION_REORDER_PLACES)
+    .describe("The list's place ids (collection place ids) in the new order, first to last"),
+});
+export type CollectionPlacesReorderRequest = z.infer<typeof collectionPlacesReorderRequestSchema>;
 
 /** Saved places and labels asked for by their ids, across every list the caller can see (get_collection_items). */
 export const collectionItemsRequestSchema = z.object({

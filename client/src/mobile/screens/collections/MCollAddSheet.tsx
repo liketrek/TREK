@@ -1,4 +1,4 @@
-import { Check, Loader2, MapPin, Search, X, MapPinPlus } from 'lucide-react'
+import { Check, Loader2, MapPin, MapPinOff, Search, X, MapPinPlus } from 'lucide-react'
 import type { Category, TranslationFn } from '../../../types'
 import { STATUS_ORDER } from '../../../pages/collections/collectionsModel'
 import MSheet from '../../components/MSheet'
@@ -28,7 +28,7 @@ interface MCollAddSheetProps {
 export default function MCollAddSheet({ open, collectionId, collectionName, lists, categories, onClose, onAdded, t }: MCollAddSheetProps) {
   const {
     query, setQuery, results, setResults, searching, name, setName, address, setAddress, categoryId, setCategoryId,
-    status, setStatus, description, setDescription, saving, targetId, setTargetId, search, pick, save,
+    status, setStatus, description, setDescription, saving, targetId, setTargetId, search, pick, save, positionMissing,
   } = useAddPlaceToCollection({ variant: 'sheet', open, collectionId, collectionName, lists, t, onClose, onAdded })
 
   return (
@@ -114,6 +114,12 @@ export default function MCollAddSheet({ open, collectionId, collectionName, list
             hand-typed place can carry one too (the desktop dialog always could). */}
         <Eyebrow className="mb-[6px] mt-[14px]">{t('places.formAddress').toUpperCase()}</Eyebrow>
         <input value={address} onChange={e => setAddress(e.target.value)} placeholder={t('places.formAddressPlaceholder')} className={INPUT_CLS} />
+        {positionMissing && (
+          <p className="mt-2 flex items-start gap-1.5 text-caption text-m-muted">
+            <MapPinOff size={13} strokeWidth={2} aria-hidden="true" className="mt-px flex-none text-warning" />
+            {t('collections.addNoPositionHint')}
+          </p>
+        )}
 
         <Eyebrow className="mb-[6px] mt-[14px]">{t('collections.category').toUpperCase()}</Eyebrow>
         <MCollCategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} t={t} />

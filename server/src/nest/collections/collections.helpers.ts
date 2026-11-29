@@ -1,5 +1,14 @@
 import type { CollectionPlacePosition, CollectionPlaceRow } from '../../db/repositories/Collections.repository';
-import type { CollectionFilePlace, CollectionLink, CollectionPlaceUpdateRequest, CollectionStatus } from '@trek/shared';
+import type { PlaceRow } from '../../db/repositories/Places.repository';
+import type { DedupSet } from '../places/places.helpers';
+import { externalIdsOf } from '@trek/shared';
+import type {
+  CollectionFilePlace,
+  CollectionLink,
+  CollectionPlaceUpdateRequest,
+  CollectionStatus,
+  PlaceMatchCandidate,
+} from '@trek/shared';
 
 import { z } from 'zod';
 
@@ -106,4 +115,56 @@ export function decodePlacesCursor(cursor: string): CollectionPlacePosition | nu
   if (!parsed.success) return null;
   const [sortOrder, createdAt, id] = parsed.data;
   return { sortOrder, createdAt, id };
+}
+
+/** Rows grouped by their pid, each group in the order the rows came, for the batched hydration reads. */
+export function groupByPid<R extends { pid: number }, V>(rows: R[], value: (row: R) => V): Record<number, V[]> {
+  const out: Record<number, V[]> = {};
+  for (const row of rows) (out[row.pid] ??= []).push(value(row));
+  return out;
+}
+
+/** What saving a trip place into a list takes from it, for the single and the bulk save alike. */
+export function tripPlaceFields(p: PlaceRow) {
+  return {
+    name: p.name,
+    description: p.description ?? null,
+    lat: p.lat ?? null,
+    lng: p.lng ?? null,
+    address: p.address ?? null,
+    category_id: p.category_id ?? null,
+    price: p.price ?? null,
+    currency: p.currency ?? null,
+    notes: p.notes ?? null,
+    image_url: p.image_url ?? null,
+    google_place_id: p.google_place_id ?? null,
+    google_ftid: p.google_ftid ?? null,
+    osm_id: p.osm_id ?? null,
+    website: p.website ?? null,
+    phone: p.phone ?? null,
+  };
+}
+
+/** The importers' dedup set over a trip's places: a place renamed in the trip is still known by its provider id (#1550). */
+export function tripDedupSet(existing: PlaceMatchCandidate[]): DedupSet {
+  const dedup: DedupSet = { names: new Set(), coords: [], externalIds: new Set() };
+  for (const r of existing) {
+    for (const id of externalIdsOf(r)) dedup.externalIds.add(id);
+    if (r.name) dedup.names.add(r.name.trim().toLowerCase());
+    else if (r.lat != null && r.lng != null) dedup.coords.push({ lat: r.lat, lng: r.lng });
+  }
+  return dedup;
+}
+
+/**
+ * A list's ids in the order a reorder asks for (PLC-03): the named ones first,
+ * then the ones it did not name in the order they had, so a place saved by
+ * somebody else since the list was loaded is kept rather than dropped.
+ * Null when the request names an id twice or one the list does not hold.
+ */
+export function placeOrderOf(current: number[], requested: number[]): number[] | null {
+  const held = new Set(current);
+  const named = new Set(requested);
+  if (named.size !== requested.length || requested.some((id) => !held.has(id))) return null;
+  return [...requested, ...current.filter((id) => !named.has(id))];
 }

@@ -32,6 +32,8 @@ const map: TranslationStrings = {
     'Locatietoegang is geblokkeerd. Controleer de apparaatinstellingen; een geïnstalleerde app heeft een eigen locatiemachtiging, los van de browser.',
   'map.location.unavailable': 'Je locatie kon niet worden bepaald.',
   'map.location.timeout': 'Het bepalen van je locatie duurde te lang. Probeer het opnieuw met vrij zicht op de lucht.',
+  'map.placeNames.show': 'Plaatsnamen tonen',
+  'map.placeNames.hide': 'Plaatsnamen verbergen',
   'map.overview.show': 'Hele reis tonen',
   'map.lock.lock': 'Kaartweergave vergrendelen',
   'map.lock.unlock': 'Kaart de selectie laten volgen',

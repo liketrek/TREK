@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'Platsåtkomst är blockerad. Kontrollera enhetens inställningar; en installerad app har ett eget platstillstånd, skilt från webbläsaren.',
   'map.location.unavailable': 'Din plats kunde inte fastställas.',
   'map.location.timeout': 'Platsbestämningen tog för lång tid. Försök igen med friare sikt mot himlen.',
+  'map.placeNames.show': 'Visa platsnamn',
+  'map.placeNames.hide': 'Dölj platsnamn',
   'map.overview.show': 'Visa hela resan',
   'map.lock.lock': 'Lås kartvyn',
   'map.lock.unlock': 'Låt kartan följa markeringen',

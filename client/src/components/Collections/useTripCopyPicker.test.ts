@@ -1,4 +1,4 @@
-// FE-COMP-TRIPCOPYHOOK-001 to FE-COMP-TRIPCOPYHOOK-009: the "Copy to trip" picker logic
+// FE-COMP-TRIPCOPYHOOK-001 to FE-COMP-TRIPCOPYHOOK-011: the "Copy to trip" picker logic
 // behind both the desktop dialog and the phone sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from 'vitest';
@@ -93,7 +93,7 @@ describe('useTripCopyPicker', () => {
     await act(async () => {
       await result.current.handleCopy(1);
     });
-    expect(props.onCopy).toHaveBeenCalledWith(1);
+    expect(props.onCopy).toHaveBeenCalledWith(1, {});
     expect(addToast).toHaveBeenCalledWith('collections.copiedCount:{"count":2}', 'success', undefined);
     expect(addToast).toHaveBeenCalledTimes(1);
     expect(props.onClose).toHaveBeenCalledTimes(1);
@@ -150,5 +150,38 @@ describe('useTripCopyPicker', () => {
       await empty.result.current.handleCopy(1);
     });
     expect(empty.props.onCopy).not.toHaveBeenCalled();
+  });
+
+  it('FE-COMP-TRIPCOPYHOOK-010: notes and tags stay behind unless picked, and only the offered tags go along', async () => {
+    const carryOptions = {
+      hasNotes: true,
+      tags: [
+        { id: 7, name: 'Coffee' },
+        { id: 8, name: 'Late' },
+      ],
+    };
+    const { result, props } = setup({ carryOptions });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.offersCarry).toBe(true);
+    await act(() => result.current.handleCopy(1));
+    expect(props.onCopy).toHaveBeenLastCalledWith(1, {});
+    act(() => {
+      result.current.setIncludeNotes(true);
+      result.current.toggleTag(8);
+      result.current.toggleTag(7);
+      result.current.toggleTag(7);
+    });
+    expect(result.current.tagIds).toEqual([8]);
+    await act(() => result.current.handleCopy(2));
+    expect(props.onCopy).toHaveBeenLastCalledWith(2, { include_notes: true, tag_ids: [8] });
+  });
+
+  it('FE-COMP-TRIPCOPYHOOK-011: a reopened picker starts with nothing taken along, and offers nothing without notes or tags', async () => {
+    const { result, rerender, props } = setup({ carryOptions: { hasNotes: true, tags: [] } });
+    act(() => result.current.setIncludeNotes(true));
+    rerender({ ...props, open: false });
+    rerender({ ...props, open: true, carryOptions: { hasNotes: false, tags: [] } });
+    expect(result.current.includeNotes).toBe(false);
+    expect(result.current.offersCarry).toBe(false);
   });
 });

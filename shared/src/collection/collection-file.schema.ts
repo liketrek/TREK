@@ -285,6 +285,50 @@ export interface CollectionGpxReadResult {
   track_points: number;
 }
 
+/*
+ * ── KML and KMZ in (PLC-22) ──────────────────────────────────────────────
+ *
+ * Google My Maps and Google Earth hand out KML or KMZ. Read the same way as a
+ * GPX: the server turns the uploaded file into a list file and touches no
+ * table, the browser shows it, and what the user keeps of it goes through the
+ * same import routes as any other file.
+ */
+
+/** The most bytes a KML or KMZ upload may have, the trip map import's cap. */
+export const MAX_COLLECTION_MAP_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+/** Why a KML or KMZ file was not read, as the `code` of the 4xx that says so. */
+export const COLLECTION_MAP_PROBLEMS = ['no-file', 'not-map', 'unreadable', 'too-large', 'too-many-places'] as const;
+export type CollectionMapProblem = (typeof COLLECTION_MAP_PROBLEMS)[number];
+
+/**
+ * Why a placemark did not become a place: `line` for a path (a list has no
+ * lines), `no_point` for an area or a placemark without any geometry,
+ * `invalid` for one the place contract refused (coordinates out of range).
+ */
+export const COLLECTION_MAP_SKIP_REASONS = ['line', 'no_point', 'invalid'] as const;
+export type CollectionMapSkipReason = (typeof COLLECTION_MAP_SKIP_REASONS)[number];
+
+export const collectionMapReadResultSchema = z.object({
+  /** The list file the map amounts to, ready for the import routes. */
+  file: collectionFileSchema,
+  /**
+   * The KML folder each place sat in, by its index in `file.places` (null at
+   * the top level). Carried for a later mapping onto categories or labels; the
+   * import does not read it.
+   */
+  folders: z.array(z.string().nullable()),
+  /** Every placemark that did not become a place, in document order. */
+  skipped: z.array(
+    z.object({
+      name: z.string().nullable(),
+      folder: z.string().nullable(),
+      reason: z.enum(COLLECTION_MAP_SKIP_REASONS),
+    }),
+  ),
+});
+export type CollectionMapReadResult = z.infer<typeof collectionMapReadResultSchema>;
+
 export interface CollectionGpxExport {
   /** The list's name, for the file name. */
   name: string;

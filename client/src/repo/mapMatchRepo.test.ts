@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mapsApi } from '../api/client';
 import { isEffectivelyOffline } from '../sync/networkMode';
-import { findOnMap, stayQueries } from './mapMatchRepo';
+import { findOnMap, searchMapSpots, stayQueries } from './mapMatchRepo';
 
 vi.mock('../sync/networkMode', () => ({ isEffectivelyOffline: vi.fn(() => false) }));
 vi.mock('../api/client', () => ({ mapsApi: { search: vi.fn() } }));
@@ -64,6 +64,30 @@ describe('finding a stay on the map', () => {
   it('FE-MAP-MATCH-004: offline there is nothing to ask', async () => {
     vi.mocked(isEffectivelyOffline).mockReturnValue(true);
     await expect(findOnMap(['Hotel'])).resolves.toBeNull();
+    expect(mapsApi.search).not.toHaveBeenCalled();
+  });
+});
+
+describe('searching spots to pick from', () => {
+  it('FE-MAP-MATCH-101: lists every hit with coordinates and leaves the others out', async () => {
+    vi.mocked(mapsApi.search).mockResolvedValue({
+      places: [
+        { name: 'Kissa Sakaiki', address: 'Shibuya, Tokyo', lat: 35.66, lng: 139.7 },
+        { name: 'No position', address: 'Somewhere' },
+        { name: 'Null Island', lat: 0, lng: 0 },
+      ],
+    } as never);
+    await expect(searchMapSpots('  kissa ', 'ja')).resolves.toEqual([
+      { lat: 35.66, lng: 139.7, label: 'Kissa Sakaiki, Shibuya, Tokyo', address: 'Shibuya, Tokyo' },
+      { lat: 0, lng: 0, label: 'Null Island' },
+    ]);
+    expect(mapsApi.search).toHaveBeenCalledWith('kissa', 'ja');
+  });
+
+  it('FE-MAP-MATCH-102: a blank query or no connection asks nothing', async () => {
+    await expect(searchMapSpots('   ')).resolves.toEqual([]);
+    vi.mocked(isEffectivelyOffline).mockReturnValue(true);
+    await expect(searchMapSpots('Tokyo')).resolves.toEqual([]);
     expect(mapsApi.search).not.toHaveBeenCalled();
   });
 });

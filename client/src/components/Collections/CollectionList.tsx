@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef } from 'react'
-import { Check, MapPin } from 'lucide-react'
+import { Check, GripVertical, Info, MapPin } from 'lucide-react'
 import type { CollectionPlace, CollectionStatus, CollectionLabel } from '@trek/shared'
 import type { TranslationFn } from '../../types'
 import PlaceAvatar from '../shared/PlaceAvatar'
 import StatusBadge from './StatusBadge'
 import CollectionPlaceTags from './CollectionPlaceTags'
+import { usePlaceReorder } from './usePlaceReorder'
 
 interface CollectionListProps {
   places: CollectionPlace[]
@@ -15,6 +16,11 @@ interface CollectionListProps {
   onOpenPlace: (id: number) => void
   onStatusChange?: (placeId: number, status: CollectionStatus) => void
   onToggleSelect: (id: number) => void
+  /** The list's own order may be dragged right now (#1457). */
+  reorderEnabled?: boolean
+  /** It could be, but a search or filter hides places, so the list says why not. */
+  reorderBlocked?: boolean
+  onReorder?: (orderedIds: number[]) => void
   t: TranslationFn
 }
 
@@ -24,7 +30,8 @@ interface CollectionListProps {
  * open the place (or toggle it in select mode).
  */
 export default function CollectionList({
-  places, labels, selectedPlaceId, selectMode, selectedIds, onOpenPlace, onStatusChange, onToggleSelect, t,
+  places, labels, selectedPlaceId, selectMode, selectedIds, onOpenPlace, onStatusChange, onToggleSelect,
+  reorderEnabled = false, reorderBlocked = false, onReorder, t,
 }: CollectionListProps): React.ReactElement {
   const labelsById = useMemo(() => new Map(labels.map(l => [l.id, l])), [labels])
   // Bring the selected row into view — e.g. when it was picked from the map.
@@ -33,8 +40,14 @@ export default function CollectionList({
     selectedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [selectedPlaceId])
 
+  const order = useMemo(() => places.map(p => p.id), [places])
+  const reorder = usePlaceReorder(order, reorderEnabled && !!onReorder, ids => onReorder?.(ids))
+
   return (
     <div className="col-listview">
+      {reorderBlocked && (
+        <p className="col-reorder-note"><Info size={13} /> {t('collections.reorderBlocked')}</p>
+      )}
       {places.map(place => {
         const selected = selectedIds.includes(place.id)
         const active = selectedPlaceId === place.id
@@ -51,8 +64,21 @@ export default function CollectionList({
             tabIndex={0}
             onClick={() => (selectMode ? onToggleSelect(place.id) : onOpenPlace(place.id))}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (selectMode) onToggleSelect(place.id); else onOpenPlace(place.id) } }}
-            className={`col-lrow col-lrow-place${active || selected ? ' sel' : ''}`}
+            className={`col-lrow col-lrow-place${active || selected ? ' sel' : ''}${reorder.enabled ? ' can-reorder' : ''}${reorder.dragId === place.id ? ' dragging' : ''}${reorder.dropSide(place.id) ? ` drop-${reorder.dropSide(place.id)}` : ''}`}
+            {...reorder.rowProps(place.id)}
           >
+            {reorder.enabled && (
+              <span
+                className="col-lgrip"
+                role="button"
+                tabIndex={0}
+                aria-label={t('collections.reorderHandle', { name: place.name })}
+                onClick={e => e.stopPropagation()}
+                {...reorder.handleProps(place.id)}
+              >
+                <GripVertical size={14} />
+              </span>
+            )}
             {selectMode ? (
               <span className={`col-lcheck${selected ? ' on' : ''}`}>{selected && <Check size={14} strokeWidth={3} />}</span>
             ) : (

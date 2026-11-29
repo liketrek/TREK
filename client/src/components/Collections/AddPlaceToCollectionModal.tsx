@@ -4,8 +4,7 @@ import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { Bookmark, Search, MapPin, MapPinned, Loader2, Trash2, Check, X } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
-import { AddRowButton, EditorField, GRID_2, INPUT, PANEL, Segmented, TEXTAREA } from '../shared/dialogParts'
-import { NumericInput } from '../shared/NumericInput'
+import { AddRowButton, EditorField, INPUT, Segmented, TEXTAREA } from '../shared/dialogParts'
 import NoteFormatToolbar from '../shared/NoteFormatToolbar'
 import { Tooltip } from '../shared/Tooltip'
 import { getCategoryIcon } from '../shared/categoryIcons'
@@ -14,6 +13,7 @@ import type { Category, TranslationFn } from '../../types'
 import type { CollectionStatus } from '@trek/shared'
 import { str } from './addPlaceModel'
 import { useAddPlaceToCollection } from './useAddPlaceToCollection'
+import { PlaceFormLocation } from '../Planner/PlaceFormLocation'
 
 /**
  * The search row, pinned to the top of the scrolling body. The dialog stays open
@@ -50,7 +50,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
   const {
     query, setQuery, results, searching, noResults, setNoResults, dismissResults, name, setName, address, setAddress,
     lat, setLat, lng, setLng, categoryId, setCategoryId, description, setDescription, links, setLinks, setLink,
-    status, setStatus, saving, search, pick, coordPaste, save,
+    status, setStatus, saving, search, pick, save,
   } = useAddPlaceToCollection({
     variant: 'dialog', open: isOpen, collectionId, collectionName, t, onClose, onAdded, normalizeLinkUrl,
     // The dialog stays open for the next place, so hand the caret back to the
@@ -159,26 +159,12 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
 
       {/* Where it is: filled in by a picked result, but also typeable, so a place
           can be added by GPS alone (#1435). */}
-      <div className={PANEL}>
-        <EditorField label={t('places.formAddress')} htmlFor={`${fieldId}-address`}>
-          <input
-            id={`${fieldId}-address`}
-            type="text"
-            value={address}
-            onChange={e => setAddress(e.target.value)}
-            placeholder={t('places.formAddressPlaceholder')}
-            className={INPUT}
-          />
-        </EditorField>
-        <div role="group" aria-label={t('collections.coordinates')} className={GRID_2}>
-          <EditorField label={t('places.formLatLabel')} htmlFor={`${fieldId}-lat`}>
-            <NumericInput id={`${fieldId}-lat`} mode="signed" value={lat} onValueChange={setLat} onPaste={coordPaste} placeholder={t('places.formLat')} className={INPUT} />
-          </EditorField>
-          <EditorField label={t('places.formLngLabel')} htmlFor={`${fieldId}-lng`}>
-            <NumericInput id={`${fieldId}-lng`} mode="signed" value={lng} onValueChange={setLng} onPaste={coordPaste} placeholder={t('places.formLng')} className={INPUT} />
-          </EditorField>
-        </div>
-      </div>
+      <PlaceFormLocation
+        fieldId={fieldId}
+        form={{ address, lat, lng }}
+        onChange={(field, value) => ({ address: setAddress, lat: setLat, lng: setLng })[field](value)}
+        warnWithoutCoordinates
+      />
 
       <EditorField label={t('mobileCollections.status')}>
         <Segmented<CollectionStatus>

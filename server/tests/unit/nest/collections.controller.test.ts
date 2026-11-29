@@ -2,11 +2,11 @@ import { RuntimeEnvService } from '../../../src/nest/app-config/runtime-env.serv
 import { CollectionsController } from '../../../src/nest/collections/collections.controller';
 import type { CollectionsService } from '../../../src/nest/collections/collections.service';
 import { DomainError } from '../../../src/nest/common/domain-error';
-import { CollectionGpxError } from '../../../src/nest/place-import/place-import.types';
+import { CollectionGpxError, CollectionMapError } from '../../../src/nest/place-import/place-import.types';
 import type { StorageService } from '../../../src/nest/storage/storage.service';
 import type { User } from '../../../src/types';
 import { HttpException } from '@nestjs/common';
-import type { CollectionGpxProblem } from '@trek/shared';
+import type { CollectionGpxProblem, CollectionMapProblem } from '@trek/shared';
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
@@ -452,6 +452,66 @@ describe('CollectionsController', () => {
       });
       const c = new CollectionsController(svc, new RuntimeEnvService(), storageStub);
       expect(() => c.readGpx({ gpx: 'x' })).toThrow('disk on fire');
+    });
+  });
+
+  describe('map/read (PLC-22)', () => {
+    const upload = { buffer: Buffer.from('<kml/>'), originalname: 'lisbon.kml' } as Express.Multer.File;
+
+    /** The status and body an async handler rejects with. */
+    async function rejected(run: Promise<unknown>): Promise<{ status: number; body: unknown }> {
+      try {
+        await run;
+      } catch (err) {
+        expect(err).toBeInstanceOf(HttpException);
+        const e = err as HttpException;
+        return { status: e.getStatus(), body: e.getResponse() };
+      }
+      throw new Error('expected a refusal');
+    }
+
+    it('hands the upload to the service and answers what it read', async () => {
+      const read = { file: { name: 'Lisbon' }, folders: [], skipped: [] };
+      const svc = makeService({ readCollectionMap: vi.fn().mockResolvedValue(read) });
+      const c = new CollectionsController(svc, new RuntimeEnvService(), storageStub);
+      expect(await c.readMap(upload)).toBe(read);
+      expect(svc.readCollectionMap).toHaveBeenCalledWith(upload.buffer, 'lisbon.kml');
+    });
+
+    it('answers 400 no-file without an upload, a refusal with its code, 413 for size', async () => {
+      const c = new CollectionsController(makeService(), new RuntimeEnvService(), storageStub);
+      expect(await rejected(c.readMap(undefined))).toEqual({
+        status: 400,
+        body: { error: 'No file uploaded', code: 'no-file' },
+      });
+      const refuse = (code: CollectionMapProblem) =>
+        new CollectionsController(
+          makeService({ readCollectionMap: vi.fn().mockRejectedValue(new CollectionMapError(code, 'refused')) }),
+          new RuntimeEnvService(),
+          storageStub,
+        );
+      for (const code of ['not-map', 'unreadable', 'too-many-places'] as const) {
+        expect(await rejected(refuse(code).readMap(upload))).toEqual({ status: 400, body: { error: 'refused', code } });
+      }
+      expect(await rejected(refuse('too-large').readMap(upload))).toEqual({
+        status: 413,
+        body: { error: 'refused', code: 'too-large' },
+      });
+    });
+
+    it('lets any other failure through untouched', async () => {
+      const svc = makeService({ readCollectionMap: vi.fn().mockRejectedValue(new Error('disk on fire')) });
+      const c = new CollectionsController(svc, new RuntimeEnvService(), storageStub);
+      await expect(c.readMap(upload)).rejects.toThrow('disk on fire');
+    });
+  });
+
+  describe('PUT /:id/places/reorder (PLC-03)', () => {
+    it('forwards the list, the order and the socket id, and answers { success: true }', async () => {
+      const svc = makeService({ reorderPlaces: vi.fn() });
+      const c = new CollectionsController(svc, new RuntimeEnvService(), storageStub);
+      expect(await c.reorderPlaces(user, 3, { orderedIds: [9, 8] }, 'sock-1')).toEqual({ success: true });
+      expect(svc.reorderPlaces).toHaveBeenCalledWith(1, 3, [9, 8], 'sock-1');
     });
   });
 });

@@ -20,3 +20,8 @@ export function addressWithoutCoordinates(place: {
 }): boolean {
   return !!place.address?.trim() && !(isCoordinate(place.lat) && isCoordinate(place.lng));
 }
+
+/** Whether a place has a full coordinate pair to put it on the map. */
+export function hasCoordinates(place: { lat?: Coordinate; lng?: Coordinate }): boolean {
+  return isCoordinate(place.lat) && isCoordinate(place.lng);
+}

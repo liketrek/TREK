@@ -70,9 +70,18 @@ const collection: TranslationStrings = {
   'collections.importDoneSkipped': '{count} ja hi eren i s’han deixat igual',
   'collections.importDoneSkipped.one': '{count} ja hi era i s’ha deixat igual',
   'collections.importDoneClean': 'Ara són tots a {name}',
-  'collections.sort.default': 'Predeterminat',
+  'collections.sort.default': 'Ordre propi',
+  'collections.reorderBlocked': 'Esborra la cerca i els filtres per arrossegar els llocs al teu propi ordre.',
+  'collections.reorderHandle': 'Mou {name} o fes servir les tecles de fletxa',
   'collections.sort.nameAsc': 'Nom (A–Z)',
   'collections.coordinates': 'Coordenades',
+  'collections.findPosition': 'Trobar la posició',
+  'collections.findPositionPlaceholder': 'Cerca aquest lloc al mapa',
+  'collections.findPositionHint':
+    'Aquest lloc encara no té coordenades, per això no surt al mapa. Cerca’l a sota i tria el resultat correcte.',
+  'collections.findPositionPicked': 'Posició triada. Desa per posar el lloc al mapa.',
+  'collections.addNoPositionHint':
+    'Sense triar un resultat de la cerca de dalt, aquest lloc no tindrà coordenades i no sortirà al mapa.',
   'collections.showList': 'Mostra la llista',
   'collections.expandMap': 'Ampliar el mapa',
   'collections.hero.mine': 'La meva col·lecció',
@@ -120,6 +129,13 @@ const collection: TranslationStrings = {
   'collections.copyN': 'Copia {count} al viatge',
   'collections.copyN.one': 'Copia al viatge',
   'collections.copyToTripSearch': 'Cercar viatges',
+  'collections.copyCarry.title': 'Emporta’t',
+  'collections.copyCarry.notes': 'Notes', // same-as-en
+  'collections.copyCarry.notesHint':
+    'Desactivat, les notes es queden a la llista. Activat, tothom al viatge les pot llegir.',
+  'collections.copyCarry.tags': 'Etiquetes',
+  'collections.copyCarry.tagsHint':
+    'Una etiqueta triada passa a ser una etiqueta del viatge, compartida amb els viatgers.',
   'collections.searchLists': 'Cerca llistes',
   'collections.copyToTripConfirm': 'Copiar',
   'collections.noTrips': 'Encara no hi ha viatges',
@@ -209,6 +225,16 @@ const collection: TranslationStrings = {
     'Aquest fitxer també té {count} punt de traça. Les traces no s’importen, només els punts de pas.',
   'collections.file.gpxEmpty': 'Aquest fitxer GPX no té punts de pas, així que no hi ha res per importar.',
   'collections.file.errorNotGpx': 'Això no és un fitxer GPX.',
+  'collections.file.errorNotMap': 'Aquest fitxer no és un mapa KML o KMZ que TREK pugui llegir.',
+  'collections.file.mapPicked': '{picked} de {total} triats',
+  'collections.file.mapAll': 'Tria-ho tot',
+  'collections.file.mapNone': 'No triïs res',
+  'collections.file.mapSkipped': '{count} entrades es deixen fora',
+  'collections.file.mapSkipped.one': '{count} entrada es deixa fora',
+  'collections.file.mapUnnamed': 'Sense nom',
+  'collections.file.mapSkipLine': 'una línia, no un lloc',
+  'collections.file.mapSkipNoPoint': 'una àrea o sense posició',
+  'collections.file.mapSkipInvalid': 'coordenades fora de rang',
   'collections.file.errorTooManyPlaces':
     'Aquest fitxer té més de {count} llocs. Divideix-lo i importa’n les parts d’una en una.',
   'collections.file.errorTooManyPlaces.one':

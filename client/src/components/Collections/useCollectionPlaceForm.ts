@@ -6,6 +6,7 @@ import { mapsApi } from '../../api/client';
 import type { TranslationFn } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { normalizeImageFile } from '../../utils/convertHeic';
+import { hasCoordinates } from '../Planner/placeCoordinates';
 import { useToast } from '../shared/Toast';
 import { cleanListLinks } from './useListEditor';
 
@@ -92,6 +93,9 @@ export function useCollectionPlaceForm({
   const [address, setAddress] = useState(shown?.address ?? '');
   const [lat, setLat] = useState(coordText(shown?.lat));
   const [lng, setLng] = useState(coordText(shown?.lng));
+  // A position picked from the map search (#2837). The phone form has no coordinate
+  // fields, so its save only sends coordinates once one was picked here.
+  const [positionPicked, setPositionPicked] = useState(false);
   const [saving, setSaving] = useState(false);
   // A higher res photo pulled from the maps provider when the place has none of
   // its own; the list avatar's little thumbnail is too low res for the cover.
@@ -110,7 +114,16 @@ export function useCollectionPlaceForm({
     setAddress(p.address ?? '');
     setLat(coordText(p.lat));
     setLng(coordText(p.lng));
+    setPositionPicked(false);
   }, []);
+
+  /** Takes a hit of the position search: its coordinates, and its address only where the form has none. */
+  const pickPosition = (spot: { lat: number; lng: number; address?: string }) => {
+    setLat(String(spot.lat));
+    setLng(String(spot.lng));
+    if (!address.trim() && spot.address) setAddress(spot.address);
+    setPositionPicked(true);
+  };
 
   // Reseed the form and fetch the cover only when a DIFFERENT place opens (keyed on
   // the id, not on every field).
@@ -201,7 +214,9 @@ export function useCollectionPlaceForm({
     };
     setSaving(true);
     try {
-      await onSave(withCoordinates ? { ...base, lat: parseCoordinate(lat), lng: parseCoordinate(lng) } : base);
+      await onSave(
+        withCoordinates || positionPicked ? { ...base, lat: parseCoordinate(lat), lng: parseCoordinate(lng) } : base
+      );
       setEditing(false);
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')));
@@ -230,6 +245,10 @@ export function useCollectionPlaceForm({
     address,
     setAddress,
     lat,
+    pickPosition,
+    positionPicked,
+    // The search row is for places saved without a position, not for moving one that has it.
+    needsPosition: !!shown && !hasCoordinates(shown),
     setLat,
     lng,
     setLng,

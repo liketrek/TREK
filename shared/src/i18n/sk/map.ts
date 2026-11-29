@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'Prístup k polohe je zablokovaný. Skontrolujte nastavenia zariadenia; nainštalovaná aplikácia má vlastné oprávnenie na polohu, nezávislé od prehliadača.',
   'map.location.unavailable': 'Vašu polohu sa nepodarilo zistiť.',
   'map.location.timeout': 'Zisťovanie polohy trvalo príliš dlho. Skúste to znova s voľným výhľadom na oblohu.',
+  'map.placeNames.show': 'Zobraziť názvy miest',
+  'map.placeNames.hide': 'Skryť názvy miest',
   'map.overview.show': 'Zobraziť celú cestu',
   'map.lock.lock': 'Uzamknúť zobrazenie mapy',
   'map.lock.unlock': 'Nechať mapu sledovať výber',

@@ -185,6 +185,7 @@ describe('longitude on write', () => {
       source_trip_id: null,
       source_place_id: null,
       links: null,
+      sort_order: 0,
     });
     const lngOf = async () => (await findRow(t.orm, CollectionPlaces, { id }))?.lng;
     expect(await lngOf()).toBeCloseTo(2.35, 9);

@@ -31,13 +31,7 @@ import { Tags } from '../../db/entities/Tags.entity';
 import type { TagsRepository } from '../../db/repositories/Tags.repository';
 import { Users } from '../../db/entities/Users.entity';
 import type { UsersRepository } from '../../db/repositories/Users.repository';
-import {
-  COORD_DEDUP_TOLERANCE,
-  externalIdsOf,
-  isPlaceDuplicate,
-  trackInsertedInDedupSet,
-  type DedupSet,
-} from '../places/places.helpers';
+import { COORD_DEDUP_TOLERANCE, isPlaceDuplicate, trackInsertedInDedupSet } from '../places/places.helpers';
 import {
   placeMatchStrategies,
   collectionFilePlaceSchema,
@@ -55,6 +49,7 @@ import {
   type CollectionKmlExport,
   type CollectionGpxReadRequest,
   type CollectionGpxReadResult,
+  type CollectionMapReadResult,
 } from '@trek/shared';
 import type {
   Collection,
@@ -76,7 +71,9 @@ import type {
 import { NotificationsService } from '../notifications/notifications.service';
 import { PlaceImportService, type ExportedCollectionFile } from '../place-import/place-import.service';
 import { UnitOfWork } from '../database/unit-of-work';
-import { filePlaceOf, listingWriteOf, parseLinks, serializeLinks } from './collections.helpers';
+import {
+  filePlaceOf, groupByPid, listingWriteOf, parseLinks, placeOrderOf, serializeLinks, tripDedupSet, tripPlaceFields,
+} from './collections.helpers';
 
 // Errors: a DomainError carrying a status; TrekExceptionFilter maps it to that code with an `{ error }` body.
 
@@ -190,13 +187,7 @@ export class CollectionsService {
   // -------------------------------------------------------------------------
 
   private async loadTagsByCollectionPlaceIds(placeIds: number[]): Promise<Record<number, { id: number; name: string; color: string }[]>> {
-    const out: Record<number, { id: number; name: string; color: string }[]> = {};
-    const rows = await this.collectionsRepo.loadTagsByPlaceIds(placeIds);
-    for (const r of rows) {
-      if (!out[r.pid]) out[r.pid] = [];
-      out[r.pid].push({ id: r.id, name: r.name, color: r.color });
-    }
-    return out;
+    return groupByPid(await this.collectionsRepo.loadTagsByPlaceIds(placeIds), r => ({ id: r.id, name: r.name, color: r.color }));
   }
 
   /** A list's own label definitions, in display order. */
@@ -206,24 +197,12 @@ export class CollectionsService {
 
   /** Assigned label ids per place, batched (mirrors loadTagsByCollectionPlaceIds). */
   private async loadLabelIdsByPlaceIds(placeIds: number[]): Promise<Record<number, number[]>> {
-    const out: Record<number, number[]> = {};
-    const rows = await this.collectionsRepo.loadLabelIdsByPlaceIds(placeIds);
-    for (const r of rows) {
-      if (!out[r.pid]) out[r.pid] = [];
-      out[r.pid].push(r.label_id);
-    }
-    return out;
+    return groupByPid(await this.collectionsRepo.loadLabelIdsByPlaceIds(placeIds), r => r.label_id);
   }
 
   /** Per-voter rating rows (#1435), batched (mirrors loadTagsByCollectionPlaceIds). */
   private async loadRatingsByCollectionPlaceIds(placeIds: number[]): Promise<Record<number, { user_id: number; username: string; avatar: string | null; rating: number }[]>> {
-    const out: Record<number, { user_id: number; username: string; avatar: string | null; rating: number }[]> = {};
-    const rows = await this.collectionsRepo.loadRatingsByPlaceIds(placeIds);
-    for (const { pid, ...rest } of rows) {
-      if (!out[pid]) out[pid] = [];
-      out[pid].push(rest);
-    }
-    return out;
+    return groupByPid(await this.collectionsRepo.loadRatingsByPlaceIds(placeIds), ({ pid: _pid, ...vote }) => vote);
   }
 
   private async hydratePlaces(rows: PlaceRow[]): Promise<CollectionPlace[]> {
@@ -370,6 +349,11 @@ export class CollectionsService {
    */
   readCollectionGpx(body: CollectionGpxReadRequest): CollectionGpxReadResult {
     return this.placeImport.readCollectionGpx(body.gpx, body.file_name);
+  }
+
+  /** A KML or KMZ upload read the same way (PLC-22): nothing written, the result goes to an import route. */
+  readCollectionMap(file: Buffer, fileName: string): Promise<CollectionMapReadResult> {
+    return this.placeImport.readCollectionMap(file, fileName);
   }
 
   /**
@@ -616,6 +600,21 @@ export class CollectionsService {
     if (moved) this.realtime.broadcastToUser(userId, { type: 'collections:updated', collectionId: moved }, socketId);
   }
 
+  /**
+   * The list's places in the order its members set by hand (PLC-03), for anyone who may edit it. The whole
+   * list is written 0..n-1 in one transaction, so a first reorder fixes exactly the order asked for, and a
+   * place saved meanwhile by somebody else follows the named ones instead of being dropped.
+   */
+  async reorderPlaces(userId: number, collectionId: number, orderedIds: number[], socketId?: string): Promise<void> {
+    await this.assertCanEdit(userId, collectionId);
+    await this.uow.transactional(async () => {
+      const order = placeOrderOf(await this.collectionPlaces.idsInOrder(collectionId), orderedIds);
+      if (!order) httpError(400, 'Every place of the order must be in this list, once');
+      await this.collectionPlaces.setSortOrders(collectionId, order);
+    });
+    await this.notifyCollectionUsers(collectionId, socketId, 'collections:updated');
+  }
+
   // -------------------------------------------------------------------------
   // Dedup (collection-scoped ports of placeService helpers)
   // -------------------------------------------------------------------------
@@ -709,31 +708,22 @@ export class CollectionsService {
     // Insert + tags + ratings-copy are one logical write — atomic since the
     // post-fold quirk pass (the relocation carried them un-transacted).
     const placeId = await this.uow.transactional(async () => {
+      // source_place_id/source_trip_id are raw client input: kept only when the caller can see that
+      // trip and the place lives in it, else both are stored as null, and only then do the trip's
+      // ratings come along, so nobody harvests votes from a trip they cannot open. R6's two-layer
+      // order: assertCanEdit (the entry guard, above) ran FIRST; the trip-access check (AP1) SECOND.
+      const source = await this.verifiedSource(userId, body.source_trip_id, body.source_place_id);
       const id = await this.collectionPlaces.insertSavedPlace({
         collection_id: body.collection_id, owner_id: ownerId, saved_by: userId,
         name: body.name, description: body.description ?? null, lat: body.lat ?? null, lng: body.lng ?? null, address: body.address ?? null,
         category_id: body.category_id ?? null, price: body.price ?? null, currency: body.currency ?? null, notes: body.notes ?? null,
         image_url: body.image_url ?? null, google_place_id: body.google_place_id ?? null, google_ftid: body.google_ftid ?? null,
         osm_id: body.osm_id ?? null, website: body.website ?? null, phone: body.phone ?? null,
-        status: body.status ?? 'idea', source_trip_id: body.source_trip_id ?? null, source_place_id: body.source_place_id ?? null,
-        links: serializeLinks(body.links),
+        status: body.status ?? 'idea', source_trip_id: source?.tripId ?? null, source_place_id: source?.placeId ?? null,
+        links: serializeLinks(body.links), sort_order: await this.nextPlaceOrder(body.collection_id),
       });
-
       await this.attachTags(id, body.tag_ids);
-      // Carry trip ratings ONLY when the caller can actually see the source place.
-      // source_place_id/source_trip_id are raw client input, so verify trip access +
-      // that the place lives in that trip before reading place_ratings — otherwise a
-      // member could harvest co-members' votes on places in trips they cannot access
-      // (mirrors the canAccessTrip gate in saveFromTripPlace). R6's two-layer order:
-      // assertCanEdit (this method's own entry guard, above) ran FIRST; the trip-access
-      // check (AP1) runs SECOND, here, inside the write path — never reversed.
-      if (
-        body.source_place_id && body.source_trip_id &&
-        (await this.trips.findAccessible(body.source_trip_id, userId)) &&
-        (await this.tripPlaces.existsInTrip(body.source_place_id, body.source_trip_id))
-      ) {
-        await this.copyTripRatings(body.source_place_id, id, body.collection_id);
-      }
+      if (source) await this.copyTripRatings(source.placeId, id, body.collection_id);
       return id;
     });
     await this.notifyCollectionUsers(body.collection_id, socketId, 'collections:updated');
@@ -750,26 +740,19 @@ export class CollectionsService {
     if (!place) httpError(404, 'Place not found');
 
     return this.savePlace(userId, {
-      collection_id: collectionId,
-      name: place.name,
-      description: place.description ?? null,
-      lat: place.lat ?? null,
-      lng: place.lng ?? null,
-      address: place.address ?? null,
-      category_id: place.category_id ?? null,
-      price: place.price ?? null,
-      currency: place.currency ?? null,
-      notes: place.notes ?? null,
-      image_url: place.image_url ?? null,
-      google_place_id: place.google_place_id ?? null,
-      google_ftid: place.google_ftid ?? null,
-      osm_id: place.osm_id ?? null,
-      website: place.website ?? null,
-      phone: place.phone ?? null,
-      source_trip_id: tripId,
-      source_place_id: placeId,
-      force,
+      collection_id: collectionId, ...tripPlaceFields(place), source_trip_id: tripId, source_place_id: placeId, force,
     }, socketId);
+  }
+
+  /** The source a save names, when the caller can open that trip and the place is one of its own; null otherwise. */
+  private async verifiedSource(userId: number, tripId?: number | null, placeId?: number | null) {
+    if (!tripId || !placeId || !(await this.trips.findAccessible(tripId, userId))) return null;
+    return (await this.tripPlaces.existsInTrip(placeId, tripId)) ? { tripId, placeId } : null;
+  }
+
+  /** Where a new place goes in a list: after its last one (PLC-03). Read inside the writing transaction. */
+  private async nextPlaceOrder(collectionId: number): Promise<number> {
+    return (await this.collectionsRepo.maxPlaceSortOrder(collectionId)) + 1;
   }
 
   /** The trip's places as offered to the bulk import, each already carrying the verdict
@@ -815,6 +798,7 @@ export class CollectionsService {
     const skipped: { id: number; name: string }[] = [];
     // The whole batch is one logical write — atomic since the post-fold quirk pass.
     await this.uow.transactional(async () => {
+      let sortOrder = await this.nextPlaceOrder(collectionId);
       for (const placeId of placeIds) {
         const p = await this.tripPlaces.findInTrip(placeId, tripId);
         if (!p) continue;
@@ -834,17 +818,10 @@ export class CollectionsService {
           skipped.push({ id: placeId, name });
           continue;
         }
-        // Same 22-column insert shape as `savePlace` (CL42), with `status`/`links`
-        // hardcoded ('idea'/null) exactly the way the legacy statement bound them
-        // as literals rather than placeholders — see `insertSavedPlace`'s own
-        // docstring for why this is the SAME method, not a second insert shape.
+        // savePlace's insert (CL42), with `status`/`links` as the legacy literals ('idea'/null).
         const newId = await this.collectionPlaces.insertSavedPlace({
-          collection_id: collectionId, owner_id: ownerId, saved_by: userId,
-          name, description: p.description ?? null, lat, lng, address: p.address ?? null,
-          category_id: p.category_id ?? null, price: p.price ?? null, currency: p.currency ?? null, notes: p.notes ?? null,
-          image_url: p.image_url ?? null, google_place_id: p.google_place_id ?? null, google_ftid: p.google_ftid ?? null,
-          osm_id: p.osm_id ?? null, website: p.website ?? null, phone: p.phone ?? null,
-          status: 'idea', source_trip_id: tripId, source_place_id: placeId, links: null,
+          collection_id: collectionId, owner_id: ownerId, saved_by: userId, ...tripPlaceFields(p),
+          status: 'idea', source_trip_id: tripId, source_place_id: placeId, links: null, sort_order: sortOrder++,
         });
         await this.copyTripRatings(placeId, newId, collectionId);
         copied++;
@@ -882,6 +859,7 @@ export class CollectionsService {
 
     // Field update + tag rewrite + label rewrite are one logical write, so one transaction.
     await this.uow.transactional(async () => {
+      if (movedTo) write.sort_order = await this.nextPlaceOrder(movedTo); // a moved place joins the end of its new list
       await this.collectionPlaces.updateFields(placeId, write);
 
       if (body.tag_ids !== undefined) {
@@ -1084,19 +1062,21 @@ export class CollectionsService {
       sources.push(row);
     }
 
-    // The importers' dedup set: a place renamed in the trip is still known by its provider id (#1550).
-    const existing = await this.tripPlaces.dedupCandidatesForTrip(body.trip_id);
-    const dedup: DedupSet = { names: new Set(), coords: [], externalIds: new Set() };
-    for (const r of existing) {
-      for (const id of externalIdsOf(r)) dedup.externalIds.add(id);
-      if (r.name) dedup.names.add(r.name.trim().toLowerCase());
-      else if (r.lat != null && r.lng != null) dedup.coords.push({ lat: r.lat, lng: r.lng });
-    }
+    const dedup = tripDedupSet(await this.tripPlaces.dedupCandidatesForTrip(body.trip_id));
+    // D9: only the tags asked for, where the saved place carries them, and as tags of the trip, never the person's own.
+    const asked = new Set(body.tag_ids ?? []);
+    const carried = asked.size
+      ? groupByPid((await this.collectionsRepo.loadTagsByPlaceIds(sources.map(s => s.id))).filter(t => asked.has(t.id)), t => t)
+      : null;
+    const tripTags = new Map<string, number>(); // by name, read in the transaction that adds to them
+    let tagsBefore = 0;
 
     const created: CollectionCopyToTripResponse['created'] = []; // each new trip place by the saved place it came from
     const skipped: { id: number; name: string }[] = [];
     // The whole copy is one logical write — atomic since the post-fold quirk pass.
     await this.uow.transactional(async () => {
+      if (carried) for (const t of await this.tags.listByTrip(body.trip_id)) tripTags.set(t.name.trim().toLowerCase(), t.id);
+      tagsBefore = tripTags.size;
       for (const s of sources) {
         if (!body.force && isPlaceDuplicate({
           name: s.name, lat: s.lat, lng: s.lng,
@@ -1109,11 +1089,11 @@ export class CollectionsService {
         const newPlaceId = await this.tripPlaces.insertFromCollectionPlace({
           trip_id: body.trip_id, name: s.name, description: s.description, lat: s.lat, lng: s.lng,
           address: s.address, category_id: s.category_id, price: s.price, currency: s.currency,
-          notes: s.notes, image_url: s.image_url, google_place_id: s.google_place_id, google_ftid: s.google_ftid,
+          notes: body.include_notes === true ? s.notes : null, // a note stays in the list unless asked for (D9)
+          image_url: s.image_url, google_place_id: s.google_place_id, google_ftid: s.google_ftid,
           website: s.website, phone: s.phone, osm_id: s.osm_id,
         });
-        const tagIds = await this.collectionPlaces.tagIdsFor(s.id);
-        await this.tags.insertIgnore(newPlaceId, tagIds);
+        await this.tags.insertIgnore(newPlaceId, await this.tripTagIds(body.trip_id, userId, carried?.[s.id] ?? [], tripTags));
         // Ratings of trip members travel along (#1435); nothing is mirrored back.
         const votes = await this.collectionPlaceRatings.listForPlace(s.id);
         for (const v of votes) if (tripMemberIds.has(v.user_id)) await this.tripPlaceRatings.insertIgnore(newPlaceId, v.user_id, v.rating);
@@ -1121,12 +1101,24 @@ export class CollectionsService {
         created.push({ id: newPlaceId, source_id: s.id });
       }
     });
+    if (tripTags.size > tagsBefore) events.emit('tripTags:changed', {});
     const rows = await Promise.all(created.map(({ id }) => this.tripPlaces.findWithTagsAndRatings(id))); // reads only
     for (const [i, place] of rows.entries()) {
       if (place) events.emit('place:created', { place }); // as the place routes send it
       await this.places.onCreated(String(body.trip_id), created[i].id); // a no-op on no day, kept for parity
     }
     return { copied: created.length, skipped, created };
+  }
+
+  /** The trip's own tag of each name: the one it has, or one made now; `known` keeps the new ones for the next place. */
+  private async tripTagIds(tripId: number, userId: number, tags: { name: string; color: string }[], known: Map<string, number>): Promise<number[]> {
+    const ids: number[] = [];
+    for (const { name, color } of tags) {
+      const key = name.trim().toLowerCase();
+      if (!known.has(key)) known.set(key, (await this.tags.createTag({ user_id: userId, trip_id: tripId, name: name.trim(), color })).id);
+      ids.push(known.get(key)!);
+    }
+    return ids;
   }
 
   // -------------------------------------------------------------------------

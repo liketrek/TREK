@@ -97,6 +97,9 @@ function CollectionsPageDesktop(): React.ReactElement {
       onOpenPlace={openPlace}
       onStatusChange={c.canEdit ? c.handleStatusChange : undefined}
       onToggleSelect={c.toggleSelect}
+      reorderEnabled={c.reorderEnabled}
+      reorderBlocked={c.reorderBlocked}
+      onReorder={c.commitOrder}
       t={t}
     />
   )
@@ -391,6 +394,7 @@ function CollectionsPageDesktop(): React.ReactElement {
           lists={c.writableLists}
           defaultListId={typeof c.activeId === 'number' ? c.activeId : null}
           onReadGpx={c.handleReadGpx}
+          onReadMap={c.handleReadMap}
           onClose={() => c.setShowImportFile(false)}
           t={t}
         />
@@ -415,6 +419,7 @@ function CollectionsPageDesktop(): React.ReactElement {
         onClose={c.closeCopy}
         placeIds={c.copyIds ?? []}
         onCopy={c.handleCopyToTrip}
+        carryOptions={c.copyCarryOptions}
         t={t}
       />
 

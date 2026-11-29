@@ -42,6 +42,8 @@ export interface RouteSegment {
 
 export interface MapViewProps {
   places?: Place[];
+  /** The trip map offers place names beside the pins, shown while the reader's setting is on (#2796). */
+  placeNames?: boolean;
   dayPlaces?: Place[];
   // Enables the plugin map contributions (markers + layers). Absent on surfaces
   // without a trip (CollectionMap), which naturally excludes them — same rule as

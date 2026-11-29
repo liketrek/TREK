@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'Konum erişimi engellendi. Cihaz ayarlarını kontrol edin; yüklü bir uygulamanın tarayıcıdan ayrı kendi konum izni vardır.',
   'map.location.unavailable': 'Konumunuz belirlenemedi.',
   'map.location.timeout': 'Konum belirleme çok uzun sürdü. Gökyüzünü daha iyi gören bir yerde tekrar deneyin.',
+  'map.placeNames.show': 'Yer adlarını göster',
+  'map.placeNames.hide': 'Yer adlarını gizle',
   'map.overview.show': 'Tüm geziyi göster',
   'map.lock.lock': 'Harita görünümünü kilitle',
   'map.lock.unlock': 'Harita seçimi takip etsin',

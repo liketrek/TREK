@@ -70,9 +70,19 @@ const collection: TranslationStrings = {
   'collections.importDoneSkipped': '{count} y étaient déjà et n’ont pas bougé',
   'collections.importDoneSkipped.one': '{count} y était déjà et n’a pas bougé',
   'collections.importDoneClean': 'Ils sont tous dans {name} maintenant',
-  'collections.sort.default': 'Par défaut',
+  'collections.sort.default': 'Ordre personnel',
+  'collections.reorderBlocked':
+    'Effacez la recherche et les filtres pour faire glisser les lieux dans votre propre ordre.',
+  'collections.reorderHandle': 'Déplacer {name}, ou utiliser les touches fléchées',
   'collections.sort.nameAsc': 'Nom (A–Z)',
   'collections.coordinates': 'Coordonnées',
+  'collections.findPosition': 'Trouver la position',
+  'collections.findPositionPlaceholder': 'Rechercher ce lieu sur la carte',
+  'collections.findPositionHint':
+    'Ce lieu n’a pas encore de coordonnées, il n’apparaît donc pas sur la carte. Recherchez-le ci-dessous et choisissez le bon résultat.',
+  'collections.findPositionPicked': 'Position choisie. Enregistrez pour placer le lieu sur la carte.',
+  'collections.addNoPositionHint':
+    'Sans résultat choisi dans la recherche ci-dessus, ce lieu n’aura pas de coordonnées et n’apparaîtra pas sur la carte.',
   'collections.showList': 'Afficher la liste',
   'collections.expandMap': 'Agrandir la carte',
   'collections.hero.mine': 'Ma collection',
@@ -125,6 +135,13 @@ const collection: TranslationStrings = {
   'collections.copyN': 'Copier {count} vers un voyage',
   'collections.copyN.one': 'Copier {count} vers un voyage',
   'collections.copyToTripSearch': 'Rechercher des voyages',
+  'collections.copyCarry.title': 'À emporter',
+  'collections.copyCarry.notes': 'Notes', // same-as-en
+  'collections.copyCarry.notesHint':
+    'Désactivé, les notes restent dans la liste. Activé, tous les participants du voyage peuvent les lire.',
+  'collections.copyCarry.tags': 'Étiquettes',
+  'collections.copyCarry.tagsHint':
+    'Une étiquette choisie devient une étiquette du voyage, partagée avec ses voyageurs.',
   'collections.searchLists': 'Rechercher des listes',
   'collections.copyToTripConfirm': 'Copier',
   'collections.noTrips': 'Aucun voyage pour le moment',
@@ -219,6 +236,16 @@ const collection: TranslationStrings = {
     'Ce fichier contient aussi {count} point de trace. Les traces ne sont pas importées, seulement les points de passage.',
   'collections.file.gpxEmpty': 'Ce fichier GPX ne contient aucun point de passage, il n’y a donc rien à importer.',
   'collections.file.errorNotGpx': 'Ce n’est pas un fichier GPX.',
+  'collections.file.errorNotMap': 'Ce fichier n’est pas une carte KML ou KMZ que TREK peut lire.',
+  'collections.file.mapPicked': '{picked} sur {total} choisis',
+  'collections.file.mapAll': 'Tout choisir',
+  'collections.file.mapNone': 'Ne rien choisir',
+  'collections.file.mapSkipped': '{count} entrées sont écartées',
+  'collections.file.mapSkipped.one': '{count} entrée est écartée',
+  'collections.file.mapUnnamed': 'Sans nom',
+  'collections.file.mapSkipLine': 'une ligne, pas un lieu',
+  'collections.file.mapSkipNoPoint': 'une zone ou sans position',
+  'collections.file.mapSkipInvalid': 'coordonnées hors limites',
   'collections.file.errorTooManyPlaces':
     'Ce fichier contient plus de {count} lieux. Découpez-le et importez les parties une par une.',
   'collections.file.errorTooManyPlaces.one':

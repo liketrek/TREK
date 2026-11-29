@@ -70,9 +70,19 @@ const collection: TranslationStrings = {
   'collections.importDoneSkipped': '{count} ήταν ήδη στη λίστα και έμειναν ως είχαν',
   'collections.importDoneSkipped.one': '{count} ήταν ήδη στη λίστα και έμεινε ως είχε',
   'collections.importDoneClean': 'Είναι όλα τώρα στη λίστα {name}',
-  'collections.sort.default': 'Προεπιλογή',
+  'collections.sort.default': 'Δική μου σειρά',
+  'collections.reorderBlocked':
+    'Καθαρίστε την αναζήτηση και τα φίλτρα για να σύρετε τις τοποθεσίες στη δική σας σειρά.',
+  'collections.reorderHandle': 'Μετακίνηση του {name} ή χρήση των πλήκτρων βελών',
   'collections.sort.nameAsc': 'Όνομα (Α–Ω)',
   'collections.coordinates': 'Συντεταγμένες',
+  'collections.findPosition': 'Εύρεση θέσης',
+  'collections.findPositionPlaceholder': 'Αναζήτηση αυτής της τοποθεσίας στον χάρτη',
+  'collections.findPositionHint':
+    'Αυτή η τοποθεσία δεν έχει ακόμη συντεταγμένες, γι’ αυτό δεν εμφανίζεται στον χάρτη. Αναζητήστε την παρακάτω και επιλέξτε το σωστό αποτέλεσμα.',
+  'collections.findPositionPicked': 'Η θέση επιλέχθηκε. Αποθηκεύστε για να μπει η τοποθεσία στον χάρτη.',
+  'collections.addNoPositionHint':
+    'Χωρίς επιλογή αποτελέσματος από την αναζήτηση παραπάνω, αυτή η τοποθεσία δεν θα έχει συντεταγμένες και δεν θα εμφανίζεται στον χάρτη.',
   'collections.showList': 'Εμφάνιση λίστας',
   'collections.expandMap': 'Μεγέθυνση χάρτη',
   'collections.hero.mine': 'Η συλλογή μου',
@@ -125,6 +135,13 @@ const collection: TranslationStrings = {
   'collections.copyN': 'Αντιγραφή {count} σε ταξίδι',
   'collections.copyN.one': 'Αντιγραφή σε ταξίδι',
   'collections.copyToTripSearch': 'Αναζήτηση ταξιδιών',
+  'collections.copyCarry.title': 'Να συμπεριληφθούν',
+  'collections.copyCarry.notes': 'Σημειώσεις',
+  'collections.copyCarry.notesHint':
+    'Απενεργοποιημένο, οι σημειώσεις μένουν στη λίστα. Ενεργοποιημένο, όλοι στο ταξίδι μπορούν να τις διαβάσουν.',
+  'collections.copyCarry.tags': 'Ετικέτες',
+  'collections.copyCarry.tagsHint':
+    'Μια επιλεγμένη ετικέτα γίνεται ετικέτα του ταξιδιού και είναι ορατή στους συνταξιδιώτες.',
   'collections.searchLists': 'Αναζήτηση λιστών',
   'collections.copyToTripConfirm': 'Αντιγραφή',
   'collections.noTrips': 'Δεν υπάρχουν ταξίδια ακόμα',
@@ -218,6 +235,16 @@ const collection: TranslationStrings = {
     'Το αρχείο έχει επίσης {count} σημείο ίχνους. Τα ίχνη δεν εισάγονται, μόνο τα σημεία διαδρομής.',
   'collections.file.gpxEmpty': 'Αυτό το αρχείο GPX δεν έχει σημεία διαδρομής, οπότε δεν υπάρχει τίποτα για εισαγωγή.',
   'collections.file.errorNotGpx': 'Αυτό δεν είναι αρχείο GPX.',
+  'collections.file.errorNotMap': 'Αυτό το αρχείο δεν είναι χάρτης KML ή KMZ που μπορεί να διαβάσει το TREK.',
+  'collections.file.mapPicked': '{picked} από {total} επιλέχθηκαν',
+  'collections.file.mapAll': 'Επιλογή όλων',
+  'collections.file.mapNone': 'Καμία επιλογή',
+  'collections.file.mapSkipped': '{count} εγγραφές μένουν εκτός',
+  'collections.file.mapSkipped.one': '{count} εγγραφή μένει εκτός',
+  'collections.file.mapUnnamed': 'Χωρίς όνομα',
+  'collections.file.mapSkipLine': 'γραμμή, όχι τοποθεσία',
+  'collections.file.mapSkipNoPoint': 'περιοχή ή χωρίς θέση',
+  'collections.file.mapSkipInvalid': 'συντεταγμένες εκτός ορίων',
   'collections.file.errorTooManyPlaces':
     'Αυτό το αρχείο έχει περισσότερα από {count} μέρη. Χωρίστε το και εισαγάγετε τα κομμάτια ένα ένα.',
   'collections.file.errorTooManyPlaces.one':

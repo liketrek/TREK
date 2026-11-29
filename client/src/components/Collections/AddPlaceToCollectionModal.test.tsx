@@ -1,4 +1,4 @@
-// FE-COMP-ADDPLACECOL-001 to FE-COMP-ADDPLACECOL-028
+// FE-COMP-ADDPLACECOL-001 to FE-COMP-ADDPLACECOL-029
 import React from 'react'
 import type { Mock } from 'vitest'
 import { http, HttpResponse } from 'msw'
@@ -423,5 +423,16 @@ describe('AddPlaceToCollectionModal', () => {
 
     await waitFor(() => expect(addToast).toHaveBeenCalledWith('List is full', 'error', undefined))
     expect(nameField).toHaveFocus()
+  })
+
+  it('FE-COMP-ADDPLACECOL-029: a typed address without coordinates says the place will not be on the map (#2837)', () => {
+    setup()
+    const hint = /will not show on the map/
+    expect(screen.queryByText(hint)).toBeNull()
+    fireEvent.change(screen.getByPlaceholderText('Street, City, Country'), { target: { value: 'Shibuya, Tokyo' } })
+    expect(screen.getByText(hint)).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Latitude (e.g. 48.8566)'), { target: { value: '35.66' } })
+    fireEvent.change(screen.getByPlaceholderText('Longitude (e.g. 2.3522)'), { target: { value: '0' } })
+    expect(screen.queryByText(hint)).toBeNull()
   })
 })

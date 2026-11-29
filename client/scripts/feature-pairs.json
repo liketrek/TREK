@@ -292,6 +292,18 @@
       "mobile": ["src/mobile/screens/collections/MCollPlaceSheet.tsx"]
     },
     {
+      "feature": "Collection place order",
+      "hooks": ["src/components/Collections/usePlaceReorder.ts"],
+      "desktop": ["src/components/Collections/CollectionList.tsx"],
+      "mobile": ["src/mobile/screens/collections/MCollections.tsx"]
+    },
+    {
+      "feature": "Collection place position search",
+      "hooks": ["src/components/shared/useLocationSearch.ts"],
+      "desktop": ["src/components/Collections/CollectionLocationSearch.tsx"],
+      "mobile": ["src/mobile/screens/collections/MCollLocationSearch.tsx"]
+    },
+    {
       "feature": "Collection sharing",
       "hooks": ["src/components/Collections/useCollectionSharing.ts"],
       "desktop": ["src/components/Collections/ShareCollectionModal.tsx"],

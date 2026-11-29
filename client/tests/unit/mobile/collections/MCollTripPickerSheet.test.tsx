@@ -113,7 +113,7 @@ describe('MCollTripPickerSheet', () => {
     const { onCopy, onClose } = setup()
     fireEvent.click(await screen.findByRole('button', { name: /Japan 2020/ }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(onCopy).toHaveBeenCalledWith(1)
+    expect(onCopy).toHaveBeenCalledWith(1, {})
     expect(addToast).toHaveBeenCalledWith('Copied 1 place', 'success', undefined)
   })
 

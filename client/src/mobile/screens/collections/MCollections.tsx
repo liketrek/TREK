@@ -1,8 +1,8 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   Bookmark, Check, CheckCheck, CheckSquare, ChevronDown, Copy, CopyPlus,
-  FolderInput, Layers, List, Map as MapIcon, Pencil, Search, Settings2, Shapes, Share2,
+  FolderInput, Info, Layers, List, Map as MapIcon, Pencil, Search, Settings2, Shapes, Share2,
   Tag, Tags, Trash2,
 } from 'lucide-react'
 import type { CollectionStatus } from '@trek/shared'
@@ -25,6 +25,7 @@ import MCollInvites from './MCollInvites'
 import { STATUS_SPEC, categoryMeta } from './collectionsMobileModel'
 import MConfirmSheet from '../settings/MConfirmSheet'
 import MCollListNav from './MCollListNav'
+import { usePlaceReorder } from '../../../components/Collections/usePlaceReorder'
 import { useIsSplit } from '../../../hooks/sizeClass'
 import { skipNextRouteTransition } from '../../routeTransition'
 import MSkeleton from '../../components/MSkeleton'
@@ -92,6 +93,9 @@ function EmptyNote({ icon, scene, title }: { icon?: ReactNode; scene?: TrekScene
 export default function MCollections() {
   const c = useCollections()
   const { t } = c
+  // The list's own order (#1457): the grip on each card, while the list may be dragged.
+  const placeOrder = useMemo(() => c.visiblePlaces.map(p => p.id), [c.visiblePlaces])
+  const reorder = usePlaceReorder(placeOrder, c.reorderEnabled, c.commitOrder)
 
   const [drop, setDrop] = useState(false)
   // With room for two panes the lists stand in a column beside the places
@@ -522,6 +526,12 @@ export default function MCollections() {
               <EmptyNote icon={<Search size={19} strokeWidth={1.8} />} title={t('collections.empty.noMatchTitle')} />
             ) : (
               // Two columns of rows where the page has the room for them.
+              <>
+              {c.reorderBlocked && (
+                <p className="mt-2 flex items-center gap-1.5 px-1 text-caption text-m-muted">
+                  <Info size={13} className="flex-none" /> {t('collections.reorderBlocked')}
+                </p>
+              )}
               <div className="wide:grid wide:grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] wide:gap-x-3">
                 {c.visiblePlaces.map(p => (
                   <MCollPlaceRow
@@ -533,10 +543,17 @@ export default function MCollections() {
                     onOpen={c.setSelectedPlaceId}
                     onToggleSelect={c.toggleSelect}
                     onSetStatus={(id: number, status: CollectionStatus) => c.handleStatusChange(id, status)}
+                    reorder={reorder.enabled ? {
+                      handle: reorder.handleProps(p.id),
+                      row: reorder.rowProps(p.id),
+                      dropSide: reorder.dropSide(p.id),
+                      dragging: reorder.dragId === p.id,
+                    } : undefined}
                     t={t}
                   />
                 ))}
               </div>
+              </>
             )
           )}
 
@@ -626,6 +643,7 @@ export default function MCollections() {
         open={c.copyIds != null}
         count={c.copyIds?.length ?? 0}
         onCopy={c.handleCopyToTrip}
+        carryOptions={c.copyCarryOptions}
         onClose={c.closeCopy}
         t={t}
       />

@@ -803,6 +803,18 @@ const collectionCases: ParityCase[] = [
     expect: [{ event: 'collections:updated', user: 'actor' }],
   },
   {
+    // PLC-03: the members' tabs reload the list, the asking one left out.
+    tool: 'reorder_collection_places',
+    needs: ['collection'],
+    args: (s) => ({ collectionId: s.collection.id, orderedIds: [s.collectionPlace.id] }),
+    rest: {
+      method: 'put',
+      path: (s) => `${COLLECTIONS}/${s.collection.id}/places/reorder`,
+      body: (s) => ({ orderedIds: [s.collectionPlace.id] }),
+    },
+    expect: [{ event: 'collections:updated', user: 'actor' }],
+  },
+  {
     tool: 'save_place_to_collection',
     needs: ['collection'],
     args: (s) => ({ collection_id: s.collection.id, name: `Pont Neuf ${s.n}` }),

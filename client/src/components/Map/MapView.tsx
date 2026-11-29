@@ -44,7 +44,9 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { mapsApi } from '../../api/client'
 import { AssistantMapLeaflet } from './AssistantMapLeaflet'
 import PlaceHoverCard from './PlaceHoverCard'
-import { ratingBadgeHtml } from './ratingBadge'
+import { cornerBadgeHtml } from './ratingBadge'
+import { tagPlaceName } from './placeNameLabels'
+import { LeafletPlaceNames } from './LeafletPlaceNames'
 import ReservationOverlay from './ReservationOverlay'
 import { PluginMapMarkers } from './MapPluginMarkers'
 import { PluginMapLayers } from './MapPluginLayers'
@@ -163,22 +165,7 @@ function createPlaceIcon(place, orderNumbers, isSelected) {
   // Number badges (bottom-right), or the rating where there are none: a numbered stop
   // is one already planned into a day, and the rating answers the question asked before
   // that. The two never want the same corner at the same time.
-  let badgeHtml = look.showRating ? ratingBadgeHtml((place as { rating_avg?: number | null }).rating_avg) : ''
-  if (orderNumbers && orderNumbers.length > 0) {
-    const label = orderNumbers.join(' · ')
-    badgeHtml = `<span style="
-      position:absolute;bottom:-4px;right:-4px;
-      min-width:18px;height:${orderNumbers.length > 1 ? 16 : 18}px;border-radius:${orderNumbers.length > 1 ? 8 : 9}px;
-      padding:0 ${orderNumbers.length > 1 ? 4 : 3}px;
-      background:rgba(255,255,255,0.94);
-      border:1.5px solid rgba(0,0,0,0.15);
-      box-shadow:0 1px 4px rgba(0,0,0,0.18);
-      display:flex;align-items:center;justify-content:center;
-      font-size:${orderNumbers.length > 1 ? 7.5 : 9}px;font-weight:800;color:#111827;
-      font-family:var(--font-system);line-height:1;
-      box-sizing:border-box;white-space:nowrap;
-    ">${label}</span>`
-  }
+  const badgeHtml = cornerBadgeHtml(orderNumbers, (place as { rating_avg?: number | null }).rating_avg, look.showRating, -4)
 
   // Prefer base64 data URLs (no zoom lag); also accept same-origin proxy + uploaded
   // custom images (#1136) as a fallback while the thumb is still being generated
@@ -552,6 +539,7 @@ const MemoMarker = memo(function MemoMarker({
         // and it is rebuilt whenever the icon changes (selection, day number),
         // so the wiring is redone on every add rather than once on mount.
         add: (e: any) => {
+          tagPlaceName(e.target.getElement(), place.name, isSelected ? 2 : orderNumbers?.length ? 1 : 0)
           cleanupRef.current?.()
           cleanupRef.current = draggable ? wireDraggablePin(e.target.getElement() as HTMLElement, place.id, map) : null
         },
@@ -573,6 +561,7 @@ function plannerWaypointPinCss(size: number, selected: boolean): string {
 
 export const MapView = memo(function MapView({
   places = [],
+  placeNames = false,
   dayPlaces = [],
   route = null,
   // One colour pair per entry of `route`, or absent for the blue the route has always
@@ -946,6 +935,7 @@ export const MapView = memo(function MapView({
       <MapClickHandler onClick={onMapClick} />
       <MapContextMenuHandler onContextMenu={onMapContextMenu} />
       <CameraHoverGuard movingRef={mapMovingRef} onMoveStart={clearHover} onZoom={setMapZoom} />
+      {placeNames && <LeafletPlaceNames />}
       <ViewportController onViewportChange={onViewportChange} />
       <PoiDropTarget onPoiDropOnRoute={onPoiDropOnRoute} />
       <LeafletLocationLayer position={userPosition} mode={trackingMode} />

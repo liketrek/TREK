@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { MapViewAuto as MapView } from '../../components/Map/MapViewAuto'
 import { MapCompassPill, type CompassMap } from '../../components/Map/MapCompassPill'
 import { TripRouteOverviewPill, TripRouteOverviewPanel, TRIP_OVERVIEW_INSET } from '../../components/Map/TripRouteOverview'
+import { PlaceNamesPill } from '../../components/Map/PlaceNamesPill'
 import { DawarichTrailPill } from '../../components/Map/DawarichTrailPill'
 import PoiCategoryPill from '../../components/Map/PoiCategoryPill'
 import ActivityCompareLegend from '../../components/Tours/activity/ActivityCompareLegend'
@@ -86,6 +87,7 @@ export function PlanMapStage({
   return (
     <>
       <MapView
+        placeNames
         tripId={tripId}
         dawarichTrack={dawarichTrail.track}
         dawarichHiddenDates={dawarichHiddenDates}
@@ -198,6 +200,7 @@ export function PlanMapStage({
           {!roadtripActive && (
             <TripRouteOverviewPill active={overviewShown} onToggle={toggleOverview} />
           )}
+          <PlaceNamesPill />
           {/* Stays in road-trip mode, unlike the overview: the route that was
               actually driven is the thing you most want beside the planned
               one. It is drawn, never applied. Correcting the plan from the

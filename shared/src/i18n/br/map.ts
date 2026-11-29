@@ -31,6 +31,8 @@ const map: TranslationStrings = {
     'O acesso à localização está bloqueado. Verifique as configurações do aparelho; um app instalado tem permissão de localização própria, separada do navegador.',
   'map.location.unavailable': 'Não foi possível determinar sua localização.',
   'map.location.timeout': 'A localização demorou demais. Tente de novo com uma visão mais aberta do céu.',
+  'map.placeNames.show': 'Mostrar nomes de lugares',
+  'map.placeNames.hide': 'Ocultar nomes de lugares',
   'map.overview.show': 'Mostrar a viagem inteira',
   'map.lock.lock': 'Travar a visualização do mapa',
   'map.lock.unlock': 'Deixar o mapa seguir a seleção',
