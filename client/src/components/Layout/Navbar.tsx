@@ -228,7 +228,7 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
             const isActive = location.pathname === tab.path
             return (
               <Link key={tab.id} to={tab.path}
-                title={tab.label} aria-label={tab.label}
+                aria-label={tab.label}
                 className="flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 style={{
                   padding: '5px 16px', borderRadius: 9, fontSize: 'calc(13.5px * var(--fs-scale-body, 1))', fontWeight: 500,

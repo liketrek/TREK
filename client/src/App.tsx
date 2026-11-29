@@ -97,6 +97,26 @@ const MJourneyDetailScreen = lazyWithRetry(() => import('./mobile/screens/journe
 const MCollectionsScreen = lazyWithRetry(() => import('./mobile/screens/collections/MCollections'))
 const MNotificationsScreen = lazyWithRetry(() => import('./mobile/screens/notifications/MNotifications'))
 
+// The main sections, loaded ahead once signed in and settled, so the first
+// switch to one does not wait for its code. A load that fails here is no
+// error: the route loads it again when it is opened.
+const DESKTOP_SECTIONS = [
+  () => import('./pages/DashboardPage'),
+  () => import('./pages/VacayPage'),
+  () => import('./pages/AtlasPage'),
+  () => import('./pages/CollectionsPage'),
+  () => import('./pages/JourneyPage'),
+]
+const PHONE_SECTIONS = [
+  () => import('./mobile/screens/dashboard/MDashboard'),
+  () => import('./mobile/screens/vacay/MVacay'),
+  () => import('./mobile/screens/atlas/MAtlas'),
+  () => import('./mobile/screens/collections/MCollections'),
+  () => import('./mobile/screens/journey/MJourney'),
+]
+const SECTIONS_AHEAD_AFTER_MS = 1500
+function loadedOnOpenInstead(): void {}
+
 interface ProtectedRouteProps {
   children: ReactNode
   adminRequired?: boolean
@@ -313,7 +333,7 @@ function RouteFallback() {
   if (isAppBoot()) return <AppBootScreen />
   if (isPhone) return <MRouteFallback />
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface">
+    <div data-route-fallback="" className="min-h-screen flex items-center justify-center bg-surface">
       <div className="w-10 h-10 border-4 border-edge border-t-content rounded-full animate-spin"></div>
     </div>
   )
@@ -428,9 +448,18 @@ export default function App() {
   }, [settings.dark_mode, settings.appearance, isSharedPage])
 
   const isPhone = useIsPhone()
-  // On the phone, pages slide like a native navigation stack (mobile/routeTransition.ts).
+  // On the phone, pages slide like a native navigation stack; on the desktop they
+  // cross-fade under a navbar that stands still (mobile/routeTransition.ts).
   const navigationType = useNavigationType()
-  const routedLocation = useRouteTransition(location, navigationType, isPhone)
+  const routedLocation = useRouteTransition(location, navigationType, isPhone ? 'phone' : 'desktop')
+
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const timer = window.setTimeout(() => {
+      for (const load of isPhone ? PHONE_SECTIONS : DESKTOP_SECTIONS) load().catch(loadedOnOpenInstead)
+    }, SECTIONS_AHEAD_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [isAuthenticated, isPhone])
   const keepingTour = useSaveToCollectionStore(s => s.tour !== null)
   const isAuthPage = location.pathname.startsWith('/login')
     || location.pathname.startsWith('/register')
