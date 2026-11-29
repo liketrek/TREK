@@ -25,9 +25,14 @@ interface Spies {
   form: ViewBucketForm;
   year: number;
   month: number;
-  select: ReturnType<typeof vi.fn>;
-  add: ReturnType<typeof vi.fn>;
-  reset: ReturnType<typeof vi.fn>;
+  select: ReturnType<typeof vi.fn<(p: GlobePlaceHit) => void>>;
+  add: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  reset: ReturnType<typeof vi.fn<() => void>>;
+}
+
+/** Hands the form state to the test, after the render that produced it. */
+function report(target: Spies, seen: Pick<Spies, 'form' | 'year' | 'month'>): void {
+  Object.assign(target, seen);
 }
 
 /** The card over real form state, as useAtlasBucket holds it. */
@@ -45,9 +50,7 @@ function Harness({
   const [form, setForm] = React.useState<ViewBucketForm>(initial);
   const [year, setYear] = React.useState(initialYear);
   const [month, setMonth] = React.useState(initialMonth);
-  spies.form = form;
-  spies.year = year;
-  spies.month = month;
+  React.useEffect(() => report(spies, { form, year, month }));
   const bucketState = {
     bucketForm: form,
     setBucketForm: setForm,
@@ -69,7 +72,14 @@ function Harness({
 }
 
 function spiesOf(): Spies {
-  return { form: EMPTY, year: 0, month: 0, select: vi.fn(), add: vi.fn(async () => undefined), reset: vi.fn() };
+  return {
+    form: EMPTY,
+    year: 0,
+    month: 0,
+    select: vi.fn<(p: GlobePlaceHit) => void>(),
+    add: vi.fn<() => Promise<void>>(async () => undefined),
+    reset: vi.fn<() => void>(),
+  };
 }
 
 const HIT = { name: 'Kyoto', address: 'Kyoto, Japan', lat: 35.0116, lng: 135.7681 };
@@ -95,7 +105,7 @@ describe('AtlasGlobeWishAdd', () => {
     render(<Harness spies={spiesOf()} />);
     expect(screen.getByText('atlas.globe.newWish')).toBeInTheDocument();
     expect(searchBox()).toHaveFocus();
-    expect(search.asked.at(-1)).toEqual(['', 'de']);
+    expect(search.asked.slice(-1)[0]).toEqual(['', 'de']);
     expect(screen.getByRole('button', { name: 'atlas.globe.wishSave' })).toBeDisabled();
     // Nothing typed, no result list.
     expect(screen.queryByText(/atlas\.globe\.wishJustName/)).not.toBeInTheDocument();
@@ -111,7 +121,7 @@ describe('AtlasGlobeWishAdd', () => {
     const spies = spiesOf();
     render(<Harness spies={spies} />);
     fireEvent.change(searchBox(), { target: { value: '  Hokkaido  ' } });
-    expect(search.asked.at(-1)).toEqual(['  Hokkaido  ', 'de']);
+    expect(search.asked.slice(-1)[0]).toEqual(['  Hokkaido  ', 'de']);
     fireEvent.click(screen.getByRole('button', { name: 'atlas.globe.wishJustName[name=Hokkaido]' }));
     expect(spies.form).toMatchObject({ name: 'Hokkaido', lat: '', lng: '' });
     // Picked: the name is editable and there is no place under it.

@@ -17,6 +17,11 @@ interface Probe {
 }
 
 /** The scrubber over real year state, so play and drag move what it shows. */
+/** Hands the harness state to the test, after the render that produced it. */
+function report(target: Probe, seen: Probe): void {
+  Object.assign(target, seen);
+}
+
 function Harness({
   probe,
   initialYear = null,
@@ -30,8 +35,7 @@ function Harness({
 }): React.ReactElement {
   const [year, setYear] = React.useState<number | null>(initialYear);
   const [timelineOpen, setTimelineOpen] = React.useState(open);
-  probe.year = year;
-  probe.open = timelineOpen;
+  React.useEffect(() => report(probe, { year, open: timelineOpen }));
   const s = viewState({
     year,
     setYear,

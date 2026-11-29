@@ -141,8 +141,8 @@ describe('AtlasGlobeTours', () => {
     expect(screen.getByText('2,300 m')).toBeInTheDocument();
     expect(screen.getByText('2,100 m')).toBeInTheDocument();
     expect(screen.getByText('tours.stats.title|tours.stats.basisInfo')).toBeInTheDocument();
-    expect(fake.basis.at(-1)).toBe(byBasis);
-    expect(fake.uncounted.at(-1)).toEqual({ upcoming: 4, unassigned: 1, undated: 2 });
+    expect(fake.basis.slice(-1)[0]).toBe(byBasis);
+    expect(fake.uncounted.slice(-1)[0]).toEqual({ upcoming: 4, unassigned: 1, undated: 2 });
     // No type bars without types, and no list button without done tours.
     expect(screen.queryByText('atlas.globe.byType')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'tours.stats.showTours' })).not.toBeInTheDocument();
@@ -186,10 +186,10 @@ describe('AtlasGlobeTours', () => {
   it('FE-ATLAS2-VIEWB-117: with done tours the list opens in its dialog and closes again', () => {
     fake.stats = { summary: summary(2, [{ place_id: 1 }]), data: null, type: 'all' };
     render(<AtlasGlobeTours s={viewState()} />);
-    expect(fake.dialog.at(-1)?.open).toBe(false);
+    expect(fake.dialog.slice(-1)[0]?.open).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'tours.stats.showTours' }));
-    expect(fake.dialog.at(-1)?.open).toBe(true);
+    expect(fake.dialog.slice(-1)[0]?.open).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'close-list' }));
-    expect(fake.dialog.at(-1)?.open).toBe(false);
+    expect(fake.dialog.slice(-1)[0]?.open).toBe(false);
   });
 });

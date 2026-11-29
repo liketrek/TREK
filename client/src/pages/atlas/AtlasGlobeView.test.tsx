@@ -55,7 +55,7 @@ vi.mock('../../components/AtlasGlobe/AtlasGlobe', () => ({
 vi.mock('../../components/AtlasGlobe/GlobeSky', async () => {
   const { useImperativeHandle } = await import('react');
   return {
-    default: ({ ref }: { ref?: import('react').Ref<{ layout: (e: unknown) => void }> }) => {
+    default: function GlobeSkyStub({ ref }: { ref?: import('react').Ref<{ layout: (e: unknown) => void }> }) {
       useImperativeHandle(ref, () => ({ layout: view.skyLayout }));
       return null;
     },
@@ -64,7 +64,7 @@ vi.mock('../../components/AtlasGlobe/GlobeSky', async () => {
 vi.mock('../../components/AtlasGlobe/GlobePins', async () => {
   const { useImperativeHandle } = await import('react');
   return {
-    default: ({ ref }: { ref?: import('react').Ref<{ layout: (e: unknown) => void }> }) => {
+    default: function GlobePinsStub({ ref }: { ref?: import('react').Ref<{ layout: (e: unknown) => void }> }) {
       useImperativeHandle(ref, () => ({ layout: view.pinsLayout }));
       return null;
     },

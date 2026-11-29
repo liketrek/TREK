@@ -229,7 +229,8 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
    * Writes the socket's session as active now, for a tab in front, at most
    * once per SESSION_TOUCH_INTERVAL_MS (the same pace the request check keeps).
    */
-  private async touchSession(socket: TrekWebSocket, now = Date.now()): Promise<void> {
+  private async touchSession(socket: TrekWebSocket): Promise<void> {
+    const now = Date.now();
     const session = sessionOf(socket);
     if (!session || !socketVisible(socket) || socket.readyState !== 1) return;
     if (now - (this.touchedAt.get(socket) ?? 0) < SESSION_TOUCH_INTERVAL_MS) return;

@@ -637,7 +637,11 @@ describe('GlobeEngine region prefetch and failures', () => {
 
 describe('GlobeEngine region index', () => {
   it('FE-ATLAS2-ENGINE-030: before the manifest and for a country without regions there is no index', async () => {
-    const waiting = await start({ prepare: (f) => (f.manifest = NEVER) });
+    const waiting = await start({
+      prepare: (f) => {
+        f.manifest = NEVER;
+      },
+    });
     await flush();
     expect(await waiting.engine.loadRegionIndex('FR')).toBeNull();
     vi.resetModules();
@@ -1220,7 +1224,11 @@ describe('GlobeEngine prefetch', () => {
   it('FE-ATLAS2-ENGINE-113: before the manifest arrives there is nothing to prefetch', async () => {
     vi.stubGlobal('requestIdleCallback', undefined);
     const pending = captureTimeouts();
-    const ctx = await start({ prepare: (f) => (f.manifest = NEVER) });
+    const ctx = await start({
+      prepare: (f) => {
+        f.manifest = NEVER;
+      },
+    });
     await flush();
     ctx.engine.prefetchRegions(['FR']);
     expect(pending).toEqual([]);

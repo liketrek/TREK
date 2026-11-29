@@ -30,7 +30,7 @@ describe('GlobeStatsBar', () => {
 
   it('FE-ATLAS2-VIEWB-021: the bar takes a caller position instead of the corner', () => {
     const { container } = render(<GlobeStatsBar stats={[]} className="end-0 top-0" />);
-    expect(container.firstElementChild?.className).toContain('top-0 end-0');
+    expect(container.firstElementChild?.className).toContain('end-0 top-0');
     expect(container.firstElementChild?.className).not.toContain('bottom-[22px]');
     expect(container.firstElementChild?.children).toHaveLength(0);
   });

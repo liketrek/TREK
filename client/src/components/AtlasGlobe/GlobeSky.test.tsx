@@ -149,39 +149,48 @@ describe('GlobeSky shooting stars', () => {
   });
 
   it('FE-ATLAS2-RENDER-308: respects reduced motion', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as unknown as MediaQueryList);
+    // Once only: window.matchMedia is the setup's shared mock, and a lasting return value would
+    // outlive this test (restoreAllMocks does not undo it) and silence every later star.
+    vi.mocked(window.matchMedia).mockReturnValueOnce({ matches: true } as unknown as MediaQueryList);
     const { ref, starHost } = mount(true);
     act(() => handle(ref).shootingStar());
     expect(starHost.children).toHaveLength(0);
   });
 
+  /** Catches the sky's own schedule, so a test runs each planned star by hand. */
+  function scheduled(): Array<{ run: () => void; ms: number }> {
+    const plans: Array<{ run: () => void; ms: number }> = [];
+    vi.spyOn(window, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => {
+      plans.push({ run, ms: ms ?? 0 });
+      return plans.length;
+    }) as unknown as typeof window.setTimeout);
+    return plans;
+  }
+
   it('FE-ATLAS2-RENDER-309: sends a star of its own now and then while the page is in view', () => {
+    const plans = scheduled();
     const { starHost } = mount(true);
-    act(() => {
-      vi.advanceTimersByTime(39_999);
-    });
+    expect(plans).toHaveLength(1);
+    // Math.random is 0 here: the shortest wait, forty seconds.
+    expect(plans[0].ms).toBe(40_000);
     expect(starHost.children).toHaveLength(0);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    act(() => plans[0].run());
     expect(starHost.children).toHaveLength(1);
-    act(() => {
-      vi.advanceTimersByTime(40_000);
-    });
+    // And the next one is planned right away.
+    expect(plans).toHaveLength(2);
+    act(() => plans[1].run());
     expect(starHost.children).toHaveLength(2);
   });
 
   it('FE-ATLAS2-RENDER-310: skips its own star while the page is hidden but keeps the schedule', () => {
+    const plans = scheduled();
     const { starHost } = mount(true);
     visibility = 'hidden';
-    act(() => {
-      vi.advanceTimersByTime(40_000);
-    });
+    act(() => plans[0].run());
     expect(starHost.children).toHaveLength(0);
+    expect(plans).toHaveLength(2);
     visibility = 'visible';
-    act(() => {
-      vi.advanceTimersByTime(40_000);
-    });
+    act(() => plans[1].run());
     expect(starHost.children).toHaveLength(1);
   });
 

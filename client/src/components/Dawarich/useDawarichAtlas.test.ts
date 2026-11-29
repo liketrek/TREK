@@ -415,20 +415,28 @@ describe('the open tab', () => {
     const accept = vi.spyOn(dawarichRepo, 'acceptAtlasCountries').mockResolvedValue({ marked: 2 });
     const { result } = renderHook(() => useDawarichAtlas());
 
-    act(() => result.current.run());
+    act(() => {
+      void result.current.run();
+    });
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(scanSpy).toHaveBeenCalledTimes(1);
     expect(suggest).not.toHaveBeenCalled();
-    act(() => result.current.confirm());
+    act(() => {
+      void result.current.confirm();
+    });
     await waitFor(() => expect(result.current.picked.size).toBe(0));
     expect(confirm).toHaveBeenCalled();
 
     act(() => result.current.setTab('countries'));
     expect(result.current.loaded).toBe(false);
-    act(() => result.current.run());
+    act(() => {
+      void result.current.run();
+    });
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(suggest).toHaveBeenCalledTimes(1);
-    act(() => result.current.confirm());
+    act(() => {
+      void result.current.confirm();
+    });
     await waitFor(() => expect(result.current.pickedCountries.size).toBe(0));
     expect(accept).toHaveBeenCalledWith(['DE', 'FR']);
   });

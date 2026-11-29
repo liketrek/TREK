@@ -293,7 +293,7 @@ describe('MHubWishlist', () => {
   it('FE-ATLAS2-MOBILE-053: the search asks in the place language and lists no results before anything is typed', () => {
     render(<Harness spy={spies()} open />);
     expect(screen.getByPlaceholderText('atlas.globe.wishSearch')).toBeInTheDocument();
-    expect(search.asked.at(-1)).toEqual(['', 'de']);
+    expect(search.asked.slice(-1)[0]).toEqual(['', 'de']);
     expect(screen.queryByText(/atlas\.globe\.wishJustName/)).toBeNull();
   });
 
@@ -302,7 +302,7 @@ describe('MHubWishlist', () => {
     const spy = spies();
     render(<Harness spy={spy} open />);
     fireEvent.change(screen.getByPlaceholderText('atlas.globe.wishSearch'), { target: { value: 'Por' } });
-    expect(search.asked.at(-1)).toEqual(['Por', 'de']);
+    expect(search.asked.slice(-1)[0]).toEqual(['Por', 'de']);
     expect(screen.getByText('Portugal')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Porto/ }));
     expect(spy.handleSelectBucketPoi).toHaveBeenCalledWith(search.hits[0]);

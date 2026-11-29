@@ -811,4 +811,29 @@ describe('RealtimeGateway presence', () => {
     gw.onModuleDestroy();
     vi.useRealTimers();
   });
+
+  it('WSGW-PRES-005: a presence frame without a body counts as in front, and a closing socket writes nothing', async () => {
+    const quiet = socket();
+    const closing = socket();
+    registerSocket(quiet, { id: 18, username: 'q' } as User, 'sess-q');
+    registerSocket(closing, { id: 19, username: 'c' } as User, 'sess-c');
+    (closing as { readyState: number }).readyState = 2;
+    const gw = await gateway();
+
+    await gw.handlePresence(undefined as never, quiet);
+    await gw.handlePresence({ visible: true }, closing);
+
+    expect(touchLastSeen.mock.calls.map(([id]) => id)).toEqual(['sess-q']);
+  });
+
+  it('WSGW-PRES-006: a write that fails with something other than an Error is logged as it is', async () => {
+    const ws = socket();
+    registerSocket(ws, { id: 20, username: 'r' } as User, 'sess-r');
+    touchLastSeen.mockRejectedValueOnce('locked');
+    const gw = await gateway();
+
+    await gw.handlePresence({ visible: true }, ws);
+
+    expect(logError).toHaveBeenCalledWith('ws presence touch failed: locked');
+  });
 });

@@ -41,7 +41,9 @@ describe('useAddonManager: Atlas ranking switch', () => {
     useAuthStore.setState({ atlasCompareEnabled: false });
     const { result } = await loaded();
     expect(result.current.atlasCompare).toBe(false);
-    act(() => useAuthStore.setState({ atlasCompareEnabled: true }));
+    act(() => {
+      useAuthStore.setState({ atlasCompareEnabled: true });
+    });
     expect(result.current.atlasCompare).toBe(true);
   });
 

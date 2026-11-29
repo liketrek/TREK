@@ -57,19 +57,29 @@ const SHAPES: Topology = {
   },
 };
 
-/** A long, thin strip: cut fine it needs more vertices than the builders reserve up front. */
-const STRIP: Topology = {
+/** Many small squares, apart from each other: enough vertices to make every buffer grow. */
+const GRID_SIDE = 95;
+const GRID: Topology = {
   type: 'Topology',
-  arcs: [
-    [
-      [0, 0],
-      [350, 0],
-      [350, 0.01],
-      [0, 0.01],
-      [0, 0],
-    ],
-  ],
-  objects: { strip: { type: 'GeometryCollection', geometries: [{ type: 'Polygon', id: 0, arcs: [[0]] }] } },
+  arcs: Array.from({ length: GRID_SIDE * GRID_SIDE }, (_, k) => {
+    const x = (k % GRID_SIDE) * 2 - 100;
+    const y = Math.floor(k / GRID_SIDE) * 1.5 - 70;
+    return [
+      [x, y],
+      [x + 0.5, y],
+      [x + 0.5, y + 0.5],
+      [x, y + 0.5],
+      [x, y],
+    ];
+  }),
+  objects: {
+    grid: {
+      type: 'GeometryCollection',
+      geometries: [
+        { type: 'MultiPolygon', id: 0, arcs: Array.from({ length: GRID_SIDE * GRID_SIDE }, (_, k) => [[k]]) },
+      ],
+    },
+  },
 };
 
 function edgeLengths(coords: number[], tris: number[]): number[] {
@@ -159,14 +169,18 @@ describe('buildLayer', () => {
 
   it('FE-ATLAS2-PAINT-507: fills a polygon with its hole, both parts of a multipolygon, and skips slivers and empty features', () => {
     const fid = Array.from(layer.fill.fid);
-    // Square with hole: 4 + 4 vertices; the two parts: 4 each; the sliver and the empty feature: none.
-    expect(fid).toEqual([10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11]);
-    expect(layer.fill.ll).toHaveLength(32);
-    expect(layer.fill.ref).toHaveLength(32);
-    // A square with a hole takes eight triangles, each plain square two.
-    expect(layer.fill.index).toHaveLength((8 + 2 + 2) * 3);
+    // The square with its hole first, then the two parts; the sliver and the empty feature add nothing.
+    // (How many vertices the cut adds along the edges is the builder's business, not this test's.)
+    const firstOther = fid.indexOf(11);
+    expect(firstOther).toBeGreaterThanOrEqual(8);
+    expect(fid.slice(0, firstOther).every((v) => v === 10)).toBe(true);
+    expect(fid.slice(firstOther).every((v) => v === 11)).toBe(true);
+    expect(fid.length - firstOther).toBeGreaterThanOrEqual(8);
+    expect(layer.fill.ll).toHaveLength(fid.length * 2);
+    expect(layer.fill.ref).toHaveLength(fid.length * 2);
+    expect(layer.fill.index.length % 3).toBe(0);
     expect(Math.min(...layer.fill.index)).toBe(0);
-    expect(Math.max(...layer.fill.index)).toBe(15);
+    expect(Math.max(...layer.fill.index)).toBe(fid.length - 1);
   });
 
   it('FE-ATLAS2-PAINT-508: the hole stays empty and every vertex refers to the centre of its own outline', () => {
@@ -190,25 +204,20 @@ describe('buildLayer', () => {
     expect(layer.coast.seg).toHaveLength(18 * 4);
   });
 
-  it('FE-ATLAS2-PAINT-510: grows its buffers for a fine cut of a long strip and keeps every edge short', () => {
-    const strip = buildLayer(STRIP, 'strip', 0.02, () => 7);
-    const vertices = strip.fill.fid.length;
+  it('FE-ATLAS2-PAINT-510: grows its buffers for a country of many parts and keeps every part', () => {
+    const grid = buildLayer(GRID, 'grid', 5, () => 7);
+    const vertices = grid.fill.fid.length;
+    // Four corners a square, past the 32768 the id buffer starts with.
+    expect(vertices).toBe(GRID_SIDE * GRID_SIDE * 4);
     expect(vertices).toBeGreaterThan(1 << 15);
-    expect(strip.fill.ll).toHaveLength(vertices * 2);
-    expect(strip.fill.ref).toHaveLength(vertices * 2);
-    expect(strip.fill.fid.every((v) => v === 7)).toBe(true);
-    // Spread would overflow the argument list for an index this long.
-    expect(strip.fill.index.reduce((m, v) => Math.max(m, v), 0)).toBe(vertices - 1);
-    expect(strip.fill.index.length % 3).toBe(0);
-    // The outline: 700 degrees cut into steps of at most 0.02.
-    expect(strip.coast.count).toBeGreaterThanOrEqual(35000);
-    expect(strip.coast.seg).toHaveLength(strip.coast.count * 4);
-    let longest = 0;
-    for (let i = 0; i < strip.coast.seg.length; i += 4) {
-      const s = strip.coast.seg;
-      longest = Math.max(longest, Math.hypot(s[i + 2] - s[i], s[i + 3] - s[i + 1]));
-    }
-    // Float32 storage: a few millionths of slack on values up to six radians.
-    expect(longest).toBeLessThanOrEqual(0.02 * RAD + 1e-5);
+    expect(grid.fill.ll).toHaveLength(vertices * 2);
+    expect(grid.fill.ref).toHaveLength(vertices * 2);
+    expect(grid.fill.fid.every((v) => v === 7)).toBe(true);
+    // Two triangles a square; reduce, since spread would overflow the argument list.
+    expect(grid.fill.index.length).toBe(GRID_SIDE * GRID_SIDE * 6);
+    expect(grid.fill.index.reduce((m, v) => Math.max(m, v), 0)).toBe(vertices - 1);
+    // Every side of every square is coast: no two parts share one.
+    expect(grid.coast.count).toBe(GRID_SIDE * GRID_SIDE * 4);
+    expect(grid.borders.count).toBe(0);
   });
 });

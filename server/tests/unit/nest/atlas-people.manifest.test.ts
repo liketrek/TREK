@@ -166,17 +166,19 @@ describe('AtlasPeopleService over a built manifest', () => {
     expect(badges.find((b) => b.id === 'flights-dateline')).toMatchObject({ earned: false, current: 0 });
   });
 
-  it('ATLAS2-REST-007: the opt-out reads as hidden in every spelling the settings store hands back, and nothing else does', async () => {
-    for (const v of [true, 'true', 1, '1']) {
-      userSettings = { atlas_hidden: v };
-      expect(await people.isHidden(8)).toBe(true);
-    }
-    for (const v of [false, 'false', 0, '0', null, undefined, 'yes']) {
-      userSettings = { atlas_hidden: v };
-      expect(await people.isHidden(8)).toBe(false);
-    }
+  it.each([true, 'true', 1, '1'])('ATLAS2-REST-007: the opt-out stored as %j reads as hidden', async (v) => {
+    userSettings = { atlas_hidden: v };
+    expect(await people.isHidden(8)).toBe(true);
     expect(settings.getUserSettings).toHaveBeenCalledWith(8);
   });
+
+  it.each([false, 'false', 0, '0', null, undefined, 'yes'])(
+    'ATLAS2-REST-007b: a setting of %j does not hide anyone',
+    async (v) => {
+      userSettings = { atlas_hidden: v };
+      expect(await people.isHidden(8)).toBe(false);
+    },
+  );
 
   it('ATLAS2-REST-008: the comparison is on while the admin stored nothing or anything but false', async () => {
     settings.getAppSetting.mockResolvedValueOnce(null);

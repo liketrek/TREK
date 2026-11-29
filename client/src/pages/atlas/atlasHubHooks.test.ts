@@ -185,7 +185,8 @@ describe('useWishAddForm', () => {
   });
 
   it('FE-ATLAS2-HOOK-210: the month names follow the reader language', () => {
-    const { state } = formState(EMPTY, 'de');
+    // Japanese, whose month names share nothing with the English ones whatever the ICU build.
+    const { state } = formState(EMPTY, 'ja');
     const { result } = renderHook(() => useWishAddForm(state));
     expect(result.current.months[0]).not.toBe('Jan');
     expect(new Set(result.current.months).size).toBe(12);
