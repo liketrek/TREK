@@ -448,6 +448,17 @@ describe('GlobeRenderer region layers', () => {
     expect(DARK.regionBorder[3]).toBe(0.5);
   });
 
+  it('FE-ATLAS2-RENDER-049: a pinned country draws its regions in full while zoomed out, with faint inner borders', () => {
+    const { fake, r } = setup();
+    r.setRegion('DE:r0', layer(4, 1, 5));
+    r.draw(state({ regionAlpha: 0, regionKeys: ['DE:r0'], pinnedRegions: new Set(['DE']) }));
+    const [region] = fillDraws(fake, 12);
+    expect(region.values.u_mode).toBe(2);
+    expect(region.values.u_layerAlpha).toBe(1);
+    const [borders] = lineDraws(fake, 5);
+    expect((borders.values.u_color as number[])[3]).toBeCloseTo(DARK.regionBorder[3] * 0.45);
+  });
+
   it('FE-ATLAS2-RENDER-029: does not draw regions faded out below the threshold', () => {
     const { fake, r } = setup();
     r.setRegion('DE', layer(4, 1, 5));

@@ -77,6 +77,7 @@ const atlas: TranslationStrings = {
   'atlas.bucketDuplicate': 'Уже в вашем списке желаний',
   'atlas.planned': 'Запланировано',
   'atlas.showPlanned': 'Показать запланированные страны',
+  'atlas.regionView': 'Регионы вместо стран',
   'atlas.antarctica': 'Антарктида',
   'atlas.globe.continents': 'Континенты',
   'atlas.globe.colorBy': 'Раскрасить по',

@@ -61,6 +61,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Muu',
   'atlas.planned': 'Plaanis',
   'atlas.showPlanned': 'Näita plaanis olevaid riike',
+  'atlas.regionView': 'Piirkonnad riikide asemel',
   'atlas.antarctica': 'Antarktika',
   'atlas.globe.continents': 'Mandrid',
   'atlas.globe.colorBy': 'Värvimise alus',

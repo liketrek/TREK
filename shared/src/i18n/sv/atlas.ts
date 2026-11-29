@@ -61,6 +61,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Andra',
   'atlas.planned': 'Planerat',
   'atlas.showPlanned': 'Visa planerade länder',
+  'atlas.regionView': 'Regioner i stället för länder',
   'atlas.antarctica': 'Antarktis',
   'atlas.globe.continents': 'Världsdelar',
   'atlas.globe.colorBy': 'Färga efter',

@@ -53,6 +53,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'その他',
   'atlas.planned': '予定',
   'atlas.showPlanned': '予定の国を表示',
+  'atlas.regionView': '国ではなく地域で表示',
   'atlas.antarctica': '南極',
   'atlas.globe.continents': '大陸',
   'atlas.globe.colorBy': '色分け',

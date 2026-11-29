@@ -131,6 +131,7 @@ function fakeEngine() {
     idOf: vi.fn<(hit: GlobeHit) => number>(() => 600),
     startInk: vi.fn<(id: number, lon: number, lat: number) => void>(),
     zoomBy: vi.fn<(factor: number) => void>(),
+    setPinnedRegions: vi.fn<(a2s: readonly string[]) => void>(),
   };
 }
 
@@ -798,6 +799,24 @@ describe('useAtlasGlobe: switches', () => {
     expect(window.localStorage.getItem('trek_atlas_show_planned')).toBe('0');
     act(() => result.current.setShowPlanned(true));
     expect(window.localStorage.getItem('trek_atlas_show_planned')).toBe('1');
+  });
+
+  it('FE-ATLAS2-HOOK-077: the regions view is remembered and hands the engine the countries with visited regions', async () => {
+    const { result, engine } = await mountLoaded();
+    expect(result.current.regionView).toBe(false);
+    act(() =>
+      result.current.setRegions({
+        CA: [{ code: 'CA-AB', name: 'Alberta', placeCount: 1, status: 'visited' }],
+        DE: [{ code: 'DE-BY', name: 'Bavaria', placeCount: 0, status: 'planned' }],
+      })
+    );
+    expect(engine.setPinnedRegions).toHaveBeenLastCalledWith([]);
+    act(() => result.current.setRegionView(true));
+    expect(window.localStorage.getItem('trek_atlas_region_view')).toBe('1');
+    expect(engine.setPinnedRegions).toHaveBeenLastCalledWith(['CA']);
+    act(() => result.current.setRegionView(false));
+    expect(window.localStorage.getItem('trek_atlas_region_view')).toBe('0');
+    expect(engine.setPinnedRegions).toHaveBeenLastCalledWith([]);
   });
 
   it('FE-ATLAS2-HOOK-049: blocked storage starts with planned hidden and the switch still works', async () => {

@@ -150,6 +150,8 @@ export class GlobeEngine {
   private regionFailedAt = new Map<string, number>();
   private regionScanAt = -1;
   private inViewRegionKeys: ReadonlySet<string> = new Set();
+  /** Countries whose regions show at every zoom, not only once zoomed in (the regions view). */
+  private pinned: ReadonlySet<string> = new Set();
   private prefetchQueue: string[] = [];
   private prefetchTimer = 0;
   private nextRegionId = FIRST_REGION_ID;
@@ -252,6 +254,22 @@ export class GlobeEngine {
     }
   }
 
+  /**
+   * Shows these countries' regions at every zoom instead of only once zoomed
+   * in, so a country with a few visited regions reads as those regions rather
+   * than as a whole visited country. An empty list goes back to the usual fade.
+   */
+  setPinnedRegions(a2s: readonly string[]): void {
+    this.pinned = new Set(a2s);
+    this.kick();
+  }
+
+  /** The region layers that must stay on the GPU: those in view and the pinned countries' coarse ones. */
+  private regionsInUse(): ReadonlySet<string> {
+    if (!this.pinned.size) return this.inViewRegionKeys;
+    return new Set([...this.inViewRegionKeys, ...[...this.pinned].map((a2) => `${a2}:r0`)]);
+  }
+
   async loadRegionIndex(a2: string): Promise<RegionIndex | null> {
     const have = this.regionIndex.get(a2);
     if (have) return have;
@@ -281,7 +299,7 @@ export class GlobeEngine {
       const topo = (await this.opts.fetchJson(idx.files[lod])) as Topology;
       const layer = await this.build(topo, 'regions', MAX_EDGE[lod], base);
       if (!this.alive) return;
-      this.renderer.setRegion(key, layer, this.inViewRegionKeys);
+      this.renderer.setRegion(key, layer, this.regionsInUse());
       this.onRegionLoaded?.(a2);
       this.kick();
     } catch {
@@ -736,6 +754,12 @@ export class GlobeEngine {
         if (fine) void this.loadRegion(a2, 'r1');
       }
     }
+    // The pinned countries' coarse regions, wherever the camera is.
+    for (const a2 of this.pinned) {
+      if (!this.manifest?.regions[a2]) continue;
+      this.renderer.touchRegion(`${a2}:r0`);
+      void this.loadRegion(a2, 'r0');
+    }
     this.regionKeys = this.collectRegionKeys();
 
     const time = this.now();
@@ -768,6 +792,7 @@ export class GlobeEngine {
       selected: this.selected,
       ink,
       regionAlpha: this.regionAlpha,
+      pinnedRegions: this.pinned,
       theme: this.theme,
       arcs: this.arcs,
       arcProgress,
@@ -791,9 +816,13 @@ export class GlobeEngine {
   };
 
   private collectRegionKeys(): string[] {
-    if (this.regionAlpha <= 0) return [];
-    const fine = this.cam.zoom >= REGION_FINE_ZOOM;
     const out: string[] = [];
+    // Pinned countries draw their regions before the zoom brings the rest in.
+    for (const a2 of this.pinned) {
+      if (this.regionAlpha <= 0 && this.renderer.hasRegion(`${a2}:r0`)) out.push(`${a2}:r0`);
+    }
+    if (this.regionAlpha <= 0) return out;
+    const fine = this.cam.zoom >= REGION_FINE_ZOOM;
     for (const a2 of this.regionIndex.keys()) {
       const k1 = `${a2}:r1`;
       const k0 = `${a2}:r0`;

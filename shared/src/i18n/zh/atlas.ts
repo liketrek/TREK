@@ -53,6 +53,7 @@ const atlas: TranslationStrings = {
   'atlas.bucketDuplicate': '已经在你的心愿单中',
   'atlas.planned': '计划中',
   'atlas.showPlanned': '显示计划中的国家',
+  'atlas.regionView': '显示地区而非国家',
   'atlas.antarctica': '南极洲',
   'atlas.globe.continents': '大洲',
   'atlas.globe.colorBy': '着色依据',

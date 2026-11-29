@@ -518,6 +518,29 @@ describe('GlobeEngine regions in view', () => {
     expect(s.worldKey).toBe('l2');
   });
 
+  it('FE-ATLAS2-ENGINE-114: pinned countries load and draw their coarse regions on the whole globe', async () => {
+    const ctx = await start({ initial: { lon: 2, lat: 46, zoom: 1 } });
+    await boot(ctx);
+    ctx.engine.setPinnedRegions(['FR']);
+    frames(1);
+    await flush();
+    expect(fetched(ctx, 'regions/FR.r0.json')).toBe(1);
+    expect(ctx.renderer.touchRegion.mock.calls.map(([k]) => k)).toContain('FR:r0');
+    ctx.worker.answer();
+    await flush();
+    const inUse = ctx.renderer.setRegion.mock.calls[0][2];
+    expect(inUse?.has('FR:r0')).toBe(true);
+    frames(1);
+    const pinned = lastDraw(ctx.renderer);
+    expect(pinned.regionAlpha).toBe(0);
+    expect(pinned.regionKeys).toEqual(['FR:r0']);
+    expect(pinned.pinnedRegions?.has('FR')).toBe(true);
+
+    ctx.engine.setPinnedRegions([]);
+    frames(1);
+    expect(lastDraw(ctx.renderer).regionKeys).toEqual([]);
+  });
+
   it('FE-ATLAS2-ENGINE-021: the view is scanned at most every 0.2 s and a loaded region is not fetched twice', async () => {
     const ctx = await start({ initial: { lon: 2, lat: 46, zoom: 6 } });
     await boot(ctx);

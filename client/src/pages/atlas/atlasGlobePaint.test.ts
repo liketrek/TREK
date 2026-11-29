@@ -11,6 +11,7 @@ import {
   paintGlobe,
   PLUGIN_TONES,
   regionProgress,
+  regionViewCountries,
   type GlobePaintInput,
 } from './atlasGlobePaint';
 import { countryColor, type AtlasCountry, type AtlasData, type BucketItem } from './atlasModel';
@@ -454,5 +455,41 @@ describe('regionProgress', () => {
       visited: 0,
       total: 3,
     });
+  });
+});
+
+describe('the regions view', () => {
+  const FR = mc('FR', 'FRA');
+  const DE = mc('DE', 'DEU');
+
+  it('FE-ATLAS2-PAINT-031: counts a country by its regions only when one of them is visited', () => {
+    expect(
+      regionViewCountries({
+        FR: [region('FR-IDF', 'Ile-de-France')],
+        DE: [region('DE-BY', 'Bavaria', 'planned')],
+        CA: [region('CA-AB', 'Alberta', 'planned'), region('CA-BC', 'British Columbia', 'visited')],
+      })
+    ).toEqual(['FR', 'CA']);
+  });
+
+  it('FE-ATLAS2-PAINT-032: a visited country with visited regions steps far back once zoomed in, others do not', () => {
+    const { engine, at } = fakeEngine({ countries: [FR, DE], loadedRegions: ['FR:r0'] });
+    const data = buildAtlasData({ countries: [country('FR'), country('DE')] });
+    paintGlobe(engine, input({ data, regions: { FR: [region('FR-IDF', 'Ile-de-France')] } }));
+    expect(at(0)?.fx?.[3]).toBe(255);
+    expect(at(0)?.color[3]).toBe(235);
+    expect(at(1)?.fx?.[3]).toBe(0);
+  });
+
+  it('FE-ATLAS2-PAINT-033: in the regions view the country only tints faintly beneath its drawn regions', () => {
+    const regions = { FR: [region('FR-IDF', 'Ile-de-France')] };
+    const data = buildAtlasData({ countries: [country('FR')] });
+    const drawn = fakeEngine({ countries: [FR], loadedRegions: ['FR:r0'] });
+    paintGlobe(drawn.engine, input({ data, regions, regionView: true }));
+    expect(drawn.at(0)?.color[3]).toBe(40);
+    // Until its regions are on the GPU the country keeps its full colour, so it never goes blank.
+    const waiting = fakeEngine({ countries: [FR] });
+    paintGlobe(waiting.engine, input({ data, regions, regionView: true }));
+    expect(waiting.at(0)?.color[3]).toBe(235);
   });
 });

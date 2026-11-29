@@ -69,6 +69,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'אחר',
   'atlas.planned': 'מתוכנן',
   'atlas.showPlanned': 'הצגת מדינות מתוכננות',
+  'atlas.regionView': 'אזורים במקום מדינות',
   'atlas.antarctica': 'אנטארקטיקה',
   'atlas.globe.continents': 'יבשות',
   'atlas.globe.colorBy': 'צביעה לפי',

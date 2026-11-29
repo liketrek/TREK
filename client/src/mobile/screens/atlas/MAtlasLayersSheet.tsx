@@ -1,4 +1,4 @@
-import { CalendarClock, Plane, Puzzle, X } from 'lucide-react';
+import { CalendarClock, MapPinned, Plane, Puzzle, X } from 'lucide-react';
 import React from 'react';
 import type { GlobeColorMode } from '../../../pages/atlas/atlasGlobePaint';
 import type { AtlasGlobeState } from '../../../pages/atlas/useAtlasGlobe';
@@ -34,6 +34,13 @@ export default function MAtlasLayersSheet({
       label: s.t('atlas.showPlanned'),
       on: s.showPlanned,
       toggle: () => s.setShowPlanned(!s.showPlanned),
+    },
+    {
+      key: 'regions',
+      Icon: MapPinned,
+      label: s.t('atlas.regionView'),
+      on: s.regionView,
+      toggle: () => s.setRegionView(!s.regionView),
     },
     ...(s.flights?.routes.length
       ? [

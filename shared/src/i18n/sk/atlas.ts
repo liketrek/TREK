@@ -69,6 +69,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Ostatné',
   'atlas.planned': 'Plánované',
   'atlas.showPlanned': 'Zobraziť plánované krajiny',
+  'atlas.regionView': 'Regióny namiesto krajín',
   'atlas.antarctica': 'Antarktída',
   'atlas.globe.continents': 'Kontinenty',
   'atlas.globe.colorBy': 'Farbiť podľa',

@@ -181,6 +181,15 @@ describe('GlobeLayersDialog', () => {
     expect(screen.queryByRole('button', { name: 'atlas.globe.flights' })).not.toBeInTheDocument();
   });
 
+  it('FE-ATLAS2-VIEWB-105: the regions switch turns the regions view on and off', () => {
+    const setRegionView = vi.fn();
+    render(<GlobeLayersDialog s={viewState({ regionView: true, setRegionView })} onClose={vi.fn()} />);
+    const sw = screen.getByRole('button', { name: 'atlas.regionView' });
+    expect(sw).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(sw);
+    expect(setRegionView).toHaveBeenCalledWith(false);
+  });
+
   it('FE-ATLAS2-VIEWB-101: with flights there is a flights switch', () => {
     const setShowFlights = vi.fn();
     render(

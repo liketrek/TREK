@@ -93,6 +93,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'أخرى',
   'atlas.planned': 'مُخطط',
   'atlas.showPlanned': 'إظهار الدول المخطط زيارتها',
+  'atlas.regionView': 'المناطق بدلًا من الدول',
   'atlas.antarctica': 'أنتاركتيكا',
   'atlas.globe.continents': 'القارات',
   'atlas.globe.colorBy': 'التلوين حسب',

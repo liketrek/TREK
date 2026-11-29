@@ -61,6 +61,7 @@ const atlas: TranslationStrings = {
   'atlas.bucketDuplicate': 'Ja és a la teva llista de desitjos',
   'atlas.planned': 'Planificat',
   'atlas.showPlanned': 'Mostra els països planificats',
+  'atlas.regionView': 'Regions en lloc de països',
   'atlas.antarctica': 'Antàrtida',
   'atlas.globe.continents': 'Continents', // same-as-en
   'atlas.globe.colorBy': 'Acoloreix per',

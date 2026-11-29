@@ -198,6 +198,7 @@ export function GlobeLayersDialog({ s, onClose }: { s: AtlasGlobeState; onClose:
     >
       <div className="flex flex-col gap-2">
         {row(s.t('atlas.showPlanned'), s.showPlanned, () => s.setShowPlanned(!s.showPlanned))}
+        {row(s.t('atlas.regionView'), s.regionView, () => s.setRegionView(!s.regionView))}
         {!!s.flights?.routes.length &&
           row(s.t('atlas.globe.flights'), s.showFlights, () => s.setShowFlights(!s.showFlights))}
         {s.pluginLayers.map((l) => {

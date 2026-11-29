@@ -18,7 +18,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useServerPing } from '../../sync/useServerPing';
 import { getApiErrorMessage } from '../../types';
-import { PLUGIN_TONES, paintGlobe, regionProgress, type GlobeColorMode } from './atlasGlobePaint';
+import { PLUGIN_TONES, paintGlobe, regionProgress, regionViewCountries, type GlobeColorMode } from './atlasGlobePaint';
 import { countryStatus, type AtlasData, type BucketItem, type CountryDetail } from './atlasModel';
 import { useAtlasBucket } from './useAtlasBucket';
 import type { AtlasConfirmAction, VisitedRegionMap } from './useAtlasCountryActions';
@@ -31,15 +31,24 @@ function foldSearch(s: string): string {
 }
 
 const SHOW_PLANNED_KEY = 'trek_atlas_show_planned';
+const REGION_VIEW_KEY = 'trek_atlas_region_view';
 /** Tries of the first read after the first one fails (1, 2, 4, 8, 16 s apart). */
 const LOAD_RETRIES = 5;
 
-/** Whether planned countries show: what this device chose before, off until then (#1048). */
-function readShowPlanned(): boolean {
+/** A layer switch as this device left it (planned countries #1048, the regions view), off until then. */
+function readFlag(key: string): boolean {
   try {
-    return window.localStorage.getItem(SHOW_PLANNED_KEY) === '1';
+    return window.localStorage.getItem(key) === '1';
   } catch {
     return false;
+  }
+}
+
+function writeFlag(key: string, on: boolean): void {
+  try {
+    window.localStorage.setItem(key, on ? '1' : '0');
+  } catch {
+    // Storage blocked: the switch still works for this visit.
   }
 }
 
@@ -84,14 +93,16 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   const [manifest, setManifest] = useState<AtlasMeshManifest | null>(null);
   const [selection, setSelection] = useState<GlobeSelection | null>(null);
   const [hover, setHover] = useState<GlobeHover | null>(null);
-  const [showPlanned, setShowPlannedState] = useState(readShowPlanned);
+  const [showPlanned, setShowPlannedState] = useState(() => readFlag(SHOW_PLANNED_KEY));
   const setShowPlanned = useCallback((on: boolean) => {
     setShowPlannedState(on);
-    try {
-      window.localStorage.setItem(SHOW_PLANNED_KEY, on ? '1' : '0');
-    } catch {
-      // Storage blocked: the switch still works for this visit.
-    }
+    writeFlag(SHOW_PLANNED_KEY, on);
+  }, []);
+  // The regions view: a country with visited regions shows those regions at every zoom.
+  const [regionView, setRegionViewState] = useState(() => readFlag(REGION_VIEW_KEY));
+  const setRegionView = useCallback((on: boolean) => {
+    setRegionViewState(on);
+    writeFlag(REGION_VIEW_KEY, on);
   }, []);
   const [colorMode, setColorMode] = useState<GlobeColorMode>('country');
   const [year, setYear] = useState<number | null>(null);
@@ -208,8 +219,19 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   const [compareCodes, setCompareCodes] = useState<string[] | null>(null);
   const [gapsOn, setGapsOn] = useState(false);
   const paintInput = useMemo(
-    () => ({ data, regions, bucket, showPlanned, colorMode, year, compare: compareCodes, gaps: gapsOn, pluginTint }),
-    [data, regions, bucket, showPlanned, colorMode, year, compareCodes, gapsOn, pluginTint]
+    () => ({
+      data,
+      regions,
+      bucket,
+      showPlanned,
+      colorMode,
+      year,
+      compare: compareCodes,
+      gaps: gapsOn,
+      pluginTint,
+      regionView,
+    }),
+    [data, regions, bucket, showPlanned, colorMode, year, compareCodes, gapsOn, pluginTint, regionView]
   );
   const paint = useCallback((engine: GlobeEngine) => paintGlobe(engine, paintInput), [paintInput]);
   const paintKey = useMemo(() => [paintInput, regionTick], [paintInput, regionTick]);
@@ -227,6 +249,11 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   }, []);
 
   const engine = useCallback((): GlobeEngine | null => globeRef.current?.engine ?? null, [globeRef]);
+  // Which countries the engine keeps their regions up for; the manifest marks the engine as ready.
+  const pinnedCountries = useMemo(() => (regionView ? regionViewCountries(regions) : []), [regionView, regions]);
+  useEffect(() => {
+    engine()?.setPinnedRegions(pinnedCountries);
+  }, [engine, pinnedCountries, manifest]);
 
   // Once the globe and the data are there, fetch in the background the regions
   // of the countries this user is most likely to zoom into: the visited ones
@@ -661,6 +688,8 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     placeLang,
     showPlanned,
     setShowPlanned,
+    regionView,
+    setRegionView,
     flights,
     showFlights,
     setShowFlights,

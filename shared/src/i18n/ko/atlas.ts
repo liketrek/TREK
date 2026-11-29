@@ -53,6 +53,7 @@ const atlas: TranslationStrings = {
   'atlas.other': '기타',
   'atlas.planned': '예정',
   'atlas.showPlanned': '예정된 국가 표시',
+  'atlas.regionView': '국가 대신 지역',
   'atlas.antarctica': '남극',
   'atlas.globe.continents': '대륙',
   'atlas.globe.colorBy': '색상 기준',

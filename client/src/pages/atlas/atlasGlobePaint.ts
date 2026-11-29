@@ -36,6 +36,16 @@ export interface GlobePaintInput {
   gaps?: boolean;
   /** Country tints from plugin layers (atlasLayerProvider), by ISO A2, as hex. */
   pluginTint?: Map<string, string>;
+  /** The regions view: a country with visited regions shows those, not itself, at every zoom. */
+  regionView?: boolean;
+}
+
+/** How faintly a country shows under its own visited regions in the regions view (of 255). */
+const UNDER_REGIONS = 40;
+
+/** The countries the regions view draws as their regions: those with at least one visited region. */
+export function regionViewCountries(regions: Record<string, AtlasRegionRow[]>): string[] {
+  return Object.keys(regions).filter((a2) => regions[a2].some((r) => (r.status ?? 'visited') === 'visited'));
 }
 
 /** The plugin tones, the same palette the classic Atlas and the plugin map markers use. */
@@ -135,6 +145,10 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
     input.bucket.filter((b) => !b.region_code && b.country_code).map((b) => b.country_code as string)
   );
   const wishRegions = wishlistRegionCodes(input.bucket);
+  // Countries with visited regions: zoomed in, the rest of the country steps far back so those
+  // regions stand out (the spare fx channel tells the shader); in the regions view, also zoomed out.
+  const withVisitedRegions = new Set(regionViewCountries(input.regions));
+  const byRegions = input.regionView ? withVisitedRegions : new Set<string>();
 
   m.countries.forEach((c, i) => {
     const a2 = c.a2;
@@ -144,7 +158,8 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
     const status = row ? countryStatus(row) : null;
     const year = row?.firstVisit ? Number(row.firstVisit.slice(0, 4)) : null;
     const inYear = input.year === null || (year !== null && year <= input.year);
-    const fx: [number, number, number, number] = [0, reveal, hasRegions ? 255 : 0, 0];
+    const marked = !!a2 && withVisitedRegions.has(a2);
+    const fx: [number, number, number, number] = [0, reveal, hasRegions ? 255 : 0, marked ? 255 : 0];
     if (status === 'visited' && inYear) {
       const hex =
         input.colorMode === 'status'
@@ -152,13 +167,15 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
           : input.colorMode === 'year' && year
             ? yearColor(year, firstYear, lastYear)
             : countryColor(c.a3);
-      r.setStatus(i, [...rgbToBytes(hexToRgb(hex)), 235], fx);
+      // In the regions view, once its regions are drawn, the country only shows faintly beneath them.
+      const strength = hasRegions && a2 && byRegions.has(a2) ? UNDER_REGIONS : 235;
+      r.setStatus(i, [...rgbToBytes(hexToRgb(hex)), strength], fx);
     } else if (status && status !== 'visited' && input.showPlanned) {
       r.setStatus(i, [...rgbToBytes(hexToRgb(PLANNED)), 95], fx);
     } else if (a2 && input.pluginTint?.has(a2)) {
       r.setStatus(i, [...rgbToBytes(hexToRgb(input.pluginTint.get(a2) as string)), 90], fx);
     } else if (a2 && wishCountries.has(a2)) {
-      r.setStatus(i, [...rgbToBytes(hexToRgb(WISH)), 0], [255, reveal, fx[2], 0]);
+      r.setStatus(i, [...rgbToBytes(hexToRgb(WISH)), 0], [255, reveal, fx[2], fx[3]]);
     } else {
       r.setStatus(i, [0, 0, 0, 0], fx);
     }

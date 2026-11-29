@@ -49,6 +49,8 @@ export interface DrawState {
   selected: number;
   ink: { id: number; lon: number; lat: number; radius: number } | null;
   regionAlpha: number;
+  /** Countries whose regions show at full strength at every zoom (the regions view). */
+  pinnedRegions?: ReadonlySet<string>;
   theme: GlobeTheme;
   arcs: ArcLayer[];
   arcProgress: number;
@@ -199,7 +201,7 @@ export class GlobeRenderer {
     return vao;
   }
 
-  /** rgba: colour + fill strength. fx: hatch, reveal order (0..255), outline, spare. */
+  /** rgba: colour + fill strength. fx: hatch, reveal order (0..255), regions loaded, visited regions. */
   setStatus(
     id: number,
     rgba: [number, number, number, number],
@@ -454,7 +456,10 @@ export class GlobeRenderer {
       gl.bindVertexArray(this.ocean.vao);
       gl.drawElements(gl.TRIANGLES, this.ocean.count, gl.UNSIGNED_INT, 0);
     }
-    const regionsOn = s.regionAlpha > 0.001 && s.regionKeys.some((k) => this.regions.has(k));
+    // A pinned country's regions show whatever the zoom; the rest fade in with it.
+    const pinnedKey = (k: string) => !!s.pinnedRegions?.has(k.slice(0, k.indexOf(':')));
+    const fillAlpha = (k: string) => (pinnedKey(k) ? 1 : s.regionAlpha);
+    const regionsOn = s.regionKeys.some((k) => this.regions.has(k) && fillAlpha(k) > 0.001);
     if (this.world) {
       gl.uniform1i(p.u.u_mode, 0);
       gl.uniform1f(p.u.u_dimBase, 1);
@@ -464,10 +469,10 @@ export class GlobeRenderer {
     }
     if (regionsOn) {
       gl.uniform1i(p.u.u_mode, 2);
-      gl.uniform1f(p.u.u_layerAlpha, s.regionAlpha);
       for (const k of s.regionKeys) {
         const r = this.regions.get(k);
         if (!r) continue;
+        gl.uniform1f(p.u.u_layerAlpha, fillAlpha(k));
         gl.bindVertexArray(r.fill.vao);
         gl.drawElements(gl.TRIANGLES, r.fill.count, gl.UNSIGNED_INT, 0);
       }
@@ -490,11 +495,13 @@ export class GlobeRenderer {
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, g.count);
     };
     if (regionsOn) {
-      const c = [...th.regionBorder];
-      c[3] *= s.regionAlpha;
       for (const k of s.regionKeys) {
         const r = this.regions.get(k);
-        if (r) lines(r.borders, c, 0.7);
+        if (!r) continue;
+        // Zoomed out, a pinned country's inner borders stay faint, so it does not turn into a web.
+        const c = [...th.regionBorder];
+        c[3] *= pinnedKey(k) ? Math.max(s.regionAlpha, 0.45) : s.regionAlpha;
+        lines(r.borders, c, 0.7);
       }
     }
     if (this.world) {

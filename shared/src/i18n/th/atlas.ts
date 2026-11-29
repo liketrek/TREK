@@ -53,6 +53,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'อื่นๆ',
   'atlas.planned': 'วางแผนแล้ว',
   'atlas.showPlanned': 'แสดงประเทศที่วางแผนไว้',
+  'atlas.regionView': 'แสดงภูมิภาคแทนประเทศ',
   'atlas.antarctica': 'แอนตาร์กติกา',
   'atlas.globe.continents': 'ทวีป',
   'atlas.globe.colorBy': 'แบ่งสีตาม',

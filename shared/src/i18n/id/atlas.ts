@@ -53,6 +53,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Lainnya',
   'atlas.planned': 'Direncanakan',
   'atlas.showPlanned': 'Tampilkan negara yang direncanakan',
+  'atlas.regionView': 'Wilayah alih-alih negara',
   'atlas.antarctica': 'Antarktika',
   'atlas.globe.continents': 'Benua',
   'atlas.globe.colorBy': 'Warnai menurut',

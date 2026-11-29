@@ -61,6 +61,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Egyéb',
   'atlas.planned': 'Tervezett',
   'atlas.showPlanned': 'Tervezett országok megjelenítése',
+  'atlas.regionView': 'Régiók országok helyett',
   'atlas.antarctica': 'Antarktisz',
   'atlas.globe.continents': 'Kontinensek',
   'atlas.globe.colorBy': 'Színezés alapja',

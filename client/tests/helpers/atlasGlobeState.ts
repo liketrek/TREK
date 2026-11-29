@@ -91,6 +91,8 @@ export function buildGlobeState(over: Record<string, unknown> = {}): AtlasGlobeS
     // layers
     showPlanned: false,
     setShowPlanned: vi.fn(),
+    regionView: false,
+    setRegionView: vi.fn(),
     flights: null,
     showFlights: false,
     setShowFlights: vi.fn(),

@@ -9,16 +9,20 @@ describe('MAtlasLayersSheet', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('FE-ATLAS2-MOBILE-221: without flights or plugins only the planned switch stands there, and it flips', () => {
-    const s = buildGlobeState({ showPlanned: true });
+  it('FE-ATLAS2-MOBILE-221: without flights or plugins the planned and the regions switch stand there, and they flip', () => {
+    const s = buildGlobeState({ showPlanned: true, regionView: false });
     render(<MAtlasLayersSheet s={s} open onClose={vi.fn()} />);
     expect(screen.getByRole('dialog', { name: 'atlas.globe.layers' })).toBeInTheDocument();
     const switches = screen.getAllByRole('switch');
-    expect(switches).toHaveLength(1);
+    expect(switches).toHaveLength(2);
     expect(switches[0]).toHaveAccessibleName('atlas.showPlanned');
     expect(switches[0]).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(switches[0] as HTMLElement);
     expect(s.setShowPlanned).toHaveBeenCalledWith(false);
+    expect(switches[1]).toHaveAccessibleName('atlas.regionView');
+    expect(switches[1]).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(switches[1] as HTMLElement);
+    expect(s.setRegionView).toHaveBeenCalledWith(true);
   });
 
   it('FE-ATLAS2-MOBILE-222: flights with routes add their switch, an empty flight list does not', () => {

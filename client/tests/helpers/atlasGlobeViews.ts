@@ -91,6 +91,8 @@ export function viewState(over: Record<string, unknown> = {}): AtlasGlobeState {
     resolveName: (code: string) => `name-${code}`,
     showPlanned: false,
     setShowPlanned: vi.fn(),
+    regionView: false,
+    setRegionView: vi.fn(),
     flights: null,
     showFlights: false,
     setShowFlights: vi.fn(),

@@ -61,6 +61,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Diğer',
   'atlas.planned': 'Planlandı',
   'atlas.showPlanned': 'Planlanan ülkeleri göster',
+  'atlas.regionView': 'Ülkeler yerine bölgeler',
   'atlas.antarctica': 'Antarktika',
   'atlas.globe.continents': 'Kıtalar',
   'atlas.globe.colorBy': 'Renklendirme ölçütü',

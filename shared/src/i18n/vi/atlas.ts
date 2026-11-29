@@ -53,6 +53,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Khác',
   'atlas.planned': 'Đã lên kế hoạch',
   'atlas.showPlanned': 'Hiện các quốc gia đã lên kế hoạch',
+  'atlas.regionView': 'Vùng thay vì quốc gia',
   'atlas.antarctica': 'Nam Cực',
   'atlas.globe.continents': 'Châu lục',
   'atlas.globe.colorBy': 'Tô màu theo',

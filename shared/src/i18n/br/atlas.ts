@@ -61,6 +61,7 @@ const atlas: TranslationStrings = {
   'atlas.other': 'Outro',
   'atlas.planned': 'Planejado',
   'atlas.showPlanned': 'Mostrar países planejados',
+  'atlas.regionView': 'Regiões em vez de países',
   'atlas.antarctica': 'Antártida',
   'atlas.globe.continents': 'Continentes',
   'atlas.globe.colorBy': 'Colorir por',
