@@ -40,7 +40,7 @@ export interface PackingItemDetailProps {
   onDelete: () => void;
 }
 
-const WIDTH = 320;
+const WIDTH = 380;
 /** Every value of the window sits in the same soft pill: steppers, fields and the choices that open a list. */
 const PILL =
   'inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-surface-tertiary text-caption font-semibold text-content';
