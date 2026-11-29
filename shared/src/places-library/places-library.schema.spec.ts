@@ -1,9 +1,16 @@
 import {
   PLACES_LIBRARY_PAGE_MAX,
+  PLACES_LIBRARY_TAG_NAME_MAX,
+  PLACES_LIBRARY_TAGS_MAX,
+  joinLibraryTagNames,
   placesLibraryDetailRequestSchema,
   placesLibraryDetailResponseSchema,
   placesLibraryPageResponseSchema,
   placesLibraryQuerySchema,
+  placesLibraryRateRequestSchema,
+  placesLibraryRateResponseSchema,
+  placesLibraryRateToolInputSchema,
+  placesLibraryUnrateQuerySchema,
 } from './places-library.schema';
 
 import { describe, expect, it } from 'vitest';
@@ -36,6 +43,10 @@ const entry = {
   image_url: null,
   updated_at: '2026-11-01 10:00:00',
   origins: [tripOrigin, listOrigin],
+  tags: [
+    { name: 'Coffee', color: '#111111' },
+    { name: 'View', color: null },
+  ],
 };
 
 describe('placesLibraryQuerySchema', () => {
@@ -66,6 +77,39 @@ describe('placesLibraryQuerySchema', () => {
     expect(placesLibraryQuerySchema.safeParse({ sort: 'distance' }).success).toBe(false);
     expect(placesLibraryQuerySchema.safeParse({ status: 'maybe' }).success).toBe(false);
     expect(placesLibraryQuerySchema.safeParse({ notes: 'x' }).success).toBe(false);
+  });
+
+  it('sorts by the votes and filters by the fewest stars, 1 to 5, from a query string or a number', () => {
+    expect(placesLibraryQuerySchema.parse({ sort: 'rating' })).toEqual({ sort: 'rating' });
+    expect(placesLibraryQuerySchema.parse({ min_rating: '4' })).toEqual({ min_rating: 4 });
+    expect(placesLibraryQuerySchema.parse({ min_rating: 1 })).toEqual({ min_rating: 1 });
+    for (const min_rating of ['0', '6', 2.5, '3.5', ' 3', 'x', -1, '']) {
+      expect(placesLibraryQuerySchema.safeParse({ min_rating }).success).toBe(false);
+    }
+  });
+
+  // PLC-21: the tag filter names the tags of the lists and trips, so it takes names, not ids.
+  it('reads tag names from a list or from a query string joined by commas, trimmed', () => {
+    expect(placesLibraryQuerySchema.parse({ tags: [' Coffee ', 'View'] })).toEqual({ tags: ['Coffee', 'View'] });
+    expect(placesLibraryQuerySchema.parse({ tags: 'Coffee, View,,' })).toEqual({ tags: ['Coffee', 'View'] });
+    expect(placesLibraryQuerySchema.safeParse({ tag_ids: '3' }).success).toBe(false);
+  });
+
+  it('keeps a comma or a backslash inside a name it was joined with', () => {
+    const names = ['Food, drinks', 'a\\b', 'View'];
+    const joined = joinLibraryTagNames(names);
+    expect(joined).toBe('Food\\, drinks,a\\\\b,View');
+    expect(placesLibraryQuerySchema.parse({ tags: joined })).toEqual({ tags: names });
+  });
+
+  it('refuses a filter naming no tag, too many or a name past the longest a tag has', () => {
+    expect(placesLibraryQuerySchema.safeParse({ tags: '' }).success).toBe(false);
+    expect(placesLibraryQuerySchema.safeParse({ tags: [' '] }).success).toBe(false);
+    const many = Array.from({ length: PLACES_LIBRARY_TAGS_MAX + 1 }, (_, i) => `t${i}`);
+    expect(placesLibraryQuerySchema.safeParse({ tags: many }).success).toBe(false);
+    expect(placesLibraryQuerySchema.safeParse({ tags: 'x'.repeat(PLACES_LIBRARY_TAG_NAME_MAX + 1) }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -119,14 +163,97 @@ describe('placesLibraryDetailResponseSchema', () => {
           place_id: 12,
           info,
           notes: 'Book ahead',
+          tags: [{ id: 7, name: 'View', color: null }],
+          available_tags: [
+            { id: 7, name: 'View', color: null },
+            { id: 8, name: 'Museum', color: '#222222' },
+          ],
+          can_edit_tags: true,
           rating,
           days: [{ day_id: 1, day_number: 1, date: '2026-07-01', title: null, time: '09:00', end_time: null }],
           has_accommodation: false,
           has_reservation: true,
         },
-        { kind: 'list', collection_place_id: 40, info, notes: null, labels: [], rating },
+        {
+          kind: 'list',
+          collection_place_id: 40,
+          info,
+          notes: null,
+          labels: [{ id: 3, name: 'Coffee', color: '#111111' }],
+          tags: [{ id: 3, name: 'Coffee', color: '#111111' }],
+          available_tags: [{ id: 3, name: 'Coffee', color: '#111111' }],
+          can_edit_tags: false,
+          rating,
+        },
       ],
     };
     expect(placesLibraryDetailResponseSchema.parse(detail)).toEqual(detail);
+  });
+
+  it('refuses an origin detail without its tags or whether they may be changed', () => {
+    const info = {
+      name: 'x',
+      address: null,
+      lat: null,
+      lng: null,
+      description: null,
+      website: null,
+      phone: null,
+      image_url: null,
+      category: null,
+    };
+    const rating = { average: null, count: 0, mine: null };
+    const list = { kind: 'list', collection_place_id: 40, info, notes: null, labels: [], rating };
+    expect(placesLibraryDetailResponseSchema.safeParse({ entry, details: [list] }).success).toBe(false);
+    const complete = { ...list, tags: [], available_tags: [], can_edit_tags: true };
+    expect(placesLibraryDetailResponseSchema.safeParse({ entry, details: [complete] }).success).toBe(true);
+  });
+});
+
+describe('the vote on an entry', () => {
+  it('takes an entry key and 1 to 5 whole stars', () => {
+    expect(placesLibraryRateRequestSchema.safeParse({ key: 'trip:12', rating: 5 }).success).toBe(true);
+    expect(placesLibraryRateRequestSchema.safeParse({ key: 'own:3', rating: 1 }).success).toBe(true);
+    for (const rating of [0, 6, 2.5, '3', null]) {
+      expect(placesLibraryRateRequestSchema.safeParse({ key: 'trip:12', rating }).success).toBe(false);
+    }
+    for (const key of ['trip:0', 'trip:abc', 'place:1', '', 'trip:12 ']) {
+      expect(placesLibraryRateRequestSchema.safeParse({ key, rating: 3 }).success).toBe(false);
+    }
+  });
+
+  it('takes the vote back by key alone, and the tool takes null or nothing for that', () => {
+    expect(placesLibraryUnrateQuerySchema.safeParse({ key: 'list:4' }).success).toBe(true);
+    expect(placesLibraryUnrateQuerySchema.safeParse({}).success).toBe(false);
+    expect(placesLibraryRateToolInputSchema.safeParse({ key: 'list:4' }).success).toBe(true);
+    expect(placesLibraryRateToolInputSchema.safeParse({ key: 'list:4', rating: null }).success).toBe(true);
+    expect(placesLibraryRateToolInputSchema.safeParse({ key: 'list:4', rating: 7 }).success).toBe(false);
+  });
+
+  it('answers the entry rating', () => {
+    expect(
+      placesLibraryRateResponseSchema.safeParse({ key: 'trip:1', rating: { average: 3.5, count: 2, mine: 4 } }).success,
+    ).toBe(true);
+    expect(
+      placesLibraryRateResponseSchema.safeParse({ key: 'trip:1', rating: { average: null, count: -1, mine: null } })
+        .success,
+    ).toBe(false);
+  });
+
+  it('names the people a rating counts, with their picture, one vote each', () => {
+    const votes = [
+      { user_id: 2, username: 'ana', avatar_url: '/uploads/avatars/a.png', rating: 5 },
+      { user_id: 3, username: 'ben', avatar_url: null, rating: 3 },
+    ];
+    expect(
+      placesLibraryRateResponseSchema.safeParse({ key: 'trip:1', rating: { average: 4, count: 2, mine: 5, votes } })
+        .success,
+    ).toBe(true);
+    expect(
+      placesLibraryRateResponseSchema.safeParse({
+        key: 'trip:1',
+        rating: { average: 4, count: 1, mine: null, votes: [{ user_id: 2, username: 'ana', rating: 4 }] },
+      }).success,
+    ).toBe(false);
   });
 });

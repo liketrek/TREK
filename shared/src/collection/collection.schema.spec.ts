@@ -184,6 +184,15 @@ describe('collectionCopyToTripRequestSchema', () => {
       false,
     );
   });
+
+  // PLC-21: a list's tags (its labels) travel the same way, by their own ids.
+  it('takes the list tags to bring, and refuses a fractional one or more than 50', () => {
+    const body = { trip_id: 3, place_ids: [1], label_ids: [4, 5] };
+    expect(collectionCopyToTripRequestSchema.parse(body)).toEqual(body);
+    expect(collectionCopyToTripRequestSchema.safeParse({ ...body, label_ids: [1.5] }).success).toBe(false);
+    const many = Array.from({ length: 51 }, (_, i) => i + 1);
+    expect(collectionCopyToTripRequestSchema.safeParse({ ...body, label_ids: many }).success).toBe(false);
+  });
 });
 
 describe('collectionPlacesReorderRequestSchema', () => {

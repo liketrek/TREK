@@ -130,8 +130,6 @@ export * from './places-library/place-visits.schema';
 export * from './places-library/place-history.schema';
 // PLC-18: the bookings and tours a place is about.
 export * from './places-library/place-activities.schema';
-// PLC-21: the user's personal tags on the entries of All places.
-export * from './places-library/place-tags.schema';
 // PLC-15/PLC-16: the lists a trip draws on and their saved places on the trip map.
 export * from './trip-collections/trip-collections.schema';
 export * from './trip/trip.schema';

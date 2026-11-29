@@ -2,6 +2,7 @@ import { idSchema } from '../common/primitives.schema';
 import {
   placeCategorySchema,
   placeImageUrlSchema,
+  placeRatingToolFieldSchema,
   placeRatingVoteSchema,
   placeWebsiteSchema,
 } from '../place/place.schema';
@@ -95,6 +96,26 @@ export const collectionPlaceSchema = z.object({
   rating_count: z.number().optional(),
 });
 export type CollectionPlace = z.infer<typeof collectionPlaceSchema>;
+
+/** rate_collection_place: the acting user's vote on a saved place. */
+export const collectionPlaceRateToolInputSchema = z.object({
+  placeId: idSchema,
+  rating: placeRatingToolFieldSchema,
+});
+export type CollectionPlaceRateToolInput = z.infer<typeof collectionPlaceRateToolInputSchema>;
+
+/**
+ * What a vote on a saved place answers: the saved place as its list shows it.
+ * Only the fields the vote is about are pinned here; the place carries all its others.
+ */
+export const collectionPlaceRateResponseSchema = collectionPlaceSchema.pick({
+  id: true,
+  collection_id: true,
+  name: true,
+  ratings: true,
+  rating_avg: true,
+  rating_count: true,
+});
 
 /** Member of a shared list (mirrors vacay person rows). */
 export const collectionMemberSchema = z.object({
@@ -293,12 +314,12 @@ export const collectionCopyToTripRequestSchema = z.object({
     .describe(
       'Ids of tags the saved places carry that should come along. Each becomes a tag of the trip, reusing a trip tag of the same name; ids a place does not carry are ignored. Left out, no tags are copied',
     ),
-  personal_tag_ids: z
+  label_ids: z
     .array(z.number().int())
     .max(50)
     .optional()
     .describe(
-      "PLC-21: ids of the caller's own personal tags to share with the trip. Each becomes a tag of the trip on every copied place, reusing a trip tag of the same name; ids that are not the caller's personal tags are ignored. Left out, personal tags stay private",
+      "PLC-21: ids of the list's tags (its labels) the saved places carry that should come along. Each becomes a tag of the trip, reusing a trip tag of the same name; ids a place does not carry are ignored. Left out, no list tags are copied",
     ),
 });
 export type CollectionCopyToTripRequest = z.infer<typeof collectionCopyToTripRequestSchema>;

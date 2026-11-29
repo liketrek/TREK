@@ -286,6 +286,40 @@ export const placeRatingRequestSchema = z.object({
 });
 export type PlaceRatingRequest = z.infer<typeof placeRatingRequestSchema>;
 
+/** The stars of the vote tools: 1 to 5, or null or left out to take the vote back. */
+export const placeRatingToolFieldSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(5)
+  .nullable()
+  .optional()
+  .describe('1-5 stars; null/omitted clears the vote');
+
+/** rate_place: the acting user's vote on a trip place. */
+export const placeRateToolInputSchema = z.object({
+  tripId: idSchema,
+  placeId: idSchema,
+  rating: placeRatingToolFieldSchema,
+});
+export type PlaceRateToolInput = z.infer<typeof placeRateToolInputSchema>;
+
+/**
+ * What a vote on a trip place answers: the place as the trip lists it. Only the
+ * fields the vote is about are pinned here; the place carries all its others.
+ */
+export const placeRateResponseSchema = z.object({
+  place: placeSchema.pick({
+    id: true,
+    trip_id: true,
+    name: true,
+    ratings: true,
+    rating_avg: true,
+    rating_count: true,
+  }),
+});
+export type PlaceRateResponse = z.infer<typeof placeRateResponseSchema>;
+
 export const placeBulkDeleteRequestSchema = z.object({
   ids: z.array(z.number().int()),
 });
