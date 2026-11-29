@@ -9,6 +9,7 @@ import { useInAppNotificationStore } from '../../src/store/inAppNotificationStor
 import { useMailIngestStore } from '../../src/store/mailIngestStore';
 import { usePaddleObstacleStore } from '../../src/store/paddleObstacleStore';
 import { usePermissionsStore } from '../../src/store/permissionsStore';
+import { usePlaceActivitiesStore } from '../../src/store/placeActivitiesStore';
 import { usePlaceVisitsStore } from '../../src/store/placeVisitsStore';
 import { useSettingsStore } from '../../src/store/settingsStore';
 import { useTourMapViewportStore } from '../../src/store/tourMapViewportStore';
@@ -63,6 +64,8 @@ export const RESET_STORES: Record<string, ResettableStore> = {
   useTripCollectionsStore,
   // The visited places per trip: one test's confirmed visits must not mark the next test's places.
   usePlaceVisitsStore,
+  // The bookings and tours per place and account: one test's links must not show on the next test's place.
+  usePlaceActivitiesStore,
 };
 
 /** Not reset so far; moving one into RESET_STORES changes what every file that resets starts from. */

@@ -33,7 +33,7 @@ function renderModal(overrides: Partial<ModalProps> = {}) {
 describe('BulkAssignLabelModal', () => {
   it('FE-COMP-BULKLABEL-001: titles the modal with the selection count and lists every label', () => {
     renderModal({ count: 4 });
-    expect(screen.getByRole('heading', { name: 'Add labels to 4 places' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add tags to 4 places' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Berlin' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Food' })).toBeInTheDocument();
   });
@@ -42,17 +42,17 @@ describe('BulkAssignLabelModal', () => {
     const user = userEvent.setup();
     const props = renderModal({ labels: [] });
 
-    expect(screen.getByText('Create a label first to group places in this list.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Assign label' })).not.toBeInTheDocument();
+    expect(screen.getByText('Create a tag first to group places in this list.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assign tag' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Manage labels/ }));
+    await user.click(screen.getByRole('button', { name: /Manage tags/ }));
     expect(props.onManage).toHaveBeenCalledTimes(1);
   });
 
   it('FE-COMP-BULKLABEL-003: the assign button is disabled until at least one label is picked', async () => {
     const user = userEvent.setup();
     renderModal();
-    const assign = screen.getByRole('button', { name: /^Assign label$/ });
+    const assign = screen.getByRole('button', { name: /^Assign tag$/ });
     expect(assign).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Berlin' }));
@@ -69,7 +69,7 @@ describe('BulkAssignLabelModal', () => {
 
     await user.click(berlinRow);
     expect(berlinRow).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: /^Assign label$/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Assign tag$/ })).toBeDisabled();
   });
 
   it('FE-COMP-BULKLABEL-005: assigning sends every picked id in click order and clears the selection', async () => {
@@ -78,11 +78,11 @@ describe('BulkAssignLabelModal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Food' }));
     await user.click(screen.getByRole('button', { name: 'Berlin' }));
-    await user.click(screen.getByRole('button', { name: /^Assign label$/ }));
+    await user.click(screen.getByRole('button', { name: /^Assign tag$/ }));
 
     await waitFor(() => expect(props.onAssign).toHaveBeenCalledWith([2, 1]));
     // Selection resets so the modal is ready for the next batch.
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Assign label$/ })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Assign tag$/ })).toBeDisabled());
     expect(screen.getByRole('button', { name: 'Berlin' })).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -92,7 +92,7 @@ describe('BulkAssignLabelModal', () => {
     renderModal({ onAssign });
 
     await user.click(screen.getByRole('button', { name: 'Berlin' }));
-    const assign = screen.getByRole('button', { name: /^Assign label$/ });
+    const assign = screen.getByRole('button', { name: /^Assign tag$/ });
     await user.click(assign);
     await user.click(assign);
 
@@ -116,12 +116,12 @@ describe('BulkAssignLabelModal', () => {
     const user = userEvent.setup();
     const props = renderModal();
 
-    await user.click(screen.getByRole('button', { name: /Manage labels/ }));
+    await user.click(screen.getByRole('button', { name: /Manage tags/ }));
     expect(props.onManage).toHaveBeenCalledTimes(1);
   });
 
   it('FE-COMP-BULKLABEL-009: renders nothing while closed', () => {
     renderModal({ isOpen: false });
-    expect(screen.queryByRole('heading', { name: /Add labels to/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Add tags to/ })).not.toBeInTheDocument();
   });
 });

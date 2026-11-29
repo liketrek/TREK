@@ -30,9 +30,10 @@ describe('PlaceHistorySection', () => {
   it('FE-COMP-PLACEHISTSECTION-002: a change shows the detail, from and to, the trip, who and when', () => {
     show(historyState({ entries: [historyEntry()] }));
     expect(screen.getByText('placeHistory.field.name')).toBeInTheDocument();
-    expect(screen.getByText('Colosseo')).toHaveClass('line-through');
-    expect(screen.getByText('Colosseum')).toBeInTheDocument();
-    expect(screen.getByText(/Rome 2026/)).toHaveTextContent(/anna/);
+    expect(screen.getByText('Colosseo')).toHaveClass('place-tl-from');
+    expect(screen.getByText('Colosseum')).toHaveClass('place-tl-to');
+    expect(screen.getByText('Rome 2026')).toHaveClass('place-tl-src');
+    expect(screen.getByText(/anna/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

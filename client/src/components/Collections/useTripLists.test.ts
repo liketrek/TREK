@@ -2,7 +2,7 @@
 // their saved places as pins on the trip map (PLC-16), behind the desktop stage and the phone map.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Collection, TripCollectionLayerPlace, TripCollectionLink } from '@trek/shared';
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { resetAllStores } from '../../../tests/helpers/store';
 import { addListener, removeListener } from '../../api/websocket';
@@ -11,6 +11,9 @@ import { useTripCollectionsStore } from '../../store/tripCollectionsStore';
 import { useTripStore } from '../../store/tripStore';
 import { SAVED_PLACE_POI_CATEGORY, type Poi } from '../Map/poiCategories';
 import { savedPlaceIdOf, savedPlacePoi, useTripLists } from './useTripLists';
+
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
+vi.mock('../shared/Toast', () => ({ useToast: () => toast }));
 
 const t = (k: string, p?: Record<string, unknown>) => (p ? `${k}:${JSON.stringify(p)}` : k);
 
@@ -49,7 +52,6 @@ function list(id: number, over: Partial<Collection> = {}): Collection {
   return { id, name: `List ${id}`, color: null, icon: null, ...over } as Collection;
 }
 
-let addToast: Mock<NonNullable<Window['__addToast']>>;
 let load: Mock;
 let loadLayer: Mock;
 let linkFn: Mock;
@@ -76,8 +78,7 @@ function setup(canEdit = true) {
 
 beforeEach(() => {
   resetAllStores();
-  addToast = vi.fn<NonNullable<Window['__addToast']>>();
-  window.__addToast = addToast;
+  for (const fn of Object.values(toast)) fn.mockReset();
   load = vi.fn().mockResolvedValue(undefined);
   loadLayer = vi.fn().mockResolvedValue([]);
   linkFn = vi.fn().mockResolvedValue(undefined);
@@ -88,10 +89,6 @@ beforeEach(() => {
   useTripCollectionsStore.setState({ trips: {}, load, loadLayer, link: linkFn, unlink: unlinkFn });
   useCollectionStore.setState({ collections: [], loadAll, copyToTrip } as never);
   useTripStore.setState({ refreshPlaces } as never);
-});
-
-afterEach(() => {
-  delete window.__addToast;
 });
 
 describe('savedPlacePoi / savedPlaceIdOf', () => {
@@ -140,7 +137,7 @@ describe('useTripLists', () => {
     setup();
     await waitFor(() => expect(load).toHaveBeenCalled());
     await Promise.resolve();
-    expect(addToast).not.toHaveBeenCalled();
+    for (const fn of Object.values(toast)) expect(fn).not.toHaveBeenCalled();
   });
 
   it('FE-COMP-TRIPLISTS-005: the layer starts off; showing a list reads it, remembers the choice and pins its places', async () => {
@@ -203,7 +200,7 @@ describe('useTripLists', () => {
     localStorage.setItem(`trek:tripListsShown:${TRIP}`, JSON.stringify([9]));
     seedEntry({ links: [link(9)] });
     setup();
-    await waitFor(() => expect(addToast).toHaveBeenCalledWith('No layer', 'error', undefined));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('No layer'));
   });
 
   it('FE-COMP-TRIPLISTS-009: a tap on a saved pin asks to add it when the reader may edit; other pins pass on', () => {
@@ -238,7 +235,7 @@ describe('useTripLists', () => {
       await result.current.addPending();
     });
     expect(copyToTrip).toHaveBeenCalledWith(TRIP, [5]);
-    expect(addToast).toHaveBeenCalledWith('tripLists.added:{"name":"Bakery"}', 'success', undefined);
+    expect(toast.success).toHaveBeenCalledWith('tripLists.added:{"name":"Bakery"}');
     expect(refreshPlaces).toHaveBeenCalledWith(TRIP);
     expect(loadLayer).toHaveBeenCalledWith(TRIP);
     expect(result.current.pending).toBeNull();
@@ -254,7 +251,7 @@ describe('useTripLists', () => {
     await act(async () => {
       await result.current.addPending();
     });
-    expect(addToast).toHaveBeenCalledWith('tripLists.alreadyInTrip:{"name":"Bakery"}', 'info', undefined);
+    expect(toast.info).toHaveBeenCalledWith('tripLists.alreadyInTrip:{"name":"Bakery"}');
 
     copyToTrip.mockRejectedValueOnce({ response: { data: { error: 'Nope' } } });
     act(() => {
@@ -263,7 +260,7 @@ describe('useTripLists', () => {
     await act(async () => {
       await result.current.addPending();
     });
-    expect(addToast).toHaveBeenLastCalledWith('Nope', 'error', undefined);
+    expect(toast.error).toHaveBeenLastCalledWith('Nope');
     expect(result.current.pending).toEqual({ id: 6, name: 'Bar' });
     expect(result.current.busy).toBe(false);
   });
@@ -303,7 +300,7 @@ describe('useTripLists', () => {
       await result.current.unlink(12);
     });
     // No server message, so the generic one.
-    expect(addToast).toHaveBeenLastCalledWith('common.error', 'error', undefined);
+    expect(toast.error).toHaveBeenLastCalledWith('common.error');
   });
 
   it('FE-COMP-TRIPLISTS-014: the reader lists are read once for the picker, a failure toasts', async () => {
@@ -313,7 +310,7 @@ describe('useTripLists', () => {
 
     loadAll.mockRejectedValueOnce({ response: { data: { error: 'Down' } } });
     act(() => result.current.loadLinkable());
-    await waitFor(() => expect(addToast).toHaveBeenCalledWith('Down', 'error', undefined));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Down'));
 
     act(() => useCollectionStore.setState({ collections: [list(9)] }));
     act(() => result.current.loadLinkable());

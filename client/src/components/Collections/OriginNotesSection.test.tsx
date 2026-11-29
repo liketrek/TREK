@@ -46,13 +46,13 @@ describe('OriginNotesSection', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('FE-COMP-ORIGINNOTESSEC-002: a read-only note shows with its source and no pencil or add', () => {
+  it('FE-COMP-ORIGINNOTESSEC-002: a read-only note shows with its source and no pencil or composer', () => {
     render(<OriginNotesSection data={data('Buy tickets online', false)} onSaved={vi.fn()} t={t} />);
     expect(screen.getByText('collections.notes')).toBeInTheDocument();
     expect(screen.getByText('Rome 2026')).toBeInTheDocument();
     expect(screen.getByText('Buy tickets online')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'placeNotes.edit' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /placeNotes\.add/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /placeNotes\.composer/ })).toBeNull();
   });
 
   it('FE-COMP-ORIGINNOTESSEC-003: edits a note in place and saves it', async () => {
@@ -70,22 +70,24 @@ describe('OriginNotesSection', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('FE-COMP-ORIGINNOTESSEC-004: "+ Note" goes straight to the one empty place, and cancel closes it', () => {
+  it('FE-COMP-ORIGINNOTESSEC-004: the composer goes straight to the one empty place, and cancel closes it', () => {
     render(<OriginNotesSection data={data('Buy tickets online')} onSaved={vi.fn()} t={t} />);
-    fireEvent.click(screen.getByRole('button', { name: /placeNotes\.add/ }));
+    fireEvent.click(screen.getByRole('button', { name: /placeNotes\.composer/ }));
+    // One place to write in: nothing to choose.
+    expect(screen.queryByText('placeNotes.for')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'placeNotes.fieldLabel:{"source":"Favourites"}' })).toHaveValue('');
     fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(saveNotes).not.toHaveBeenCalled();
   });
 
-  it('FE-COMP-ORIGINNOTESSEC-005: with several empty places "+ Note" asks which one, then opens it', () => {
+  it('FE-COMP-ORIGINNOTESSEC-005: with several empty places the composer offers each and everywhere, a pick moves the note', () => {
     render(<OriginNotesSection data={data(null)} onSaved={vi.fn()} t={t} />);
-    fireEvent.click(screen.getByRole('button', { name: /placeNotes\.add/ }));
-    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /placeNotes\.composer/ }));
+    expect(screen.getByText('placeNotes.for')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /placeMedia\.everywhere/ })).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: /Favourites/ }));
     expect(screen.getByRole('textbox', { name: 'placeNotes.fieldLabel:{"source":"Favourites"}' })).toBeInTheDocument();
-    // The chooser closes and the other trip stays a target.
-    expect(screen.queryByRole('button', { name: /Rome 2026/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Favourites/ })).toHaveAttribute('aria-pressed', 'true');
   });
 });

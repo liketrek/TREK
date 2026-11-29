@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { activityCandidate, historyEntry, listTour, placeActivity } from '../../../tests/helpers/placeExtras';
 import type { TranslationFn } from '../../types';
-import { activityLine, historyEditor, historyLine, historyMeta, historyWhen } from './placeExtrasText';
+import { activityLine, historyEditor, historyLine, historyWhen } from './placeExtrasText';
 
 const t: TranslationFn = (k, p) => (p ? `${k}${JSON.stringify(p)}` : k);
 
@@ -83,15 +83,5 @@ describe('activityLine', () => {
     expect(activityLine(placeActivity({ date: 'soon', day_number: 1 }), 'en-GB', t)).toBe(
       'placeActivities.booking, Rome 2026, collections.library.day{"day":1}'
     );
-  });
-});
-
-describe('historyMeta', () => {
-  it('joins where, who and when, and leaves out an unknown time', () => {
-    const when = historyWhen(historyEntry({ changed_at: '2026-12-02 14:30:00' }), 'en-GB');
-    expect(historyMeta(historyEntry({ changed_at: '2026-12-02 14:30:00' }), t, 'en-GB')).toBe(
-      `Rome 2026, anna, ${when}`
-    );
-    expect(historyMeta(historyEntry({ changed_at: null }), t, 'en-GB')).toBe('Rome 2026, anna');
   });
 });

@@ -38,26 +38,26 @@ function row(name: string): HTMLElement {
 describe('LabelManager', () => {
   it('FE-COMP-LABELMGR-001: renders one editable row per label under the manage title', () => {
     renderManager();
-    expect(screen.getByRole('heading', { name: 'Manage labels' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Manage tags' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Berlin')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Food')).toBeInTheDocument();
   });
 
   it('FE-COMP-LABELMGR-002: shows the empty copy and no rows when the list has no labels', () => {
     renderManager({ labels: [] });
-    expect(screen.getByText('No labels yet')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Label name')).not.toBeInTheDocument();
+    expect(screen.getByText('No tags yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tag name')).not.toBeInTheDocument();
   });
 
   it('FE-COMP-LABELMGR-003: renders nothing at all while closed', () => {
     renderManager({ isOpen: false });
-    expect(screen.queryByRole('heading', { name: 'Manage labels' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Manage tags' })).not.toBeInTheDocument();
   });
 
   it('FE-COMP-LABELMGR-004: the Add button stays disabled until a name is typed', async () => {
     const user = userEvent.setup();
     renderManager();
-    const add = screen.getByRole('button', { name: /Add label/ });
+    const add = screen.getByRole('button', { name: /Add tag/ });
     expect(add).toBeDisabled();
 
     await user.type(screen.getByPlaceholderText('e.g. Berlin'), 'Nightlife');
@@ -69,7 +69,7 @@ describe('LabelManager', () => {
     const props = renderManager();
 
     await user.type(screen.getByPlaceholderText('e.g. Berlin'), '  Nightlife  ');
-    await user.click(screen.getByRole('button', { name: /Add label/ }));
+    await user.click(screen.getByRole('button', { name: /Add tag/ }));
 
     await waitFor(() => expect(props.onCreate).toHaveBeenCalledWith('Nightlife', '#6366f1'));
     expect(screen.getByPlaceholderText('e.g. Berlin')).toHaveValue('');
@@ -82,7 +82,7 @@ describe('LabelManager', () => {
     // The only swatch row on screen belongs to the create form (no label rows).
     await user.click(screen.getByRole('button', { name: '#10b981' }));
     await user.type(screen.getByPlaceholderText('e.g. Berlin'), 'Nature');
-    await user.click(screen.getByRole('button', { name: /Add label/ }));
+    await user.click(screen.getByRole('button', { name: /Add tag/ }));
 
     await waitFor(() => expect(props.onCreate).toHaveBeenCalledWith('Nature', '#10b981'));
   });
@@ -114,7 +114,7 @@ describe('LabelManager', () => {
 
     expect(onCreate).toHaveBeenCalledTimes(1);
     // The button shows the pending spinner while the promise is open.
-    expect(screen.getByRole('button', { name: /Add label/ }).querySelector('.animate-spin')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /Add tag/ }).querySelector('.animate-spin')).not.toBeNull();
   });
 
   it('FE-COMP-LABELMGR-010: renaming a label commits the trimmed name on blur', async () => {

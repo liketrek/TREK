@@ -34,14 +34,14 @@ beforeEach(() => {
 describe('MPlaceMediaSection', () => {
   it('FE-M-PLACEMEDIASECTION-001: is not there without pictures or files', () => {
     show();
-    expect(screen.queryByText('PLACES.MEDIA.PHOTOS')).toBeNull();
-    expect(screen.queryByText('PLACES.MEDIA.FILES')).toBeNull();
+    expect(screen.queryByText('places.media.photos')).toBeNull();
+    expect(screen.queryByText('places.media.files')).toBeNull();
   });
 
   it('FE-M-PLACEMEDIASECTION-002: shows six and counts the rest; a tap opens that picture', () => {
     const state = show(mediaState({ photos: photos(9) }));
-    expect(screen.getByText('PLACES.MEDIA.PHOTOS')).toBeInTheDocument();
-    expect(screen.queryByText('PLACES.MEDIA.FILES')).toBeNull();
+    expect(screen.getByText('places.media.photos')).toBeInTheDocument();
+    expect(screen.queryByText('places.media.files')).toBeNull();
     expect(screen.getAllByRole('button')).toHaveLength(6);
     expect(screen.getByText('+3')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Photo 4' }));
@@ -50,7 +50,7 @@ describe('MPlaceMediaSection', () => {
 
   it('FE-M-PLACEMEDIASECTION-003: files alone show without a picture row and link to their trip', () => {
     show(mediaState({ files: [mediaFile()] }));
-    expect(screen.queryByText('PLACES.MEDIA.PHOTOS')).toBeNull();
+    expect(screen.queryByText('places.media.photos')).toBeNull();
     const file = screen.getByRole('link', { name: /tickets\.pdf/ });
     expect(file).toHaveAttribute('href', '/trips/5/files?file=31');
     expect(file).toHaveTextContent('Rome 2026');

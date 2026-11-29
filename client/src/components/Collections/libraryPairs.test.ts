@@ -93,32 +93,31 @@ describe('libraryCarryOptions', () => {
     expect(libraryCarryOptions(bothOrigins(), null)).toBeUndefined();
   });
 
-  it("FE-COMP-LIBPAIRS-011: offers the saved place's notes and labels and the reader's own tags", () => {
+  it("FE-COMP-LIBPAIRS-011: offers the saved place's notes and its list's tags, keyed as list tags", () => {
     const entry = libraryEntry({
       origins: [tripOrigin(), listOrigin()],
-      tags: [{ id: 3, name: 'Coffee', color: '#f97316' }],
+      tags: [{ name: 'Coffee', color: '#f97316' }],
     });
     const data = libraryDetail(entry, [
-      tripDetail(),
+      tripDetail({ tags: [{ id: 3, name: 'Coffee', color: '#f97316' }] }),
       listDetail({ notes: ' Go early ', labels: [{ id: 7, name: 'Late', color: null }] }),
     ]);
+    // The trip's tags stay out: only what the copied saved place carries goes along.
     expect(libraryCarryOptions(data, 900)).toEqual({
       hasNotes: true,
-      tags: [{ id: 7, name: 'Late', color: null }],
-      personalTags: [{ id: 3, name: 'Coffee', color: '#f97316' }],
+      tags: [{ key: 'label:7', name: 'Late', color: null }],
     });
   });
 
-  it('FE-COMP-LIBPAIRS-012: blank notes, an unknown saved place and an entry without tags offer nothing', () => {
+  it('FE-COMP-LIBPAIRS-012: blank notes offer no notes, and an unknown saved place offers nothing', () => {
     const entry = libraryEntry({ origins: [listOrigin()] });
     const data = libraryDetail(entry, [
       listDetail({ notes: '   ', labels: [{ id: 7, name: 'Late', color: '#123456' }] }),
     ]);
     expect(libraryCarryOptions(data, 900)).toEqual({
       hasNotes: false,
-      tags: [{ id: 7, name: 'Late', color: '#123456' }],
-      personalTags: [],
+      tags: [{ key: 'label:7', name: 'Late', color: '#123456' }],
     });
-    expect(libraryCarryOptions(data, 12345)).toEqual({ hasNotes: false, tags: [], personalTags: [] });
+    expect(libraryCarryOptions(data, 12345)).toEqual({ hasNotes: false, tags: [] });
   });
 });

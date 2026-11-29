@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('MPlaceHistorySection', () => {
   it('FE-M-PLACEHISTSECTION-001: is not there before the first change', () => {
     show();
-    expect(screen.queryByText('PLACEHISTORY.TITLE')).toBeNull();
+    expect(screen.queryByText('placeHistory.title')).toBeNull();
   });
 
   it('FE-M-PLACEHISTSECTION-002: a change shows from and to, where, who and when', () => {
@@ -41,12 +41,14 @@ describe('MPlaceHistorySection', () => {
         ],
       })
     );
-    expect(screen.getByText('PLACEHISTORY.TITLE')).toBeInTheDocument();
+    expect(screen.getByText('placeHistory.title')).toBeInTheDocument();
     expect(screen.getByText('Colosseo')).toHaveClass('line-through');
     expect(screen.getByText('Colosseum')).toBeInTheDocument();
-    expect(screen.getByText(/Rome 2026, anna/)).toBeInTheDocument();
+    expect(screen.getByText('Rome 2026')).toBeInTheDocument();
+    expect(screen.getByText(/anna/)).toBeInTheDocument();
     expect(screen.getByText('placeHistory.field.opening_hours')).toBeInTheDocument();
-    expect(screen.getByText(/Favourites, placeHistory\.automatic/)).toBeInTheDocument();
+    expect(screen.getByText('Favourites')).toBeInTheDocument();
+    expect(screen.getByText(/placeHistory\.automatic/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

@@ -46,13 +46,13 @@ describe('MOriginNotesSection', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('FE-MOB-ORIGINNOTES-002: a read-only note shows its text and source, without pencil or plus', () => {
+  it('FE-MOB-ORIGINNOTES-002: a read-only note shows its text and source, without pencil or composer', () => {
     render(<MOriginNotesSection data={data('Ask for Marco', false)} onSaved={vi.fn()} t={t} />);
-    expect(screen.getByText('COLLECTIONS.NOTES')).toBeInTheDocument();
+    expect(screen.getByText('collections.notes')).toBeInTheDocument();
     expect(screen.getByText('Favourites')).toBeInTheDocument();
     expect(screen.getByText('Ask for Marco')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'placeNotes.edit' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'placeNotes.add' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /placeNotes\.composer/ })).toBeNull();
   });
 
   it('FE-MOB-ORIGINNOTES-003: edits a note and saves the change, a failure toasts and keeps it open', async () => {
@@ -72,9 +72,11 @@ describe('MOriginNotesSection', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('FE-MOB-ORIGINNOTES-004: the plus asks where with several empty places, a pick opens it and cancel closes it', () => {
+  it('FE-MOB-ORIGINNOTES-004: the composer writes into the first empty place, the chips switch it, cancel closes it', () => {
     render(<MOriginNotesSection data={data(null)} onSaved={vi.fn()} t={t} />);
-    fireEvent.click(screen.getByRole('button', { name: 'placeNotes.add' }));
+    fireEvent.click(screen.getByRole('button', { name: /placeNotes\.composer/ }));
+    expect(screen.getByText('placeNotes.for')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /placeMedia\.everywhere/ })).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: /Rome 2026/ }));
     expect(screen.getByRole('textbox', { name: 'placeNotes.fieldLabel:{"source":"Rome 2026"}' })).toHaveValue('');
     fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));

@@ -50,7 +50,7 @@ describe('MVisitsSection', () => {
   it('FE-MOB-VISITS-002: a card per visit with its day, time and trip, under the summary', () => {
     visits([visit({ visited_time: '09:15' }), visit({ day_id: 8, trip: { id: 6, title: 'Lazio' } })]);
     render(<MVisitsSection entry={libraryEntry()} language="en-GB" t={t} />);
-    expect(screen.getByText('VISITS.TITLE')).toBeInTheDocument();
+    expect(screen.getByText('visits.title')).toBeInTheDocument();
     expect(screen.getByText(summary(2))).toBeInTheDocument();
     expect(screen.getByText(visitDate('2026-07-02', '09:15', 'en-GB') as string)).toBeInTheDocument();
     expect(screen.getByText('Rome 2026')).toBeInTheDocument();

@@ -1,7 +1,7 @@
-// FE-COMP-PLACESLIBHOOK-001 to FE-COMP-PLACESLIBHOOK-026: the "All places" logic behind
+// FE-COMP-PLACESLIBHOOK-001 to FE-COMP-PLACESLIBHOOK-031: the "All places" logic behind
 // the desktop view and the phone screen (PLC-07, PLC-08).
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { PlacesLibraryDetailResponse, PlacesLibraryPageResponse } from '@trek/shared';
+import type { PlacesLibraryDetailResponse, PlacesLibraryEntry, PlacesLibraryPageResponse } from '@trek/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -17,7 +17,7 @@ import { OnlineOnlyError } from '../../repo/onlineOnly';
 import { placesLibraryRepo } from '../../repo/placesLibraryRepo';
 import { useSaveToCollectionStore } from '../../store/saveToCollectionStore';
 import type { TranslationFn } from '../../types';
-import { entryHasPosition, firstOrigin, parseEntryKey, usePlacesLibrary } from './usePlacesLibrary';
+import { entryHasPosition, firstOrigin, parseEntryKey, usePlacesLibrary, useTagOptions } from './usePlacesLibrary';
 
 vi.mock('../../repo/placesLibraryRepo', () => ({
   placesLibraryRepo: { list: vi.fn(), detail: vi.fn(), coverPhoto: vi.fn() },
@@ -442,29 +442,30 @@ describe('usePlacesLibrary: the cover', () => {
   });
 });
 
-describe('usePlacesLibrary: personal tags and outside saves', () => {
-  it('FE-COMP-PLACESLIBHOOK-027: picked tags go to the server, a second pick of one drops it, and reset clears them', async () => {
+describe('usePlacesLibrary: tags and outside saves', () => {
+  it('FE-COMP-PLACESLIBHOOK-027: picked tag names go to the server, a second pick of one in any case drops it, and reset clears them', async () => {
     const { result } = await mountLoaded(libraryPage([]));
-    expect(result.current.tagIds).toEqual([]);
+    expect(result.current.tagNames).toEqual([]);
 
     act(() => {
-      result.current.toggleTag(4);
-      result.current.toggleTag(7);
+      result.current.toggleTagName('Coffee');
+      result.current.toggleTagName(' View ');
+      result.current.toggleTagName('  ');
     });
-    expect(result.current.tagIds).toEqual([4, 7]);
+    expect(result.current.tagNames).toEqual(['Coffee', 'View']);
     expect(result.current.filtered).toBe(true);
     await waitFor(() =>
-      expect(list).toHaveBeenLastCalledWith({ ...FIRST_PAGE, tag_ids: [4, 7] }, expect.any(AbortSignal))
+      expect(list).toHaveBeenLastCalledWith({ ...FIRST_PAGE, tags: ['Coffee', 'View'] }, expect.any(AbortSignal))
     );
 
-    act(() => result.current.toggleTag(4));
-    expect(result.current.tagIds).toEqual([7]);
+    act(() => result.current.toggleTagName('coffee'));
+    expect(result.current.tagNames).toEqual(['View']);
     await waitFor(() =>
-      expect(list).toHaveBeenLastCalledWith({ ...FIRST_PAGE, tag_ids: [7] }, expect.any(AbortSignal))
+      expect(list).toHaveBeenLastCalledWith({ ...FIRST_PAGE, tags: ['View'] }, expect.any(AbortSignal))
     );
 
     act(() => result.current.resetFilters());
-    expect(result.current.tagIds).toEqual([]);
+    expect(result.current.tagNames).toEqual([]);
     expect(result.current.filtered).toBe(false);
     await waitFor(() => expect(list).toHaveBeenLastCalledWith(FIRST_PAGE, expect.any(AbortSignal)));
   });
@@ -477,5 +478,58 @@ describe('usePlacesLibrary: personal tags and outside saves', () => {
     act(() => useSaveToCollectionStore.getState().bumpVersion());
     await waitFor(() => expect(result.current.entries).toHaveLength(1));
     expect(list).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useTagOptions', () => {
+  type Props = { entries: PlacesLibraryEntry[]; picked: string[] };
+  const tagged = (key: string, tags: PlacesLibraryEntry['tags']) => libraryEntry({ key, tags });
+  const mount = (initialProps: Props) => renderHook((p: Props) => useTagOptions(p.entries, p.picked), { initialProps });
+
+  it('FE-COMP-PLACESLIBHOOK-029: every tag name on the places once, whatever its case, sorted, with its first colour', () => {
+    const { result } = mount({
+      entries: [
+        tagged('trip:1', [
+          { name: 'View', color: '#00f' },
+          { name: 'coffee', color: null },
+        ]),
+        tagged('trip:2', [{ name: 'Coffee', color: '#f00' }]),
+        tagged('trip:3', undefined),
+      ],
+      picked: [],
+    });
+    expect(result.current).toEqual([
+      { name: 'coffee', color: null },
+      { name: 'View', color: '#00f' },
+    ]);
+  });
+
+  it('FE-COMP-PLACESLIBHOOK-030: a narrower page keeps the names seen before, a new page adds its own', () => {
+    const { result, rerender } = mount({ entries: [tagged('trip:1', [{ name: 'Beach', color: null }])], picked: [] });
+    rerender({ entries: [], picked: ['Beach'] });
+    expect(result.current).toEqual([{ name: 'Beach', color: null }]);
+    rerender({ entries: [tagged('trip:4', [{ name: 'Art', color: '#0f0' }])], picked: ['Beach'] });
+    expect(result.current.map((x) => x.name)).toEqual(['Art', 'Beach']);
+  });
+
+  it('FE-COMP-PLACESLIBHOOK-031: a picked name no place carries is still offered, so it can be taken off', () => {
+    const { result } = mount({ entries: [], picked: ['Wine', 'art'] });
+    expect(result.current).toEqual([
+      { name: 'art', color: null },
+      { name: 'Wine', color: null },
+    ]);
+  });
+
+  it('FE-COMP-PLACESLIBHOOK-032: a rating floor goes to the server as min_rating, marks the overview filtered and resets', async () => {
+    const { result } = await mountLoaded(libraryPage([]));
+    expect(result.current.minRating).toBe('all');
+    act(() => result.current.setMinRating(4));
+    expect(result.current.filtered).toBe(true);
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({ ...FIRST_PAGE, min_rating: 4 }, expect.any(AbortSignal))
+    );
+    act(() => result.current.resetFilters());
+    expect(result.current.minRating).toBe('all');
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(FIRST_PAGE, expect.any(AbortSignal)));
   });
 });

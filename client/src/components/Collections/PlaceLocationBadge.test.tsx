@@ -1,7 +1,8 @@
 // FE-COMP-PLACELOCBADGE-001 to FE-COMP-PLACELOCBADGE-004: where a place is, under its name
 // on the cover of a place sheet.
 import { render, screen } from '../../../tests/helpers/render';
-import PlaceLocationBadge, { coordsText } from './PlaceLocationBadge';
+import PlaceLocationBadge from './PlaceLocationBadge';
+import { coordsText } from './placeExtrasText';
 
 const t = (k: string) => k;
 

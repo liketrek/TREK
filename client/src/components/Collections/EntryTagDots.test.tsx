@@ -10,13 +10,13 @@ describe('EntryTagDots', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('FE-COMP-ENTRYTAGDOTS-002: one dot per tag up to four, named by all of them, in their colour or the accent', () => {
+  it('FE-COMP-ENTRYTAGDOTS-002: one dot per tag of its lists and trips up to four, named by all of them, in their colour or the accent', () => {
     const tags = [
-      { id: 1, name: 'Beach', color: '#ff0000' },
-      { id: 2, name: 'Coffee', color: null },
-      { id: 3, name: 'Late', color: '#00ff00' },
-      { id: 4, name: 'Wine', color: '#0000ff' },
-      { id: 5, name: 'Zoo', color: '#ffff00' },
+      { name: 'Beach', color: '#ff0000' },
+      { name: 'Coffee', color: null },
+      { name: 'Late', color: '#00ff00' },
+      { name: 'Wine', color: '#0000ff' },
+      { name: 'Zoo', color: '#ffff00' },
     ];
     render(<EntryTagDots tags={tags} />);
     const dots = screen.getByRole('img', { name: 'Beach, Coffee, Late, Wine, Zoo' });

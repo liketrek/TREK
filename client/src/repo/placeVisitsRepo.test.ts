@@ -42,7 +42,8 @@ describe('placeVisitsRepo', () => {
     const answers = await Promise.all(calls.map(([name, args]) => (placeVisitsRepo[name] as Call)(...args)));
     calls.forEach(([name, args], index) => {
       expect(answers[index]).toEqual({ name });
-      expect(spies[index]).toHaveBeenCalledWith(...args);
+      // No signal was given, so the repo hands the api an undefined one after the arguments.
+      expect(spies[index]).toHaveBeenCalledWith(...args, undefined);
     });
   });
 });

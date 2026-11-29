@@ -1,11 +1,17 @@
-// FE-COMP-TRIPCOPYHOOK-001 to FE-COMP-TRIPCOPYHOOK-013: the "Copy to trip" picker logic
+// FE-COMP-TRIPCOPYHOOK-001 to FE-COMP-TRIPCOPYHOOK-014: the "Copy to trip" picker logic
 // behind both the desktop dialog and the phone sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from 'vitest';
 
 import { tripsApi } from '../../api/client';
 import { formatDate } from '../../utils/formatters';
-import { filterTripOptions, useTripCopyPicker, type TripCopyPickerOptions, type TripOption } from './useTripCopyPicker';
+import {
+  carryKey,
+  filterTripOptions,
+  useTripCopyPicker,
+  type TripCopyPickerOptions,
+  type TripOption,
+} from './useTripCopyPicker';
 
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({ language: 'en' }),
@@ -152,12 +158,13 @@ describe('useTripCopyPicker', () => {
     expect(empty.props.onCopy).not.toHaveBeenCalled();
   });
 
-  it('FE-COMP-TRIPCOPYHOOK-010: notes and tags stay behind unless picked, and only the offered tags go along', async () => {
+  it('FE-COMP-TRIPCOPYHOOK-010: notes and tags stay behind unless picked; list tags go as label_ids, older tags as tag_ids', async () => {
     const carryOptions = {
       hasNotes: true,
       tags: [
-        { id: 7, name: 'Coffee' },
-        { id: 8, name: 'Late' },
+        { key: carryKey('label', 7), name: 'Coffee' },
+        { key: carryKey('tag', 7), name: 'Late' },
+        { key: carryKey('label', 9), name: 'Map' },
       ],
     };
     const { result, props } = setup({ carryOptions });
@@ -167,13 +174,16 @@ describe('useTripCopyPicker', () => {
     expect(props.onCopy).toHaveBeenLastCalledWith(1, {});
     act(() => {
       result.current.setIncludeNotes(true);
-      result.current.toggleTag(8);
-      result.current.toggleTag(7);
-      result.current.toggleTag(7);
+      result.current.toggleTag('label:9');
+      result.current.toggleTag('tag:7');
+      result.current.toggleTag('label:7');
+      result.current.toggleTag('label:7');
+      // Not offered by the selection: never sent.
+      result.current.toggleTag('label:99');
     });
-    expect(result.current.tagIds).toEqual([8]);
+    expect(result.current.tagIds).toEqual(['label:9', 'tag:7', 'label:99']);
     await act(() => result.current.handleCopy(2));
-    expect(props.onCopy).toHaveBeenLastCalledWith(2, { include_notes: true, tag_ids: [8] });
+    expect(props.onCopy).toHaveBeenLastCalledWith(2, { include_notes: true, label_ids: [9], tag_ids: [7] });
   });
 
   it('FE-COMP-TRIPCOPYHOOK-011: a reopened picker starts with nothing taken along, and offers nothing without notes or tags', async () => {
@@ -185,39 +195,31 @@ describe('useTripCopyPicker', () => {
     expect(result.current.offersCarry).toBe(false);
   });
 
-  it('FE-COMP-TRIPCOPYHOOK-012: own tags stay private unless picked, and only the offered ones go along', async () => {
-    const carryOptions = {
-      hasNotes: false,
-      tags: [],
-      personalTags: [
-        { id: 3, name: 'Coffee' },
-        { id: 4, name: 'Wine' },
-      ],
-    };
+  it('FE-COMP-TRIPCOPYHOOK-012: only older tags picked send tag_ids alone, and notes need notes to carry', async () => {
+    const carryOptions = { hasNotes: false, tags: [{ key: carryKey('tag', 3), name: 'Wine' }] };
     const { result, props } = setup({ carryOptions });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.offersCarry).toBe(true);
-    await act(() => result.current.handleCopy(1));
-    expect(props.onCopy).toHaveBeenLastCalledWith(1, {});
     act(() => {
-      result.current.togglePersonalTag(4);
-      result.current.togglePersonalTag(99);
-      result.current.togglePersonalTag(3);
-      result.current.togglePersonalTag(3);
+      result.current.setIncludeNotes(true);
+      result.current.toggleTag('tag:3');
     });
-    expect(result.current.personalTagIds).toEqual([4, 99]);
     await act(() => result.current.handleCopy(2));
-    expect(props.onCopy).toHaveBeenLastCalledWith(2, { personal_tag_ids: [4] });
+    expect(props.onCopy).toHaveBeenLastCalledWith(2, { tag_ids: [3] });
   });
 
-  it('FE-COMP-TRIPCOPYHOOK-013: a reopened picker drops the picked own tags', async () => {
-    const carryOptions = { hasNotes: false, tags: [], personalTags: [{ id: 3, name: 'Coffee' }] };
+  it('FE-COMP-TRIPCOPYHOOK-013: a reopened picker drops the picked tags', async () => {
+    const carryOptions = { hasNotes: false, tags: [{ key: carryKey('label', 3), name: 'Coffee' }] };
     const { result, rerender, props } = setup({ carryOptions });
-    act(() => result.current.togglePersonalTag(3));
-    expect(result.current.personalTagIds).toEqual([3]);
+    act(() => result.current.toggleTag('label:3'));
+    expect(result.current.tagIds).toEqual(['label:3']);
     rerender({ ...props, open: false });
-    rerender({ ...props, open: true, carryOptions: { hasNotes: false, tags: [], personalTags: [] } });
-    expect(result.current.personalTagIds).toEqual([]);
+    rerender({ ...props, open: true, carryOptions: { hasNotes: false, tags: [] } });
+    expect(result.current.tagIds).toEqual([]);
     expect(result.current.offersCarry).toBe(false);
+  });
+
+  it('FE-COMP-TRIPCOPYHOOK-014: carryKey numbers a list tag and an older tag apart', () => {
+    expect(carryKey('label', 5)).toBe('label:5');
+    expect(carryKey('tag', 5)).toBe('tag:5');
   });
 });

@@ -526,13 +526,18 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-038: the "visited" chip appears once the reader visited a place of the trip, and narrows to it (PLC-23)', async () => {
     const entry = { placeIds: [2], places: [] }
+    // Held back until the first render is checked, so the chip cannot appear inside the render itself.
+    let answer: () => void = () => undefined
+    const answered = new Promise<void>((resolve) => { answer = resolve })
     const loadTripVisited = vi.fn(async () => {
+      await answered
       usePlaceVisitsStore.setState({ visited: { 'anon:1': entry } })
       return entry
     })
     usePlaceVisitsStore.setState({ visited: {}, loadTripVisited })
     renderBrowser()
     expect(screen.queryByRole('button', { name: 'places.filterVisited' })).toBeNull()
+    answer()
     const chip = await screen.findByRole('button', { name: 'places.filterVisited' })
     expect(loadTripVisited).toHaveBeenCalledWith(1)
     fireEvent.click(chip)

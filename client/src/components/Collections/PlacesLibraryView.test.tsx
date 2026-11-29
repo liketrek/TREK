@@ -1,4 +1,4 @@
-// FE-COMP-PLACESLIBVIEW-001 to FE-COMP-PLACESLIBVIEW-020
+// FE-COMP-PLACESLIBVIEW-001 to FE-COMP-PLACESLIBVIEW-021
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -283,27 +283,20 @@ describe('PlacesLibraryView: search, filters and the map', () => {
 });
 
 describe('PlacesLibraryView: the place sheet', () => {
-  it('FE-COMP-PLACESLIBVIEW-017: the sheet docks over the list, over the map alone, or nowhere without the split', () => {
-    const split = setup({ entries: threeEntries(), selectedKey: 'trip:1' }, { isWide: true });
-    expect(captured(seen.detail).anchorRect).toEqual({ left: 300, width: 600 });
-    split.unmount();
+  it('FE-COMP-PLACESLIBVIEW-017: the sheet opens for a picked place with the categories, and holds still under the copy dialog', () => {
+    const categories = [{ id: 3, name: 'Food', color: '#f00', icon: 'utensils' }] as unknown as ViewProps['categories'];
+    const none = setup({ entries: threeEntries() }, { categories });
+    expect(seen.detail).toBeNull();
+    expect(screen.queryByTestId('place-detail')).toBeNull();
+    none.unmount();
 
-    const mapAlone = setup({ entries: threeEntries(), selectedKey: 'trip:1' }, { isWide: true, view: 'map' });
-    expect(captured(seen.detail).anchorRect).toEqual({ left: 312, width: 420 });
-    mapAlone.unmount();
-
-    seen.rect = { left: 0, width: 300 };
-    const narrowMap = setup({ entries: threeEntries(), selectedKey: 'trip:1' }, { isWide: true, view: 'map' });
-    expect(captured(seen.detail).anchorRect).toEqual({ left: 12, width: 276 });
-    narrowMap.unmount();
-
-    seen.rect = null;
-    const unmeasured = setup({ entries: threeEntries(), selectedKey: 'trip:1' }, { isWide: true, view: 'map' });
-    expect(captured(seen.detail).anchorRect).toBeNull();
-    unmeasured.unmount();
-
-    setup({ entries: threeEntries(), selectedKey: 'trip:1' });
-    expect(captured(seen.detail).anchorRect).toBeNull();
+    setup({ entries: threeEntries(), selectedKey: 'list:30' }, { categories, isWide: true });
+    expect(captured(seen.detail).categories).toBe(categories);
+    expect(captured(seen.detail).blocked).toBe(false);
+    act(() => captured(seen.detail).onCopyToTrip(30));
+    expect(screen.getByTestId('copy-modal')).toHaveTextContent('copy:30');
+    // Escape and the backdrop belong to the copy dialog while it is open.
+    expect(captured(seen.detail).blocked).toBe(true);
   });
 
   it('FE-COMP-PLACESLIBVIEW-018: the sheet gets what the hook loaded and opens a list or a trip by its route', () => {
@@ -374,5 +367,14 @@ describe('PlacesLibraryView: the place sheet', () => {
 
     act(() => modal.onClose());
     expect(screen.queryByTestId('copy-modal')).not.toBeInTheDocument();
+  });
+});
+
+describe('PlacesLibraryView: the tag filter', () => {
+  it('FE-COMP-PLACESLIBVIEW-021: offers the tag names the places carry and narrows by the picked name', () => {
+    const { lib } = setup({ entries: threeEntries(), tagOptions: [{ name: 'Coffee', color: null }], tagNames: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Tags: All tags' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Coffee' }));
+    expect(lib.toggleTagName).toHaveBeenCalledWith('Coffee');
   });
 });

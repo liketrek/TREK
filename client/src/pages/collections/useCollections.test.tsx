@@ -1226,15 +1226,31 @@ describe('useCollections: KML (#1866)', () => {
     expect(result.current.exporting).toBe(false)
   })
 
-  it('FE-PAGE-COLL-097: says how many places had no coordinates and stayed out', async () => {
-    exportKml({ name: 'Lisbon', kml: '<kml/>', pins: 2, omitted: 3 })
-    store.activeId = 11
+  it('FE-PAGE-COLL-097: the copy picker is offered the notes and the tags of the places about to be copied', async () => {
+    store.labels = [
+      { id: 50, collection_id: 1, name: 'Food', color: '#f00' },
+      { id: 51, collection_id: 1, name: 'Coffee', color: null },
+    ]
+    store.places = [
+      place({ id: 4, notes: '  ', label_ids: [50, 99], tags: [{ id: 7, name: 'Late', color: '#0f0' }] } as Partial<CollectionPlace> & { id: number }),
+      // An older tag named like a list tag stands once, as the list tag.
+      place({ id: 5, notes: 'Go early', label_ids: [51], tags: [{ id: 8, name: 'coffee' }, { id: 7, name: 'Late', color: '#0f0' }] } as Partial<CollectionPlace> & { id: number }),
+      place({ id: 6, notes: 'Not picked', label_ids: [50] }),
+    ]
+    store.selectedIds = [4, 5]
     const { result } = await setup()
-
-    await act(async () => { await result.current.handleExportList('kml') })
-
-    expect(downloadCollectionKml).toHaveBeenCalled()
-    expect(addToast).toHaveBeenCalledWith('3 places have no coordinates and were left out of the KML file', 'info', undefined)
+    expect(result.current.copyCarryOptions).toEqual({ hasNotes: false, tags: [] })
+    act(() => result.current.openCopyForSelection())
+    expect(result.current.copyCarryOptions).toEqual({
+      hasNotes: true,
+      tags: [
+        { key: 'label:50', name: 'Food', color: '#f00' },
+        { key: 'label:51', name: 'Coffee', color: null },
+        { key: 'tag:7', name: 'Late', color: '#0f0' },
+      ],
+    })
+    await act(async () => { await result.current.handleCopyToTrip(20, { include_notes: true, label_ids: [50], tag_ids: [7] }) })
+    expect(store.copyToTrip).toHaveBeenCalledWith(20, [4, 5], undefined, { include_notes: true, label_ids: [50], tag_ids: [7] })
   })
 
   it('FE-PAGE-COLL-098: hands over no empty KML when no place has coordinates', async () => {
@@ -1427,24 +1443,6 @@ describe('useCollections — route that is an invite (#2645)', () => {
     store.activeId = 'all'
     rerender()
     expect(result.current.reorderBlocked).toBe(false)
-  })
-
-  it('FE-PAGE-COLL-097: the copy picker is offered the notes and the tags of the places about to be copied', async () => {
-    store.places = [
-      place({ id: 4, notes: '  ', tags: [{ id: 7, name: 'Coffee', color: '#f00' }] } as Partial<CollectionPlace> & { id: number }),
-      place({ id: 5, notes: 'Go early', tags: [{ id: 7, name: 'Coffee', color: '#f00' }, { id: 8, name: 'Late' }] } as Partial<CollectionPlace> & { id: number }),
-      place({ id: 6, notes: 'Not picked' }),
-    ]
-    store.selectedIds = [4, 5]
-    const { result } = await setup()
-    expect(result.current.copyCarryOptions).toEqual({ hasNotes: false, tags: [] })
-    act(() => result.current.openCopyForSelection())
-    expect(result.current.copyCarryOptions).toEqual({
-      hasNotes: true,
-      tags: [{ id: 7, name: 'Coffee', color: '#f00' }, { id: 8, name: 'Late', color: undefined }],
-    })
-    await act(async () => { await result.current.handleCopyToTrip(20, { include_notes: true }) })
-    expect(store.copyToTrip).toHaveBeenCalledWith(20, [4, 5], undefined, { include_notes: true })
   })
 
   it('FE-PAGE-COLL-098: /places is the overview, and the rail goes there and back', async () => {

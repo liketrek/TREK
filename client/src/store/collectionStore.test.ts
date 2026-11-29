@@ -1072,6 +1072,12 @@ describe('collectionStore: copy notes and tags, place order (D9, PLC-03)', () =>
     })
   })
 
+  it('FE-STORE-COLLECTION-068: copyToTrip() sends the list tags (labels) the copy takes along', async () => {
+    await store().copyToTrip(7, [10], true, { label_ids: [5, 6] })
+
+    expect(collectionsApi.copyToTrip).toHaveBeenCalledWith({ trip_id: 7, place_ids: [10], force: true, label_ids: [5, 6] })
+  })
+
   it('FE-STORE-COLLECTION-065: reorderPlaces() moves the rows and their positions before the request answers', async () => {
     useCollectionStore.setState({
       activeId: 1,

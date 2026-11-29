@@ -56,7 +56,7 @@ describe('ImportCollectionModal (#2198)', () => {
 
     await waitFor(() => expect(screen.getByText('Worth it if you have three days')).toBeInTheDocument());
     expect(screen.getByText('3 places')).toBeInTheDocument();
-    expect(screen.getByText('2 labels')).toBeInTheDocument();
+    expect(screen.getByText('2 tags')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Lisbon')).toBeInTheDocument();
     expect(importButton()).toBeEnabled();
     expect(props.onImport).not.toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe('ImportCollectionModal (#2198)', () => {
     renderModal();
     await choose(JSON.stringify({ ...listFile, labels: [] }));
     await waitFor(() => expect(screen.getByText('3 places')).toBeInTheDocument());
-    expect(screen.queryByText(/labels$/)).toBeNull();
+    expect(screen.queryByText(/tags$/)).toBeNull();
   });
 
   it('FE-COMP-COLLIMPORT-004: imports the file under its own name', async () => {

@@ -172,7 +172,22 @@ export function historyState(
 
 /** What the media hook hands a view. */
 export function mediaState(over: Partial<ReturnType<typeof usePlaceMedia>> = {}): ReturnType<typeof usePlaceMedia> {
-  return { photos: [], files: [], open: null, setOpen: vi.fn(), close: vi.fn(), ...over };
+  return {
+    cover: null,
+    canCover: vi.fn(() => false),
+    setCover: vi.fn().mockResolvedValue(undefined),
+    photos: [],
+    files: [],
+    open: null,
+    setOpen: vi.fn(),
+    close: vi.fn(),
+    targets: [],
+    choosing: false,
+    setChoosing: vi.fn(),
+    upload: vi.fn().mockResolvedValue(undefined),
+    uploading: false,
+    ...over,
+  };
 }
 
 /** `count` pictures as the media hook hands them out. */

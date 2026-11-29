@@ -40,14 +40,14 @@ beforeEach(() => {
 describe('MPlaceActivitiesSection', () => {
   it('FE-M-PLACEACTSECTION-001: is not there with nothing linked and nothing to link', () => {
     show();
-    expect(screen.queryByText('PLACEACTIVITIES.TITLE')).toBeNull();
+    expect(screen.queryByText('placeActivities.title')).toBeNull();
   });
 
   it('FE-M-PLACEACTSECTION-002: an activity opens where it lives, a said link comes off again', () => {
     const linked = placeActivity();
     const implicit = placeActivity({ key: 'reservation:8', title: 'Dinner', can_unlink: false });
     const state = show(activitiesState({ activities: [linked, implicit] }));
-    expect(screen.getByText('PLACEACTIVITIES.TITLE')).toBeInTheDocument();
+    expect(screen.getByText('placeActivities.title')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Colosseum tickets/ }));
     expect(mockNavigate).toHaveBeenCalledWith('/trips/5?booking=7');
     const unlink = screen.getAllByRole('button', { name: 'placeActivities.unlink' });

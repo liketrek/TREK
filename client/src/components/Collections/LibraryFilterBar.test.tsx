@@ -1,4 +1,4 @@
-// FE-COMP-LIBFILTERBAR-001 to FE-COMP-LIBFILTERBAR-006
+// FE-COMP-LIBFILTERBAR-001 to FE-COMP-LIBFILTERBAR-008
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -83,13 +83,43 @@ describe('LibraryFilterBar', () => {
     expect(props.onCategory).toHaveBeenCalledWith(5);
   });
 
-  it('FE-COMP-LIBFILTERBAR-006: order switches between name and last changed', async () => {
+  it('FE-COMP-LIBFILTERBAR-006: order switches between name, last changed and best rated', async () => {
     const user = userEvent.setup();
     const { triggers, props } = setup({ sort: 'updated' });
     expect(triggers[3]).toHaveTextContent('Last changed');
     await user.click(triggers[3]);
-    expect(optionTexts()).toEqual(['Name (A–Z)', 'Last changed']);
+    expect(optionTexts()).toEqual(['Name (A–Z)', 'Last changed', 'Best rated']);
     await user.click(screen.getByRole('option', { name: 'Name (A–Z)' }));
     expect(props.onSort).toHaveBeenCalledWith('name');
+  });
+
+  it('FE-COMP-LIBFILTERBAR-007: the tag filter offers the tag names of the places and reports the picked name', async () => {
+    const user = userEvent.setup();
+    const onToggleTag = vi.fn();
+    const { unmount } = setup({ tags: [{ name: 'Coffee', color: null }] });
+    // Without a handler there is nothing to filter with.
+    expect(screen.queryByRole('button', { name: /^Tags:/ })).toBeNull();
+    unmount();
+
+    setup({ tags: [{ name: 'Coffee', color: null }], tagNames: ['Coffee'], onToggleTag });
+    await user.click(screen.getByRole('button', { name: 'Tags: Coffee' }));
+    await user.click(screen.getByRole('option', { name: 'Coffee' }));
+    expect(onToggleTag).toHaveBeenCalledWith('Coffee');
+  });
+
+  it('FE-COMP-LIBFILTERBAR-008: the rating filter offers all, then 5 down to 1 stars, and reports the floor', async () => {
+    const user = userEvent.setup();
+    const { unmount } = setup();
+    // Without a handler there is no rating filter.
+    expect(screen.queryByText('5+')).toBeNull();
+    unmount();
+
+    const onMinRating = vi.fn();
+    const { triggers } = setup({ minRating: 4, onMinRating });
+    expect(triggers[3]).toHaveTextContent('4+');
+    await user.click(triggers[3]);
+    expect(optionTexts()).toEqual(['All', '5+', '4+', '3+', '2+', '1+']);
+    await user.click(screen.getByRole('option', { name: '2+' }));
+    expect(onMinRating).toHaveBeenCalledWith(2);
   });
 });

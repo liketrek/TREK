@@ -13,7 +13,10 @@ import type {
 } from '@trek/shared';
 import { vi } from 'vitest';
 
+import type { PlaceEditState } from '../../src/components/Collections/usePlaceEdit';
+import type { PlaceSheetState } from '../../src/components/Collections/usePlaceSheet';
 import type { usePlacesLibrary } from '../../src/components/Collections/usePlacesLibrary';
+import type { PlaceTagsState } from '../../src/components/Collections/usePlaceTags';
 
 /*
  * Builders for "All places" (PLC-07, PLC-08): an entry with its origins, a page of
@@ -68,6 +71,9 @@ export function tripDetail(over: Partial<PlacesLibraryTripDetail> = {}): PlacesL
     place_id: 42,
     info: libraryInfo(),
     notes: null,
+    tags: [],
+    available_tags: [],
+    can_edit_tags: true,
     rating: { average: null, count: 0, mine: null },
     days: [],
     has_accommodation: false,
@@ -83,6 +89,9 @@ export function listDetail(over: Partial<PlacesLibraryListDetail> = {}): PlacesL
     info: libraryInfo(),
     notes: null,
     labels: [],
+    tags: [],
+    available_tags: [],
+    can_edit_tags: true,
     rating: { average: null, count: 0, mine: null },
     ...over,
   };
@@ -143,12 +152,13 @@ export function libraryState(over: Partial<PlacesLibraryState> = {}): PlacesLibr
     setSort: vi.fn(),
     status: 'all',
     setStatus: vi.fn(),
-    tagIds: [],
-    toggleTag: vi.fn(),
+    tagNames: [],
+    toggleTagName: vi.fn(),
     filtered: false,
     resetFilters: vi.fn(),
     entries: [],
     mappable: [],
+    tagOptions: [],
     total: 0,
     counts: { all: 0, trip: 0, list: 0 },
     hasMore: false,
@@ -221,6 +231,61 @@ export function duplicatePair(over: Partial<PlacesLibraryDuplicate> = {}): Place
     reasons: ['name_nearby'],
     differing: ['name'],
     can_merge: true,
+    ...over,
+  };
+}
+
+/**
+ * What usePlaceSheet hands the place views, on its overview with nothing in any
+ * tab. The parts are tokens only: the views that read them are mocked where this is used.
+ */
+export function placeSheetState(over: Partial<PlaceSheetState> = {}): PlaceSheetState {
+  const part = <K extends keyof PlaceSheetState>(name: K) => ({ part: name }) as unknown as PlaceSheetState[K];
+  return {
+    entry: libraryEntry(),
+    tab: 'overview',
+    setTab: vi.fn(),
+    counts: { overview: 0, notes: 0, activities: 0, media: 0, history: 0 },
+    empty: { overview: false, notes: false, activities: false, media: false, history: false },
+    visits: part('visits'),
+    notes: part('notes'),
+    activities: part('activities'),
+    history: part('history'),
+    media: part('media'),
+    ...over,
+  };
+}
+
+/** What usePlaceTags hands the tag cards: no group and no picker open, every action a mock. */
+export function placeTagsState(over: Partial<PlaceTagsState> = {}): PlaceTagsState {
+  return {
+    groups: [],
+    total: 0,
+    openKey: null,
+    openPicker: vi.fn(),
+    query: '',
+    setQuery: vi.fn(),
+    matches: [],
+    canCreate: false,
+    toggle: vi.fn(() => Promise.resolve()),
+    createAndAdd: vi.fn(() => Promise.resolve()),
+    busy: false,
+    ...over,
+  };
+}
+
+/** What usePlaceEdit hands the edit forms: not editing, nothing to edit, every action a mock. */
+export function placeEditState(over: Partial<PlaceEditState> = {}): PlaceEditState {
+  return {
+    canEdit: false,
+    target: null,
+    editing: false,
+    draft: null,
+    set: vi.fn(),
+    start: vi.fn(),
+    cancel: vi.fn(),
+    save: vi.fn(() => Promise.resolve()),
+    saving: false,
     ...over,
   };
 }

@@ -810,13 +810,19 @@ describe('usePlacesSidebar filter panel', () => {
   it('FE-PLANNER-PSHOOK-061: the places the reader visited are counted, offered and filtered (PLC-23)', async () => {
     const userId = useAuthStore.getState().user?.id;
     const entry = { placeIds: [2], places: [] };
+    // The answer is held back until the first render is checked: an async mock
+    // that set the store before its first await would answer inside the render.
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => { answer = resolve; });
     const loadTripVisited = vi.fn(async () => {
+      await answered;
       usePlaceVisitsStore.setState({ visited: { [`${userId}:1`]: entry } });
       return entry;
     });
     usePlaceVisitsStore.setState({ visited: {}, loadTripVisited });
     render(<Host {...makeProps({ places: [buildPlace({ id: 1, name: 'Alpha' }), buildPlace({ id: 2, name: 'Beta' })] })} />);
     expect(S.hasVisited).toBe(false);
+    await act(async () => { answer(); await answered; });
     await waitFor(() => expect(S.filterCounts.visited).toBe(1));
     expect(loadTripVisited).toHaveBeenCalledWith(1);
     expect(S.hasVisited).toBe(true);
