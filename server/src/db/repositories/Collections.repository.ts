@@ -544,6 +544,25 @@ export class CollectionsRepository extends TrekRepository<Collections> {
       .execute();
   }
 
+  /**
+   * PLC-21: the list's tags (its labels) on each saved place, with their name
+   * and colour, for a copy into a trip that brings them along. Empty input
+   * sends nothing.
+   */
+  async loadLabelsByPlaceIds(
+    placeIds: number[],
+  ): Promise<{ pid: number; id: number; name: string; color: string | null }[]> {
+    if (placeIds.length === 0) return [];
+    return await this.kysely<Pick<DB, 'collection_place_labels' | 'collection_labels'>>()
+      .selectFrom('collection_place_labels as cpl')
+      .innerJoin('collection_labels as l', 'l.id', 'cpl.label_id')
+      .select(['cpl.collection_place_id as pid', 'l.id', 'l.name', 'l.color'])
+      .where('cpl.collection_place_id', 'in', placeIds)
+      .orderBy('l.sort_order')
+      .orderBy('l.id')
+      .execute();
+  }
+
   /** CL8 (`loadLabelIdsByPlaceIds`) — `SELECT collection_place_id AS pid, label_id FROM collection_place_labels WHERE collection_place_id IN (...)`. */
   async loadLabelIdsByPlaceIds(placeIds: number[]): Promise<{ pid: number; label_id: number }[]> {
     if (placeIds.length === 0) return [];

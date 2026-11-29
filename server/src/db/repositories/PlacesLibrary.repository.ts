@@ -1,4 +1,4 @@
-import { containsIgnoringCaseKysely } from '../dialect/kysely-functions';
+import { castIntegerKysely, containsIgnoringCaseKysely } from '../dialect/kysely-functions';
 import type { DB } from '../kysely/db';
 import { memberRoleOf } from './_shared/collection-role';
 import type { EntityManager } from '@mikro-orm/core';
@@ -28,7 +28,8 @@ type LibraryDB = Pick<
   | 'user_places'
   | 'user_place_links'
   | 'tags'
-  | 'personal_place_tags'
+  | 'place_tags'
+  | 'users'
 >;
 
 /**
@@ -40,7 +41,18 @@ const NO_ROW = 0;
 const idsOrNone = (ids: readonly number[]): number[] => (ids.length > 0 ? [...ids] : [NO_ROW]);
 
 /** What reading an entry's uses matches: everything. */
-const NO_MATCH: LibraryMatch = { search: null, categoryId: null, status: null, tags: null };
+const NO_MATCH: LibraryMatch = { search: null, categoryId: null, status: null, tags: null, rating: null };
+
+/**
+ * An entry's average vote as one integer that orders like it: the sum of the
+ * votes times this, divided by how many, truncated. Integers, so the order and
+ * a cursor read the same on both engines; ties a millionth of a star apart
+ * fall back to the key.
+ */
+export const RATING_SCORE_SCALE = 1_000_000;
+
+/** The sort value of an entry nobody voted on: below every average, so it comes last. */
+export const UNRATED_SCORE = -1;
 
 /**
  * The road trip stops that belong to the drive rather than to the places of
@@ -81,29 +93,49 @@ export interface LibraryMatch {
   categoryId: number | null;
   /** A list's status; only saved places have one. */
   status: string | null;
-  /** PLC-21: only entries carrying at least one of these personal tags of the user. */
+  /** PLC-21: only entries carrying a tag of one of these names, a list's label or a trip's tag. */
   tags: LibraryTagMatch | null;
+  /** The votes of the entries: only those whose average reaches `min` stars, and what the rating sort reads. */
+  rating: LibraryRatingMatch | null;
 }
 
 /**
- * The personal tags an entry must carry one of (PLC-21). `reach` is every trip
- * and list the user can open: a tag on any use of an entry counts, also on a
- * use another filter of the page leaves out.
+ * How the votes of an entry are read for the rating filter and sort: over
+ * every copy of it the user reaches (`reach`, every trip and list they can
+ * open), each person once with the vote they changed last, as the entry's
+ * rating counts them. `min` keeps the entries whose average is at least that
+ * many stars (an entry without votes has none); null keeps every entry.
  */
-interface LibraryTagMatch {
-  tagIds: number[];
+export interface LibraryRatingMatch {
+  min: number | null;
   reach: LibraryArms;
 }
 
-/** One personal tag on one target, with the own place a merged one went into. */
-export interface LibraryEntryTagRow {
+/**
+ * The tag names an entry must carry one of (PLC-21), each as the engines fold
+ * a name (`lower(trim(name))`), so a name matches whatever its case. `reach`
+ * is every trip and list the user can open: a tag on any use of an entry
+ * counts, also on a use another filter of the page leaves out.
+ */
+interface LibraryTagMatch {
+  foldedNames: string[];
+  reach: LibraryArms;
+}
+
+/** A tag of a trip on one of its places (`place_tags`). */
+export interface LibraryTripTagRow {
+  place_id: number;
   id: number;
   name: string;
   color: string | null;
-  user_place_id: number | null;
-  merged_into_id: number | null;
-  place_id: number | null;
-  collection_place_id: number | null;
+}
+
+/** A tag a trip or a list owns, with the trip or list it belongs to. */
+export interface LibraryOwnedTagRow {
+  owner_id: number;
+  id: number;
+  name: string;
+  color: string | null;
 }
 
 /** Where an entry stands in the list's order: its sort value and its key. */
@@ -112,13 +144,15 @@ export interface LibraryPosition {
   key: number;
 }
 
-export type LibrarySort = 'name' | 'updated';
+export type LibrarySort = 'name' | 'updated' | 'rating';
 
 /** One entry of a page, named by its anchor (see `ANCHOR_SPAN`). */
 export interface LibraryAnchorRow {
   anchor_key: number;
   sort_name: string;
   sort_time: string;
+  /** The rating sort's value (see `RATING_SCORE_SCALE`), `UNRATED_SCORE` without votes; 0 under the other sorts. */
+  sort_rating: number;
 }
 
 interface UnionRow extends LibraryAnchorRow {
@@ -222,6 +256,22 @@ export interface LibraryRatingRow {
   target_id: number;
   user_id: number;
   rating: number;
+  /** Who voted, as the list's votes name them, and their stored picture. */
+  username?: string;
+  avatar?: string | null;
+  /** When the vote was last changed (cast, when never changed since), and its row, to tell which of a person's votes came last. */
+  changed_at?: string | null;
+  id?: number;
+}
+
+/** One of a person's votes: on a trip place (from_list 0) or a saved place. */
+export interface LibraryOwnVoteRow {
+  from_list: number;
+  use_id: number;
+  rating: number;
+  /** When the person last changed the vote, or cast it when they never changed it. */
+  changed_at: string | null;
+  id: number;
 }
 
 interface LibraryDayRow {
@@ -454,62 +504,140 @@ export class PlacesLibraryRepository {
       .as('u');
   }
 
-  /** The user's personal tags among `tagIds`, the only tags a statement here matches. */
-  private ownTagIds(db: Kysely<LibraryDB>, userId: number, tagIds: readonly number[]) {
-    return db
-      .selectFrom('tags as tg')
-      .select('tg.id')
-      .where('tg.user_id', '=', userId)
-      .where('tg.trip_id', 'is', null)
-      .where('tg.id', 'in', idsOrNone(tagIds));
-  }
-
   /**
-   * The entries that carry one of the tags (PLC-21): a tag on one of an
-   * entry's uses, or on its own place or one merged into that.
+   * The entries that carry a tag of one of the names (PLC-21): a trip tag on
+   * one of their trip places or a list label on one of their saved places.
    */
   private taggedAnchors(db: Kysely<LibraryDB>, tags: LibraryTagMatch) {
-    const onUses = db
+    const names = tags.foldedNames.length > 0 ? tags.foldedNames : [''];
+    return db
       .selectFrom(this.entries(db, tags.reach, NO_MATCH))
       .select('u.anchor_key')
       .where((eb) =>
-        eb.exists(
-          eb
-            .selectFrom('personal_place_tags as pt')
-            .select('pt.id')
-            .where('pt.tag_id', 'in', this.ownTagIds(db, tags.reach.userId, tags.tagIds))
-            .where((inner) =>
-              inner.or([
-                inner.and([inner('u.from_list', '=', 0), inner('pt.place_id', '=', inner.ref('u.use_id'))]),
-                inner.and([inner('u.from_list', '=', 1), inner('pt.collection_place_id', '=', inner.ref('u.use_id'))]),
-              ]),
+        eb.or([
+          eb.and([
+            eb('u.from_list', '=', 0),
+            eb.exists(
+              eb
+                .selectFrom('place_tags as pt')
+                .innerJoin('tags as tg', 'tg.id', 'pt.tag_id')
+                .select('pt.tag_id')
+                .whereRef('pt.place_id', '=', 'u.use_id')
+                .where((inner) =>
+                  inner(inner.fn<string>('lower', [inner.fn<string>('trim', ['tg.name'])]), 'in', names),
+                ),
             ),
-        ),
-      )
-      .$castTo<{ anchor_key: number }>();
-    const onIdentities = db
-      .selectFrom('personal_place_tags as pi')
-      .innerJoin('user_places as upi', 'upi.id', 'pi.user_place_id')
-      .select((eb) =>
-        eb(
-          eb(eb.fn.coalesce('upi.merged_into_id', 'upi.id'), '*', eb.lit(ANCHOR_SPAN)).$castTo<number>(),
-          '+',
-          eb.lit(ANCHOR_OWN),
-        )
-          .$castTo<number>()
-          .as('anchor_key'),
-      )
-      .where('upi.user_id', '=', tags.reach.userId)
-      .where('pi.tag_id', 'in', this.ownTagIds(db, tags.reach.userId, tags.tagIds))
-      .$castTo<{ anchor_key: number }>();
-    return db.selectFrom(onUses.union(onIdentities).as('tagged')).select('tagged.anchor_key');
+          ]),
+          eb.and([
+            eb('u.from_list', '=', 1),
+            eb.exists(
+              eb
+                .selectFrom('collection_place_labels as cpl')
+                .innerJoin('collection_labels as lb', 'lb.id', 'cpl.label_id')
+                .select('cpl.label_id')
+                .whereRef('cpl.collection_place_id', '=', 'u.use_id')
+                .where((inner) =>
+                  inner(inner.fn<string>('lower', [inner.fn<string>('trim', ['lb.name'])]), 'in', names),
+                ),
+            ),
+          ]),
+        ]),
+      );
   }
 
-  /** The union of the entries, narrowed to the ones carrying a tag when the match names tags. */
+  /**
+   * Every person's last vote on each entry, over the copies `reach` holds: the
+   * votes on its trip places and on its saved places, each person once with
+   * the vote they changed last (a later row breaks a tie, then a trip place
+   * before a saved place), the way `unifiedRatingOf` reads them.
+   */
+  private lastVotes(db: Kysely<LibraryDB>, reach: LibraryArms) {
+    const onTrips = db
+      .selectFrom(this.entries(db, reach, NO_MATCH))
+      .innerJoin('place_ratings as pr', 'pr.place_id', 'u.use_id')
+      .where('u.from_list', '=', 0)
+      .select((eb) => [
+        'u.anchor_key',
+        'u.from_list',
+        'pr.user_id',
+        'pr.rating',
+        'pr.id',
+        eb.fn.coalesce('pr.updated_at', 'pr.created_at', eb.val('')).$castTo<string>().as('changed_at'),
+      ]);
+    const onLists = db
+      .selectFrom(this.entries(db, reach, NO_MATCH))
+      .innerJoin('collection_place_ratings as cr', 'cr.collection_place_id', 'u.use_id')
+      .where('u.from_list', '=', 1)
+      .select((eb) => [
+        'u.anchor_key',
+        'u.from_list',
+        'cr.user_id',
+        'cr.rating',
+        'cr.id',
+        eb.fn.coalesce('cr.updated_at', 'cr.created_at', eb.val('')).$castTo<string>().as('changed_at'),
+      ]);
+    return db.selectFrom(onTrips.unionAll(onLists).as('v')).select((eb) => [
+      'v.anchor_key',
+      'v.rating',
+      eb.fn
+        .agg<number>('row_number')
+        .over((ob) =>
+          ob
+            .partitionBy(['v.anchor_key', 'v.user_id'])
+            .orderBy('v.changed_at', 'desc')
+            .orderBy('v.id', 'desc')
+            .orderBy('v.from_list', 'asc'),
+        )
+        .as('nth'),
+    ]);
+  }
+
+  /**
+   * Each entry with votes on the copies `reach` holds: the sum of every
+   * person's last vote, how many people voted, and the score the rating sort
+   * orders by (see `RATING_SCORE_SCALE`).
+   */
+  private entryScores(db: Kysely<LibraryDB>, reach: LibraryArms) {
+    const platform = this.em.getPlatform();
+    return db
+      .selectFrom(this.lastVotes(db, reach).as('lv'))
+      .where('lv.nth', '=', 1)
+      .groupBy('lv.anchor_key')
+      .select((eb) => {
+        const total = eb.fn.sum<number>('lv.rating');
+        const voters = eb.fn.countAll<number>();
+        const scaled = eb(eb(total, '*', eb.lit(RATING_SCORE_SCALE)), '/', voters);
+        return [
+          'lv.anchor_key',
+          total.as('total'),
+          voters.as('voters'),
+          castIntegerKysely(platform, eb, scaled).as('score'),
+        ];
+      });
+  }
+
+  /**
+   * The union of the entries, narrowed to the ones carrying a tag when the
+   * match names tags, and to the ones whose average reaches the fewest stars
+   * when it names those.
+   */
   private matching(db: Kysely<LibraryDB>, arms: LibraryArms, match: LibraryMatch) {
-    const tags = match.tags;
-    const all = db.selectFrom(this.entries(db, arms, match));
-    return tags === null ? all : all.where('u.anchor_key', 'in', this.taggedAnchors(db, tags));
+    const { tags, rating } = match;
+    let all = db.selectFrom(this.entries(db, arms, match));
+    if (tags !== null) all = all.where('u.anchor_key', 'in', this.taggedAnchors(db, tags));
+    if (rating !== null && rating.min !== null) {
+      const min = rating.min;
+      // The average reaches `min` exactly when the sum reaches `min` times the number of voters.
+      all = all.where(
+        'u.anchor_key',
+        'in',
+        db
+          .selectFrom(this.entryScores(db, rating.reach).as('rs'))
+          .select('rs.anchor_key')
+          .where((eb) => eb('rs.total', '>=', eb('rs.voters', '*', eb.val(min)))),
+      );
+    }
+    return all;
   }
 
   /** How many entries match: all of them, those with a trip place, those with a saved place. */
@@ -539,6 +667,7 @@ export class PlacesLibraryRepository {
     after: LibraryPosition | null,
     limit: number,
   ): Promise<LibraryAnchorRow[]> {
+    if (sort === 'rating') return this.pageByRating(arms, match, after, limit);
     const db = this.db();
     const value = after?.value ?? '';
     const key = after?.key ?? 0;
@@ -563,6 +692,48 @@ export class PlacesLibraryRepository {
       anchor_key: Number(row.anchor_key),
       sort_name: row.sort_name,
       sort_time: row.sort_time,
+      sort_rating: 0,
+    }));
+  }
+
+  /**
+   * Up to `limit` entries by their votes, the highest average first and the
+   * entries without votes last, after `after` when given. The votes are read
+   * over `match.rating.reach` (every copy the user reaches), else over `arms`.
+   */
+  private async pageByRating(
+    arms: LibraryArms,
+    match: LibraryMatch,
+    after: LibraryPosition | null,
+    limit: number,
+  ): Promise<LibraryAnchorRow[]> {
+    const db = this.db();
+    const value = after === null ? 0 : Number(after.value);
+    const key = after?.key ?? 0;
+    const rows = await this.matching(db, arms, match)
+      .leftJoin(this.entryScores(db, match.rating?.reach ?? arms).as('sc'), 'sc.anchor_key', 'u.anchor_key')
+      .select((eb) => [
+        'u.anchor_key',
+        'u.sort_name',
+        'u.sort_time',
+        eb.fn.coalesce('sc.score', eb.val(UNRATED_SCORE)).$castTo<number>().as('sort_rating'),
+      ])
+      .distinct()
+      .$if(after !== null, (qb) =>
+        qb.where((eb) => {
+          const score = eb.fn.coalesce('sc.score', eb.val(UNRATED_SCORE));
+          return eb.or([eb(score, '<', value), eb.and([eb(score, '=', value), eb('u.anchor_key', '>', key)])]);
+        }),
+      )
+      .orderBy('sort_rating', 'desc')
+      .orderBy('u.anchor_key', 'asc')
+      .limit(limit)
+      .execute();
+    return rows.map((row) => ({
+      anchor_key: Number(row.anchor_key),
+      sort_name: row.sort_name,
+      sort_time: row.sort_time,
+      sort_rating: Number(row.sort_rating),
     }));
   }
 
@@ -611,44 +782,40 @@ export class PlacesLibraryRepository {
     return row ? Number(row.anchor_key) : null;
   }
 
-  /**
-   * The user's personal tags on the targets (PLC-21), by name: on their own
-   * places or ones merged into them, on trip places, on saved places. Only
-   * the user's own personal tags, so nobody reads another person's.
-   */
-  async entryTags(
-    userId: number,
-    targets: { identityIds: number[]; placeIds: number[]; collectionPlaceIds: number[] },
-  ): Promise<LibraryEntryTagRow[]> {
-    const { identityIds, placeIds, collectionPlaceIds } = targets;
-    if (identityIds.length + placeIds.length + collectionPlaceIds.length === 0) return [];
-    return await this.db()
-      .selectFrom('personal_place_tags as pt')
+  /** The tags on the trip places (PLC-21), by name. */
+  async tripPlaceTags(placeIds: number[]): Promise<LibraryTripTagRow[]> {
+    const rows = await this.db()
+      .selectFrom('place_tags as pt')
       .innerJoin('tags as tg', 'tg.id', 'pt.tag_id')
-      .leftJoin('user_places as upt', 'upt.id', 'pt.user_place_id')
-      .select([
-        'tg.id',
-        'tg.name',
-        'tg.color',
-        'pt.user_place_id',
-        'upt.merged_into_id',
-        'pt.place_id',
-        'pt.collection_place_id',
-      ])
-      .where('tg.user_id', '=', userId)
-      .where('tg.trip_id', 'is', null)
-      .where((eb) =>
-        eb.or([
-          eb.and([
-            eb('upt.user_id', '=', userId),
-            eb.or([eb('upt.id', 'in', idsOrNone(identityIds)), eb('upt.merged_into_id', 'in', idsOrNone(identityIds))]),
-          ]),
-          eb('pt.place_id', 'in', idsOrNone(placeIds)),
-          eb('pt.collection_place_id', 'in', idsOrNone(collectionPlaceIds)),
-        ]),
-      )
+      .select(['pt.place_id', 'tg.id', 'tg.name', 'tg.color'])
+      .where('pt.place_id', 'in', idsOrNone(placeIds))
       .orderBy('tg.name')
       .orderBy('tg.id')
+      .execute();
+    // A legacy row can hold a number as its name, so it is read as text.
+    return rows.map((row) => ({ ...row, name: String(row.name) }));
+  }
+
+  /** Every tag the trips own (PLC-21), by name. */
+  async tripTags(tripIds: number[]): Promise<LibraryOwnedTagRow[]> {
+    const rows = await this.db()
+      .selectFrom('tags as tg')
+      .select(['tg.trip_id as owner_id', 'tg.id', 'tg.name', 'tg.color'])
+      .where('tg.trip_id', 'in', idsOrNone(tripIds))
+      .orderBy('tg.name')
+      .orderBy('tg.id')
+      .execute();
+    return rows.map((row) => ({ ...row, owner_id: Number(row.owner_id), name: String(row.name) }));
+  }
+
+  /** Every label of the lists (PLC-21: a list's tags), in each list's label order. */
+  async listLabels(collectionIds: number[]): Promise<LibraryOwnedTagRow[]> {
+    return await this.db()
+      .selectFrom('collection_labels as lb')
+      .select(['lb.collection_id as owner_id', 'lb.id', 'lb.name', 'lb.color'])
+      .where('lb.collection_id', 'in', idsOrNone(collectionIds))
+      .orderBy('lb.sort_order')
+      .orderBy('lb.id')
       .execute();
   }
 
@@ -803,20 +970,91 @@ export class PlacesLibraryRepository {
       .execute();
   }
 
+  /** The votes on the saved places, each with who cast it (their name and stored picture). */
   async savedPlaceRatings(collectionPlaceIds: number[]): Promise<LibraryRatingRow[]> {
     return await this.db()
-      .selectFrom('collection_place_ratings')
-      .select(['collection_place_id as target_id', 'user_id', 'rating'])
-      .where('collection_place_id', 'in', idsOrNone(collectionPlaceIds))
+      .selectFrom('collection_place_ratings as cr')
+      .innerJoin('users as vu', 'vu.id', 'cr.user_id')
+      .select([
+        'cr.collection_place_id as target_id',
+        'cr.user_id',
+        'cr.rating',
+        (eb) => eb.fn.coalesce('cr.updated_at', 'cr.created_at').as('changed_at'),
+        'cr.id',
+        'vu.username',
+        'vu.avatar',
+      ])
+      .where('cr.collection_place_id', 'in', idsOrNone(collectionPlaceIds))
       .execute();
   }
 
+  /** The votes on the trip places, each with who cast it (their name and stored picture). */
   async tripPlaceRatings(placeIds: number[]): Promise<LibraryRatingRow[]> {
     return await this.db()
-      .selectFrom('place_ratings')
-      .select(['place_id as target_id', 'user_id', 'rating'])
-      .where('place_id', 'in', idsOrNone(placeIds))
+      .selectFrom('place_ratings as pr')
+      .innerJoin('users as vu', 'vu.id', 'pr.user_id')
+      .select([
+        'pr.place_id as target_id',
+        'pr.user_id',
+        'pr.rating',
+        (eb) => eb.fn.coalesce('pr.updated_at', 'pr.created_at').as('changed_at'),
+        'pr.id',
+        'vu.username',
+        'vu.avatar',
+      ])
+      .where('pr.place_id', 'in', idsOrNone(placeIds))
       .execute();
+  }
+
+  /** Every vote of the user, on trip places and on saved places, in row order. */
+  async votesOfUser(userId: number): Promise<LibraryOwnVoteRow[]> {
+    const db = this.db();
+    const trips = await db
+      .selectFrom('place_ratings')
+      .select([
+        'place_id as use_id',
+        'rating',
+        (eb) => eb.fn.coalesce('updated_at', 'created_at').as('changed_at'),
+        'id',
+      ])
+      .where('user_id', '=', userId)
+      .orderBy('id')
+      .execute();
+    const saved = await db
+      .selectFrom('collection_place_ratings')
+      .select([
+        'collection_place_id as use_id',
+        'rating',
+        (eb) => eb.fn.coalesce('updated_at', 'created_at').as('changed_at'),
+        'id',
+      ])
+      .where('user_id', '=', userId)
+      .orderBy('id')
+      .execute();
+    return [...trips.map((row) => ({ ...row, from_list: 0 })), ...saved.map((row) => ({ ...row, from_list: 1 }))];
+  }
+
+  /** Up to `limit` of the people with a vote anywhere, by id, after the id `after`. */
+  async voterIds(after: number, limit: number): Promise<number[]> {
+    const db = this.db();
+    const trips = await db
+      .selectFrom('place_ratings')
+      .select('user_id')
+      .distinct()
+      .where('user_id', '>', after)
+      .orderBy('user_id')
+      .limit(limit)
+      .execute();
+    const saved = await db
+      .selectFrom('collection_place_ratings')
+      .select('user_id')
+      .distinct()
+      .where('user_id', '>', after)
+      .orderBy('user_id')
+      .limit(limit)
+      .execute();
+    const ids = new Set([...trips, ...saved].map((row) => Number(row.user_id)));
+    return [...ids].sort((a, b) => a - b).slice(0, limit);
   }
 
   /** The days each place is planned on, in day order, with the time set there. */

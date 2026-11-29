@@ -72,8 +72,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 //   trip_collection_links: id, trip_id, collection_id (each row is written whole by the places library or the trip).
 // + place_change_log: id, field (a change is only ever written whole, by the history of a place's details).
 // + place_activity_links: id (a link is only ever written whole, by the place it names an activity for).
-// + personal_place_tags: id, tag_id (a tag on an entry is only ever written whole, by the places library).
-const KNOWN_UNINITIALISED_NOT_NULL_SCALARS = 658;
+const KNOWN_UNINITIALISED_NOT_NULL_SCALARS = 656;
 
 describe('entity class fields never carry a NaN initialiser (task-4-review-shape.md, Important 1)', () => {
   it('CLASSFIELD-001: new X() has no own property whose value is NaN, across all 133 entities', () => {

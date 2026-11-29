@@ -1,5 +1,6 @@
 import type { CollectionPlaceRatings } from '../entities/CollectionPlaceRatings.entity';
 import type { DB } from '../kysely/db';
+import { dbNow } from '../types';
 import { TrekRepository } from './_shared/trek-repository';
 
 /**
@@ -34,12 +35,17 @@ export class CollectionPlaceRatingsRepository extends TrekRepository<CollectionP
    * column names — `collection_place_id`/`user_id` are `persist(false)`
    * mirrors of those two relations), `onConflictMergeFields: ['rating']`
    * so a future column never silently joins the merge set (same reasoning
-   * `PlaceRatingsRepository.upsertRating`'s own docstring gives).
+   * `PlaceRatingsRepository.upsertRating`'s own docstring gives). `updated_at`
+   * is stamped and merged too: when the person last changed the vote.
    */
   async upsertRating(collectionPlaceId: number, userId: number, rating: number): Promise<void> {
     await this.upsert(
-      { collectionPlace: collectionPlaceId, user: userId, rating },
-      { onConflictFields: ['collectionPlace', 'user'], onConflictAction: 'merge', onConflictMergeFields: ['rating'] },
+      { collectionPlace: collectionPlaceId, user: userId, rating, updated_at: dbNow() },
+      {
+        onConflictFields: ['collectionPlace', 'user'],
+        onConflictAction: 'merge',
+        onConflictMergeFields: ['rating', 'updated_at'],
+      },
     );
   }
 
@@ -49,10 +55,16 @@ export class CollectionPlaceRatingsRepository extends TrekRepository<CollectionP
    * (?, ?, ?)`. Distinct from {@link upsertRating}'s `DO UPDATE` shape — a
    * vote already carried over from a prior copy is left alone, not
    * overwritten, `onConflictAction: 'ignore'` on the same composite unique.
+   * `changedAt` is when the carried vote was last changed (empty: cast now).
    */
-  async insertIgnoreRating(collectionPlaceId: number, userId: number, rating: number): Promise<void> {
+  async insertIgnoreRating(
+    collectionPlaceId: number,
+    userId: number,
+    rating: number,
+    changedAt?: string | null,
+  ): Promise<void> {
     await this.upsert(
-      { collectionPlace: collectionPlaceId, user: userId, rating },
+      { collectionPlace: collectionPlaceId, user: userId, rating, updated_at: changedAt ?? null },
       { onConflictFields: ['collectionPlace', 'user'], onConflictAction: 'ignore' },
     );
   }

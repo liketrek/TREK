@@ -235,7 +235,7 @@ describe('PlacesRpc', () => {
       (await host.dispatch(req('places.update', { tripId: 1, placeId: 7, input: { website: '//www.example.fr' } }), 42))
         .ok,
     ).toBe(true);
-    expect(f.places.update).toHaveBeenCalledWith('1', '7', { website: 'https://www.example.fr' });
+    expect(f.places.update).toHaveBeenCalledWith('1', '7', { website: 'https://www.example.fr' }, undefined, 42);
 
     const refused = (await host.dispatch(
       req('places.create', { tripId: 1, input: { name: 'X', website: 'javascript:alert(1)' } }),

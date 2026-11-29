@@ -82,7 +82,6 @@
   "PaddleRegions": "paddle-obstacles",
   "PaddleWaterGraphs": "paddle-routing",
   "PasswordResetTokens": "auth",
-  "PersonalPlaceTags": "places-library",
   "PhotoProviderFields": "addons",
   "PhotoProviders": "addons",
   "Photos": "photos",

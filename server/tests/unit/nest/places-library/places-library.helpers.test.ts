@@ -88,23 +88,52 @@ describe('places-library helpers', () => {
   });
 
   it('hands out a cursor that only its own sort reads back', () => {
-    const cursor = encodeLibraryCursor('name', { anchor_key: -4, sort_name: 'café', sort_time: '2026' });
+    const cursor = encodeLibraryCursor('name', {
+      anchor_key: -4,
+      sort_name: 'café',
+      sort_time: '2026',
+      sort_rating: 0,
+    });
     expect(decodeLibraryCursor('name', cursor)).toEqual({ value: 'café', key: -4 });
     expect(decodeLibraryCursor('updated', cursor)).toBeNull();
-    const byTime = encodeLibraryCursor('updated', { anchor_key: 3, sort_name: 'x', sort_time: '2026-01-01' });
+    const byTime = encodeLibraryCursor('updated', {
+      anchor_key: 3,
+      sort_name: 'x',
+      sort_time: '2026-01-01',
+      sort_rating: 0,
+    });
     expect(decodeLibraryCursor('updated', byTime)).toEqual({ value: '2026-01-01', key: 3 });
+    const byVotes = encodeLibraryCursor('rating', {
+      anchor_key: 5,
+      sort_name: 'x',
+      sort_time: '',
+      sort_rating: 4_500_000,
+    });
+    expect(decodeLibraryCursor('rating', byVotes)).toEqual({ value: '4500000', key: 5 });
+    expect(decodeLibraryCursor('name', byVotes)).toBeNull();
+    // A rating cursor carries a whole score, nothing else.
+    const forged = Buffer.from(JSON.stringify(['rating', '4.5 OR 1', 5])).toString('base64url');
+    expect(decodeLibraryCursor('rating', forged)).toBeNull();
     expect(decodeLibraryCursor('name', '%%%')).toBeNull();
     expect(decodeLibraryCursor('name', Buffer.from('{"a":1}').toString('base64url'))).toBeNull();
   });
 
   it('sums the votes and finds the user’s own', () => {
-    expect(ratingOf([], 1)).toEqual({ average: null, count: 0, mine: null });
+    expect(ratingOf([], 1)).toEqual({ average: null, count: 0, mine: null, votes: [] });
     const rows = [
-      { target_id: 1, user_id: 1, rating: 5 },
-      { target_id: 1, user_id: 2, rating: 2 },
+      { target_id: 1, user_id: 1, rating: 5, username: 'ana', avatar: 'https://idp.example/a.png' },
+      { target_id: 1, user_id: 2, rating: 2, username: 'ben', avatar: null },
     ];
-    expect(ratingOf(rows, 1)).toEqual({ average: 3.5, count: 2, mine: 5 });
-    expect(ratingOf(rows, 9)).toEqual({ average: 3.5, count: 2, mine: null });
+    expect(ratingOf(rows, 1)).toEqual({
+      average: 3.5,
+      count: 2,
+      mine: 5,
+      votes: [
+        { user_id: 1, username: 'ana', avatar_url: 'https://idp.example/a.png', rating: 5 },
+        { user_id: 2, username: 'ben', avatar_url: null, rating: 2 },
+      ],
+    });
+    expect(ratingOf(rows, 9)).toMatchObject({ average: 3.5, count: 2, mine: null });
   });
 
   it('puts an entry together from its rows, the trip place leading', () => {

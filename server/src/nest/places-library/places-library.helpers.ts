@@ -12,6 +12,7 @@ import {
   type LibraryTripPlaceRow,
   type LibraryUseRow,
 } from '../../db/repositories/PlacesLibrary.repository';
+import { avatarUrl } from '../common/avatarUrl';
 import {
   collectionStatusSchema,
   PLACES_LIBRARY_KEY_PATTERN,
@@ -23,6 +24,7 @@ import {
   type PlacesLibraryListOrigin,
   type PlacesLibraryRating,
   type PlacesLibraryTripOrigin,
+  type PlacesLibraryVote,
 } from '@trek/shared';
 
 import { z } from 'zod';
@@ -82,10 +84,16 @@ export function fromListOf(kind: PlacesLibraryKind): number {
   return kind === 'trip' ? 0 : 1;
 }
 
+/** The value an entry stands at in the order of `sort`, as a cursor carries it. */
+function sortValueOf(sort: LibrarySort, anchor: LibraryAnchorRow): string {
+  if (sort === 'name') return anchor.sort_name;
+  if (sort === 'updated') return anchor.sort_time;
+  return String(anchor.sort_rating);
+}
+
 /** The position after which the next page starts, opaque to the client. */
 export function encodeLibraryCursor(sort: LibrarySort, anchor: LibraryAnchorRow): string {
-  const value = sort === 'name' ? anchor.sort_name : anchor.sort_time;
-  return Buffer.from(JSON.stringify([sort, value, anchor.anchor_key])).toString('base64url');
+  return Buffer.from(JSON.stringify([sort, sortValueOf(sort, anchor), anchor.anchor_key])).toString('base64url');
 }
 
 /** The position a cursor names, or null for one this sort did not hand out. */
@@ -98,18 +106,63 @@ export function decodeLibraryCursor(sort: LibrarySort, cursor: string): LibraryP
   }
   const result = cursorSchema.safeParse(parsed);
   if (!result.success || result.data[0] !== sort) return null;
+  // The rating sort's value is a whole score (see RATING_SCORE_SCALE).
+  if (sort === 'rating' && !/^-?\d{1,10}$/.test(result.data[1])) return null;
   return { value: result.data[1], key: result.data[2] };
 }
 
-/** The votes of one place: their mean, how many there are, and the user's own. */
+/** One vote as the place shows it beside its stars: who cast it, their picture and the stars. */
+function voteOf(row: LibraryRatingRow): PlacesLibraryVote {
+  return {
+    user_id: row.user_id,
+    username: row.username ?? '',
+    avatar_url: avatarUrl({ avatar: row.avatar ?? null }),
+    rating: row.rating,
+  };
+}
+
+/**
+ * The votes of one place: their mean, how many there are, the user's own and
+ * who cast them, in the order they were cast (changed, then row).
+ */
 export function ratingOf(rows: readonly LibraryRatingRow[], userId: number): PlacesLibraryRating {
-  if (rows.length === 0) return { average: null, count: 0, mine: null };
+  if (rows.length === 0) return { average: null, count: 0, mine: null, votes: [] };
   const sum = rows.reduce((total, row) => total + row.rating, 0);
+  const cast = [...rows].sort((a, b) => (castAfter(a, b) ? 1 : castAfter(b, a) ? -1 : 0));
   return {
     average: sum / rows.length,
     count: rows.length,
     mine: rows.find((row) => row.user_id === userId)?.rating ?? null,
+    votes: cast.map(voteOf),
   };
+}
+
+/**
+ * Whether vote `a` came after vote `b`: changed later, or on the same second
+ * in a later row (only a tiebreak that keeps the answer stable: two votes
+ * changed in one second carry the same stars when one vote wrote both).
+ */
+export function castAfter(
+  a: { changed_at?: string | null; id?: number },
+  b: { changed_at?: string | null; id?: number },
+): boolean {
+  const at = a.changed_at ?? '';
+  const bt = b.changed_at ?? '';
+  return at !== bt ? at > bt : (a.id ?? 0) > (b.id ?? 0);
+}
+
+/**
+ * The votes on the copies of one place as one: each person once, with the
+ * vote they changed last where they voted differently on two copies, then their
+ * mean, how many and the user's own.
+ */
+export function unifiedRatingOf(rows: readonly LibraryRatingRow[], userId: number): PlacesLibraryRating {
+  const last = new Map<number, LibraryRatingRow>();
+  for (const row of rows) {
+    const seen = last.get(row.user_id);
+    if (seen === undefined || castAfter(row, seen)) last.set(row.user_id, row);
+  }
+  return ratingOf([...last.values()], userId);
 }
 
 type FactsRow = LibraryTripPlaceRow | LibraryCollectionPlaceRow;

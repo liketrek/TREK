@@ -1,8 +1,6 @@
 import { Tags } from '../../db/entities/Tags.entity';
-import type { TagRow, TagsRepository } from '../../db/repositories/Tags.repository';
-import { conflict } from '../common/domain-error';
+import type { TagsRepository } from '../../db/repositories/Tags.repository';
 import { toRowId } from '../common/row-id';
-import { UnitOfWork } from '../database/unit-of-work';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 import type { Tag } from '@trek/shared';
@@ -22,10 +20,7 @@ import type { Tag } from '@trek/shared';
  */
 @Injectable()
 export class TagsService {
-  constructor(
-    @InjectRepository(Tags) private readonly tags: TagsRepository,
-    private readonly uow: UnitOfWork,
-  ) {}
+  constructor(@InjectRepository(Tags) private readonly tags: TagsRepository) {}
 
   // `TagRow`'s `color`/`created_at` are nullable (the DB columns carry no NOT
   // NULL constraint); the `@trek/shared` `Tag` contract narrows them to
@@ -54,35 +49,13 @@ export class TagsService {
     return tag as unknown as Tag;
   }
 
-  /**
-   * A personal tag of that name, the user's own when they have one already
-   * (PLC-21: a name stands once per person, whatever its case), else a new one.
-   */
   async create(userId: number, name: string, color?: string): Promise<Tag> {
-    return (await this.ensure(userId, name, color)).tag;
-  }
-
-  /**
-   * {@link create}, saying whether the tag is new. An existing one is answered
-   * as it is: the color asked for is the new tag's, never a recolor of the old.
-   */
-  async ensure(userId: number, name: string, color?: string): Promise<{ tag: Tag; created: boolean }> {
-    return this.uow.transactional(async () => {
-      const existing = await this.namesake(userId, name, null);
-      if (existing) return { tag: existing as unknown as Tag, created: false };
-      const tag = await this.tags.createTag({ user_id: userId, name, color: color || '#10b981' });
-      return { tag: tag as unknown as Tag, created: true };
+    const tag = await this.tags.createTag({
+      user_id: userId,
+      name,
+      color: color || '#10b981',
     });
-  }
-
-  /** The user's other personal tag named `name` (trimmed, case ignored), or undefined. */
-  private async namesake(userId: number, name: unknown, exceptId: number | null): Promise<TagRow | undefined> {
-    if (typeof name !== 'string') return undefined;
-    const key = name.trim().toLowerCase();
-    return (await this.tags.listByUser(userId)).find(
-      // A legacy row can hold a number as its name, so it is read as text.
-      (tag) => tag.trip_id === null && tag.id !== exceptId && String(tag.name).trim().toLowerCase() === key,
-    );
+    return tag as unknown as Tag;
   }
 
   async update(id: string | number, name?: string, color?: string): Promise<Tag> {
@@ -106,15 +79,7 @@ export class TagsService {
     // fold into the same `?? undefined` parity the legacy re-select had.
     const rowId = toRowId(id);
     if (rowId === null) return undefined as unknown as Tag;
-    const patched = await this.uow.transactional(async () => {
-      // PLC-21: a personal tag is not renamed onto another of the same person's names.
-      const [current] = await this.tags.findByIds([rowId]);
-      if (changes.name && current?.trip_id === null && (await this.namesake(current.user_id, changes.name, rowId))) {
-        throw conflict('A tag with this name already exists');
-      }
-      return await this.tags.patch(rowId, changes);
-    });
-    return (patched ?? undefined) as unknown as Tag;
+    return ((await this.tags.patch(rowId, changes)) ?? undefined) as unknown as Tag;
   }
 
   async remove(id: string | number): Promise<void> {

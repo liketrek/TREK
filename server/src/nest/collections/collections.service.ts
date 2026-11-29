@@ -35,8 +35,6 @@ import { COORD_DEDUP_TOLERANCE, isPlaceDuplicate, trackInsertedInDedupSet } from
 import {
   placeMatchStrategies,
   collectionFilePlaceSchema,
-  COLLECTION_FILE_FORMAT,
-  COLLECTION_FILE_VERSION,
   MAX_COLLECTION_FILE_LABELS,
   type PlaceMatchCandidate,
   type CollectionFileLabel,
@@ -72,8 +70,10 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PlaceChangesService, savedPlaceTarget } from '../place-changes/place-changes.service';
 import { PlaceImportService, type ExportedCollectionFile } from '../place-import/place-import.service';
 import { UnitOfWork } from '../database/unit-of-work';
+import { PlaceCopiesSlot, type FollowCopies, type PlaceCopyChanges } from '../common/place-copies.port';
+import { JoinListeners } from '../common/join-listeners';
 import {
-  filePlaceOf, groupByPid, listingWriteOf, parseLinks, placeOrderOf, serializeLinks, tagKeyOf, tripDedupSet,
+  collectionFileOf, filePlaceOf, groupByPid, hydratedPlaceOf, parseLinks, placeWriteOf, placeOrderOf, serializeLinks, tagKeyOf, tripDedupSet,
   tagsToCarry, tripPlaceFields, tripTagIdsOf,
 } from './collections.helpers';
 
@@ -125,6 +125,18 @@ export class CollectionsService {
     private readonly places: PlacesService, // the journey hook of every place copyToTrip adds
     private readonly changes: PlaceChangesService, // PLC-14: the history of every details write, in its transaction
   ) {}
+
+  /** The other copies of a place follow an edit (the places library registers here), and who joined a list hears of. */
+  readonly copies = new PlaceCopiesSlot();
+  readonly joins = new JoinListeners();
+
+  /** Another copy's edit on this saved place (place-copies.port.ts), in its transaction; no event. Its list, its old picture. */
+  async writeCopy(placeId: number, changes: PlaceCopyChanges, editorId: number) {
+    const collectionId = await this.collectionIdOfPlace(placeId);
+    const previousImage = changes.image_url !== undefined ? (await this.collectionPlaces.imageUrl(placeId)) ?? null : null;
+    await this.changes.track(savedPlaceTarget(placeId), editorId, () => this.collectionPlaces.updateFields(placeId, changes));
+    return { collectionId, previousImage };
+  }
 
   // -------------------------------------------------------------------------
   // Visibility — a user may see/edit a collection if they own it OR are an
@@ -213,25 +225,10 @@ export class CollectionsService {
     const tagsByPlace = await this.loadTagsByCollectionPlaceIds(ids);
     const labelsByPlace = await this.loadLabelIdsByPlaceIds(ids);
     const ratingsByPlace = await this.loadRatingsByCollectionPlaceIds(ids);
-    return rows.map(r => {
-      const { category_name, category_color, category_icon, ...rest } = r;
-      const ratings = ratingsByPlace[r.id] || [];
-      return {
-        ...rest,
-        links: parseLinks((r as { links?: unknown }).links),
-        category: r.category_id
-          ? { id: r.category_id, name: category_name ?? '', color: category_color ?? null, icon: category_icon ?? null }
-          : undefined,
-        tags: tagsByPlace[r.id] || [],
-        label_ids: labelsByPlace[r.id] || [],
-        ratings,
-        rating_avg: ratings.length > 0 ? ratings.reduce((s, x) => s + x.rating, 0) / ratings.length : null,
-        rating_count: ratings.length,
-      } as CollectionPlace;
-    });
+    return rows.map(r => hydratedPlaceOf(r, tagsByPlace[r.id] || [], labelsByPlace[r.id] || [], ratingsByPlace[r.id] || []));
   }
 
-  private async getPlaceById(placeId: number): Promise<CollectionPlace> {
+  async getPlaceById(placeId: number): Promise<CollectionPlace> {
     const row = await this.collectionsRepo.findPlaceRowById(placeId);
     if (!row) httpError(404, 'Place not found');
     return (await this.hydratePlaces([row]))[0];
@@ -318,17 +315,7 @@ export class CollectionsService {
       filePlaceOf(row, (labelIdsByPlace[row.id] || []).map(lid => labelNameById.get(lid)).filter((n): n is string => !!n)),
     );
 
-    return {
-      format: COLLECTION_FILE_FORMAT,
-      version: COLLECTION_FILE_VERSION,
-      name: collection.name,
-      description: collection.description ?? null,
-      color: collection.color ?? null,
-      icon: collection.icon ?? null,
-      exported_at: new Date().toISOString(),
-      labels: labels.map(l => ({ name: l.name, color: l.color ?? null })),
-      places,
-    };
+    return collectionFileOf(collection, labels, places);
   }
 
   /**
@@ -834,22 +821,12 @@ export class CollectionsService {
     return { copied, skipped };
   }
 
-  async updatePlace(userId: number, placeId: number, body: CollectionPlaceUpdateRequest, socketId?: string): Promise<CollectionPlace> {
+  async updatePlace(userId: number, placeId: number, body: CollectionPlaceUpdateRequest, socketId?: string, follow: FollowCopies | null = null): Promise<CollectionPlace> {
     const currentCollection = await this.collectionIdOfPlace(placeId);
     await this.assertCanEdit(userId, currentCollection);
     const prevImage = body.image_url !== undefined ? (await this.collectionPlaces.imageUrl(placeId)) ?? null : null;
 
-    const write: Parameters<CollectionPlacesRepository['updateFields']>[1] = listingWriteOf(body);
-    if (body.name !== undefined) write.name = body.name;
-    if (body.description !== undefined) write.description = body.description ?? null;
-    if (body.notes !== undefined) write.notes = body.notes ?? null;
-    if (body.lat !== undefined) write.lat = body.lat ?? null;
-    if (body.lng !== undefined) write.lng = body.lng ?? null;
-    if (body.address !== undefined) write.address = body.address ?? null;
-    if (body.status !== undefined) write.status = body.status;
-    if (body.category_id !== undefined) write.category_id = body.category_id ?? null;
-    if (body.image_url !== undefined) write.image_url = body.image_url ?? null;
-    if (body.links !== undefined) write.links = serializeLinks(body.links);
+    const write = placeWriteOf(body);
 
     let movedTo: number | null = null;
     if (body.collection_id !== undefined && body.collection_id !== currentCollection) {
@@ -860,8 +837,9 @@ export class CollectionsService {
       movedTo = body.collection_id;
     }
 
-    // Field update + tag rewrite + label rewrite are one logical write, so one transaction.
-    await this.uow.transactional(async () => {
+    // Field update + tag rewrite + label rewrite (+ the copies that follow) are one logical write, so one transaction.
+    const followed = await this.uow.transactional(async () => {
+      const follows = await this.copies.plan(follow, { kind: 'list', id: placeId }); // before the write, see the port
       if (movedTo) write.sort_order = await this.nextPlaceOrder(movedTo); // a moved place joins the end of its new list
       await this.changes.track(savedPlaceTarget(placeId), userId, () => this.collectionPlaces.updateFields(placeId, write));
 
@@ -874,11 +852,14 @@ export class CollectionsService {
       // a provided label_ids set replaces them against the (target) collection.
       if (movedTo) await this.collectionPlaces.deleteLabelAssignments(placeId);
       if (body.label_ids !== undefined) await this.setPlaceLabels(placeId, movedTo ?? currentCollection, body.label_ids);
+      return follows ? follows() : null;
     });
-    await this.release.releaseValues([prevImage]); // a replaced custom thumbnail (#1136), unless a copy names it
+    // A replaced custom thumbnail (#1136), and the copies' ones, unless a copy names it.
+    await this.release.releaseValues([prevImage, ...(followed?.previousImages ?? [])]);
 
     await this.notifyCollectionUsers(currentCollection, socketId, 'collections:updated');
     if (movedTo) await this.notifyCollectionUsers(movedTo, socketId, 'collections:updated');
+    await this.copies.announce(followed);
     return this.getPlaceById(placeId);
   }
 
@@ -891,20 +872,17 @@ export class CollectionsService {
   }
 
   /**
-   * Set (1-5) or clear (null) the user's own star vote on a saved place (#1435).
-   * Gated on assertAccess, not assertCanEdit — a vote is the member's personal
-   * opinion, so read-only viewers get to cast one too.
+   * The user's vote on a saved place (#1435) under the list's check (any member, viewers too), null taking it back;
+   * no event, PlaceVotesService announces each list after the commit. With `carry` (the carry-over) it only adds a
+   * vote where the user has none, as changed at `carry.at`, never overwriting one. Answers the list.
    */
-  async setRating(userId: number, placeId: number, rating: number | null, socketId?: string): Promise<CollectionPlace> {
+  async writeRating(userId: number, placeId: number, rating: number | null, carry?: { at: string | null }) {
     const collectionId = await this.collectionIdOfPlace(placeId);
     await this.assertAccess(userId, collectionId);
-    if (rating === null) {
-      await this.collectionPlaceRatings.deleteRating(placeId, userId);
-    } else {
-      await this.collectionPlaceRatings.upsertRating(placeId, userId, rating);
-    }
-    await this.notifyCollectionUsers(collectionId, socketId, 'collections:updated');
-    return this.getPlaceById(placeId);
+    if (rating === null) await this.collectionPlaceRatings.deleteRating(placeId, userId);
+    else if (carry) await this.collectionPlaceRatings.insertIgnoreRating(placeId, userId, rating, carry.at);
+    else await this.collectionPlaceRatings.upsertRating(placeId, userId, rating);
+    return collectionId;
   }
 
   // A saved place's image goes with it unless a trip place it was copied to (or from) still names it (#2924).
@@ -1025,13 +1003,18 @@ export class CollectionsService {
   }
 
   /** Set (or clear) a saved place's custom thumbnail; the replaced upload goes unless another row names it. */
-  async setPlaceImage(userId: number, placeId: number, imageUrl: string | null, socketId?: string): Promise<CollectionPlace> {
+  async setPlaceImage(userId: number, placeId: number, imageUrl: string | null, socketId?: string, follow: FollowCopies | null = null): Promise<CollectionPlace> {
     const collectionId = await this.collectionIdOfPlace(placeId);
     await this.assertCanEdit(userId, collectionId);
     const prev = (await this.collectionPlaces.imageUrl(placeId)) ?? null;
-    await this.uow.transactional(() => this.changes.track(savedPlaceTarget(placeId), userId, () => this.collectionPlaces.setImageUrl(placeId, imageUrl)));
-    await this.release.releaseValues([prev]);
+    const followed = await this.uow.transactional(async () => {
+      const follows = await this.copies.plan(follow, { kind: 'list', id: placeId });
+      await this.changes.track(savedPlaceTarget(placeId), userId, () => this.collectionPlaces.setImageUrl(placeId, imageUrl));
+      return follows ? follows() : null;
+    });
+    await this.release.releaseValues([prev, ...(followed?.previousImages ?? [])]);
     await this.notifyCollectionUsers(collectionId, socketId, 'collections:updated');
+    await this.copies.announce(followed);
     return this.getPlaceById(placeId);
   }
 
@@ -1066,9 +1049,8 @@ export class CollectionsService {
     }
 
     const dedup = tripDedupSet(await this.tripPlaces.dedupCandidatesForTrip(body.trip_id));
-    // D9/PLC-21: only the tags asked for (the list's, the caller's own), as tags of the trip.
-    const mine = () => this.tags.listByUser(userId);
-    const carried = await tagsToCarry(body, sources.map(s => s.id), this.collectionsRepo, mine);
+    // D9/PLC-21: only the tags asked for (the place's tags, the list's labels), as tags of the trip.
+    const carried = await tagsToCarry(body, sources.map(s => s.id), this.collectionsRepo);
     const tripTags = new Map<string, number>(); // by name, read in the transaction that adds to them
     let tagsBefore = 0;
 
@@ -1298,6 +1280,7 @@ export class CollectionsService {
     const inviteId = await this.members.findPendingInvite(collectionId, userId);
     if (inviteId === undefined) throw new DomainError(404, 'No pending invite');
     await this.members.accept(inviteId);
+    await this.joins.joined(collectionId, userId); // before the list hears of it: the votes they bring along (PlaceVotesService)
     await this.notifyCollectionUsers(collectionId, socketId, 'collections:accepted');
   }
 

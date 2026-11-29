@@ -43,8 +43,7 @@ export class TagsMcp {
 
   @Tool({
     name: 'create_tag',
-    description:
-      'Create a personal tag (user-scoped label for places). A name stands once per person, whatever its case: when you have a tag of that name already, that tag is returned as it is (its color unchanged) and nothing new is made.',
+    description: 'Create a new tag (user-scoped label for places).',
     inputSchema: {
       name: z.string().min(1).max(100),
       color: z.string().optional().describe('Hex color string e.g. #6366f1'),

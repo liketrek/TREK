@@ -407,14 +407,14 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     about:
       'Collections and all places: saved places across trips, their labels and ratings, every place of the user ' +
       'in one library, the places that are one and the same (linking, merging and undoing a merge, duplicates), ' +
-      'your personal tags on them, the lists linked to this trip and the places visited on past trip days, with ' +
+      'the tags of their lists and trips, the lists linked to this trip and the places visited on past trip days, with ' +
       'their photos and files, the history of who changed which detail of a place, and the bookings and tours ' +
       'a saved place or a place of the library is about.',
     controllers: [
       'CollectionsMcp',
+      'PlaceVotesLibraryMcp',
       'PlacesLibraryMcp',
       'PlaceIdentitiesMcp',
-      'PlaceTagsMcp',
       'TripCollectionsMcp',
       'PlaceVisitsMcp',
       'PlaceHistoryMcp',

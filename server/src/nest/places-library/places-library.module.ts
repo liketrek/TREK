@@ -1,4 +1,3 @@
-import { PersonalPlaceTags } from '../../db/entities/PersonalPlaceTags.entity';
 import { UserPlaceLinks } from '../../db/entities/UserPlaceLinks.entity';
 import { UserPlaceMergeDismissals } from '../../db/entities/UserPlaceMergeDismissals.entity';
 import { UserPlaceMerges } from '../../db/entities/UserPlaceMerges.entity';
@@ -16,9 +15,6 @@ import { PlaceIdentitiesPruneJob } from './place-identities-prune.job';
 import { PlaceIdentitiesController } from './place-identities.controller';
 import { PlaceIdentitiesMcp } from './place-identities.mcp';
 import { PlaceIdentitiesService } from './place-identities.service';
-import { PlaceTagsController } from './place-tags.controller';
-import { PlaceTagsMcp } from './place-tags.mcp';
-import { PlaceTagsService } from './place-tags.service';
 import { PlaceVisitsReaderService } from './place-visits-reader.service';
 import { PlaceVisitsClock } from './place-visits.clock';
 import { PlacesLibraryController } from './places-library.controller';
@@ -33,8 +29,9 @@ import { Module } from '@nestjs/common';
  * every list and the places of every trip the user can open, read only, plus
  * (D5/PLC-13) the user's own places that group them, the duplicate
  * suggestions and merges, and (D7) the visits every entry carries, read from
- * the trips' day plans, and (PLC-21) the user's personal tags on them. The library repository and the visit context read
- * across trips and lists, so they back no entity and are built here over the
+ * the trips' day plans, and (PLC-21) the tags of the lists and trips an
+ * entry is in. The library repository and the visit context read across
+ * trips and lists, so they back no entity and are built here over the
  * context-resolving EntityManager, the way MaintenanceModule builds its own.
  */
 @Module({
@@ -45,15 +42,9 @@ import { Module } from '@nestjs/common';
     PermissionsModule,
     McpSharedModule,
     SchedulingModule,
-    MikroOrmModule.forFeature([
-      UserPlaces,
-      UserPlaceLinks,
-      UserPlaceMerges,
-      UserPlaceMergeDismissals,
-      PersonalPlaceTags,
-    ]),
+    MikroOrmModule.forFeature([UserPlaces, UserPlaceLinks, UserPlaceMerges, UserPlaceMergeDismissals]),
   ],
-  controllers: [PlacesLibraryController, PlaceIdentitiesController, PlaceTagsController],
+  controllers: [PlacesLibraryController, PlaceIdentitiesController],
   providers: [
     {
       provide: PlacesLibraryRepository,
@@ -73,10 +64,8 @@ import { Module } from '@nestjs/common';
     PlaceDuplicatesService,
     PlaceIdentitiesMcp,
     PlaceIdentitiesPruneJob,
-    PlaceTagsService,
-    PlaceTagsMcp,
   ],
-  // The visits and media of All places (PlaceVisitsModule, same domain) read through these.
-  exports: [PlacesLibraryService, PlaceVisitsReaderService, PlaceVisitContextRepository],
+  // The visits and media (PlaceVisitsModule) and the votes (PlaceVotesModule) of All places, same domain, read through these.
+  exports: [PlacesLibraryService, PlaceVisitsReaderService, PlaceVisitContextRepository, PlacesLibraryRepository],
 })
 export class PlacesLibraryModule {}

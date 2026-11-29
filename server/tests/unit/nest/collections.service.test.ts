@@ -902,24 +902,24 @@ describe('custom saved-place image', () => {
 
 // ── Collaborative ratings (#1435) ────────────────────────────────────────────
 
+/** A vote through writeRating (its check and write), then the saved place as the vote route answers it. */
+const rateAndRead = (userId: number, placeId: number, rating: number | null) =>
+  svc.writeRating(userId, placeId, rating).then(() => svc.getPlaceById(placeId));
+
 describe('collaborative ratings (#1435)', () => {
-  it('COLLECTIONS-SVC-070: setRating stores a vote, updates it, and clears with null', async () => {
+  it('COLLECTIONS-SVC-070: writeRating stores a vote, updates it, and clears with null', async () => {
     const u = createUser(testDb).user;
     const col = await svc.createCollection(u.id, { name: 'Rate' });
     const p = (await svc.savePlace(u.id, { collection_id: col.id, name: 'Louvre' })).place!;
 
-    let updated = await svc.setRating(u.id, p.id, 5);
-    expect(updated.rating_avg).toBe(5);
-    expect(updated.rating_count).toBe(1);
+    let updated = await rateAndRead(u.id, p.id, 5);
+    expect(updated).toMatchObject({ rating_avg: 5, rating_count: 1 });
     expect(updated.ratings?.find(r => r.user_id === u.id)?.rating).toBe(5);
 
-    updated = await svc.setRating(u.id, p.id, 3); // same user re-votes → replaces, not appends
-    expect(updated.rating_avg).toBe(3);
-    expect(updated.rating_count).toBe(1);
-
-    updated = await svc.setRating(u.id, p.id, null); // clear
-    expect(updated.rating_avg).toBeNull();
-    expect(updated.rating_count).toBe(0);
+    updated = await rateAndRead(u.id, p.id, 3); // same user re-votes → replaces, not appends
+    expect(updated).toMatchObject({ rating_avg: 3, rating_count: 1 });
+    updated = await rateAndRead(u.id, p.id, null); // clear
+    expect(updated).toMatchObject({ rating_avg: null, rating_count: 0 });
   });
 
   it('COLLECTIONS-SVC-071: every accepted member may vote; the value is the average', async () => {
@@ -930,8 +930,8 @@ describe('collaborative ratings (#1435)', () => {
     await joinCollection(col.id, member.id, 'viewer');
     const p = (await svc.savePlace(owner.id, { collection_id: col.id, name: 'Notre-Dame' })).place!;
 
-    await svc.setRating(owner.id, p.id, 5);
-    const updated = await svc.setRating(member.id, p.id, 2);
+    await rateAndRead(owner.id, p.id, 5);
+    const updated = await rateAndRead(member.id, p.id, 2);
     expect(updated.rating_count).toBe(2);
     expect(updated.rating_avg).toBe(3.5);
   });
@@ -941,7 +941,7 @@ describe('collaborative ratings (#1435)', () => {
     const outsider = createUser(testDb).user;
     const col = await svc.createCollection(owner.id, { name: 'Private rate' });
     const p = (await svc.savePlace(owner.id, { collection_id: col.id, name: 'Secret' })).place!;
-    await expect(svc.setRating(outsider.id, p.id, 4)).rejects.toThrow();
+    await expect(rateAndRead(outsider.id, p.id, 4)).rejects.toThrow();
   });
 
   it('COLLECTIONS-SVC-073: saving a trip place copies only the saver + shared-member votes', async () => {
@@ -975,8 +975,8 @@ describe('collaborative ratings (#1435)', () => {
     const col = await svc.createCollection(owner.id, { name: 'Copyable' });
     await joinCollection(col.id, member.id, 'editor');
     const cp = (await svc.savePlace(owner.id, { collection_id: col.id, name: 'Trevi' })).place!;
-    await svc.setRating(owner.id, cp.id, 5);
-    await svc.setRating(member.id, cp.id, 3);
+    await rateAndRead(owner.id, cp.id, 5);
+    await rateAndRead(member.id, cp.id, 3);
 
     const trip = createTrip(testDb, owner.id);
     addTripMember(testDb, trip.id, member.id); // member is on the trip, so their vote carries
@@ -1018,9 +1018,9 @@ describe('collaborative ratings (#1435)', () => {
       await joinCollection(col.id, u.id, 'editor');
     }
     const cp = (await svc.savePlace(owner.id, { collection_id: col.id, name: 'Pantheon' })).place!;
-    await svc.setRating(owner.id, cp.id, 5);
-    await svc.setRating(inTrip.id, cp.id, 4);
-    await svc.setRating(notInTrip.id, cp.id, 1);
+    await rateAndRead(owner.id, cp.id, 5);
+    await rateAndRead(inTrip.id, cp.id, 4);
+    await rateAndRead(notInTrip.id, cp.id, 1);
 
     const trip = createTrip(testDb, owner.id);
     addTripMember(testDb, trip.id, inTrip.id);
@@ -1278,7 +1278,7 @@ describe('exportCollection / importCollection (#2198)', () => {
     const member = createUser(testDb).user;
     const { col, market } = await seedList(owner.id);
     await addMember(col.id, member.id, 'editor');
-    await svc.setRating(member.id, market.id, 5);
+    await rateAndRead(member.id, market.id, 5);
 
     const file = await svc.exportCollection(owner.id, col.id);
     const serialised = JSON.stringify(file);
@@ -1726,8 +1726,8 @@ describe('Plan 3h Task 1 — repository conversion parity', () => {
     const place = (await svc.savePlace(owner.id, {
       collection_id: col.id, name: 'Cafe', lat: 1, lng: 2, tag_ids: [tag.id],
     })).place!;
-    await svc.setRating(owner.id, place.id, 5);
-    await svc.setRating(admin.id, place.id, 3);
+    await rateAndRead(owner.id, place.id, 5);
+    await rateAndRead(admin.id, place.id, 3);
 
     const result = await svc.getCollection(owner.id, col.id);
 

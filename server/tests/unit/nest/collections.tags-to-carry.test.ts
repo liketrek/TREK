@@ -1,55 +1,54 @@
 /**
  * tagsToCarry (D9/PLC-21): which tags a copy into a trip brings along per
- * saved place: the list's tags asked for where the place carries them, and
- * the copier's personal tags asked for on every copy, nothing unasked.
+ * saved place: the tags (`tag_ids`) and the list's own tags, its labels
+ * (`label_ids`), each only where the place carries it and only when asked for.
  */
 import { tagsToCarry } from '../../../src/nest/collections/collections.helpers';
 
 import { describe, expect, it, vi } from 'vitest';
 
-const listTags = [
+const placeTags = [
   { pid: 1, id: 10, name: 'Must', color: '#ff0000' },
   { pid: 2, id: 11, name: 'Later', color: '#00ff00' },
 ];
-const personal = [
-  { id: 20, name: 'Wine', color: '#aa0000', trip_id: null },
-  { id: 21, name: 'Old', color: null, trip_id: null },
-  { id: 22, name: 'Trip tag', color: '#000000', trip_id: 5 },
+const labels = [
+  { pid: 1, id: 30, name: 'Coffee', color: '#111111' },
+  { pid: 2, id: 30, name: 'Coffee', color: '#111111' },
+  { pid: 2, id: 31, name: 'Old', color: null },
 ];
 
 describe('tagsToCarry', () => {
   it('COLL-CARRY-001: reads and brings nothing when nothing is asked for', async () => {
-    const lists = { loadTagsByPlaceIds: vi.fn() };
-    const mine = vi.fn();
-    expect(await tagsToCarry({}, [1, 2], lists, mine)).toBeNull();
-    expect(await tagsToCarry({ tag_ids: [], personal_tag_ids: [] }, [1], lists, mine)).toBeNull();
+    const lists = { loadTagsByPlaceIds: vi.fn(), loadLabelsByPlaceIds: vi.fn() };
+    expect(await tagsToCarry({}, [1, 2], lists)).toBeNull();
+    expect(await tagsToCarry({ tag_ids: [], label_ids: [] }, [1], lists)).toBeNull();
     expect(lists.loadTagsByPlaceIds).not.toHaveBeenCalled();
-    expect(mine).not.toHaveBeenCalled();
+    expect(lists.loadLabelsByPlaceIds).not.toHaveBeenCalled();
   });
 
-  it('COLL-CARRY-002: the list tags asked for where a place carries them, the personal ones on every copy', async () => {
-    const lists = { loadTagsByPlaceIds: vi.fn().mockResolvedValue(listTags) };
-    const mine = vi.fn().mockResolvedValue(personal);
-    expect(await tagsToCarry({ tag_ids: [10], personal_tag_ids: [20, 21, 22, 99] }, [1, 2], lists, mine)).toEqual({
+  it('COLL-CARRY-002: the tags and the list tags asked for, each where a place carries it', async () => {
+    const lists = {
+      loadTagsByPlaceIds: vi.fn().mockResolvedValue(placeTags),
+      loadLabelsByPlaceIds: vi.fn().mockResolvedValue(labels),
+    };
+    expect(await tagsToCarry({ tag_ids: [10], label_ids: [30, 31, 99] }, [1, 2, 3], lists)).toEqual({
       1: [
         { name: 'Must', color: '#ff0000' },
-        { name: 'Wine', color: '#aa0000' },
-        { name: 'Old', color: '#10b981' },
+        { name: 'Coffee', color: '#111111' },
       ],
       2: [
-        { name: 'Wine', color: '#aa0000' },
+        { name: 'Coffee', color: '#111111' },
         { name: 'Old', color: '#10b981' },
       ],
+      3: [],
     });
-    expect(lists.loadTagsByPlaceIds).toHaveBeenCalledWith([1, 2]);
+    expect(lists.loadTagsByPlaceIds).toHaveBeenCalledWith([1, 2, 3]);
+    expect(lists.loadLabelsByPlaceIds).toHaveBeenCalledWith([1, 2, 3]);
   });
 
-  it('COLL-CARRY-003: personal tags alone read no list tags', async () => {
-    const lists = { loadTagsByPlaceIds: vi.fn() };
-    const mine = vi.fn().mockResolvedValue(personal);
-    expect(await tagsToCarry({ personal_tag_ids: [20] }, [3], lists, mine)).toEqual({
-      3: [{ name: 'Wine', color: '#aa0000' }],
-    });
+  it('COLL-CARRY-003: list tags alone read no other tags', async () => {
+    const lists = { loadTagsByPlaceIds: vi.fn(), loadLabelsByPlaceIds: vi.fn().mockResolvedValue(labels) };
+    expect(await tagsToCarry({ label_ids: [31] }, [2], lists)).toEqual({ 2: [{ name: 'Old', color: '#10b981' }] });
     expect(lists.loadTagsByPlaceIds).not.toHaveBeenCalled();
   });
 });

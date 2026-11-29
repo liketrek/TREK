@@ -237,7 +237,7 @@ describe('PlacesLibraryService.detail', () => {
         place_id: f.places.cafe.id,
         info: expect.objectContaining({ name: 'Café Central', description: 'A coffee house' }),
         notes: 'Book a table',
-        rating: { average: 3, count: 2, mine: 4 },
+        rating: expect.objectContaining({ average: 3, count: 2, mine: 4 }),
         days: [{ day_id: f.day1.id, day_number: 1, date: '2026-07-01', title: null, time: '09:00', end_time: null }],
         has_accommodation: false,
         has_reservation: false,
@@ -248,7 +248,7 @@ describe('PlacesLibraryService.detail', () => {
         info: expect.objectContaining({ name: ' café central ' }),
         notes: 'Try the cake',
         labels: [{ id: f.label.id, name: 'Must', color: '#ff0000' }],
-        rating: { average: 5, count: 1, mine: 5 },
+        rating: expect.objectContaining({ average: 5, count: 1, mine: 5 }),
       }),
     ]);
   });
@@ -283,7 +283,7 @@ describe('PlacesLibraryService.detail', () => {
         kind: 'list',
         notes: null,
         labels: [],
-        rating: { average: null, count: 0, mine: null },
+        rating: { average: null, count: 0, mine: null, votes: [] },
       }),
     ]);
   });

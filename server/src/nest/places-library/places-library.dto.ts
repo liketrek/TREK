@@ -1,12 +1,13 @@
 import {
-  placesLibraryBulkTagsRequestSchema,
+  placeRatingRequestSchema,
   placesLibraryDuplicatesQuerySchema,
-  placesLibraryEntryTagsRequestSchema,
   placesLibraryQuerySchema,
   placesLibraryLinkRequestSchema,
   placesLibraryMergeRequestSchema,
   placesLibraryPairRequestSchema,
+  placesLibraryRateRequestSchema,
   placesLibraryUnlinkRequestSchema,
+  placesLibraryUnrateQuerySchema,
 } from '@trek/shared';
 
 import { createZodDto } from 'nestjs-zod';
@@ -19,6 +20,7 @@ export class PlacesLibraryDuplicatesQueryDto extends createZodDto(placesLibraryD
 export class PlacesLibraryPairDto extends createZodDto(placesLibraryPairRequestSchema) {}
 export class PlacesLibraryMergeDto extends createZodDto(placesLibraryMergeRequestSchema) {}
 
-/** PLC-21: the personal tags of one entry, and of several at once. */
-export class PlacesLibraryEntryTagsDto extends createZodDto(placesLibraryEntryTagsRequestSchema) {}
-export class PlacesLibraryBulkTagsDto extends createZodDto(placesLibraryBulkTagsRequestSchema) {}
+/** A vote on one copy of a place, cast where it lives (a saved place, a trip place): 1 to 5 stars. */
+export class PlaceRatingDto extends createZodDto(placeRatingRequestSchema) {}
+export class PlacesLibraryRateDto extends createZodDto(placesLibraryRateRequestSchema) {}
+export class PlacesLibraryUnrateQueryDto extends createZodDto(placesLibraryUnrateQuerySchema) {}

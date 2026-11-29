@@ -12,7 +12,6 @@ import { rowId } from '../common/row-id.pipe';
 import { SpoolCleanupInterceptor } from '../common/spool-cleanup.interceptor';
 import { CollectionGpxError, CollectionMapError } from '../place-import/place-import.types';
 import { placeImageUrl } from '../places/place-image';
-import { PlaceRatingDto } from '../places/places.dto';
 import { StorageService } from '../storage/storage.service';
 import {
   CollectionCreateDto,
@@ -207,7 +206,7 @@ export class CollectionsController {
     @Body() body: CollectionPlaceUpdateDto,
     @Headers('x-socket-id') socketId?: string,
   ) {
-    return this.collections.updatePlace(user.id, pid, body, socketId);
+    return this.collections.updatePlace(user.id, pid, body, socketId, { editor: user });
   }
 
   @Post('places/:pid/status')
@@ -219,25 +218,6 @@ export class CollectionsController {
     @Headers('x-socket-id') socketId?: string,
   ) {
     return this.collections.setStatus(user.id, pid, body.status, socketId);
-  }
-
-  @Put('places/:pid/rating')
-  setRating(
-    @CurrentUser() user: User,
-    @Param('pid', rowId('Place not found')) pid: number,
-    @Body() body: PlaceRatingDto,
-    @Headers('x-socket-id') socketId?: string,
-  ) {
-    return this.collections.setRating(user.id, pid, body.rating, socketId);
-  }
-
-  @Delete('places/:pid/rating')
-  clearRating(
-    @CurrentUser() user: User,
-    @Param('pid', rowId('Place not found')) pid: number,
-    @Headers('x-socket-id') socketId?: string,
-  ) {
-    return this.collections.setRating(user.id, pid, null, socketId);
   }
 
   @Post('places/:pid/image')
@@ -256,7 +236,7 @@ export class CollectionsController {
     // Commit the spooled upload to its final storage location (atomic
     // same-volume rename) before the DB row references the final path.
     await this.storage.put('places', file.filename, { tmpPath: file.path });
-    return this.collections.setPlaceImage(user.id, pid, placeImageUrl(file.filename), socketId);
+    return this.collections.setPlaceImage(user.id, pid, placeImageUrl(file.filename), socketId, { editor: user });
   }
 
   @Delete('places/:pid')

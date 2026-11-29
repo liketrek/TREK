@@ -1,8 +1,9 @@
-import type { PlaceWithTagsRow as PlaceWithTags } from '../../db/repositories/Places.repository';
+import type { PlacesRepository, PlaceWithTagsRow as PlaceWithTags } from '../../db/repositories/Places.repository';
 import { haversineMetres } from '../common/geo';
 import { toRowId } from '../common/row-id';
 import type { KmlImportSummary } from '../place-import/place-import.types';
 import type { PlacePhotoCacheService } from '../place-photos/place-photo-cache.service';
+import type { PlaceUpdateInput } from './places.service';
 import { externalIdsOf, normalizePlaceName, placeMatchStrategies, type PlaceMatchCandidate } from '@trek/shared';
 
 /**
@@ -337,4 +338,90 @@ export function resolveCategoryIdForFolder(folderName: string | null, lookup: Ma
   const normalizedFolder = folderName.trim().toLowerCase();
   if (!normalizedFolder) return null;
   return lookup.get(normalizedFolder) ?? null;
+}
+
+/**
+ * What an update writes on a trip place: every column resolved to its final
+ * value from the body and the row as it stood (`existingPlace`), so the
+ * repository writes exactly what it is handed.
+ */
+export function placeWriteOf(
+  body: PlaceUpdateInput,
+  existingPlace: NonNullable<Awaited<ReturnType<PlacesRepository['findInTrip']>>>,
+): Parameters<PlacesRepository['updatePlace']>[1] {
+  const {
+    name,
+    description,
+    lat,
+    lng,
+    address,
+    category_id,
+    price,
+    currency,
+    place_time,
+    end_time,
+    duration_minutes,
+    notes,
+    image_url,
+    google_place_id,
+    google_ftid,
+    osm_id,
+    amap_poi_id,
+    website,
+    phone,
+    email,
+    opening_hours,
+    transport_mode,
+    route_color,
+    stop_type,
+    fill_percent,
+  } = body;
+  // PL11 — ONE `nativeUpdate` with a typed full partial (the ruling): the
+  // SQL `COALESCE(?, col)` keep-if-null semantics (name/currency/
+  // transport_mode, all three bound `x || null`) and the twenty
+  // `!== undefined ? x : existing.x` pre-image fallbacks are resolved to
+  // their final value HERE, before the repository — which writes
+  // exactly what it is handed.
+  return {
+    // COALESCE(?, name): the bound value is `name || null` (falsy clears
+    // to null), and `?? existingPlace.name` is the COALESCE half itself —
+    // a `nativeUpdate` writes a literal value, it does not evaluate SQL
+    // COALESCE, so the keep-if-null fold has to be resolved here.
+    name: (name || null) ?? existingPlace.name,
+    description: description !== undefined ? description : existingPlace.description,
+    lat: lat !== undefined ? lat : existingPlace.lat,
+    lng: lng !== undefined ? lng : existingPlace.lng,
+    address: address !== undefined ? address : existingPlace.address,
+    category_id: category_id !== undefined ? category_id : existingPlace.category_id,
+    price: price !== undefined ? price : existingPlace.price,
+    // COALESCE(?, currency) — same fold as `name` above.
+    currency: (currency || null) ?? existingPlace.currency,
+    place_time: place_time !== undefined ? place_time : existingPlace.place_time,
+    end_time: end_time !== undefined ? end_time : existingPlace.end_time,
+    // Not COALESCE, like its neighbours: the contract says an explicit null
+    // clears the planned stay length, and COALESCE made null and absent the
+    // same thing, so the field advertised a reset it never performed. 0 keeps
+    // working, which a `|| null` bind would have swallowed.
+    duration_minutes: duration_minutes !== undefined ? duration_minutes : existingPlace.duration_minutes,
+    notes: notes !== undefined ? notes : existingPlace.notes,
+    image_url: image_url !== undefined ? image_url : existingPlace.image_url,
+    google_place_id: google_place_id !== undefined ? google_place_id : existingPlace.google_place_id,
+    google_ftid: google_ftid !== undefined ? google_ftid : existingPlace.google_ftid,
+    osm_id: osm_id !== undefined ? osm_id : existingPlace.osm_id,
+    amap_poi_id: amap_poi_id !== undefined ? amap_poi_id : existingPlace.amap_poi_id,
+    website: website !== undefined ? website : existingPlace.website,
+    phone: phone !== undefined ? phone : existingPlace.phone,
+    // Empty clears, like null: the form sends what its field holds (#2472).
+    email: email !== undefined ? email?.trim() || null : existingPlace.email,
+    opening_hours: opening_hours !== undefined ? opening_hours || null : existingPlace.opening_hours,
+    // COALESCE(?, transport_mode) — same fold as `name`/`currency` above.
+    transport_mode: (transport_mode || null) ?? existingPlace.transport_mode,
+    // Deliberately not COALESCE: an explicit null is how the picker resets a
+    // track back to its category colour (#776).
+    route_color: route_color !== undefined ? route_color : existingPlace.route_color,
+    // Same shape: an explicit null is how a fuel stop becomes an ordinary place again.
+    stop_type: stop_type !== undefined ? stop_type : existingPlace.stop_type,
+    // And how a stop that had its own fill amount goes back to following the setting.
+    fill_percent: fill_percent !== undefined ? fill_percent : existingPlace.fill_percent,
+  };
 }

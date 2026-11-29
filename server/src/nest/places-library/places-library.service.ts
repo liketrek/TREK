@@ -11,7 +11,7 @@ import { CollectionsService } from '../collections/collections.service';
 import { badRequest, notFound } from '../common/domain-error';
 import { PermissionsService } from '../permissions/permissions.service';
 import { TripMembershipService } from '../trip-membership/trip-membership.service';
-import { tagsByEntry, tagTargetsOf } from './place-tags.helpers';
+import { entryTagsOf, foldTagNames, offeredTags, tagOf, tagsByOwner } from './library-tags.helpers';
 import { PlaceVisitsReaderService } from './place-visits-reader.service';
 import {
   decodeLibraryCursor,
@@ -25,6 +25,7 @@ import {
   infoOf,
   ratingOf,
   rowsByAnchor,
+  unifiedRatingOf,
   type EntryRows,
   type OriginAccess,
 } from './places-library.helpers';
@@ -37,7 +38,8 @@ import {
   type PlacesLibraryKind,
   type PlacesLibraryPageResponse,
   type PlacesLibraryQuery,
-  type PlacesLibraryTag,
+  type PlacesLibraryEntryTag,
+  type PlacesLibraryRating,
 } from '@trek/shared';
 
 /** Who asks, as the permission check reads them. */
@@ -87,6 +89,13 @@ function armsOfReach(reach: LibraryReach): LibraryArms {
  * Every entry carries the user's visits to it (D7/PLC-10), read from the
  * plans of the trips they reach (`PlaceVisitsReaderService`): each day once
  * per entry, the same ones the visit history of the place lists.
+ *
+ * And the tags of the lists and trips it is in (PLC-21): each list's labels on
+ * its saved place and each trip's tags on its trip place, shared with everyone
+ * on the list or the trip. The detail names them per origin, with every tag of
+ * that list or trip and whether the user may change them there; the writes
+ * are the list's and the trip's own (the saved place's label_ids, the trip
+ * place's tags), under their own permission checks.
  */
 @Injectable()
 export class PlacesLibraryService {
@@ -115,7 +124,12 @@ export class PlacesLibraryService {
       categoryId: query.category_id ?? null,
       status: query.status ?? null,
       // PLC-21: a tag on any use the user reaches counts, whatever the page's other filters leave out.
-      tags: query.tag_ids === undefined ? null : { tagIds: query.tag_ids, reach: armsOfReach(reach) },
+      tags: query.tags === undefined ? null : { foldedNames: foldTagNames(query.tags), reach: armsOfReach(reach) },
+      // The votes of every copy the user reaches count, as in the entry's rating, whatever the page's other filters leave out.
+      rating:
+        query.min_rating === undefined && sort !== 'rating'
+          ? null
+          : { min: query.min_rating ?? null, reach: armsOfReach(reach) },
     };
 
     const counts = await this.repo.countEntries(armsOfReach(reach), { ...match, status: null });
@@ -160,12 +174,14 @@ export class PlacesLibraryService {
     if (anchor === null) throw placeNotFound();
     const rows = (await this.rows(reach, [anchor]))[0];
     if (!rows) throw placeNotFound();
-    const entry = entryOf(rows, await this.access(user, rows.trips, rows.saved));
+    const access = await this.access(user, rows.trips, rows.saved);
+    const entry = entryOf(rows, access);
     const [summary] = await this.visits.summaries(reach, [rows]);
-    const [tags] = await this.tagsOf(user.id, [rows]);
+    const [tags] = await this.tagsOf([rows]);
+    const [rating] = await this.ratingsOf(user.id, [rows]);
     return {
-      entry: { ...entry, ...summary, tags: tags ?? [] },
-      details: await this.details(user.id, rows),
+      entry: { ...entry, ...summary, tags: tags ?? [], rating },
+      details: await this.details(user.id, rows, access),
     };
   }
 
@@ -221,14 +237,50 @@ export class PlacesLibraryService {
       rows.flatMap((row) => row.saved),
     );
     const summaries = await this.visits.summaries(reach, rows);
-    const tags = await this.tagsOf(user.id, rows);
-    return rows.map((row, index) => ({ ...entryOf(row, access), ...summaries[index], tags: tags[index] ?? [] }));
+    const tags = await this.tagsOf(rows);
+    const ratings = await this.ratingsOf(user.id, rows);
+    return rows.map((row, index) => ({
+      ...entryOf(row, access),
+      ...summaries[index],
+      tags: tags[index] ?? [],
+      rating: ratings[index],
+    }));
   }
 
-  /** PLC-21: the user's own personal tags of each entry, in the entries' order. */
-  private async tagsOf(userId: number, rows: readonly EntryRows[]): Promise<PlacesLibraryTag[][]> {
-    const tagRows = await readInChunks(rows, (chunk) => this.repo.entryTags(userId, tagTargetsOf(chunk)));
-    return tagsByEntry(rows, tagRows);
+  /**
+   * The votes on each entry as one, in the entries' order: the votes on all of
+   * its copies the user reaches (each list and trip holds its own members'
+   * votes), every person once with the vote they cast last.
+   */
+  async ratingsOf(userId: number, rows: readonly EntryRows[]): Promise<PlacesLibraryRating[]> {
+    const placeIds = rows.flatMap((row) => row.trips.map((trip) => trip.id));
+    const savedIds = rows.flatMap((row) => row.saved.map((saved) => saved.id));
+    const onTrips = groupBy(
+      await readInChunks(placeIds, (chunk) => this.repo.tripPlaceRatings(chunk)),
+      (vote) => vote.target_id,
+    );
+    const onLists = groupBy(
+      await readInChunks(savedIds, (chunk) => this.repo.savedPlaceRatings(chunk)),
+      (vote) => vote.target_id,
+    );
+    return rows.map((row) =>
+      unifiedRatingOf(
+        [
+          ...row.trips.flatMap((trip) => onTrips.get(trip.id) ?? []),
+          ...row.saved.flatMap((saved) => onLists.get(saved.id) ?? []),
+        ],
+        userId,
+      ),
+    );
+  }
+
+  /** PLC-21: the tags of the lists and trips of each entry, in the entries' order. */
+  private async tagsOf(rows: readonly EntryRows[]): Promise<PlacesLibraryEntryTag[][]> {
+    const placeIds = rows.flatMap((row) => row.trips.map((trip) => trip.id));
+    const savedIds = rows.flatMap((row) => row.saved.map((saved) => saved.id));
+    const tripTags = await readInChunks(placeIds, (chunk) => this.repo.tripPlaceTags(chunk));
+    const labels = await readInChunks(savedIds, (chunk) => this.repo.savedPlaceLabels(chunk));
+    return entryTagsOf(rows, tripTags, labels);
   }
 
   /** One entry, or null when it has no use the user reaches. */
@@ -263,8 +315,13 @@ export class PlacesLibraryService {
     };
   }
 
-  /** What each origin keeps, in the entry's origin order: the trip places first, then the saved places. */
-  private async details(userId: number, rows: EntryRows): Promise<PlacesLibraryDetail[]> {
+  /**
+   * What each origin keeps, in the entry's origin order: the trip places first,
+   * then the saved places. Who may change an origin's tags is who may change
+   * the origin: the trip's place_edit, a list role but viewer. A trip offers its
+   * own tags plus any older personal tag the place still carries.
+   */
+  private async details(userId: number, rows: EntryRows, access: OriginAccess): Promise<PlacesLibraryDetail[]> {
     const details: PlacesLibraryDetail[] = [];
     if (rows.trips.length > 0) {
       const placeIds = rows.trips.map((row) => row.id);
@@ -272,12 +329,18 @@ export class PlacesLibraryService {
       const ratings = groupBy(await this.repo.tripPlaceRatings(placeIds), (row) => row.target_id);
       const days = groupBy(await this.repo.plannedDays(placeIds), (row) => row.place_id);
       const booked = await this.repo.bookedPlaces(placeIds);
+      const tags = groupBy(await this.repo.tripPlaceTags(placeIds), (row) => row.place_id);
+      const tripTags = tagsByOwner(await this.repo.tripTags([...new Set(rows.trips.map((row) => row.trip_id))]));
       for (const row of rows.trips) {
+        const assigned = (tags.get(row.id) ?? []).map(tagOf);
         details.push({
           kind: 'trip',
           place_id: row.id,
           info: infoOf(row),
           notes: notes.get(row.id) ?? null,
+          tags: assigned,
+          available_tags: offeredTags(tripTags.get(row.trip_id) ?? [], assigned),
+          can_edit_tags: access.canEditTrip(row),
           rating: ratingOf(ratings.get(row.id) ?? [], userId),
           days: (days.get(row.id) ?? []).map((day) => ({
             day_id: day.day_id,
@@ -297,13 +360,20 @@ export class PlacesLibraryService {
       const notes = new Map((await this.repo.savedPlaceNotes(savedIds)).map((row) => [row.id, row.notes]));
       const labels = groupBy(await this.repo.savedPlaceLabels(savedIds), (row) => row.collection_place_id);
       const ratings = groupBy(await this.repo.savedPlaceRatings(savedIds), (row) => row.target_id);
+      const listTags = tagsByOwner(
+        await this.repo.listLabels([...new Set(rows.saved.map((row) => row.collection_id))]),
+      );
       for (const row of rows.saved) {
+        const assigned = (labels.get(row.id) ?? []).map(tagOf);
         details.push({
           kind: 'list',
           collection_place_id: row.id,
           info: infoOf(row),
           notes: notes.get(row.id) ?? null,
-          labels: (labels.get(row.id) ?? []).map(({ id, name, color }) => ({ id, name, color })),
+          labels: assigned,
+          tags: assigned,
+          available_tags: listTags.get(row.collection_id) ?? [],
+          can_edit_tags: access.canEditList(row),
           rating: ratingOf(ratings.get(row.id) ?? [], userId),
         });
       }

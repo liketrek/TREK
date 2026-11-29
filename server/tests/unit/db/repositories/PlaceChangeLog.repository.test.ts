@@ -90,10 +90,13 @@ describe('PlaceChangeLogRepository', () => {
 
   it('PCLREPO-002: finds the trip places of a Google id that have no picture yet', async () => {
     const s = await seed();
-    const pictured = await makePlace(t, s.trip.id, { google_place_id: 'g-cafe', image_url: '/uploads/places/a.jpg' });
-    const blank = await makePlace(t, s.trip.id, { google_place_id: 'g-cafe', image_url: '' });
-    const ids = await repo.tripPlaceIdsWithoutImage('g-cafe');
-    expect([...ids].sort((a, b) => a - b)).toEqual([s.place.id, blank.id].sort((a, b) => a - b));
+    // An id of its own: the places the other cases seed stay in the shared database.
+    const googleId = 'g-pclrepo-002';
+    const plain = await makePlace(t, s.trip.id, { google_place_id: googleId });
+    const pictured = await makePlace(t, s.trip.id, { google_place_id: googleId, image_url: '/uploads/places/a.jpg' });
+    const blank = await makePlace(t, s.trip.id, { google_place_id: googleId, image_url: '' });
+    const ids = await repo.tripPlaceIdsWithoutImage(googleId);
+    expect([...ids].sort((a, b) => a - b)).toEqual([plain.id, blank.id].sort((a, b) => a - b));
     expect(ids).not.toContain(pictured.id);
   });
 

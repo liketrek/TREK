@@ -238,4 +238,32 @@ describe('CollectionsService.copyToTrip: notes and tags only when asked for (D9)
     expect(await countRows(orm, Tags, { trip: trip.id })).toBe(0);
     expect(tripTagEvents()).toEqual([]);
   });
+
+  it('COLLECTIONS-SVC-232: the list tags asked for (its labels) arrive as tags of the trip, a trip tag of the name reused', async () => {
+    const { user } = await makeUser(orm);
+    await makeCategory(orm);
+    const trip = await makeTrip(orm, user.id);
+    const existing = await makeTag(orm, user.id, { name: 'coffee', trip: trip.id });
+    const col = await svc.createCollection(user.id, { name: 'Lisbon' });
+    const coffee = await svc.createLabel(user.id, col.id, 'Coffee', '#111111');
+    const view = await svc.createLabel(user.id, col.id, 'View', '#222222');
+    const unasked = await svc.createLabel(user.id, col.id, 'Later');
+    const spot = await saved(user.id, { collection_id: col.id, name: 'Miradouro' });
+    await svc.updatePlace(user.id, spot.id, { label_ids: [coffee.id, view.id, unasked.id] });
+    t.realtime.broadcastMock.mockClear();
+
+    await svc.copyToTrip(
+      user.id,
+      { trip_id: trip.id, place_ids: [spot.id], label_ids: [coffee.id, view.id] },
+      svc.tripEvents(trip.id, undefined),
+    );
+
+    const copy = await findRow(orm, Places, { trip: trip.id, name: 'Miradouro' });
+    if (!copy) throw new Error('the copy is missing');
+    const carried = await findRows(orm, Tags, { place_tags_inverse: copy.id });
+    expect(carried.map((tag) => tag.name).sort()).toEqual(['View', 'coffee']);
+    expect(carried.map((tag) => tag.id)).toContain(existing.id);
+    expect(carried.find((tag) => tag.name === 'View')).toMatchObject({ trip_id: trip.id, color: '#222222' });
+    expect(tripTagEvents()).toHaveLength(1);
+  });
 });

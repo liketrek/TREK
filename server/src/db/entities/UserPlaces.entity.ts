@@ -2,7 +2,6 @@ import { Collection, EntityRepositoryType, type Opt, type Ref, defineEntity, p }
 import { UserPlacesRepository } from '../repositories/UserPlaces.repository';
 import { DbTimestampType } from '../types';
 import { Categories } from './Categories.entity';
-import { PersonalPlaceTags } from './PersonalPlaceTags.entity';
 import { UserPlaceLinks } from './UserPlaceLinks.entity';
 import { UserPlaceMerges } from './UserPlaceMerges.entity';
 import { Users } from './Users.entity';
@@ -25,7 +24,6 @@ export class UserPlaces {
   merged_into_id?: number | null;
   created_at?: string | null;
   updated_at?: string | null;
-  personal_place_tags_collection = new Collection<PersonalPlaceTags>(this);
   user_place_links_collection = new Collection<UserPlaceLinks>(this);
   user_place_merges_collection = new Collection<UserPlaceMerges>(this);
   user_place_merges_collection1 = new Collection<UserPlaceMerges>(this);
@@ -52,7 +50,6 @@ export const UserPlacesSchema = defineEntity({
     merged_into_id: p.integer().nullable().persist(false).index('idx_user_places_merged_into_id'),
     created_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
     updated_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
-    personal_place_tags_collection: () => p.oneToMany(PersonalPlaceTags).mappedBy('userPlace').hidden(),
     user_place_links_collection: () => p.oneToMany(UserPlaceLinks).mappedBy('userPlace').hidden(),
     user_place_merges_collection: () => p.oneToMany(UserPlaceMerges).mappedBy('leading').hidden(),
     user_place_merges_collection1: () => p.oneToMany(UserPlaceMerges).mappedBy('merged').hidden(),

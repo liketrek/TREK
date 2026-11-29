@@ -8,4 +8,5 @@ export interface PlaceRatingsTable {
   user_id: number;
   rating: number;
   created_at: InsertOptional<string | null>;
+  updated_at: InsertOptional<string | null>;
 }

@@ -654,7 +654,7 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
           'sock',
         ),
       ).toEqual({ updated: [1, 2], count: 2 });
-      expect(updateMany).toHaveBeenCalledWith('5', [1, 2], { category_id: 3 });
+      expect(updateMany).toHaveBeenCalledWith('5', [1, 2], { category_id: 3 }, user.id, { editor: user });
       expect(onUpdated).toHaveBeenCalledTimes(2);
       expect(broadcast).toHaveBeenCalledWith('5', 'place:updated', { place: { id: 1 } }, 'sock');
     });
@@ -667,7 +667,7 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
           category_id: null,
         }),
       ).toEqual({ updated: [1], count: 1 });
-      expect(updateMany).toHaveBeenCalledWith('5', [1], { category_id: null });
+      expect(updateMany).toHaveBeenCalledWith('5', [1], { category_id: null }, user.id, { editor: user });
     });
   });
 
@@ -764,7 +764,14 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
           'sock',
         ),
       ).toEqual({ place: { id: 9, route_color: '#e11d48' } });
-      expect(update).toHaveBeenCalledWith('5', '9', expect.objectContaining({ route_color: '#e11d48' }), undefined);
+      expect(update).toHaveBeenCalledWith(
+        '5',
+        '9',
+        expect.objectContaining({ route_color: '#e11d48' }),
+        undefined,
+        user.id,
+        { editor: user },
+      );
       // The colour has to reach the other members too, not just the DB.
       expect(broadcast).toHaveBeenCalledWith(
         '5',
@@ -779,7 +786,14 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
         storageStub,
         kmlStub,
       ).update(user, '5', '9', { route_color: null });
-      expect(update).toHaveBeenLastCalledWith('5', '9', expect.objectContaining({ route_color: null }), undefined);
+      expect(update).toHaveBeenLastCalledWith(
+        '5',
+        '9',
+        expect.objectContaining({ route_color: null }),
+        undefined,
+        user.id,
+        { editor: user },
+      );
     });
 
     it('accepts the short #abc form', async () => {
@@ -863,7 +877,7 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
         expect(await ctl({ update } as Partial<PlacesService>).update(user, '5', '9', { website })).toEqual({
           place: { id: 9 },
         });
-        expect(update).toHaveBeenLastCalledWith('5', '9', { website }, undefined);
+        expect(update).toHaveBeenLastCalledWith('5', '9', { website }, undefined, user.id, { editor: user });
       }
     });
 
@@ -878,7 +892,9 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
 
       const update = vi.fn().mockReturnValue({ id: 9 });
       await ctl({ update } as Partial<PlacesService>).update(user, '5', '9', { website: '//www.example.fr' });
-      expect(update).toHaveBeenCalledWith('5', '9', { website: 'https://www.example.fr' }, undefined);
+      expect(update).toHaveBeenCalledWith('5', '9', { website: 'https://www.example.fr' }, undefined, user.id, {
+        editor: user,
+      });
     });
   });
 
@@ -902,7 +918,14 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
       status: 409,
       body: { error: 'conflict', server: { id: 9, name: 'Theirs' } },
     });
-    expect(update).toHaveBeenCalledWith('5', '9', expect.objectContaining({ name: 'Mine' }), '2026-01-01 00:00:00');
+    expect(update).toHaveBeenCalledWith(
+      '5',
+      '9',
+      expect.objectContaining({ name: 'Mine' }),
+      '2026-01-01 00:00:00',
+      user.id,
+      { editor: user },
+    );
     expect(broadcast).not.toHaveBeenCalled();
     expect(onUpdated).not.toHaveBeenCalled();
   });
@@ -1093,7 +1116,9 @@ describe('PlacesController (parity with the legacy /api/trips/:tripId/places rou
         ),
       ).toEqual({ place: { id: 9 } });
       expect(storageStub.put).toHaveBeenCalledWith('places', 'abc.jpg', { tmpPath: undefined });
-      expect(update).toHaveBeenCalledWith('5', '9', { image_url: '/uploads/places/abc.jpg' });
+      expect(update).toHaveBeenCalledWith('5', '9', { image_url: '/uploads/places/abc.jpg' }, undefined, user.id, {
+        editor: user,
+      });
       expect(broadcast).toHaveBeenCalledWith('5', 'place:updated', { place: { id: 9 } }, 'sock');
       expect(onUpdated).toHaveBeenCalledWith(9);
     });

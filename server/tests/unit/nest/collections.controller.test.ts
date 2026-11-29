@@ -114,7 +114,7 @@ describe('CollectionsController', () => {
       await c.savePlace(user, { collection_id: 3, name: 'A' } as never, 'sid');
       expect(svc.savePlace).toHaveBeenCalledWith(1, { collection_id: 3, name: 'A' }, 'sid');
       await c.updatePlace(user, 9, { name: 'B' } as never, 'sid');
-      expect(svc.updatePlace).toHaveBeenCalledWith(1, 9, { name: 'B' }, 'sid');
+      expect(svc.updatePlace).toHaveBeenCalledWith(1, 9, { name: 'B' }, 'sid', { editor: user });
       await c.setStatus(user, 9, { status: 'want' } as never, 'sid');
       expect(svc.setStatus).toHaveBeenCalledWith(1, 9, 'want', 'sid');
       expect(await c.deletePlace(user, 9, 'sid')).toEqual({ success: true });
@@ -371,7 +371,7 @@ describe('CollectionsController', () => {
         ),
       ).toEqual({ id: 9 });
       expect(storageStub.put).toHaveBeenCalledWith('places', 'x.jpg', { tmpPath: undefined });
-      expect(svc.setPlaceImage).toHaveBeenCalledWith(1, 9, '/uploads/places/x.jpg', 'sid');
+      expect(svc.setPlaceImage).toHaveBeenCalledWith(1, 9, '/uploads/places/x.jpg', 'sid', { editor: user });
     });
   });
 

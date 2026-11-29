@@ -20,7 +20,6 @@ import { addCollectionMember } from '../../helpers/factories/collections';
 import { inContext } from '../../helpers/factories/context';
 import { addJourneyContributor, linkTripToJourney, makeJourneyEntry } from '../../helpers/factories/journeys';
 import { linkPlaceActivity, makeKeptTour } from '../../helpers/factories/place-activities';
-import { makeTag } from '../../helpers/factories/places';
 import { createRow, insertRow, updateRows } from '../../helpers/factories/rows';
 import { linkUserPlace, makeUserPlace } from '../../helpers/factories/user-places';
 import { addVacayPlanMember } from '../../helpers/factories/vacay';
@@ -57,13 +56,6 @@ async function mergedPlaces(s: Scene, app: INestApplication): Promise<void> {
       .merge({ id: s.owner.id, role: 'user' }, `trip:${s.place.id}`, `trip:${s.place2.id}`),
   );
   keep(s, 'merge', merged.merge_id);
-}
-const PERSONAL_TAGS =
-  "puts the caller's own personal tags on entries of All places (PLC-21): no trip place or saved place is written and nobody else sees them, so there is nothing to send";
-
-/** A personal tag of the owner, for tagging the scene's places. */
-async function personalTag(s: Scene, app: INestApplication): Promise<void> {
-  keep(s, 'tag', (await makeTag(ormOf(app), s.owner.id, { name: `Personal ${s.n}` })).id);
 }
 const TOKEN_ONLY = 'manages a public link token: nothing on any screen follows it live, so there is nothing to send';
 const onJourney = (s: Scene) => ({ journeyId: s.journey.id });
@@ -1396,20 +1388,6 @@ export const user: CaseGroup = {
       needs: ['place', 'place2'],
       setup: mergedPlaces,
       args: (s) => ({ merge_id: kept(s, 'merge') }),
-    },
-    {
-      tool: 'set_library_place_tags',
-      reason: PERSONAL_TAGS,
-      needs: ['place'],
-      setup: personalTag,
-      args: (s) => ({ key: `trip:${s.place.id}`, tag_ids: [kept(s, 'tag')] }),
-    },
-    {
-      tool: 'tag_library_places',
-      reason: PERSONAL_TAGS,
-      needs: ['place', 'place2'],
-      setup: personalTag,
-      args: (s) => ({ keys: [`trip:${s.place.id}`, `trip:${s.place2.id}`], add: [kept(s, 'tag')] }),
     },
     {
       tool: 'create_manual_school_holiday_country',

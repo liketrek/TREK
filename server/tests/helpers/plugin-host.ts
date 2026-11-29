@@ -579,7 +579,7 @@ export async function createPluginRpcHostParts(
   const guards = new PluginGuards(await createTestTripsRepo(db), permissions, addons, usersRepo);
 
   const controllers: object[] = [
-    new TagsRpc(new TagsService(await createTestTagsRepo(db), await createTestUnitOfWork(db))),
+    new TagsRpc(new TagsService(await createTestTagsRepo(db))),
     new CategoriesRpc(new CategoriesService(await createTestCategoriesRepo(db))),
     new WeatherRpc(new WeatherService()),
     new ExchangeRatesRpc(exchangeRates),

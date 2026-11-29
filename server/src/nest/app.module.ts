@@ -83,6 +83,7 @@ import { PlaceImportModule } from './place-import/place-import.module';
 import { PlaceShadowModule } from './place-shadow/place-shadow.module';
 import { PlaceHistoryModule } from './places-library/place-history.module';
 import { PlaceVisitsModule } from './places-library/place-visits.module';
+import { PlaceVotesModule } from './places-library/place-votes.module';
 import { PlacesLibraryModule } from './places-library/places-library.module';
 import { PlacesModule } from './places/places.module';
 import { PlatformModule } from './platform/platform.module';
@@ -209,6 +210,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     CollectionsModule,
     PlacesLibraryModule,
     PlaceVisitsModule,
+    PlaceVotesModule,
     PlaceHistoryModule,
     PlaceActivitiesModule,
     TripCollectionsModule,

@@ -8,7 +8,7 @@
   "src/nest/atlas/atlas.service.ts": 1166,
   "src/nest/auth/auth.service.ts": 1115,
   "src/nest/budget/budget.service.ts": 1607,
-  "src/nest/collections/collections.service.ts": 1397,
+  "src/nest/collections/collections.service.ts": 1396,
   "src/nest/doc-sync/doc-sync.service.ts": 1060,
   "src/nest/doc-sync/providers/synology-drive.client.ts": 1160,
   "src/nest/journey/journey-domain.service.ts": 1659,

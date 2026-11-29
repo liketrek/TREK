@@ -83,7 +83,6 @@ import { PaddleRegionRequestsSchema } from './PaddleRegionRequests.entity';
 import { PaddleRegionsSchema } from './PaddleRegions.entity';
 import { PaddleWaterGraphsSchema } from './PaddleWaterGraphs.entity';
 import { PasswordResetTokensSchema } from './PasswordResetTokens.entity';
-import { PersonalPlaceTagsSchema } from './PersonalPlaceTags.entity';
 import { PhotoProviderFieldsSchema } from './PhotoProviderFields.entity';
 import { PhotoProvidersSchema } from './PhotoProviders.entity';
 import { PhotosSchema } from './Photos.entity';
@@ -267,7 +266,6 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   PaddleRegionsSchema,
   PaddleWaterGraphsSchema,
   PasswordResetTokensSchema,
-  PersonalPlaceTagsSchema,
   PhotoProviderFieldsSchema,
   PhotoProvidersSchema,
   PhotosSchema,

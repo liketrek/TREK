@@ -13,6 +13,7 @@ export class CollectionPlaceRatings {
   user_id!: number;
   rating!: number;
   created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export const CollectionPlaceRatingsSchema = defineEntity({
@@ -27,5 +28,6 @@ export const CollectionPlaceRatingsSchema = defineEntity({
     user_id: p.integer().persist(false).index('idx_collection_place_ratings_user_id'),
     rating: p.integer(),
     created_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
+    updated_at: p.type(DbTimestampType).nullable(),
   },
 });
