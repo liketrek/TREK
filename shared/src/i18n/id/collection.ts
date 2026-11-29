@@ -89,6 +89,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'mis. Tokyo 2025',
   'collections.listColor': 'Warna',
   'collections.listIcon': 'Ikon',
+  'collections.ratingBadge': 'Rata-rata dinilai {rating}',
   'collections.allSaved': 'Semua tersimpan',
   'collections.myLists': 'Daftarku',
   'collections.allSavedSubtitle': 'Semua tempat yang kamu simpan, dari seluruh daftarmu sekaligus.',

@@ -101,6 +101,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'pl. Tokió 2025',
   'collections.listColor': 'Szín',
   'collections.listIcon': 'Ikon',
+  'collections.ratingBadge': 'Átlagos értékelés: {rating}',
   'collections.allSaved': 'Összes mentett',
   'collections.myLists': 'Listáim',
   'collections.allSavedSubtitle': 'Minden elmentett hely, az összes listádból együtt.',

@@ -168,3 +168,29 @@ export function placeOrderOf(current: number[], requested: number[]): number[] |
   if (named.size !== requested.length || requested.some((id) => !held.has(id))) return null;
   return [...requested, ...current.filter((id) => !named.has(id))];
 }
+
+/** How a trip tag name is compared: trimmed and in lower case. */
+export function tagKeyOf(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+/**
+ * The trip's own tag of each name, in the order of `tags`: the one `known`
+ * holds, or one `makeTag` makes now (once per name). `known` keeps the new
+ * ones, so the next place of the same copy reuses them.
+ */
+export async function tripTagIdsOf(
+  tags: { name: string; color: string }[],
+  known: Map<string, number>,
+  makeTag: (name: string, color: string) => Promise<number>,
+): Promise<number[]> {
+  const missing = new Map(tags.filter((t) => !known.has(tagKeyOf(t.name))).map((t) => [tagKeyOf(t.name), t]));
+  const made = await Promise.all(
+    [...missing.entries()].map(async ([key, { name, color }]) => [key, await makeTag(name.trim(), color)] as const),
+  );
+  for (const [key, id] of made) known.set(key, id);
+  return tags.flatMap(({ name }): number[] => {
+    const id = known.get(tagKeyOf(name));
+    return id === undefined ? [] : [id];
+  });
+}

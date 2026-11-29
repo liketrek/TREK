@@ -86,6 +86,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': '例如：東京 2025',
   'collections.listColor': '顏色',
   'collections.listIcon': '圖示',
+  'collections.ratingBadge': '平均評分 {rating}',
   'collections.allSaved': '全部已儲存',
   'collections.myLists': '我的清單',
   'collections.allSavedSubtitle': '你儲存的所有地點，來自全部清單的彙整。',

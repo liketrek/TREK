@@ -125,6 +125,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'np. Tokio 2025',
   'collections.listColor': 'Kolor',
   'collections.listIcon': 'Ikona',
+  'collections.ratingBadge': 'Średnia ocena {rating}',
   'collections.allSaved': 'Wszystkie zapisane',
   'collections.myLists': 'Moje listy',
   'collections.allSavedSubtitle': 'Każde zapisane miejsce, ze wszystkich Twoich list razem.',

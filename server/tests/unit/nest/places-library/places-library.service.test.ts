@@ -13,7 +13,13 @@ import { PlacesLibraryService, type LibraryUser } from '../../../../src/nest/pla
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
 import { updateRows } from '../../../helpers/factories/rows';
 import { oneByOne } from '../../../helpers/one-by-one';
-import { cafeTie, expectedKeysByName, seedLibrary, type LibraryFixture } from '../../../helpers/places-library-fixture';
+import {
+  cafeTie,
+  expectedKeysByName,
+  museumTie,
+  seedLibrary,
+  type LibraryFixture,
+} from '../../../helpers/places-library-fixture';
 import { resetTestDb } from '../../../helpers/test-db';
 import { createTestModule, type TestModule } from '../../../helpers/test-module';
 import { createTestOrm, type TestOrm } from '../../../helpers/test-orm';
@@ -148,8 +154,7 @@ describe('PlacesLibraryService.list', () => {
       ...cafeTie(f),
       `list:${f.saved.hiddenCopy.id}`,
       `list:${f.saved.lunch.id}`,
-      `list:${f.saved.namesake.id}`,
-      `trip:${f.places.museum.id}`,
+      ...museumTie(f),
     ]);
     expect(await by({ trip_id: f.rome.id })).toEqual([`trip:${f.places.forum.id}`]);
     expect(await by({ status: 'visited' })).toEqual([`list:${f.saved.pantheon.id}`]);

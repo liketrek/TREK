@@ -101,6 +101,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'məs. Tokio 2025',
   'collections.listColor': 'Rəng',
   'collections.listIcon': 'Simvol',
+  'collections.ratingBadge': 'Orta qiymət: {rating}',
   'collections.allSaved': 'Bütün saxlanılanlar',
   'collections.myLists': 'Siyahılarım',
   'collections.allSavedSubtitle': 'Saxladığınız hər məkan, bütün siyahılarınızdan birlikdə.',

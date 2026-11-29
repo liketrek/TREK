@@ -101,6 +101,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'Nt Tokyo 2025',
   'collections.listColor': 'Värv',
   'collections.listIcon': 'Ikoon',
+  'collections.ratingBadge': 'Keskmine hinne {rating}',
   'collections.allSaved': 'Kõik salvestatud',
   'collections.myLists': 'Minu nimekirjad',
   'collections.allSavedSubtitle': 'Iga koht, mille oled salvestanud, kõigist sinu nimekirjadest koos.',

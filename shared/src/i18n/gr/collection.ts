@@ -102,6 +102,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'π.χ. Τόκιο 2025',
   'collections.listColor': 'Χρώμα',
   'collections.listIcon': 'Εικονίδιο',
+  'collections.ratingBadge': 'Μέση βαθμολογία {rating}',
   'collections.allSaved': 'Όλα τα αποθηκευμένα',
   'collections.myLists': 'Οι λίστες μου',
   'collections.allSavedSubtitle': 'Κάθε μέρος που έχεις αποθηκεύσει, από όλες τις λίστες σου μαζί.',

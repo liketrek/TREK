@@ -110,6 +110,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'למשל טוקיו 2025',
   'collections.listColor': 'צבע',
   'collections.listIcon': 'סמל',
+  'collections.ratingBadge': 'דירוג ממוצע {rating}',
   'collections.allSaved': 'כל השמורים',
   'collections.myLists': 'הרשימות שלי',
   'collections.allSavedSubtitle': 'כל מקום ששמרתם, מכל הרשימות שלכם יחד.',

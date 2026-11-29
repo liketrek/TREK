@@ -149,6 +149,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'مثال: طوكيو 2025',
   'collections.listColor': 'اللون',
   'collections.listIcon': 'الرمز',
+  'collections.ratingBadge': 'بمتوسط تقييم {rating}',
   'collections.allSaved': 'كل المحفوظات',
   'collections.myLists': 'قوائمي',
   'collections.allSavedSubtitle': 'كل مكان حفظته، من جميع قوائمك معًا.',

@@ -81,7 +81,7 @@ export class PlaceIdentitiesService {
     const target =
       request.identity_id === undefined ? { facts: await this.factsOfUse(reach, first) } : { id: request.identity_id };
     const identityId = await this.uow.transactional(async () => {
-      const id = 'id' in target ? target.id : await this.identities.create(user.id, target.facts);
+      const id = 'id' in target ? target.id : await this.identities.createOwn(user.id, target.facts);
       await this.attach(user.id, id, uses, 'user');
       await this.identities.touch(user.id, id);
       await this.prune(user.id);
@@ -130,7 +130,7 @@ export class PlaceIdentitiesService {
       await this.links.moveTo(user.id, moved, leadId);
       await this.identities.setMergedInto(user.id, restId, leadId);
       await this.identities.touch(user.id, leadId);
-      const mergeId = await this.merges.create(
+      const mergeId = await this.merges.record(
         user.id,
         leadId,
         restId,
@@ -197,14 +197,14 @@ export class PlaceIdentitiesService {
     linkedBy: 'user' | 'merge',
   ): Promise<void> {
     await this.links.detach(userId, uses);
-    await this.links.insert(userId, id, uses, linkedBy);
+    await this.links.insertUses(userId, id, uses, linkedBy);
   }
 
   /** The entry's own place, made from its first use when it has none yet. Runs inside the caller's transaction. */
   private async materialize(userId: number, rows: EntryRows): Promise<number> {
     if (rows.identity) return rows.identity.id;
     const first = firstUseOf(rows);
-    const id = await this.identities.create(userId, {
+    const id = await this.identities.createOwn(userId, {
       name: first.name,
       lat: first.lat,
       lng: first.lng,

@@ -18,7 +18,7 @@ export class UserPlaceMergesRepository extends TrekRepository<UserPlaceMerges> {
     return this.kysely<UserPlaceMergesDB>();
   }
 
-  async create(userId: number, leadingId: number, mergedId: number, movedLinkIds: string): Promise<number> {
+  async record(userId: number, leadingId: number, mergedId: number, movedLinkIds: string): Promise<number> {
     const row = await this.db()
       .insertInto('user_place_merges')
       .values({ user_id: userId, leading_id: leadingId, merged_id: mergedId, moved_link_ids: movedLinkIds })

@@ -101,6 +101,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'bijv. Tokio 2025',
   'collections.listColor': 'Kleur',
   'collections.listIcon': 'Pictogram',
+  'collections.ratingBadge': 'Gemiddeld beoordeeld met {rating}',
   'collections.allSaved': 'Alle opgeslagen',
   'collections.myLists': 'Mijn lijsten',
   'collections.allSavedSubtitle': 'Elke plek die je hebt opgeslagen, uit al je lijsten samen.',

@@ -54,7 +54,7 @@ export class UserPlaceLinksRepository extends TrekRepository<UserPlaceLinks> {
   }
 
   /** Links uses no own place of the user holds (`detach` first) to `userPlaceId`; answers the new ids. */
-  async insert(
+  async insertUses(
     userId: number,
     userPlaceId: number,
     uses: readonly LinkedUse[],

@@ -87,6 +87,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': '例: 東京 2025',
   'collections.listColor': '色',
   'collections.listIcon': 'アイコン',
+  'collections.ratingBadge': '平均評価 {rating}',
   'collections.allSaved': 'すべての保存済み',
   'collections.myLists': 'マイリスト',
   'collections.allSavedSubtitle': '保存したすべての場所を、すべてのリストをまとめて表示します。',

@@ -396,8 +396,11 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     controllers: ['AtlasMcp', 'AtlasGlobeMcp', 'DawarichAtlasMcp'],
   },
   collections: {
-    about: 'Collections: saved places across trips, their labels and ratings.',
-    controllers: ['CollectionsMcp'],
+    about:
+      'Collections and all places: saved places across trips, their labels and ratings, every place of the user ' +
+      'in one library, the places that are one and the same (linking, merging and undoing a merge, duplicates) ' +
+      'and the lists linked to this trip.',
+    controllers: ['CollectionsMcp', 'PlacesLibraryMcp', 'PlaceIdentitiesMcp', 'TripCollectionsMcp'],
   },
   collab: {
     about: 'Trip chat: notes, polls, shared links and messages to the people on the trip.',

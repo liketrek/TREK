@@ -100,6 +100,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 't.ex. Tokyo 2025',
   'collections.listColor': 'Färg',
   'collections.listIcon': 'Ikon',
+  'collections.ratingBadge': 'Betyg {rating} i snitt',
   'collections.allSaved': 'Alla sparade',
   'collections.myLists': 'Mina listor',
   'collections.allSavedSubtitle': 'Varje plats du har sparat, från alla dina listor samlade.',

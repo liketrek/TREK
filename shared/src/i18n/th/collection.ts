@@ -86,6 +86,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'เช่น โตเกียว 2025',
   'collections.listColor': 'สี',
   'collections.listIcon': 'ไอคอน',
+  'collections.ratingBadge': 'คะแนนเฉลี่ย {rating}',
   'collections.allSaved': 'บันทึกทั้งหมดแล้ว',
   'collections.myLists': 'รายการของฉัน',
   'collections.allSavedSubtitle': 'ทุกสถานที่ที่คุณบันทึกไว้ จากทุกรายการรวมกัน',

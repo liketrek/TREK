@@ -72,7 +72,8 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PlaceImportService, type ExportedCollectionFile } from '../place-import/place-import.service';
 import { UnitOfWork } from '../database/unit-of-work';
 import {
-  filePlaceOf, groupByPid, listingWriteOf, parseLinks, placeOrderOf, serializeLinks, tripDedupSet, tripPlaceFields,
+  filePlaceOf, groupByPid, listingWriteOf, parseLinks, placeOrderOf, serializeLinks, tagKeyOf, tripDedupSet, tripPlaceFields,
+  tripTagIdsOf,
 } from './collections.helpers';
 
 // Errors: a DomainError carrying a status; TrekExceptionFilter maps it to that code with an `{ error }` body.
@@ -1075,7 +1076,7 @@ export class CollectionsService {
     const skipped: { id: number; name: string }[] = [];
     // The whole copy is one logical write — atomic since the post-fold quirk pass.
     await this.uow.transactional(async () => {
-      if (carried) for (const t of await this.tags.listByTrip(body.trip_id)) tripTags.set(t.name.trim().toLowerCase(), t.id);
+      if (carried) for (const t of await this.tags.listByTrip(body.trip_id)) tripTags.set(tagKeyOf(t.name), t.id);
       tagsBefore = tripTags.size;
       for (const s of sources) {
         if (!body.force && isPlaceDuplicate({
@@ -1093,7 +1094,9 @@ export class CollectionsService {
           image_url: s.image_url, google_place_id: s.google_place_id, google_ftid: s.google_ftid,
           website: s.website, phone: s.phone, osm_id: s.osm_id,
         });
-        await this.tags.insertIgnore(newPlaceId, await this.tripTagIds(body.trip_id, userId, carried?.[s.id] ?? [], tripTags));
+        const tagIds = await tripTagIdsOf(carried?.[s.id] ?? [], tripTags, async (name, color) =>
+          (await this.tags.createTag({ user_id: userId, trip_id: body.trip_id, name, color })).id);
+        await this.tags.insertIgnore(newPlaceId, tagIds);
         // Ratings of trip members travel along (#1435); nothing is mirrored back.
         const votes = await this.collectionPlaceRatings.listForPlace(s.id);
         for (const v of votes) if (tripMemberIds.has(v.user_id)) await this.tripPlaceRatings.insertIgnore(newPlaceId, v.user_id, v.rating);
@@ -1108,19 +1111,6 @@ export class CollectionsService {
       await this.places.onCreated(String(body.trip_id), created[i].id); // a no-op on no day, kept for parity
     }
     return { copied: created.length, skipped, created };
-  }
-
-  /** The trip's own tag of each name: the one it has, or one made now; `known` keeps the new ones for the next place. */
-  private async tripTagIds(tripId: number, userId: number, tags: { name: string; color: string }[], known: Map<string, number>): Promise<number[]> {
-    const keyOf = (name: string) => name.trim().toLowerCase();
-    const missing = [...new Map(tags.filter(t => !known.has(keyOf(t.name))).map(t => [keyOf(t.name), t])).entries()];
-    const made = await Promise.all(missing.map(async ([key, { name, color }]) =>
-      [key, (await this.tags.createTag({ user_id: userId, trip_id: tripId, name: name.trim(), color })).id] as const));
-    for (const [key, id] of made) known.set(key, id);
-    return tags.flatMap(({ name }): number[] => {
-      const id = known.get(keyOf(name));
-      return id === undefined ? [] : [id];
-    });
   }
 
   // -------------------------------------------------------------------------

@@ -112,6 +112,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'např. Tokio 2025',
   'collections.listColor': 'Barva',
   'collections.listIcon': 'Ikona',
+  'collections.ratingBadge': 'Průměrné hodnocení {rating}',
   'collections.allSaved': 'Vše uložené',
   'collections.myLists': 'Moje seznamy',
   'collections.allSavedSubtitle': 'Každé místo, které jste uložili, ze všech vašich seznamů dohromady.',

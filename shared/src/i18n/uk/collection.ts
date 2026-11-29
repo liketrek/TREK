@@ -124,6 +124,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'напр., Токіо 2025',
   'collections.listColor': 'Колір',
   'collections.listIcon': 'Значок',
+  'collections.ratingBadge': 'Середня оцінка {rating}',
   'collections.allSaved': 'Усі збережені',
   'collections.myLists': 'Мої списки',
   'collections.allSavedSubtitle': 'Кожне збережене місце з усіх ваших списків разом.',

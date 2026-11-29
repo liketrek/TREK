@@ -89,6 +89,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'vd. Tokyo 2025',
   'collections.listColor': 'Màu',
   'collections.listIcon': 'Biểu tượng',
+  'collections.ratingBadge': 'Đánh giá trung bình {rating}',
   'collections.allSaved': 'Tất cả đã lưu',
   'collections.myLists': 'Danh sách của tôi',
   'collections.allSavedSubtitle': 'Mọi địa điểm bạn đã lưu, từ tất cả danh sách gộp lại.',

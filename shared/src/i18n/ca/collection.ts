@@ -100,6 +100,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': 'p. ex. Tòquio 2025',
   'collections.listColor': 'Color',
   'collections.listIcon': 'Icona',
+  'collections.ratingBadge': 'Valoració mitjana de {rating}',
   'collections.allSaved': 'Tot el desat',
   'collections.myLists': 'Les meves llistes',
   'collections.allSavedSubtitle': 'Tots els llocs que has desat, de totes les teves llistes junts.',

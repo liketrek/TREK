@@ -38,7 +38,7 @@ export class UserPlacesRepository extends TrekRepository<UserPlaces> {
     return this.kysely<UserPlacesDB>();
   }
 
-  async create(userId: number, facts: UserPlaceFacts): Promise<number> {
+  async createOwn(userId: number, facts: UserPlaceFacts): Promise<number> {
     const row = await this.db()
       .insertInto('user_places')
       .values({ user_id: userId, ...facts })

@@ -88,6 +88,7 @@ const collection: TranslationStrings = {
   'collections.listNamePlaceholder': '예: 도쿄 2025',
   'collections.listColor': '색상',
   'collections.listIcon': '아이콘',
+  'collections.ratingBadge': '평균 평점 {rating}',
   'collections.allSaved': '모든 저장 항목',
   'collections.myLists': '내 목록',
   'collections.allSavedSubtitle': '저장한 모든 장소를 모든 목록에서 한데 모아 보여 줍니다.',
