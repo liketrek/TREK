@@ -26,3 +26,21 @@ export function originPairs(data: PlacesLibraryDetailResponse | null): {
     description: pairs.map((p) => p.detail.info.description).find((d) => d?.trim()) ?? undefined,
   };
 }
+
+/** A trip place of an entry, as the "save to a list" dialog takes it: what the trip keeps, the entry's category. */
+export function saveDraftOf(origin: TripOrigin, detail: TripDetail, categoryId: number | null | undefined) {
+  const info = detail.info;
+  return {
+    name: info.name,
+    source_trip_id: origin.trip_id,
+    source_place_id: origin.place_id,
+    description: info.description,
+    lat: info.lat,
+    lng: info.lng,
+    address: info.address,
+    category_id: categoryId ?? null,
+    image_url: info.image_url,
+    website: info.website,
+    phone: info.phone,
+  };
+}

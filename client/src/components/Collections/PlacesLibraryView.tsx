@@ -16,6 +16,7 @@ import LibraryFilterBar from './LibraryFilterBar';
 import LibraryOrigins from './LibraryOrigins';
 import LibraryPlaceDetail from './LibraryPlaceDetail';
 import { detailDock } from './detailDock';
+import { saveDraftOf } from './libraryPairs';
 import { usePlaceDuplicates } from './usePlaceDuplicates';
 import { usePlacesLibrary } from './usePlacesLibrary';
 
@@ -284,21 +285,7 @@ export default function PlacesLibraryView({
           onClose={lib.close}
           onOpenList={(collectionId, placeId) => navigate(`${placesPath(collectionId)}?place=${placeId}`)}
           onOpenTrip={(tripId, placeId) => navigate(`/trips/${tripId}?place=${placeId}`)}
-          onSaveToList={(origin, d) =>
-            openSave({
-              name: d.info.name,
-              source_trip_id: origin.trip_id,
-              source_place_id: origin.place_id,
-              description: d.info.description,
-              lat: d.info.lat,
-              lng: d.info.lng,
-              address: d.info.address,
-              category_id: lib.detail?.entry.category?.id ?? null,
-              image_url: d.info.image_url,
-              website: d.info.website,
-              phone: d.info.phone,
-            })
-          }
+          onSaveToList={(origin, d) => openSave(saveDraftOf(origin, d, lib.detail?.entry.category?.id))}
           onCopyToTrip={setCopyId}
           t={t}
         />

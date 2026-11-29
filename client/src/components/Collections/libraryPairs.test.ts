@@ -1,4 +1,4 @@
-// FE-COMP-LIBPAIRS-001 to FE-COMP-LIBPAIRS-008
+// FE-COMP-LIBPAIRS-001 to FE-COMP-LIBPAIRS-009
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
 
 import {
@@ -11,7 +11,7 @@ import {
   tripDetail,
   tripOrigin,
 } from '../../../tests/helpers/placesLibrary';
-import { originPairs } from './libraryPairs';
+import { originPairs, saveDraftOf } from './libraryPairs';
 
 describe('originPairs', () => {
   it('FE-COMP-LIBPAIRS-001: nothing open gives nothing', () => {
@@ -70,5 +70,19 @@ describe('originPairs', () => {
 
   it('FE-COMP-LIBPAIRS-008: no description anywhere leaves it undefined', () => {
     expect(originPairs(bothOrigins()).description).toBeUndefined();
+  });
+
+  it('FE-COMP-LIBPAIRS-009: a trip place goes to the save dialog with what the trip keeps and the category', () => {
+    const origin = tripOrigin({ trip_id: 5, place_id: 8 });
+    const detail = tripDetail({ place_id: 8, info: libraryInfo({ name: 'Arena', website: 'https://arena.example' }) });
+    const draft = saveDraftOf(origin, detail, 3);
+    expect(draft).toMatchObject({
+      name: 'Arena',
+      source_trip_id: 5,
+      source_place_id: 8,
+      category_id: 3,
+      website: 'https://arena.example',
+    });
+    expect(saveDraftOf(origin, detail, undefined).category_id).toBeNull();
   });
 });
