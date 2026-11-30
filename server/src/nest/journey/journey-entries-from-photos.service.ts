@@ -34,6 +34,31 @@ export const FROM_PHOTOS_MAX_GEOCODED = 25;
 const FROM_PHOTOS_GEOCODE_BUDGET_MS = 20_000;
 /** The deadline of one place lookup, after the geocoder's own rate-limit wait. */
 const GEOCODE_TIMEOUT_MS = 8_000;
+/** The most place names kept between previews; the oldest goes first. */
+const PLACE_NAME_CACHE_MAX = 5_000;
+
+/**
+ * Place names already found, by rounded point and language. The geocoder's
+ * reverse lookup keeps no cache of its own, and a traveller who changes the
+ * gap or opens the dialog again asks for the same towns: they come from here
+ * instead of taking the shared Nominatim slot again. Only names are kept: a
+ * lookup that failed or came back empty (Nominatim answers a refusal with no
+ * name) is asked again by the next preview.
+ */
+const placeNameCache = new Map<string, string>();
+
+/** Test seam: the suites start every case without names found by an earlier one. */
+export function forgetFromPhotosPlaceNames(): void {
+  placeNameCache.clear();
+}
+
+function rememberPlaceName(key: string, name: string): void {
+  if (placeNameCache.size >= PLACE_NAME_CACHE_MAX) {
+    const oldest = placeNameCache.keys().next().value;
+    if (oldest !== undefined) placeNameCache.delete(oldest);
+  }
+  placeNameCache.set(key, name);
+}
 
 type CreatedEntry = NonNullable<Awaited<ReturnType<JourneyDomainService['createEntry']>>>;
 
@@ -47,7 +72,7 @@ function countryOf(lat: number | null, lng: number | null): string | null {
   }
 }
 
-/** The photos of the gallery on no entry, as the clustering reads them; the ones without a capture time apart. */
+/** The photos of the gallery on no entry, as the clustering reads them; those without a capture time counted apart. */
 function capturedOf(rows: readonly JourneyPhotoOffEntryRow[]): { captured: FromPhotosPhoto[]; withoutTime: number } {
   const captured: FromPhotosPhoto[] = [];
   let withoutTime = 0;
@@ -112,9 +137,10 @@ export class JourneyEntriesFromPhotosService {
       maxDistanceKm: request.maxDistanceKm ?? JOURNEY_FROM_PHOTOS_DEFAULT_DISTANCE_KM,
     };
     const { captured, withoutTime } = capturedOf(await this.photosRepo.listOffEntries(journeyId));
-    const summaries = clusterCaptures(localCaptures(captured, request.timezone ?? null), thresholds).map(
-      summarizeCluster,
-    );
+    const captures = localCaptures(captured, request.timezone ?? null);
+    // A capture time that does not read as one leaves the photo out of every group like a missing one.
+    const withoutCaptureTime = withoutTime + captured.length - captures.length;
+    const summaries = clusterCaptures(captures, thresholds).map(summarizeCluster);
     const names = await this.placeNames(summaries, request.lang);
     const clusters = summaries.map((summary, index): JourneyEntriesFromPhotosCluster => {
       const countryCode = countryOf(summary.lat, summary.lng);
@@ -136,12 +162,12 @@ export class JourneyEntriesFromPhotosService {
         coverPhotoId: summary.coverPhotoId,
       };
     });
-    return { clusters, withoutCaptureTime: withoutTime, ...thresholds };
+    return { clusters, withoutCaptureTime, ...thresholds };
   }
 
   /**
    * A place name for every group with a middle, from the geocoder, one point
-   * asked once. Best effort: at most {@link FROM_PHOTOS_MAX_GEOCODED} points
+   * asked once (and not again while it is in the cache). Best effort: at most {@link FROM_PHOTOS_MAX_GEOCODED} points
    * and {@link FROM_PHOTOS_GEOCODE_BUDGET_MS} per preview, one after the other
    * so the geocoder's own rate limit is kept; a point it did not name (no
    * answer, an error, past the budget) gets null, and its group is named by
@@ -151,6 +177,7 @@ export class JourneyEntriesFromPhotosService {
     const started = Date.now();
     const byPoint = new Map<string, string | null>();
     const names: (string | null)[] = [];
+    let asked = 0;
     for (const summary of summaries) {
       if (summary.lat === null || summary.lng === null) {
         names.push(null);
@@ -158,10 +185,15 @@ export class JourneyEntriesFromPhotosService {
       }
       // About a kilometre: two groups of the same town share one lookup.
       const key = `${summary.lat.toFixed(2)},${summary.lng.toFixed(2)}`;
+      const cacheKey = `${key}|${lang ?? ''}`;
+      const cached = placeNameCache.get(cacheKey);
+      if (!byPoint.has(key) && cached !== undefined) byPoint.set(key, cached);
       if (!byPoint.has(key)) {
-        const withinBudget =
-          byPoint.size < FROM_PHOTOS_MAX_GEOCODED && Date.now() - started < FROM_PHOTOS_GEOCODE_BUDGET_MS;
-        byPoint.set(key, withinBudget ? await this.placeName(summary.lat, summary.lng, lang) : null);
+        const withinBudget = asked < FROM_PHOTOS_MAX_GEOCODED && Date.now() - started < FROM_PHOTOS_GEOCODE_BUDGET_MS;
+        if (withinBudget) asked++;
+        const found = withinBudget ? await this.placeName(summary.lat, summary.lng, lang) : null;
+        if (found) rememberPlaceName(cacheKey, found);
+        byPoint.set(key, found);
       }
       names.push(byPoint.get(key) ?? null);
     }

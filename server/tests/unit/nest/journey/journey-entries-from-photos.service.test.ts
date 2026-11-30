@@ -20,6 +20,7 @@ import { DomainError } from '../../../../src/nest/common/domain-error';
 import { JourneyDomainModule } from '../../../../src/nest/journey/journey-domain.module';
 import { JourneyDomainService } from '../../../../src/nest/journey/journey-domain.service';
 import {
+  forgetFromPhotosPlaceNames,
   FROM_PHOTOS_MAX_GEOCODED,
   JourneyEntriesFromPhotosService,
 } from '../../../../src/nest/journey/journey-entries-from-photos.service';
@@ -55,6 +56,7 @@ beforeEach(() => {
   orm.clear();
   t.realtime.reset();
   vi.restoreAllMocks();
+  forgetFromPhotosPlaceNames();
   reverseGeocode.mockReset().mockResolvedValue({ name: 'Venezia', address: 'Venezia, Veneto, Italia' });
 });
 afterAll(async () => {
@@ -230,6 +232,44 @@ describe('JourneyEntriesFromPhotosService.preview', () => {
     });
     expect(await refusal(svc.preview(outsider.id, 999_999, {}))).toEqual({ status: 404, error: 'Journey not found' });
     expect(reverseGeocode).not.toHaveBeenCalled();
+  });
+
+  it('JRNPHOTOS-SVC-010: a place name found once is not asked again; a failed or empty lookup is', async () => {
+    const { owner, journey } = await fixture();
+    await galleryPhoto(journey.id, owner.id, '2026-05-14T07:00:00Z');
+    await galleryPhoto(journey.id, owner.id, '2026-05-16T07:00:00Z', VERONA);
+    reverseGeocode.mockImplementation(async (lat) =>
+      Number(lat) < 45.436 ? { name: 'Venezia', address: null } : { name: null, address: null },
+    );
+
+    await svc.preview(owner.id, journey.id, { lang: 'it' });
+    expect(reverseGeocode).toHaveBeenCalledTimes(2);
+    // The gap changed: Venice comes from the cache, Verona (no name the first time) is asked again.
+    const again = await svc.preview(owner.id, journey.id, { lang: 'it', maxGapMinutes: 60 });
+    expect(reverseGeocode).toHaveBeenCalledTimes(3);
+    expect(reverseGeocode).toHaveBeenLastCalledWith(String(VERONA.lat), String(VERONA.lng), 'it', expect.anything());
+    expect(again.clusters[0]).toMatchObject({ locationName: 'Venezia', titleSource: 'place' });
+    // Another language is another name.
+    await svc.preview(owner.id, journey.id, { lang: 'de' });
+    expect(reverseGeocode).toHaveBeenCalledTimes(5);
+
+    reverseGeocode.mockClear().mockRejectedValue(new Error('down'));
+    forgetFromPhotosPlaceNames();
+    await svc.preview(owner.id, journey.id, {});
+    await svc.preview(owner.id, journey.id, {});
+    expect(reverseGeocode).toHaveBeenCalledTimes(4);
+  });
+
+  it('JRNPHOTOS-SVC-011: a capture time that does not read as one counts with the photos that have none', async () => {
+    const { owner, journey } = await fixture();
+    await galleryPhoto(journey.id, owner.id, 'sometime in May');
+    await galleryPhoto(journey.id, owner.id, '');
+    const kept = await galleryPhoto(journey.id, owner.id, '2026-05-14 07:00:00', null);
+
+    const preview = await svc.preview(owner.id, journey.id, {});
+
+    expect(preview.withoutCaptureTime).toBe(2);
+    expect(preview.clusters).toEqual([expect.objectContaining({ photoIds: [kept], startTime: '07:00' })]);
   });
 });
 

@@ -14,7 +14,10 @@ import { AddonsModule } from '../../../../src/nest/addons/addons.module';
 import { AddonsService } from '../../../../src/nest/addons/addons.service';
 import { JourneyDomainModule } from '../../../../src/nest/journey/journey-domain.module';
 import { JourneyEntriesFromPhotosMcp } from '../../../../src/nest/journey/journey-entries-from-photos.mcp';
-import { JourneyEntriesFromPhotosService } from '../../../../src/nest/journey/journey-entries-from-photos.service';
+import {
+  forgetFromPhotosPlaceNames,
+  JourneyEntriesFromPhotosService,
+} from '../../../../src/nest/journey/journey-entries-from-photos.service';
 import { MapsService } from '../../../../src/nest/maps/maps.service';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
 import { addJourneyContributor, makeJourney } from '../../../helpers/factories/journeys';
@@ -59,6 +62,7 @@ beforeEach(() => {
   orm.clear();
   t.realtime.reset();
   vi.restoreAllMocks();
+  forgetFromPhotosPlaceNames();
   reverseGeocode.mockReset().mockResolvedValue({ name: 'Venezia', address: null });
 });
 afterAll(async () => {
