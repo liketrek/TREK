@@ -70,7 +70,7 @@ import DawarichTrailLayer from './DawarichTrailLayer'
 import { OFM_POSITRON, DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, MAP_MAX_ZOOM, SATELLITE_TILE_URL, SATELLITE_TILE_MAXZOOM, AMAP_SATELLITE, attributionForTile } from '../../constants/mapDefaults'
 import { tileHealthHandlers, tourRasterBaseOf } from './tourRasterBases'
 import { crsForBasemap } from './gcj02Crs'
-import { isGcj02Basemap, resolveBasemap } from '../../utils/tileUrl'
+import { resolveBasemapSpec } from './basemapSpec'
 import VectorBasemap from './VectorBasemap'
 import { nativeRasterTemplate } from '../../native/tileCache'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -644,13 +644,13 @@ export const MapView = memo(function MapView({
   // The caller hands over whatever the user configured; what kind of basemap
   // that is decides which layer draws it. A saved raster template still wins,
   // the default is a vector style.
-  const basemap = useMemo(() => resolveBasemap(tileUrl, OFM_POSITRON), [tileUrl])
+  const basemap = useMemo(() => resolveBasemapSpec(tileUrl, OFM_POSITRON), [tileUrl])
   /**
    * Amap's tiles are drawn in GCJ-02 (see gcj02Crs.ts). The projection has to be
    * decided before the map is constructed, because Leaflet cannot change a map's
    * CRS afterwards — hence the whole map, not just the tile layer.
    */
-  const isGcjBasemap = !tourRaster && basemap.kind === 'raster' && isGcj02Basemap(basemap.url)
+  const isGcjBasemap = !tourRaster && basemap.kind === 'raster' && basemap.datum === 'gcj02'
   const gcjCrs = useMemo(() => crsForBasemap(isGcjBasemap), [isGcjBasemap])
   // Leaflet draws a layer on one world copy only, so a trip across the antimeridian is
   // drawn in a longitude frame that keeps it on one copy (#2975). Null for every other
@@ -910,12 +910,12 @@ export const MapView = memo(function MapView({
           eventHandlers={tileHealthHandlers(tourLayers?.baseHealth, baseLayer)}
         />
       ) : basemap.kind === 'vector' ? (
-        <VectorBasemap style={basemap.style} />
+        <VectorBasemap style={basemap.styleUrl} />
       ) : (
         <TileLayer
           key="raster"
-          url={nativeRasterTemplate(basemap.url)}
-          attribution={attributionForTile(basemap.url)}
+          url={nativeRasterTemplate(basemap.template)}
+          attribution={basemap.attribution}
           maxZoom={19}
           keepBuffer={8}
           updateWhenZooming={false}
