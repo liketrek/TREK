@@ -374,12 +374,33 @@ export type JourneyEntryUpdateRequest = z.infer<typeof journeyEntryUpdateRequest
  * uploaded' for the empty case. Without this the pipe would answer
  * 'body: Invalid input: expected object' first and the message would change.
  */
+/**
+ * When and where an uploaded photo was taken, as the client read it from a HEIC
+ * before converting it to a JPEG that no longer carries it (#3120). Multipart
+ * text fields: `taken_at` an ISO instant, `lat` and `lng` decimal degrees. Kept
+ * loose on purpose, as strings within a length: the server reads them with
+ * `captureHintFrom` and quietly drops one that is not a real time or place, so
+ * a bad hint never costs the photo its upload. The file's own EXIF wins over
+ * them, and a stored value is never replaced.
+ */
+export const journeyPhotoCaptureFieldsSchema = z.object({
+  taken_at: z.string().max(40).optional(),
+  lat: z.string().max(32).optional(),
+  lng: z.string().max(32).optional(),
+});
+export type JourneyPhotoCaptureFields = z.infer<typeof journeyPhotoCaptureFieldsSchema>;
+
 export const journeyEntryPhotoUploadRequestSchema = z
   .looseObject({
     caption: z.unknown().optional(),
+    ...journeyPhotoCaptureFieldsSchema.shape,
   })
   .optional();
 export type JourneyEntryPhotoUploadRequest = z.infer<typeof journeyEntryPhotoUploadRequestSchema>;
+
+/** The text fields beside a gallery photo upload: only its capture hint. Absent body, as above. */
+export const journeyGalleryPhotoUploadRequestSchema = journeyPhotoCaptureFieldsSchema.optional();
+export type JourneyGalleryPhotoUploadRequest = z.infer<typeof journeyGalleryPhotoUploadRequestSchema>;
 
 /** Multipart field alongside the uploaded video — absent body for the same reason. */
 export const journeyGalleryVideoRequestSchema = z

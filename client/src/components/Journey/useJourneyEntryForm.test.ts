@@ -20,7 +20,7 @@ vi.mock('../../hooks/useGeolocation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../hooks/useGeolocation')>()),
   getCurrentPositionOnce: vi.fn(),
 }));
-vi.mock('../../utils/convertHeic', () => ({ normalizeImageFiles: (files: File[]) => Promise.resolve([...files]) }));
+vi.mock('../../utils/convertHeic', () => ({ normalizeJourneyPhotos: (files: File[]) => Promise.resolve([...files]) }));
 vi.mock('./useJourneyTripSuggestion', () => ({
   useJourneyTripSuggestion: () => ({ trip: null, link: vi.fn(), linking: false, dismiss: vi.fn() }),
 }));

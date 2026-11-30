@@ -17,7 +17,7 @@ import { uploadStudioPhotos } from '../../../src/components/Studio/studioUpload'
 vi.mock('../../../src/utils/convertHeic', () => ({
   // The real one decodes HEIC through a worker. What matters here is that the
   // files reach the store, not how they were converted on the way.
-  normalizeImageFiles: vi.fn(async (files: File[]) => files),
+  normalizeJourneyPhotos: vi.fn(async (files: File[]) => files),
 }))
 
 const jpeg = (name = 'shrine.jpg') => new File(['x'], name, { type: 'image/jpeg' })

@@ -433,6 +433,51 @@ describe('PhotoCaptureBackfillService — local files', () => {
     expect(recordCaptureMetadata).not.toHaveBeenCalled();
   });
 
+  it('CAPTURE-026: a converted HEIC without EXIF takes the capture the client read before converting it (#3120)', async () => {
+    vi.mocked(exifr.parse).mockResolvedValue(undefined as never);
+    const { svc, recordCaptureMetadata } = localBuild([{ id: 7, provider: 'local', file_path: 'journey/a.jpg' }]);
+    const hint = { takenAt: '2026-05-30T13:52:19.000Z', lat: 64.1466, lng: -21.9426 };
+
+    await svc.run([7], 1, new Map([[7, hint]]));
+
+    expect(recordCaptureMetadata).toHaveBeenCalledWith(7, hint);
+  });
+
+  it("CAPTURE-027: the file's own EXIF wins, and the hint only fills in what the file lacks", async () => {
+    vi.mocked(exifr.parse).mockResolvedValue({ DateTimeOriginal: '2026:03:15 11:20:00', OffsetTimeOriginal: '+01:00' });
+    const { svc, recordCaptureMetadata } = localBuild([
+      { id: 7, provider: 'local', file_path: 'journey/a.jpg' },
+      { id: 8, provider: 'local', file_path: 'journey/b.jpg' },
+    ]);
+    const hint = { takenAt: '2026-05-30T13:52:19.000Z', lat: 64.1466, lng: -21.9426 };
+
+    await svc.run([7], 1, new Map([[7, hint]]));
+    expect(recordCaptureMetadata).toHaveBeenLastCalledWith(7, {
+      takenAt: '2026-03-15T10:20:00.000Z',
+      lat: 64.1466,
+      lng: -21.9426,
+    });
+
+    vi.mocked(exifr.parse).mockResolvedValue({ latitude: 48.8584, longitude: 2.2945 });
+    await svc.run([8], 1, new Map([[8, { takenAt: null, lat: 1, lng: 2 }]]));
+    expect(recordCaptureMetadata).toHaveBeenLastCalledWith(8, { takenAt: null, lat: 48.8584, lng: 2.2945 });
+  });
+
+  it('CAPTURE-028: a hint names one photo; the others of the batch read their file alone', async () => {
+    vi.mocked(exifr.parse).mockResolvedValue({});
+    const { svc, recordCaptureMetadata } = localBuild([
+      { id: 7, provider: 'local', file_path: 'journey/a.jpg' },
+      { id: 8, provider: 'local', file_path: 'journey/b.jpg' },
+    ]);
+
+    const hint = { takenAt: '2026-05-30T13:52:19.000Z', lat: null, lng: null };
+
+    await svc.run([7, 8], 1, new Map([[7, hint]]));
+
+    expect(recordCaptureMetadata).toHaveBeenCalledTimes(1);
+    expect(recordCaptureMetadata).toHaveBeenCalledWith(7, hint);
+  });
+
   it('CAPTURE-009: a file with nothing readable is left alone', async () => {
     vi.mocked(exifr.parse).mockResolvedValue({});
     const { svc, recordCaptureMetadata } = localBuild([{ id: 7, provider: 'local', file_path: 'journey/a.jpg' }]);

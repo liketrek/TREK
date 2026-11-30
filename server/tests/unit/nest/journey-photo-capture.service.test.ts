@@ -204,7 +204,7 @@ describe('JourneyPhotoCaptureService', () => {
     svc.scheduleUpload([{ id: 1, photo_id: 11 }, null, { id: 2 }], 3);
     await vi.waitFor(() => expect(placeEntriesFromPhotos).toHaveBeenCalledWith([11]));
 
-    expect(run).toHaveBeenCalledWith([11], 3);
+    expect(run).toHaveBeenCalledWith([11], 3, undefined);
     expect(journeyIdOfEntry).not.toHaveBeenCalled();
     expect(broadcastJourneyEvent).not.toHaveBeenCalled();
 
@@ -212,6 +212,19 @@ describe('JourneyPhotoCaptureService', () => {
     run.mockClear();
     svc.scheduleUpload([{ id: 3 }], 3);
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it('JPCAP-009: a capture hint goes to the backfill for the one photo it was read from (#3120)', async () => {
+    const { svc, run, placeEntriesFromPhotos } = build(true);
+    const hint = { takenAt: '2026-05-30T13:52:19.000Z', lat: 64.1466, lng: -21.9426 };
+
+    svc.scheduleUpload([{ id: 1, photo_id: 11 }], 3, hint);
+    await vi.waitFor(() => expect(placeEntriesFromPhotos).toHaveBeenCalledWith([11]));
+    expect(run).toHaveBeenLastCalledWith([11], 3, new Map([[11, hint]]));
+
+    // Two photos from one request: the hint names neither, so it is dropped.
+    svc.scheduleUpload([{ photo_id: 12 }, { photo_id: 13 }], 3, hint);
+    await vi.waitFor(() => expect(run).toHaveBeenLastCalledWith([12, 13], 3, undefined));
   });
 
   it('JPCAP-1003: an entry placed from its photo gets a name and the journey hears about it', async () => {

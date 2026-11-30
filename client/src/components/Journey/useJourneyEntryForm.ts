@@ -9,7 +9,7 @@ import { usePlaceSuggestions } from '../../hooks/usePlaceSuggestions';
 import { useTranslation } from '../../i18n';
 import type { GalleryPhoto, JourneyEntry, JourneyPhoto, JourneyTrip } from '../../store/journeyStore';
 import { getApiErrorMessage } from '../../types';
-import { normalizeImageFiles } from '../../utils/convertHeic';
+import { normalizeJourneyPhotos } from '../../utils/convertHeic';
 import { localIsoDate } from '../../utils/localDate';
 import { PlacesSession } from '../../utils/placesSession';
 import type { ResilientResult, UploadProgress } from '../../utils/uploadQueue';
@@ -441,7 +441,7 @@ export function useJourneyEntryForm({
     const files = e.target.files;
     if (!files?.length) return;
     // Queue files locally until Save so cancel and close actually discard.
-    const normalized = await normalizeImageFiles(files);
+    const normalized = await normalizeJourneyPhotos(files);
     setPendingFiles((prev) => [...prev, ...normalized]);
   };
 

@@ -6,6 +6,7 @@ import {
   journeyEntryCreateRequestSchema,
   journeyEntryPhotoUploadRequestSchema,
   journeyEntryUpdateRequestSchema,
+  journeyGalleryPhotoUploadRequestSchema,
   journeyGalleryVideoRequestSchema,
   journeyLinkPhotoRequestSchema,
   journeyPhotoUpdateRequestSchema,
@@ -55,6 +56,7 @@ export class JourneyPhotoUpdateDto extends createZodDto(journeyPhotoUpdateReques
 /** Photos of an entry moved to another entry: strict, a new route with nothing older to keep answering. */
 export class JourneyPhotosMoveDto extends createZodDto(journeyPhotosMoveRequestSchema) {}
 export class JourneyEntryPhotoUploadDto extends createZodDto(journeyEntryPhotoUploadRequestSchema) {}
+export class JourneyGalleryPhotoUploadDto extends createZodDto(journeyGalleryPhotoUploadRequestSchema) {}
 export class JourneyGalleryVideoDto extends createZodDto(journeyGalleryVideoRequestSchema) {}
 
 /** A Studio book save — the whole document, plus the version it was made against. */

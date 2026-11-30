@@ -1,5 +1,5 @@
 import { useJourneyStore } from '../../store/journeyStore'
-import { normalizeImageFiles } from '../../utils/convertHeic'
+import { normalizeJourneyPhotos } from '../../utils/convertHeic'
 import { isVideoFile } from '../../utils/videoPoster'
 import type { UploadProgress } from '../../utils/uploadQueue'
 
@@ -40,7 +40,7 @@ export async function uploadStudioPhotos(
   const skippedVideos = files.length - images.length
   if (!images.length) return { photoIds: [], failed: 0, skippedVideos }
 
-  const normalized = await normalizeImageFiles(images)
+  const normalized = await normalizeJourneyPhotos(images)
   const store = useJourneyStore.getState()
   const sent = entryId != null
     ? await store.uploadPhotos(entryId, normalized, { onProgress })

@@ -26,6 +26,7 @@ import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { isDemoWriteBlocked, DEMO_WRITE_ERROR } from '../common/demo-write';
 import { StorageService } from '../storage/storage.service';
 import { JourneyGalleryService } from './journey-gallery.service';
+import { captureHintFrom } from './journey-capture-hint';
 import { JourneyService } from './journey.service';
 import { JourneyBookService } from './journey-book.service';
 import { JourneyPhotoCaptureService, type ProviderPhotoBatch, type ProviderPhotoTarget } from './journey-photo-capture.service';
@@ -37,7 +38,7 @@ import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import {
   JourneyAddTripDto, JourneyContributorAddDto, JourneyContributorUpdateDto, JourneyCreateDto,
-  JourneyEntryCreateDto, JourneyEntryPhotoUploadDto, JourneyEntryUpdateDto, JourneyGalleryVideoDto,
+  JourneyEntryCreateDto, JourneyEntryPhotoUploadDto, JourneyEntryUpdateDto, JourneyGalleryPhotoUploadDto, JourneyGalleryVideoDto,
   JourneyLinkPhotoDto, JourneyPhotosMoveDto, JourneyPhotoUpdateDto, JourneyPreferencesDto, JourneyProviderPhotosDto,
   JourneyReorderEntriesDto,
   JourneyReorderEntryPhotosDto, JourneyShareLinkDto, JourneyUpdateDto,
@@ -336,8 +337,9 @@ export class JourneyController {
     // When and where the picture was taken is read from the file afterwards
     // (#1614). Detached, so the add never waits for it, and without the journey
     // refresh the provider adds send (#1587): the client uploads one file per
-    // request and reloads once after the last.
-    this.photoCapture.scheduleUpload(results, user.id);
+    // request and reloads once after the last. What the client read from a
+    // HEIC before converting it fills in what the file lost (#3120).
+    this.photoCapture.scheduleUpload(results, user.id, files.length === 1 ? captureHintFrom(body) : null);
     return { photos: results };
   }
 
@@ -474,7 +476,7 @@ export class JourneyController {
   // ── Gallery (prefix /:id/gallery — before /:id) ─────────────────────────
   @Post(':id/gallery/photos')
   @UseInterceptors(FilesInterceptor('photos'))
-  async uploadGalleryPhotos(@CurrentUser() user: User, @Param('id') id: string, @UploadedFiles() files: Express.Multer.File[] | undefined) {
+  async uploadGalleryPhotos(@CurrentUser() user: User, @Param('id') id: string, @UploadedFiles() files: Express.Multer.File[] | undefined, @Body() body: JourneyGalleryPhotoUploadDto) {
     this.refuseDemoUpload(user, files ?? []);
     if (!files?.length) {
       throw new HttpException({ error: 'No files uploaded' }, 400);
@@ -489,7 +491,8 @@ export class JourneyController {
     // An uploaded file carries its own EXIF; reading it is what puts the photo on
     // the map later. Detached, like the provider branch, but without its journey
     // refresh: one file per request would mean one reload per photo (#1587).
-    this.photoCapture.scheduleUpload(photos, user.id);
+    // A HEIC's capture, read by the client before converting it, goes along (#3120).
+    this.photoCapture.scheduleUpload(photos, user.id, files.length === 1 ? captureHintFrom(body) : null);
     return { photos };
   }
 
