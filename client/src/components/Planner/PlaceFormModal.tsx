@@ -896,7 +896,7 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
           )}
         </form>
         {twoColumn && (
-          <CollectionPicker bias={S.locationBias} onSelect={handleSelectMapsResult} t={t} />
+          <CollectionPicker bias={S.locationBias} tripId={Number(props.tripId)} onSelect={handleSelectMapsResult} t={t} />
         )}
       </div>
     </DialogShell>

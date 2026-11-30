@@ -1,8 +1,10 @@
-// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-021
+// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-023
 import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render'
 import type { Collection, CollectionDetailResponse, CollectionPlace } from '@trek/shared'
 import { collectionsApi } from '../../api/collections'
+import { placesLibraryRepo } from '../../repo/placesLibraryRepo'
+import { libraryEntry, libraryPage, listOrigin, tripOrigin } from '../../../tests/helpers/placesLibrary'
 import { useAuthStore } from '../../store/authStore'
 import { resetAllStores, seedStore } from '../../../tests/helpers/store'
 import { buildUser } from '../../../tests/helpers/factories'
@@ -296,5 +298,61 @@ describe('CollectionPicker in the place dialog', () => {
     // Picking changes the value half of the name, never the label half.
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Visited/ }))
     expect(screen.getByRole('button', { name: /^Status Visited/ })).toBe(status)
+  })
+})
+
+/**
+ * FE-COMP-COLPICKER-022..023: All places as a source of the picker, the trips'
+ * places beside the lists', read only once it is chosen.
+ */
+describe('CollectionPicker with All places', () => {
+  // On an earlier trip, on the trip being planned, and in a list where it was visited.
+  const pastTrip = libraryEntry({ key: 'trip:70', name: 'Old Harbour', address: 'Quay 3', lat: 54.3, lng: 10.1,
+    category: { id: 3, name: 'Bar', color: null, icon: null }, origins: [tripOrigin({ trip_id: 5, place_id: 70 })] })
+  const thisTrip = libraryEntry({ key: 'trip:71', name: 'Here Already', origins: [tripOrigin({ trip_id: 8, place_id: 71 })] })
+  const visited = libraryEntry({ key: 'list:72', name: 'Seen Tower', origins: [listOrigin({ collection_place_id: 72, status: 'visited' })] })
+
+  beforeEach(() => {
+    resetAllStores()
+    seedStore(useAuthStore, { user: buildUser(), placesPhotosEnabled: false })
+    vi.spyOn(collectionsApi, 'list').mockResolvedValue({ collections: [listA, listB], incomingInvites: [] })
+    vi.spyOn(collectionsApi, 'get').mockImplementation(async (id: number) =>
+      id === 1 ? detail(listA, [zebra]) : detail(listB, [alpha, noCoords]),
+    )
+    vi.spyOn(placesLibraryRepo, 'list').mockResolvedValue(libraryPage([pastTrip, thisTrip, visited]))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('FE-COMP-COLPICKER-022: All places shows the places of other trips and hands their facts to the form', async () => {
+    const { props } = setup({ tripId: 8 })
+    await screen.findByText('Zebra Cafe')
+    expect(placesLibraryRepo.list).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ }))
+
+    await screen.findByText('Old Harbour')
+    expect(screen.getByText('Seen Tower')).toBeInTheDocument()
+    // The trip being planned has it already.
+    expect(screen.queryByText('Here Already')).not.toBeInTheDocument()
+    expect(screen.queryByText('Zebra Cafe')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Old Harbour/ }))
+    expect(props.onSelect).toHaveBeenCalledWith({ name: 'Old Harbour', address: 'Quay 3', lat: 54.3, lng: 10.1, category_id: 3 })
+  })
+
+  it('FE-COMP-COLPICKER-023: the status filter reads the statuses its lists give a place of All places', async () => {
+    setup()
+    await screen.findByText('Zebra Cafe')
+    fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ }))
+    await screen.findByText('Old Harbour')
+    fireEvent.click(screen.getByRole('button', { name: /Status.*All/ }))
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Visited/ }))
+
+    expect(screen.getByText('Seen Tower')).toBeInTheDocument()
+    expect(screen.queryByText('Old Harbour')).not.toBeInTheDocument()
   })
 })

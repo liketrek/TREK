@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Search, Bookmark, Loader2, ChevronDown, Check, Layers, Plus, SearchX } from 'lucide-react'
+import { Search, Bookmark, Loader2, ChevronDown, Check, Layers, Plus, SearchX, Globe2 } from 'lucide-react'
 import PlaceAvatar from '../shared/PlaceAvatar'
 import { collectionsApi } from '../../api/collections'
 import { loadUnionPlaces } from '../../store/collectionUnion'
+import { pickedFromLibrary, usePickerLibrary, type PickerLibraryPlace } from './usePickerLibrary'
 import { STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { CollectionPlace, CollectionStatus } from '@trek/shared'
 import type { TranslationFn } from '../../types'
@@ -22,12 +23,14 @@ interface CollectionPickerProps {
   /** Trip bounding box used for autocomplete — sorts the saved places by
    *  proximity to the trip so the relevant ones surface first. */
   bias?: LocationBias
-  /** Fills the place form from the chosen saved place (handleSelectMapsResult). */
-  onSelect: (place: CollectionPlace) => void
+  /** The trip the place is added to: its own places stay out of All places, they are in it already. */
+  tripId?: number
+  /** Fills the place form from the chosen place (handleSelectMapsResult): a saved place whole, a place of All places by its facts. */
+  onSelect: (place: Record<string, unknown>) => void
   t: TranslationFn
 }
 
-function distanceTo(p: CollectionPlace, center: { lat: number; lng: number }): number {
+function distanceTo(p: { lat?: number | null; lng?: number | null }, center: { lat: number; lng: number }): number {
   if (p.lat == null || p.lng == null) return Number.POSITIVE_INFINITY
   const dlat = p.lat - center.lat
   const dlng = p.lng - center.lng
@@ -35,6 +38,41 @@ function distanceTo(p: CollectionPlace, center: { lat: number; lng: number }): n
 }
 
 interface Opt { key: string | number; label: string; icon?: React.ReactNode; count?: number }
+
+/** One row of the picker, whether it is a list's saved place or a place of All places. */
+interface Row {
+  key: string
+  name: string
+  address: string | null
+  lat: number | null
+  lng: number | null
+  avatar: React.ComponentProps<typeof PlaceAvatar>['place']
+  category: CollectionPlace['category']
+  /** What a click hands to the form. */
+  pick: Record<string, unknown>
+}
+
+const savedRow = (p: CollectionPlace): Row => ({
+  key: `list:${p.id}`,
+  name: p.name,
+  address: p.address ?? null,
+  lat: p.lat ?? null,
+  lng: p.lng ?? null,
+  avatar: p,
+  category: p.category,
+  pick: p,
+})
+
+const libraryRow = (p: PickerLibraryPlace): Row => ({
+  key: p.key,
+  name: p.name,
+  address: p.address,
+  lat: p.lat,
+  lng: p.lng,
+  avatar: { id: p.id, name: p.name, image_url: p.image_url, google_place_id: null, osm_id: null, lat: p.lat, lng: p.lng },
+  category: p.category,
+  pick: pickedFromLibrary(p),
+})
 
 /**
  * Compact click-away dropdown (Tailwind, this panel lives outside .trek-dash).
@@ -109,13 +147,15 @@ function FilterDropdown({ label, current, options, onSelect, lead }: {
  * place saved on an earlier trip can be dropped straight into the form.
  * Desktop only — gated by the caller.
  */
-export default function CollectionPicker({ bias, onSelect, t }: CollectionPickerProps): React.ReactElement {
+export default function CollectionPicker({ bias, tripId, onSelect, t }: CollectionPickerProps): React.ReactElement {
   const searchId = useId()
   const [places, setPlaces] = useState<CollectionPlace[]>([])
   const [lists, setLists] = useState<ListMeta[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [listFilter, setListFilter] = useState<number | 'all'>('all')
+  // 'places' reads All places instead: the trips' places beside the lists'.
+  const [listFilter, setListFilter] = useState<number | 'all' | 'places'>('all')
+  const library = usePickerLibrary(listFilter === 'places')
   const [statusFilter, setStatusFilter] = useState<CollectionStatus | 'all'>('all')
 
   useEffect(() => {
@@ -144,15 +184,18 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
   const [shown, setShown] = useState(PAGE)
 
   const visible = useMemo(() => {
-    const list = places.filter(p => {
-      if (listFilter !== 'all' && p.collection_id !== listFilter) return false
-      if (statusFilter !== 'all' && p.status !== statusFilter) return false
-      return textMatchesSearch([p.name, p.address], search)
-    })
+    const rows = listFilter === 'places'
+      ? library.places
+        .filter(p => (tripId == null || !p.tripIds.includes(tripId)) && (statusFilter === 'all' || p.statuses.includes(statusFilter)))
+        .map(libraryRow)
+      : places
+        .filter(p => (listFilter === 'all' || p.collection_id === listFilter) && (statusFilter === 'all' || p.status === statusFilter))
+        .map(savedRow)
+    const list = rows.filter(r => textMatchesSearch([r.name, r.address], search))
     if (center) list.sort((a, b) => distanceTo(a, center) - distanceTo(b, center))
     else list.sort((a, b) => a.name.localeCompare(b.name))
     return list
-  }, [places, search, center, listFilter, statusFilter])
+  }, [places, library.places, tripId, search, center, listFilter, statusFilter])
 
   // Searching or filtering starts a new list; keeping the old offset would drop
   // the user somewhere in the middle of it.
@@ -162,6 +205,7 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
   const remaining = visible.length - page.length
 
   const listOpts: Opt[] = [
+    { key: 'places', label: t('collections.library.title'), icon: <Globe2 size={13} />, count: library.loaded ? library.places.length : undefined },
     { key: 'all', label: t('collections.picker.allLists'), icon: <Layers size={13} />, count: places.length },
     ...lists.map(l => ({
       key: l.id,
@@ -202,13 +246,13 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
         </EditorField>
         {lists.length > 0 && (
           <div className="relative flex gap-2">
-            <FilterDropdown label={t('collections.title')} current={listFilter} options={listOpts} onSelect={k => setListFilter(k as number | 'all')} lead={<Layers size={13} />} />
+            <FilterDropdown label={t('collections.title')} current={listFilter} options={listOpts} onSelect={k => setListFilter(k as number | 'all' | 'places')} lead={<Layers size={13} />} />
             <FilterDropdown label={t('mobileCollections.status')} current={statusFilter} options={statusOpts} onSelect={k => setStatusFilter(k as CollectionStatus | 'all')} lead={<Bookmark size={13} />} />
           </div>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-        {loading ? (
+        {loading || library.loading ? (
           <div className="px-1">
             <HintCard icon={<Loader2 size={15} className="animate-spin" />}>{t('common.loading')}</HintCard>
           </div>
@@ -218,19 +262,19 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
           </div>
         ) : (
           <div className="flex flex-col gap-0.5">
-            {page.map(place => (
+            {page.map(row => (
               // Built like a row of the planner's places list: the round picture
               // or category disc, the name, and the address on one line under it.
               <button
-                key={place.id}
+                key={row.key}
                 type="button"
-                onClick={() => onSelect(place)}
+                onClick={() => onSelect(row.pick)}
                 className="group flex w-full items-center gap-2.5 rounded-[12px] px-2 py-2 text-start outline-none transition-colors hover:bg-surface-card hover:shadow-sm focus-visible:bg-surface-card focus-visible:ring-2 focus-visible:ring-[color:var(--text-primary)] active:bg-surface-selected"
               >
-                <PlaceAvatar place={place} size={34} category={place.category ? { color: place.category.color ?? undefined, icon: place.category.icon ?? undefined } : null} />
+                <PlaceAvatar place={row.avatar} size={34} category={row.category ? { color: row.category.color ?? undefined, icon: row.category.icon ?? undefined } : null} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold leading-tight text-content" style={fs(13, 'body')}>{place.name}</span>
-                  {place.address && <span className="mt-0.5 truncate text-content-faint" style={fs(11)}>{place.address}</span>}
+                  <span className="truncate font-semibold leading-tight text-content" style={fs(13, 'body')}>{row.name}</span>
+                  {row.address && <span className="mt-0.5 truncate text-content-faint" style={fs(11)}>{row.address}</span>}
                 </span>
                 {/* What a click does, said the way the planner's rows say it. */}
                 <span aria-hidden="true" className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-surface-card text-content-muted opacity-0 shadow-sm ring-1 ring-edge-faint transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
