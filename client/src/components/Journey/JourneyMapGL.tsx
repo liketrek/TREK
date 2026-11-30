@@ -245,11 +245,11 @@ function JourneyMapGL(
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const mapLang = useSettingsStore(s => s.settings.language)
   const isMapLibre = glProvider === 'maplibre-gl'
-  const glStyle = useGlStyle(glProvider, styleOverride)
   const enableMapbox3d = !isMapLibre && mapbox3d
   const containerRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any | null>(null)
+  const { style: glStyle, latestStyle, rebuildKey } = useGlStyle(glProvider, styleOverride, mapRef)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markersRef = useRef<Map<string, any>>(new Map())
   const itemsRef = useRef<Item[]>([])
@@ -414,6 +414,7 @@ function JourneyMapGL(
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !mapboxToken)) return
     if (!isMapLibre) gl.accessToken = mapboxToken
+    const styleAtCreation = latestStyle.current
 
     const items = buildItems(entries)
     itemsRef.current = items
@@ -425,7 +426,7 @@ function JourneyMapGL(
     const mapOptions = glMapOptions({
       provider: glProvider,
       container: containerRef.current,
-      style: initialMapStyle(glProvider, glStyle),
+      style: initialMapStyle(glProvider, styleAtCreation),
       center: hasPoints ? bounds.getCenter() : [0, 30],
       zoom: hasPoints ? 2 : 1,
       pitch: enableMapbox3d && fullScreen ? 45 : 0,
@@ -438,7 +439,7 @@ function JourneyMapGL(
     })
 
     // Null when the GPU refused WebGL2: JourneyMapAuto has switched to Leaflet by then.
-    const map = buildGlMap(() => new gl.Map(mapOptions as any), glStyle)
+    const map = buildGlMap(() => new gl.Map(mapOptions as any), styleAtCreation, glProvider)
     if (!map) return
     mapRef.current = map
     marksFramedRef.current = false
@@ -454,10 +455,10 @@ function JourneyMapGL(
       visibilityRef.current[kind] ? base : { ...base, visibility: 'none' }
 
     map.on('load', () => {
-      applyGl3d(map, glStyle, enableMapbox3d, !!darkRef.current)
+      applyGl3d(map, styleAtCreation, enableMapbox3d, !!darkRef.current)
       // Pin the basemap label language to the UI language so labels don't fall back to the
       // browser/OS locale and stack multiple scripts per place (#1299).
-      if (!isMapLibre && isStandardFamily(glStyle)) {
+      if (!isMapLibre && isStandardFamily(styleAtCreation)) {
         try { map.setConfigProperty('basemap', 'language', basemapLanguage(mapLangRef.current)) } catch { /* style/SDK may not support it */ }
       }
 
@@ -574,7 +575,7 @@ function JourneyMapGL(
       try { map.remove() } catch { /* noop */ }
       mapRef.current = null
     }
-  }, [entries, stableTrail, stableTracks, glProvider, glStyle, mapboxToken, enableMapbox3d, mapboxQuality, fullScreen, paddingBottom])
+  }, [entries, stableTrail, stableTracks, glProvider, rebuildKey, latestStyle, mapboxToken, enableMapbox3d, mapboxQuality, fullScreen, paddingBottom])
 
   // Photo layer (#2453), the GL twin of the Leaflet one: its own effect so photos
   // arriving do not rebuild the map. Redrawn after every move, but the clusters

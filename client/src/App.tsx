@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigationType } from 'react-r
 import LegacyCollectionsRedirect from './components/Collections/LegacyCollectionsRedirect'
 import { useAuthStore } from './store/authStore'
 import { useSettingsStore } from './store/settingsStore'
+import { preloadTripMapRenderer } from './components/Map/glLazy'
 import { applyAppearance } from './theme/applyAppearance'
 import { useAddonStore } from './store/addonStore'
 import { usePluginStore } from './store/pluginStore'
@@ -405,6 +406,10 @@ export default function App() {
   }, [])
 
   const { settings } = useSettingsStore()
+
+  useEffect(() => {
+    if (isAuthenticated) preloadTripMapRenderer(settings.map_provider, settings.mapbox_access_token)
+  }, [isAuthenticated, settings.map_provider, settings.mapbox_access_token])
 
   useInAppNotificationListener()
   useRoadtripPreferencesSync()

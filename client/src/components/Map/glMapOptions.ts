@@ -2,6 +2,7 @@ import type mapboxgl from 'mapbox-gl';
 
 import { MAP_MAX_ZOOM } from '../../constants/mapDefaults';
 import { mapboxTileCacheRequest, tileCacheActive } from '../../native/tileCache';
+import { mapDeviceTier } from './deviceTier';
 import { isGlRasterStyle, type GlStyle } from './glBasemap';
 import { MAPBOX_DEFAULT_STYLE, type GlMapProvider } from './glProviders';
 import {
@@ -58,7 +59,17 @@ export function glMapOptions(input: GlMapOptionsInput): Record<string, unknown> 
   if (!isMapLibre) options.projection = input.quality ? 'globe' : 'mercator';
   if (!isMapLibre && input.appTileStore && tileCacheActive()) options.transformRequest = mapboxTileCacheRequest;
   // MapLibre's around-center rotate ping-pongs near mid-screen (#1545); false is mapbox-gl's dx rotate.
-  if (isMapLibre) options.aroundCenter = false;
+  if (isMapLibre) {
+    const full = mapDeviceTier() === 'full';
+    options.aroundCenter = false;
+    options.cancelPendingTileRequestsWhileZooming = !full;
+    options.maxTileCacheSize = full ? 1000 : 200;
+    options.fadeDuration = full ? 150 : 0;
+    if (!full) {
+      options.maxCanvasSize = [2048, 2048];
+      options.pixelRatio = Math.min(2, globalThis.devicePixelRatio || 1);
+    }
+  }
   // A raster template ends where Leaflet's map ends: past it the provider has no
   // tiles and the map would only enlarge its last ones.
   if (isMapLibre && isGlRasterStyle(input.style)) options.maxZoom = MAP_MAX_ZOOM;

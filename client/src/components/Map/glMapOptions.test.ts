@@ -129,16 +129,14 @@ describe('glMapOptions: MapLibre', () => {
     env.tileStore = true;
     const options = tripMap('maplibre-gl', false, LIBERTY);
     expect(options).toMatchObject({ style: LIBERTY, antialias: false, aroundCenter: false });
-    expect(Object.keys(options)).toEqual([
-      'container',
-      'style',
-      'center',
-      'zoom',
-      'pitch',
-      'attributionControl',
-      'antialias',
-      'aroundCenter',
-    ]);
+    expect(options).not.toHaveProperty('projection');
+    expect(options).not.toHaveProperty('transformRequest');
+    expect(options).toMatchObject({
+      cancelPendingTileRequestsWhileZooming: true,
+      maxTileCacheSize: 200,
+      fadeDuration: 0,
+      maxCanvasSize: [2048, 2048],
+    });
   });
 
   it('FE-MAP-GLOPTIONS-011: a raster template stops at the zoom Leaflet stops at', () => {

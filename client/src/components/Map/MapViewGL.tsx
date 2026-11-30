@@ -441,7 +441,6 @@ export function MapViewGL({
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
   const isMapLibre = glProvider === 'maplibre-gl'
-  const glStyle = useGlStyle(glProvider, styleOverride)
   const enableMapbox3d = !isMapLibre && mapbox3d
   const [mapReady, setMapReady] = useState(false)
   const [readyMap, setReadyMap] = useState<FerrataGlMap | null>(null) // the ready map, read without touching mapRef
@@ -470,6 +469,7 @@ export function MapViewGL({
   const containerRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any | null>(null)
+  const { style: glStyle, latestStyle, rebuildKey } = useGlStyle(glProvider, styleOverride, mapRef)
   const hazardPopupFactory = useCallback(() => new gl.Popup({ className: 'map-tooltip trek-hazard-popup', maxWidth: '320px' }), [gl])
   useHazardLayerGL(mapRef.current, mapReady, hazards, hazardPopupFactory)
   useTourMapLayersGL(mapReady ? readyMap : null, ferrataLayer, tourLayers)
@@ -925,10 +925,10 @@ export function MapViewGL({
   // nothing left to do on mount.
   const framedOnMountRef = useRef(false)
 
-  // Build/rebuild the map on provider/style/token/3d change
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !mapboxToken)) return
     if (!isMapLibre) gl.accessToken = mapboxToken
+    const styleAtCreation = latestStyle.current
 
     // Open framed on the places rather than on the caller's default: a trip in Japan should
     // show Japan straight away, not the world view followed by a flight across the planet.
@@ -944,7 +944,7 @@ export function MapViewGL({
     const mapOptions = glMapOptions({
       provider: glProvider,
       container: containerRef.current,
-      style: initialMapStyle(glProvider, glStyle),
+      style: initialMapStyle(glProvider, styleAtCreation),
       center: [initial.center[1], initial.center[0]],
       zoom: initial.zoom,
       pitch: enableMapbox3d ? 45 : 0,
@@ -954,7 +954,7 @@ export function MapViewGL({
     })
 
     // Null when the GPU refused WebGL2: MapViewAuto has switched to Leaflet by then.
-    const map = buildGlMap(() => new gl.Map(mapOptions as any), glStyle)
+    const map = buildGlMap(() => new gl.Map(mapOptions as any), styleAtCreation, glProvider)
     if (!map) return
     mapRef.current = map
     popupRef.current = new gl.Popup({
@@ -990,7 +990,7 @@ export function MapViewGL({
     ;(window as any).__trek_map = map
 
     map.on('load', () => {
-      applyGl3d(map, glStyle, enableMapbox3d, document.documentElement.classList.contains('dark'))
+      applyGl3d(map, styleAtCreation, enableMapbox3d, document.documentElement.classList.contains('dark'))
       // The ways of driving one leg, offered while the picker is open (#1797). Added
       // BEFORE the route source so its layers sit underneath: the current route stays the
       // brightest thing on the map, and the options read as what they are — suggestions.
@@ -1416,7 +1416,7 @@ export function MapViewGL({
       if ((window as any).__trek_map === map) delete (window as any).__trek_map
       setMapReady(false)
     }
-  }, [glProvider, glStyle, mapboxToken, enableMapbox3d, mapboxQuality]) // rebuild on provider/style changes only
+  }, [glProvider, rebuildKey, latestStyle, mapboxToken, enableMapbox3d, mapboxQuality])
 
   // The label language (#1299) and the basemap's own points of interest (#1761) on Mapbox Standard.
   useStandardBasemapConfig(mapRef, mapReady, !isMapLibre && isStandardFamily(glStyle))

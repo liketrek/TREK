@@ -79,10 +79,10 @@ function JourneyMapAuto({ ref, ...props }: Props) {
   const glProvider = engine ?? 'mapbox-gl'
 
   useImperativeHandle(ref, () => ({
-    highlightMarker: (id) => (useGL ? glRef.current : leafletRef.current)?.highlightMarker(id),
-    focusMarker: (id) => (useGL ? glRef.current : leafletRef.current)?.focusMarker(id),
-    invalidateSize: () => (useGL ? glRef.current : leafletRef.current)?.invalidateSize(),
-  }), [useGL])
+    highlightMarker: (id) => (glRef.current ?? leafletRef.current)?.highlightMarker(id),
+    focusMarker: (id) => (glRef.current ?? leafletRef.current)?.focusMarker(id),
+    invalidateSize: () => (glRef.current ?? leafletRef.current)?.invalidateSize(),
+  }), [])
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const leaflet = <JourneyMap ref={leafletRef} {...(props as any)} basemapOverride={tileUrlOverride} />
@@ -94,7 +94,7 @@ function JourneyMapAuto({ ref, ...props }: Props) {
         // See MapViewAuto: the boundary has to sit outside the Suspense to catch a
         // chunk that never arrives.
         <ErrorBoundary boundaryId="journey-map:gl" resetKeys={[glProvider]} fallback={leaflet}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<div className="h-full w-full bg-surface-tertiary" style={{ height: props.height }} aria-busy="true" />}>
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             <JourneyMapGL ref={glRef} {...(props as any)} glProvider={glProvider} styleOverride={styleOverride} />
           </Suspense>

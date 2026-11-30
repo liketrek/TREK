@@ -33,8 +33,6 @@ export function MapViewAuto(props: MapViewAutoProps) {
   // maplibre-gl out of each other's downloads.
   const MapViewGL = glProvider === 'maplibre-gl' ? MapViewGLMaplibre : MapViewGLMapbox
   if (glProvider) {
-    // Render the previous Leaflet map as the fallback so there's no blank flash
-    // while the GL chunk loads on first use.
     return (
       // Outside the Suspense on purpose: Suspense handles the pending promise,
       // a rejected one (chunk gone after a deploy) throws past it. Falling back
@@ -43,7 +41,7 @@ export function MapViewAuto(props: MapViewAutoProps) {
       // keep showing Leaflet after the user switches to the other.
       <>
         <ErrorBoundary boundaryId="map:gl" resetKeys={[glProvider]} fallback={<MapView {...mapProps} />}>
-          <Suspense fallback={<MapView {...mapProps} />}>
+          <Suspense fallback={<div className="h-full w-full bg-surface-tertiary" aria-busy="true" />}>
             <MapViewGL {...mapProps} glProvider={glProvider} styleOverride={styleOverride} />
           </Suspense>
         </ErrorBoundary>

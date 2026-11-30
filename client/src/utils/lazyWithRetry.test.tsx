@@ -43,6 +43,17 @@ describe('retryUrlFor', () => {
 })
 
 describe('lazyWithRetry', () => {
+  it('shares the preloaded promise with the lazy component', async () => {
+    const load = vi.fn(async () => ({ default: () => <div>Map view</div> }))
+    const Page = lazyWithRetry(load)
+    const pending = Page.preload()
+    expect(Page.preload()).toBe(pending)
+    await pending
+    render(<Suspense><Page /></Suspense>)
+    expect(await screen.findByText('Map view')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
   it('FE-UTIL-LAZYRETRY-006: renders the default export once the chunk arrives', async () => {
     const Page = lazyWithRetry(async () => ({ default: () => <div>Atlas</div> }))
     render(

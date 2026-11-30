@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { offlineStyle } from '../../native/offlineTiles';
 import { hasWebGL, reportWebGLFailure, subscribeWebGL, webGLFailures } from '../../utils/webgl';
-import type { GlStyle } from './glBasemap';
+import { isGlRasterStyle, type GlStyle } from './glBasemap';
+import { rememberMapLibreBasemap } from './glBasemapSwap';
 import type { GlMapProvider } from './glProviders';
+import { hasGlEngineFailure, reportGlEngineFailure, subscribeGlEngineFailure, watchGlEngine } from './glWatchdog';
 import { watchRasterHealth } from './rasterHealth';
 
 /*
@@ -41,7 +43,14 @@ export function useGlRenderer(
   mapboxToken: string | null | undefined
 ): GlMapProvider | null {
   useWebGLFailures();
-  return pickGlRenderer(provider, mapboxToken);
+  const engine = pickGlRenderer(provider, mapboxToken);
+  const failed = useGlEngineFailed(engine);
+  return failed ? null : engine;
+}
+
+export function useGlEngineFailed(provider: GlMapProvider | null): boolean {
+  const snapshot = () => provider !== null && hasGlEngineFailure(provider);
+  return useSyncExternalStore(subscribeGlEngineFailure, snapshot, snapshot);
 }
 
 /** Whether 3D (the GL terrain map) can run here, kept current the same way. */
@@ -80,15 +89,19 @@ export function initialMapStyle<T extends GlStyle>(provider: GlMapProvider, styl
  * are watched, so a template this browser cannot load moves its maps to Leaflet
  * (rasterHealth.ts); every other style is left alone.
  */
-export function buildGlMap<T>(construct: () => T, style?: unknown): T | null {
+export function buildGlMap<T>(construct: () => T, style?: unknown, provider?: GlMapProvider): T | null {
   try {
     const map = construct();
     if (isResizableGlMap(map)) followContainerSize(map);
-    watchRasterHealth(map, style);
+    if (provider === 'maplibre-gl' && (typeof style === 'string' || isGlRasterStyle(style))) {
+      rememberMapLibreBasemap(map, style);
+    } else watchRasterHealth(map, style);
+    if (provider) watchGlEngine(map, provider, style);
     return map;
   } catch (err) {
     if (!isGpuInitFailure(err)) throw err;
-    reportWebGLFailure();
+    if (provider) reportGlEngineFailure(provider);
+    else reportWebGLFailure();
     return null;
   }
 }

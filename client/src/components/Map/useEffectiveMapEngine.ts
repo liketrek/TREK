@@ -8,7 +8,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { isGlRasterStyle, mapLibreBasemap, type GlStyle } from './glBasemap';
 import type { GlMapProvider } from './glProviders';
-import { useGlRenderer } from './glSupport';
+import { useGlEngineFailed, useGlRenderer } from './glSupport';
 import { glWorksOffline, leafletWorksOffline, offlineStyleFor } from './offlineBasemap';
 import { rasterTemplateFailed, useRasterHealth } from './rasterHealth';
 
@@ -61,6 +61,7 @@ export function useEffectiveMapEngine(tileUrl: string | undefined): EffectiveMap
   const maplibreStyle = useSettingsStore((s) => s.settings.maplibre_style);
   const extraHosts = useAuthStore((s) => s.mapExtraConnectHosts);
   const configuredGl = useGlRenderer(provider, token);
+  const maplibreFailed = useGlEngineFailed('maplibre-gl');
   const { offline } = useNetworkMode();
   const dark = useIsDark();
   const offlineStyle = offlineStyleFor(dark);
@@ -94,9 +95,9 @@ export function useEffectiveMapEngine(tileUrl: string | undefined): EffectiveMap
   }
 
   return {
-    engine: glFallback ? 'maplibre-gl' : drawn.engine,
-    styleOverride: glFallback ? offlineStyle : drawn.style,
-    tileUrlOverride: leafletFallback ? offlineStyle : undefined,
+    engine: glFallback ? (maplibreFailed ? null : 'maplibre-gl') : drawn.engine,
+    styleOverride: glFallback && !maplibreFailed ? offlineStyle : drawn.style,
+    tileUrlOverride: leafletFallback || (glFallback && maplibreFailed) ? offlineStyle : undefined,
     pill,
   };
 }

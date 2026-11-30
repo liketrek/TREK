@@ -9,6 +9,11 @@ import { normalizeTileUrl, stripTileApiKey } from '../utils/tileUrl'
 import { clearTileCache } from '../sync/tilePrefetcher'
 import { cacheAccountSettings, cacheAccountSettingsPatch, cachedAccountSettings } from '../db/cacheAccountSettings'
 import { rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
+import { clearGlEngineFailure } from '../components/Map/glWatchdog'
+
+function retrySelectedEngine(previous: Settings['map_provider'], next: Settings[keyof Settings]) {
+  if (previous !== next && (next === 'mapbox-gl' || next === 'maplibre-gl')) clearGlEngineFailure(next)
+}
 
 interface SettingsState {
   settings: Settings
@@ -202,6 +207,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const next =
       key === 'map_tile_url' && typeof value === 'string' ? cleanTileTemplate(value) : value
     if (key === 'carto_api_key' && next !== get().settings.carto_api_key) void clearTileCache()
+    if (key === 'map_provider') retrySelectedEngine(get().settings.map_provider, next)
     set((state) => ({
       settings: { ...state.settings, [key]: next },
     }))
@@ -236,6 +242,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     if ('carto_api_key' in patch && patch.carto_api_key !== get().settings.carto_api_key) {
       void clearTileCache()
     }
+    retrySelectedEngine(get().settings.map_provider, patch.map_provider)
     set((state) => ({
       settings: { ...state.settings, ...patch },
     }))

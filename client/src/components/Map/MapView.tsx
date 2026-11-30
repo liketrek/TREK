@@ -11,11 +11,11 @@ import RoadtripViaMarkers from './RoadtripViaMarkers'
 import PlannerWaypointMarker from './PlannerWaypointMarker'
 import HazardLayers from './HazardLayers'
 import { RouteHitBand } from './RouteHitBand'
+import { rasterUpdatesWhenIdle } from './leafletRasterTuning'
 import { formatViaDwell } from './routeViaDwell'
 import { ALT_CASING, ALT_LABEL_TEXT } from '../Roadtrip/alternativeColors'
 import { serviceMarkerHtml, serviceMarkerOuter } from '../Roadtrip/serviceMarker'
 import type { AlternativeOverlay } from '../Roadtrip/alternativeOverlays'
-
 /**
  * The drive-time pill for one offered route.
  *
@@ -919,7 +919,7 @@ export const MapView = memo(function MapView({
           maxZoom={19}
           keepBuffer={8}
           updateWhenZooming={false}
-          updateWhenIdle={true}
+          updateWhenIdle={rasterUpdatesWhenIdle(basemap.template)}
           referrerPolicy="strict-origin-when-cross-origin"
         />
       )}

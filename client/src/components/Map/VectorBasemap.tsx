@@ -9,6 +9,7 @@ import {
 } from '../../constants/mapDefaults'
 import { hasWebGL, reportWebGLFailure } from '../../utils/webgl'
 import { isGpuInitFailure } from './glSupport'
+import { mapDeviceTier } from './deviceTier'
 import { isChunkLoadError, reloadOnceForChunk } from '../../utils/chunkReload'
 import { offlineStyle } from '../../native/offlineTiles'
 import { isNativeIos } from '../../native/platform'
@@ -267,6 +268,7 @@ export function VectorBasemap({ style, hideLabels = false }: { style: string; hi
         style: offlineStyle(styleRef.current),
         interactive: false,
         attributionControl: false,
+        padding: mapDeviceTier() === 'full' ? 0.25 : 0.1,
       })
       if (!attachGlLayer(map, layer, styleRef.current)) {
         setGlUsable(false)
