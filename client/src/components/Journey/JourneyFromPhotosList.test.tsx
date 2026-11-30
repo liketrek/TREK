@@ -59,8 +59,9 @@ describe('choosing gallery photo drafts', () => {
     expect(screen.getByText('Unavailable')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'common.errorRetry' }));
     expect(retry).toHaveBeenCalledOnce();
-    rerender(<JourneyFromPhotosList coverOf={coverOf} state={draftState()} />);
+    rerender(<JourneyFromPhotosList coverOf={coverOf} state={draftState({ withoutCaptureTime: 4 })} />);
     expect(screen.getByText('journey.fromPhotos.empty')).toBeVisible();
+    expect(screen.getByText('journey.fromPhotos.withoutTime')).toBeVisible();
   });
 
   it('renders a group, can change its selection and title, and explains missing capture data', () => {

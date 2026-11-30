@@ -31,11 +31,15 @@ export default function JourneyFromPhotosDialog({
   const { t } = useTranslation();
   const labelId = useId();
   const state = useJourneyEntriesFromPhotos({ journeyId, onCreated, onClose });
+  const close = () => {
+    if (!state.busy) onClose();
+  };
   const allOn = state.clusters.length > 0 && state.selectedCount === state.clusters.length;
 
   return (
     <DialogShell
-      onClose={onClose}
+      onClose={close}
+      blocked={state.busy}
       labelledBy={labelId}
       width="detail"
       header={
@@ -47,7 +51,7 @@ export default function JourneyFromPhotosDialog({
           }
           tint={NEUTRAL_TINT}
           labelId={labelId}
-          onClose={onClose}
+          onClose={close}
           title={t('journey.fromPhotos.title')}
           sub={t('journey.fromPhotos.text')}
           subWraps
@@ -56,12 +60,14 @@ export default function JourneyFromPhotosDialog({
       footer={
         <DialogFooter>
           {state.clusters.length > 1 && (
-            <DialogButton onClick={() => state.selectAll(!allOn)}>
+            <DialogButton disabled={state.busy} onClick={() => state.selectAll(!allOn)}>
               {allOn ? t('common.deselectAll') : t('common.selectAll')}
             </DialogButton>
           )}
           <FooterSpacer />
-          <DialogButton onClick={onClose}>{t('common.cancel')}</DialogButton>
+          <DialogButton disabled={state.busy} onClick={close}>
+            {t('common.cancel')}
+          </DialogButton>
           <DialogButton variant="primary" disabled={!state.canSubmit} onClick={state.submit}>
             {t('journey.fromPhotos.create', { count: state.selectedCount })}
           </DialogButton>

@@ -28,6 +28,7 @@ import MobileMapTimeline from '../components/Journey/MobileMapTimeline';
 import PhotoLightbox from '../components/Journey/PhotoLightbox';
 import EmptyState from '../components/shared/EmptyState';
 import { PAGE_WIDTH, SharedFooter, SharedHero, SharedLoading, SharedTabBar, SharedTopBar } from './sharedTrip/SharedChrome';
+import { useParams } from 'react-router';
 import { useTranslation } from '../i18n';
 import { formatLocationName } from '../utils/formatters';
 import { posterlessVideo } from './journeyDetail/JourneyDetailPage.helpers';
@@ -111,6 +112,11 @@ function formatDate(d: string, locale?: string): { weekday: string; month: strin
 }
 
 export default function JourneyPublicPage() {
+  const { token } = useParams();
+  return <JourneyPublicContent key={token} />;
+}
+
+function JourneyPublicContent() {
   const { t } = useTranslation();
   // Page = wiring container: the share fetch, view state and all timeline/map
   // derivations live in the hook; the render helpers below stay next to the JSX.

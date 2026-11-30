@@ -48,7 +48,7 @@ export default function JourneyFromPhotosList({
     );
   }
 
-  if (state.error && state.clusters.length === 0) {
+  if (state.error) {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <p className="text-body text-content-muted">{state.error}</p>
@@ -63,12 +63,23 @@ export default function JourneyFromPhotosList({
     );
   }
 
+  const skippedPhotos = state.withoutCaptureTime > 0 && (
+    <p className="px-1 pt-1 text-caption text-content-faint">
+      {t('journey.fromPhotos.withoutTime', { count: state.withoutCaptureTime })}
+    </p>
+  );
+
   if (state.clusters.length === 0) {
-    return <p className="py-6 text-center text-body text-content-muted">{t('journey.fromPhotos.empty')}</p>;
+    return (
+      <div className="py-6 text-center">
+        <p className="text-body text-content-muted">{t('journey.fromPhotos.empty')}</p>
+        {skippedPhotos}
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2" aria-busy={state.loading || state.busy}>
       {state.clusters.map((cluster) => {
         const on = state.isSelected(cluster);
         return (
@@ -82,7 +93,8 @@ export default function JourneyFromPhotosList({
               type="button"
               role="checkbox"
               aria-checked={on}
-              aria-label={state.titleOf(cluster)}
+              aria-label={state.titleOf(cluster).trim() || cluster.suggestedTitle}
+              disabled={state.busy}
               onClick={() => state.toggle(cluster)}
               className={`flex h-6 w-6 flex-none items-center justify-center rounded-full border transition-colors ${
                 on ? 'border-accent bg-accent text-accent-text' : 'border-edge text-transparent'
@@ -94,8 +106,10 @@ export default function JourneyFromPhotosList({
             <div className="min-w-0 flex-1">
               <input
                 value={state.titleOf(cluster)}
+                placeholder={cluster.suggestedTitle}
                 onChange={(e) => state.rename(cluster, e.target.value)}
-                disabled={!on}
+                disabled={!on || state.busy}
+                maxLength={255}
                 aria-label={t('common.title')}
                 className="-mx-1.5 w-[calc(100%+12px)] truncate rounded-lg bg-transparent px-1.5 py-0.5 text-body font-semibold text-content outline-none hover:bg-surface-secondary focus:bg-surface-secondary disabled:hover:bg-transparent"
               />
@@ -120,11 +134,7 @@ export default function JourneyFromPhotosList({
           </div>
         );
       })}
-      {state.withoutCaptureTime > 0 && (
-        <p className="px-1 pt-1 text-caption text-content-faint">
-          {t('journey.fromPhotos.withoutTime', { count: state.withoutCaptureTime })}
-        </p>
-      )}
+      {skippedPhotos}
     </div>
   );
 }

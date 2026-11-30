@@ -274,7 +274,12 @@ export class JourneyEntriesFromPhotosService {
     });
 
     for (const { entry } of done.written) {
-      await this.journeys.broadcastJourneyEvent(journeyId, 'journey:entry:created', { entry }, socketId);
+      try {
+        await this.journeys.broadcastJourneyEvent(journeyId, 'journey:entry:created', { entry }, socketId);
+      } catch (err) {
+        // The drafts are committed. A failed notification cannot undo the write.
+        this.logger.warn(`draft entry event failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
     return {
       entries: done.written.map(({ entry, photoCount }) => ({

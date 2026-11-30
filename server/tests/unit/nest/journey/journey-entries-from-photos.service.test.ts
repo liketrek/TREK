@@ -387,6 +387,17 @@ describe('JourneyEntriesFromPhotosService.create', () => {
     expect(t.realtime.broadcastToUserMock).not.toHaveBeenCalled();
   });
 
+  it('returns a committed draft even if the realtime notification fails', async () => {
+    const { owner, journey } = await fixture();
+    const photoId = await galleryPhoto(journey.id, owner.id, '2026-05-14T07:00:00Z');
+    vi.spyOn(t.get(JourneyDomainService), 'broadcastJourneyEvent').mockRejectedValueOnce(new Error('realtime offline'));
+
+    const result = await svc.create(owner.id, journey.id, { groups: [{ photoIds: [photoId] }] });
+
+    expect(result.entries).toEqual([expect.objectContaining({ photoCount: 1 })]);
+    expect(await linksOf(result.entries[0]?.id ?? 0)).toEqual([photoId]);
+  });
+
   it('JRNPHOTOS-SVC-008: only an editor may create; a viewer and a stranger write nothing', async () => {
     const { viewer, outsider, journey, owner } = await fixture();
     const a = await galleryPhoto(journey.id, owner.id, '2026-05-14T07:00:00Z');

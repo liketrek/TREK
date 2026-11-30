@@ -82,8 +82,11 @@ describe('useJourneyEntriesFromPhotos', () => {
     const { result, onCreated, onClose } = setup();
     await waitFor(() => expect(result.current.selectedCount).toBe(2));
 
-    act(() => result.current.rename(VENICE, 'San Marco'));
-    expect(result.current.titleOf(VENICE)).toBe('San Marco');
+    act(() => result.current.rename(VENICE, ''));
+    expect(result.current.titleOf(VENICE)).toBe('');
+    act(() => result.current.rename(VENICE, 'San '));
+    expect(result.current.titleOf(VENICE)).toBe('San ');
+    act(() => result.current.rename(VENICE, 'San Marco '));
     await act(async () => result.current.submit());
 
     expect(repo.create).toHaveBeenCalledWith(
@@ -157,7 +160,9 @@ describe('useJourneyEntriesFromPhotos', () => {
     act(() => result.current.selectAll(true));
     expect(result.current.selectedCount).toBe(2);
 
+    repo.preview.mockRejectedValueOnce(new Error('offline again'));
     act(() => result.current.setMaxGapMinutes(60));
+    expect(result.current.canSubmit).toBe(false);
     await waitFor(() =>
       expect(repo.preview).toHaveBeenLastCalledWith(
         7,
@@ -165,5 +170,9 @@ describe('useJourneyEntriesFromPhotos', () => {
         expect.any(AbortSignal)
       )
     );
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.canSubmit).toBe(false);
+    await act(async () => result.current.submit());
+    expect(repo.create).not.toHaveBeenCalled();
   });
 });

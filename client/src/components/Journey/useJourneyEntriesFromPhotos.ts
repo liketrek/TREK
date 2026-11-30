@@ -10,7 +10,6 @@ import {
   clusterKey,
   renameCluster,
   requestOf,
-  titleOf,
   toggleCluster,
   type FromPhotosChoice,
 } from './journeyEntriesFromPhotosModel';
@@ -99,7 +98,8 @@ export function useJourneyEntriesFromPhotos({ journeyId, onCreated, onClose }: J
   const [maxGapMinutes, setMaxGapMinutes] = useState<number | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const state = usePreview(journeyId, maxGapMinutes, timezone, locale);
-  const { preview, choice, update, reload } = state;
+  const { preview, choice, update, reload, loading, failed } = state;
+  const canUsePreview = !loading && !failed;
   const clusters = useMemo<JourneyEntriesFromPhotosCluster[]>(() => preview?.clusters ?? [], [preview]);
   const request = useMemo(
     () => (choice ? requestOf(clusters, choice, { timezone, lang: locale }) : null),
@@ -107,7 +107,7 @@ export function useJourneyEntriesFromPhotos({ journeyId, onCreated, onClose }: J
   );
 
   const submit = useCallback(async () => {
-    if (!request || busy) return;
+    if (!request || busy || !canUsePreview) return;
     setBusy(true);
     try {
       const result = await journeyEntriesFromPhotosRepo.create(journeyId, request);
@@ -126,7 +126,7 @@ export function useJourneyEntriesFromPhotos({ journeyId, onCreated, onClose }: J
     } finally {
       setBusy(false);
     }
-  }, [request, busy, journeyId, toast, t, onCreated, onClose, reload]);
+  }, [request, busy, canUsePreview, journeyId, toast, t, onCreated, onClose, reload]);
 
   return {
     clusters,
@@ -140,14 +140,15 @@ export function useJourneyEntriesFromPhotos({ journeyId, onCreated, onClose }: J
     error: state.failed ? t('journey.fromPhotos.previewFailed') : null,
     retry: reload,
     isSelected: (cluster: JourneyEntriesFromPhotosCluster) => !!choice?.selected.has(clusterKey(cluster)),
-    titleOf: (cluster: JourneyEntriesFromPhotosCluster) => (choice ? titleOf(choice, cluster) : cluster.suggestedTitle),
+    titleOf: (cluster: JourneyEntriesFromPhotosCluster) =>
+      choice?.titles[clusterKey(cluster)] ?? cluster.suggestedTitle,
     selectedCount: request?.groups.length ?? 0,
     toggle: (cluster: JourneyEntriesFromPhotosCluster) => update((c) => toggleCluster(c, clusterKey(cluster))),
     selectAll: (on: boolean) => update((c) => chooseAll(c, clusters, on)),
     rename: (cluster: JourneyEntriesFromPhotosCluster, title: string) =>
       update((c) => renameCluster(c, clusterKey(cluster), title)),
     busy,
-    canSubmit: !!request && !busy,
+    canSubmit: !!request && !busy && canUsePreview,
     submit: () => void submit(),
   };
 }

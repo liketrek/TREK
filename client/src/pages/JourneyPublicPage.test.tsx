@@ -10,9 +10,11 @@ import userEvent from '@testing-library/user-event';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
+const publicRoute = vi.hoisted(() => ({ token: 'test-share-token' }));
+
 vi.mock('react-router', async () => {
   const actual = await vi.importActual('react-router');
-  return { ...actual, useParams: () => ({ token: 'test-share-token' }) };
+  return { ...actual, useParams: () => publicRoute };
 });
 
 vi.mock('react-leaflet', () => ({
@@ -150,6 +152,7 @@ beforeEach(() => {
   resetAllStores();
   vi.clearAllMocks();
   mockIsMobile.value = false;
+  publicRoute.token = 'test-share-token';
 });
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -432,6 +435,26 @@ describe('JourneyPublicPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Shibuya Crossing')).toBeInTheDocument();
     });
+  });
+
+  it('closes an open entry when the reader navigates to another shared journey', async () => {
+    mockIsMobile.value = true;
+    setupSuccess();
+    server.use(http.get('/api/public/journey/next-share', () => HttpResponse.json({
+      ...mockJourneyData,
+      journey: { ...mockJourneyData.journey, title: 'Next journey' },
+      entries: [],
+    })));
+    const { rerender } = render(<JourneyPublicPage />);
+
+    fireEvent.click(await screen.findByText('Open Entry'));
+    expect(await screen.findByText('The most famous crossing in the world.')).toBeInTheDocument();
+
+    publicRoute.token = 'next-share';
+    rerender(<JourneyPublicPage />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Next journey' })).toBeInTheDocument();
+    expect(screen.queryByText('The most famous crossing in the world.')).not.toBeInTheDocument();
   });
 
   // FE-PAGE-PUBLICJOURNEY-016

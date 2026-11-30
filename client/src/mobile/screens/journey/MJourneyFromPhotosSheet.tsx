@@ -20,15 +20,18 @@ export default function MJourneyFromPhotosSheet({
 }) {
   const { t } = useTranslation();
   const state = useJourneyEntriesFromPhotos({ journeyId, onCreated, onClose });
+  const close = () => {
+    if (!state.busy) onClose();
+  };
   const allOn = state.clusters.length > 0 && state.selectedCount === state.clusters.length;
   return (
-    <MSheet open onClose={onClose} variant="bottom" material="glass" ariaLabel={t('journey.fromPhotos.title')}>
+    <MSheet open onClose={close} variant="bottom" material="glass" ariaLabel={t('journey.fromPhotos.title')}>
       <div className="flex max-h-[86dvh] min-h-0 flex-col">
         <FormSheetHeader
           icon={Images}
           title={t('journey.fromPhotos.title')}
           subtitle={t('journey.fromPhotos.text')}
-          onClose={onClose}
+          onClose={close}
           closeLabel={t('common.close')}
         />
         <div className="min-h-0 flex-1 overflow-y-auto px-[14px] pb-3">
@@ -39,6 +42,7 @@ export default function MJourneyFromPhotosSheet({
             <button
               type="button"
               onClick={() => state.selectAll(!allOn)}
+              disabled={state.busy}
               className={`${SHEET_SECONDARY} whitespace-nowrap`}
             >
               {allOn ? t('common.deselectAll') : t('common.selectAll')}
