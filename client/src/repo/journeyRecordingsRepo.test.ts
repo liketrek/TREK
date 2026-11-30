@@ -4,7 +4,7 @@ import { journeyRecordingsApi } from '../api/journeyRecordings';
 import { journeyRecordingsRepo } from './journeyRecordingsRepo';
 import { OnlineOnlyError } from './onlineOnly';
 
-// FE-REPO-JOURNEY-RECORDINGS-001 to FE-REPO-JOURNEY-RECORDINGS-005
+// FE-REPO-JOURNEY-RECORDINGS-001 to FE-REPO-JOURNEY-RECORDINGS-006
 
 const network = vi.hoisted(() => ({ offline: false }));
 vi.mock('../sync/networkMode', () => ({ isEffectivelyOffline: () => network.offline }));
@@ -47,7 +47,7 @@ describe('journeyRecordingsRepo', () => {
     ).toBe('created');
     await journeyRecordingsRepo.remove(7, '2026-05-14');
     expect(save).toHaveBeenCalledWith(7, '2026-05-14', { utcOffsetMinutes: 120, expectedHash: HASH });
-    expect(remove).toHaveBeenCalledWith(7, '2026-05-14');
+    expect(remove).toHaveBeenCalledWith(7, '2026-05-14', undefined);
   });
 
   it('FE-REPO-JOURNEY-RECORDINGS-003: an answer the contract does not describe fails here, not on the map', async () => {
@@ -89,5 +89,28 @@ describe('journeyRecordingsRepo', () => {
 
     network.offline = true;
     await expect(journeyRecordingsRepo.prep(7)).rejects.toBeInstanceOf(OnlineOnlyError);
+  });
+
+  it('FE-REPO-JOURNEY-RECORDINGS-006: reads days from a GPX file and drops one source online only (#3085)', async () => {
+    const day = buildRecordedDay({ source: 'gpx' });
+    const importGpx = vi
+      .spyOn(journeyRecordingsApi, 'importGpx')
+      .mockResolvedValue({ days: [{ day, outcome: 'created' }], untimedPoints: 2 });
+    const remove = vi.spyOn(journeyRecordingsApi, 'remove').mockResolvedValue(undefined);
+    const file = new Blob(['<gpx/>'], { type: 'application/gpx+xml' });
+
+    expect(await journeyRecordingsRepo.importGpx(7, file, { date: '2026-05-14' })).toEqual({
+      days: [{ day, outcome: 'created' }],
+      untimedPoints: 2,
+    });
+    expect(importGpx).toHaveBeenCalledWith(7, file, { date: '2026-05-14' });
+    await journeyRecordingsRepo.remove(7, '2026-05-14', 'gpx');
+    expect(remove).toHaveBeenCalledWith(7, '2026-05-14', 'gpx');
+
+    importGpx.mockResolvedValue({ days: [{ day: { date: '2026-05-14' }, outcome: 'created' }] } as never);
+    await expect(journeyRecordingsRepo.importGpx(7, file)).rejects.toThrow();
+
+    network.offline = true;
+    await expect(journeyRecordingsRepo.importGpx(7, file)).rejects.toBeInstanceOf(OnlineOnlyError);
   });
 });

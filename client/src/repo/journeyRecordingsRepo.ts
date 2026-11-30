@@ -1,6 +1,7 @@
 import {
   journeyDayImportResultSchema,
   journeyDayStaysSchema,
+  journeyGpxImportResultSchema,
   journeyRecordedDaysResponseSchema,
   journeyRecordingPrepSchema,
   journeyRecordingPreviewSchema,
@@ -8,12 +9,15 @@ import {
   type JourneyDayImportRequest,
   type JourneyDayImportResult,
   type JourneyDayStays,
+  type JourneyGpxImportOptions,
+  type JourneyGpxImportResult,
   type JourneyRecordedDay,
   type JourneyRecordingPrep,
   type JourneyRecordingPreview,
   type JourneyRecordingPreviewRequest,
   type JourneyRecordingSaveRequest,
   type JourneyRecordingSaveResult,
+  type JourneyRecordingSource,
 } from '@trek/shared';
 import { journeyRecordingsApi } from '../api/journeyRecordings';
 import { requireOnline } from './onlineOnly';
@@ -50,9 +54,16 @@ export const journeyRecordingsRepo = {
     return journeyRecordingSaveResultSchema.parse(await journeyRecordingsApi.save(journeyId, date, body));
   },
 
-  async remove(journeyId: number, date: string): Promise<void> {
+  /** Drops one source's day; Dawarich's when none is named. */
+  async remove(journeyId: number, date: string, source?: JourneyRecordingSource): Promise<void> {
     requireOnline();
-    await journeyRecordingsApi.remove(journeyId, date);
+    await journeyRecordingsApi.remove(journeyId, date, source);
+  },
+
+  /** #3085: the days a GPX file covers, kept as the journey's GPX days; online only, the server cuts the file. */
+  async importGpx(journeyId: number, file: Blob, options?: JourneyGpxImportOptions): Promise<JourneyGpxImportResult> {
+    requireOnline();
+    return journeyGpxImportResultSchema.parse(await journeyRecordingsApi.importGpx(journeyId, file, options));
   },
 
   /** JRN-02: the caller's stays of a day as the journey would take them over, read from Dawarich first. */

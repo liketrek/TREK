@@ -58,7 +58,7 @@ export function useJourneyDetailLayers({
     onFetched: dawarich.reload,
   });
 
-  const { recordings, colorOfDay, canTakeOverRecording, recordingNeedsConnection, mapTracks } =
+  const { recordings, colorOfDay, canTakeOverRecording, recordingNeedsConnection, mapTracks, gpxImport, canImportGpx } =
     useJourneyDetailRecordings({
       loaded: journeyLoaded,
       journey: current,
@@ -118,7 +118,8 @@ export function useJourneyDetailLayers({
     if (current) void loadJourney(current.id);
     dawarich.reload();
   }, [current, loadJourney, dawarich]);
-  const recordedDayOf = useCallback((date: string) => recordings.byDate.get(date), [recordings.byDate]);
+  // The day import compares with what Dawarich kept, never with a GPX day of the same date.
+  const recordedDayOf = useCallback((date: string) => recordings.bySource.dawarich.get(date), [recordings.bySource]);
   const dayImport = useJourneyDetailDayImport({
     loaded: journeyLoaded,
     journey: current,
@@ -144,6 +145,8 @@ export function useJourneyDetailLayers({
     recordings,
     canTakeOverRecording,
     recordingNeedsConnection,
+    gpxImport,
+    canImportGpx,
     mapTracks,
     mapLayers,
     entryTitleOf,

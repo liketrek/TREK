@@ -1,4 +1,9 @@
-import type { JourneyRecordedDay, JourneyTrack } from '@trek/shared';
+import {
+  oneRecordingPerDay,
+  type JourneyRecordedDay,
+  type JourneyRecordingSource,
+  type JourneyTrack,
+} from '@trek/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { journeyRecordingsRepo } from '../../repo/journeyRecordingsRepo';
@@ -10,7 +15,10 @@ interface JourneyRecordingsState {
   days: JourneyRecordedDay[];
   /** Whether the days were read: a failed first read is not a journey that kept none. */
   status: 'idle' | 'loading' | 'ready' | 'failed';
+  /** The day each date shows: the GPX one where both sources kept it (#3085). */
   byDate: ReadonlyMap<string, JourneyRecordedDay>;
+  /** What each source keeps per date, for the dialog of that source. */
+  bySource: Readonly<Record<JourneyRecordingSource, ReadonlyMap<string, JourneyRecordedDay>>>;
   /** The kept days as lines for the journey map, one per piece, never joined across a gap. */
   tracks: JourneyTrack[];
   /** The day whose recording dialog is open, or null. */
@@ -21,7 +29,10 @@ interface JourneyRecordingsState {
   close: () => void;
   /** A day was kept or replaced from the dialog: shown at once, without asking again. */
   kept: (day: JourneyRecordedDay) => void;
-  removed: (date: string) => void;
+  /** Days read from a GPX file, shown at once. */
+  keptMany: (days: readonly JourneyRecordedDay[]) => void;
+  /** A source's day was dropped; Dawarich's when none is named. */
+  removed: (date: string, source?: JourneyRecordingSource) => void;
 }
 
 /**
@@ -88,11 +99,19 @@ export function useJourneyRecordings(
 
   useServerPing('journey:recording:updated', journeyId !== null, reload);
 
-  const byDate = useMemo(() => new Map(days.map((day) => [day.date, day])), [days]);
+  const shown = useMemo(() => oneRecordingPerDay(days), [days]);
+  const byDate = useMemo(() => new Map(shown.map((day) => [day.date, day])), [shown]);
+  const bySource = useMemo(
+    () => ({
+      dawarich: new Map(days.filter((day) => day.source === 'dawarich').map((day) => [day.date, day])),
+      gpx: new Map(days.filter((day) => day.source === 'gpx').map((day) => [day.date, day])),
+    }),
+    [days]
+  );
 
   const tracks = useMemo(
     () =>
-      days.flatMap((day) => {
+      shown.flatMap((day) => {
         const name = t('journey.recording.mapLine', {
           date: new Date(`${day.date}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
         });
@@ -108,20 +127,19 @@ export function useJourneyRecordings(
           date: day.date,
         }));
       }),
-    [days, colorOf, t, locale]
+    [shown, colorOf, t, locale]
   );
 
-  const kept = useCallback(
-    (day: JourneyRecordedDay) =>
-      setLoaded((prev) => ({
-        journeyId,
-        days: [...prev.days.filter((d) => d.date !== day.date), day].sort((a, b) => (a.date < b.date ? -1 : 1)),
-      })),
+  const keptMany = useCallback(
+    (fresh: readonly JourneyRecordedDay[]) =>
+      setLoaded((prev) => ({ journeyId, days: withKeptDays(prev.days, fresh) })),
     [journeyId]
   );
+  const kept = useCallback((day: JourneyRecordedDay) => keptMany([day]), [keptMany]);
 
   const removed = useCallback(
-    (date: string) => setLoaded((prev) => ({ journeyId, days: prev.days.filter((d) => d.date !== date) })),
+    (date: string, source: JourneyRecordingSource = 'dawarich') =>
+      setLoaded((prev) => ({ journeyId, days: prev.days.filter((d) => d.date !== date || d.source !== source) })),
     [journeyId]
   );
 
@@ -135,16 +153,27 @@ export function useJourneyRecordings(
             journeyId,
             journeyTitle,
             date: openDate,
-            stored: byDate.get(openDate),
+            stored: bySource.dawarich.get(openDate),
             onKept: kept,
             onRemoved: removed,
             onClose: close,
           }
         : null,
-    [journeyId, journeyTitle, openDate, byDate, kept, removed, close]
+    [journeyId, journeyTitle, openDate, bySource, kept, removed, close]
   );
 
-  return { days, status, byDate, tracks, openDate, dialog, open, close, kept, removed };
+  return { days, status, byDate, bySource, tracks, openDate, dialog, open, close, kept, keptMany, removed };
+}
+
+/** The kept days with the fresh ones in place of what their date and source kept before, earliest first. */
+export function withKeptDays(
+  days: readonly JourneyRecordedDay[],
+  fresh: readonly JourneyRecordedDay[]
+): JourneyRecordedDay[] {
+  const replaced = new Set(fresh.map((day) => `${day.source}|${day.date}`));
+  return [...days.filter((day) => !replaced.has(`${day.source}|${day.date}`)), ...fresh].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0
+  );
 }
 
 /** Stable empty identity, so a journey without kept days never re-renders its map for nothing. */
