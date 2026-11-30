@@ -26,6 +26,7 @@ export * from './flight-live/flight-live.schema';
 export * from './config/config.schema';
 export * from './system-notice/system-notice.schema';
 export * from './maps/maps.schema';
+export * from './maps/map-connect-hosts';
 export * from './maps/place-shadow.schema';
 export * from './maps/route-usage.schema';
 export * from './category/category.schema';
