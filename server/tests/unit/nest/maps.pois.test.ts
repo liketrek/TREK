@@ -161,6 +161,30 @@ beforeEach(() => {
 });
 
 describe('MapsService.pois answered from the index', () => {
+  it('MAPS-POIS-019: residential rows mislabeled as historic sites do not consume the sights list', async () => {
+    const historicSite = {
+      ...FULL,
+      category: 'historic_site',
+      categoryPath: 'cultural_and_historic>historic_site',
+      confidence: 0.99,
+    };
+    const results = [
+      { ...historicSite, gers: 'housing', name: 'Pisgah View Apartments' },
+      { ...historicSite, gers: 'condos', name: 'The Landings Condos', category: null },
+      { ...historicSite, gers: 'museum', name: 'Museum of Historic Apartments' },
+      { ...historicSite, gers: 'estate', name: 'Biltmore Estate', confidence: 0.8 },
+    ];
+    mockNearby.mockImplementation(async (_lat, _lng, options) => results.slice(0, options?.limit));
+    const svc = make();
+    const overpass = stubOverpass(svc);
+
+    const answer = await svc.pois('sights', BOX, undefined, 3);
+
+    expect(overpass).not.toHaveBeenCalled();
+    expect(answer.pois.map((poi) => poi.name)).toEqual(['Museum of Historic Apartments', 'Biltmore Estate']);
+    expect(answer.truncated).toBe(false);
+  });
+
   it('MAPS-POIS-001: maps a full index row onto the record the map already reads', async () => {
     mockNearby.mockResolvedValue([FULL]);
     const svc = make();
