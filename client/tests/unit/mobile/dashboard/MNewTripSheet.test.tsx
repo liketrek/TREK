@@ -321,7 +321,7 @@ describe('MNewTripSheet', () => {
 
   it('FE-MOB-NTSH-017: create mode previews the picked Unsplash photo without a request', async () => {
     vi.spyOn(tripsApi, 'searchCoverImages').mockResolvedValue({
-      photos: [{ id: 'p1', url: 'https://img/full.jpg', thumb: 'https://img/thumb.jpg', photographer: 'Ada' }],
+      photos: [{ id: 'p1', url: 'https://img/full.jpg', thumb: 'https://img/thumb.jpg', description: 'Icelandic waterfall', photographer: 'Ada' }],
     });
     const update = vi.spyOn(tripsApi, 'update');
     render(<MNewTripSheet open trip={null} onClose={() => {}} onSave={() => {}} />);
@@ -330,6 +330,7 @@ describe('MNewTripSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Search Unsplash' }));
 
     const pick = await screen.findByRole('button', { name: 'Use Unsplash photo by Ada' });
+    expect(screen.getByAltText('Icelandic waterfall')).toHaveAttribute('title', 'Icelandic waterfall');
     expect(screen.getByText('Ada')).toBeInTheDocument();
     fireEvent.click(pick);
 
@@ -355,7 +356,10 @@ describe('MNewTripSheet', () => {
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: 'Iceland' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search Unsplash' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Use Unsplash photo by Unsplash' }));
+    const pick = await screen.findByRole('button', { name: 'Use Unsplash photo by Unsplash' });
+    expect(pick.querySelector('img')).toHaveAttribute('alt', '');
+    expect(pick.querySelector('img')).not.toHaveAttribute('title');
+    fireEvent.click(pick);
     fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith(77, { cover_image: 'https://img/full.jpg' }));

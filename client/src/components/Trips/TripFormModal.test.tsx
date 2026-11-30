@@ -379,6 +379,7 @@ describe('TripFormModal', () => {
     await user.type(screen.getByPlaceholderText(/Summer in Japan/i), 'Alpine Trip');
     await user.type(screen.getByPlaceholderText('Search destination photos'), 'alps');
     await user.click(screen.getByRole('button', { name: /Search Unsplash/i }));
+    expect(await screen.findByAltText('Mountain lake')).toHaveAttribute('title', 'Mountain lake');
     await user.click(await screen.findByRole('button', { name: /Use Unsplash photo by Alice/i }));
 
     const submitBtn = screen.getAllByText('Create New Trip').find(el => el.closest('button'))!;
@@ -777,6 +778,7 @@ describe('TripFormModal', () => {
 
     const photoBtn = await screen.findByRole('button', { name: 'Use Unsplash photo by Unsplash' });
     expect(photoBtn.querySelector('img')).toHaveAttribute('alt', '');
+    expect(photoBtn.querySelector('img')).not.toHaveAttribute('title');
     expect(photoBtn.querySelector('span')).toBeNull();
 
     // An empty url is not selectable — nothing is staged.

@@ -494,6 +494,7 @@ export default function TripFormModal({
                         <img
                           src={photo.thumb}
                           alt={photo.description || ''}
+                          title={photo.description || undefined}
                           loading="lazy"
                           className="h-full w-full object-cover"
                         />

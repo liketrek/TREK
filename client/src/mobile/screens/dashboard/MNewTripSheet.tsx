@@ -440,7 +440,13 @@ function CoverField({ cover, title }: { cover: ReturnType<typeof useTripCoverPic
                 coverPreview === photo.url ? 'border-[color:var(--m-act)]' : 'border-[color:var(--m-rowbr)]'
               }`}
             >
-              <img src={photo.thumb} alt={photo.description || ''} loading="lazy" className="h-full w-full object-cover" />
+              <img
+                src={photo.thumb}
+                alt={photo.description || ''}
+                title={photo.description || undefined}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
               {photo.photographer && (
                 <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-[6px] py-1 text-start font-geist text-[0.625rem] text-white">
                   {photo.photographer}
