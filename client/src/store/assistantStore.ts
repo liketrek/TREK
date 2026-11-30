@@ -329,7 +329,7 @@ export function chatOf(state: Pick<AssistantState, 'byTrip'>, key: AssistantChat
  */
 export function aiRoutesOpen(
   { loaded, isEnabled }: Pick<ReturnType<typeof useAddonStore.getState>, 'loaded' | 'isEnabled'>,
-  managed: boolean,
+  managed: boolean
 ): boolean {
   return loaded && (isEnabled('ai_assistant') || (!managed && isEnabled('llm_parsing')));
 }
