@@ -16,7 +16,7 @@ type OfflineBasemapPill =
   /** The user's map is kept as far as it was viewed; the pill switches to the stored region and back. */
   | { kind: 'toggle'; pressed: boolean; onToggle: () => void };
 
-export interface EffectiveMapEngine {
+interface EffectiveMapEngine {
   /** The GL engine that draws this render, or null for Leaflet. */
   engine: GlMapProvider | null;
   /** The style a GL map draws instead of the user's: the stored offline basemap. */

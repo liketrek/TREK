@@ -17,7 +17,7 @@ import { isGcj02Basemap, resolveBasemap, templateHost } from '../../utils/tileUr
  * pixel-density placeholders decided exactly as Leaflet decides them, so both
  * renderers ask the provider for the same tiles. Pure and free of both GL SDKs.
  */
-export type BasemapSpec = VectorBasemapSpec | RasterBasemapSpec;
+type BasemapSpec = VectorBasemapSpec | RasterBasemapSpec;
 
 interface VectorBasemapSpec {
   kind: 'vector';

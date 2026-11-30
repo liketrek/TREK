@@ -49,7 +49,7 @@
     "client/src/components/Tours/planner/useTourPlanner.ts": 1,
     "client/src/components/shared/ErrorBoundary.tsx": 1,
     "client/src/components/shared/Toast.tsx": 1,
-    "client/src/constants/mapDefaults.ts": 4,
+    "client/src/constants/mapDefaults.ts": 3,
     "client/src/help/registry.ts": 1,
     "client/src/i18n/supportedLanguages.ts": 1,
     "client/src/mobile/screens/trip/roadtrip/useMRoadtrip.ts": 2,
