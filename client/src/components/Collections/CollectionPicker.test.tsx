@@ -329,8 +329,10 @@ describe('CollectionPicker with All places', () => {
   it('FE-COMP-COLPICKER-022: All places shows the places of the trips beside the lists and hands their facts to the form', async () => {
     const { props } = setup()
     await screen.findByText('Zebra Cafe')
-    expect(placesLibraryRepo.list).not.toHaveBeenCalled()
+    // Only the count is read up front, with one entry.
+    await waitFor(() => expect(placesLibraryRepo.list).toHaveBeenCalledWith({ limit: 1 }, expect.any(AbortSignal)))
     fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+    await waitFor(() => expect(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ })).toHaveTextContent('3'))
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ }))
 
     await screen.findByText('Old Harbour')

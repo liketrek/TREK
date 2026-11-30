@@ -4,6 +4,7 @@ import PlaceAvatar from '../shared/PlaceAvatar'
 import { collectionsApi } from '../../api/collections'
 import { distinctPlaces, loadUnionPlaces } from '../../store/collectionUnion'
 import { pickedFromLibrary, usePickerLibrary, type PickerLibraryPlace } from './usePickerLibrary'
+import { useLibraryCount } from './useLibraryCount'
 import { STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { CollectionPlace, CollectionStatus } from '@trek/shared'
 import type { TranslationFn } from '../../types'
@@ -154,6 +155,8 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
   // 'places' reads All places instead: the trips' places beside the lists'.
   const [listFilter, setListFilter] = useState<number | 'all' | 'places'>('all')
   const library = usePickerLibrary(listFilter === 'places')
+  // The count beside All places from the start, before its places are read.
+  const libraryCount = useLibraryCount(null)
   const [statusFilter, setStatusFilter] = useState<CollectionStatus | 'all'>('all')
 
   useEffect(() => {
@@ -203,7 +206,7 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
   const remaining = visible.length - page.length
 
   const listOpts: Opt[] = [
-    { key: 'places', label: t('collections.library.title'), icon: <Globe2 size={13} />, count: library.loaded ? library.places.length : undefined },
+    { key: 'places', label: t('collections.library.title'), icon: <Globe2 size={13} />, count: library.loaded ? library.places.length : libraryCount?.all },
     { key: 'all', label: t('collections.picker.allLists'), icon: <Layers size={13} />, count: distinct.length },
     ...lists.map(l => ({
       key: l.id,
