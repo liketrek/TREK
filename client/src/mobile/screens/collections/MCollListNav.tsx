@@ -24,6 +24,8 @@ interface MCollListNavProps {
   /** "All places" (PLC-07) is open; it sits above the saved places. */
   library?: boolean;
   onSelectLibrary?: () => void;
+  /** How many places All places holds, each once; null while unknown. */
+  libraryCount?: number | null;
   allSaved: boolean;
   activeId: number | typeof ALL_SAVED | null;
   onSelect: (id: number | typeof ALL_SAVED) => void;
@@ -41,6 +43,7 @@ export default function MCollListNav({
   lists,
   library = false,
   onSelectLibrary,
+  libraryCount = null,
   allSaved,
   activeId,
   onSelect,
@@ -60,6 +63,11 @@ export default function MCollListNav({
         >
           <Globe2 size={15} strokeWidth={2} className="flex-none" />
           <span className="min-w-0 flex-1 truncate">{t('collections.library.title')}</span>
+          {libraryCount != null && libraryCount > 0 && (
+            <span className="font-geist text-[length:calc(11px*var(--fs-scale-caption,1))] font-bold text-m-faint">
+              {libraryCount}
+            </span>
+          )}
         </button>
       )}
       <button

@@ -167,6 +167,7 @@ export default function MCollections() {
       lists={navLists}
       library={c.isLibrary}
       onSelectLibrary={() => selectList('library')}
+      libraryCount={c.libraryCount?.all ?? null}
       allSaved={!c.isLibrary && c.isAllSaved}
       activeId={c.activeId}
       onSelect={selectList}

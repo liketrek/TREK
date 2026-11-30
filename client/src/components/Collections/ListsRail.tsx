@@ -14,6 +14,8 @@ interface ListsRailProps {
   activeId: ActiveCollectionId
   /** How many places the lists hold together, beside "All saved". */
   savedCount?: number
+  /** How many places All places holds, each once; null while unknown. */
+  libraryCount?: number | null
   /** The overview of every place is open (PLC-07); it sits above the lists. */
   libraryActive?: boolean
   onSelectLibrary?: () => void
@@ -49,7 +51,7 @@ function ListRow({ list, active, onSelect }: { list: Collection; active: boolean
  */
 export default function ListsRail(props: ListsRailProps): React.ReactElement {
   const {
-    ownedLists, sharedLists, activeId, incomingInvites, libraryActive = false, onSelectLibrary, savedCount = 0,
+    ownedLists, sharedLists, activeId, incomingInvites, libraryActive = false, onSelectLibrary, savedCount = 0, libraryCount = null,
     onSelect, onNewList, onImportList, onAcceptInvite, onDeclineInvite, t,
   } = props
 
@@ -78,6 +80,7 @@ export default function ListsRail(props: ListsRailProps): React.ReactElement {
           <button type="button" onClick={onSelectLibrary} className={`col-row-btn${libraryActive ? ' on' : ''}`} aria-current={libraryActive ? 'page' : undefined}>
             <span className="ico tile"><Globe2 size={15} /></span>
             <span className="nm">{t('collections.library.title')}</span>
+            {libraryCount != null && libraryCount > 0 && <span className="ct">{libraryCount}</span>}
           </button>
         </div>
       )}

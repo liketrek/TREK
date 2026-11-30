@@ -1,4 +1,4 @@
-// FE-COMP-LISTSRAIL-001 to FE-COMP-LISTSRAIL-010
+// FE-COMP-LISTSRAIL-001 to FE-COMP-LISTSRAIL-013
 import React from 'react';
 import { render, screen, within } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
@@ -141,5 +141,16 @@ describe('ListsRail', () => {
     // New list keeps its label; import is the icon beside it.
     expect(screen.getByRole('button', { name: 'New list' })).toHaveTextContent('New list');
     expect(importBtn).toHaveTextContent('');
+  });
+
+  it('FE-COMP-LISTSRAIL-012: All places shows how many places it holds once that is known', () => {
+    renderRail({ onSelectLibrary: vi.fn(), libraryCount: 7, savedCount: 8 });
+    expect(screen.getByRole('button', { name: /All places/ })).toHaveTextContent('All places7');
+    expect(screen.getByRole('button', { name: /All saved/ })).toHaveTextContent('All saved8');
+  });
+
+  it('FE-COMP-LISTSRAIL-013: without a known count All places shows no number', () => {
+    renderRail({ onSelectLibrary: vi.fn(), libraryCount: null });
+    expect(screen.getByRole('button', { name: /All places/ })).toHaveTextContent(/^All places$/);
   });
 });

@@ -32,3 +32,19 @@ export async function loadUnionPlaces(ids: number[]): Promise<CollectionPlace[]>
   }
   return merged;
 }
+
+/**
+ * The places of several lists with each place once, for the views over all of
+ * them (All saved, the picker's All lists): copies saved from the same trip
+ * place are one place, the way All places groups them, and the first one read
+ * stands for it. Every other saved place stays, even with the same name.
+ */
+export function distinctPlaces(places: CollectionPlace[]): CollectionPlace[] {
+  const seen = new Set<string>();
+  return places.filter((p) => {
+    const key = p.source_place_id != null ? `trip:${p.source_place_id}` : `list:${p.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

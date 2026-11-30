@@ -207,7 +207,8 @@ function CollectionsPageDesktop(): React.ReactElement {
       sharedLists={c.sharedLists}
       activeId={c.activeId}
       libraryActive={c.isLibrary}
-      savedCount={c.collections.reduce((n, l) => n + (l.place_count ?? 0), 0)}
+      savedCount={c.libraryCount?.saved ?? c.collections.reduce((n, l) => n + (l.place_count ?? 0), 0)}
+      libraryCount={c.libraryCount?.all ?? null}
       onSelectLibrary={() => c.handleSelectList('library')}
       incomingInvites={c.incomingInvites}
       onSelect={c.handleSelectList}

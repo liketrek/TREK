@@ -181,6 +181,43 @@ describe('section lists beside the page', () => {
     expect(onSelect).toHaveBeenNthCalledWith(2, 1);
     expect(onNewList).toHaveBeenCalled();
   });
+
+  it('FE-MOB-PANES-018: All places above the lists, with how many places it holds once that is known', () => {
+    const onSelectLibrary = vi.fn();
+    const { rerender } = render(
+      <MCollListNav
+        lists={[]}
+        library
+        onSelectLibrary={onSelectLibrary}
+        libraryCount={7}
+        allSaved={false}
+        activeId={null}
+        onSelect={vi.fn()}
+        onNewList={vi.fn()}
+        t={echo}
+      />
+    );
+    const all = screen.getByRole('button', { name: /collections.library.title/ });
+    expect(all).toHaveAttribute('aria-current', 'page');
+    expect(all).toHaveTextContent('7');
+    fireEvent.click(all);
+    expect(onSelectLibrary).toHaveBeenCalled();
+    rerender(
+      <MCollListNav
+        lists={[]}
+        onSelectLibrary={onSelectLibrary}
+        libraryCount={null}
+        allSaved={false}
+        activeId={null}
+        onSelect={vi.fn()}
+        onNewList={vi.fn()}
+        t={echo}
+      />
+    );
+    expect(screen.getByRole('button', { name: /collections.library.title/ })).toHaveTextContent(
+      /^collections.library.title$/
+    );
+  });
 });
 
 describe('list tabs on a wide window', () => {
