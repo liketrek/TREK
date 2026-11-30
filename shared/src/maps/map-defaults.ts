@@ -16,6 +16,19 @@ export const OPENFREEMAP_HOST = 'tiles.openfreemap.org';
 export const OPENFREEMAP_DEFAULT_STYLE = `https://${OPENFREEMAP_HOST}/styles/liberty`;
 
 /**
+ * Values of the `maplibre_style` setting that name no style document. No row
+ * held either before they were introduced, so neither changes what a saved
+ * setting meant, and a client that does not know them reads them as a foreign
+ * style and draws the default.
+ */
+
+/** MapLibre draws the user's map template (`map_tile_url`), the one Leaflet draws. */
+export const MAPLIBRE_FROM_TEMPLATE = 'trek:template';
+
+/** MapLibre draws OpenFreeMap Liberty in the light theme and OpenFreeMap Dark in the dark one. */
+export const MAPLIBRE_OFM_AUTO = 'trek:ofm-auto';
+
+/**
  * The raster tile hosts TREK ships, in the order the policy lists them.
  *
  * Leaflet loads a tile as an image, which img-src allows from every https host,

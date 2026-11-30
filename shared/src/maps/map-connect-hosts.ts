@@ -66,6 +66,21 @@ export function parseMapConnectHosts(raw: string | undefined): { hosts: string[]
   return { hosts: [...hosts], invalid };
 }
 
+/**
+ * Whether an https URL's host (`host` or `host:port`, as `URL.host` spells it)
+ * falls under one entry of the grammar above, read the way a CSP host-source
+ * reads it: a wildcard covers every subdomain but never the apex, and an entry
+ * without a port covers only the default one. Lets the client ask the same
+ * question of a tile URL that the browser will ask of the policy.
+ */
+export function mapConnectHostAllows(entry: string, urlHost: string): boolean {
+  const [entryHost = '', entryPort = ''] = entry.toLowerCase().split(':');
+  const [host = '', port = ''] = urlHost.toLowerCase().split(':');
+  if (entryPort !== (port === '443' ? '' : port)) return false;
+  if (entryHost.startsWith('*.')) return host.endsWith(entryHost.slice(1));
+  return host === entryHost;
+}
+
 /** One entry of the list, as the app config carries it. */
 export const mapConnectHostSchema = z.string().refine(isMapConnectHost, {
   message: 'Expected a host name such as tiles.example.com, *.tiles.example.com or tiles.example.com:8443',

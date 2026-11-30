@@ -1,4 +1,9 @@
-import { isMapConnectHost, mapExtraConnectHostsSchema, parseMapConnectHosts } from './map-connect-hosts';
+import {
+  isMapConnectHost,
+  mapConnectHostAllows,
+  mapExtraConnectHostsSchema,
+  parseMapConnectHosts,
+} from './map-connect-hosts';
 
 import { describe, it, expect } from 'vitest';
 
@@ -86,5 +91,28 @@ describe('mapExtraConnectHostsSchema', () => {
     const result = mapExtraConnectHostsSchema.safeParse(['tiles.example.com', 'https://tiles.example.com']);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toContain('tiles.example.com');
+  });
+});
+
+describe('mapConnectHostAllows', () => {
+  it('MAP-HOSTS-ALLOW-001: a plain entry covers its own host on the default port only', () => {
+    expect(mapConnectHostAllows('tiles.example.com', 'tiles.example.com')).toBe(true);
+    expect(mapConnectHostAllows('tiles.example.com', 'tiles.example.com:443')).toBe(true);
+    expect(mapConnectHostAllows('tiles.example.com', 'TILES.example.com')).toBe(true);
+    expect(mapConnectHostAllows('tiles.example.com', 'tiles.example.com:8443')).toBe(false);
+    expect(mapConnectHostAllows('tiles.example.com', 'a.tiles.example.com')).toBe(false);
+    expect(mapConnectHostAllows('tiles.example.com', 'tiles.example.com.evil.test')).toBe(false);
+  });
+
+  it('MAP-HOSTS-ALLOW-002: a port in the entry must be the URL port', () => {
+    expect(mapConnectHostAllows('tiles.example.com:8443', 'tiles.example.com:8443')).toBe(true);
+    expect(mapConnectHostAllows('tiles.example.com:8443', 'tiles.example.com')).toBe(false);
+  });
+
+  it('MAP-HOSTS-ALLOW-003: a wildcard covers every subdomain and never the apex', () => {
+    expect(mapConnectHostAllows('*.basemaps.cartocdn.com', 'a.basemaps.cartocdn.com')).toBe(true);
+    expect(mapConnectHostAllows('*.basemaps.cartocdn.com', 'x.y.basemaps.cartocdn.com')).toBe(true);
+    expect(mapConnectHostAllows('*.basemaps.cartocdn.com', 'basemaps.cartocdn.com')).toBe(false);
+    expect(mapConnectHostAllows('*.basemaps.cartocdn.com', 'evilbasemaps.cartocdn.com')).toBe(false);
   });
 });
