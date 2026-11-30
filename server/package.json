@@ -98,7 +98,7 @@
     "fast-xml-parser": "^5.12.1",
     "helmet": "^8.3.0",
     "imapflow": "^1.0.0",
-    "jimp": "^1.7.0",
+    "jimp": "^2.2.0",
     "json5": "^2.2.3",
     "jsonwebtoken": "^9.0.3",
     "kysely": "^0.29.9",
