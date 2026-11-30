@@ -186,11 +186,11 @@ export function useJourneyEntryForm({
       const next = [...previous];
       for (const group of groups) {
         const index = next.findIndex((pick) => pick.provider === provider && pick.passphrase === group.passphrase);
-        if (index < 0) {
+        const existing = next[index];
+        if (!existing) {
           next.push({ ...group, provider });
           continue;
         }
-        const existing = next[index]!;
         const assets = new Map(existing.assetIds.map((id, i) => [id, existing.mediaTypes?.[i] ?? 'image']));
         group.assetIds.forEach((id, i) => {
           if (!assets.has(id)) assets.set(id, group.mediaTypes?.[i] ?? 'image');

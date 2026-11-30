@@ -185,7 +185,7 @@ export default function MSheet({
   variant = 'card',
   dimTransparent = false,
   ariaLabel,
-  covered = false,
+  covered,
   className = '',
   children,
   discardGuard,
@@ -294,8 +294,8 @@ export default function MSheet({
     <div
       className="m-root fixed inset-0 z-[60]"
       role="presentation"
-      aria-hidden={covered || undefined}
-      inert={covered || undefined}
+      aria-hidden={covered}
+      inert={covered}
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose()
       }}
