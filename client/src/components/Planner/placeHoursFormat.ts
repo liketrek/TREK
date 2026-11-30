@@ -89,3 +89,8 @@ export function closedHoursLine(line: string, closedLabel: string): string {
   if (!/^(off|closed)$/i.test(times)) return line
   return day ? `${day}: ${closedLabel}` : closedLabel
 }
+
+/** A provider's whole week with its closed days in the reader's words; null without one. */
+export function closedHoursLines(lines: string[] | null | undefined, closedLabel: string): string[] | null {
+  return lines?.map(line => closedHoursLine(line, closedLabel)) ?? null
+}

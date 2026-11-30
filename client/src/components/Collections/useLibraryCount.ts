@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { placesLibraryRepo } from '../../repo/placesLibraryRepo';
 
 /** How many places All places holds, and how many of them are saved in a list; each place once. */
-export interface LibraryCounts {
+interface LibraryCounts {
   all: number;
   saved: number;
 }
