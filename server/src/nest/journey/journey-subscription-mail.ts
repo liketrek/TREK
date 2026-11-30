@@ -67,7 +67,16 @@ export function digestLine(entry: DigestEntry): string {
   return detail ? `• ${title} (${detail})` : `• ${title}`;
 }
 
-/** The daily mail naming what was published on the link since the last one. */
+/** The intro without the colon that leads into a list, for a digest that names no entry. */
+function withoutTrailingColon(text: string): string {
+  const trimmed = text.trimEnd();
+  return trimmed.endsWith(':') || trimmed.endsWith('：') ? trimmed.slice(0, -1).trimEnd() : trimmed;
+}
+
+/**
+ * The daily mail naming what was published on the link since the last one.
+ * Given no entries (a link behind a password), it only says there is something new.
+ */
 export function digestMail(
   lang: string,
   journey: string,
@@ -77,9 +86,10 @@ export function digestMail(
   const s = stringsFor(lang);
   const shown = entries.slice(0, DIGEST_MAX_ENTRIES).map(digestLine);
   const more = entries.length > DIGEST_MAX_ENTRIES ? ['…'] : [];
+  const intro = withJourney(s.digestIntro, journey);
   return {
     subject: withJourney(s.digestSubject, journey),
-    body: [withJourney(s.digestIntro, journey), '', ...shown, ...more].join('\n'),
+    body: shown.length > 0 ? [intro, '', ...shown, ...more].join('\n') : withoutTrailingColon(intro),
     lang,
     cta: { label: s.digestCta, href: publicJourneyUrl(tokens.link) },
     footer: { text: s.footer, linkLabel: s.unsubscribe, href: unsubscribeUrl(tokens.unsubscribe) },

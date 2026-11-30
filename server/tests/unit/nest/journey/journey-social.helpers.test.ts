@@ -114,6 +114,13 @@ describe('the mails of a follower', () => {
     );
   });
 
+  it('JSOCIAL-HELP-014: a digest without entries only says there is something new, without a dangling colon', () => {
+    const en = digestMail('en', 'Azores', [], { link: 'tok', unsubscribe: 'u' });
+    expect(en.body).toBe('There is something new to read in "Azores"');
+    expect(en.cta.href).toMatch(/\/public\/journey\/tok$/);
+    expect(digestMail('ja', 'Azores', [], { link: 'tok', unsubscribe: 'u' }).body).not.toMatch(/[:：]$/);
+  });
+
   it('JSOCIAL-HELP-012: a follower language is one the app ships, else English', () => {
     expect(subscriberLocale('fr')).toBe('fr');
     expect(subscriberLocale('klingon')).toBe('en');

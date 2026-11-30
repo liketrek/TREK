@@ -438,4 +438,26 @@ describe('the daily digest', () => {
     expect(await digest.run(new Date())).toMatchObject({ journeys: 0, mailed: 0 });
     expect(send).not.toHaveBeenCalled();
   });
+
+  it('JSOCIAL-E2E-031: a follower of a link that got a password hears of something new, never what', async () => {
+    const send = mailWorks();
+    const { owner, journey } = await journeyWithPeople();
+    const token = await share(journey.id, owner.id, { allow_subscriptions: true });
+    await request(server).post(`/api/public/journey/${token}/subscribe`).send({ email: 'locked-out@example.com' });
+    const follower = must(await findRow(orm, JourneyShareSubscribers, { email: 'locked-out@example.com' }));
+    await request(server).post('/api/public/journey-subscriptions/confirm').send({ token: follower.confirm_token });
+    await share(journey.id, owner.id, { password: 'a new secret' });
+    send.mockClear();
+
+    await makeJourneyEntry(orm, journey.id, owner.id, { title: 'Behind the password', location_name: 'Furnas' });
+    await app.get(JourneyDigestService, { strict: false }).run(new Date());
+    await notifications.settled();
+
+    const mails = send.mock.calls.filter(([to]) => to === 'locked-out@example.com');
+    expect(mails).toHaveLength(1);
+    const [, mail] = must(mails[0]);
+    expect(mail.body).not.toContain('Behind the password');
+    expect(mail.body).not.toContain('Furnas');
+    expect(mail.cta.href).toContain(`/public/journey/${token}`);
+  });
 });

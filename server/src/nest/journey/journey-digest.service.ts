@@ -49,7 +49,8 @@ function message(err: unknown): string {
  * - every confirmed follower of its share link gets one mail naming them, when
  *   the link allows following, still works, shows its timeline or its map,
  *   and the instance can send mail; each at most once a day, in the language
- *   they chose, with the link that stops the mails;
+ *   they chose, with the link that stops the mails (a link behind a password
+ *   only says that there is something new, without naming the entries);
  * - and the entries are marked as told, so no digest names one twice, also
  *   when it goes back to a draft and comes out again.
  *
@@ -138,9 +139,13 @@ export class JourneyDigestService {
     if (!link || !link.allow_subscriptions || shareLinkExpired(link.expires_at, now)) return 0;
     if (!link.share_timeline && !link.share_map) return 0;
     const due = await this.subscribersRepo.listDue(link.id, dbNow(new Date(now.getTime() - DIGEST_MIN_GAP_MS)));
+    // A link behind a password names no entry in a mail: a follower keeps the
+    // mails after the owner changed the password, and a mail is no place for
+    // what the password guards. They only hear that there is something new.
+    const named = link.password_hash ? [] : entries;
     const mailed: number[] = [];
     for (const follower of due) {
-      const mail = digestMail(follower.locale, title, entries, {
+      const mail = digestMail(follower.locale, title, named, {
         link: link.token,
         unsubscribe: follower.unsubscribe_token,
       });
