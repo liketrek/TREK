@@ -98,7 +98,7 @@ describe('the journal entries card', () => {
     expect(screen.getByText('4 photos')).toBeInTheDocument();
     expect(screen.getByText('Opens with a video')).toBeInTheDocument();
     expect(screen.getByText('Berlin 2026')).toBeInTheDocument();
-    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/7/thumbnail');
+    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/7/preview');
   });
 
   it('FE-AI-JOURNEY-002: an entry without a photo takes the width, and a known mood and weather are named', () => {
@@ -236,7 +236,7 @@ describe('a change row of a journal entry', () => {
     expect(screen.getByText('Tue, Oct 21')).toBeInTheDocument();
     expect(screen.getByText('Museum Island')).toBeInTheDocument();
     expect(screen.queryByText('Not a fact')).toBeNull();
-    expect(document.querySelector('img')).toHaveAttribute('src', '/api/photos/7/thumbnail');
+    expect(document.querySelector('img')).toHaveAttribute('src', '/api/photos/7/preview');
     first.unmount();
 
     const second = inView(<AssistantChangeCard items={[item('applied', held)]} />, { onOpen });

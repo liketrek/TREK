@@ -170,7 +170,7 @@ function FeedPhoto({ entry }: { entry: JourneyEntry }) {
         </span>
       ) : (
         <img
-          src={`/api/photos/${photoId}/thumbnail`}
+          src={`/api/photos/${photoId}/preview`}
           alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"

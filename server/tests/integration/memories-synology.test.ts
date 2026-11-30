@@ -704,6 +704,27 @@ describe('Synology asset access', () => {
     expect(res.status).toBe(200);
   });
 
+  it('SYNO-032c — GET /api/photos/:id/preview asks Synology for its xl rendition (#2874)', async () => {
+    const { user } = await makeUser(orm);
+    await setSynologyCredentials(orm, user.id, 'https://synology.example.com', 'admin', 'pass');
+    const trekPhotoId = await insertRow(orm, TrekPhotos, {
+      provider: 'synologyphotos',
+      asset_id: '101_cachekey',
+      owner: user.id,
+    });
+    vi.mocked(safeFetch).mockClear();
+
+    const res = await request(app).get(`/api/photos/${trekPhotoId}/preview`).set('Cookie', authCookie(user.id));
+
+    expect(res.status).toBe(200);
+    const sizes = vi
+      .mocked(safeFetch)
+      .mock.calls.map((call) => new URL(String(call[0])))
+      .filter((url) => url.searchParams.get('api') === 'SYNO.Foto.Thumbnail')
+      .map((url) => url.searchParams.get('size'));
+    expect(sizes).toEqual(['xl']);
+  });
+
   it('SYNO-033 — GET /assets/original streams image data for shared photo', async () => {
     const { user: owner } = await makeUser(orm);
     const { user: member } = await makeUser(orm);

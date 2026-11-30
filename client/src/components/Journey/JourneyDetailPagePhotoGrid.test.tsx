@@ -17,16 +17,16 @@ function buildPhoto(overrides: Partial<JourneyPhoto> = {}): JourneyPhoto {
 }
 
 describe('PhotoImg', () => {
-  it('asks for the thumbnail of a photo', () => {
+  it('asks for the preview of a photo, the size a large tile needs (#2874)', () => {
     const { container } = render(<PhotoImg photo={buildPhoto()} />)
 
-    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/515/thumbnail')
+    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/515/preview')
   })
 
   it('shows the poster of a clip behind the play badge', () => {
     const { container } = render(<PhotoImg photo={buildPhoto({ media_type: 'video', thumbnail_path: 'journey/poster.jpg' })} />)
 
-    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/515/thumbnail')
+    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/515/preview')
     expect(container.querySelector('svg')).not.toBeNull()
   })
 
@@ -43,6 +43,6 @@ describe('PhotoImg', () => {
   it('still asks the server for a provider clip, which serves its own poster', () => {
     const { container } = render(<PhotoImg photo={buildPhoto({ media_type: 'video', provider: 'immich', thumbnail_path: null })} />)
 
-    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/515/thumbnail')
+    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/515/preview')
   })
 })

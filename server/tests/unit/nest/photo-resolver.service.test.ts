@@ -443,6 +443,56 @@ describe('streamPhoto — dispatch', () => {
   });
 });
 
+describe('streamPhoto — the preview a large tile asks for (#2874)', () => {
+  it('RESOLVE-040: a local photo answers its 800 px thumbnail, for the owner and for a share link alike', async () => {
+    const id = await insertPhoto({
+      provider: 'local',
+      file_path: 'journey/x.jpg',
+      thumbnail_path: 'journey/thumbs/h.jpg',
+    });
+    storage.exists.mockResolvedValue(true);
+    const res = makeRes();
+
+    await svc.streamPhoto(res as never, 1, id, 'preview');
+    await svc.streamPublicPhoto(res as never, 1, id, 'preview');
+
+    expect(storage.sendToResponse.mock.calls.map((call) => call[1])).toEqual(['thumbs/h.jpg', 'thumbs/h.jpg']);
+    expect(publicMedia.renditionFor).not.toHaveBeenCalled();
+  });
+
+  it('RESOLVE-041: a local video without a poster answers 404 rather than the whole clip', async () => {
+    const id = await insertPhoto({ provider: 'local', file_path: 'journey/clip.mp4', media_type: 'video' });
+    storage.exists.mockResolvedValue(true);
+    const res = makeRes();
+
+    await svc.streamPhoto(res as never, 1, id, 'preview');
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ error: 'No poster available' });
+    expect(storage.sendToResponse).not.toHaveBeenCalled();
+  });
+
+  it('RESOLVE-042: a provider photo is asked for its preview past the thumbnail cache, without the Range', async () => {
+    const immichId = await insertPhoto({ provider: 'immich', asset_id: 'a1', owner_id: 5 });
+    const synologyId = await insertPhoto({ provider: 'synologyphotos', asset_id: 's1', owner_id: 9 });
+    const res = makeRes();
+
+    await svc.streamPhoto(res as never, 3, immichId, 'preview', 'bytes=0-99');
+    await svc.streamPhoto(res as never, 4, synologyId, 'preview');
+
+    expect(cache.serveFresh).not.toHaveBeenCalled();
+    expect(immich.streamImmichAsset).toHaveBeenCalledWith(
+      res,
+      3,
+      'a1',
+      'preview',
+      5,
+      expect.objectContaining({ range: undefined, publicView: false }),
+    );
+    expect(synology.streamSynologyAsset).toHaveBeenCalledWith(res, 4, 9, 's1', 'preview', undefined, undefined);
+  });
+});
+
 describe('getPhotoInfo — dispatch', () => {
   it('RESOLVE-010: rejects an unknown photo id', async () => {
     const result = await svc.getPhotoInfo(1, 999999);

@@ -544,7 +544,7 @@ export class ImmichService {
     response: Response,
     userId: number,
     assetId: string,
-    kind: 'thumbnail' | 'original',
+    kind: 'thumbnail' | 'preview' | 'original',
     ownerUserId?: number,
     opts?: { mediaType?: string | null; range?: string; publicView?: boolean },
   ): Promise<void> {
@@ -572,6 +572,12 @@ export class ImmichService {
       // Immich generates a poster thumbnail for video too.
       url = `${creds.immich_url}/api/assets/${assetId}/thumbnail?size=thumbnail`;
       timeout = 10000;
+    } else if (kind === 'preview') {
+      // The medium rendition for a large tile (#2874), a video's poster at that
+      // size too. Re-encoded without the stored metadata, so a share link's
+      // viewer may have it as well.
+      url = `${creds.immich_url}/api/assets/${assetId}/thumbnail?size=preview`;
+      timeout = 30000;
     } else if (isVideo) {
       // Transcoded, broadly-compatible MP4 with byte-range support; forward the
       // viewer's Range so the player can seek. No abort timeout — video is a long

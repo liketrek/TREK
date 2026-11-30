@@ -91,7 +91,8 @@ export default function JourneyEntryCover({
   // A clip without a poster has no picture to fill the card with; its thumbnail
   // route 404s and an <img> pointed at it would draw the broken glyph (#2341).
   const posterless = first != null && posterlessVideo(first)
-  const src = photoId == null || posterless ? null : photoUrlFor ? photoUrlFor(photoId) : `/api/photos/${photoId}/thumbnail`
+  // The card fills its tile with the photo, too large for the thumbnail (#2874).
+  const src = photoId == null || posterless ? null : photoUrlFor ? photoUrlFor(photoId) : `/api/photos/${photoId}/preview`
 
   const title = cardTitle(entry, t)
   const place = cardPlace(entry)

@@ -19,6 +19,7 @@ import {
 import type { JourneyEntry, JourneyTrip } from '../../store/journeyStore';
 import { DatePicker } from './JourneyDetailPageDatePicker';
 import { ScrollTrigger } from './JourneyDetailPageScrollTrigger';
+import { providerAssetUrl } from './providerAssetUrl';
 
 export type ProviderPhotoGroup = { assetIds: string[]; passphrase?: string; mediaTypes?: string[] };
 
@@ -691,13 +692,13 @@ export function ProviderPicker({
                               }`}
                             >
                               <img
-                                src={`/api/integrations/memories/${provider}/assets/0/${asset.id}/${userId}/thumbnail${selectedAlbumPassphrase ? `?passphrase=${encodeURIComponent(selectedAlbumPassphrase)}` : ''}`}
+                                src={providerAssetUrl(provider, asset.id, userId, 'thumbnail', selectedAlbumPassphrase)}
                                 alt=""
                                 className="h-full w-full object-cover"
                                 loading="lazy"
                                 onError={(e) => {
                                   const img = e.currentTarget;
-                                  const original = `/api/integrations/memories/${provider}/assets/0/${asset.id}/${userId}/original${selectedAlbumPassphrase ? `?passphrase=${encodeURIComponent(selectedAlbumPassphrase)}` : ''}`;
+                                  const original = providerAssetUrl(provider, asset.id, userId, 'original', selectedAlbumPassphrase);
                                   if (!img.src.includes('/original')) img.src = original;
                                 }}
                               />

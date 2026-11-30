@@ -24,7 +24,7 @@ describe('JourneyEntryCover', () => {
     // empty alt and no img role.
     const { container } = render(<JourneyEntryCover entry={buildEntry()} dayColor="#6366f1" isActive={false} onClick={() => {}} />)
 
-    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/7/thumbnail')
+    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/7/preview')
     expect(screen.getByText('Mercado da Ribeira')).toBeInTheDocument()
     expect(screen.getByText('Lisbon, Portugal')).toBeInTheDocument()
   })
@@ -35,7 +35,7 @@ describe('JourneyEntryCover', () => {
     const { container } = render(<JourneyEntryCover entry={buildEntry({ photos: [] })} dayColor="#6366f1" isActive={false} onClick={() => {}} />)
 
     // The country's flag is an <img> of its own, so the photo is queried by source.
-    expect(container.querySelector('img[src*="/thumbnail"]')).toBeNull()
+    expect(container.querySelector('img[src*="/api/photos/"]')).toBeNull()
     expect(screen.getByText('Mercado da Ribeira')).toBeInTheDocument()
   })
 
@@ -121,7 +121,7 @@ describe('JourneyEntryCover', () => {
     const entry = buildEntry({ photos: [{ photo_id: 7, media_type: 'video', provider: 'local', thumbnail_path: null }] })
     const { container } = render(<JourneyEntryCover entry={entry} dayColor="#6366f1" isActive={false} onClick={() => {}} />)
 
-    expect(container.querySelector('img[src*="/thumbnail"]')).toBeNull()
+    expect(container.querySelector('img[src*="/api/photos/"]')).toBeNull()
     expect(container.querySelector('svg.lucide-play')).toBeInTheDocument()
     expect(container.querySelector('svg.lucide-map-pin')).toBeNull()
   })
@@ -130,7 +130,7 @@ describe('JourneyEntryCover', () => {
     const entry = buildEntry({ photos: [{ photo_id: 7, media_type: 'video', provider: 'local', thumbnail_path: 'journey/poster.jpg' }] })
     const { container } = render(<JourneyEntryCover entry={entry} dayColor="#6366f1" isActive={false} onClick={() => {}} />)
 
-    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/7/thumbnail')
+    expect(container.querySelector('img')).toHaveAttribute('src', '/api/photos/7/preview')
     expect(container.querySelector('svg.lucide-play')).toBeNull()
   })
 

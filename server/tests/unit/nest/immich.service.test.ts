@@ -988,6 +988,23 @@ describe('streamImmichAsset', () => {
     expect(urls[2]).toContain('/api/assets/v1/video/playback');
   });
 
+  it('IMMICH-041f: a preview asks Immich for its preview rendition, a video its poster at that size (#2874)', async () => {
+    await seedUser(13, 'https://immich.example', 'owner-key');
+    safeFetch.mockResolvedValue(upstream({ contentType: 'image/jpeg', body: 'bytes' }));
+
+    await svc.streamImmichAsset(makeRes() as never, USER, 'a1', 'preview', 13);
+    await svc.streamImmichAsset(makeRes() as never, USER, 'v1', 'preview', 13, {
+      mediaType: 'video',
+      publicView: true,
+    });
+
+    const urls = safeFetch.mock.calls.map((call) => String(call[0]));
+    expect(urls).toEqual([
+      expect.stringContaining('/api/assets/a1/thumbnail?size=preview'),
+      expect.stringContaining('/api/assets/v1/thumbnail?size=preview'),
+    ]);
+  });
+
   describe('a public video', () => {
     const located = { exifInfo: { latitude: 38.1, longitude: 13.1, fileSizeInByte: 5000 } };
     const playback = (total: number) => ({

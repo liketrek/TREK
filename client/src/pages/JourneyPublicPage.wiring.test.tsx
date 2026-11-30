@@ -170,7 +170,7 @@ describe('JourneyPublicPage wiring', () => {
 
   it('FE-JRN-PUBWIRE-009: a two-photo entry opens the lightbox at the clicked index', () => {
     const { hook } = setup({ timelineEntries: [buildEntry({ photos: [photo(1), photo(2)] })] });
-    fireEvent.click(document.querySelector('img[src="/api/public/journey/tok-1/photos/20/thumbnail"]')!);
+    fireEvent.click(document.querySelector('img[src="/api/public/journey/tok-1/photos/20/preview"]')!);
     expect(hook.setLightbox).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
   });
 
@@ -181,7 +181,7 @@ describe('JourneyPublicPage wiring', () => {
     expect(screen.getByText('+1')).toBeInTheDocument();
 
     for (const [photoId, index] of [[10, 0], [20, 1], [30, 2]] as const) {
-      fireEvent.click(document.querySelector(`img[src="/api/public/journey/tok-1/photos/${photoId}/thumbnail"]`)!.parentElement!);
+      fireEvent.click(document.querySelector(`img[src="/api/public/journey/tok-1/photos/${photoId}/preview"]`)!.parentElement!);
       expect(hook.setLightbox).toHaveBeenLastCalledWith(expect.objectContaining({ index }));
     }
   });
@@ -272,9 +272,10 @@ describe('JourneyPublicPage wiring', () => {
 
     // The cover card draws this URL in an <img>, so it has to be the poster, not
     // the file itself: /original is the clip for a video and a full-size JPEG for
-    // a photo (#2341). The own-journey cover already asks for /thumbnail.
+    // a photo (#2341). It fills the card, so it is the preview, as the
+    // own-journey cover's is (#2874).
     const publicPhotoUrl = mocks.captured.mobileTimeline.publicPhotoUrl as (id: number) => string;
-    expect(publicPhotoUrl(55)).toBe('/api/public/journey/tok-1/photos/55/thumbnail');
+    expect(publicPhotoUrl(55)).toBe('/api/public/journey/tok-1/photos/55/preview');
 
     (mocks.captured.mobileTimeline.onEntryClick as (e: PublicEntry) => void)(buildEntry({ id: 9 }));
     expect(hook.setViewingEntry).toHaveBeenCalledWith(expect.objectContaining({ id: 9 }));

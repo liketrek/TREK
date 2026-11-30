@@ -69,7 +69,11 @@ const WEATHER_CONFIG: Record<string, { icon: typeof Sun; label: string }> = {
   cold: { icon: Snowflake, label: 'Cold' },
 };
 
-function photoUrl(p: { photo_id: number }, shareToken: string, kind: 'thumbnail' | 'original' = 'original'): string {
+function photoUrl(
+  p: { photo_id: number },
+  shareToken: string,
+  kind: 'thumbnail' | 'preview' | 'original' = 'original'
+): string {
   return `/api/public/journey/${shareToken}/photos/${p.photo_id}/${kind}`;
 }
 
@@ -336,7 +340,7 @@ export default function JourneyPublicPage() {
                           >
                             {!posterlessVideo(p) && (
                               <img
-                                src={photoUrl(p, token!, 'thumbnail')}
+                                src={photoUrl(p, token!, 'preview')}
                                 alt=""
                                 className={`h-full w-full ${p.media_type === 'video' ? 'object-contain' : 'object-cover'
                                   }`}
@@ -366,7 +370,7 @@ export default function JourneyPublicPage() {
                             <ClipTile />
                           ) : (
                             <img
-                              src={photoUrl(photos[0], token!, 'thumbnail')}
+                              src={photoUrl(photos[0], token!, 'preview')}
                               alt=""
                               className={`h-full w-full ${photos[0].media_type === 'video' ? 'object-contain bg-black' : 'object-cover'
                                 }`}
@@ -383,7 +387,7 @@ export default function JourneyPublicPage() {
                               <ClipTile />
                             ) : (
                               <img
-                                src={photoUrl(photos[1], token!, 'thumbnail')}
+                                src={photoUrl(photos[1], token!, 'preview')}
                                 alt=""
                                 className={`h-full w-full ${photos[1].media_type === 'video' ? 'object-contain bg-black' : 'object-cover'
                                   }`}
@@ -399,7 +403,7 @@ export default function JourneyPublicPage() {
                               <ClipTile />
                             ) : (
                               <img
-                                src={photoUrl(photos[2], token!, 'thumbnail')}
+                                src={photoUrl(photos[2], token!, 'preview')}
                                 alt=""
                                 className={`h-full w-full ${photos[2].media_type === 'video' ? 'object-contain bg-black' : 'object-cover'
                                   }`}
@@ -718,7 +722,7 @@ export default function JourneyPublicPage() {
               dark={document.documentElement.classList.contains('dark')}
               readOnly
               onEntryClick={(entry) => setViewingEntry(entry as any)}
-              publicPhotoUrl={(photoId) => `/api/public/journey/${token}/photos/${photoId}/thumbnail`}
+              publicPhotoUrl={(photoId) => `/api/public/journey/${token}/photos/${photoId}/preview`}
               carouselBottom="calc(env(safe-area-inset-bottom, 16px) + 8px)"
               cartoApiKey={cartoApiKey}
               layers={mapLayers}

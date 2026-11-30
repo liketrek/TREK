@@ -184,7 +184,7 @@ export class JourneyService {
     return this.share.validateShareTokenForAsset(token, assetId);
   }
   /** The public share's photo bytes: local files go out without their location. */
-  streamPhoto(res: Response, ownerId: number, photoId: number, kind: 'thumbnail' | 'original') {
+  streamPhoto(res: Response, ownerId: number, photoId: number, kind: 'thumbnail' | 'preview' | 'original') {
     return this.photoResolver.streamPublicPhoto(res, ownerId, photoId, kind);
   }
   /**
@@ -201,7 +201,7 @@ export class JourneyService {
     res: Response,
     provider: string,
     ref: { userId: number; ownerId: number; assetId: string },
-    kind: 'thumbnail' | 'original',
+    kind: 'thumbnail' | 'preview' | 'original',
   ): Promise<void> | null {
     const backend = this.providers.get(provider);
     if (!backend) return null;

@@ -1191,6 +1191,23 @@ describe('JourneyPublicController', () => {
     expect(streamPhoto).toHaveBeenCalledWith({}, 3, 7, 'thumbnail');
   });
 
+  it('both photo proxies hand a preview on as one (#2874), and any other size as the original', async () => {
+    const streamPhoto = vi.fn().mockResolvedValue(undefined);
+    const streamProviderAsset = vi.fn().mockResolvedValue(undefined);
+    const s = svc({
+      validateShareTokenForPhoto: vi.fn().mockReturnValue({ ownerId: 3 }),
+      validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 3 }),
+      streamPhoto,
+      streamProviderAsset,
+    } as Partial<JourneyService>);
+    const proxy = new JourneyPublicController(s, storageStub, publicMediaStub);
+    await proxy.photo('tok', 7, 'preview', {} as Response);
+    await proxy.photo('tok', 7, 'huge', {} as Response);
+    await proxy.legacyPhoto('tok', 'immich', 'a1', 'preview', {} as Response);
+    expect(streamPhoto.mock.calls.map((call) => call[3])).toEqual(['preview', 'original']);
+    expect(streamProviderAsset).toHaveBeenCalledWith({}, 'immich', { userId: 3, ownerId: 3, assetId: 'a1' }, 'preview');
+  });
+
   it('legacy photo proxy: synology streams, and a failure becomes a 404 json', async () => {
     const streamProviderAsset = vi.fn().mockResolvedValue(undefined);
     const s = svc({

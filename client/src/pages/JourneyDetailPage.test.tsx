@@ -168,7 +168,7 @@ describe('JourneyDetailPage', () => {
       // img with alt="" is presentational (no 'img' role), so query the DOM directly
       const images = document.querySelectorAll('img');
       const srcs = Array.from(images).map((img) => img.getAttribute('src'));
-      expect(srcs).toContain('/api/photos/100/thumbnail');
+      expect(srcs).toContain('/api/photos/100/preview');
     });
   });
 
@@ -413,7 +413,7 @@ describe('JourneyDetailPage', () => {
       await renderAndWait();
       const imgs = document.querySelectorAll('img');
       const photoSrcs = Array.from(imgs).map((img) => img.getAttribute('src'));
-      expect(photoSrcs).toContain('/api/photos/100/thumbnail');
+      expect(photoSrcs).toContain('/api/photos/100/preview');
     });
   });
 
@@ -452,9 +452,9 @@ describe('JourneyDetailPage', () => {
 
       const imgs = document.querySelectorAll('img');
       const photoSrcs = Array.from(imgs).map((img) => img.getAttribute('src'));
-      expect(photoSrcs).toContain('/api/photos/100/thumbnail');
-      expect(photoSrcs).toContain('/api/photos/101/thumbnail');
-      expect(photoSrcs).toContain('/api/photos/102/thumbnail');
+      expect(photoSrcs).toContain('/api/photos/100/preview');
+      expect(photoSrcs).toContain('/api/photos/101/preview');
+      expect(photoSrcs).toContain('/api/photos/102/preview');
     });
   });
 
@@ -2576,8 +2576,8 @@ describe('JourneyDetailPage', () => {
       // Both photos render in the grid
       const imgs = document.querySelectorAll('img');
       const srcs = Array.from(imgs).map(img => img.getAttribute('src'));
-      expect(srcs).toContain('/api/photos/100/thumbnail');
-      expect(srcs).toContain('/api/photos/101/thumbnail');
+      expect(srcs).toContain('/api/photos/100/preview');
+      expect(srcs).toContain('/api/photos/101/preview');
     });
   });
 

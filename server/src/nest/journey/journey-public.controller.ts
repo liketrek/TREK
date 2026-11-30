@@ -19,6 +19,15 @@ import type { Response } from 'express';
 import path from 'node:path';
 
 /**
+ * The size a share link's photo route was asked for. Anything but the two
+ * smaller renditions is the original, as it has always been; `preview` (#2874)
+ * used to fall into that and sent the full image to a large tile.
+ */
+function sharedPhotoKind(kind: string): 'thumbnail' | 'preview' | 'original' {
+  return kind === 'thumbnail' || kind === 'preview' ? kind : 'original';
+}
+
+/**
  * /api/public/journey — unauthenticated, share-token validated read + photo
  * proxy for publicly shared journeys.
  *
@@ -85,7 +94,7 @@ export class JourneyPublicController {
     if (!valid) {
       throw new HttpException({ error: 'Not found' }, 404);
     }
-    await this.journey.streamPhoto(res, valid.ownerId, photoId, kind === 'thumbnail' ? 'thumbnail' : 'original');
+    await this.journey.streamPhoto(res, valid.ownerId, photoId, sharedPhotoKind(kind));
   }
 
   @Get(':token/photo/:provider/:assetId/:ownerId/:kind')
@@ -101,7 +110,7 @@ export class JourneyPublicController {
       throw new HttpException({ error: 'Not found' }, 404);
     }
 
-    const wantThumb = kind === 'thumbnail' ? 'thumbnail' : 'original';
+    const wanted = sharedPhotoKind(kind);
 
     if (provider === 'local') {
       // Local journey assets are flat filenames. basename() kept for shape;
@@ -134,7 +143,7 @@ export class JourneyPublicController {
       res,
       provider,
       { userId: effectiveOwnerId, ownerId: effectiveOwnerId, assetId },
-      wantThumb,
+      wanted,
     );
     if (streaming === null) {
       res.status(404).json({ error: 'Provider not supported' });

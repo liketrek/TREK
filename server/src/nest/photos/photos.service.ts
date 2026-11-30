@@ -20,7 +20,7 @@ export class PhotosService {
     return this.access.canAccessTrekPhoto(userId, photoId);
   }
 
-  stream(res: Response, userId: number, photoId: number, kind: 'thumbnail' | 'original', range?: string) {
+  stream(res: Response, userId: number, photoId: number, kind: 'thumbnail' | 'preview' | 'original', range?: string) {
     return this.resolver.streamPhoto(res, userId, photoId, kind, range);
   }
 

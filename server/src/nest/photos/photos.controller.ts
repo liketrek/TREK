@@ -8,7 +8,7 @@ import { Controller, Get, Headers, HttpException, Param, Res, UseGuards } from '
 import type { Response } from 'express';
 
 /**
- * /api/photos/:id/{thumbnail,original,info} — global (not trip-scoped) photo
+ * /api/photos/:id/{thumbnail,preview,original,info} — global (not trip-scoped) photo
  * access for the memories/journey features. Streaming endpoints write straight
  * to the response via the resolver service.
  *
@@ -37,6 +37,18 @@ export class PhotosController {
   async thumbnail(@CurrentUser() user: User, @Param('id') id: string, @Res() res: Response): Promise<void> {
     const photoId = await this.requireAccess(user, id);
     await this.photos.stream(res, user.id, photoId, 'thumbnail');
+  }
+
+  /**
+   * The medium rendition for a large tile (#2874): the provider's preview
+   * (Immich `preview`, Synology `xl`), a local photo's 800 px thumbnail. Same
+   * access check as the other two.
+   */
+  // response-contract-exempt: streams the image bytes through @Res(), there is no JSON body to check.
+  @Get(':id/preview')
+  async preview(@CurrentUser() user: User, @Param('id') id: string, @Res() res: Response): Promise<void> {
+    const photoId = await this.requireAccess(user, id);
+    await this.photos.stream(res, user.id, photoId, 'preview');
   }
 
   @Get(':id/original')
