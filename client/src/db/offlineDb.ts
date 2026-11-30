@@ -20,6 +20,7 @@ import type {
   PackingItem,
   Place,
   Reservation,
+  Settings,
   Tag,
   TodoItem,
   Trip,
@@ -260,6 +261,18 @@ interface AtlasSnapshotRow {
   data: unknown;
 }
 
+/**
+ * The account's settings as the server last answered them, one row. Kept so an
+ * offline cold start draws the map provider, style and template the user chose
+ * instead of the built-in defaults; the server stays the source of truth and the
+ * next answer replaces the row. The database is the signed-in user's own, so the
+ * row needs no user key and goes with the database on logout.
+ */
+interface CachedAccountSettings {
+  key: 'account';
+  settings: Partial<Settings>;
+}
+
 export interface SyncMeta {
   tripId: number;
   lastSyncedAt: number | null;
@@ -394,6 +407,7 @@ export class TrekOfflineDb extends Dexie {
   tripAddons!: Table<CachedTripAddons, number>;
   userMutationQueue!: Table<UserQueuedMutation, string>;
   atlasSnapshot!: Table<AtlasSnapshotRow, AtlasSnapshotPart>;
+  accountSettings!: Table<CachedAccountSettings, 'account'>;
 
   constructor(name: string = ANON_DB_NAME) {
     super(name);
@@ -514,6 +528,11 @@ export class TrekOfflineDb extends Dexie {
       atlasSnapshot: 'part',
       userMutationQueue: 'id, status, createdAt, entity',
     });
+
+    // v18: the account's settings as the server last answered them, one row, so
+    // an offline cold start shows the user's map instead of the defaults. A new
+    // table: nothing an install already holds is touched.
+    this.version(18).stores({ accountSettings: 'key' });
   }
 }
 
@@ -551,6 +570,15 @@ export async function reopenForUser(userId: number | string): Promise<void> {
 /** Point the offline DB at the anonymous database (call on logout). */
 export async function reopenAnonymous(): Promise<void> {
   await switchTo(ANON_DB_NAME);
+}
+
+/**
+ * Whether the open database belongs to a signed-in account. Account data (its
+ * settings) is only ever kept there, never in the anonymous database the next
+ * person on this device would open.
+ */
+export function isAccountDb(): boolean {
+  return _db.name !== ANON_DB_NAME;
 }
 
 /**

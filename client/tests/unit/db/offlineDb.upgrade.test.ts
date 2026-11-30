@@ -60,6 +60,7 @@ const HISTORY: Record<number, StoreSpec> = {
   15: { tripTags: 'tripId' },
   16: { tripAddons: 'tripId' },
   17: { atlasSnapshot: 'part', userMutationQueue: 'id, status, createdAt, entity' },
+  18: { accountSettings: 'key' },
 };
 
 const HISTORY_VERSIONS = Object.keys(HISTORY)
@@ -163,6 +164,10 @@ function rowsAt(version: number): Record<string, Record<string, unknown>> {
       lastError: null,
       schemaVersion: 1,
       buildVersion: '5.3.0',
+    },
+    accountSettings: {
+      key: 'account',
+      settings: { map_provider: 'maplibre-gl', maplibre_style: 'https://tiles.openfreemap.org/styles/bright' },
     },
   };
   const tables = schemaAt(version);
@@ -454,6 +459,20 @@ const UPGRADE_CASES: Record<number, UpgradeCase> = {
       expect(await db.userMutationQueue.where('entity').equals('atlasCountry:DE').count()).toBe(1);
       expect(await db.userMutationQueue.where('status').equals('failed').count()).toBe(1);
       expect(await db.userMutationQueue.orderBy('createdAt').primaryKeys()).toEqual(['b', 'a']);
+    },
+  },
+  18: {
+    intent: 'adds the kept account settings, and leaves every table an install holds as it was',
+    check: async (db) => {
+      // Nothing is kept until the server answers once after the upgrade.
+      expect(await db.accountSettings.count()).toBe(0);
+      // One row: the next answer replaces the one kept before.
+      await db.accountSettings.put({ key: 'account', settings: { map_provider: 'mapbox-gl' } });
+      await db.accountSettings.put({ key: 'account', settings: { map_provider: 'maplibre-gl' } });
+      expect(await db.accountSettings.count()).toBe(1);
+      expect((await db.accountSettings.get('account'))?.settings).toEqual({ map_provider: 'maplibre-gl' });
+      // The account queue from v17 is untouched by the new table.
+      expect(await db.userMutationQueue.count()).toBe(1);
     },
   },
 };
