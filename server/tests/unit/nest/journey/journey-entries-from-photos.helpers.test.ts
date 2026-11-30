@@ -4,6 +4,7 @@
  * a group becomes and the title it gets without a place name.
  */
 import {
+  captureInstant,
   carriedOffsetMinutes,
   centroid,
   clusterCaptures,
@@ -48,6 +49,27 @@ describe('carriedOffsetMinutes', () => {
     expect(carriedOffsetMinutes('2026-05-14')).toBeNull();
     expect(carriedOffsetMinutes('2026-05-14T09:10:00+15:00')).toBeNull();
     expect(carriedOffsetMinutes('2026-05-14T09:10:00+02:75')).toBeNull();
+    // SQL's spelling, a space between day and time.
+    expect(carriedOffsetMinutes('2026-05-14 09:10:00+02:00')).toBe(120);
+  });
+});
+
+describe('captureInstant', () => {
+  it("JRNPHOTOS-HELP-020: a capture time without a zone is UTC, whatever the server's own clock", () => {
+    const utc = Date.UTC(2026, 4, 14, 23, 30);
+    expect(captureInstant('2026-05-14T23:30:00Z')).toBe(utc);
+    expect(captureInstant('2026-05-14T23:30:00')).toBe(utc);
+    expect(captureInstant('2026-05-14 23:30')).toBe(utc);
+    expect(captureInstant(' 2026-05-14T23:30:00.000 ')).toBe(utc);
+    expect(captureInstant('2026-05-15 01:30:00+02:00')).toBe(utc);
+    expect(captureInstant('not a date')).toBeNaN();
+  });
+
+  it('JRNPHOTOS-HELP-021: a zoneless capture time lands on the same local day as its UTC spelling', () => {
+    const [zoneless] = localCaptures([photo('2026-05-14T22:30:00', TOKYO)], null);
+    const [utc] = localCaptures([photo('2026-05-14T22:30:00Z', TOKYO)], null);
+    expect(zoneless).toMatchObject({ date: '2026-05-15', time: '07:30', zone: 'Asia/Tokyo' });
+    expect(zoneless?.instant).toBe(utc?.instant);
   });
 });
 
