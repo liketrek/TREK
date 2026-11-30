@@ -195,13 +195,28 @@ function mapCountries(stats: JourneyStats, whole: boolean, route: readonly Journ
 const mapPoints = (route: readonly JourneyStatsPoint[]) =>
   route.map((p) => ({ lat: p.lat, lng: p.lng, label: p.label, photoId: p.photoId ?? null }));
 
-/** What a map of these parts writes down beside its stops: only the parts that narrow it. */
-function scopeFields(parts: BookMapScopeParts): Pick<Partial<BookMapElement>, 'country' | 'dayDate' | 'stop'> {
-  return {
-    ...(parts.country ? { country: parts.country } : {}),
-    ...(parts.dayDate ? { dayDate: parts.dayDate } : {}),
-    ...(parts.stop ? { stop: parts.stop } : {}),
-  };
+/**
+ * What a map of these parts writes down beside its stops: every part, null
+ * where it does not narrow the map. A map of the whole journey says so too,
+ * since a map without the fields reads as one saved before revision 12 and
+ * has its scope guessed off what it holds (`bookMapScopeOf`).
+ */
+function bookMapScopeFields(
+  parts: Pick<BookMapScopeParts, 'country' | 'dayDate' | 'stop'>,
+): Pick<BookMapElement, 'country' | 'dayDate' | 'stop'> {
+  return { country: parts.country ?? null, dayDate: parts.dayDate ?? null, stop: parts.stop ?? null };
+}
+
+/**
+ * Whether a refresh writes an old map's scope down: when it was read off the
+ * map, and when the map plainly is of its trip or of the journey (several
+ * stops across several countries, or a recorded track). A map that could be
+ * either a country's or a one-country journey's keeps being read afresh.
+ */
+function settlesScope(el: BookMapElement, scope: BookMapScopeParts & { inferred: boolean }): boolean {
+  if (!fromBeforeScopes(el)) return false;
+  if (scope.inferred || scope.tripId != null) return true;
+  return el.points.length > 1 && (el.countries.length > 1 || el.path.length > 0);
 }
 
 /** A map of one stop brought up to date: the stop where it is now, and its picture where it had one. */
@@ -246,7 +261,7 @@ export function refreshPatch(el: BookElement, stats: JourneyStats): Partial<Book
     const countries = scope.country ? [scope.country] : mapCountries(stats, whole, live);
     return {
       stale: false,
-      ...(scope.inferred ? scopeFields(scope) : {}),
+      ...(settlesScope(el, scope) ? bookMapScopeFields(scope) : {}),
       countries: countries.slice(0, MAX_BOOK_COUNTRIES),
       points: mapPoints(live.slice(0, MAX_MAP_POINTS)),
     };
@@ -426,7 +441,7 @@ export function bookTravelMap(
     fitToCountries: true,
     clip: 'rect',
     tripId,
-    ...scopeFields(parts),
+    ...bookMapScopeFields(parts),
   };
 }
 

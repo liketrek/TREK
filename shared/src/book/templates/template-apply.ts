@@ -74,7 +74,30 @@ function pouredMap(
     (travel?.stats ? bookTravelMap(travel, travel.stats, { id: slot.id, frame: slot.frame, scope: 'journey' }) : null);
   if (!from) return null;
   const { countries, points, path, roads, tripId, source, tileUrl, attribution, zoom } = from;
-  return { ...slot, countries, points, path, roads, tripId, source, tileUrl, attribution, zoom };
+  /*
+   * What the map is of and the ground it was framed to travel with its stops
+   * (revision 12), or a country map poured into the template would come out
+   * as a map of nothing in particular, and the first refresh would widen it.
+   * A field the map never had stays absent, so an older map is still read off
+   * what it holds.
+   */
+  const { country, dayDate, stop, view } = from;
+  return {
+    ...slot,
+    countries,
+    points,
+    path,
+    roads,
+    tripId,
+    source,
+    tileUrl,
+    attribution,
+    zoom,
+    country,
+    dayDate,
+    stop,
+    view,
+  };
 }
 
 /** A role's text in the template's look, set in the page's words and keeping their link to the journal. */

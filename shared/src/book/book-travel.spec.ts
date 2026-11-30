@@ -359,16 +359,23 @@ describe('the scope of a map', () => {
     const iceland = bookTravelMap(ctx, stats, { id: 'mp-c', frame, scope: { country: 'is' } });
     expect(valid(iceland)).toBe(true);
     expect(iceland).toMatchObject({ country: 'IS', countries: ['IS'], tripId: null, path: [] });
-    expect(iceland).not.toHaveProperty('stop');
+    expect(iceland).toMatchObject({ stop: null, dayDate: null });
     expect(refreshPatch(iceland, stats)).toMatchObject({ countries: ['IS'] });
     expect(refreshPatch(iceland, stats)).not.toHaveProperty('country');
     const day = bookTravelMap(ctx, dated, { id: 'mp-d', frame, scope: { dayDate: '2026-06-06', tripId: 11 } });
     expect(day).toMatchObject({ dayDate: '2026-06-06', tripId: 11, countries: ['IS'] });
     expect(day.points.map((p) => p.label)).toEqual(['Akureyri']);
     expect(isStale(day, dated)).toBe(false);
-    // A map of the whole journey or of a trip writes nothing new: what it wrote before revision 12.
+    // A map of the whole journey or of a trip says so too, so it is never read as a map saved before revision 12.
     const whole = bookTravelMap(ctx, stats, { id: 'mp-w', frame, scope: 'journey' });
-    for (const key of ['stop', 'country', 'dayDate', 'view', 'coastDetail']) expect(whole).not.toHaveProperty(key);
+    expect(whole).toMatchObject({ stop: null, country: null, dayDate: null, tripId: null });
+    for (const key of ['view', 'coastDetail']) expect(whole).not.toHaveProperty(key);
+    expect(bookTravelMap(ctx, stats, { id: 'mp-t', frame, scope: { tripId: 11 } })).toMatchObject({
+      tripId: 11,
+      stop: null,
+      country: null,
+      dayDate: null,
+    });
   });
 
   it('BOOKTRV-017: widens a map to the journey only when it is told it is of the journey', () => {
@@ -377,6 +384,38 @@ describe('the scope of a map', () => {
     expect(refreshPatch(told, stats)).toMatchObject({ countries: ['IS', 'PT'] });
     expect((refreshPatch(told, stats) as { points: unknown[] }).points).toHaveLength(3);
     expect(routeFor(stats, null)).toContainEqual(lisboa);
+  });
+
+  it('BOOKTRV-019: keeps a new map of a one-country journey the journey once it reaches a second country', () => {
+    const iceland = { ...stats, countries: stats.countries.slice(0, 1), points: stats.points.slice(0, 2) };
+    const placed = bookTravelMap({ ...ctx, path: [] }, iceland, { id: 'mp-w', frame, scope: 'journey' });
+    expect(placed.path).toEqual([]);
+    // Read back from the store, as the next session gets it.
+    const saved = bookMapElementSchema.parse(JSON.parse(JSON.stringify(placed)));
+    expect(bookMapScopeOf(saved, stats)).toMatchObject({ country: null, stop: null, inferred: false });
+    expect(isStale(saved, stats)).toBe(true);
+    expect((refreshPatch(saved, stats) as { countries: string[] }).countries).toEqual(['IS', 'PT']);
+    // One stop at first is no different.
+    const first = { ...iceland, points: stats.points.slice(0, 1) };
+    const single = bookTravelMap({ ...ctx, path: [] }, first, { id: 'mp-1', frame, scope: 'journey' });
+    expect((refreshPatch(single, stats) as { points: unknown[] }).points).toHaveLength(3);
+  });
+
+  it('BOOKTRV-020: writes down a plain scope of an old map, and leaves an ambiguous one to be read', () => {
+    // A trip map and a tracked journey map from before revision 12 settle as what they are.
+    const oldTrip = asMap({ tripId: 11, countries: ['IS'], points: [point(reykjavik), point(akureyri)] });
+    expect(refreshPatch(oldTrip, stats)).toMatchObject({ country: null, dayDate: null, stop: null });
+    const tracked = asMap({
+      countries: ['IS', 'PT'],
+      points: [point(reykjavik), point(akureyri), point(lisboa)],
+      path: [[[64, -21]]],
+    });
+    expect(refreshPatch(tracked, stats)).toMatchObject({ country: null, dayDate: null, stop: null });
+    // An old country map is read as its country and says so from then on.
+    expect(refreshPatch(oldCountryMap, stats)).toMatchObject({ country: 'IS', dayDate: null, stop: null });
+    // Two stops in one country on a one-country journey could be the country's map or the journey's: not settled.
+    const oneCountry = { ...stats, countries: stats.countries.slice(0, 1) };
+    expect(refreshPatch(oldCountryMap, oneCountry)).not.toHaveProperty('country');
   });
 
   it('BOOKTRV-018: finds the stop of an entry on the route, else where the entry says, else none', () => {

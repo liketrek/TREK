@@ -230,6 +230,11 @@ describe('pouring a page into a template', () => {
     const map = out.elements.find((e) => e.kind === 'map');
     expect(map).toMatchObject({ countries: ['PT'], style: 'minimal' });
     expect(map?.kind === 'map' && map.points[0]?.label).toBe('Lisbon');
+    // What the page's map is of and the ground it was framed to go into the template with its stops.
+    const view = { west: -10, south: 38, east: -8, north: 40 };
+    const lisbon = bookMapElementSchema.parse({ ...own, country: 'PT', dayDate: null, stop: null, view });
+    const poured = lay(page('inner', [lisbon, photo('ph1', 51)]), 'map-tickets').elements.find((e) => e.kind === 'map');
+    expect(poured).toMatchObject({ country: 'PT', dayDate: null, stop: null, view, points: [{ label: 'Lisbon' }] });
     const mapless = lay(
       page(
         'inner',

@@ -182,6 +182,11 @@ export function mapEl(newId: NewId, frame: BookFrame, stats: JourneyStats, opts:
     fitPadding: 0.5,
     fitToCountries: true,
     clip: 'rect',
+    // A map of the whole journey, said in so many words (revision 12): without them it reads as a map saved before,
+    // and one of a journey that later reaches a second country would be taken for a map of the first.
+    country: null,
+    dayDate: null,
+    stop: null,
     ...opts,
   } as BookElement;
 }
