@@ -23,7 +23,7 @@ import {
 import { GooglePlacesClient } from '../maps/providers/google-places.provider';
 import { OsmClient } from '../maps/providers/osm.client';
 import { WikimediaClient } from '../maps/providers/wikimedia.client';
-import { communityKeyOf, TrekCommunityService } from '../maps/trek-community.service';
+import { isCommunityPlace, TrekCommunityService } from '../maps/trek-community.service';
 import { trekPlacesById } from '../maps/trek-places.client';
 import { PlacePhotoCacheService } from '../place-photos/place-photo-cache.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
@@ -173,11 +173,6 @@ interface CachePayload extends CachedEnrichment {
  * A sender who puts another number here only makes their own request compute
  * afresh: nothing of the record is what gets cached.
  */
-/** Whether the TREK Places API can hold community values for the place: an index place or an OSM element. */
-function isCommunityPlace(placeId: string): boolean {
-  return placeId.startsWith('gers:') || communityKeyOf(placeId) !== null;
-}
-
 function communityVersion(placeId: string, details: Record<string, unknown> | null | undefined): number | null {
   if (!isCommunityPlace(placeId)) return null;
   const version = details?.community_version;

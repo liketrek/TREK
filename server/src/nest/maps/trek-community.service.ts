@@ -14,6 +14,11 @@ export function communityKeyOf(placeId: string): string | null {
   return match ? `osm:${match[1]}/${match[2]}` : null;
 }
 
+/** Whether the TREK Places API can hold community values for the place: an index place or an OSM element. */
+export function isCommunityPlace(placeId: string): boolean {
+  return placeId.startsWith('gers:') || communityKeyOf(placeId) !== null;
+}
+
 /**
  * The picture store path of a URL the service gave out: as it is when relative,
  * the path when absolute on the configured service, null for anything else.

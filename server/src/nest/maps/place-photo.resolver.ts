@@ -1,5 +1,6 @@
 /**
- * The marker photo of a place: Google's first photo for a Google id, otherwise
+ * The marker photo of a place: the first reviewed TREK Community picture of an
+ * index or OSM place, else Google's first photo for a Google id, otherwise
  * (and as the fallback) a Wikipedia or Commons picture near its coordinates,
  * cached on disk and served through /api/maps/place-photo/:id/bytes.
  *
@@ -8,6 +9,7 @@
  * failed" (minutes), the in-flight dedupe of concurrent requests for one place
  * and the shared photo-fetch slots. MapsService.getPlacePhoto delegates to it.
  */
+import { readEnv } from '../../app-config';
 import { Places } from '../../db/entities/Places.entity';
 import type { PlacesRepository } from '../../db/repositories/Places.repository';
 import { PlaceChangesService } from '../place-changes/place-changes.service';
@@ -18,6 +20,7 @@ import { withPhotoFetchSlot } from './photo-fetch-slot';
 import { PlacesProviderSelector } from './places-provider.selector';
 import { GooglePlacesClient } from './providers/google-places.provider';
 import { WikimediaClient } from './providers/wikimedia.client';
+import { isCommunityPlace, TrekCommunityService } from './trek-community.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 
@@ -31,11 +34,14 @@ export class PlacePhotoResolver {
     private readonly selector: PlacesProviderSelector,
     // PLC-14: the picture filled in here is a change of each place it lands on.
     private readonly changes: PlaceChangesService,
+    private readonly community: TrekCommunityService,
   ) {}
 
   /**
    * The photo for one place: disk hit, negative cache, in-flight dedupe, then
-   * Google (for a Google id) and Wikimedia, under the shared photo-fetch slots.
+   * the community's pictures (for an index or OSM place), Google (for a Google
+   * id) and Wikimedia, under the shared photo-fetch slots: the order the place's
+   * own gallery shows them in.
    *
    * @txIndependent cache bookkeeping around network fetches: the stored photo,
    * the negative-cache entry and the image_url backfill are each complete on
@@ -124,6 +130,30 @@ export class PlacePhotoResolver {
 
           return { attribution: outcome.attribution };
         };
+
+        // A picture the community took there and a person reviewed, the one the
+        // place's gallery leads with. Only index and OSM places have any, and with
+        // the TREK Places API off nothing leaves for it.
+        const fetchCommunityPhoto = async (): Promise<{ attribution: string | null } | null> => {
+          if (!isCommunityPlace(placeId) || !readEnv().maps.trekPlacesEnabled) return null;
+          const [path] = await this.community.photoPaths(placeId);
+          if (!path) return null;
+          const bytes = await this.community.imageBytes(path);
+          if (!bytes) {
+            providerFailed = true;
+            return null;
+          }
+          try {
+            const cached = await this.photoCache.put(placeId, bytes, 'TREK Community');
+            return { attribution: cached.attribution };
+          } catch {
+            providerFailed = true;
+            return null;
+          }
+        };
+
+        const communityPhoto = await fetchCommunityPhoto();
+        if (communityPhoto) return communityPhoto;
 
         // Prefer the Google photo (higher quality); if Google yields nothing, fall
         // back to the same coordinate-based Wikipedia/OSM lookup that right-click
