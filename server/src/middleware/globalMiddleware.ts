@@ -155,6 +155,7 @@ export function applyGlobalMiddleware(
   const { http = httpConfig(), extraConnectSrc = [] } = opts;
   const liveHttp = readEnv().http;
   const { nodeEnv, isProduction } = readEnv().app;
+  const mapExtraConnectSrc = readEnv().maps.extraConnectHosts.map((host) => `https://${host}`);
 
   // Request correlation comes first, so the whole pipeline and every line the
   // request logs run under its id. An X-Request-Id set by the proxy in front is
@@ -367,6 +368,10 @@ export function applyGlobalMiddleware(
             // this the browser blocks it silently: no error the app can catch, just legs
             // that never route (#1797).
             ...extraConnectSrc,
+            // The operator's own tile and style hosts (MAP_EXTRA_CONNECT_HOSTS). A GL map
+            // fetches its tiles and its style, so a host missing here draws nothing. The
+            // client reads the same list from the app config and draws only what it names.
+            ...mapExtraConnectSrc,
           ],
           workerSrc: ["'self'", 'blob:'],
           childSrc: ["'self'", 'blob:'],

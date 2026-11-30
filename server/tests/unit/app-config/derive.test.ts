@@ -519,6 +519,23 @@ describe('deriveMaps', () => {
   });
 });
 
+describe('deriveMaps extraConnectHosts', () => {
+  it('reads MAP_EXTRA_CONNECT_HOSTS as a lower-cased list and nothing when unset', () => {
+    expect(deriveMaps({} as never).extraConnectHosts).toEqual([]);
+    expect(
+      deriveMaps({ MAP_EXTRA_CONNECT_HOSTS: ' Tiles.Example.com, *.maps.example.org:8443 ' } as never),
+    ).toMatchObject({
+      extraConnectHosts: ['tiles.example.com', '*.maps.example.org:8443'],
+    });
+  });
+
+  it('leaves out an entry the boot would refuse instead of widening the policy with it', () => {
+    // The schema aborts the boot on such a value; this covers the paths that skip validation.
+    const raw = { MAP_EXTRA_CONNECT_HOSTS: 'tiles.example.com,https://evil.example.com,*.com' };
+    expect(deriveMaps(raw as never).extraConnectHosts).toEqual(['tiles.example.com']);
+  });
+});
+
 describe('derivePush', () => {
   it('passes the VAPID_* values through trimmed, blank counting as unset', () => {
     expect(derivePush({})).toEqual({ vapidPublicKey: undefined, vapidPrivateKey: undefined, vapidSubject: undefined });

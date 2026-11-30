@@ -18,7 +18,7 @@ import {
   parseDurationMs,
   parseLinkLocalAllowList,
 } from './parsers';
-import { SUPPORTED_LANGUAGE_CODES } from '@trek/shared';
+import { SUPPORTED_LANGUAGE_CODES, parseMapConnectHosts } from '@trek/shared';
 
 import { z } from 'zod';
 
@@ -231,6 +231,14 @@ export const envSchema = z.object({
   AMAP_API_SECRET: anyString,
   MAPBOX_ACCESS_TOKEN: anyString,
   CARTO_API_KEY: anyString,
+  // Tile and style hosts a GL map may fetch from beyond the ones TREK ships. Every
+  // entry widens the Content-Security-Policy, so one that is not a plain host name
+  // refuses the boot rather than being dropped or read loosely.
+  MAP_EXTRA_CONNECT_HOSTS: optionalWith(
+    (v) => parseMapConnectHosts(v).invalid.length === 0,
+    'must be a comma-separated list of host names such as tiles.example.com, *.tiles.example.com or ' +
+      'tiles.example.com:8443 (https is implied: no scheme, path or user)',
+  ),
   DEMO_MODE: boolStr,
   DEMO_ADMIN_USER: anyString,
   DEMO_ADMIN_EMAIL: anyString,

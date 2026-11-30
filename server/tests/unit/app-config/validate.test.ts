@@ -91,6 +91,17 @@ describe('validateEnvAtBoot', () => {
     expect(() => validateEnvAtBoot({ ALLOW_LINK_LOCAL_IPS: '' })).not.toThrow();
   });
 
+  it('refuses a MAP_EXTRA_CONNECT_HOSTS entry that is not a plain host name', () => {
+    // Every entry widens the CSP, so a value read loosely could open it far wider than meant.
+    expect(() => validateEnvAtBoot({ MAP_EXTRA_CONNECT_HOSTS: 'https://tiles.example.com' })).toThrow();
+    expect(() => validateEnvAtBoot({ MAP_EXTRA_CONNECT_HOSTS: 'tiles.example.com,*.com' })).toThrow();
+    expect(() => validateEnvAtBoot({ MAP_EXTRA_CONNECT_HOSTS: 'tiles.example.com/styles' })).toThrow();
+    expect(() =>
+      validateEnvAtBoot({ MAP_EXTRA_CONNECT_HOSTS: 'tiles.example.com, *.maps.example.org:8443' }),
+    ).not.toThrow();
+    expect(() => validateEnvAtBoot({ MAP_EXTRA_CONNECT_HOSTS: '' })).not.toThrow();
+  });
+
   it('checks the VAPID_* shapes and lets a well-formed set through', () => {
     // The application server pair from RFC 8291 Appendix A, in the form the Web Push tools print.
     const publicKey = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8';

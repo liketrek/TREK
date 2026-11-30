@@ -136,6 +136,9 @@ data:
   {{- if .Values.env.AMAP_API_BASE }}
   AMAP_API_BASE: {{ .Values.env.AMAP_API_BASE | quote }}
   {{- end }}
+  {{- if .Values.env.MAP_EXTRA_CONNECT_HOSTS }}
+  MAP_EXTRA_CONNECT_HOSTS: {{ .Values.env.MAP_EXTRA_CONNECT_HOSTS | quote }}
+  {{- end }}
   {{- if .Values.env.VAPID_PUBLIC_KEY }}
   VAPID_PUBLIC_KEY: {{ .Values.env.VAPID_PUBLIC_KEY | quote }}
   {{- end }}

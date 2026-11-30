@@ -136,6 +136,7 @@ env:
   # TREK_PLACES_ENABLED: "false" # stop asking the TREK Places API
   # TREK_PLACES_URL: ""          # a copy of the TREK Places API you run yourself
   # AMAP_API_BASE: ""            # send the Amap calls through a proxy or gateway
+  # MAP_EXTRA_CONNECT_HOSTS: ""  # hosts of your own map tiles or styles the GL maps may load
   # OIDC_ISSUER: "https://auth.example.com"
   # OIDC_CLIENT_ID: "trek"
   # OIDC_DISPLAY_NAME: "SSO"

@@ -494,6 +494,14 @@ own website, which will differ by a few hundred metres.
 
 ---
 
+## Map Hosts
+
+The GL maps (MapLibre GL and Mapbox GL) load their tiles and styles with `fetch`, which the Content-Security-Policy only allows from the hosts TREK ships with. The classic 2D map loads raster tiles as images, which any https host may serve. A map template on a host of your own, such as a self-hosted tile server, therefore needs that host listed here before a GL map can draw it.
+
+| Variable                  | Description | Default |
+| ------------------------- | ----------- | ------- |
+| `MAP_EXTRA_CONNECT_HOSTS` | Hosts of your own map tiles or vector styles, comma-separated. Each entry is a host name (`tiles.example.com`), optionally with a port (`tiles.example.com:8443`) or as a wildcard over its subdomains (`*.tiles.example.com`). https is implied, so an entry carries no scheme, path or user. Every entry is added to the Content-Security-Policy `connect-src` and told to the app, which draws a template on a host outside the list with the classic 2D map instead. The list is read once at startup, entries are compared in lower case, and an entry that is not a plain host name (`https://tiles.example.com`, `*.com`, `localhost`) aborts startup. A reverse proxy that sets its own Content-Security-Policy has to allow the same hosts. | unset |
+
 ## Storage & Paths
 
 Storage backends and category assignment are configured in

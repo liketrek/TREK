@@ -322,15 +322,12 @@ export class AuthService {
     const placesProvider = isPlacesProviderChoice(placesProviderRow) ? placesProviderRow : 'auto';
     const oidcDisplayName = readEnv().oidc.displayName || settings.get('oidc_display_name') || null;
     const oidcConfigured = isOidcConfiguredIn(settings);
-    const requireMfaValue = settings.get('require_mfa');
     const notifChannel = settings.get('notification_channel') || 'none';
-    const tripReminderSetting = settings.get('notify_trip_reminder');
     const hasSmtpHost = !!(readEnv().smtp.host || settings.get('smtp_host'));
     const notifChannelsRaw = settings.get('notification_channels') || notifChannel;
     const activeChannels = notifChannelsRaw === 'none' ? [] : notifChannelsRaw.split(',').map((c: string) => c.trim()).filter(Boolean);
     const hasWebhookEnabled = activeChannels.includes('webhook');
     const hasPushEnabled = activeChannels.includes(WEB_PUSH_CHANNEL_ID);
-    const tripRemindersEnabled = tripReminderSetting !== 'false';
     const setupComplete = userCount > 0 && (await this.usersRepo.findAdminNeedingPasswordChange()) === null;
 
     return {
@@ -359,7 +356,7 @@ export class AuthService {
       places_provider: placesProvider,
       oidc_configured: oidcConfigured,
       oidc_display_name: oidcConfigured ? (oidcDisplayName || 'SSO') : undefined,
-      require_mfa: requireMfaValue === 'true',
+      require_mfa: settings.get('require_mfa') === 'true',
       // The canonical live-read: same query + DEFAULT_ALLOWED_EXTENSIONS
       // fallback the upload filters use, so the client's picker and the
       // server's acceptance can never drift (the historical inline copy here
@@ -367,6 +364,8 @@ export class AuthService {
       allowed_file_types: await this.allowedFileTypes.get(),
       // FILE_UPLOAD_LIMIT_MB, so the pickers refuse a file before the upload starts (#1364).
       max_upload_mb: readEnv().files.uploadLimitMb,
+      // The operator's own map hosts, which the CSP lets a GL map fetch from (MAP_EXTRA_CONNECT_HOSTS).
+      map_extra_connect_hosts: readEnv().maps.extraConnectHosts,
       // Whether the configuration belongs to whoever operates this install
       // rather than to its admin. The client uses it to stop offering settings
       // the server would refuse anyway — it is an honesty flag for the UI, never
@@ -379,7 +378,7 @@ export class AuthService {
       notification_channel: notifChannel,
       notification_channels: activeChannels,
       available_channels: { email: hasSmtpHost, webhook: hasWebhookEnabled, push: hasPushEnabled, inapp: true },
-      trip_reminders_enabled: tripRemindersEnabled,
+      trip_reminders_enabled: settings.get('notify_trip_reminder') !== 'false',
       ...publicFeatureFlags(settings),
       permissions: authenticatedUser ? (await this.permissions.getAllPermissions()) : undefined,
       // Case-sensitive on purpose (legacy parity).

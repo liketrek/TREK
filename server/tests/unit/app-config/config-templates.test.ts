@@ -90,6 +90,20 @@ describe('the Places and Amap switches in the templates', () => {
   });
 });
 
+describe('MAP_EXTRA_CONNECT_HOSTS in the templates', () => {
+  // It widens the browser's policy, so an operator with a tile server of their
+  // own has to find it where they look, and the chart has to pass it through.
+  it('.env.example and docker-compose.yml document it', () => {
+    expect(envExample).toContain('# MAP_EXTRA_CONNECT_HOSTS=');
+    expect(compose).toContain('#      - MAP_EXTRA_CONNECT_HOSTS=');
+  });
+
+  it('the Helm ConfigMap passes through what the values file documents', () => {
+    expect(helmValues).toContain('# MAP_EXTRA_CONNECT_HOSTS:');
+    expect(helmConfigMap).toContain('MAP_EXTRA_CONNECT_HOSTS: {{ .Values.env.MAP_EXTRA_CONNECT_HOSTS | quote }}');
+  });
+});
+
 describe('the Web Push keys in the templates', () => {
   // All optional, since TREK keeps a generated pair in its database; an
   // operator who wants their own pair has to find the names somewhere.

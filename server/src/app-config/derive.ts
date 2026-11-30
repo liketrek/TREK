@@ -30,7 +30,7 @@ import {
   resolveSessionTtlMs,
   stripTrailingSlashes,
 } from './parsers';
-import { SUPPORTED_LANGUAGE_CODES } from '@trek/shared';
+import { SUPPORTED_LANGUAGE_CODES, parseMapConnectHosts } from '@trek/shared';
 
 export type RawEnv = Record<string, string | undefined>;
 
@@ -193,6 +193,13 @@ export function deriveMaps(raw: RawEnv) {
     mapboxToken: raw.MAPBOX_ACCESS_TOKEN || undefined,
     /** CARTO basemap key; without one the tiles come back watermarked (#2054). Public too. */
     cartoKey: raw.CARTO_API_KEY || undefined,
+    /**
+     * MAP_EXTRA_CONNECT_HOSTS: the tile and style hosts a GL map may fetch from
+     * beyond the ones TREK ships, added to the CSP connect-src and handed to the
+     * client in the app config, so both read one list. The boot refuses a bad
+     * entry; read without that check (tests), a bad entry is left out, never kept.
+     */
+    extraConnectHosts: parseMapConnectHosts(raw.MAP_EXTRA_CONNECT_HOSTS).hosts,
   };
 }
 
