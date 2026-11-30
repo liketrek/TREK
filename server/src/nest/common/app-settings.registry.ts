@@ -139,6 +139,12 @@ export const APP_SETTINGS = {
   airtrail_sync_enabled: { schema: flag, default: 'true' },
   airtrail_poll_interval_minutes: { schema: intText, default: null },
   dawarich_poll_interval_minutes: { schema: intText, default: null },
+  /**
+   * Set by the server when an admin picks the default map provider, removed when
+   * the default is reset: a managed install shows its Mapbox in place of a
+   * Leaflet default only while this is missing (SettingsService).
+   */
+  map_provider_default_chosen: { schema: flag, default: null },
   /** The release the admins were last notified about (the version-check job's memory). */
   last_notified_version: { schema: text, default: null },
   /** When the one pass that carried every person's place votes onto their other copies of the place finished. */
