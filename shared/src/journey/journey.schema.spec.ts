@@ -3,6 +3,8 @@ import {
   journeyAddTripRequestSchema,
   journeyReorderEntriesRequestSchema,
   journeyContributorRequestSchema,
+  journeyContributorUpdateRequestSchema,
+  journeyPhotosDeleteToolSchema,
   journeyProviderPhotosRequestSchema,
   journeyShareLinkRequestSchema,
   journeyUpdateRequestSchema,
@@ -64,13 +66,39 @@ describe('journeyReorderEntriesRequestSchema', () => {
 });
 
 describe('journeyContributorRequestSchema', () => {
-  it('accepts the roles and leaves an unknown one to the handler', () => {
+  it('accepts the two roles an owner hands out, or none, and leaves user_id to the handler', () => {
     expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'editor' }).success).toBe(true);
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'viewer' }).success).toBe(true);
     expect(journeyContributorRequestSchema.safeParse({ user_id: 3 }).success).toBe(true);
-    // Never validated: the handler casts it.
-    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'admin' }).success).toBe(true);
     // The handler answers 'user_id required'.
     expect(journeyContributorRequestSchema.safeParse({}).success).toBe(true);
+  });
+
+  it('refuses the owner role and any other role', () => {
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'owner' }).success).toBe(false);
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'admin' }).success).toBe(false);
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 1 }).success).toBe(false);
+  });
+});
+
+describe('journeyContributorUpdateRequestSchema', () => {
+  it('takes editor or viewer and nothing else, the owner role included', () => {
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'editor' }).success).toBe(true);
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'viewer' }).success).toBe(true);
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'owner' }).success).toBe(false);
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'Editor' }).success).toBe(false);
+    expect(journeyContributorUpdateRequestSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('journeyPhotosDeleteToolSchema', () => {
+  it('takes one journey and 1 to 100 photo ids', () => {
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: [2, 3] }).success).toBe(true);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: [] }).success).toBe(false);
+    const many = Array.from({ length: 101 }, (_, i) => i + 1);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: many }).success).toBe(false);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: [1.5] }).success).toBe(false);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journey_photo_ids: [2] }).success).toBe(false);
   });
 });
 

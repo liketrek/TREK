@@ -25,7 +25,7 @@ import type { User } from '../../types';
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { isDemoWriteBlocked, DEMO_WRITE_ERROR } from '../common/demo-write';
 import { StorageService } from '../storage/storage.service';
-import { StorageReleaseService } from '../storage/storage-release.service';
+import { JourneyGalleryService } from './journey-gallery.service';
 import { JourneyService } from './journey.service';
 import { JourneyBookService } from './journey-book.service';
 import { JourneyPhotoCaptureService, type ProviderPhotoBatch, type ProviderPhotoTarget } from './journey-photo-capture.service';
@@ -178,8 +178,8 @@ export class JourneyController {
     private readonly photoLinks: JourneyPhotoLinksService,
     // Whether DEMO_MODE is on, read on every upload (refuseDemoUpload).
     private readonly env: RuntimeEnvService,
-    // What a deleted photo named, once its row is gone (#2924).
-    private readonly release: StorageReleaseService,
+    // Deleting a journey's photos: the right, the release of their files (#2924), the event.
+    private readonly gallery: JourneyGalleryService,
   ) {}
 
   /**
@@ -464,23 +464,11 @@ export class JourneyController {
 
   @Delete('photos/:photoId')
   @ResponseContract(successResponseSchema)
-  async deletePhoto(@CurrentUser() user: User, @Param('photoId', rowId('Photo not found')) photoId: number) {
-    const photo = await this.journey.deletePhoto(photoId, user.id);
-    if (!photo) {
+  async deletePhoto(@CurrentUser() user: User, @Param('photoId', rowId('Photo not found')) photoId: number, @Headers('x-socket-id') socketId?: string) {
+    if (!(await this.gallery.deletePhoto(photoId, user.id, socketId))) {
       throw new HttpException({ error: 'Photo not found' }, 404);
     }
-    await this.releasePhoto(photo);
     return { success: true };
-  }
-
-  /**
-   * After a photo's row went: its file and its poster are queued for release,
-   * and go once no other row (another journey's photo, a journey cover) names
-   * them (#2924). The thumbnail derived from the file is the nightly thumbnail
-   * sweep's, which drops every thumb no photo row accounts for.
-   */
-  private async releasePhoto(photo: { file_path?: string | null; thumbnail_path?: string | null }): Promise<void> {
-    await this.release.releaseValues([photo.file_path, photo.thumbnail_path], { bare: 'journey' });
   }
 
   // ── Gallery (prefix /:id/gallery — before /:id) ─────────────────────────
@@ -559,12 +547,16 @@ export class JourneyController {
   @Delete(':id/gallery/:journeyPhotoId')
   @HttpCode(204)
   @ResponseContract(emptyResponseSchema)
-  async deleteGalleryPhoto(@CurrentUser() user: User, @Param('journeyPhotoId', rowId('Photo not found or not allowed')) journeyPhotoId: number): Promise<void> {
-    const photo = await this.journey.deleteGalleryPhoto(journeyPhotoId, user.id);
-    if (!photo) {
+  async deleteGalleryPhoto(
+    @CurrentUser() user: User,
+    @Param('id', rowId('Photo not found or not allowed')) id: number,
+    @Param('journeyPhotoId', rowId('Photo not found or not allowed')) journeyPhotoId: number,
+    @Headers('x-socket-id') socketId?: string,
+  ): Promise<void> {
+    // The path names the journey: a photo of another journey reads as missing.
+    if (!(await this.gallery.deleteFromGallery(id, [journeyPhotoId], user.id, socketId))?.length) {
       throw new HttpException({ error: 'Photo not found or not allowed' }, 404);
     }
-    await this.releasePhoto(photo);
   }
 
   // ── Journeys /:id ───────────────────────────────────────────────────────
@@ -794,7 +786,7 @@ export class JourneyController {
     if (!contributorId) {
       throw new HttpException({ error: 'user_id required' }, 400);
     }
-    if (!(await this.journey.addContributor(id, user.id, contributorId, (body.role as 'editor' | 'viewer') || 'viewer'))) {
+    if (!(await this.journey.addContributor(id, user.id, contributorId, body.role ?? 'viewer'))) {
       throw new HttpException({ error: 'Not allowed' }, 403);
     }
     return { success: true };
@@ -803,7 +795,7 @@ export class JourneyController {
   @Patch(':id/contributors/:userId')
   @ResponseContract(successResponseSchema)
   async updateContributor(@CurrentUser() user: User, @Param('id', rowId('Not allowed', 403)) id: number, @Param('userId', rowId('Not allowed', 403)) userId: number, @Body() body: JourneyContributorUpdateDto) {
-    if (!(await this.journey.updateContributorRole(id, user.id, userId, body.role as 'editor' | 'viewer'))) {
+    if (!(await this.journey.updateContributorRole(id, user.id, userId, body.role))) {
       throw new HttpException({ error: 'Not allowed' }, 403);
     }
     return { success: true };

@@ -21,6 +21,7 @@ import { JourneySettingsService } from './journey-settings.service';
 import { JourneyShareService } from './journey-share.service';
 import {
   idSchema,
+  journeyContributorRoleSchema,
   journeyCreateToolSchema,
   journeyEntriesRangeSchema,
   journeyEntryUpdateToolSchema,
@@ -30,6 +31,7 @@ import {
   journeyEntryVisibilitySchema,
   journeyShareLinkRequestSchema,
   journeyUpdateToolSchema,
+  type JourneyContributorRole,
   type JourneyCreateTool,
   type JourneyEntryType,
   type JourneyEntryUpdateTool,
@@ -504,14 +506,14 @@ export class JourneyMcp {
     inputSchema: {
       journeyId: idSchema,
       targetUserId: idSchema,
-      role: z.enum(['editor', 'viewer']),
+      role: journeyContributorRoleSchema,
     },
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
     when: journeyAddonOn,
     access: { group: 'journey', mode: 'write' },
   })
   async addJourneyContributor(
-    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: 'editor' | 'viewer' },
+    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: JourneyContributorRole },
     ctx: McpContext,
   ) {
     if (!(await this.journey.addContributor(journeyId, ctx.userId, targetUserId, role)))
@@ -525,14 +527,14 @@ export class JourneyMcp {
     inputSchema: {
       journeyId: idSchema,
       targetUserId: idSchema,
-      role: z.enum(['editor', 'viewer']),
+      role: journeyContributorRoleSchema,
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: journeyAddonOn,
     access: { group: 'journey', mode: 'write' },
   })
   async updateJourneyContributorRole(
-    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: 'editor' | 'viewer' },
+    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: JourneyContributorRole },
     ctx: McpContext,
   ) {
     if (!(await this.journey.updateContributorRole(journeyId, ctx.userId, targetUserId, role)))

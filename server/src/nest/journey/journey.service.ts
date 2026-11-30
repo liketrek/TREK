@@ -126,15 +126,10 @@ export class JourneyService {
   setPhotoProvider(photoId: number, provider: string, assetId: string, ownerId: number) {
     return this.journey.setPhotoProvider(photoId, provider, assetId, ownerId);
   }
-  // Linking, unlinking and captioning a photo go through JourneyPhotoLinksService, which tells every tab.
-  deletePhoto(photoId: number, userId: number) {
-    return this.journey.deletePhoto(photoId, userId);
-  }
+  // Linking, unlinking and captioning a photo go through JourneyPhotoLinksService, deleting one through
+  // JourneyGalleryService; both tell every tab.
   uploadGalleryPhotos(id: number, userId: number, filePaths: Parameters<typeof this.journey.uploadGalleryPhotos>[2]) {
     return this.journey.uploadGalleryPhotos(id, userId, filePaths);
-  }
-  deleteGalleryPhoto(journeyPhotoId: number, userId: number) {
-    return this.journey.deleteGalleryPhoto(journeyPhotoId, userId);
   }
 
   // Contributors

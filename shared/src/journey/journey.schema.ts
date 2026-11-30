@@ -126,15 +126,24 @@ export const journeyReorderEntryPhotosRequestSchema = z.object({
 });
 export type JourneyReorderEntryPhotosRequest = z.infer<typeof journeyReorderEntryPhotosRequestSchema>;
 
+/**
+ * The roles an owner hands out. 'owner' is not one of them: a journey has
+ * exactly one owner, set when it is created, and the contributor routes and
+ * tools never give that role or take it away.
+ */
+const JOURNEY_CONTRIBUTOR_ROLES = ['editor', 'viewer'] as const;
+export const journeyContributorRoleSchema = z.enum(JOURNEY_CONTRIBUTOR_ROLES);
+export type JourneyContributorRole = z.infer<typeof journeyContributorRoleSchema>;
+
 export const journeyContributorRequestSchema = z.looseObject({
-  // Handler answers 'user_id required'; role is cast, never validated.
+  // Handler answers 'user_id required'. A missing role adds a viewer.
   user_id: z.unknown().optional(),
-  role: z.unknown().optional(),
+  role: journeyContributorRoleSchema.optional(),
 });
 export type JourneyContributorRequest = z.infer<typeof journeyContributorRequestSchema>;
 
 export const journeyContributorUpdateRequestSchema = z.looseObject({
-  role: z.unknown().optional(),
+  role: journeyContributorRoleSchema,
 });
 export type JourneyContributorUpdateRequest = z.infer<typeof journeyContributorUpdateRequestSchema>;
 
@@ -205,6 +214,21 @@ export const journeyPhotoCaptionToolSchema = z.strictObject({
   caption: z.string().max(500).nullable(),
 });
 export type JourneyPhotoCaptionTool = z.infer<typeof journeyPhotoCaptionToolSchema>;
+
+/**
+ * The MCP tool `delete_journey_photos`: photos taken out of one journey for
+ * good, from the gallery and from every entry they sit on. Every id must be a
+ * photo of that journey, or nothing is deleted.
+ */
+export const journeyPhotosDeleteToolSchema = z.strictObject({
+  journeyId: idSchema,
+  journey_photo_ids: z
+    .array(idSchema)
+    .min(1)
+    .max(100)
+    .describe('The journey photo ids (from the gallery or an entry in get_journey) to delete, all of this journey'),
+});
+export type JourneyPhotosDeleteTool = z.infer<typeof journeyPhotosDeleteToolSchema>;
 
 /** Free-form: forwarded to the service as-is. */
 export const journeyPhotoUpdateRequestSchema = z.looseObject({});

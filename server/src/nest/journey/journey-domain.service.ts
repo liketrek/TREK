@@ -5,8 +5,8 @@ import type { GalleryPhoto, Journey, JourneyEntry, JourneyPhoto, JourneyContribu
 import { decodeEntryRow, type JourneyEntryWire } from './journey-entry-row';
 import { UnitOfWork } from '../database/unit-of-work';
 import { RealtimeService } from '../realtime/realtime.service';
-import type { JourneyStats, JourneyTrack, TrekWsUserEventName } from '@trek/shared';
-import { todayUtc } from '@trek/shared';
+import type { JourneyContributorRole, JourneyStats, JourneyTrack, TrekWsUserEventName } from '@trek/shared';
+import { journeyContributorRoleSchema, todayUtc } from '@trek/shared';
 import { TrekPhotoRegistrationService } from '../photos/trek-photo-registration.service';
 import { StorageReleaseService } from '../storage/storage-release.service';
 import { getCountryFromCoords } from '../atlas/atlas-geo';
@@ -1571,8 +1571,9 @@ export class JourneyDomainService {
     journeyId: number,
     userId: number,
     targetUserId: number,
-    role: 'editor' | 'viewer',
+    role: JourneyContributorRole,
   ): Promise<boolean> {
+    if (!journeyContributorRoleSchema.safeParse(role).success) return false;
     if (!(await this.isOwner(journeyId, userId))) return false;
     if (targetUserId === userId) return false;
     try {
@@ -1591,14 +1592,13 @@ export class JourneyDomainService {
     journeyId: number,
     userId: number,
     targetUserId: number,
-    role: 'editor' | 'viewer',
+    role: JourneyContributorRole,
   ): Promise<boolean> {
+    // JG118: only the roles an owner hands out, and never on the owner's own
+    // row (the guard sits in the statement), so a journey keeps its one owner.
+    if (!journeyContributorRoleSchema.safeParse(role).success) return false;
     if (!(await this.isOwner(journeyId, userId))) return false;
-    // JG118 — Task 1's `updateRole`. R5's pre-existing gap is preserved, not
-    // fixed: nothing here (or in SQL) stops a caller from writing `role =
-    // 'owner'` through this path — only the TypeScript parameter type
-    // discourages it, and that boundary is bypassable from a raw HTTP body.
-    await this.contributorsRepo.updateRole(journeyId, targetUserId, role);
+    if ((await this.contributorsRepo.updateRole(journeyId, targetUserId, role)) === 0) return false;
     await this.broadcastJourneyEvent(journeyId, 'journey:contributor:changed', { targetUserId, role });
     return true;
   }

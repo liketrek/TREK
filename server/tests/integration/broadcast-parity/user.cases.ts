@@ -446,6 +446,24 @@ const journeyCases: ParityCase[] = [
     expect: [{ event: 'journey:updated', user: 'actor' }],
   },
   {
+    // A deleted gallery photo leaves every open tab of the journey (it told nobody before).
+    tool: 'delete_journey_photos',
+    needs: ['journey'],
+    setup: async (s, app) => {
+      const photo = await withRequestContext(ormOf(app), () =>
+        app.get(JourneyDomainService).addProviderPhotoToGallery(s.journey.id, s.owner.id, 'immich', `delete-${s.n}`),
+      );
+      if (!photo) throw new Error('the gallery took no photo');
+      keep(s, 'deletedPhoto', photo.id);
+    },
+    args: (s) => ({ journeyId: s.journey.id, journey_photo_ids: [kept(s, 'deletedPhoto')] }),
+    rest: {
+      method: 'delete',
+      path: (s) => `/api/journeys/${s.journey.id}/gallery/${kept(s, 'deletedPhoto')}`,
+    },
+    expect: [{ event: 'journey:updated', user: 'actor' }],
+  },
+  {
     tool: 'add_journey_contributor',
     needs: ['journey', 'member'],
     args: (s) => ({ journeyId: s.journey.id, targetUserId: s.member.id, role: 'viewer' }),

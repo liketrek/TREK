@@ -3,13 +3,13 @@ import { AddonGuard } from '../../../src/nest/addons/addon.guard';
 import { REQUIRE_ADDON } from '../../../src/nest/addons/require-addon.decorator';
 import { RuntimeEnvService } from '../../../src/nest/app-config/runtime-env.service';
 import type { JourneyBookService } from '../../../src/nest/journey/journey-book.service';
+import type { JourneyGalleryService } from '../../../src/nest/journey/journey-gallery.service';
 import type { JourneyPhotoCaptureService } from '../../../src/nest/journey/journey-photo-capture.service';
 import type { JourneyPhotoLinksService } from '../../../src/nest/journey/journey-photo-links.service';
 import { JourneyPublicController } from '../../../src/nest/journey/journey-public.controller';
 import { JourneyController } from '../../../src/nest/journey/journey.controller';
 import type { JourneyService } from '../../../src/nest/journey/journey.service';
 import { RenditionPendingError, type PublicMediaService } from '../../../src/nest/memories/public-media.service';
-import type { StorageReleaseService } from '../../../src/nest/storage/storage-release.service';
 import type { StorageService } from '../../../src/nest/storage/storage.service';
 import type { User } from '../../../src/types';
 import { HttpException } from '@nestjs/common';
@@ -48,15 +48,6 @@ const captureBackfillStub = {
   scheduleUpload,
 } as unknown as JourneyPhotoCaptureService;
 
-/**
- * What a deleted photo hands on: the release queues every `journey/<name>` it
- * names, and answers how many.
- */
-const releaseValues = vi.fn(
-  async (values: ReadonlyArray<string | null | undefined>): Promise<number> =>
-    values.filter((value) => typeof value === 'string' && value.startsWith('journey/')).length,
-);
-const releaseStub = { releaseValues } as unknown as StorageReleaseService;
 
 /**
  * Build the controller.
@@ -72,6 +63,7 @@ function ctl(
   service: JourneyService,
   books: Partial<JourneyBookService> = {},
   photoLinks: Partial<JourneyPhotoLinksService> = {},
+  gallery: Partial<JourneyGalleryService> = {},
 ): JourneyController {
   return new JourneyController(
     service,
@@ -81,7 +73,8 @@ function ctl(
     photoLinks as JourneyPhotoLinksService,
     // The live env: a case about demo mode stubs DEMO_MODE, every other runs outside it.
     new RuntimeEnvService(),
-    releaseStub,
+    // Deleting photos, their release and their event are JourneyGalleryService's (its own suite).
+    gallery as JourneyGalleryService,
   );
 }
 
@@ -244,16 +237,14 @@ describe('JourneyController', () => {
     const unlink = vi.fn().mockResolvedValue(true);
     expect(await ctl(svc(), {}, { unlink }).unlinkPhoto(user, 3, 7, 'sock-1')).toBeUndefined();
     expect(unlink).toHaveBeenCalledWith(3, 7, 1, 'sock-1');
-    expect(
-      await thrownAsync(() =>
-        ctl(svc({ deletePhoto: vi.fn().mockReturnValue(null) } as Partial<JourneyService>)).deletePhoto(user, 7),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Photo not found' } });
-    expect(
-      await ctl(
-        svc({ deletePhoto: vi.fn().mockReturnValue({ id: 7, file_path: null }) } as Partial<JourneyService>),
-      ).deletePhoto(user, 7),
-    ).toEqual({ success: true });
+    const missing = ctl(svc(), {}, {}, { deletePhoto: vi.fn().mockResolvedValue(false) });
+    expect(await thrownAsync(() => missing.deletePhoto(user, 7))).toEqual({
+      status: 404,
+      body: { error: 'Photo not found' },
+    });
+    const deletePhoto = vi.fn().mockResolvedValue(true);
+    expect(await ctl(svc(), {}, {}, { deletePhoto }).deletePhoto(user, 7, 'sock-1')).toEqual({ success: true });
+    expect(deletePhoto).toHaveBeenCalledWith(7, 1, 'sock-1');
   });
 
   it('gallery upload 400 no files / 403 not allowed, else commits + returns photos', async () => {
@@ -720,26 +711,12 @@ describe('JourneyController', () => {
     expect(updatePhoto).toHaveBeenCalledWith(7, 1, { caption: 'x' }, 'sock-1');
   });
 
-  it('DELETE photo queues its file and poster for release once the row is gone, and deletes nothing itself', async () => {
+  it('DELETE photo hands the delete to the gallery service and deletes no object itself', async () => {
     (storageStub.delete as ReturnType<typeof vi.fn>).mockClear();
-    releaseValues.mockClear();
-    const deletePhoto = vi.fn().mockReturnValue({ id: 7, file_path: 'journey/a.jpg', thumbnail_path: 'journey/p.jpg' });
-    expect(await ctl(svc({ deletePhoto } as Partial<JourneyService>)).deletePhoto(user, 7)).toEqual({
-      success: true,
-    });
-    expect(deletePhoto).toHaveBeenCalledWith(7, 1);
-    expect(releaseValues).toHaveBeenCalledWith(['journey/a.jpg', 'journey/p.jpg'], { bare: 'journey' });
-    // Neither the file nor its thumb goes inside the request: the queue waits out every undo, and the
-    // nightly thumbnail sweep drops a thumb no photo row accounts for.
-    expect(storageStub.delete).not.toHaveBeenCalled();
-  });
-
-  it('DELETE photo outside journey/ hands the path on as it is and deletes nothing', async () => {
-    (storageStub.delete as ReturnType<typeof vi.fn>).mockClear();
-    releaseValues.mockClear();
-    const outside = vi.fn().mockReturnValue({ id: 9, file_path: 'elsewhere/x.jpg' });
-    await ctl(svc({ deletePhoto: outside } as Partial<JourneyService>)).deletePhoto(user, 9);
-    expect(releaseValues).toHaveBeenCalledWith(['elsewhere/x.jpg', undefined], { bare: 'journey' });
+    const deletePhoto = vi.fn().mockResolvedValue(true);
+    await ctl(svc(), {}, {}, { deletePhoto }).deletePhoto(user, 9);
+    expect(deletePhoto).toHaveBeenCalledWith(9, 1, undefined);
+    // The file goes through the release queue (JourneyGalleryService), never inside the request.
     expect(storageStub.delete).not.toHaveBeenCalled();
   });
 
@@ -770,25 +747,16 @@ describe('JourneyController', () => {
     expect(await ctl(svc()).galleryProviderPhotos(user, 9, { provider: 'immich', asset_id: 'a' })).toEqual({ id: 3 });
   });
 
-  it('DELETE gallery photo: 404, then queues the video and its poster for release', async () => {
-    expect(
-      await thrownAsync(() =>
-        ctl(svc({ deleteGalleryPhoto: vi.fn().mockReturnValue(null) } as Partial<JourneyService>)).deleteGalleryPhoto(
-          user,
-          7,
-        ),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Photo not found or not allowed' } });
+  it('DELETE gallery photo: the journey of the path goes along, a refusal or nothing deleted is a 404', async () => {
+    for (const answer of [null, []]) {
+      const refusing = ctl(svc(), {}, {}, { deleteFromGallery: vi.fn().mockResolvedValue(answer) });
+      const refusal = await thrownAsync(() => refusing.deleteGalleryPhoto(user, 3, 7));
+      expect(refusal).toEqual({ status: 404, body: { error: 'Photo not found or not allowed' } });
+    }
     (storageStub.delete as ReturnType<typeof vi.fn>).mockClear();
-    releaseValues.mockClear();
-    const deleteGalleryPhoto = vi
-      .fn()
-      .mockReturnValue({ id: 10, file_path: 'journey/clip.mp4', thumbnail_path: 'journey/poster.jpg' });
-    expect(
-      await ctl(svc({ deleteGalleryPhoto } as Partial<JourneyService>)).deleteGalleryPhoto(user, 10),
-    ).toBeUndefined();
-    expect(deleteGalleryPhoto).toHaveBeenCalledWith(10, 1);
-    expect(releaseValues).toHaveBeenCalledWith(['journey/clip.mp4', 'journey/poster.jpg'], { bare: 'journey' });
+    const deleteFromGallery = vi.fn().mockResolvedValue([10]);
+    expect(await ctl(svc(), {}, {}, { deleteFromGallery }).deleteGalleryPhoto(user, 3, 10, 'sock-1')).toBeUndefined();
+    expect(deleteFromGallery).toHaveBeenCalledWith(3, [10], 1, 'sock-1');
     expect(storageStub.delete).not.toHaveBeenCalled();
   });
 

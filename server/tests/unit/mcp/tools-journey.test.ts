@@ -4,13 +4,14 @@
  * and create_journey_entry returns the enriched entry (parsed tags, photos array).
  */
 import { ADDON_IDS } from '../../../src/addons';
+import { JourneyContributors } from '../../../src/db/entities/JourneyContributors.entity';
 import { JourneyEntries } from '../../../src/db/entities/JourneyEntries.entity';
 import { JourneyEntryPhotos } from '../../../src/db/entities/JourneyEntryPhotos.entity';
 import { JourneyPhotos } from '../../../src/db/entities/JourneyPhotos.entity';
 import { Journeys } from '../../../src/db/entities/Journeys.entity';
 import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
 import { addJourneyContributor } from '../../helpers/factories/journeys';
-import { createRow, findRow, insertRow } from '../../helpers/factories/rows';
+import { countRows, createRow, findRow, insertRow } from '../../helpers/factories/rows';
 import { setAddonEnabled } from '../../helpers/factories/settings';
 import { makeTrip } from '../../helpers/factories/trips';
 import { makeUser } from '../../helpers/factories/users';
@@ -753,6 +754,31 @@ describe('journey write tools', () => {
     });
   });
 
+  it('contributor tools never hand out the owner role, nor change the owner', async () => {
+    const { user } = await makeUser(orm);
+    const { user: guest } = await makeUser(orm);
+    await withHarness(user.id, async (h) => {
+      const journey = await seedJourney(h);
+      await addJourneyContributor(orm, journey.id, guest.id, 'viewer');
+      for (const name of ['add_journey_contributor', 'update_journey_contributor_role']) {
+        const owner = await h.client.callTool({
+          name,
+          arguments: { journeyId: journey.id, targetUserId: guest.id, role: 'owner' },
+        });
+        expect(owner.isError, name).toBe(true);
+      }
+      const demote = await h.client.callTool({
+        name: 'update_journey_contributor_role',
+        arguments: { journeyId: journey.id, targetUserId: user.id, role: 'viewer' },
+      });
+      expect(demote.isError).toBe(true);
+      const ownerRow = await findRow(orm, JourneyContributors, { journey: journey.id, user: user.id });
+      expect(ownerRow).toMatchObject({ role: 'owner' });
+      const guestRow = await findRow(orm, JourneyContributors, { journey: journey.id, user: guest.id });
+      expect(guestRow).toMatchObject({ role: 'viewer' });
+    });
+  });
+
   it('update_journey_preferences refuses a foreign journey', async () => {
     const { user } = await makeUser(orm);
     const { journeyId } = await foreignJourney();
@@ -895,6 +921,56 @@ describe('journey photo tools', () => {
       });
       expect(refused.isError).toBe(true);
     });
+  });
+
+  it('delete_journey_photos deletes photos of the journey from the gallery and its entries', async () => {
+    const { user } = await makeUser(orm);
+    await withHarness(user.id, async (h) => {
+      const journey = await seedJourney(h);
+      const entry = await seedEntry(h, journey.id);
+      const onEntry = await seedGalleryPhoto(journey.id, entry.id);
+      const inGallery = await seedGalleryPhoto(journey.id);
+      const kept = await seedGalleryPhoto(journey.id);
+      const deleted = parseToolResult(
+        await h.client.callTool({
+          name: 'delete_journey_photos',
+          arguments: { journeyId: journey.id, journey_photo_ids: [onEntry, inGallery] },
+        }),
+      );
+      expect(deleted).toEqual({ deleted: [onEntry, inGallery], journeyId: journey.id });
+      expect(await countRows(orm, JourneyPhotos, { journey: journey.id })).toBe(1);
+      expect(await countRows(orm, JourneyPhotos, { id: kept })).toBe(1);
+      expect(await countRows(orm, JourneyEntryPhotos, { entry: entry.id })).toBe(0);
+    });
+  });
+
+  it('delete_journey_photos deletes nothing when one id is of another journey, or for someone not on it', async () => {
+    const { user } = await makeUser(orm);
+    const { user: stranger } = await makeUser(orm);
+    let journeyId = 0;
+    let photoId = 0;
+    await withHarness(user.id, async (h) => {
+      const journey = await seedJourney(h);
+      const other = await seedJourney(h, 'Other');
+      const mine = await seedGalleryPhoto(journey.id);
+      const theirs = await seedGalleryPhoto(other.id);
+      const mixed = await h.client.callTool({
+        name: 'delete_journey_photos',
+        arguments: { journeyId: journey.id, journey_photo_ids: [mine, theirs] },
+      });
+      expect(mixed.isError).toBe(true);
+      expect(await countRows(orm, JourneyPhotos, { id: { $in: [mine, theirs] } })).toBe(2);
+      journeyId = journey.id;
+      photoId = mine;
+    });
+    await withHarness(stranger.id, async (s) => {
+      const refused = await s.client.callTool({
+        name: 'delete_journey_photos',
+        arguments: { journeyId, journey_photo_ids: [photoId] },
+      });
+      expect(refused.isError).toBe(true);
+    });
+    expect(await countRows(orm, JourneyPhotos, { id: photoId })).toBe(1);
   });
 });
 
@@ -1404,6 +1480,7 @@ describe('demo mode', () => {
     ['update_journey_contributor_role', { journeyId: 1, targetUserId: 2, role: 'viewer' }],
     ['remove_journey_contributor', { journeyId: 1, targetUserId: 2 }],
     ['update_journey_preferences', { journeyId: 1, hide_skeletons: true }],
+    ['delete_journey_photos', { journeyId: 1, journey_photo_ids: [1] }],
     ['create_journey_share_link', { journeyId: 1 }],
     ['delete_journey_share_link', { journeyId: 1 }],
   ];

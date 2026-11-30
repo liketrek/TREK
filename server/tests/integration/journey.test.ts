@@ -4,6 +4,8 @@
  */
 import { buildApp } from '../../src/bootstrap';
 import { Addons } from '../../src/db/entities/Addons.entity';
+import { JourneyContributors } from '../../src/db/entities/JourneyContributors.entity';
+import { JourneyPhotos } from '../../src/db/entities/JourneyPhotos.entity';
 import { TrekPhotos } from '../../src/db/entities/TrekPhotos.entity';
 import { invalidatePermissionsCache } from '../../src/nest/permissions/permissions-cache';
 import { StorageService } from '../../src/nest/storage/storage.service';
@@ -14,6 +16,7 @@ import { findRow, upsertRow } from '../helpers/factories/rows';
 import { setAppSetting } from '../helpers/factories/settings';
 import { makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
+import { spyOnRealtime } from '../helpers/fake-realtime';
 import { resetDatabase } from '../helpers/reset-database';
 import { trackStoredObjects, type StoredObjects } from '../helpers/stored-objects';
 import { resetRateLimits } from '../helpers/test-db';
@@ -751,6 +754,53 @@ describe('Delete photo (route)', () => {
 
     expect(res.status).toBe(404);
   });
+
+  it('JOURNEY-INT-031b — DELETE /api/journeys/:id/gallery/:photoId deletes the photo and tells the journey', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: editor } = await makeUser(orm);
+    const journey = await makeJourney(orm, owner.id);
+    await addJourneyContributor(orm, journey.id, editor.id, 'editor');
+    const added = await request(app)
+      .post(`/api/journeys/${journey.id}/gallery/provider-photos`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ provider: 'immich', asset_id: 'gallery-del' });
+    const photoId = (added.body as { id: number }).id;
+    const spies = spyOnRealtime(nestApp);
+    try {
+      const res = await request(app)
+        .delete(`/api/journeys/${journey.id}/gallery/${photoId}`)
+        .set('Cookie', authCookie(editor.id))
+        .set('X-Socket-Id', 'sock-1');
+
+      expect(res.status).toBe(204);
+      expect(await findRow(orm, JourneyPhotos, { id: photoId })).toBeNull();
+      const told = spies.broadcastToUser.mock.calls.map(([to, msg, sid]) => [to, (msg as { type: string }).type, sid]);
+      expect(told.sort((a, b) => Number(a[0]) - Number(b[0]))).toEqual(
+        [owner.id, editor.id].sort((a, b) => a - b).map((id) => [id, 'journey:updated', 'sock-1']),
+      );
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('JOURNEY-INT-031c — DELETE /api/journeys/:id/gallery/:photoId refuses a photo of another journey with 404', async () => {
+    const { user } = await makeUser(orm);
+    const journey = await makeJourney(orm, user.id);
+    const other = await makeJourney(orm, user.id);
+    const added = await request(app)
+      .post(`/api/journeys/${other.id}/gallery/provider-photos`)
+      .set('Cookie', authCookie(user.id))
+      .send({ provider: 'immich', asset_id: 'elsewhere' });
+    const photoId = (added.body as { id: number }).id;
+
+    const res = await request(app)
+      .delete(`/api/journeys/${journey.id}/gallery/${photoId}`)
+      .set('Cookie', authCookie(user.id));
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'Photo not found or not allowed' });
+    expect(await findRow(orm, JourneyPhotos, { id: photoId })).not.toBeNull();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -864,6 +914,34 @@ describe('Trip link validation', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // Contributor routes (JOURNEY-INT-040, 041, 042)
 // ─────────────────────────────────────────────────────────────────────────────
+
+describe('Contributor roles', () => {
+  it('JOURNEY-INT-040a — the owner role is refused on add and on update, and the owner keeps the journey', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: guest } = await makeUser(orm);
+    const journey = await makeJourney(orm, owner.id);
+    await addJourneyContributor(orm, journey.id, guest.id, 'viewer');
+
+    const add = await request(app)
+      .post(`/api/journeys/${journey.id}/contributors`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ user_id: guest.id, role: 'owner' });
+    const update = await request(app)
+      .patch(`/api/journeys/${journey.id}/contributors/${guest.id}`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ role: 'owner' });
+    const demote = await request(app)
+      .patch(`/api/journeys/${journey.id}/contributors/${owner.id}`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ role: 'viewer' });
+
+    expect([add.status, update.status, demote.status]).toEqual([400, 400, 403]);
+    const guestRow = await findRow(orm, JourneyContributors, { journey: journey.id, user: guest.id });
+    expect(guestRow).toMatchObject({ role: 'viewer' });
+    const ownerRow = await findRow(orm, JourneyContributors, { journey: journey.id, user: owner.id });
+    expect(ownerRow).toMatchObject({ role: 'owner' });
+  });
+});
 
 describe('Contributor route validation', () => {
   it('JOURNEY-INT-040 — POST /api/journeys/:id/contributors returns 400 without user_id', async () => {

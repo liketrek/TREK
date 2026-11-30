@@ -1,15 +1,26 @@
 import { ADDON_IDS } from '../../addons';
-import { McpController, TOOL_ANNOTATIONS_WRITE, Tool, errorResult, ok, type McpContext } from '../../nest-mcp';
+import {
+  McpController,
+  TOOL_ANNOTATIONS_DELETE,
+  TOOL_ANNOTATIONS_WRITE,
+  Tool,
+  errorResult,
+  ok,
+  type McpContext,
+} from '../../nest-mcp';
 import { addonGate } from '../addons/addon-gate';
 import { AddonsService } from '../addons/addons.service';
+import { JourneyGalleryService } from './journey-gallery.service';
 import { JourneyPhotoLinksService } from './journey-photo-links.service';
 import {
   idSchema,
   journeyPhotoCaptionToolSchema,
   journeyPhotoLinkToolSchema,
+  journeyPhotosDeleteToolSchema,
   journeyPhotosMoveToolSchema,
   type JourneyPhotoCaptionTool,
   type JourneyPhotoLinkTool,
+  type JourneyPhotosDeleteTool,
   type JourneyPhotosMoveTool,
 } from '@trek/shared';
 
@@ -26,6 +37,7 @@ const journeyAddonOn = addonGate(ADDON_IDS.JOURNEY);
 export class JourneyPhotoLinksMcp {
   constructor(
     private readonly photoLinks: JourneyPhotoLinksService,
+    private readonly gallery: JourneyGalleryService,
     readonly addons: AddonsService,
   ) {}
 
@@ -89,5 +101,20 @@ export class JourneyPhotoLinksMcp {
     const updated = await this.photoLinks.setCaption(journeyId, journey_photo_id, caption, ctx.userId);
     if (!updated) return errorResult('Photo not found in this journey, or access denied.');
     return ok(updated);
+  }
+
+  @Tool({
+    name: 'delete_journey_photos',
+    description:
+      'Delete photos or videos of a journey for good: they leave the gallery and every entry they are on, and an uploaded file goes too. A photo linked from Immich or Synology stays in that library. Every id must be a photo of this journey, or nothing is deleted. Cannot be undone.',
+    inputSchema: journeyPhotosDeleteToolSchema.shape,
+    annotations: TOOL_ANNOTATIONS_DELETE,
+    when: journeyAddonOn,
+    access: { group: 'journey', mode: 'write' },
+  })
+  async deleteJourneyPhotos({ journeyId, journey_photo_ids }: JourneyPhotosDeleteTool, ctx: McpContext) {
+    const deleted = await this.gallery.deleteFromGallery(journeyId, journey_photo_ids, ctx.userId);
+    if (!deleted) return errorResult('A photo is not in this journey, or access denied. Nothing was deleted.');
+    return ok({ deleted, journeyId });
   }
 }

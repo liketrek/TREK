@@ -234,9 +234,10 @@ Requires `journey:read` or `journey:write` scope.
 | `unlink_journey_photo` | Take a photo off one entry. It stays in the gallery and on any other entry. |
 | `move_journey_photos` | Move photos of one entry to another entry of the same journey in one change. `keep_in_source: true` leaves them on the first entry too. A suggestion the photos land on becomes a written entry. |
 | `set_journey_photo_caption` | Set or clear (`null`) the caption of one gallery photo. Answers with the caption it replaced under `previous`. |
+| `delete_journey_photos` | Delete up to 100 photos or videos of one journey for good: they leave the gallery and every entry. A photo linked from Immich or Synology stays in that library. Every id must belong to the journey, or nothing is deleted. Needs the edit right on the journey. |
 | `list_journey_contributors` | List the contributors of a journey (owner and editors/viewers). |
 | `add_journey_contributor` | Invite a user to a journey with `editor` or `viewer` role. |
-| `update_journey_contributor_role` | Change a contributor's role between `editor` and `viewer`. |
+| `update_journey_contributor_role` | Change a contributor's role between `editor` and `viewer`. The owner's own role cannot be changed. |
 | `remove_journey_contributor` | Remove a contributor from a journey. |
 | `update_journey_preferences` | Update display preferences for a journey. |
 | `add_journey_provider_photos` | Attach photos from a connected library (Immich or Synology Photos) to a journey, or to one entry when `entryId` is given. Find the asset ids first with `search_provider_photos` or `list_provider_album_photos`. No image data passes through: the journey stores a reference and the app fetches the picture. An asset already attached is skipped rather than duplicated. |
