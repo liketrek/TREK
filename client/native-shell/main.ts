@@ -152,6 +152,7 @@ const I = {
   image:
     'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
   spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  mail: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6',
   people:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10',
@@ -664,6 +665,8 @@ interface CloudPlan {
   currency?: 'EUR' | 'USD';
   aiDocuments: number;
   aiDocumentLimit?: 0 | null;
+  aiAssistant?: 'planned' | 'included' | 'unavailable';
+  bookingMailImport?: boolean;
   storageGb: number;
 }
 
@@ -693,6 +696,8 @@ const SAMPLE_PLANS: CloudPlan[] = [
     currency: 'USD',
     aiDocuments: 100,
     aiDocumentLimit: null,
+    aiAssistant: 'planned',
+    bookingMailImport: true,
     storageGb: 200,
   },
 ];
@@ -959,6 +964,9 @@ function showPlans(opts: { back?: boolean } = {}): void {
             : '';
 
     const gb = plan.storageGb >= 1000 ? `${count(plan.storageGb / 1000)} TB` : `${count(plan.storageGb)} GB`;
+    const notIncluded = t('native.plans.aiNone');
+    const included = t('native.plans.included');
+    const assistant = plan.aiAssistant === 'included';
     const tile = (glyph: string, big: string, small: string, off = false) =>
       el(
         'span',
@@ -976,7 +984,19 @@ function showPlans(opts: { back?: boolean } = {}): void {
               : t('native.plans.aiPerMonth', { n: count(plan.aiDocuments) }),
             t('native.plans.aiLabel')
           )
-        : tile(I.spark, t('native.plans.aiNone'), t('native.plans.aiLabel'), true),
+        : tile(I.spark, notIncluded, t('native.plans.aiLabel'), true),
+      tile(
+        I.spark,
+        assistant ? included : plan.aiAssistant === 'planned' ? t('native.plans.planned') : notIncluded,
+        t('native.plans.assistant'),
+        !assistant
+      ),
+      tile(
+        I.mail,
+        plan.bookingMailImport ? included : notIncluded,
+        t('native.plans.mailImport'),
+        !plan.bookingMailImport
+      ),
       el(
         'span',
         { className: 'spec wide' },
