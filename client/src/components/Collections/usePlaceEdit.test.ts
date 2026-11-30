@@ -1,4 +1,4 @@
-// FE-COMP-PLACEEDIT-001 to FE-COMP-PLACEEDIT-009: editing a place of All places in one of
+// FE-COMP-PLACEEDIT-001 to FE-COMP-PLACEEDIT-010: editing a place of All places in one of
 // its copies, for the desktop dialog and the phone sheet.
 import { act, renderHook } from '@testing-library/react';
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
@@ -171,5 +171,27 @@ describe('usePlaceEdit', () => {
     expect(locked.current.editing).toBe(false);
     await act(() => locked.current.save());
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('FE-COMP-PLACEEDIT-010: a form left open closes when another place opens, so its draft is not saved there', async () => {
+    const save = vi.spyOn(placesLibraryRepo, 'saveDetails').mockResolvedValue(undefined);
+    const first = copies();
+    const other = copies();
+    other.entry = { ...other.entry, key: 'trip:99' };
+    const { result, rerender } = renderHook(({ data }) => usePlaceEdit({ data, onSaved: vi.fn(), t }), {
+      initialProps: { data: first },
+    });
+    act(() => result.current.start());
+    act(() => result.current.set('name', 'Typed for the first'));
+    rerender({ data: other });
+    expect(result.current.editing).toBe(false);
+    expect(result.current.draft).toBeNull();
+    await act(() => result.current.save());
+    expect(save).not.toHaveBeenCalled();
+
+    // The same place read again (after a save elsewhere) keeps the form open.
+    act(() => result.current.start());
+    rerender({ data: { ...other } });
+    expect(result.current.editing).toBe(true);
   });
 });

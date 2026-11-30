@@ -99,6 +99,15 @@ export function usePlaceEdit({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  // A form left open belongs to the place it was opened on: another place in the same
+  // dialog or sheet starts closed, so the old draft can never be saved onto it.
+  const placeKey = data?.entry.key ?? null;
+  const [formKey, setFormKey] = useState(placeKey);
+  if (formKey !== placeKey) {
+    setFormKey(placeKey);
+    setEditing(false);
+    setDraft(null);
+  }
 
   const target: EditTarget | null = targets.length > 0 ? targets[0] : null;
 

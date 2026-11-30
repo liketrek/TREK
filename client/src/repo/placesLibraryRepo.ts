@@ -75,7 +75,8 @@ export const placesLibraryRepo = {
 
   /**
    * A place of All places edited where one of its copies lives: a saved place's
-   * details in its list, a trip place's in its trip. The other copies keep theirs.
+   * details in its list, a trip place's in its trip. The server makes the same change
+   * on every other copy the reader may edit (the copies stay in step).
    */
   async saveDetails(
     origin: { kind: 'trip'; trip_id: number; place_id: number } | { kind: 'list'; collection_place_id: number },
