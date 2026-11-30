@@ -48,8 +48,11 @@ import type { BookDocument } from './book.schema';
  * - 11: the newer travel looks: a summary's `look`, a country's `look`, the stamp, tag,
  *   pill, ribbon, sticker, patch and sketch marks, and the `numbered` and `ends` stops of
  *   a map.
+ * - 12: what a map is of and what it shows (`view`, `stop`, `country`, `dayDate`,
+ *   `coastDetail`): a map of one stop, one country or one day, framed by hand, and drawn
+ *   with the finer coast.
  */
-export const BOOK_SCHEMA_REV = 11;
+export const BOOK_SCHEMA_REV = 12;
 
 /** The `code` a refused save carries in its body when the stored book is newer than the writer. */
 export const BOOK_SCHEMA_NEWER_CODE = 'book_schema_newer';

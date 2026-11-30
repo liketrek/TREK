@@ -20,9 +20,10 @@ export interface BookCopiedStyle {
 
 /**
  * Props of `style` that say what an element shows or where it runs, not how it
- * looks: a line's points are its course, so pasting a look never redraws one.
+ * looks: a line's points are its course, so pasting a look never redraws one,
+ * and a map's own view is the ground it shows, so it never reframes one.
  */
-const CONTENT_KEYS: ReadonlySet<string> = new Set(['metrics', 'proLabel', 'conLabel', 'points']);
+const CONTENT_KEYS: ReadonlySet<string> = new Set(['metrics', 'proLabel', 'conLabel', 'points', 'view']);
 
 const STYLE_KEYS = new Map<string, string[]>(
   bookElementPropsSchema.options.map((o) => [

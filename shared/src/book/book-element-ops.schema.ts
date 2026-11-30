@@ -11,8 +11,10 @@ import {
   bookIconNameSchema,
   bookListLayoutSchema,
   bookMapClipSchema,
+  bookMapCoastDetailSchema,
   bookMapSourceSchema,
   bookMapStyleSchema,
+  bookMapViewSchemaIn,
   bookMetricSchema,
   bookPhotoFilterSchema,
   bookPhotoFitSchema,
@@ -176,6 +178,8 @@ const MAP_PROPS = {
   clip: bookMapClipSchema.optional(),
   fitPadding: map.fitPadding.unwrap().optional(),
   fitToCountries: map.fitToCountries.unwrap().optional(),
+  view: bookMapViewSchemaIn.nullable().optional(),
+  coastDetail: bookMapCoastDetailSchema.optional(),
 };
 const STATS_PROPS = {
   ...COMMON,
@@ -267,11 +271,22 @@ const listItem = z.strictObject({
 });
 
 /**
- * Where a map is of: the whole journey or one trip, the two scopes a stored map
- * can say (its `tripId`). A map of some entries' stops would be stale the moment
- * it was placed and widened to the journey by the first refresh.
+ * Where a map is of, each a scope a stored map can say, so a refresh keeps
+ * it: the whole journey, one trip, the stops in one country or on one day
+ * (either within a trip), or the stop of one entry.
  */
-const mapScope = z.union([z.literal('journey'), z.strictObject({ tripId: idSchema })]);
+const mapScope = z
+  .union([
+    z.literal('journey'),
+    z.strictObject({ tripId: idSchema }),
+    z.strictObject({ country: iso2, tripId: idSchema.optional() }),
+    z.strictObject({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      tripId: idSchema.optional(),
+    }),
+    z.strictObject({ entryId: idSchema }),
+  ])
+  .describe('journey, a tripId, a country code, a date (YYYY-MM-DD) or the entryId of one stop.');
 
 /*
  * What a new element is, kind by kind: where its content comes from. A text

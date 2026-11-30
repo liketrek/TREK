@@ -364,3 +364,64 @@ describe('a new element and its look', () => {
     expect(find(kept, 'kept')).toMatchObject({ size: 30 });
   });
 });
+
+describe('what a map is of, and the ground it shows', () => {
+  const mapOf = (el: BookElement | undefined) => (el?.kind === 'map' ? el : null);
+
+  it('BOOKEL-020: adds a map of a country, of one entry stop or of a day, and refuses a scope with no stop in it', () => {
+    const iceland = mapOf(added({ kind: 'map', scope: { country: 'is' } }));
+    expect(iceland).toMatchObject({ country: 'IS', countries: ['IS'], tripId: null, path: [] });
+    expect(iceland?.points.map((p) => p.label)).toEqual(['Reykjavik']);
+    const stop = mapOf(added({ kind: 'map', scope: { entryId: 7 } }));
+    expect(stop).toMatchObject({ stop: { entryId: 7, lat: 64.14, lng: -21.94 }, countries: ['IS'] });
+    expect(stop?.points).toHaveLength(1);
+    expect(addRefusal({ kind: 'map', scope: { entryId: 99 } })).toBe('entry_not_found');
+    expect(addRefusal({ kind: 'map', scope: { country: 'PT' } })).toBe('travel_unavailable');
+    const dated = {
+      ...stats,
+      points: stats.points.map((p, i) => ({ ...p, date: i === 0 ? '2026-06-02' : '2026-06-09T10:00:00Z' })),
+    };
+    const onDay = { ...ctx, travel: { ...travel, stats: dated } };
+    const day = mapOf(added({ kind: 'map', scope: { date: '2026-06-09' } }, onDay));
+    expect(day).toMatchObject({ dayDate: '2026-06-09', countries: ['NO'] });
+    expect(day?.points.map((p) => p.label)).toEqual(['Bergen']);
+  });
+
+  it('BOOKEL-021: the page edit takes each scope of a map once, never two at a time', () => {
+    const edit = (scope: unknown) => ({ spreadId: 'sp-in', ops: [{ op: 'add', element: { kind: 'map', scope } }] });
+    const good = ['journey', { tripId: 3 }, { country: 'IS' }, { date: '2026-06-02', tripId: 3 }, { entryId: 7 }];
+    for (const scope of good) {
+      expect(editBookPageRequestSchema.safeParse(edit(scope)).success, JSON.stringify(scope)).toBe(true);
+    }
+    for (const scope of [{ country: 'ISL' }, { date: '2.6.2026' }, { entryId: 7, country: 'IS' }, { stop: 7 }]) {
+      expect(editBookPageRequestSchema.safeParse(edit(scope)).success, JSON.stringify(scope)).toBe(false);
+    }
+  });
+
+  it('BOOKEL-022: style frames a map by hand and sets its coast, and null fits it to its route again', () => {
+    const view = { west: -25, south: 63, east: -13, north: 67 };
+    const doc = ok(
+      run(book([]), [
+        { op: 'add', element: { kind: 'map', scope: { country: 'IS' } }, id: 'm' },
+        { op: 'style', elementId: 'm', set: { kind: 'map', view, coastDetail: 'detailed' } },
+      ]),
+    );
+    expect(find(doc, 'm')).toMatchObject({ view, coastDetail: 'detailed' });
+    const fitted = ok(run(doc, [{ op: 'style', elementId: 'm', set: { kind: 'map', view: null } }]));
+    expect(find(fitted, 'm')).toMatchObject({ view: null, coastDetail: 'detailed' });
+    const backwards = { west: 10, south: 0, east: 5, north: 1 };
+    const refused = run(doc, [{ op: 'style', elementId: 'm', set: { kind: 'map', view: backwards } }]);
+    expect(refusal(refused)).toBe('invalid_op');
+    // Across the antimeridian, east runs past 180.
+    const fiji = { west: 176, south: -20, east: 182, north: -15 };
+    const across = ok(run(doc, [{ op: 'style', elementId: 'm', set: { kind: 'map', view: fiji } }]));
+    expect(find(across, 'm')).toMatchObject({ view: fiji });
+  });
+
+  it('BOOKEL-023: refresh_travel keeps a map of a country the country, never the journey', () => {
+    const doc = ok(run(book([]), [{ op: 'add', element: { kind: 'map', scope: { country: 'IS' } }, id: 'm' }]));
+    const refreshed = ok(run(doc, [{ op: 'refresh_travel' }]));
+    expect(find(refreshed, 'm')).toMatchObject({ country: 'IS', countries: ['IS'] });
+    expect(mapOf(find(refreshed, 'm'))?.points).toHaveLength(1);
+  });
+});

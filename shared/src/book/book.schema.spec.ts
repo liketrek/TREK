@@ -5,6 +5,7 @@ import {
   bookLayoutSchema,
   bookBadgeElementSchema,
   bookIconElementSchema,
+  bookMapElementSchema,
   bookSpreadSchema,
   bookStatsElementSchema,
   bookTextElementSchema,
@@ -279,5 +280,44 @@ describe('MAX_SPREAD_ELEMENTS', () => {
     expect(bookSpreadSchema.safeParse({ id: 's1', elements: many(MAX_SPREAD_ELEMENTS + 1) }).success).toBe(false);
     expect(bookSpreadSchema.safeParse({ id: 's1', parked: many(MAX_SPREAD_ELEMENTS) }).success).toBe(true);
     expect(bookSpreadSchema.safeParse({ id: 's1', parked: many(MAX_SPREAD_ELEMENTS + 1) }).success).toBe(false);
+  });
+});
+
+describe('what a map is of and shows (revision 12)', () => {
+  const frame = { x: 0, y: 0, w: 100, h: 80 };
+  const map = (over: Record<string, unknown> = {}) =>
+    bookMapElementSchema.parse({ id: 'm', kind: 'map', frame, ...over });
+
+  it('leaves the fields out of a map saved before them, so its scope can still be read off what it holds', () => {
+    const old = map();
+    for (const key of ['view', 'stop', 'country', 'dayDate', 'coastDetail']) expect(old).not.toHaveProperty(key);
+  });
+
+  it('keeps null as said, and a view across the antimeridian as one box', () => {
+    expect(map({ view: null, stop: null, country: null, dayDate: null, coastDetail: null })).toMatchObject({
+      view: null,
+      stop: null,
+      country: null,
+      dayDate: null,
+      coastDetail: null,
+    });
+    const fiji = { west: 176, south: -20, east: 185, north: -15 };
+    expect(map({ view: fiji }).view).toEqual(fiji);
+    expect(map({ stop: { lat: 1, lng: 2 } }).stop).toEqual({ entryId: null, lat: 1, lng: 2 });
+  });
+
+  it('drops a field that does not read rather than the map, and so rather than the book', () => {
+    const odd = map({
+      view: { west: 20, south: 0, east: 10, north: 5 },
+      stop: { lat: 200, lng: 0 },
+      country: 'ISL',
+      dayDate: '1.7.2026',
+      coastDetail: 'very',
+    });
+    for (const key of ['view', 'stop', 'country', 'dayDate', 'coastDetail']) {
+      expect(odd[key as keyof typeof odd], key).toBeUndefined();
+    }
+    expect(map({ view: { west: -180, south: -10, east: 540, north: 10 } }).view).toBeUndefined();
+    expect(map({ view: { west: -170, south: -10, east: 190, north: 10 } }).view).toMatchObject({ east: 190 });
   });
 });

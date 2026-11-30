@@ -332,6 +332,9 @@ export function placeMap(
     showRoute: false,
     showPins: true,
     showLabels: false,
+    // A map of this stop, said in so many words (revision 12), so bringing it up to date keeps it the stop rather
+    // than widening it to the whole journey.
+    stop: { entryId: entry.id, lat: entry.lat, lng: entry.lng },
     // weight and tripId are left to the schema's defaults when the book is saved, as the client's layout always did;
     // the parity fixture pins this output byte for byte.
   } as unknown as BookElement;

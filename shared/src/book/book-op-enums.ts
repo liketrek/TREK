@@ -3,6 +3,7 @@ import { BOOK_ICON_NAMES } from './book-icons';
 import {
   BOOK_BADGES,
   BOOK_FONTS_IDS,
+  BOOK_MAP_COAST_DETAILS,
   BOOK_METRICS,
   BOOK_SHAPES,
   bookBadgeElementSchema,
@@ -10,6 +11,7 @@ import {
   bookCountriesElementSchema,
   bookListElementSchema,
   bookMapElementSchema,
+  bookMapViewSchema,
   bookPageSetupSchema,
   bookPhotoElementSchema,
   bookShapeElementSchema,
@@ -114,6 +116,12 @@ export const bookPinStyleSchema = map.pinStyle.unwrap().describe('How the stops 
 export const bookMapClipSchema = map.clip
   .unwrap()
   .describe('rect is a map in a box; country cuts it to the outline of its countries.');
+export const bookMapCoastDetailSchema = z
+  .enum(BOOK_MAP_COAST_DETAILS)
+  .describe('simple leaves out small islands; detailed draws them, Hawaii too; auto picks by how far the map reaches.');
+export const bookMapViewSchemaIn = bookMapViewSchema.describe(
+  'The ground in degrees, framed by hand; east may pass 180 (to 540) across the antimeridian. null fits the route again.',
+);
 /** Where a new map's ground comes from. */
 export const bookMapSourceSchema = z
   .enum(['vector', 'relief', 'satellite'])

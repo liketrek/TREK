@@ -203,15 +203,10 @@ export function bookTravelLooks({ page, stats, travel, theme, newId, place }: Bo
    * satellite picture, or the country in a box.
    */
   const countryMapEl = (code: string, kind: 'shape' | 'satellite' | 'box', frame?: BookFrame): BookElement => {
-    const own: JourneyStats = {
-      ...stats,
-      points: stats.points.filter((p) => p.country === code),
-      countries: stats.countries.filter((c) => c.code === code),
-    };
-    const ctx: BookTravelContext = { ...travel, stats: own, path: [], entries: [] };
     const source = kind === 'satellite' ? 'satellite' : 'vector';
     const at = frameFor(bookTravelSize('map', page), frame);
-    const el = bookTravelMap(ctx, own, { id: newId('mp'), frame: at, scope: 'journey', source });
+    // A map of the country, so bringing it up to date keeps it the country rather than the journey (revision 12).
+    const el = bookTravelMap(travel, stats, { id: newId('mp'), frame: at, scope: { country: code }, source });
     // Cut to its shape on the paper, the land is dark, so the silhouette reads and the route in the accent stands on it.
     const style = kind === 'shape' ? 'dark' : 'minimal';
     const shaped = {

@@ -7,6 +7,8 @@ import {
   bookCountryName,
   bookDayText,
   bookEntryListItems,
+  bookMapScopeOf,
+  bookMapStopFor,
   bookTravelCountries,
   bookTravelMap,
   bookTravelSize,
@@ -17,7 +19,13 @@ import {
   routeFor,
   type BookTravelContext,
 } from './book-travel';
-import { bookBadgeElementSchema, bookElementSchema, bookPageSetupSchema, type BookElement } from './book.schema';
+import {
+  bookBadgeElementSchema,
+  bookElementSchema,
+  bookMapElementSchema,
+  bookPageSetupSchema,
+  type BookElement,
+} from './book.schema';
 import type { JourneyStats } from './journey-stats.schema';
 
 import { describe, expect, it } from 'vitest';
@@ -245,5 +253,135 @@ describe('book travel', () => {
       { variant: 'flag', text: 'ICELAND', sub: '', code: 'IS' },
       { variant: 'flag', text: '', sub: 'Iceland', code: 'IS' },
     ]);
+  });
+});
+
+/*
+ * What a map is of (revision 12): a country, a day, a stop, and the maps saved
+ * before the scope was written down, which must never be widened to the whole
+ * journey by bringing them up to date.
+ */
+describe('the scope of a map', () => {
+  const asMap = (el: Record<string, unknown>) => bookMapElementSchema.parse({ id: 'm', kind: 'map', frame, ...el });
+  const point = (p: Point) => ({ lat: p.lat, lng: p.lng, label: p.label, photoId: p.photoId });
+  const [reykjavik, akureyri, lisboa] = stats.points as [Point, Point, Point];
+  const dated: JourneyStats = {
+    ...stats,
+    points: stats.points.map((p, i) => ({
+      ...p,
+      date: ['2026-06-02', '2026-06-06T09:00:00Z', '2026-09-04'][i] ?? null,
+    })),
+  };
+  /** A country map as book-travel-looks placed one before revision 12: tripId null, its own stops, no track. */
+  const oldCountryMap = asMap({ countries: ['IS'], points: [point(reykjavik), point(akureyri)] });
+  /** The small map of an entry page as the auto layout placed one before revision 12. */
+  const oldPlaceMap = asMap({ countries: ['IS'], points: [{ ...point(akureyri), label: 'Akureyri', photoId: null }] });
+
+  it('BOOKTRV-011: narrows a route to a country, a day or a stop, and to nothing rather than to everything', () => {
+    expect(routeFor(stats, { country: 'is' }).map((p) => p.label)).toEqual(['Reykjavík', 'Akureyri']);
+    expect(routeFor(dated, { dayDate: '2026-06-06' }).map((p) => p.label)).toEqual(['Akureyri']);
+    expect(routeFor(dated, { dayDate: '2026-06-06', tripId: 22 })).toEqual([]);
+    expect(routeFor(stats, { country: 'DE' })).toEqual([]);
+    expect(routeFor(stats, { stop: { entryId: 3, lat: 0, lng: 0 } }).map((p) => p.label)).toEqual(['Lisboa']);
+    // No entry left with the id: found where it is, or not at all.
+    expect(routeFor(stats, { stop: { entryId: 99, lat: 65.68, lng: -18.12 } }).map((p) => p.label)).toEqual([
+      'Akureyri',
+    ]);
+    expect(routeFor(stats, { stop: { entryId: null, lat: 1, lng: 1 } })).toEqual([]);
+    expect(routeFor(stats, {})).toHaveLength(3);
+  });
+
+  it('BOOKTRV-012: reads a map saved before revision 12 as what it holds, and a recorded track as the journey', () => {
+    expect(bookMapScopeOf(oldCountryMap, stats)).toMatchObject({ country: 'IS', inferred: true });
+    expect(bookMapScopeOf(oldPlaceMap, stats)).toMatchObject({
+      stop: { entryId: null, lat: 65.68, lng: -18.12 },
+      inferred: true,
+    });
+    const tracked = asMap({ countries: ['IS'], points: [point(reykjavik), point(akureyri)], path: [[[64, -21]]] });
+    expect(bookMapScopeOf(tracked, stats)).toMatchObject({ country: null, stop: null, inferred: false });
+    // A journey of one country: a map of it is the journey's.
+    const oneCountry = { ...stats, countries: stats.countries.slice(0, 1) };
+    expect(bookMapScopeOf(oldCountryMap, oneCountry)).toMatchObject({ country: null, inferred: false });
+    // A map that says what it is of is read as it says, the nulls included.
+    const said = asMap({ countries: ['IS'], points: [point(reykjavik)], stop: null, country: null, dayDate: null });
+    expect(bookMapScopeOf(said, stats)).toMatchObject({ stop: null, country: null, inferred: false });
+    expect(bookMapScopeOf(oldCountryMap, null).inferred).toBe(false);
+  });
+
+  it('BOOKTRV-013: never widens an old country map to the journey, and writes its country down', () => {
+    expect(isStale(oldCountryMap, stats)).toBe(false);
+    const more = { ...stats, points: [...stats.points, { ...akureyri, lat: 64.0, lng: -16.0, label: 'Vík' }] };
+    expect(isStale(oldCountryMap, more)).toBe(true);
+    const patch = refreshPatch(oldCountryMap, more);
+    expect(patch).toMatchObject({ stale: false, country: 'IS', countries: ['IS'] });
+    expect((patch as { points: { label: string }[] }).points.map((p) => p.label)).toEqual([
+      'Reykjavík',
+      'Akureyri',
+      'Vík',
+    ]);
+  });
+
+  it('BOOKTRV-014: keeps an old entry-page map on its stop, without going stale over a photograph it never showed', () => {
+    // The live stop carries a photograph; the dot never did, so nothing is out of date.
+    const withPhoto = { ...stats, points: stats.points.map((p) => ({ ...p, photoId: 5 })) };
+    expect(isStale(oldPlaceMap, withPhoto)).toBe(false);
+    expect(refreshPatch(oldPlaceMap, withPhoto)).toMatchObject({
+      stop: { entryId: 2, lat: 65.68, lng: -18.12 },
+      points: [{ lat: 65.68, lng: -18.12, photoId: null }],
+    });
+  });
+
+  it('BOOKTRV-015: moves a map of a stop with its entry, and leaves it where it was once the stop is gone', () => {
+    const map = bookTravelMap(ctx, stats, {
+      id: 'mp-s',
+      frame,
+      scope: { stop: { entryId: 1, lat: 64.14, lng: -21.94 } },
+    });
+    expect(map).toMatchObject({ stop: { entryId: 1 }, countries: ['IS'], tripId: null, path: [] });
+    expect(map.points).toEqual([{ lat: 64.14, lng: -21.94, label: 'Reykjavík', photoId: 3 }]);
+    expect(isStale(map, stats)).toBe(false);
+    const moved = { ...stats, points: stats.points.map((p) => (p.entryId === 1 ? { ...p, lat: 64.15 } : p)) };
+    expect(isStale(map, moved)).toBe(true);
+    expect(refreshPatch(map, moved)).toMatchObject({ stop: { entryId: 1, lat: 64.15 }, points: [{ lat: 64.15 }] });
+    const gone = { ...stats, points: stats.points.filter((p) => p.entryId !== 1) };
+    expect(isStale(map, gone)).toBe(false);
+    expect(refreshPatch(map, gone)).toEqual({ stale: false, stop: map.stop });
+    // A stop already gone when the map is placed is still a place of its own.
+    const placed = bookTravelMap(ctx, gone, {
+      id: 'mp-g',
+      frame,
+      scope: { stop: { entryId: 1, lat: 64.14, lng: -21.94 } },
+    });
+    expect(placed.points).toEqual([{ lat: 64.14, lng: -21.94, label: '', photoId: null }]);
+  });
+
+  it('BOOKTRV-016: places maps of a country and of a day, and keeps them so on refresh', () => {
+    const iceland = bookTravelMap(ctx, stats, { id: 'mp-c', frame, scope: { country: 'is' } });
+    expect(valid(iceland)).toBe(true);
+    expect(iceland).toMatchObject({ country: 'IS', countries: ['IS'], tripId: null, path: [] });
+    expect(iceland).not.toHaveProperty('stop');
+    expect(refreshPatch(iceland, stats)).toMatchObject({ countries: ['IS'] });
+    expect(refreshPatch(iceland, stats)).not.toHaveProperty('country');
+    const day = bookTravelMap(ctx, dated, { id: 'mp-d', frame, scope: { dayDate: '2026-06-06', tripId: 11 } });
+    expect(day).toMatchObject({ dayDate: '2026-06-06', tripId: 11, countries: ['IS'] });
+    expect(day.points.map((p) => p.label)).toEqual(['Akureyri']);
+    expect(isStale(day, dated)).toBe(false);
+    // A map of the whole journey or of a trip writes nothing new: what it wrote before revision 12.
+    const whole = bookTravelMap(ctx, stats, { id: 'mp-w', frame, scope: 'journey' });
+    for (const key of ['stop', 'country', 'dayDate', 'view', 'coastDetail']) expect(whole).not.toHaveProperty(key);
+  });
+
+  it('BOOKTRV-017: widens a map to the journey only when it is told it is of the journey', () => {
+    // The Studio's scope choice sets every part, so an old country map picked as the whole journey becomes it.
+    const told = { ...oldCountryMap, tripId: null, country: null, dayDate: null, stop: null };
+    expect(refreshPatch(told, stats)).toMatchObject({ countries: ['IS', 'PT'] });
+    expect((refreshPatch(told, stats) as { points: unknown[] }).points).toHaveLength(3);
+    expect(routeFor(stats, null)).toContainEqual(lisboa);
+  });
+
+  it('BOOKTRV-018: finds the stop of an entry on the route, else where the entry says, else none', () => {
+    expect(bookMapStopFor(stats, [], 3)).toEqual({ entryId: 3, lat: 38.72, lng: -9.14 });
+    expect(bookMapStopFor(null, [entry], 2)).toEqual({ entryId: 2, lat: 65.68, lng: -18.12 });
+    expect(bookMapStopFor(stats, [{ ...entry, id: 9, lat: null, lng: null }], 9)).toBeNull();
   });
 });

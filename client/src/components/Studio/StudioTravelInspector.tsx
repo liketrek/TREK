@@ -273,9 +273,11 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
                * nothing. The roads go with the old legs, since entry i is the
                * way from stop i to stop i + 1 of the route that is gone.
                */
+              // Picking a trip or the whole journey is what the map is of from now on: no country, day or stop left over.
+              const scope = { tripId, country: null, dayDate: null, stop: null }
               set({
-                ...refreshPatch({ ...el, tripId }, stats),
-                tripId,
+                ...refreshPatch({ ...el, ...scope }, stats),
+                ...scope,
                 path: tripId == null
                   ? journeyPath.slice(0, MAX_PATH_SEGMENTS).map(seg => seg.slice(0, MAX_PATH_POINTS))
                   : [],
