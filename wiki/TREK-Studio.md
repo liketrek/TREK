@@ -88,7 +88,7 @@ An empty frame marks where a picture goes; drop a photo on it from **Content**.
 
 **Travel** builds figures out of the journey itself. When the journey changed since they were taken, **Update from journey** refreshes them.
 
-- **Maps**: a **Route map** of the journey, either **Whole journey** or **One trip at a time**, in the styles **Minimal**, **Outline**, **Paper** or **Dark**. The source can be outlines, relief, satellite or map tiles. **Roads** asks a routing service for the way each leg was driven and keeps it in the book, so it prints the same line offline. A map can sit **In a box** or be **Cut to shape** of a country, and shows how sharp it prints at its size.
+- **Maps**: a **Route map** of the journey, with a scope of the whole journey, one trip, one country, one day or one stop, in the styles **Minimal**, **Outline**, **Paper** or **Dark**. The source can be outlines, relief, satellite or map tiles. **Roads** asks a routing service for the way each leg was driven and keeps it in the book, so it prints the same line offline. A map can sit **In a box** or be **Cut to shape** of a country, and shows how sharp it prints at its size. Use **Framing** to pan and zoom within a map, or set the coastline detail for outline maps.
 - **Figures**: distance, days, steps, photos, countries, places and the furthest point, as single figures or together, in looks from **Classic** and **Ticket** to **Odometer**, **Road sign** and **Sketch**.
 - **Countries**: the countries of the journey as outlines, lists or flags, in looks such as **Visa**, **Stamp**, **Postcard** or **Luggage label**.
 - **Marks**: **Date**, **Day counter**, **Coordinates**, **Flag** and **Distance**.

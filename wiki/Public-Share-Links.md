@@ -77,7 +77,9 @@ Open **Trip settings**, go to **Sharing** and click **Delete link** (on a phone:
 
 ## Journey public share
 
-The Travel Journal (Journey addon) has a separate share mechanism with its own token namespace and permission flags (timeline, gallery, map). See [Journey-Journal](Journey-Journal) for details.
+The [Journey Journal](Journey-Journal#public-sharing) has its own public links. In the journal's sharing settings, choose which parts to show and optionally set a password or expiry date. The owner can see how many times the link was opened.
+
+Enable **Allow guest comments** to let readers comment on published entries when the timeline is shared. With email configured, **Allow email subscriptions** lets readers confirm their address and receive a daily update when entries are published. Every email update includes a link to unsubscribe.
 
 ## Related pages
 
