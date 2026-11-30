@@ -8,7 +8,7 @@ import MSheet from '../../components/MSheet'
 import MIconBtn from '../../components/MIconBtn'
 import MToggle from '../../components/MToggle'
 import { SHEET_PRIMARY, SHEET_SECONDARY } from '../trip/sheets/MTripSheetUi'
-import { FormSheetBody, SheetDateField } from '../trip/sheets/PlSheetChrome'
+import { FormSheetBody, FormSheetHeader, SheetDateField } from '../trip/sheets/PlSheetChrome'
 import { useAutoGrow } from '../../../hooks/useAutoGrow'
 import { useTranslation } from '../../../i18n'
 import CustomTimePicker from '../../../components/shared/CustomTimePicker'
@@ -17,11 +17,22 @@ import type { ResilientResult, UploadProgress } from '../../../utils/uploadQueue
 import type { JourneyEntry, JourneyPhoto, GalleryPhoto, JourneyTrip } from '../../../store/journeyStore'
 import { photoUrl, posterlessVideo } from '../../../pages/journeyDetail/JourneyDetailPage.helpers'
 import JournalBody from '../../../components/Journey/JournalBody'
-import { ProviderPicker } from '../../../components/Journey/JourneyDetailPageProviderPicker'
+import { ProviderPicker, type EntryPhotoPickerFrameProps } from '../../../components/Journey/JourneyDetailPageProviderPicker'
 import { MOBILE_MOODS, MOBILE_WEATHERS } from './mobileJourneyMeta'
 import { useJourneyEntryForm, type PendingProviderGroup } from '../../../components/Journey/useJourneyEntryForm'
 
 const NO_PROVIDERS: { id: string; name: string }[] = []
+
+function EntryPhotoPickerSheet({ title, subtitle, onClose, footer, children }: EntryPhotoPickerFrameProps) {
+  const { t } = useTranslation()
+  return (
+    <MSheet open onClose={onClose} variant="fullscreen" ariaLabel={title}>
+      <FormSheetHeader icon={Images} title={title} subtitle={subtitle} onClose={onClose} closeLabel={t('common.close')} />
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      {footer}
+    </MSheet>
+  )
+}
 
 /**
  * A picked mood chip: its colour as the frame and the label, a light wash of it
@@ -107,7 +118,7 @@ export default function MJourneyEntrySheet({
     locationName, locationLat, locationQuery, locationResults, showLocationResults, setShowLocationResults,
     locating, locationError, mood, setMood, weather, setWeather, statsExcluded, setStatsExcluded, tripSuggestion,
     isDraft, setIsDraft, pros, setPros, cons, setCons, tags, setTags, tagInput, setTagInput, saving, uploadProgress,
-    photos, photoOrder, canReorder, pendingFiles, setPendingFiles, pendingPreviews, setPendingProviderGroups,
+    photos, photoOrder, canReorder, pendingFiles, setPendingFiles, pendingPreviews, setPendingProviderGroups, queueProviderPhotos,
     showGalleryPick, setShowGalleryPick, isDirty, availableGalleryPhotos, queuedProviderPhotos, providerAssetIds,
     contextLocation, offersStatsToggle, addVerdictRow, verdictRowRef, addTag, handleSave, handleFileChange,
     pickGalleryPhoto, removePhoto, searchLocation, pickLocation, handleUseCurrentLocation,
@@ -131,6 +142,8 @@ export default function MJourneyEntrySheet({
 
   const activeProvider = externalProvider || providers[0]?.id || null
   const providerExistingAssetIds = providerAssetIds(activeProvider)
+  const providerPickerOpen = !readOnly && !captureOnly && showExternal && !!activeProvider
+  const closeProviderPicker = () => setShowExternal(false)
 
   const handleClose = () => {
     if (!captureOnly && !readOnly && isDirty && !window.confirm(t('journey.editor.discardChangesConfirm'))) return
@@ -154,13 +167,14 @@ export default function MJourneyEntrySheet({
   const eyebrow = 'font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint'
   const fieldShell = 'rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]'
 
-  return (
+  const editor = (
     <MSheet
       open
       onClose={handleClose}
       variant="card"
       form
       ariaLabel={heading}
+      covered={providerPickerOpen}
     >
       {/* FormSheetHeader's shape, with the move buttons between the title and the close. */}
       <div className="m-fs-head flex flex-none items-center gap-3 px-[18px] pb-2 pt-4">
@@ -212,22 +226,22 @@ export default function MJourneyEntrySheet({
           <>
             <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFileChange} onClick={e => { (e.target as HTMLInputElement).value = '' }} />
             <input ref={fileRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={handleFileChange} onClick={e => { (e.target as HTMLInputElement).value = '' }} />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => (captureOnly ? cameraRef : fileRef).current?.click()}
                 disabled={saving}
-                className="flex min-w-0 flex-1 items-center justify-center gap-[6px] rounded-[14px] border-[1.5px] border-dashed border-[color:var(--m-rowbr)] p-3 text-center text-[0.75rem] font-semibold text-m-muted disabled:opacity-50"
+                className="flex min-w-0 flex-[1_1_7rem] items-center justify-center gap-[6px] rounded-[14px] border-[1.5px] border-dashed border-[color:var(--m-rowbr)] p-3 text-center text-[0.75rem] font-semibold text-m-muted disabled:opacity-50"
               >
                 {uploadProgress ? (
                   <>
                     <span className="h-[14px] w-[14px] shrink-0 animate-spin rounded-full border-2 border-[color:var(--m-rowbr)] border-t-m-muted" />
-                    <span className="truncate">{t('journey.editor.uploadingProgress', { done: String(uploadProgress.done), total: String(uploadProgress.total) })}</span>
+                    <span className="min-w-0 break-words">{t('journey.editor.uploadingProgress', { done: String(uploadProgress.done), total: String(uploadProgress.total) })}</span>
                   </>
                 ) : (
                   <>
                     {captureOnly ? <Camera size={14} strokeWidth={2.2} className="shrink-0" /> : <Plus size={14} strokeWidth={2.2} className="shrink-0" />}
-                    <span className="truncate">{captureOnly ? t('journey.photo.add') : t('journey.editor.uploadPhotos')}</span>
+                    <span className="min-w-0 break-words">{captureOnly ? t('journey.photo.add') : t('journey.editor.uploadPhotos')}</span>
                   </>
                 )}
               </button>
@@ -239,118 +253,40 @@ export default function MJourneyEntrySheet({
                   setShowExternal(false)
                 }}
                 disabled={!captureOnly && galleryPhotos.length === 0}
-                className={`flex min-w-0 flex-1 items-center justify-center gap-[6px] rounded-[14px] border-[1.5px] p-3 text-center text-[0.75rem] font-semibold disabled:opacity-40 ${
+                className={`flex min-w-0 flex-[1_1_7rem] items-center justify-center gap-[6px] rounded-[14px] border-[1.5px] p-3 text-center text-[0.75rem] font-semibold disabled:opacity-40 ${
                   !captureOnly && showGalleryPick
                     ? 'border-[color:var(--m-act)] text-m-ink'
                     : 'border-dashed border-[color:var(--m-rowbr)] text-m-muted'
                 }`}
               >
                 <Image size={14} strokeWidth={2} className="shrink-0" />
-                <span className="truncate">{captureOnly ? t('journey.share.gallery') : t('journey.editor.fromGallery')}</span>
+                <span className="min-w-0 break-words">{captureOnly ? t('journey.share.gallery') : t('journey.editor.fromGallery')}</span>
               </button>
               {/* Immich/Synology, the same source the desktop editor offers (#1808).
                   Only shown once a provider is actually connected: on a phone a
-                  button that can only say "nothing connected" is not worth its width.
-                  The icons keep their size and the labels truncate, so a third
-                  button never squeezes the other two (#2908). */}
+                  button that can only say "nothing connected" is not worth its width. */}
               {!captureOnly && providers.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => { setShowExternal(v => !v); setShowGalleryPick(false) }}
+                  onClick={() => { setShowExternal(true); setShowGalleryPick(false) }}
                   disabled={saving}
-                  className={`flex min-w-0 flex-1 items-center justify-center gap-[6px] rounded-[14px] border-[1.5px] p-3 text-center text-[0.75rem] font-semibold disabled:opacity-50 ${
-                    showExternal
-                      ? 'border-[color:var(--m-act)] text-m-ink'
-                      : 'border-dashed border-[color:var(--m-rowbr)] text-m-muted'
-                  }`}
+                  aria-haspopup="dialog"
+                  className="flex min-w-0 flex-[1_1_7rem] items-center justify-center gap-[6px] rounded-[14px] border-[1.5px] border-dashed border-[color:var(--m-rowbr)] p-3 text-center text-[0.75rem] font-semibold text-m-muted disabled:opacity-50"
                 >
                   <Images size={14} strokeWidth={2} className="shrink-0" />
-                  <span className="truncate">{t('journey.editor.externalPhotos')}</span>
+                  <span className="min-w-0 break-words">{t('journey.editor.externalPhotos')}</span>
                 </button>
               )}
             </div>
 
-            {/* Outside the panel: picking collapses it again, and the queue has
-                to stay visible until the save actually writes it. */}
             {!captureOnly && queuedProviderPhotos > 0 && (
               <button
                 type="button"
                 onClick={() => setPendingProviderGroups([])}
                 className="mt-2 rounded-full border border-[color:var(--m-rowbr)] px-3 py-[5px] font-geist text-[0.65625rem] font-semibold text-m-muted"
               >
-                {queuedProviderPhotos} {t('journey.editor.externalPhotosQueued')} · {t('common.clear')}
+                {queuedProviderPhotos} {t('journey.editor.externalPhotosQueued')} {t('common.clear')}
               </button>
-            )}
-
-            {!captureOnly && showExternal && activeProvider && (
-              <div
-                className="mt-2 flex flex-col overflow-hidden rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]"
-                style={{ height: 'min(46vh, 420px)' }}
-              >
-                <div className="flex flex-none items-center gap-2 border-b border-[color:var(--m-rowbr)] px-3 py-2">
-                  <span className="min-w-0 flex-1 truncate font-geist text-[0.6875rem] font-semibold text-m-muted">
-                    {contextLocation?.name
-                      ? `${t('journey.editor.externalPhotosNearby')} · ${contextLocation.name}`
-                      : t('journey.editor.externalPhotosNoLocation')}
-                  </span>
-                </div>
-                {providers.length > 1 && (
-                  <div className="flex flex-none gap-1 overflow-x-auto border-b border-[color:var(--m-rowbr)] px-3 py-2">
-                    {providers.map(provider => (
-                      <button
-                        key={provider.id}
-                        type="button"
-                        data-testid={`journey-external-provider-${provider.id}`}
-                        onClick={() => setExternalProvider(provider.id)}
-                        className={`whitespace-nowrap rounded-full px-[10px] py-[4px] text-[0.6875rem] font-bold ${
-                          activeProvider === provider.id ? 'bg-m-act text-m-actfg' : 'text-m-muted'
-                        }`}
-                      >
-                        {provider.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {/* `embedded` is load-bearing: the standalone picker is
-                    position:fixed, which the transformed MSheet panel would
-                    anchor to itself and then clip. */}
-                <div className="min-h-0 flex-1">
-                  <ProviderPicker
-                    key={`${activeProvider}-${entryDate}`}
-                    provider={activeProvider}
-                    userId={userId}
-                    entries={[entry]}
-                    trips={trips}
-                    existingAssetIds={providerExistingAssetIds}
-                    initialDate={entryDate}
-                    contextLocation={contextLocation}
-                    initialEntryId={entry.id || null}
-                    embedded
-                    onClose={() => setShowExternal(false)}
-                    onAdd={async groups => {
-                      setPendingProviderGroups(previous => {
-                        const next = [...previous]
-                        for (const group of groups) {
-                          const existing = next.find(item => item.provider === activeProvider && item.passphrase === group.passphrase)
-                          if (existing) {
-                            const seen = new Set(existing.assetIds)
-                            group.assetIds.forEach((assetId, index) => {
-                              if (seen.has(assetId)) return
-                              seen.add(assetId)
-                              existing.assetIds.push(assetId)
-                              existing.mediaTypes?.push(group.mediaTypes?.[index] || 'image')
-                            })
-                          } else {
-                            next.push({ ...group, provider: activeProvider })
-                          }
-                        }
-                        return next
-                      })
-                      setShowExternal(false)
-                    }}
-                  />
-                </div>
-              </div>
             )}
 
             {!captureOnly && showGalleryPick && (
@@ -818,5 +754,30 @@ export default function MJourneyEntrySheet({
         )}
       </div>
     </MSheet>
+  )
+
+  return (
+    <>
+      {editor}
+      {providerPickerOpen && activeProvider && (
+        <ProviderPicker
+          key={`${activeProvider}-${entryDate}`}
+          provider={activeProvider}
+          userId={userId}
+          entries={[entry]}
+          trips={trips}
+          existingAssetIds={providerExistingAssetIds}
+          initialDate={entryDate}
+          contextLocation={contextLocation}
+          initialEntryId={entry.id || null}
+          entryPicker={{ providers, onSelectProvider: setExternalProvider, Frame: EntryPhotoPickerSheet }}
+          onClose={closeProviderPicker}
+          onAdd={async groups => {
+            queueProviderPhotos(activeProvider, groups)
+            closeProviderPicker()
+          }}
+        />
+      )}
+    </>
   )
 }

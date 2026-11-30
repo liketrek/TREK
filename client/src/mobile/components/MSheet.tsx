@@ -9,13 +9,13 @@ import { useOverlay } from '../overlayStack'
 import { tickHaptic } from '../../native/haptics'
 import { useNativeQuestion } from '../../native/useNativeQuestion'
 
-export type MSheetVariant = 'card' | 'bottom' | 'drawer'
+export type MSheetVariant = 'card' | 'bottom' | 'drawer' | 'fullscreen'
 export type MSheetMaterial = 'glass' | 'bar-glass' | 'opaque'
 
 interface MSheetProps {
   open: boolean
   onClose: () => void
-  /** card = centred floating card, bottom = docked panel above the nav, drawer = left drawer */
+  /** card = centred card, bottom = docked above the nav, drawer = side drawer, fullscreen = fills the window */
   variant?: MSheetVariant
   /**
    * @deprecated Every sheet stands on the one opaque surface now (--m-sheetop),
@@ -31,6 +31,8 @@ interface MSheetProps {
    */
   dimTransparent?: boolean
   ariaLabel?: string
+  /** A separate sheet is open in front of this one. */
+  covered?: boolean
   className?: string
   children?: ReactNode
   /**
@@ -92,6 +94,7 @@ const REGION: Record<MSheetVariant, string> = {
   bottom:
     'inset-x-4 top-[calc(var(--m-safe-top,12px)+56px)] bottom-[calc(var(--bottom-nav-h,84px)+16px)] justify-end short:top-[calc(var(--m-safe-top,12px)+8px)]',
   drawer: 'start-0 top-0 bottom-0 w-[78%] max-w-[320px]',
+  fullscreen: 'inset-0',
 }
 
 // On a wide window (hooks/sizeClass.ts) a docked or floating sheet becomes
@@ -115,7 +118,7 @@ const SHORT_FORM_BOX = 'short:max-w-[640px] short:flex-1'
 /** The region the sheet stands in, on a phone and on a wide window. */
 function regionClass(variant: MSheetVariant, anchor: MSheetWideAnchor = 'center', form = false): string {
   const base = 'pointer-events-none absolute flex flex-col'
-  if (variant === 'drawer') return `${base} ${REGION.drawer}`
+  if (variant === 'drawer' || variant === 'fullscreen') return `${base} ${REGION[variant]}`
   // m-safe-trail: on a wide window the sheet keeps off the trailing side's safe area (a Duo's status capsule).
   return `${base} m-safe-trail ${REGION[variant]} ${WIDE_REGION[anchor]}${form ? ` ${SHORT_FORM_REGION}` : ''}`
 }
@@ -123,13 +126,13 @@ function regionClass(variant: MSheetVariant, anchor: MSheetWideAnchor = 'center'
 /** The sheet's own box inside the region: its width, and the arrow when it has one. */
 function boxClass(variant: MSheetVariant, width: MSheetWidth = 'regular', form = false): string {
   const base = 'pointer-events-auto relative flex min-h-0 w-full flex-col'
-  if (variant === 'drawer') return `${base} h-full`
+  if (variant === 'drawer' || variant === 'fullscreen') return `${base} h-full`
   return `${base} max-h-full ${WIDE_WIDTH[width]}${form ? ` ${SHORT_FORM_BOX}` : ''}`
 }
 
 /** The popover's arrow, pointing at the More button at the foot of the rail (wide windows only). */
 function PopoverArrow({ variant, anchor }: { variant: MSheetVariant; anchor?: MSheetWideAnchor }) {
-  if (anchor !== 'rail-foot' || variant === 'drawer') return null
+  if (anchor !== 'rail-foot' || variant === 'drawer' || variant === 'fullscreen') return null
   return (
     <span
       aria-hidden="true"
@@ -145,6 +148,7 @@ const SHAPE: Record<MSheetVariant, string> = {
   bottom:
     '[--m-sheet-r:26px] max-h-full shadow-[0_-8px_40px_-14px_rgba(0,0,0,.45)] wide:[--m-sheet-r:28px] wide:shadow-[0_30px_80px_-24px_rgba(0,0,0,.6)]',
   drawer: '[--m-sheet-r:0px] h-full shadow-[0_0_60px_-10px_rgba(0,0,0,.5)]',
+  fullscreen: '[--m-sheet-r:0px] h-full border-0 pt-[var(--m-safe-t)] pb-[env(safe-area-inset-bottom,0px)]',
 }
 
 // The full-height form on a short window: square at the foot, where it meets
@@ -162,8 +166,8 @@ const SURFACE = 'bg-[color:var(--m-sheetop)] border border-[color:var(--m-shbr)]
 
 // The docked sheet rises from below the screen edge like a native sheet; the
 // card pops in place like an alert; the drawer slides from the side.
-const ENTER: Record<MSheetVariant, string> = { card: 'm-sheet-in', bottom: 'm-sheet-up', drawer: 'm-drawer-in' }
-const EXIT: Record<MSheetVariant, string> = { card: 'm-sheet-out', bottom: 'm-sheet-down', drawer: 'm-drawer-out' }
+const ENTER: Record<MSheetVariant, string> = { card: 'm-sheet-in', bottom: 'm-sheet-up', drawer: 'm-drawer-in', fullscreen: 'm-fade-in' }
+const EXIT: Record<MSheetVariant, string> = { card: 'm-sheet-out', bottom: 'm-sheet-down', drawer: 'm-drawer-out', fullscreen: 'm-fade-out' }
 
 function sheetRoot(): HTMLElement {
   return document.getElementById('m-sheet-root') ?? document.body
@@ -181,6 +185,7 @@ export default function MSheet({
   variant = 'card',
   dimTransparent = false,
   ariaLabel,
+  covered = false,
   className = '',
   children,
   discardGuard,
@@ -289,6 +294,8 @@ export default function MSheet({
     <div
       className="m-root fixed inset-0 z-[60]"
       role="presentation"
+      aria-hidden={covered || undefined}
+      inert={covered || undefined}
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose()
       }}

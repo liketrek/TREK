@@ -469,7 +469,7 @@ describe('EntryEditor', () => {
     await user.click(screen.getByRole('button', { name: /Upload photos/ }))
     await user.click(screen.getByRole('button', { name: 'External photos' }))
 
-    expect(await screen.findByTestId('journey-external-provider-immich')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Immich' })).toBeVisible()
   })
 
   it('FE-JRN-EDITOR-020: queues photos picked from a connected provider and clears them again', async () => {
@@ -478,8 +478,11 @@ describe('EntryEditor', () => {
     mountEditor(buildEntry({ id: 10, location_lat: 41.9, location_lng: 12.5, location_name: 'Rome' }))
 
     await user.click(screen.getByRole('button', { name: 'External photos' }))
-    expect(await screen.findByTestId('journey-external-provider-immich')).toBeInTheDocument()
-    expect(screen.getByText('Nearby photos first: Rome')).toBeInTheDocument()
+    const picker = await screen.findByRole('dialog', { name: 'Immich' })
+    expect(picker).toHaveClass('h-full')
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(picker).toHaveTextContent('Nearby photos first Rome')
     expect(screen.getByText('Photos for Mar 15, 2026')).toBeInTheDocument()
 
     await user.click(await screen.findByAltText(''))
@@ -720,13 +723,15 @@ describe('EntryEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Add (1)' }))
     await screen.findByRole('button', { name: /1 queued Clear/ })
 
+    await user.click(screen.getByRole('button', { name: 'External photos' }))
     await user.click(screen.getByTestId('journey-external-provider-photoprism'))
-    expect(screen.getByTestId('journey-external-provider-photoprism').className).toContain('bg-accent')
+    expect(screen.getByTestId('journey-external-provider-photoprism')).toHaveAttribute('aria-pressed', 'true')
 
-    // The picker's own cancel drops back to the first available provider.
-    await user.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
-    expect(screen.getByTestId('journey-external-provider-photoprism').className).not.toContain('bg-accent')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'PhotoPrism' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /1 queued Clear/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'External photos' }))
+    expect(screen.getByTestId('journey-external-provider-immich')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('FE-JRN-EDITOR-033: merges a second pick into the already queued group', async () => {
@@ -755,12 +760,14 @@ describe('EntryEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Add (1)' }))
     await screen.findByRole('button', { name: /1 queued Clear/ })
 
-    // The first asset stays selected but is now greyed out, so the second Add
-    // re-sends it and the merge has to skip the duplicate.
-    const remaining = screen.getAllByAltText('').find(img => !img.parentElement!.className.includes('opacity-40'))!
+    // The first asset is already queued, so it remains unavailable on reopening.
+    await user.click(screen.getByRole('button', { name: 'External photos' }))
+    const reopened = await screen.findAllByAltText('')
+    expect(reopened.find(img => assetIdOf(img) === firstId)?.parentElement).toBeDisabled()
+    const remaining = reopened.find(img => assetIdOf(img) !== firstId)!
     const secondId = assetIdOf(remaining)
     await user.click(remaining)
-    await user.click(screen.getByRole('button', { name: 'Add (2)' }))
+    await user.click(screen.getByRole('button', { name: 'Add (1)' }))
     expect(await screen.findByRole('button', { name: /2 queued Clear/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -782,7 +789,7 @@ describe('EntryEditor', () => {
     }))
 
     await user.click(screen.getByRole('button', { name: 'External photos' }))
-    await screen.findByTestId('journey-external-provider-immich')
+    await screen.findByRole('dialog', { name: 'Immich' })
 
     await waitFor(() => expect(document.querySelector('.opacity-40')).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: /Select all/ })).not.toBeInTheDocument()
@@ -796,7 +803,7 @@ describe('EntryEditor', () => {
     await user.click(screen.getByRole('button', { name: 'External photos' }))
 
     expect(await screen.findByText('All photos from this day')).toBeInTheDocument()
-    expect(await screen.findByTestId('journey-external-provider-immich')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Immich' })).toBeVisible()
   })
 
   it('FE-JRN-EDITOR-040: ignores a link call that comes back without a photo', async () => {

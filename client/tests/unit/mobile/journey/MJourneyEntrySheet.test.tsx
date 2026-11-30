@@ -1269,17 +1269,26 @@ describe('MJourneyEntrySheet external photos', () => {
     expect(probes).toBe(0);
   });
 
-  it('FE-MOB-JENTRY-042: opens the embedded picker for a connected provider', async () => {
+  it('FE-MOB-JENTRY-042: opens a full-screen photo picker for a connected provider', async () => {
     useConnectedImmich();
     const user = userEvent.setup();
     mountSheet(buildEntry({ id: 5, location_lat: 41.9, location_lng: 12.5, location_name: 'Rome' }), { photoProviders: immich });
+    await user.type(screen.getByPlaceholderText('Give this moment a name...'), 'Draft title');
 
     await user.click(await screen.findByRole('button', { name: 'External photos' }));
 
-    expect(await screen.findByTestId('journey-provider-picker-embedded')).toBeInTheDocument();
-    expect(screen.getByText('Nearby photos first · Rome')).toBeInTheDocument();
+    const picker = await screen.findByRole('dialog', { name: 'Immich' });
+    expect(picker).toHaveClass('h-full');
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(picker).toHaveTextContent('Nearby photos first Rome');
     // A single provider needs no chip row.
     expect(screen.queryByTestId('journey-external-provider-immich')).not.toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Immich' })).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue('Draft title')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeVisible();
   });
 
   it('FE-MOB-JENTRY-043: stays out of the quick capture sheet', async () => {
@@ -1300,7 +1309,7 @@ describe('MJourneyEntrySheet external photos', () => {
     await user.click(await screen.findByAltText(''));
     await user.click(screen.getByRole('button', { name: 'Add (1)' }));
 
-    const queued = await screen.findByRole('button', { name: /1 queued · Clear/ });
+    const queued = await screen.findByRole('button', { name: /1 queued Clear/ });
     expect(queued).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -1321,7 +1330,7 @@ describe('MJourneyEntrySheet external photos', () => {
     await user.click(await screen.findByRole('button', { name: 'External photos' }));
     await user.click(await screen.findByAltText(''));
     await user.click(screen.getByRole('button', { name: 'Add (1)' }));
-    await user.click(await screen.findByRole('button', { name: /1 queued · Clear/ }));
+    await user.click(await screen.findByRole('button', { name: /1 queued Clear/ }));
 
     expect(screen.queryByRole('button', { name: /queued/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));

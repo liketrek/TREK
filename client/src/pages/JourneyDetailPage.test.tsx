@@ -3632,11 +3632,8 @@ describe('JourneyDetailPage', () => {
       await openEntryEditor(user);
       await user.click(screen.getByRole('button', { name: /external photos/i }));
 
-      await waitFor(() => {
-        expect(screen.getByTestId('journey-external-provider-immich')).toBeInTheDocument();
-      });
-      await user.click(screen.getByTestId('journey-external-provider-immich'));
-      await waitFor(() => expect(screen.getByTestId('journey-provider-picker-embedded')).toBeInTheDocument());
+      const picker = await screen.findByRole('dialog', { name: 'Immich' });
+      expect(picker).toHaveClass('h-full');
       await waitFor(() => expect(screen.getByText(/This day|journey\.picker\.day/)).toBeInTheDocument());
       await waitFor(() => expect(searches.length).toBeGreaterThan(0));
 
@@ -3691,10 +3688,7 @@ describe('JourneyDetailPage', () => {
       await renderAndWait();
       await openEntryEditor(user);
       await user.click(screen.getByRole('button', { name: /external photos/i }));
-      await waitFor(() => expect(screen.getByTestId('journey-external-provider-immich')).toBeInTheDocument());
-      await user.click(screen.getByTestId('journey-external-provider-immich'));
-
-      const picker = await waitFor(() => screen.getByTestId('journey-provider-picker-embedded'));
+      const picker = await screen.findByRole('dialog', { name: 'Immich' });
       await waitFor(() => expect(picker.querySelector('img[src*="/api/integrations/memories/"]')).toBeTruthy());
       const photo = picker.querySelector('img[src*="/api/integrations/memories/"]')!;
       await user.click(photo.closest('[class*="aspect-square"]') as HTMLElement);

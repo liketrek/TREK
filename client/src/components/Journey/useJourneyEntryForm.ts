@@ -181,6 +181,26 @@ export function useJourneyEntryForm({
   const availableGalleryPhotos = galleryPhotos.filter((gp) => !photos.some((p) => p.id === gp.id));
   const queuedProviderPhotos = pendingProviderGroups.reduce((sum, group) => sum + group.assetIds.length, 0);
 
+  const queueProviderPhotos = (provider: string, groups: ProviderPhotoGroup[]) => {
+    setPendingProviderGroups((previous) => {
+      const next = [...previous];
+      for (const group of groups) {
+        const index = next.findIndex((pick) => pick.provider === provider && pick.passphrase === group.passphrase);
+        if (index < 0) {
+          next.push({ ...group, provider });
+          continue;
+        }
+        const existing = next[index]!;
+        const assets = new Map(existing.assetIds.map((id, i) => [id, existing.mediaTypes?.[i] ?? 'image']));
+        group.assetIds.forEach((id, i) => {
+          if (!assets.has(id)) assets.set(id, group.mediaTypes?.[i] ?? 'image');
+        });
+        next[index] = { ...existing, assetIds: [...assets.keys()], mediaTypes: [...assets.values()] };
+      }
+      return next;
+    });
+  };
+
   /** The provider assets already on the entry or queued for it, so the picker can mark them. */
   const providerAssetIds = (provider: string | null): Set<string> => {
     const ids = new Set<string>();
@@ -625,6 +645,7 @@ export function useJourneyEntryForm({
     pendingPreviews,
     pendingProviderGroups,
     setPendingProviderGroups,
+    queueProviderPhotos,
     showGalleryPick,
     setShowGalleryPick,
     isDirty,
