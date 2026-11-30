@@ -7,7 +7,7 @@ import { PASSWORD_MIN_LENGTH, passwordProblem, passwordRuleStates } from '../../
 import logoWhite from '../public/logo-light.svg'; // #fff wordmark, for the landscape
 import { pageUnderStatusBar } from '../src/native/appBoot';
 import { AUTH_GATE_NAMES, canSignInInApp, type AuthGate } from '../src/native/authGate';
-import { opensSoon, refundedBeforeOpening } from '../src/native/cloudOrders';
+import { isNewCloudPlan, opensSoon, planForUnclaimedPurchase, refundedBeforeOpening } from '../src/native/cloudOrders';
 import { fakeIapClient, getIapClient, productIdFor, type Purchase } from '../src/native/iap';
 import {
   APP_STORE_SUBSCRIPTIONS_URL,
@@ -661,13 +661,12 @@ interface CloudPlan {
   /** Absent while orders are closed: the cloud names its plans but no price leaves it then. */
   monthlyCents?: number;
   yearlyCents?: number;
+  currency?: 'EUR' | 'USD';
   aiDocuments: number;
+  aiDocumentLimit?: 0 | null;
   storageGb: number;
 }
 
-function money(cents: number): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(cents / 100);
-}
 function count(n: number): string {
   return new Intl.NumberFormat(locale).format(n);
 }
@@ -676,10 +675,26 @@ function count(n: number): string {
 // during development, so its /api/plans is unreachable from a local build. Never
 // used in a real build (see the import.meta.env.DEV guard below).
 const SAMPLE_PLANS: CloudPlan[] = [
-  { id: 'start', name: 'Start', monthlyCents: 490, yearlyCents: 4900, aiDocuments: 0, storageGb: 10 },
-  { id: 'basis', name: 'Basis', monthlyCents: 790, yearlyCents: 7900, aiDocuments: 25, storageGb: 10 },
-  { id: 'plus', name: 'Plus', monthlyCents: 1290, yearlyCents: 12900, aiDocuments: 100, storageGb: 25 },
-  { id: 'pro', name: 'Pro', monthlyCents: 1990, yearlyCents: 19900, aiDocuments: 150, storageGb: 50 },
+  {
+    id: 'start',
+    name: 'Start',
+    monthlyCents: 499,
+    yearlyCents: 4899,
+    currency: 'USD',
+    aiDocuments: 0,
+    aiDocumentLimit: 0,
+    storageGb: 200,
+  },
+  {
+    id: 'plus',
+    name: 'Plus',
+    monthlyCents: 999,
+    yearlyCents: 9900,
+    currency: 'USD',
+    aiDocuments: 100,
+    aiDocumentLimit: null,
+    storageGb: 200,
+  },
 ];
 
 interface CloudPlans {
@@ -693,8 +708,8 @@ async function fetchPlans(): Promise<CloudPlans | null> {
     const res = await get(`${CLOUD_URL}/api/plans`);
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const body = (data ?? {}) as { plans?: CloudPlan[]; ordering?: string };
-    if (Array.isArray(body.plans) && body.plans.length)
-      return { plans: body.plans, closed: body.ordering === 'closed' };
+    const plans = Array.isArray(body.plans) ? body.plans.filter((plan) => isNewCloudPlan(plan.id)) : [];
+    if (plans.length) return { plans, closed: body.ordering === 'closed' };
   } catch {
     // Fall through to the preview fallback.
   }
@@ -716,11 +731,16 @@ interface Offer {
 }
 
 function offerFor(offer: Offer, plan: CloudPlan, interval: 'month' | 'year'): { label: string; buyable: boolean } {
+  if (!offer.canBuy) return { label: '', buyable: false };
+  if (iap !== fakeIapClient) {
+    const label = offer.storePrices?.get(productIdFor(plan.id, interval)) ?? '';
+    return { label, buyable: label !== '' };
+  }
   const cents = interval === 'year' ? plan.yearlyCents : plan.monthlyCents;
-  const ours = typeof cents === 'number' ? money(cents) : '';
-  const storePrice = offer.storePrices?.get(productIdFor(plan.id, interval));
-  if (offer.storePrices) return { label: storePrice ?? ours, buyable: offer.canBuy && !!storePrice };
-  return { label: ours, buyable: offer.canBuy && ours !== '' };
+  const currency = plan.currency ?? 'EUR';
+  const label =
+    typeof cents === 'number' ? new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100) : '';
+  return { label, buyable: label !== '' };
 }
 
 async function loadOffer(list: CloudPlans): Promise<Offer> {
@@ -771,7 +791,7 @@ let chosenInterval: 'month' | 'year' = 'month';
  * phone). Found and redeemed: the instance it belongs to opens. Paid but never
  * set up: the claim screen takes the purchase as it is, so nothing is bought twice.
  */
-function restoreButton(offer: Offer, plans: CloudPlan[]): HTMLButtonElement {
+function restoreButton(plans: CloudPlan[]): HTMLButtonElement {
   const restore = el('button', { type: 'button', className: 'link' }, t('native.plans.restore'));
   const say = (text: string) => {
     restore.classList.add('msg');
@@ -795,13 +815,10 @@ function restoreButton(offer: Offer, plans: CloudPlan[]): HTMLButtonElement {
       return;
     }
     // Paid but never set up (Ask to Buy approved later, the app closed mid-purchase).
-    const unclaimed = redeemed.code === 'email-invalid' || (redeemed.code ?? '').startsWith('slug-');
-    const match = /^cloud\.([a-z0-9-]+)\.(monthly|yearly)$/.exec(purchase.productId);
-    const plan = match ? plans.find((p) => p.id === match[1]) : undefined;
-    if (unclaimed && match && plan) {
-      const interval = match[2] === 'yearly' ? 'year' : 'month';
-      const { label } = offerFor(offer, plan, interval);
-      showClaim(plan, interval, label, { bought: purchase });
+    const unclaimed = planForUnclaimedPurchase(purchase.productId, redeemed.code);
+    if (unclaimed) {
+      const plan = plans.find((candidate) => candidate.id === unclaimed.plan.id) ?? unclaimed.plan;
+      showClaim(plan, unclaimed.interval, '', { bought: purchase });
       return;
     }
     void notify(NotificationType.Error);
@@ -901,6 +918,10 @@ function showPlans(opts: { back?: boolean } = {}): void {
     const plan = selected();
     if (!plan) return;
     const index = plans.indexOf(plan);
+    const month = offerFor(offer, plan, 'month');
+    const year = offerFor(offer, plan, 'year');
+    if (interval === 'month' && !month.buyable && year.buyable) interval = 'year';
+    if (interval === 'year' && !year.buyable && month.buyable) interval = 'month';
     tiers
       .querySelectorAll<HTMLButtonElement>('button')
       .forEach((b) => b.setAttribute('aria-checked', String(b.dataset.plan === plan.id)));
@@ -917,20 +938,22 @@ function showPlans(opts: { back?: boolean } = {}): void {
     text.textContent = tripText;
     text.hidden = !tripText;
 
-    const { label, buyable } = offerFor(offer, plan, interval);
+    const { label, buyable } = interval === 'month' ? month : year;
     // No price yet (orders not open): the plan shows without one rather than with an empty one.
     price.hidden = !label;
     pricePer.textContent = per(interval);
     if (label) paintPrice(label, animate);
-    const year = offerFor(offer, plan, 'year').label;
+
     // Without a price in either period (orders not open yet) the switch would choose between nothing.
-    pricebox.hidden = !label && !year;
-    const yearAmount = amountIn(year);
+    pricebox.hidden = !month.label && !year.label;
+    monthBtn.disabled = !month.label;
+    yearBtn.disabled = !year.label;
+    const yearAmount = amountIn(year.label);
     equals.textContent =
-      !label || !year
+      !label || !year.label
         ? ''
         : interval === 'month'
-          ? t('native.plans.yearlyIs', { price: year })
+          ? t('native.plans.yearlyIs', { price: year.label })
           : yearAmount
             ? t('native.plans.monthlyIs', { price: yearAmount.render(yearAmount.value / 12) })
             : '';
@@ -944,10 +967,15 @@ function showPlans(opts: { back?: boolean } = {}): void {
         el('span', {}, el('b', {}, big), el('small', {}, small))
       );
     specs.replaceChildren(
-      // About 3 MB a photo, as a phone takes them: a size people can picture.
-      tile(I.image, gb, t('native.plans.photos', { n: count(plan.storageGb * 300) })),
+      tile(I.image, gb, t('native.plans.storageFairUse')),
       plan.aiDocuments > 0
-        ? tile(I.spark, t('native.plans.aiPerMonth', { n: count(plan.aiDocuments) }), t('native.plans.aiLabel'))
+        ? tile(
+            I.spark,
+            plan.aiDocumentLimit === null
+              ? t('native.plans.unlimited')
+              : t('native.plans.aiPerMonth', { n: count(plan.aiDocuments) }),
+            t('native.plans.aiLabel')
+          )
         : tile(I.spark, t('native.plans.aiNone'), t('native.plans.aiLabel'), true),
       el(
         'span',
@@ -981,7 +1009,7 @@ function showPlans(opts: { back?: boolean } = {}): void {
 
   choose.addEventListener('click', async () => {
     const plan = selected();
-    if (!plan) return;
+    if (!plan || !offerFor(offer, plan, interval).buyable) return;
     void tap(ImpactStyle.Medium);
     // A store account with a running subscription buys nothing more: say so before the form.
     choose.disabled = true;
@@ -1041,8 +1069,8 @@ function showPlans(opts: { back?: boolean } = {}): void {
           externalLink(t('native.plans.privacyShort'), PRIVACY_URL)
         )
       );
-      dock.append(restoreButton(offer, plans));
     }
+    if (offer.canBuy || offer.opensSoon) dock.append(restoreButton(plans));
     foot.hidden = false;
     paint(true);
   };
@@ -1077,6 +1105,7 @@ async function fetchConsent(): Promise<DeviationsConsent | null> {
   try {
     const res = await CapacitorHttp.get({
       url: `${CLOUD_URL}/api/iap/consent`,
+      params: { lang: locale === 'de' ? 'de' : 'en' },
       connectTimeout: PROBE_TIMEOUT_MS,
       readTimeout: PROBE_TIMEOUT_MS,
     });
@@ -1140,7 +1169,7 @@ async function redeemPurchase(
 }
 
 function showClaim(
-  plan: CloudPlan,
+  plan: Pick<CloudPlan, 'id' | 'name'>,
   interval: 'month' | 'year',
   priceLabel: string,
   opts: { back?: boolean; bought?: Purchase } = {}
@@ -1247,7 +1276,8 @@ function showClaim(
   };
   void loadConsent();
 
-  const subscribeLabel = () => t('native.claim.subscribe', { price: priceLabel });
+  const subscribeLabel = () =>
+    bought ? t('native.claim.completeSetup') : t('native.claim.subscribe', { price: priceLabel });
   const submit = el('button', { type: 'button', className: 'cta' }, subscribeLabel());
   // What is about to be bought, so nobody pays for a plan they did not mean.
   const change = el('button', { type: 'button' }, t('native.claim.change'));
@@ -1258,7 +1288,12 @@ function showClaim(
   const planRow = el(
     'div',
     { className: 'plan-row' },
-    el('span', {}, el('b', {}, plan.name), el('small', { dir: 'ltr' }, `${priceLabel} ${per(interval)}`)),
+    el(
+      'span',
+      {},
+      el('b', {}, plan.name),
+      ...(priceLabel ? [el('small', { dir: 'ltr' }, `${priceLabel} ${per(interval)}`)] : [])
+    ),
     // A purchase already made is not a choice any more.
     ...(bought ? [] : [change])
   );

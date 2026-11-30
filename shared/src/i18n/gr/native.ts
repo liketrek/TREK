@@ -51,6 +51,7 @@ const native: TranslationStrings = {
   'native.claim.passwordHint':
     'Τουλάχιστον 8 χαρακτήρες. Ο κωδικός πρέπει να περιέχει κεφαλαία, πεζά, έναν αριθμό και έναν ειδικό χαρακτήρα.',
   'native.claim.subscribe': 'Εγγραφή για {price}',
+  'native.claim.completeSetup': 'Ολοκλήρωση ρύθμισης',
   'native.claim.cancelled': 'Η αγορά ακυρώθηκε.',
   'native.claim.failed': 'Η αγορά δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
   'native.claim.redeemFailed': 'Δεν μπορέσαμε να ετοιμάσουμε το TREK σας. Δοκιμάστε ξανά.',
@@ -213,7 +214,7 @@ const native: TranslationStrings = {
   'native.plans.inEveryPlan': 'σε κάθε πακέτο',
   'native.plans.yearlyIs': '{price} τον χρόνο, ακύρωση οποτεδήποτε',
   'native.plans.monthlyIs': 'Δηλαδή {price} τον μήνα',
-  'native.plans.photos': '≈ {n} φωτογραφίες',
+  'native.plans.storageFairUse': 'Αποθήκευση με εύλογη χρήση',
   'native.plans.aiPerMonth': '{n} / μήνα',
   'native.plans.aiNone': 'Κανένα',
   'native.plans.aiLabel': 'Έγγραφα AI',

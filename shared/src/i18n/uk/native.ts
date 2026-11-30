@@ -50,6 +50,7 @@ const native: TranslationStrings = {
   'native.claim.passwordHint':
     'Щонайменше 8 символів. Пароль повинен містити великі й малі літери, цифру та спеціальний символ.',
   'native.claim.subscribe': 'Підписатися за {price}',
+  'native.claim.completeSetup': 'Завершити налаштування',
   'native.claim.cancelled': 'Покупку скасовано.',
   'native.claim.failed': 'Покупка не пройшла. Повторіть спробу.',
   'native.claim.redeemFailed': 'Не вдалося налаштувати ваш TREK. Повторіть спробу.',
@@ -205,7 +206,7 @@ const native: TranslationStrings = {
   'native.plans.inEveryPlan': 'у кожному тарифі',
   'native.plans.yearlyIs': '{price} на рік, скасування будь-коли',
   'native.plans.monthlyIs': 'Це {price} на місяць',
-  'native.plans.photos': '≈ {n} фото',
+  'native.plans.storageFairUse': 'Сховище за правилами добросовісного використання',
   'native.plans.aiPerMonth': '{n} / міс.',
   'native.plans.aiNone': 'Немає',
   'native.plans.aiLabel': 'Документи ШІ',

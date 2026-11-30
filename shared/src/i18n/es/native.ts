@@ -50,6 +50,7 @@ const native: TranslationStrings = {
   'native.claim.passwordHint':
     'Al menos 8 caracteres. La contraseña debe contener mayúsculas, minúsculas, números y un carácter especial.',
   'native.claim.subscribe': 'Suscribirse por {price}',
+  'native.claim.completeSetup': 'Completar configuración',
   'native.claim.cancelled': 'Compra cancelada.',
   'native.claim.failed': 'La compra no se completó. Inténtalo de nuevo.',
   'native.claim.redeemFailed': 'No pudimos preparar tu TREK. Inténtalo de nuevo.',
@@ -206,7 +207,7 @@ const native: TranslationStrings = {
   'native.plans.inEveryPlan': 'en todos los planes',
   'native.plans.yearlyIs': '{price} al año, cancela cuando quieras',
   'native.plans.monthlyIs': 'Son {price} al mes',
-  'native.plans.photos': '≈ {n} fotos',
+  'native.plans.storageFairUse': 'Almacenamiento de uso razonable',
   'native.plans.aiPerMonth': '{n} / mes',
   'native.plans.aiNone': 'Ninguno',
   'native.plans.aiLabel': 'Documentos IA',

@@ -50,6 +50,7 @@ const native: TranslationStrings = {
   'native.claim.passwordHint':
     'Minimal 8 karakter. Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan karakter khusus.',
   'native.claim.subscribe': 'Berlangganan seharga {price}',
+  'native.claim.completeSetup': 'Selesaikan penyiapan',
   'native.claim.cancelled': 'Pembelian dibatalkan.',
   'native.claim.failed': 'Pembelian tidak berhasil. Silakan coba lagi.',
   'native.claim.redeemFailed': 'Kami tidak dapat menyiapkan TREK Anda. Silakan coba lagi.',
@@ -208,7 +209,7 @@ const native: TranslationStrings = {
   'native.plans.inEveryPlan': 'di setiap paket',
   'native.plans.yearlyIs': '{price} per tahun, batalkan kapan saja',
   'native.plans.monthlyIs': 'Itu {price} per bulan',
-  'native.plans.photos': '≈ {n} foto',
+  'native.plans.storageFairUse': 'Penyimpanan penggunaan wajar',
   'native.plans.aiPerMonth': '{n} / bulan',
   'native.plans.aiNone': 'Tidak ada',
   'native.plans.aiLabel': 'Dokumen AI',

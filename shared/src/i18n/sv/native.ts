@@ -51,6 +51,7 @@ const native: TranslationStrings = {
   'native.claim.passwordHint':
     'Minst 8 tecken. Lösenordet måste innehålla versaler, gemener, en siffra och ett specialtecken.',
   'native.claim.subscribe': 'Prenumerera för {price}',
+  'native.claim.completeSetup': 'Slutför konfigureringen',
   'native.claim.cancelled': 'Köpet avbröts.',
   'native.claim.failed': 'Köpet gick inte igenom. Försök igen.',
   'native.claim.redeemFailed': 'Vi kunde inte göra i ordning din TREK. Försök igen.',
@@ -204,7 +205,7 @@ const native: TranslationStrings = {
   'native.plans.inEveryPlan': 'i varje plan',
   'native.plans.yearlyIs': '{price} per år, avsluta när du vill',
   'native.plans.monthlyIs': 'Det blir {price} i månaden',
-  'native.plans.photos': '≈ {n} bilder',
+  'native.plans.storageFairUse': 'Lagring vid skälig användning',
   'native.plans.aiPerMonth': '{n} / månad',
   'native.plans.aiNone': 'Inga',
   'native.plans.aiLabel': 'AI-dokument',

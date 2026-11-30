@@ -50,6 +50,7 @@ const native: TranslationStrings = {
   'native.claim.passwordHint':
     'Aspoň 8 znakov. Heslo musí obsahovať veľké písmeno, malé písmeno, číslicu a špeciálny znak.',
   'native.claim.subscribe': 'Predplatiť za {price}',
+  'native.claim.completeSetup': 'Dokončiť nastavenie',
   'native.claim.cancelled': 'Nákup zrušený.',
   'native.claim.failed': 'Nákup sa nepodaril. Skúste to znova.',
   'native.claim.redeemFailed': 'Nepodarilo sa pripraviť váš TREK. Skúste to znova.',
@@ -203,7 +204,7 @@ const native: TranslationStrings = {
   'native.plans.inEveryPlan': 'v každom tarife',
   'native.plans.yearlyIs': '{price} ročne, zrušenie kedykoľvek',
   'native.plans.monthlyIs': 'To je {price} mesačne',
-  'native.plans.photos': '≈ {n} fotiek',
+  'native.plans.storageFairUse': 'Úložisko v režime primeraného využitia',
   'native.plans.aiPerMonth': '{n} / mesiac',
   'native.plans.aiNone': 'Žiadne',
   'native.plans.aiLabel': 'Dokumenty AI',
