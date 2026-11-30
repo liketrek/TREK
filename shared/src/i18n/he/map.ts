@@ -51,6 +51,7 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'תלת-ממד דורש WebGL2, והדפדפן הזה לא תומך בו. המפה נשארת בדו-ממד.',
   'map.offlineBasemap': 'מפה לא מקוונת',
   'map.offlineShowStored': 'הצגת מפה לא מקוונת',
+  'map.templateClassic': 'תבנית המפה בתצוגת 2D קלאסית',
 };
 
 export default map;

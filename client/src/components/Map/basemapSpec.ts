@@ -1,3 +1,5 @@
+import { OPENFREEMAP_HOST, RASTER_TILE_HOSTS, mapConnectHostAllows } from '@trek/shared';
+
 import {
   CYCLOSM_TILE_MAXZOOM,
   MAP_MAX_ZOOM,
@@ -17,7 +19,7 @@ import { isGcj02Basemap, resolveBasemap, templateHost } from '../../utils/tileUr
  * pixel-density placeholders decided exactly as Leaflet decides them, so both
  * renderers ask the provider for the same tiles. Pure and free of both GL SDKs.
  */
-type BasemapSpec = VectorBasemapSpec | RasterBasemapSpec;
+export type BasemapSpec = VectorBasemapSpec | RasterBasemapSpec;
 
 interface VectorBasemapSpec {
   kind: 'vector';
@@ -102,4 +104,34 @@ export function resolveBasemapSpec(
     datum: isGcj02Basemap(basemap.url) ? 'gcj02' : 'wgs84',
     host,
   };
+}
+
+/** The https host of a URL, `host:port` where it names a port, or null for anything that is not https. */
+function httpsHost(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed.host : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a GL map may fetch this basemap here: every URL it would request is
+ * https on a host the server's connect-src names, the shipped ones (shared
+ * map-defaults) or the operator's own (MAP_EXTRA_CONNECT_HOSTS, `extraHosts`).
+ * Leaflet loads raster tiles as images, which the policy allows from any https
+ * host, so it can draw what this refuses.
+ *
+ * A raster basemap in GCJ-02 is refused as well: no GL map projects through
+ * that datum, so every marker would sit off its street.
+ */
+export function glCanFetch(spec: BasemapSpec, extraHosts: readonly string[]): boolean {
+  const urls = spec.kind === 'vector' ? [spec.styleUrl] : spec.tiles;
+  if (spec.kind === 'raster' && spec.datum !== 'wgs84') return false;
+  const allowed = [...(spec.kind === 'vector' ? [OPENFREEMAP_HOST] : RASTER_TILE_HOSTS), ...extraHosts];
+  return urls.every((url) => {
+    const host = httpsHost(url);
+    return host !== null && allowed.some((entry) => mapConnectHostAllows(entry, host));
+  });
 }

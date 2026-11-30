@@ -50,5 +50,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'El 3D necesita WebGL2, que este navegador no ofrece. El mapa se queda en 2D.',
   'map.offlineBasemap': 'Mapa sin conexión',
   'map.offlineShowStored': 'Mostrar mapa sin conexión',
+  'map.templateClassic': 'Plantilla del mapa en 2D clásico',
 };
 export default map;

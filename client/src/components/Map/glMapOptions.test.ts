@@ -8,6 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mapLibreBasemap } from './glBasemap';
 import { applyGl3d, glMapOptions } from './glMapOptions';
 
 const env = vi.hoisted(() => ({ tileStore: false }));
@@ -24,7 +25,9 @@ const STANDARD = 'mapbox://styles/mapbox/standard';
 const SATELLITE = 'mapbox://styles/mapbox/satellite-v9';
 const LIBERTY = 'https://tiles.openfreemap.org/styles/liberty';
 
-function tripMap(provider: 'mapbox-gl' | 'maplibre-gl', quality: boolean, style = STREETS) {
+const RASTER = mapLibreBasemap('trek:template', 'https://tile.openstreetmap.de/{z}/{x}/{y}.png', false, []).style;
+
+function tripMap(provider: 'mapbox-gl' | 'maplibre-gl', quality: boolean, style: unknown = STREETS) {
   return glMapOptions({
     provider,
     container,
@@ -137,6 +140,16 @@ describe('glMapOptions: MapLibre', () => {
       'aroundCenter',
     ]);
   });
+
+  it('FE-MAP-GLOPTIONS-011: a raster template stops at the zoom Leaflet stops at', () => {
+    const options = tripMap('maplibre-gl', false, RASTER);
+    expect(options.style).toBe(RASTER);
+    expect(options.maxZoom).toBe(19);
+  });
+
+  it('FE-MAP-GLOPTIONS-012: a style document never moves the Mapbox ceiling', () => {
+    expect(tripMap('mapbox-gl', false, RASTER)).not.toHaveProperty('maxZoom');
+  });
 });
 
 describe('applyGl3d', () => {
@@ -192,6 +205,13 @@ describe('applyGl3d', () => {
   it('FE-MAP-GLOPTIONS-024: with 3D off a non-Standard style is left as it is', () => {
     const map = fakeMap();
     applyGl3d(map as unknown as GlMap, SATELLITE, false, false);
+    expect(map.addLayer).not.toHaveBeenCalled();
+    expect(map.setTerrain).not.toHaveBeenCalled();
+  });
+
+  it('FE-MAP-GLOPTIONS-026: a raster template style is left as it is', () => {
+    const map = fakeMap();
+    applyGl3d(map as unknown as GlMap, RASTER ?? '', true, false);
     expect(map.addLayer).not.toHaveBeenCalled();
     expect(map.setTerrain).not.toHaveBeenCalled();
   });

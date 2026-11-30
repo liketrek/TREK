@@ -58,5 +58,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'يحتاج العرض ثلاثي الأبعاد إلى WebGL2، وهذا المتصفح لا يوفّره. تبقى الخريطة ثنائية الأبعاد.',
   'map.offlineBasemap': 'خريطة دون اتصال',
   'map.offlineShowStored': 'عرض الخريطة دون اتصال',
+  'map.templateClassic': 'قالب الخريطة بعرض ثنائي الأبعاد كلاسيكي',
 };
 export default map;

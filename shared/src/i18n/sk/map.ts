@@ -52,5 +52,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D potrebuje WebGL2, ktoré tento prehliadač neponúka. Mapa zostáva v 2D.',
   'map.offlineBasemap': 'Offline mapa',
   'map.offlineShowStored': 'Zobraziť offline mapu',
+  'map.templateClassic': 'Šablóna mapy v klasickom 2D',
 };
 export default map;

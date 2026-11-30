@@ -18,7 +18,7 @@ import {
   OFM_POSITRON,
   OPENTOPOMAP_TILE_URL,
 } from '../../constants/mapDefaults';
-import { resolveBasemapSpec } from './basemapSpec';
+import { glCanFetch, resolveBasemapSpec } from './basemapSpec';
 
 const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_DE = 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
@@ -166,5 +166,42 @@ describe('resolveBasemapSpec: raster templates', () => {
   it('FE-MAP-BASEMAPSPEC-021: OpenFreeMap credit follows a raster on its host', () => {
     const ofmRaster = 'https://tiles.openfreemap.org/raster/{z}/{x}/{y}.png';
     expect(resolveBasemapSpec(ofmRaster, OFM_POSITRON)).toMatchObject({ attribution: OFM_ATTRIBUTION });
+  });
+});
+
+describe('glCanFetch: what a GL map may fetch under the CSP', () => {
+  const NO_EXTRA: string[] = [];
+  const spec = (template: string) => resolveBasemapSpec(template, OFM_POSITRON, 'k', 2);
+
+  it('FE-MAP-BASEMAPSPEC-020: every shipped raster preset on its own host', () => {
+    for (const template of [OSM, OSM_DE, STADIA, CARTO_LIGHT, OPENTOPOMAP_TILE_URL]) {
+      expect(glCanFetch(spec(template), NO_EXTRA), template).toBe(true);
+    }
+  });
+
+  it('FE-MAP-BASEMAPSPEC-021: Amap stays with Leaflet, its tiles are GCJ-02', () => {
+    expect(glCanFetch(spec(AMAP_ROAD), NO_EXTRA)).toBe(false);
+    expect(glCanFetch(spec(AMAP_SATELLITE), ['*.is.autonavi.com'])).toBe(false);
+  });
+
+  it("FE-MAP-BASEMAPSPEC-022: a host of the operator's own only once MAP_EXTRA_CONNECT_HOSTS names it", () => {
+    const own = spec('https://tiles.example.com/osm/{z}/{x}/{y}.png');
+    expect(glCanFetch(own, NO_EXTRA)).toBe(false);
+    expect(glCanFetch(own, ['tiles.example.com'])).toBe(true);
+    expect(glCanFetch(own, ['*.example.com'])).toBe(true);
+    expect(glCanFetch(spec('https://tiles.example.com:8443/{z}/{x}/{y}.png'), ['tiles.example.com'])).toBe(false);
+    expect(glCanFetch(spec('https://tiles.example.com:8443/{z}/{x}/{y}.png'), ['tiles.example.com:8443'])).toBe(true);
+  });
+
+  it('FE-MAP-BASEMAPSPEC-023: plain http is never fetched, whatever the list says', () => {
+    expect(glCanFetch(spec('http://tiles.example.com/{z}/{x}/{y}.png'), ['tiles.example.com'])).toBe(false);
+  });
+
+  it('FE-MAP-BASEMAPSPEC-024: a vector style on OpenFreeMap or a named host, never on a raster host', () => {
+    expect(glCanFetch(spec(OFM_DARK), NO_EXTRA)).toBe(true);
+    expect(glCanFetch(spec('https://maps.example.com/style.json'), NO_EXTRA)).toBe(false);
+    expect(glCanFetch(spec('https://maps.example.com/style.json'), ['maps.example.com'])).toBe(true);
+    expect(glCanFetch(spec('https://tile.openstreetmap.org/style.json'), NO_EXTRA)).toBe(false);
+    expect(glCanFetch(spec('mapbox://styles/mapbox/streets-v12'), NO_EXTRA)).toBe(false);
   });
 });

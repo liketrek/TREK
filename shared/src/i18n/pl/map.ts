@@ -55,5 +55,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'Tryb 3D wymaga WebGL2, którego ta przeglądarka nie obsługuje. Mapa pozostaje w 2D.',
   'map.offlineBasemap': 'Mapa offline',
   'map.offlineShowStored': 'Pokaż mapę offline',
+  'map.templateClassic': 'Szablon mapy w klasycznym 2D',
 };
 export default map;

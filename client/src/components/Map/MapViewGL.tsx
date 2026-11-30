@@ -28,7 +28,9 @@ import { useFlightAircraftGL } from './useFlightAircraftGL'
 import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import { visibleRouteReservations } from '../../utils/reservationRoutes'
 import { safeHexColor } from '../../utils/safeColor'
-import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, type GlMapProvider } from './glProviders'
+import type { GlMapProvider } from './glProviders'
+import type { GlStyle } from './glBasemap'
+import { useGlStyle } from './useGlStyle'
 import { useStandardBasemapConfig } from './useStandardBasemapConfig'
 import { buildGlMap, initialMapStyle } from './glSupport'
 import LocationButton from './LocationButton'
@@ -107,8 +109,8 @@ const NO_DAYS: Day[] = []
 /** The GL renderer: the shared map contract plus the engine it is bound to. */
 interface Props extends MapViewProps {
   glProvider?: GlMapProvider
-  /** Draws this style instead of the user's: the offline basemap (offlineBasemap.ts). */
-  styleOverride?: string
+  /** Draws this style instead of the user's own: the offline basemap or a resolved keyword (useGlStyle). */
+  styleOverride?: GlStyle
   /**
    * The GL engine, injected instead of imported. Both SDKs used to be pulled in
    * statically here, so a single 2.8 MB chunk carried mapbox-gl and maplibre-gl
@@ -423,8 +425,6 @@ export function MapViewGL({
   ...assistant
 }: Props) {
   const { t } = useTranslation()
-  const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
-  const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
   const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token || '')
   // The same stored choice the Leaflet map reads, so the two renderers agree.
   const globalBaseLayer = useSettingsStore(s => s.settings.map_base_layer) || 'default'
@@ -441,7 +441,7 @@ export function MapViewGL({
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
   const isMapLibre = glProvider === 'maplibre-gl'
-  const glStyle = styleOverride ?? styleForActiveProvider(glProvider, rawMapboxStyle, rawMaplibreStyle)
+  const glStyle = useGlStyle(glProvider, styleOverride)
   const enableMapbox3d = !isMapLibre && mapbox3d
   const [mapReady, setMapReady] = useState(false)
   const [readyMap, setReadyMap] = useState<FerrataGlMap | null>(null) // the ready map, read without touching mapRef
@@ -954,7 +954,7 @@ export function MapViewGL({
     })
 
     // Null when the GPU refused WebGL2: MapViewAuto has switched to Leaflet by then.
-    const map = buildGlMap(() => new gl.Map(mapOptions as any))
+    const map = buildGlMap(() => new gl.Map(mapOptions as any), glStyle)
     if (!map) return
     mapRef.current = map
     popupRef.current = new gl.Popup({

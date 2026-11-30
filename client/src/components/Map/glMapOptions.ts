@@ -1,6 +1,8 @@
 import type mapboxgl from 'mapbox-gl';
 
+import { MAP_MAX_ZOOM } from '../../constants/mapDefaults';
 import { mapboxTileCacheRequest, tileCacheActive } from '../../native/tileCache';
+import { isGlRasterStyle, type GlStyle } from './glBasemap';
 import { MAPBOX_DEFAULT_STYLE, type GlMapProvider } from './glProviders';
 import {
   addCustom3dBuildings,
@@ -57,6 +59,9 @@ export function glMapOptions(input: GlMapOptionsInput): Record<string, unknown> 
   if (!isMapLibre && input.appTileStore && tileCacheActive()) options.transformRequest = mapboxTileCacheRequest;
   // MapLibre's around-center rotate ping-pongs near mid-screen (#1545); false is mapbox-gl's dx rotate.
   if (isMapLibre) options.aroundCenter = false;
+  // A raster template ends where Leaflet's map ends: past it the provider has no
+  // tiles and the map would only enlarge its last ones.
+  if (isMapLibre && isGlRasterStyle(input.style)) options.maxZoom = MAP_MAX_ZOOM;
   return options;
 }
 
@@ -71,7 +76,8 @@ export function glMapOptions(input: GlMapOptionsInput): Record<string, unknown> 
  * on their coordinates at every zoom; the satellite variant keeps it, the DEM is
  * what gives it its character. A MapLibre style matches none of these.
  */
-export function applyGl3d(map: mapboxgl.Map, style: string, enable3d: boolean, dark: boolean): void {
+export function applyGl3d(map: mapboxgl.Map, style: GlStyle, enable3d: boolean, dark: boolean): void {
+  if (typeof style !== 'string') return;
   if (enable3d) {
     if (!isStandardFamily(style) && wantsTerrain(style)) addTerrainAndSky(map);
     if (supportsCustom3d(style)) addCustom3dBuildings(map, dark);

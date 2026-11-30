@@ -10,8 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
 import { OFM_DARK, OFM_POSITRON } from '../../constants/mapDefaults';
+import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { resetWebGLProbe } from '../../utils/webgl';
+import { GL_BASEMAP_SOURCE } from './glBasemap';
+import { OPENFREEMAP_DEFAULT_STYLE } from './glProviders';
+import { resetRasterHealth, watchRasterHealth } from './rasterHealth';
 import { useEffectiveMapEngine } from './useEffectiveMapEngine';
 
 const env = vi.hoisted(() => ({ offline: false, dark: false, tileStore: false }));
@@ -56,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
   HTMLCanvasElement.prototype.getContext = realGetContext;
   resetWebGLProbe();
+  resetRasterHealth();
 });
 
 describe('useEffectiveMapEngine online', () => {
@@ -171,5 +176,123 @@ describe('useEffectiveMapEngine offline', () => {
     env.tileStore = true;
     const { result } = renderHook(() => useEffectiveMapEngine(OWN_RASTER));
     expect(result.current).toMatchObject({ engine: null, tileUrlOverride: undefined, pill: null });
+  });
+});
+
+describe('useEffectiveMapEngine: the MapLibre keywords', () => {
+  const OSM_DE = 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
+  const AMAP = 'https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}';
+  const NOTHING_SWAPPED = { engine: null, styleOverride: undefined, tileUrlOverride: undefined, pill: null };
+
+  function styleSource(style: unknown) {
+    return (style as { sources: Record<string, { tiles: string[] }> }).sources[GL_BASEMAP_SOURCE];
+  }
+
+  it('FE-MAP-EFFENGINE-030: trek:template draws the resolved template as a raster style', () => {
+    settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+    const { result } = renderHook(() => useEffectiveMapEngine(OSM_DE));
+    expect(result.current.engine).toBe('maplibre-gl');
+    expect(styleSource(result.current.styleOverride)?.tiles).toEqual([OSM_DE]);
+    expect(result.current.pill).toBeNull();
+  });
+
+  it('FE-MAP-EFFENGINE-031: the style is one object across renders, so the map is not rebuilt', () => {
+    settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+    const { result, rerender } = renderHook(() => useEffectiveMapEngine(OSM_DE));
+    const first = result.current.styleOverride;
+    rerender();
+    expect(result.current.styleOverride).toBe(first);
+  });
+
+  it('FE-MAP-EFFENGINE-032: Amap and a host outside the policy are drawn by Leaflet for this render, no pill', () => {
+    settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+    for (const template of [AMAP, OWN_RASTER]) {
+      const { result } = renderHook(() => useEffectiveMapEngine(template));
+      expect(result.current).toEqual(NOTHING_SWAPPED);
+    }
+    expect(useSettingsStore.getState().settings.map_provider).toBe('maplibre-gl');
+  });
+
+  it('FE-MAP-EFFENGINE-033: a host of the operator is drawn by MapLibre once the app config names it', () => {
+    settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+    seedStore(useAuthStore, { mapExtraConnectHosts: ['tiles.example.com'] });
+    const { result } = renderHook(() => useEffectiveMapEngine(OWN_RASTER));
+    expect(result.current.engine).toBe('maplibre-gl');
+    expect(styleSource(result.current.styleOverride)?.tiles).toEqual([OWN_RASTER]);
+  });
+
+  it('FE-MAP-EFFENGINE-034: a template whose tiles all failed moves to Leaflet with a pill', () => {
+    settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+    const { result } = renderHook(() => useEffectiveMapEngine(OSM_DE));
+    const errors: ((event: { sourceId?: string }) => void)[] = [];
+    const map = {
+      on: (type: string, fn: (event: { sourceId?: string }) => void) => type === 'error' && errors.push(fn),
+      once: () => {},
+    };
+    watchRasterHealth(map, result.current.styleOverride);
+    act(() => {
+      for (let i = 0; i < 12; i++) errors.forEach((fn) => fn({ sourceId: GL_BASEMAP_SOURCE }));
+    });
+    expect(result.current).toEqual({ ...NOTHING_SWAPPED, pill: { kind: 'classic' } });
+  });
+
+  it('FE-MAP-EFFENGINE-035: trek:ofm-auto follows the colour scheme', () => {
+    settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:ofm-auto' });
+    expect(renderHook(() => useEffectiveMapEngine(undefined)).result.current.styleOverride).toBe(
+      OPENFREEMAP_DEFAULT_STYLE
+    );
+    env.dark = true;
+    expect(renderHook(() => useEffectiveMapEngine(undefined)).result.current.styleOverride).toBe(OFM_DARK);
+  });
+
+  it('FE-MAP-EFFENGINE-036: a keyword means nothing to the other providers', () => {
+    settings({ map_provider: 'mapbox-gl', mapbox_access_token: 'pk.test', maplibre_style: 'trek:template' });
+    const { result } = renderHook(() => useEffectiveMapEngine(OSM_DE));
+    expect(result.current).toMatchObject({ engine: 'mapbox-gl', styleOverride: undefined });
+  });
+
+  describe('offline', () => {
+    beforeEach(() => {
+      env.offline = true;
+    });
+
+    it('FE-MAP-EFFENGINE-037: a stored raster template keeps drawing in MapLibre', () => {
+      settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+      const { result } = renderHook(() => useEffectiveMapEngine(OSM_DE));
+      expect(result.current.engine).toBe('maplibre-gl');
+      expect(styleSource(result.current.styleOverride)?.tiles).toEqual([OSM_DE]);
+      expect(result.current.pill).toBeNull();
+    });
+
+    it('FE-MAP-EFFENGINE-038: OpenStreetMap, never stored, swaps to the stored basemap', () => {
+      settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+      const { result } = renderHook(() => useEffectiveMapEngine('https://tile.openstreetmap.org/{z}/{x}/{y}.png'));
+      expect(result.current).toMatchObject({
+        engine: 'maplibre-gl',
+        styleOverride: OFM_POSITRON,
+        pill: { kind: 'stored' },
+      });
+    });
+
+    it('FE-MAP-EFFENGINE-039: an Amap template on MapLibre is checked as the Leaflet map that draws it', () => {
+      settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+      const { result } = renderHook(() => useEffectiveMapEngine(AMAP));
+      // Amap tiles may be stored, so Leaflet keeps them offline, with no swap and no pill.
+      expect(result.current).toEqual(NOTHING_SWAPPED);
+    });
+
+    it('FE-MAP-EFFENGINE-040: trek:ofm-auto offline draws the stored style of the scheme', () => {
+      settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:ofm-auto' });
+      env.dark = true;
+      expect(renderHook(() => useEffectiveMapEngine(undefined)).result.current).toMatchObject({
+        styleOverride: OFM_DARK,
+        pill: null,
+      });
+      env.dark = false;
+      expect(renderHook(() => useEffectiveMapEngine(undefined)).result.current).toMatchObject({
+        styleOverride: OFM_POSITRON,
+        pill: { kind: 'stored' },
+      });
+    });
   });
 });

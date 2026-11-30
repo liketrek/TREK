@@ -56,6 +56,7 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D üçün WebGL2 lazımdır, bu brauzer isə onu təqdim etmir. Xəritə 2D olaraq qalır.',
   'map.offlineBasemap': 'Oflayn xəritə',
   'map.offlineShowStored': 'Oflayn xəritəni göstər',
+  'map.templateClassic': 'Xəritə şablonu klassik 2D-də',
 };
 
 export default map;

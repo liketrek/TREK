@@ -46,5 +46,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D 需要 WebGL2，而此瀏覽器不支援。地圖維持 2D。',
   'map.offlineBasemap': '離線地圖',
   'map.offlineShowStored': '顯示離線地圖',
+  'map.templateClassic': '地圖模板以經典 2D 顯示',
 };
 export default map;

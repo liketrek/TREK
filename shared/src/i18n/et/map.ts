@@ -49,5 +49,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D vajab WebGL2-te, mida see brauser ei paku. Kaart jääb 2D-vaatesse.',
   'map.offlineBasemap': 'Võrguühenduseta kaart',
   'map.offlineShowStored': 'Näita võrguühenduseta kaarti',
+  'map.templateClassic': 'Kaardimall klassikalises 2D-s',
 };
 export default map;

@@ -50,5 +50,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'A 3D-hez WebGL2 kell, amelyet ez a böngésző nem kínál. A térkép 2D-ben marad.',
   'map.offlineBasemap': 'Offline térkép',
   'map.offlineShowStored': 'Offline térkép megjelenítése',
+  'map.templateClassic': 'Térkép sablon klasszikus 2D-ben',
 };
 export default map;

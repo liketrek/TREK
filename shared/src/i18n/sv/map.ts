@@ -50,5 +50,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D kräver WebGL2, som den här webbläsaren inte erbjuder. Kartan stannar i 2D.',
   'map.offlineBasemap': 'Offlinekarta',
   'map.offlineShowStored': 'Visa offlinekarta',
+  'map.templateClassic': 'Kartmall i klassisk 2D',
 };
 export default map;

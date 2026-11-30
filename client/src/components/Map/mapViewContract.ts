@@ -196,8 +196,9 @@ export interface MapViewProps {
    */
   onViewportChange?: (bbox: { south: number; west: number; north: number; east: number }, zoom: number) => void;
   /**
-   * The raster tile URL template. Only the Leaflet renderer draws raster tiles;
-   * the GL renderer draws the style of the chosen provider and ignores it.
+   * The user's basemap template, resolved (useTileUrl). Leaflet always draws it.
+   * A GL map draws the style of its provider instead, except MapLibre on the
+   * `trek:template` keyword, which draws this same template (useEffectiveMapEngine).
    */
   tileUrl?: string;
   /**

@@ -47,5 +47,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'โหมด 3D ต้องใช้ WebGL2 ซึ่งเบราว์เซอร์นี้ไม่รองรับ แผนที่จึงยังคงเป็น 2D',
   'map.offlineBasemap': 'แผนที่ออฟไลน์',
   'map.offlineShowStored': 'แสดงแผนที่ออฟไลน์',
+  'map.templateClassic': 'แม่แบบแผนที่แบบ 2D คลาสสิก',
 };
 export default map;

@@ -50,5 +50,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'Chế độ 3D cần WebGL2, nhưng trình duyệt này không hỗ trợ. Bản đồ vẫn ở dạng 2D.',
   'map.offlineBasemap': 'Bản đồ ngoại tuyến',
   'map.offlineShowStored': 'Hiện bản đồ ngoại tuyến',
+  'map.templateClassic': 'Mẫu bản đồ ở chế độ 2D cổ điển',
 };
 export default map;

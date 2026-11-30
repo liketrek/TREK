@@ -3,7 +3,9 @@ import type mapboxgl from 'mapbox-gl'
 import { useSettingsStore } from '../../store/settingsStore'
 import { isStandardFamily } from '../Map/mapboxSetup'
 import { applyGl3d, glMapOptions } from '../Map/glMapOptions'
-import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, basemapLanguage, type GlMapProvider } from '../Map/glProviders'
+import { basemapLanguage, type GlMapProvider } from '../Map/glProviders'
+import type { GlStyle } from '../Map/glBasemap'
+import { useGlStyle } from '../Map/useGlStyle'
 import { buildGlMap, initialMapStyle } from '../Map/glSupport'
 import { applySatellite } from '../Map/glRasterLayers'
 import type { BaseLayer } from '../Map/MapLayerSwitcher'
@@ -75,6 +77,8 @@ interface Props {
   /** See the Leaflet twin (#2594): the imagery goes on under the journey's own layers. */
   baseLayer?: BaseLayer
   glProvider?: GlMapProvider
+  /** Draws this style instead of the user's own: the offline basemap or a resolved keyword (useGlStyle). */
+  styleOverride?: GlStyle
   /**
    * The GL engine, injected instead of imported. Both SDKs used to be pulled in
    * statically here, so a single 2.8 MB chunk carried mapbox-gl and maplibre-gl
@@ -221,7 +225,7 @@ function fitOptions(paddingBottom: number | undefined, tilted: boolean | undefin
 }
 
 function JourneyMapGL(
-  { entries, trail, tracks, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, paddingStart = 0, glProvider = 'mapbox-gl', gl, onMarkerCardClick, onMarkerPhotoClick, photos, onPhotoClick, layerVisibility = EVERY_LAYER, marks, onMarksPick, plannedEntryIds = NO_PLANNED, baseLayer = 'default', ref }: Props,
+  { entries, trail, tracks, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, paddingStart = 0, glProvider = 'mapbox-gl', styleOverride, gl, onMarkerCardClick, onMarkerPhotoClick, photos, onPhotoClick, layerVisibility = EVERY_LAYER, marks, onMarksPick, plannedEntryIds = NO_PLANNED, baseLayer = 'default', ref }: Props,
 ) {
   // The leading inset is read when the map frames, not a reason to rebuild it.
   const paddingStartRef = useRef(paddingStart)
@@ -236,14 +240,12 @@ function JourneyMapGL(
   const popupItemIdRef = useRef<string | null>(null)
   const stableTrail = trail || EMPTY_TRAIL
   const stableTracks = tracks || EMPTY_TRACKS
-  const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
-  const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
   const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token || '')
   const mapbox3d = useSettingsStore(s => s.settings.mapbox_3d_enabled !== false)
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const mapLang = useSettingsStore(s => s.settings.language)
   const isMapLibre = glProvider === 'maplibre-gl'
-  const glStyle = styleForActiveProvider(glProvider, rawMapboxStyle, rawMaplibreStyle)
+  const glStyle = useGlStyle(glProvider, styleOverride)
   const enableMapbox3d = !isMapLibre && mapbox3d
   const containerRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -436,7 +438,7 @@ function JourneyMapGL(
     })
 
     // Null when the GPU refused WebGL2: JourneyMapAuto has switched to Leaflet by then.
-    const map = buildGlMap(() => new gl.Map(mapOptions as any))
+    const map = buildGlMap(() => new gl.Map(mapOptions as any), glStyle)
     if (!map) return
     mapRef.current = map
     marksFramedRef.current = false

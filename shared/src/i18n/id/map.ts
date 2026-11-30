@@ -49,5 +49,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D membutuhkan WebGL2, yang tidak disediakan browser ini. Peta tetap dalam 2D.',
   'map.offlineBasemap': 'Peta offline',
   'map.offlineShowStored': 'Tampilkan peta offline',
+  'map.templateClassic': 'Template peta dalam 2D klasik',
 };
 export default map;
