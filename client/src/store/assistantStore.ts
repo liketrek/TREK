@@ -37,6 +37,7 @@ import {
   type WindowRect,
 } from './assistantMapModel';
 import { applyChunk, closeUndo, markDecisions } from './assistantMessages';
+import { useAuthStore } from './authStore';
 import { useSettingsStore } from './settingsStore';
 import { useTripStore } from './tripStore';
 
@@ -324,13 +325,13 @@ export function chatOf(state: Pick<AssistantState, 'byTrip'>, key: AssistantChat
  * Whether the addons open /api/ai: the server opens it while the assistant or
  * AI parsing is on, the two sharing one connection, and answers 404 while
  * both are off. Closed until the addon list is in. A selector on the addon
- * store. The server's status response decides availability on managed installs.
+ * store. On managed installs only the assistant addon opens the status route.
  */
-export function aiRoutesOpen({
-  loaded,
-  isEnabled,
-}: Pick<ReturnType<typeof useAddonStore.getState>, 'loaded' | 'isEnabled'>): boolean {
-  return loaded && (isEnabled('ai_assistant') || isEnabled('llm_parsing'));
+export function aiRoutesOpen(
+  { loaded, isEnabled }: Pick<ReturnType<typeof useAddonStore.getState>, 'loaded' | 'isEnabled'>,
+  managed: boolean,
+): boolean {
+  return loaded && (isEnabled('ai_assistant') || (!managed && isEnabled('llm_parsing')));
 }
 
 function httpStatus(err: unknown): number | undefined {
@@ -585,8 +586,7 @@ function backToAfter(byTrip: Record<number, AssistantTripChat>): Record<number, 
 function shellActions(ctx: Ctx) {
   return {
     loadStatus: async () => {
-      // When both addons are off the status route is closed.
-      if (!aiRoutesOpen(useAddonStore.getState())) {
+      if (!aiRoutesOpen(useAddonStore.getState(), useAuthStore.getState().managed)) {
         ctx.set({ status: null });
         return;
       }
