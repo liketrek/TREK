@@ -12,7 +12,13 @@ import {
   RENDITION_PENDING,
 } from '../memories/public-media.service';
 import { StorageService } from '../storage/storage.service';
-import { JOURNEY_UNLOCK_COOKIE, unlockCookieOptions, unlockProofOf, viewerOf } from './journey-share-access';
+import {
+  JOURNEY_UNLOCK_COOKIE,
+  keepCachesPrivate,
+  unlockCookieOptions,
+  unlockProofOf,
+  viewerOf,
+} from './journey-share-access';
 import { JourneyPublicUnlockDto } from './journey.dto';
 import { JourneyService } from './journey.service';
 import { Body, Controller, Get, HttpCode, HttpException, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
@@ -53,7 +59,8 @@ function sharedPhotoKind(kind: string): 'thumbnail' | 'preview' | 'original' {
  * Every route but the unlock first asks `assertPublicAccess` (#2553): the link
  * exists (404), has not run out (410) and, when it has a password, the browser
  * holds the unlock cookie for it (401). The photo proxies ask too, so a locked
- * link hands out no picture even to somebody who knows a photo's address.
+ * link hands out no picture even to somebody who knows a photo's address, and
+ * they answer a protected link's photos as `private`, so no shared cache keeps one.
  */
 @Public('share-token validated: the whole point is a link that works without an account')
 @UseGuards(AddonGuard)
@@ -139,7 +146,8 @@ export class JourneyPublicController {
     @Res() res: Response,
     @Req() req: Request,
   ): Promise<void> {
-    await this.journey.assertPublicAccess(token, unlockProofOf(req));
+    const link = await this.journey.assertPublicAccess(token, unlockProofOf(req));
+    if (link.password_hash) keepCachesPrivate(res);
     const valid = await this.journey.validateShareTokenForPhoto(token, photoId);
     if (!valid) {
       throw new HttpException({ error: 'Not found' }, 404);
@@ -156,7 +164,8 @@ export class JourneyPublicController {
     @Res() res: Response,
     @Req() req: Request,
   ): Promise<void> {
-    await this.journey.assertPublicAccess(token, unlockProofOf(req));
+    const link = await this.journey.assertPublicAccess(token, unlockProofOf(req));
+    if (link.password_hash) keepCachesPrivate(res);
     const valid = await this.journey.validateShareTokenForAsset(token, assetId);
     if (!valid) {
       throw new HttpException({ error: 'Not found' }, 404);

@@ -2,7 +2,7 @@ import { JWT_SECRET } from '../../config';
 import { parseDbTimestamp } from '../../db/types';
 
 import bcrypt from 'bcryptjs';
-import type { CookieOptions, Request } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
@@ -94,6 +94,30 @@ export function unlockCookieOptions(
     path: `/api/public/journey/${encodeURIComponent(token)}`,
     maxAge,
   };
+}
+
+/** A `Cache-Control` value with `public` turned into `private`; anything else stays as it is. */
+export function privateCacheControl(value: number | string | readonly string[]): number | string | string[] {
+  const toPrivate = (v: string) => v.replace(/\bpublic\b/gi, 'private');
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') return toPrivate(value);
+  return value.map(toPrivate);
+}
+
+/**
+ * Keeps a protected link's photo out of shared caches. The photo proxies of
+ * the memories domain answer `public, max-age=…`, which is right for an open
+ * link, but a proxy or CDN between TREK and the reader would then hand a
+ * protected link's photo to somebody who never typed the password. Every
+ * `Cache-Control` the response is given from here on is made `private`, so
+ * only the reader's own browser keeps it.
+ */
+export function keepCachesPrivate(res: Response): void {
+  const setHeader = res.setHeader.bind(res);
+  res.setHeader = ((name: string, value: number | string | readonly string[]) => {
+    const isCacheControl = name.toLowerCase() === 'cache-control';
+    return setHeader(name, isCacheControl ? privateCacheControl(value) : value);
+  }) as Response['setHeader'];
 }
 
 /** Who is asking, as far as the view count needs to tell readers apart: their address and browser. */
