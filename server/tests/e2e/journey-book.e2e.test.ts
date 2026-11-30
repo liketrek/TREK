@@ -289,6 +289,51 @@ describe('Studio book over MCP and REST', () => {
     expect(after.spreads[2]?.elements.find((e) => e.id === frame?.id)).toMatchObject(look);
   });
 
+  it('JBE2E-009: a map saved as of one country keeps it, and the view and coast set over MCP are what GET reads next', async () => {
+    const { owner, journey, inner } = await journeyWithBook();
+    const read = async () =>
+      (await request(app.getHttpServer()).get(`/api/journeys/${journey.id}/book`).set('Cookie', authCookie(owner.id)))
+        .body.book as { title: string; version: number; document: Record<string, unknown> };
+    const before = await read();
+    const document = before.document as { spreads: Array<{ id: string; elements: unknown[] }> };
+    const page = document.spreads.find((s) => s.id === inner);
+    const point = { lat: 64.14, lng: -21.94, label: 'Reykjavik', photoId: null };
+    page?.elements.push({
+      id: 'map-is',
+      kind: 'map',
+      frame: { x: 230, y: 20, w: 120, h: 90 },
+      country: 'IS',
+      points: [point],
+    });
+    const saved = await request(app.getHttpServer())
+      .put(`/api/journeys/${journey.id}/book`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ title: before.title, document, baseVersion: before.version });
+    expect(saved.status).toBe(200);
+
+    const view = { west: -25, south: 63, east: -13, north: 67 };
+    const styled = await callTool(owner.id, 'edit_book_page', {
+      journeyId: journey.id,
+      spreadId: inner,
+      ops: [{ op: 'style', elementId: 'map-is', set: { kind: 'map', view, coastDetail: 'detailed' } }],
+    });
+    expect(bookWriteResultSchema.safeParse(styled).success).toBe(true);
+    const after = await read();
+    expect(after.document.schemaRev).toBe(BOOK_SCHEMA_REV);
+    const spreads = after.document.spreads as Array<{ id: string; elements: Array<Record<string, unknown>> }>;
+    const map = spreads.find((s) => s.id === inner)?.elements.find((e) => e.id === 'map-is');
+    expect(map).toMatchObject({ country: 'IS', view, coastDetail: 'detailed', points: [point] });
+
+    const backwards = await callTool(owner.id, 'edit_book_page', {
+      journeyId: journey.id,
+      spreadId: inner,
+      ops: [
+        { op: 'style', elementId: 'map-is', set: { kind: 'map', view: { west: 10, south: 0, east: 5, north: 1 } } },
+      ],
+    });
+    expect(backwards).toMatchObject({ error: expect.any(String) });
+  });
+
   it('JBE2E-008: a theme set over MCP is what GET reads next, every page in its paper, stamped with this revision', async () => {
     const { owner, viewer, journey, everyone } = await journeyWithBook();
 
