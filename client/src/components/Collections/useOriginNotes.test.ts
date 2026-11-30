@@ -87,24 +87,14 @@ describe('useOriginNotes', () => {
     expect(result.current.notes.map((n) => n.key)).toEqual(['trip:42']);
     expect(result.current.targets.map((n) => n.key)).toEqual(['trip:43', 'list:900']);
     expect(result.current.editing).toBeNull();
-    expect(result.current.choosing).toBe(false);
   });
 
-  it('FE-COMP-ORIGINNOTES-006: "+ Note" with several targets asks where, and toggles the choice', () => {
-    const { result } = setup();
-    act(() => result.current.add());
-    expect(result.current.choosing).toBe(true);
-    act(() => result.current.add());
-    expect(result.current.choosing).toBe(false);
-  });
-
-  it('FE-COMP-ORIGINNOTES-007: "+ Note" with one target opens it straight away', () => {
+  it('FE-COMP-ORIGINNOTES-007: the composer with one target opens it straight away', () => {
     const { result } = setup(threeOrigins({ canEditSecond: false }));
     // The second trip is read only, and the list is the one place left.
     expect(result.current.targets.map((n) => n.key)).toEqual(['list:900']);
-    act(() => result.current.add());
+    act(() => result.current.compose());
     expect(result.current.editing).toBe('list:900');
-    expect(result.current.choosing).toBe(false);
     // The note being written shows and is no target any more.
     expect(result.current.notes.map((n) => n.key)).toEqual(['trip:42', 'list:900']);
     expect(result.current.targets).toEqual([]);
@@ -112,9 +102,7 @@ describe('useOriginNotes', () => {
 
   it('FE-COMP-ORIGINNOTES-008: editing starts from the stored text, cancel leaves it', () => {
     const { result } = setup();
-    act(() => result.current.add());
     act(() => result.current.edit(result.current.notes[0]));
-    expect(result.current.choosing).toBe(false);
     expect(result.current.editing).toBe('trip:42');
     expect(result.current.draft).toBe('Buy tickets online');
     act(() => result.current.setDraft('Changed'));

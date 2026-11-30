@@ -66,7 +66,6 @@ export function useOriginNotes({
   const toast = useToast();
   const all = useMemo(() => notesOf(data), [data]);
   const [editing, setEditing] = useState<string | null>(null);
-  const [choosing, setChoosing] = useState(false);
   // What shows: the notes there are, and the one being written.
   const notes = all.filter((n) => n.text.trim() || n.key === editing);
   // Where a new note could go: the trips and lists the reader may write to that have none yet.
@@ -82,7 +81,6 @@ export function useOriginNotes({
   const composeTargets = isNew ? all.filter((n) => n.canEdit && !n.text.trim()) : [];
 
   const edit = (note: OriginNote) => {
-    setChoosing(false);
     setEditing(note.key);
     setDraft(note.text);
     setPreview(false);
@@ -107,11 +105,6 @@ export function useOriginNotes({
   const compose = () => {
     if (targets[0]) edit(targets[0]);
   };
-  /** "+ Note": straight into the one place it can go, or ask where. */
-  const add = () => {
-    if (targets.length === 1) edit(targets[0]);
-    else setChoosing((c) => !c);
-  };
 
   const save = async () => {
     const note = all.find((n) => n.key === editing);
@@ -135,8 +128,6 @@ export function useOriginNotes({
   return {
     notes,
     targets,
-    choosing,
-    add,
     compose,
     editing,
     isNew,
