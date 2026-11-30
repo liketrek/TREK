@@ -615,7 +615,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'ไทล์แผนที่',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'ดึงข้อมูลเมื่อเพจถูกแสดงผล และพิมพ์พร้อมเครดิต',
-  'journey.studio.mapZoom': 'ซูม',
   'journey.studio.mapFraming': 'ดู',
   'journey.studio.mapFitStops': 'จุดแวะ',
   'journey.studio.mapFitCountry': 'ทั้งประเทศ',

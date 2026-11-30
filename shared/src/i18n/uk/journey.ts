@@ -659,7 +659,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Тайли',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Завантажується під час рендерингу й друкується із зазначенням джерела',
-  'journey.studio.mapZoom': 'Масштаб',
   'journey.studio.mapFraming': 'Кадр',
   'journey.studio.mapFitStops': 'Зупинки',
   'journey.studio.mapFitCountry': 'Уся країна',

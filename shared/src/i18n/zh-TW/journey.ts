@@ -615,7 +615,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': '地圖圖磚',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': '算繪時取得，並附上來源標註列印',
-  'journey.studio.mapZoom': '縮放',
   'journey.studio.mapFraming': '取景',
   'journey.studio.mapFitStops': '停留點',
   'journey.studio.mapFitCountry': '整個國家',

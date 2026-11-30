@@ -23,7 +23,7 @@ export function expiryIso(day: string): string | null {
 }
 
 /** Today as a date field's lower bound. */
-export function todayDay(): string {
+function todayDay(): string {
   return expiryDay(new Date().toISOString());
 }
 

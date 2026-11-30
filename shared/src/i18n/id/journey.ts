@@ -629,7 +629,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Ubin peta',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Diambil saat render dan dicetak dengan atribusinya',
-  'journey.studio.mapZoom': 'Zum',
   'journey.studio.mapFraming': 'Bingkai',
   'journey.studio.mapFitStops': 'Perhentian',
   'journey.studio.mapFitCountry': 'Seluruh negara',

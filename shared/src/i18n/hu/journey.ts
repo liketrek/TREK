@@ -636,7 +636,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Térképcsempék',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Rendereléskor töltődik le, és forrásmegjelöléssel nyomtatódik',
-  'journey.studio.mapZoom': 'Nagyítás',
   'journey.studio.mapFraming': 'Kivágás',
   'journey.studio.mapFitStops': 'Állomások',
   'journey.studio.mapFitCountry': 'Egész ország',

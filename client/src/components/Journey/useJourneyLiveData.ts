@@ -8,18 +8,19 @@ export function useJourneyLiveData<T>(journeyId: number | null, eventName: strin
   const [loaded, setLoaded] = useState<{ journeyId: number; data: T } | null>(null);
   const [failedFor, setFailedFor] = useState<number | null>(null);
   const activeId = useRef(journeyId);
-  const latestRead = useRef(0);
+  const latestRead = useRef<symbol | null>(null);
   useLayoutEffect(() => {
     activeId.current = journeyId;
     return () => {
       activeId.current = null;
-      latestRead.current++;
+      latestRead.current = null;
     };
   }, [journeyId]);
 
   const refresh = useCallback(async () => {
     if (journeyId === null) return;
-    const version = ++latestRead.current;
+    const version = Symbol();
+    latestRead.current = version;
     await read(journeyId).then(
       (data) => {
         if (latestRead.current === version) setLoaded({ journeyId, data });

@@ -6,7 +6,7 @@ import { useToast } from '../shared/Toast';
 import { Tooltip } from '../shared/Tooltip';
 
 /** One comment as the thread draws it: in the app and on the shared page alike. */
-export interface EntryCommentItem {
+interface EntryCommentItem {
   id: number;
   author_name?: string | null;
   is_guest: boolean;
@@ -285,18 +285,17 @@ interface GuestThreadState {
   addComment: (entryId: number, name: string, body: string) => Promise<GuestOutcome>;
 }
 
-const GUEST_OUTCOME_KEYS: Record<Exclude<GuestOutcome, 'ok'>, string> = {
-  closed: 'journey.comments.closed',
-  gone: 'journey.public.notFoundMessage',
-  locked: 'journey.comments.locked',
-  rate_limited: 'common.tooManyAttempts',
-  invalid: 'journey.comments.invalid',
-  failed: 'journey.comments.failed',
-};
-
 /** The thread under an entry on the shared page, for readers who sign with a name. */
 export function GuestEntryComments({ entryId, thread }: { entryId: number; thread: GuestThreadState }) {
   const { t } = useTranslation();
+  const messages = {
+    closed: t('journey.comments.closed'),
+    gone: t('journey.public.notFoundMessage'),
+    locked: t('journey.comments.locked'),
+    rate_limited: t('common.tooManyAttempts'),
+    invalid: t('journey.comments.invalid'),
+    failed: t('journey.comments.failed'),
+  };
   if (!thread.commentsOpen) return null;
   return (
     <JourneyEntryComments
@@ -305,7 +304,7 @@ export function GuestEntryComments({ entryId, thread }: { entryId: number; threa
       guest
       onAdd={async (body, name) => {
         const outcome = await thread.addComment(entryId, name, body);
-        return outcome === 'ok' ? null : t(GUEST_OUTCOME_KEYS[outcome]);
+        return outcome === 'ok' ? null : messages[outcome];
       }}
     />
   );

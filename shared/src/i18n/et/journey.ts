@@ -636,7 +636,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Kaardipaanid',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Laaditakse lehe kuvamisel ja prinditakse koos allikaviitega',
-  'journey.studio.mapZoom': 'Suum',
   'journey.studio.mapFraming': 'Vaade',
   'journey.studio.mapFitStops': 'Peatused',
   'journey.studio.mapFitCountry': 'Kogu riik',

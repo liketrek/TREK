@@ -149,7 +149,7 @@ export default function JourneyDayRecordingButton({
           }
           aria-disabled={!canTakeOver}
           aria-label={label}
-          aria-haspopup={canTakeOver && canImportGpx ? 'menu' : undefined}
+          aria-haspopup={canImportGpx ? 'menu' : undefined}
           data-testid="journey-day-recording"
           className={ROUND}
           style={{ background: 'var(--vg-surf2)' }}

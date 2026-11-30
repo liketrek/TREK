@@ -656,7 +656,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Kafelki',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Pobierane przy renderowaniu i drukowane z informacją o źródle',
-  'journey.studio.mapZoom': 'Powiększenie',
   'journey.studio.mapFraming': 'Kadr',
   'journey.studio.mapFitStops': 'Przystanki',
   'journey.studio.mapFitCountry': 'Cały kraj',

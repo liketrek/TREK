@@ -647,7 +647,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Dlaždice mapy',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Načíta sa pri vykreslení strany a vytlačí sa s uvedením zdroja',
-  'journey.studio.mapZoom': 'Priblíženie',
   'journey.studio.mapFraming': 'Výrez',
   'journey.studio.mapFitStops': 'Zastávky',
   'journey.studio.mapFitCountry': 'Celá krajina',

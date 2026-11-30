@@ -638,7 +638,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Tessere',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Scaricata al rendering e stampata con la sua attribuzione',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Inquadratura',
   'journey.studio.mapFitStops': 'Tappe',
   'journey.studio.mapFitCountry': 'Paese intero',

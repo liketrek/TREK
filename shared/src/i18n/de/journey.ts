@@ -642,7 +642,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Kartenkacheln',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Wird beim Rendern geladen und mit Quellenangabe gedruckt',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Ausschnitt',
   'journey.studio.mapFitStops': 'Stationen',
   'journey.studio.mapFitCountry': 'Ganzes Land',

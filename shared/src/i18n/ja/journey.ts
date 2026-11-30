@@ -627,7 +627,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': '地図タイル',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'レンダリング時に取得し、出典を付けて印刷します',
-  'journey.studio.mapZoom': 'ズーム',
   'journey.studio.mapFraming': '表示範囲',
   'journey.studio.mapFitStops': '立ち寄り先',
   'journey.studio.mapFitCountry': '国全体',

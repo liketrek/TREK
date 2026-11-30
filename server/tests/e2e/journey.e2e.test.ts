@@ -112,7 +112,7 @@ const { jsvc } = vi.hoisted(() => ({
     listEntries: vi.fn(),
     linkPhotoToEntry: vi.fn(),
     unlinkPhotoFromEntry: vi.fn(),
-    canAccessJourney: vi.fn().mockResolvedValue(journeyRow(9)),
+    canAccessJourney: vi.fn(),
     addContributor: vi.fn(),
     updateContributorRole: vi.fn(),
   },
@@ -899,6 +899,7 @@ describe('Journey e2e (real auth guard + temp SQLite)', () => {
 
   describe('contributor roles', () => {
     beforeEach(() => {
+      jsvc.canAccessJourney.mockReset().mockResolvedValue(journeyRow(9));
       jsvc.addContributor.mockReset().mockResolvedValue(true);
       jsvc.updateContributorRole.mockReset().mockResolvedValue(true);
     });

@@ -636,7 +636,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'אריחי מפה',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'נטען כשהעמוד מרונדר, ומודפס עם הקרדיט שלו',
-  'journey.studio.mapZoom': 'זום',
   'journey.studio.mapFraming': 'תצוגה',
   'journey.studio.mapFitStops': 'תחנות',
   'journey.studio.mapFitCountry': 'כל המדינה',

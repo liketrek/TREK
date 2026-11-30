@@ -640,7 +640,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Tessel·les',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Es descarrega en renderitzar i s’imprimeix amb l’atribució',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Enquadrament',
   'journey.studio.mapFitStops': 'Parades',
   'journey.studio.mapFitCountry': 'Tot el país',

@@ -635,7 +635,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Map tiles',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Fetched when the page is rendered, and printed with its credit',
-  'journey.studio.mapZoom': 'Zoom',
   'journey.studio.mapFraming': 'View',
   'journey.studio.mapFitStops': 'Stops',
   'journey.studio.mapFitCountry': 'Whole country',

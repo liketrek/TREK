@@ -29,7 +29,7 @@ function withJourney(text: string, journey: string): string {
 }
 
 /** The page that confirms an address. */
-export function confirmUrl(confirmToken: string): string {
+function confirmUrl(confirmToken: string): string {
   return `${getAppUrl()}/public/journey-follow/confirm?token=${encodeURIComponent(confirmToken)}`;
 }
 
@@ -39,7 +39,7 @@ export function unsubscribeUrl(unsubscribeToken: string): string {
 }
 
 /** The shared journey itself. */
-export function publicJourneyUrl(linkToken: string): string {
+function publicJourneyUrl(linkToken: string): string {
   return `${getAppUrl()}/public/journey/${encodeURIComponent(linkToken)}`;
 }
 

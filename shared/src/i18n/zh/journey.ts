@@ -615,7 +615,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': '地图瓦片',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': '渲染时获取，并附带来源标注打印',
-  'journey.studio.mapZoom': '缩放',
   'journey.studio.mapFraming': '取景',
   'journey.studio.mapFitStops': '停留点',
   'journey.studio.mapFitCountry': '整个国家',

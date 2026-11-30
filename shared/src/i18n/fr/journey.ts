@@ -639,7 +639,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Tuiles',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Téléchargée au rendu et imprimée avec son crédit',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Cadrage',
   'journey.studio.mapFitStops': 'Étapes',
   'journey.studio.mapFitCountry': 'Pays entier',

@@ -640,7 +640,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Blocos de mapa',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Baixado ao renderizar e impresso com o crédito',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Enquadramento',
   'journey.studio.mapFitStops': 'Paradas',
   'journey.studio.mapFitCountry': 'País inteiro',

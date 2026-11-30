@@ -3,12 +3,6 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import type { PublicUnlockOutcome } from './journeyPublicModel';
 
-const OUTCOME_KEYS: Record<Exclude<PublicUnlockOutcome, 'ok' | 'expired'>, string> = {
-  wrong: 'journey.public.passwordWrong',
-  rate_limited: 'common.tooManyAttempts',
-  failed: 'journey.public.passwordFailed',
-};
-
 function GateFrame({
   icon,
   title,
@@ -41,6 +35,11 @@ export function JourneyPublicPasswordCard({
   onUnlock: (password: string) => Promise<PublicUnlockOutcome>;
 }) {
   const { t } = useTranslation();
+  const messages = {
+    wrong: t('journey.public.passwordWrong'),
+    rate_limited: t('common.tooManyAttempts'),
+    failed: t('journey.public.passwordFailed'),
+  };
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +52,7 @@ export function JourneyPublicPasswordCard({
     const outcome = await onUnlock(password);
     setBusy(false);
     if (outcome === 'ok' || outcome === 'expired') return;
-    setError(t(OUTCOME_KEYS[outcome]));
+    setError(messages[outcome]);
   };
 
   return (

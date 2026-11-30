@@ -627,7 +627,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Ô bản đồ',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Tải khi kết xuất và in kèm ghi công',
-  'journey.studio.mapZoom': 'Thu phóng',
   'journey.studio.mapFraming': 'Khung nhìn',
   'journey.studio.mapFitStops': 'Điểm dừng',
   'journey.studio.mapFitCountry': 'Toàn bộ quốc gia',

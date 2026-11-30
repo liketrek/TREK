@@ -14,15 +14,6 @@ import { useTranslation } from '../../i18n';
 import { GLASS } from '../sharedTrip/SharedChrome';
 import type { PublicSocialOutcome } from './journeyPublicModel';
 
-const OUTCOME_KEYS: Record<Exclude<PublicSocialOutcome, 'ok'>, string> = {
-  closed: 'journey.follow.closed',
-  gone: 'journey.public.notFoundMessage',
-  locked: 'journey.comments.locked',
-  rate_limited: 'common.tooManyAttempts',
-  invalid: 'journey.follow.invalid',
-  failed: 'journey.follow.failed',
-};
-
 /**
  * "Follow" on a shared journey (#1669): one glass pill in the hero, and a small
  * dialog that takes an address. The server answers the same for an address that
@@ -34,6 +25,14 @@ export function JourneyPublicFollow({
   onSubscribe: (email: string, locale: string) => Promise<PublicSocialOutcome>;
 }) {
   const { t, locale } = useTranslation();
+  const messages = {
+    closed: t('journey.follow.closed'),
+    gone: t('journey.public.notFoundMessage'),
+    locked: t('journey.comments.locked'),
+    rate_limited: t('common.tooManyAttempts'),
+    invalid: t('journey.follow.invalid'),
+    failed: t('journey.follow.failed'),
+  };
   const labelId = useId();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
@@ -60,7 +59,7 @@ export function JourneyPublicFollow({
     const outcome = await onSubscribe(email.trim(), locale || 'en');
     setBusy(false);
     if (outcome === 'ok') setSent(true);
-    else setError(t(OUTCOME_KEYS[outcome]));
+    else setError(messages[outcome]);
   };
 
   return (

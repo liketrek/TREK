@@ -623,7 +623,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': '지도 타일',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': '렌더링할 때 가져오며 출처와 함께 인쇄됩니다',
-  'journey.studio.mapZoom': '확대',
   'journey.studio.mapFraming': '보기 범위',
   'journey.studio.mapFitStops': '경유지',
   'journey.studio.mapFitCountry': '국가 전체',

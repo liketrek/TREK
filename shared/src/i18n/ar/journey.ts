@@ -664,7 +664,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'بلاطات الخريطة',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'تُجلب عند العرض وتُطبع مع إسنادها',
-  'journey.studio.mapZoom': 'التقريب',
   'journey.studio.mapFraming': 'العرض',
   'journey.studio.mapFitStops': 'المحطات',
   'journey.studio.mapFitCountry': 'البلد كامل',

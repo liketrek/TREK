@@ -643,7 +643,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Dlaždice',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Načte se při vykreslení a vytiskne se s uvedením zdroje',
-  'journey.studio.mapZoom': 'Přiblížení',
   'journey.studio.mapFraming': 'Výřez',
   'journey.studio.mapFitStops': 'Zastávky',
   'journey.studio.mapFitCountry': 'Celá země',

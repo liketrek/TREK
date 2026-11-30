@@ -639,7 +639,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Teselas',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Se descarga al renderizar y se imprime con su atribución',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Encuadre',
   'journey.studio.mapFitStops': 'Paradas',
   'journey.studio.mapFitCountry': 'País entero',

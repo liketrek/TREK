@@ -647,7 +647,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Πλακίδια',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Λαμβάνεται κατά την απόδοση και τυπώνεται με την αναφορά της',
-  'journey.studio.mapZoom': 'Ζουμ',
   'journey.studio.mapFraming': 'Πλαισίωση',
   'journey.studio.mapFitStops': 'Στάσεις',
   'journey.studio.mapFitCountry': 'Όλη η χώρα',

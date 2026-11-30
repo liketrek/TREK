@@ -635,7 +635,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Kartrutor',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Hämtas vid rendering och trycks med sin källhänvisning',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Utsnitt',
   'journey.studio.mapFitStops': 'Stopp',
   'journey.studio.mapFitCountry': 'Hela landet',

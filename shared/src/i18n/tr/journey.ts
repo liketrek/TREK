@@ -639,7 +639,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Harita karoları',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Sayfa işlenirken indirilir ve kaynak bilgisiyle basılır',
-  'journey.studio.mapZoom': 'Yakınlaştırma',
   'journey.studio.mapFraming': 'Çerçeveleme',
   'journey.studio.mapFitStops': 'Duraklar',
   'journey.studio.mapFitCountry': 'Tüm ülke',

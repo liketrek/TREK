@@ -640,7 +640,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceTiles': 'Kaarttegels',
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Wordt bij het renderen opgehaald en met bronvermelding gedrukt',
-  'journey.studio.mapZoom': 'Zoom', // same-as-en
   'journey.studio.mapFraming': 'Uitsnede',
   'journey.studio.mapFitStops': 'Stops', // same-as-en
   'journey.studio.mapFitCountry': 'Hele land',

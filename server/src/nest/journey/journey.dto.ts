@@ -61,7 +61,7 @@ export class JourneyPhotoUpdateDto extends createZodDto(journeyPhotoUpdateReques
 /** Photos of an entry moved to another entry: strict, a new route with nothing older to keep answering. */
 export class JourneyPhotosMoveDto extends createZodDto(journeyPhotosMoveRequestSchema) {}
 export class JourneyEntryPhotoUploadDto extends createZodDto(journeyEntryPhotoUploadRequestSchema) {}
-export class JourneyGalleryPhotoUploadDto extends createZodDto(journeyGalleryPhotoUploadRequestSchema) {}
+export class JourneyGalleryPhotoUploadDto extends createZodDto(journeyGalleryPhotoUploadRequestSchema.default({})) {}
 export class JourneyGalleryVideoDto extends createZodDto(journeyGalleryVideoRequestSchema) {}
 /** Draft entries from gallery photos (#1920): strict, new routes with nothing older to keep answering. */
 export class JourneyEntriesFromPhotosPreviewDto extends createZodDto(journeyEntriesFromPhotosPreviewRequestSchema) {}

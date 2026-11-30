@@ -697,7 +697,6 @@ const journey: TranslationStrings = {
   'journey.studio.mapSourceStatic': 'Mapbox',
   'journey.studio.mapSourceHint': 'Səhifə göstərilərkən əldə edilir və mənbəsi ilə birlikdə çap olunur',
 
-  'journey.studio.mapZoom': 'Miqyas',
   'journey.studio.mapFraming': 'Görünüş',
   'journey.studio.mapFitStops': 'Dayanacaqlar',
   'journey.studio.mapFitCountry': 'Bütün ölkə',

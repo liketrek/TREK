@@ -1,7 +1,7 @@
 // FE-API-JOURNEY-SOCIAL-001
 //
 // #1702, #1669: every call pins its method and path and hands back what the server answered.
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../tests/helpers/msw/server';
 import { journeySocialApi } from './journeySocial';
@@ -10,7 +10,7 @@ describe('journeySocialApi', () => {
   it('FE-API-JOURNEY-SOCIAL-001: calls the comment, follower and link routes', async () => {
     const seen: string[] = [];
     const record =
-      (body: unknown) =>
+      (body: JsonBodyType) =>
       ({ request }: { request: Request }) => {
         seen.push(`${request.method} ${new URL(request.url).pathname}`);
         return HttpResponse.json(body);
