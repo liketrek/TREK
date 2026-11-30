@@ -18,8 +18,10 @@ async function main(): Promise<void> {
   fs.rmSync(schemaSnapshotPath(), { force: true });
 
   const { getRawConnection } = await import('../src/db/database');
+  const { AppSettings } = await import('../src/db/entities/AppSettings.entity');
   const { runSchemaBootstrap } = await import('../src/db/orm');
   const { createStandaloneOrm } = await import('../src/db/standalone-orm');
+  const { deleteRows } = await import('./helpers/factories/rows');
 
   // The shared driver binds to the connection database.ts opens on the ORM's
   // first connect, so this migrates that in-memory database and it can be
@@ -27,6 +29,10 @@ async function main(): Promise<void> {
   const orm = await createStandaloneOrm();
   try {
     await runSchemaBootstrap(orm, { snapshot: true });
+    // Suites using the historical snapshot opt into admin defaults themselves.
+    await deleteRows(orm, AppSettings, {
+      key: { $in: ['default_user_setting_map_provider', 'default_user_setting_maplibre_style'] },
+    });
     writeSchemaSnapshot(getRawConnection().serialize());
     console.log(`[test-db] schema snapshot written to ${schemaSnapshotPath()}`);
   } finally {

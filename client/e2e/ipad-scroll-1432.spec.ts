@@ -31,7 +31,7 @@ test('#1432 iPad: the places list scrolls under a swipe', async ({ page }) => {
 
   await page.getByText(title).first().click()
   await expect(page).toHaveURL(/\/trips\/\d+/)
-  await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.leaflet-container, .maplibregl-canvas, .mapboxgl-canvas').first()).toBeVisible({ timeout: 20_000 })
 
   const tripId = page.url().match(/\/trips\/(\d+)/)![1]
 
@@ -43,7 +43,7 @@ test('#1432 iPad: the places list scrolls under a swipe', async ({ page }) => {
     expect(res.ok(), `seed place ${i}`).toBeTruthy()
   }
   await page.reload()
-  await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.leaflet-container, .maplibregl-canvas, .mapboxgl-canvas').first()).toBeVisible({ timeout: 20_000 })
 
   // An iPad is inside the 768-1023px band, where only one side panel is open at a
   // time so the map keeps a usable width (#2247). The places list is one tap away.
@@ -88,7 +88,7 @@ test('#1432 iPad: the places list scrolls under a swipe', async ({ page }) => {
   // 3. The iPad must still get the desktop shell — isMobile stayed width-based. One
   //    panel at a time (#2247), so opening Places closed the day plan and left its
   //    tab as the way back.
-  await expect(page.locator('.leaflet-container')).toBeVisible()
+  await expect(page.locator('.leaflet-container, .maplibregl-canvas, .mapboxgl-canvas').first()).toBeVisible()
   // The top tab bar has a button named Plan as well; the way back is the panel's
   // own tab, which is accented while its panel is closed.
   await expect(page.locator('button[aria-label="Plan"].bg-accent')).toBeVisible()
