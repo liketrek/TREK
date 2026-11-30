@@ -5,6 +5,8 @@ import {
   journeyContributorRequestSchema,
   journeyContributorUpdateRequestSchema,
   journeyPhotosDeleteToolSchema,
+  journeyEntryPhotoUploadRequestSchema,
+  journeyGalleryPhotoUploadRequestSchema,
   journeyProviderPhotosRequestSchema,
   journeyShareLinkRequestSchema,
   journeyUpdateRequestSchema,
@@ -88,6 +90,21 @@ describe('journeyContributorUpdateRequestSchema', () => {
     expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'owner' }).success).toBe(false);
     expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'Editor' }).success).toBe(false);
     expect(journeyContributorUpdateRequestSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('photo upload capture fields (#3120)', () => {
+  it('takes the capture fields as strings beside the file, and no body at all', () => {
+    const fields = { taken_at: '2026-05-30T13:52:19.000Z', lat: '64.1466000', lng: '-21.9426000' };
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse(fields).success).toBe(true);
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse(undefined).success).toBe(true);
+    expect(journeyEntryPhotoUploadRequestSchema.safeParse({ caption: 'x', ...fields }).success).toBe(true);
+  });
+
+  it('refuses a field that is not a string or is far too long to be a time or a coordinate', () => {
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse({ lat: 64.1 }).success).toBe(false);
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse({ taken_at: 'x'.repeat(41) }).success).toBe(false);
+    expect(journeyEntryPhotoUploadRequestSchema.safeParse({ lng: 'y'.repeat(33) }).success).toBe(false);
   });
 });
 
