@@ -343,14 +343,11 @@ describe('CollectionPlaceDetail', () => {
       description: 'Great coffee',
       links: [{ label: undefined, url: 'https://x.com' }],
       category_id: 2,
-      // The labels are tags now, set in the overview; the form keeps what the place has.
-      label_ids: [1],
       // Untouched in this case, but the address rides along on every save (#1870).
       address: 'Somewhere',
       lat: 52.5,
       lng: 13.4,
-      // No notes on this place, and none written (#3168).
-      notes: null,
+      // Tags and notes are written by their own tabs, so the form leaves them alone.
     });
     // Back in read mode.
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();

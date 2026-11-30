@@ -194,7 +194,7 @@ describe('MCollPlaceSheet', () => {
     expect(screen.getByDisplayValue('2-6-15 Minami-Aoyama')).toBeInTheDocument()
   })
 
-  it('FE-MOB-CPLSH-013: saving sends the trimmed name, the labels as they are, category and normalised links', async () => {
+  it('FE-MOB-CPLSH-013: saving sends the trimmed name, category and normalised links, never the tags or notes', async () => {
     const { onSave } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     fireEvent.change(screen.getByDisplayValue('Narisawa'), { target: { value: '  Narisawa Tokyo ' } })
@@ -210,10 +210,8 @@ describe('MCollPlaceSheet', () => {
         { label: 'Menu', url: 'https://narisawa.example/menu' },
         { label: undefined, url: 'https://booking.example/y' },
       ],
+      // Tags and notes are written by their own tabs, so the form leaves them alone.
       category_id: 3,
-      label_ids: [11],
-      // No notes on this place, and none written (#3168).
-      notes: null,
     }))
     // Back to the read view.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument())
