@@ -149,7 +149,7 @@ export class JourneyService {
   async addContributor(id: number, userId: number, targetUserId: number, role: 'editor' | 'viewer') {
     const alreadyIn = (await this.journey.canAccessJourney(id, targetUserId)) !== null;
     const added = await this.journey.addContributor(id, userId, targetUserId, role);
-    if (added && !alreadyIn) await this.notifyInvite(id, userId, targetUserId, role);
+    if (added && !alreadyIn) await this.notifyInvite(id, userId, targetUserId, role).catch(() => {});
     return added;
   }
 

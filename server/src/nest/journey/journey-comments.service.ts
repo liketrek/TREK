@@ -72,7 +72,7 @@ export class JourneyCommentsService {
       body,
     });
     await this.announce(journeyId, entryId, id, 'added', sid);
-    await this.notifyOwner(journey.user_id, journey.title, entry, { kind: 'user', userId });
+    await this.notifyOwner(journey.user_id, journey.title, entry, { kind: 'user', userId }).catch(() => {});
     const row = await this.commentsRepo.findWithAuthor(id);
     if (!row) throw new DomainError(404, 'Comment not found');
     return toJourneyComment(row, userId);
@@ -139,7 +139,7 @@ export class JourneyCommentsService {
     });
     await this.announce(link.journey_id, entryId, id, 'added');
     const journey = await this.journeysRepo.findById(link.journey_id);
-    if (journey) await this.notifyOwner(journey.user_id, journey.title, entry, { kind: 'guest', name });
+    if (journey) await this.notifyOwner(journey.user_id, journey.title, entry, { kind: 'guest', name }).catch(() => {});
   }
 
   private async requireAccess(journeyId: number, userId: number) {
