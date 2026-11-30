@@ -146,7 +146,7 @@ export class TripPhotosRepository extends TrekRepository<TripPhotos> {
       .execute();
   }
 
-  /** UM8 (`UnifiedMemoriesService.removeAlbumLink`'s pre-tx orphan-candidate list) — `SELECT photo_id FROM trip_photos WHERE trip_id = ? AND album_link_id = ?`. */
+  /** UM8 (`UnifiedMemoriesService.removeAlbumLink`, inside its transaction). */
   async listPhotoIdsForAlbumLink(trip_id: number | string, album_link_id: number | string): Promise<number[]> {
     const rows = await this.kysely<TripPhotosKyselyDB>()
       .selectFrom('trip_photos')
