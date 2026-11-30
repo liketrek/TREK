@@ -153,7 +153,10 @@ PORT, HOST, TRUST_PROXY, HSTS_INCLUDE_SUBDOMAINS, HTTP_KEEP_ALIVE_TIMEOUT_MS, SE
 MCP_MAX_SESSION_PER_USER, MCP_SSE_KEEPALIVE, TREK_PLUGIN_RPC_*/LOG_*/MAX_RSS_MB,
 TREK_PLUGIN_REGISTRY_URL, TREK_WIKI_DIR*, TREK_PLACE_PHOTO_DIR, BACKUP_*,
 TRANSIT_API_URL, KITINERARY_EXTRACTOR_PATH, LOG_LEVEL*, ALLOW_INTERNAL_NETWORK*, ALLOW_LINK_LOCAL_IPS*, DEFAULT_LANGUAGE,
-TREK_DB_FILE, TREK_DB_JOURNAL_MODE, TREK_DB_SYNCHRONOUS, ENCRYPTION_KEY**.
+TREK_DB_FILE, TREK_DB_JOURNAL_MODE, TREK_DB_SYNCHRONOUS, ENCRYPTION_KEY**,
+MAP_EXTRA_CONNECT_HOSTS (the CSP takes it when `applyGlobalMiddleware` builds the
+app; the app config reads the same `readEnv().maps.extraConnectHosts` per request,
+so a test that changes it builds a new app).
 (* frozen today because the consuming module captures it at import; tests that
 override these set them at file top, before the SUT import.)
 (** ENCRYPTION_KEY is boot-stable for the cipher key material itself —
