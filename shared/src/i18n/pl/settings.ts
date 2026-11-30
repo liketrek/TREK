@@ -130,6 +130,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Udostępnienia kalendarza Vacay',
   'settings.notifyCollectionInvite': 'Zaproszenia do kolekcji',
   'settings.notifyJourneyInvite': 'Zaproszenia do dzienników podróży',
+  'settings.notifyJourneyComment': 'Komentarze do Twoich dzienników',
+  'settings.notifyJourneyEntryPublished': 'Nowe wpisy w dziennikach podróży',
   'settings.notifySynologySessionCleared': 'Sesja Synology wyczyszczona',
   'settings.notifyPluginNotification': 'Powiadomienia wtyczek',
   'settings.notifyPhotosShared': 'Udostępnione zdjęcia (Immich)',

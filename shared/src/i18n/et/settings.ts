@@ -146,6 +146,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Vacay kalendri jagamised',
   'settings.notifyCollectionInvite': 'Kogumikukutsed',
   'settings.notifyJourneyInvite': 'Reisiloo kutsed',
+  'settings.notifyJourneyComment': 'Kommentaarid sinu reisilugudele',
+  'settings.notifyJourneyEntryPublished': 'Uued reisiloo kirjed',
   'settings.notifySynologySessionCleared': 'Synology seanss tühjendatud',
   'settings.notifyPluginNotification': 'Pluginate teavitused',
   'settings.notifyPhotosShared': 'Jagatud fotod (Immich)',

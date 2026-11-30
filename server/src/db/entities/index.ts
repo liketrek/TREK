@@ -51,11 +51,13 @@ import { JourneyBookRevisionsSchema } from './JourneyBookRevisions.entity';
 import { JourneyBooksSchema } from './JourneyBooks.entity';
 import { JourneyContributorsSchema } from './JourneyContributors.entity';
 import { JourneyEntriesSchema } from './JourneyEntries.entity';
+import { JourneyEntryCommentsSchema } from './JourneyEntryComments.entity';
 import { JourneyEntryPhotosSchema } from './JourneyEntryPhotos.entity';
 import { JourneyEntryStaysSchema } from './JourneyEntryStays.entity';
 import { JourneyPhotosSchema } from './JourneyPhotos.entity';
 import { JourneyRecordedDaysSchema } from './JourneyRecordedDays.entity';
 import { JourneyRecordingPrepSchema } from './JourneyRecordingPrep.entity';
+import { JourneyShareSubscribersSchema } from './JourneyShareSubscribers.entity';
 import { JourneyShareTokensSchema } from './JourneyShareTokens.entity';
 import { JourneyTripsSchema } from './JourneyTrips.entity';
 import { JourneysSchema } from './Journeys.entity';
@@ -234,11 +236,13 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   JourneyBooksSchema,
   JourneyContributorsSchema,
   JourneyEntriesSchema,
+  JourneyEntryCommentsSchema,
   JourneyEntryPhotosSchema,
   JourneyEntryStaysSchema,
   JourneyPhotosSchema,
   JourneyRecordedDaysSchema,
   JourneyRecordingPrepSchema,
+  JourneyShareSubscribersSchema,
   JourneyShareTokensSchema,
   JourneyTripsSchema,
   JourneysSchema,

@@ -5,6 +5,7 @@ import { UserLookupService } from '../auth-core/user-lookup.service';
 import { ImmichService } from '../memories/immich.service';
 import { PhotoProviderRegistry } from '../memories/photo-provider.registry';
 import { PhotoResolverService } from '../memories/photo-resolver.service';
+import { MailerService } from '../notifications/mailer/mailer.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { JourneyDomainService } from './journey-domain.service';
 import { JourneyMapService } from './journey-map.service';
@@ -34,6 +35,8 @@ export class JourneyService {
     private readonly settings: JourneySettingsService,
     private readonly notifications: NotificationsService,
     private readonly users: UserLookupService,
+    // Whether the instance can send mail: only then is a reader offered to follow a link (#1669).
+    private readonly mailer: MailerService,
   ) {}
 
   async journeyAddonEnabled(): Promise<boolean> {
@@ -218,7 +221,7 @@ export class JourneyService {
     return this.share.unlockPublicLink(token, password);
   }
   async getPublicJourney(token: string, viewer?: string) {
-    return this.share.getPublicJourney(token, viewer);
+    return this.share.getPublicJourney(token, viewer, { canMail: await this.mailer.isSmtpConfigured() });
   }
   getPublicMapLayers(token: string) {
     return this.map.publicMapLayers(token);

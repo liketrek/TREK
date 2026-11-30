@@ -33,6 +33,15 @@ type JourneyTracksKyselyDB = Pick<DB, 'journey_entries' | 'places'>;
 /** The `journey_entries` tables a bare `entry_date`/`sort_order` MAX-per-date read reads. */
 type JourneyEntriesDateSortKyselyDB = Pick<DB, 'journey_entries'>;
 
+/** An entry the daily digest is about to speak of (#1669). */
+export interface JourneyEntryToAnnounce {
+  id: number;
+  title: string | null;
+  entry_date: string;
+  location_name: string | null;
+  author_id: number;
+}
+
 /** An entry waiting for a place and the geotagged photo that can give it one (#1003), {@link JourneyEntriesRepository.listPhotoPlacementCandidates}. */
 export interface PhotoPlacementRow {
   entryId: number;
@@ -804,5 +813,50 @@ export class JourneyEntriesRepository extends TrekRepository<JourneyEntries> {
    */
   async nameLocationIfUnnamed(id: number, location_name: string): Promise<void> {
     await this.nativeUpdate({ id, $or: [{ location_name: null }, { location_name: '' }] }, { location_name });
+  }
+
+  /**
+   * The journeys holding an entry a reader can see that no daily digest has
+   * spoken of yet (#1669): published, not a skeleton, not a dismissed
+   * suggestion, `announced = 0`. The same filter as {@link listPublicEntries}.
+   */
+  async listJourneysToAnnounce(): Promise<number[]> {
+    const rows = await this.kysely<JourneyEntriesDateSortKyselyDB>()
+      .selectFrom('journey_entries')
+      .select('journey_id')
+      .distinct()
+      .where('announced', '=', 0)
+      .where('type', '!=', 'skeleton')
+      .where('dismissed', '=', 0)
+      .where('is_draft', '=', 0)
+      .orderBy('journey_id')
+      .execute();
+    return rows.map((r) => r.journey_id);
+  }
+
+  /** The entries of one journey that {@link listJourneysToAnnounce} found, in the journal's order. */
+  async listToAnnounce(journeyId: number): Promise<JourneyEntryToAnnounce[]> {
+    return await this.kysely<JourneyEntriesDateSortKyselyDB>()
+      .selectFrom('journey_entries')
+      .select(['id', 'title', 'entry_date', 'location_name', 'author_id'])
+      .where('journey_id', '=', journeyId)
+      .where('announced', '=', 0)
+      .where('type', '!=', 'skeleton')
+      .where('dismissed', '=', 0)
+      .where('is_draft', '=', 0)
+      .orderBy('entry_date', 'asc')
+      .orderBy('sort_order', 'asc')
+      .orderBy('id', 'asc')
+      .execute();
+  }
+
+  /** The digest spoke of these entries: never again, even if one goes back to a draft and returns. */
+  async markAnnounced(ids: number[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this.kysely<JourneyEntriesDateSortKyselyDB>()
+      .updateTable('journey_entries')
+      .set({ announced: 1 })
+      .where('id', 'in', ids)
+      .execute();
   }
 }

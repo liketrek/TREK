@@ -1047,7 +1047,7 @@ describe('parity — JourneyShareTokensRepository reads match the legacy stateme
     const legacy = testDb
       // test-sql-allow: the legacy statement is the oracle the repository read is held to.
       .prepare(
-        'SELECT token, share_timeline, share_gallery, share_map, newest_first, share_plan, share_recordings FROM journey_share_tokens WHERE journey_id = ?',
+        'SELECT token, share_timeline, share_gallery, share_map, newest_first, share_plan, share_recordings, password_hash, password_version, expires_at, allow_comments, allow_subscriptions FROM journey_share_tokens WHERE journey_id = ?',
       )
       .get(journey.id);
 

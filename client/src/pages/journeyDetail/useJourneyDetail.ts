@@ -163,6 +163,9 @@ export function useJourneyDetail({ journeyId, embedded = false }: JourneyDetailO
       // presence frames come many times a second: none of them changes what
       // this page reads.
       if (type.startsWith('journey:book:')) return
+      // Comments have their own reader (components/Journey/useJourneyComments):
+      // a comment changes nothing the journal itself shows.
+      if (type === 'journey:entry:commented') return
       // Its owner deleted it elsewhere: there is nothing left to read again, so
       // the page goes back to the list (a journal shown inside a trip stays put).
       if (type === 'journey:deleted') {

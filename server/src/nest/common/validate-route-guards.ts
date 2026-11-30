@@ -133,6 +133,13 @@ export const PUBLIC_ROUTE_ALLOW_LIST: string[] = [
   'JourneyPublicController.mapLayers',
   'JourneyPublicController.photo',
   'JourneyPublicController.unlock',
+  // Share-token validated too: the comments and following a shared journey by email (#1702, #1669).
+  'JourneyPublicSocialController.addComment',
+  'JourneyPublicSocialController.listComments',
+  'JourneyPublicSocialController.subscribe',
+  // Mail-token validated: the confirm and unsubscribe links in a follower's mails.
+  'JourneySubscriptionLinksController.confirm',
+  'JourneySubscriptionLinksController.unsubscribe',
   // The booking mail webhook. A mail service holds no session; the HMAC over
   // the raw mail is the credential, and the route is a 404 unless the admin
   // made the webhook the import's transport and set its secret.

@@ -19,7 +19,16 @@ const testDb = createSnapshotTestDb();
 let t: TestOrm;
 let links: JourneyShareTokensRepository;
 
-const FLAGS = { share_timeline: 1, share_gallery: 1, share_map: 0, newest_first: 0, share_plan: 0, share_recordings: 0 };
+const FLAGS = {
+  share_timeline: 1,
+  share_gallery: 1,
+  share_map: 0,
+  newest_first: 0,
+  share_plan: 0,
+  share_recordings: 0,
+  allow_comments: 0,
+  allow_subscriptions: 0,
+};
 
 beforeAll(async () => {
   t = await createTestOrm(testDb);
@@ -95,5 +104,16 @@ describe('JourneyShareTokensRepository protection', () => {
     expect(after?.view_count).toBe(2);
     expect(after?.last_viewed_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     expect(await links.findByToken('tok-b')).toMatchObject({ view_count: 0, last_viewed_at: null });
+  });
+
+  it('JSHARE-REPO-004: comments and followers are off on a new link, and the flag writes switch them (#1702, #1669)', async () => {
+    const { user, journey } = await journeyOf();
+    await links.insertLink(journey.id, 'tok-social', user.id, FLAGS);
+    expect(await links.findFlagsByJourneyId(journey.id)).toMatchObject({ allow_comments: 0, allow_subscriptions: 0 });
+
+    await links.updateFlags(journey.id, { ...FLAGS, allow_comments: 1, allow_subscriptions: 1 });
+    t.clear();
+    expect(await links.findByToken('tok-social')).toMatchObject({ allow_comments: 1, allow_subscriptions: 1 });
+    expect(await links.findFlagsByJourneyId(journey.id)).toMatchObject({ allow_comments: 1, allow_subscriptions: 1 });
   });
 });

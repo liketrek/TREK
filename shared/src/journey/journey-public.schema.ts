@@ -88,6 +88,12 @@ export const journeyPublicResponseSchema = z.strictObject({
     share_map: z.boolean(),
     newest_first: z.boolean(),
   }),
+  /**
+   * What a reader may do besides reading (#1702, #1669): comment on the
+   * entries, and follow the link by email (only while the instance can send
+   * mail). Optional for pages cached before it existed.
+   */
+  interaction: z.strictObject({ comments: z.boolean(), subscribe: z.boolean() }).optional(),
 });
 export type JourneyPublicResponse = z.infer<typeof journeyPublicResponseSchema>;
 

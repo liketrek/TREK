@@ -75,6 +75,8 @@ export const ASSISTANT_DENIED_TOOLS: Readonly<Record<string, string>> = {
   get_journey_share_link: 'reads a public link token',
   create_journey_share_link: 'mints a public link token',
   delete_journey_share_link: 'belongs with the share links above',
+  list_journey_subscribers: 'reads the email addresses of people without an account, which would reach the AI provider',
+  remove_journey_subscriber: 'belongs with the followers above',
   get_trip_calendar_feed: 'reads a calendar feed token',
   enable_trip_calendar_feed: 'mints a calendar feed token',
   rotate_trip_calendar_feed: 'mints a calendar feed token',
@@ -242,6 +244,7 @@ const JOURNEY_WRITE_CONTROLLERS: ReadonlySet<string> = new Set([
   'JourneyTracksMcp',
   'JourneyRecordingsMcp',
   'JourneyDayImportMcp',
+  'JourneySocialMcp',
   'TripJournalLinkMcp',
 ]);
 
@@ -391,6 +394,7 @@ const CORE_TOOL_GROUPS: ToolGroups = {
       'JourneyBookPhotosMcp',
       'JourneyRecordingsMcp',
       'JourneyDayImportMcp',
+      'JourneySocialMcp',
       'TripJournalLinkMcp',
       'MemoriesMcp',
       'DawarichMcp',

@@ -72,7 +72,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 //   trip_collection_links: id, trip_id, collection_id (each row is written whole by the places library or the trip).
 // + place_change_log: id, field (a change is only ever written whole, by the history of a place's details).
 // + place_activity_links: id (a link is only ever written whole, by the place it names an activity for).
-const KNOWN_UNINITIALISED_NOT_NULL_SCALARS = 656;
+// + journey_entry_comments: id, entry_id, journey_id, body (a comment is only ever written whole, by the journey's comments).
+// + journey_share_subscribers: id, share_token_id, email, confirm_token, unsubscribe_token (an address is only ever
+//   written whole, when a reader follows a share link).
+const KNOWN_UNINITIALISED_NOT_NULL_SCALARS = 665;
 
 describe('entity class fields never carry a NaN initialiser (task-4-review-shape.md, Important 1)', () => {
   it('CLASSFIELD-001: new X() has no own property whose value is NaN, across all 133 entities', () => {

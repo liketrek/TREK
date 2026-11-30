@@ -1,5 +1,6 @@
 import { Collection, EntityRepositoryType, type Opt, type Ref, defineEntity, p } from '@mikro-orm/core';
 import { JourneyEntriesRepository } from '../repositories/JourneyEntries.repository';
+import { JourneyEntryComments } from './JourneyEntryComments.entity';
 import { JourneyEntryPhotos } from './JourneyEntryPhotos.entity';
 import { JourneyEntryStays } from './JourneyEntryStays.entity';
 import { Journeys } from './Journeys.entity';
@@ -39,6 +40,8 @@ export class JourneyEntries {
   country_code?: string | null;
   source_assignment_id?: number | null;
   is_draft: number & Opt = 0;
+  announced: number & Opt = 0;
+  journey_entry_comments_collection = new Collection<JourneyEntryComments>(this);
   journey_entry_photos_collection = new Collection<JourneyEntryPhotos>(this);
   journey_entry_stays_collection = new Collection<JourneyEntryStays>(this);
 }
@@ -91,6 +94,8 @@ export const JourneyEntriesSchema = defineEntity({
     country_code: p.text().nullable(),
     source_assignment_id: p.integer().nullable(),
     is_draft: p.integer().default(0),
+    announced: p.integer().default(0),
+    journey_entry_comments_collection: () => p.oneToMany(JourneyEntryComments).mappedBy('entry').hidden(),
     journey_entry_photos_collection: () => p.oneToMany(JourneyEntryPhotos).mappedBy('entry').hidden(),
     journey_entry_stays_collection: () => p.oneToMany(JourneyEntryStays).mappedBy('entry').hidden(),
   },

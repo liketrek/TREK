@@ -18,6 +18,11 @@ import { NotificationsService } from '../../../src/nest/notifications/notificati
 import { PlaceIdentitiesService } from '../../../src/nest/places-library/place-identities.service';
 import { addCollectionMember } from '../../helpers/factories/collections';
 import { inContext } from '../../helpers/factories/context';
+import {
+  makeJourneyComment,
+  makeJourneyShareLink,
+  makeJourneySubscriber,
+} from '../../helpers/factories/journey-social';
 import { addJourneyContributor, linkTripToJourney, makeJourneyEntry } from '../../helpers/factories/journeys';
 import { linkPlaceActivity, makeKeptTour } from '../../helpers/factories/place-activities';
 import { createRow, insertRow, updateRows } from '../../helpers/factories/rows';
@@ -81,6 +86,19 @@ function kept(s: Scene, key: string): number {
   const id = made.get(`${s.n}:${key}`);
   if (id === undefined) throw new Error(`the setup of scene ${s.n} made no ${key}`);
   return id;
+}
+
+/** A comment under the scene's journey entry (#1702), kept as `comment`. */
+async function journeyComment(s: Scene, app: INestApplication): Promise<void> {
+  const row = await makeJourneyComment(ormOf(app), { id: s.journeyEntry.id, journey_id: s.journey.id }, s.owner.id);
+  keep(s, 'comment', row.id);
+}
+
+/** A confirmed follower of the scene's journey link (#1669), kept as `subscriber`. */
+async function journeyFollower(s: Scene, app: INestApplication): Promise<void> {
+  const link = await makeJourneyShareLink(ormOf(app), s.journey.id, s.owner.id, { allow_subscriptions: 1 });
+  const row = await makeJourneySubscriber(ormOf(app), link.id, { confirmed_at: '2026-11-30 10:00:00' });
+  keep(s, 'subscriber', row.id);
 }
 
 /** A stay Dawarich recorded for the owner on the scene's first day, waiting for review. */
@@ -476,6 +494,27 @@ const journeyCases: ParityCase[] = [
     },
     // To the owner and the new contributor alike; the contributor routes read no X-Socket-Id.
     expect: [{ event: 'journey:contributor:changed', user: 'actor', all: true }],
+  },
+  {
+    // #1702: content-free, every tab on the journey reads its comments again with its own rights.
+    tool: 'set_journey_comment_hidden',
+    needs: ['journey'],
+    setup: journeyComment,
+    args: (s) => ({ journeyId: s.journey.id, commentId: kept(s, 'comment'), hidden: true }),
+    rest: {
+      method: 'patch',
+      path: (s) => `/api/journeys/${s.journey.id}/comments/${kept(s, 'comment')}`,
+      body: () => ({ hidden: true }),
+    },
+    expect: [{ event: 'journey:entry:commented', user: 'actor' }],
+  },
+  {
+    tool: 'delete_journey_comment',
+    needs: ['journey'],
+    setup: journeyComment,
+    args: (s) => ({ journeyId: s.journey.id, commentId: kept(s, 'comment') }),
+    rest: { method: 'delete', path: (s) => `/api/journeys/${s.journey.id}/comments/${kept(s, 'comment')}` },
+    expect: [{ event: 'journey:entry:commented', user: 'actor' }],
   },
   {
     tool: 'update_journey_contributor_role',
@@ -1383,6 +1422,14 @@ export const user: CaseGroup = {
       needs: ['journey'],
       args: onJourney,
       first: { tool: 'create_journey_share_link', args: onJourney },
+    },
+    {
+      tool: 'remove_journey_subscriber',
+      reason:
+        "takes an address off the followers of the journey's share link: only the owner's subscriber list shows them, and it reads them when it opens",
+      needs: ['journey'],
+      setup: journeyFollower,
+      args: (s) => ({ journeyId: s.journey.id, subscriberId: kept(s, 'subscriber') }),
     },
     {
       tool: 'dismiss_dawarich_suggestion',

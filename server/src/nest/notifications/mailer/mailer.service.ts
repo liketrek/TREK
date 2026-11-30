@@ -8,7 +8,7 @@ import { UsersRepository } from '../../../db/repositories/Users.repository';
 import { logError, logInfo, logDebug, logWarn } from '../../audit/audit-log.logger';
 import { readAppSetting, resolveAppSetting } from '../../common/app-settings.registry';
 import { decrypt_api_key } from '../../common/crypto/apiKeyCrypto';
-import { buildEmailHtml, buildPasswordResetHtml } from './email-html';
+import { buildEmailHtml, buildPasswordResetHtml, buildStandaloneEmailHtml, type StandaloneMail } from './email-html';
 import { emailLogoAttachment } from './email-logo';
 import { describeSmtpFailure, describeSmtpGap, parseSmtpPort, type SmtpTarget } from './smtp-diagnostics';
 import { InjectRepository } from '@mikro-orm/nestjs';
@@ -16,6 +16,9 @@ import { Injectable } from '@nestjs/common';
 import { PASSWORD_RESET_I18N } from '@trek/shared/i18n/externalNotifications';
 
 import nodemailer from 'nodemailer';
+
+/** The shape of a mail to an address without an account; built by its domain, rendered here. */
+export type { StandaloneMail } from './email-html';
 
 interface SmtpConfig {
   host: string;
@@ -233,6 +236,43 @@ export class MailerService {
       });
       logInfo(`Email sent to=${to} subject="${subject}"`);
       logDebug(`Email smtp=${config.host}:${config.port} from=${config.from} to=${to}`);
+      return true;
+    } catch (err) {
+      logError(`Email send failed to=${to} ${this.explain(err, config)}`);
+      return false;
+    }
+  }
+
+  /**
+   * A mail to an address that has no account (a reader following a journey's
+   * share link, #1669): in the language the reader chose, with its own button
+   * and a footer link that stops the mails. `unsubscribeUrl`, when given, also
+   * goes into the `List-Unsubscribe` header, so a mail client can offer it.
+   * Answers false when SMTP is not set up or the send failed (logged).
+   */
+  async sendStandaloneEmail(to: string, mail: StandaloneMail, unsubscribeUrl?: string): Promise<boolean> {
+    const config = await this.getSmtpConfig();
+    if (!config) return false;
+    try {
+      await (
+        await this.createTransport(config)
+      ).sendMail({
+        from: config.from,
+        to,
+        subject: `TREK — ${mail.subject}`,
+        text: [
+          mail.body,
+          '',
+          `${mail.cta.label}: ${mail.cta.href}`,
+          '',
+          mail.footer.text,
+          `${mail.footer.linkLabel}: ${mail.footer.href}`,
+        ].join('\n'),
+        html: buildStandaloneEmailHtml(mail),
+        attachments: [emailLogoAttachment()],
+        ...(unsubscribeUrl ? { list: { unsubscribe: { url: unsubscribeUrl, comment: mail.footer.linkLabel } } } : {}),
+      });
+      logInfo(`Email sent to=${to} subject="${mail.subject}"`);
       return true;
     } catch (err) {
       logError(`Email send failed to=${to} ${this.explain(err, config)}`);

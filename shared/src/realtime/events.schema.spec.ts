@@ -205,7 +205,7 @@ const DRIFT_VARIANTS: Partial<Record<TrekWsEventName, Record<string, unknown>[]>
 };
 
 describe('@trek/shared realtime event registry', () => {
-  it('WSEVT-REG-001: pins the authoritative inventory counts (84 trip + 43 user = 127)', () => {
+  it('WSEVT-REG-001: pins the authoritative inventory counts (84 trip + 44 user = 128)', () => {
     // 67th to 69th trip event: the three collab:link:* a shared link emits.
     // 70th and 71st: the road trip's vias and tracks, which used to be written silently.
     // 74th: docsync:changed, so a sync run that moved documents refreshes the
@@ -233,9 +233,11 @@ describe('@trek/shared realtime event registry', () => {
     // follow a link or unlink for every member, each with their own rights.
     // 84th trip event: placeActivities:changed, so a booking or tour linked to a
     // place of the trip or unlinked shows in its place detail for every member.
+    // 44th user event: journey:entry:commented, so a comment under a journal
+    // entry shows for everyone on the journey with their own rights (#1702).
     expect(TREK_WS_TRIP_EVENT_NAMES).toHaveLength(84);
-    expect(TREK_WS_USER_EVENT_NAMES).toHaveLength(43);
-    expect(TREK_WS_EVENT_NAMES).toHaveLength(127);
+    expect(TREK_WS_USER_EVENT_NAMES).toHaveLength(44);
+    expect(TREK_WS_EVENT_NAMES).toHaveLength(128);
   });
 
   it('WSEVT-REG-002: every name is domain:action shaped and outside the reserved plugin: namespace', () => {

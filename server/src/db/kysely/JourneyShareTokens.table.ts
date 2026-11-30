@@ -19,4 +19,6 @@ export interface JourneyShareTokensTable {
   expires_at: InsertOptional<string | null>;
   view_count: InsertOptional<number>;
   last_viewed_at: InsertOptional<string | null>;
+  allow_comments: InsertOptional<number>;
+  allow_subscriptions: InsertOptional<number>;
 }

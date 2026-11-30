@@ -32,6 +32,8 @@ const NTFY_EVENT_META: Partial<Record<NotifEventType, { priority: 1 | 2 | 3 | 4 
   vacay_share: { priority: 3, tags: ['palm_tree'] },
   collection_invite: { priority: 3, tags: ['bookmark'] },
   journey_invite: { priority: 3, tags: ['notebook'] },
+  journey_comment: { priority: 3, tags: ['speech_balloon'] },
+  journey_entry_published: { priority: 2, tags: ['notebook'] },
   photos_shared: { priority: 3, tags: ['camera'] },
   collab_message: { priority: 3, tags: ['speech_balloon'] },
   packing_tagged: { priority: 3, tags: ['luggage'] },

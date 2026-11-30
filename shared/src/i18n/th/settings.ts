@@ -625,6 +625,8 @@ const settings: TranslationStrings = {
   'settings.valhallaProviderOption.custom': 'Valhalla ของคุณเอง',
   'settings.notifyCollectionInvite': 'คำเชิญเข้าคอลเลกชัน',
   'settings.notifyJourneyInvite': 'คำเชิญเข้าร่วมการเดินทาง',
+  'settings.notifyJourneyComment': 'ความคิดเห็นในการเดินทางของคุณ',
+  'settings.notifyJourneyEntryPublished': 'รายการใหม่ในการเดินทาง',
   'settings.notifySynologySessionCleared': 'ล้างเซสชัน Synology แล้ว',
   'settings.notifyPluginNotification': 'การแจ้งเตือนจากปลั๊กอิน',
   'settings.notifyReplicaFailure': 'การทำสำเนาที่เก็บข้อมูลล้มเหลว',

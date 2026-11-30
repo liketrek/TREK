@@ -127,6 +127,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Berbagi kalender Vacay',
   'settings.notifyCollectionInvite': 'Undangan koleksi',
   'settings.notifyJourneyInvite': 'Undangan jurnal perjalanan',
+  'settings.notifyJourneyComment': 'Komentar di jurnal Anda',
+  'settings.notifyJourneyEntryPublished': 'Entri jurnal perjalanan baru',
   'settings.notifySynologySessionCleared': 'Sesi Synology dihapus',
   'settings.notifyPluginNotification': 'Notifikasi plugin',
   'settings.notifyPhotosShared': 'Foto dibagikan (Immich)',

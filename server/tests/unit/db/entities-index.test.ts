@@ -65,14 +65,16 @@ describe('ALL_ENTITIES', () => {
    *   a user's own place identities, the uses they group, the merges and the dismissed pairs
    * + trip_collection_links, the lists a trip links
    * + place_change_log, what changed in the details of a trip place or a saved place
-   * + place_activity_links, the bookings and tours a trip place or a saved place names)
+   * + place_activity_links, the bookings and tours a trip place or a saved place names
+   * + journey_entry_comments and journey_share_subscribers, the comments under a journey's
+   *   entries and the addresses that follow its share link)
    * is registered, and no two share a class name (a silent duplicate would
    * shadow one of them in `orm.getMetadata()`, exactly the kind of drift
    * `entity-schema-parity.test.ts` can't see — it iterates the metadata map,
    * which de-duplicates by class name).
    */
-  it('ENT-003: exactly 181 entities, every class name unique', () => {
-    expect(ALL_ENTITIES.length).toBe(181);
+  it('ENT-003: exactly 183 entities, every class name unique', () => {
+    expect(ALL_ENTITIES.length).toBe(183);
     const names = ALL_ENTITIES.map((s) => s.meta.className);
     expect(new Set(names).size).toBe(names.length);
   });

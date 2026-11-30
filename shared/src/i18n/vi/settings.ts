@@ -135,6 +135,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Chia sẻ lịch Vacay',
   'settings.notifyCollectionInvite': 'Lời mời bộ sưu tập',
   'settings.notifyJourneyInvite': 'Lời mời hành trình',
+  'settings.notifyJourneyComment': 'Bình luận trong hành trình của bạn',
+  'settings.notifyJourneyEntryPublished': 'Mục mới trong hành trình',
   'settings.notifySynologySessionCleared': 'Đã xóa phiên Synology',
   'settings.notifyPluginNotification': 'Thông báo plugin',
   'settings.notifyPhotosShared': 'Ảnh được chia sẻ (Immich)',

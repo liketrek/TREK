@@ -53,6 +53,14 @@ const es: NotificationLocale = {
       title: `Invitación a una travesía: "${p.journey}"`,
       body: `${p.actor} te ha añadido a la travesía "${p.journey}". Abre TREK para verla.`,
     }),
+    journey_comment: (p) => ({
+      title: `Nuevo comentario en "${p.journey}"`,
+      body: `${p.actor} comentó "${p.entry}" en la travesía "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Novedades en "${p.journey}"`,
+      body: `Hay algo nuevo que leer en la travesía "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'es', { one: `${p.count} foto compartida`, other: `${p.count} fotos compartidas` }),
       body: pluralForm(p.count, 'es', {
@@ -124,6 +132,17 @@ const es: NotificationLocale = {
     ctaIntro: 'Restablecer contraseña',
     expiry: 'Este enlace caduca en 60 minutos.',
     ignore: 'Si no solicitaste esto, puedes ignorar este correo — tu contraseña no cambiará.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Confirma tu suscripción a "{journey}"',
+    confirmBody:
+      'Pediste recibir un correo cuando haya algo nuevo en la travesía "{journey}". Confirma tu dirección para empezar. Si no fuiste tú, ignora este correo y no recibirás nada más.',
+    confirmCta: 'Confirmar suscripción',
+    digestSubject: 'Novedades en "{journey}"',
+    digestIntro: 'Hay algo nuevo que leer en "{journey}":',
+    digestCta: 'Leer la travesía',
+    footer: 'Recibes este correo porque sigues esta travesía.',
+    unsubscribe: 'Cancelar suscripción',
   },
 };
 

@@ -863,6 +863,9 @@ export class JourneyController {
       // Left out keeps what the link has, null takes it off (#2553).
       password: body.password,
       expires_at: body.expires_at,
+      // Comments and following by email (#1702, #1669): left out keeps what the link has.
+      allow_comments: body.allow_comments,
+      allow_subscriptions: body.allow_subscriptions,
     });
     if (!result) {
       throw new HttpException({ error: 'Not allowed' }, 403);

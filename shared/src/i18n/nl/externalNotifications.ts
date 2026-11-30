@@ -53,6 +53,14 @@ const nl: NotificationLocale = {
       title: `Uitnodiging voor reisverslag: "${p.journey}"`,
       body: `${p.actor} heeft je toegevoegd aan het reisverslag "${p.journey}". Open TREK om mee te lezen.`,
     }),
+    journey_comment: (p) => ({
+      title: `Nieuwe reactie in "${p.journey}"`,
+      body: `${p.actor} reageerde op "${p.entry}" in het reisverslag "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Nieuw in "${p.journey}"`,
+      body: `Er is iets nieuws te lezen in het reisverslag "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'nl', { one: `${p.count} foto gedeeld`, other: `${p.count} foto's gedeeld` }),
       body: pluralForm(p.count, 'nl', {
@@ -124,6 +132,17 @@ const nl: NotificationLocale = {
     ctaIntro: 'Wachtwoord resetten',
     expiry: 'Deze link verloopt over 60 minuten.',
     ignore: 'Als jij dit niet hebt aangevraagd, kun je deze e-mail negeren — je wachtwoord blijft ongewijzigd.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Bevestig je abonnement op "{journey}"',
+    confirmBody:
+      'Je wilde een e-mail krijgen als er iets nieuws verschijnt in het reisverslag "{journey}". Bevestig je adres om te beginnen. Was jij dit niet, negeer deze e-mail dan; er volgt niets meer.',
+    confirmCta: 'Abonnement bevestigen',
+    digestSubject: 'Nieuw in "{journey}"',
+    digestIntro: 'Er is iets nieuws te lezen in "{journey}":',
+    digestCta: 'Reisverslag lezen',
+    footer: 'Je krijgt deze e-mail omdat je dit reisverslag volgt.',
+    unsubscribe: 'Afmelden',
   },
 };
 

@@ -133,6 +133,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Спільний доступ до календарів Vacay',
   'settings.notifyCollectionInvite': 'Запрошення до колекцій',
   'settings.notifyJourneyInvite': 'Запрошення до щоденників подорожей',
+  'settings.notifyJourneyComment': 'Коментарі до ваших щоденників',
+  'settings.notifyJourneyEntryPublished': 'Нові записи у щоденниках подорожей',
   'settings.notifySynologySessionCleared': 'Сеанс Synology скинуто',
   'settings.notifyPluginNotification': 'Сповіщення плагінів',
   'settings.notifyPhotosShared': 'Спільні фото (Immich)',

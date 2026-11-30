@@ -34,6 +34,7 @@ import { InviteTokens } from './InviteTokens.entity';
 import { JourneyBooks } from './JourneyBooks.entity';
 import { JourneyContributors } from './JourneyContributors.entity';
 import { JourneyEntries } from './JourneyEntries.entity';
+import { JourneyEntryComments } from './JourneyEntryComments.entity';
 import { JourneyEntryStays } from './JourneyEntryStays.entity';
 import { JourneyRecordedDays } from './JourneyRecordedDays.entity';
 import { JourneyRecordingPrep } from './JourneyRecordingPrep.entity';
@@ -182,6 +183,7 @@ export class Users {
   journey_books_collection1 = new Collection<JourneyBooks>(this);
   journey_contributors_collection = new Collection<JourneyContributors>(this);
   journey_entries_collection = new Collection<JourneyEntries>(this);
+  journey_entry_comments_collection = new Collection<JourneyEntryComments>(this);
   journey_entry_stays_collection = new Collection<JourneyEntryStays>(this);
   journey_recorded_days_collection = new Collection<JourneyRecordedDays>(this);
   journey_recording_prep_collection = new Collection<JourneyRecordingPrep>(this);
@@ -352,6 +354,7 @@ export const UsersSchema = defineEntity({
     journey_books_collection1: () => p.oneToMany(JourneyBooks).mappedBy('createdByRef').hidden(),
     journey_contributors_collection: () => p.oneToMany(JourneyContributors).mappedBy('user').hidden(),
     journey_entries_collection: () => p.oneToMany(JourneyEntries).mappedBy('author').hidden(),
+    journey_entry_comments_collection: () => p.oneToMany(JourneyEntryComments).mappedBy('user').hidden(),
     journey_entry_stays_collection: () => p.oneToMany(JourneyEntryStays).mappedBy('user').hidden(),
     journey_recorded_days_collection: () => p.oneToMany(JourneyRecordedDays).mappedBy('importedByRef').hidden(),
     journey_recording_prep_collection: () => p.oneToMany(JourneyRecordingPrep).mappedBy('user').hidden(),

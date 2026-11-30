@@ -143,6 +143,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Zdieľanie kalendára Vacay',
   'settings.notifyCollectionInvite': 'Pozvánky do kolekcií',
   'settings.notifyJourneyInvite': 'Pozvánky do cestovných denníkov',
+  'settings.notifyJourneyComment': 'Komentáre k vašim denníkom',
+  'settings.notifyJourneyEntryPublished': 'Nové záznamy v denníkoch',
   'settings.notifySynologySessionCleared': 'Relácia Synology bola zrušená',
   'settings.notifyPluginNotification': 'Oznámenia doplnkov',
   'settings.notifyPhotosShared': 'Zdieľané fotky (Immich)',

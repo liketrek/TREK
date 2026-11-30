@@ -53,6 +53,10 @@ interface JourneySharePermissions {
   password?: string | null;
   /** When the link stops working (ISO), or null for never; left out keeps the current one. */
   expires_at?: string | null;
+  /** Readers without an account may comment through the link (#1702); left out keeps it. */
+  allow_comments?: boolean;
+  /** Readers may follow the link by email (#1669); left out keeps it. */
+  allow_subscriptions?: boolean;
 }
 
 interface JourneyShareTokenInfo {
@@ -68,6 +72,8 @@ interface JourneyShareTokenInfo {
   expires_at: string | null;
   view_count: number;
   last_viewed_at: string | null;
+  allow_comments: boolean;
+  allow_subscriptions: boolean;
 }
 
 const NO_PROTECTION: JourneyShareProtection = { password_hash: null, password_version: 0, expires_at: null };
@@ -176,6 +182,8 @@ export class JourneyShareService {
         const newest_first = permissions.newest_first ?? !!existing.newest_first;
         const share_plan = permissions.share_plan ?? !!existing.share_plan;
         const share_recordings = permissions.share_recordings ?? !!existing.share_recordings;
+        const allow_comments = permissions.allow_comments ?? !!existing.allow_comments;
+        const allow_subscriptions = permissions.allow_subscriptions ?? !!existing.allow_subscriptions;
         // JS2 — the SERVICE resolves the final value of every flag (above); the
         // repository writes exactly those already-resolved booleans, a plain
         // UPDATE, not a presence-sentinel one.
@@ -186,6 +194,8 @@ export class JourneyShareService {
           newest_first: newest_first ? 1 : 0,
           share_plan: share_plan ? 1 : 0,
           share_recordings: share_recordings ? 1 : 0,
+          allow_comments: allow_comments ? 1 : 0,
+          allow_subscriptions: allow_subscriptions ? 1 : 0,
         });
         // The same "keep what was not given" rule for the password and the
         // expiry: saving a switch never takes either off.
@@ -202,6 +212,8 @@ export class JourneyShareService {
         newest_first = false,
         share_plan = false,
         share_recordings = false,
+        allow_comments = false,
+        allow_subscriptions = false,
       } = permissions;
 
       const token = crypto.randomBytes(24).toString('base64url');
@@ -217,6 +229,8 @@ export class JourneyShareService {
           newest_first: newest_first ? 1 : 0,
           share_plan: share_plan ? 1 : 0,
           share_recordings: share_recordings ? 1 : 0,
+          allow_comments: allow_comments ? 1 : 0,
+          allow_subscriptions: allow_subscriptions ? 1 : 0,
         },
         resolveProtection(NO_PROTECTION, permissions, newHash),
       );
@@ -261,6 +275,8 @@ export class JourneyShareService {
       expires_at: utcSuffix(row.expires_at),
       view_count: row.view_count,
       last_viewed_at: utcSuffix(row.last_viewed_at),
+      allow_comments: !!row.allow_comments,
+      allow_subscriptions: !!row.allow_subscriptions,
     };
   }
 
@@ -363,8 +379,14 @@ export class JourneyShareService {
   /**
    * The shared journey. `viewer` (address and browser, see `viewerOf`) is who
    * opened it, for the owner's view count; left out, nothing is counted.
+   * `canMail` says whether the instance can send mail at all: a reader is only
+   * offered to follow the link by email when it can (#1669).
    */
-  async getPublicJourney(token: string, viewer?: string): Promise<JourneyPublicResponse | null> {
+  async getPublicJourney(
+    token: string,
+    viewer?: string,
+    options: { canMail?: boolean } = {},
+  ): Promise<JourneyPublicResponse | null> {
     // JS11 — exact-match token lookup, no LIKE/COLLATE (R4).
     const row = await this.shareTokensRepo.findByToken(token);
     if (!row) return null;
@@ -455,6 +477,12 @@ export class JourneyShareService {
         share_gallery: shareGallery,
         share_map: shareMap,
         newest_first: !!row.newest_first,
+      },
+      // What a reader may do besides reading (#1702, #1669). Comments sit under
+      // the timeline's entries, so they need the timeline shared.
+      interaction: {
+        comments: !!row.allow_comments && shareTimeline,
+        subscribe: !!row.allow_subscriptions && options.canMail === true,
       },
     };
   }

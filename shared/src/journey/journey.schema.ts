@@ -440,6 +440,10 @@ export const journeyShareLinkRequestSchema = z.looseObject({
    * default), leaving it out keeps what the link had.
    */
   expires_at: isoDateTime.nullable().optional(),
+  /** Let readers without an account comment on the shared entries (#1702). Left out keeps what the link has. */
+  allow_comments: z.boolean().optional(),
+  /** Let readers follow the link by email and hear about new entries once a day (#1669). Left out keeps it. */
+  allow_subscriptions: z.boolean().optional(),
 });
 export type JourneyShareLinkRequest = z.infer<typeof journeyShareLinkRequestSchema>;
 
@@ -534,6 +538,10 @@ export const journeyShareLinkSchema = z.object({
   view_count: z.number(),
   /** When a reader last opened the link (ISO, UTC), or null before the first one. */
   last_viewed_at: z.string().nullable(),
+  /** Readers without an account may comment through the link. */
+  allow_comments: z.boolean(),
+  /** Readers may follow the link by email. */
+  allow_subscriptions: z.boolean(),
 });
 export type JourneyShareLink = z.infer<typeof journeyShareLinkSchema>;
 

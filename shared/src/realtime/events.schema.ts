@@ -371,6 +371,18 @@ export const TREK_WS_EVENTS = {
     payload: z.union([z.object({ journeyId: id, entry: entity }), z.object({ journeyId: id, entryId: id })]),
   },
   'journey:entry:deleted': { scope: 'user', payload: z.object({ journeyId: id, entryId: id }) },
+  // A comment under an entry was added, hidden, shown again or deleted (#1702).
+  // Content-free on purpose: whether a hidden comment shows depends on who reads,
+  // so every client reads the journey's comments again with its own rights.
+  'journey:entry:commented': {
+    scope: 'user',
+    payload: z.object({
+      journeyId: id,
+      entryId: id,
+      commentId: id,
+      change: z.enum(['added', 'hidden', 'shown', 'deleted']),
+    }),
+  },
   'journey:entries:reordered': {
     scope: 'user',
     payload: z.object({ journeyId: id, orderedIds: idList }),

@@ -109,6 +109,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Comparticions de calendari Vacay',
   'settings.notifyCollectionInvite': 'Invitacions a col·leccions',
   'settings.notifyJourneyInvite': 'Invitacions a travesies',
+  'settings.notifyJourneyComment': 'Comentaris a les teves travesies',
+  'settings.notifyJourneyEntryPublished': 'Entrades noves de travesies',
   'settings.notifySynologySessionCleared': 'Sessió de Synology tancada',
   'settings.notifyPluginNotification': 'Notificacions de connectors',
   'settings.notifyPhotosShared': 'Fotos compartides (Immich)',

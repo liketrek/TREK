@@ -160,6 +160,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': 'Vacay təqvim paylaşımları',
   'settings.notifyCollectionInvite': 'Kolleksiya dəvətləri',
   'settings.notifyJourneyInvite': 'Səyahət gündəliyi dəvətləri',
+  'settings.notifyJourneyComment': 'Gündəliklərinizə yazılan şərhlər',
+  'settings.notifyJourneyEntryPublished': 'Yeni gündəlik qeydləri',
   'settings.notifySynologySessionCleared': 'Synology sessiyası təmizləndi',
   'settings.notifyPluginNotification': 'Plagin bildirişləri',
   'settings.notifyPhotosShared': 'Paylaşılan fotolar (Immich)',

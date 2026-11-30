@@ -129,6 +129,8 @@ export class NotificationPreferencesService {
       case 'collection_invite':
         return on(ADDON_IDS.COLLECTIONS);
       case 'journey_invite':
+      case 'journey_comment':
+      case 'journey_entry_published':
         return on(ADDON_IDS.JOURNEY);
       case 'collab_message':
         return on(ADDON_IDS.COLLAB);

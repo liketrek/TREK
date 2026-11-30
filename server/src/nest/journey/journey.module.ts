@@ -1,3 +1,8 @@
+import { JourneyEntries } from '../../db/entities/JourneyEntries.entity';
+import { JourneyEntryComments } from '../../db/entities/JourneyEntryComments.entity';
+import { JourneyShareSubscribers } from '../../db/entities/JourneyShareSubscribers.entity';
+import { JourneyShareTokens } from '../../db/entities/JourneyShareTokens.entity';
+import { Journeys } from '../../db/entities/Journeys.entity';
 import { Users } from '../../db/entities/Users.entity';
 import { AddonsModule } from '../addons/addons.module';
 import { AppConfigModule } from '../app-config/app-config.module';
@@ -7,19 +12,28 @@ import { UserConnectionRepositoriesModule } from '../database/user-connection-re
 import { AllowedFileTypesModule } from '../files/allowed-file-types.module';
 import { AllowedFileTypesService } from '../files/allowed-file-types.service';
 import { MemoriesModule } from '../memories/memories.module';
+import { MailerModule } from '../notifications/mailer/mailer.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { SchedulingModule } from '../scheduling/scheduling.module';
 import { buildStorageUploadOptions } from '../storage/storage-upload.factory';
 import { StorageModule } from '../storage/storage.module';
 import { StorageService } from '../storage/storage.service';
 import { JourneyBookDesignModule } from './journey-book-design.module';
 import { JourneyBookModule } from './journey-book.module';
+import { JourneyCommentsService } from './journey-comments.service';
+import { JourneyDigestJob } from './journey-digest.job';
+import { JourneyDigestService } from './journey-digest.service';
 import { JourneyDomainModule } from './journey-domain.module';
 import { JourneyMapController } from './journey-map.controller';
 import { JourneyMapMcp } from './journey-map.mcp';
 import { JourneyPhotoCaptureModule } from './journey-photo-capture.module';
 import { JourneyPhotoLinksMcp } from './journey-photos.mcp';
+import { JourneyPublicSocialController, JourneySubscriptionLinksController } from './journey-public-social.controller';
 import { JourneyPublicController } from './journey-public.controller';
+import { JourneySocialController } from './journey-social.controller';
+import { JourneySocialMcp } from './journey-social.mcp';
 import { JourneyStorageRefsService } from './journey-storage-refs.service';
+import { JourneySubscriptionsService } from './journey-subscriptions.service';
 import { JourneyTracksMcp } from './journey-tracks.mcp';
 import { JourneyController } from './journey.controller';
 import { journeyImageFileFilter, journeyUploadFilename } from './journey.controller';
@@ -53,6 +67,10 @@ import { MulterModule } from '@nestjs/platform-express';
     // through the notification service.
     UserLookupModule,
     NotificationsModule,
+    // Mails to readers without an account who follow a share link (#1669).
+    MailerModule,
+    // The daily digest of new entries (JourneyDigestJob).
+    SchedulingModule,
     // RuntimeEnvService: the controller refuses the demo account's uploads in demo mode.
     AppConfigModule,
     MemoriesModule,
@@ -70,8 +88,24 @@ import { MulterModule } from '@nestjs/platform-express';
     // for its own providers only, per that module's own docstring). The
     // book's repository moved with `JourneyBookService` to JourneyBookModule.
     MikroOrmModule.forFeature([Users]),
+    // The comments under entries and the followers of a share link (#1702,
+    // #1669), with the journey rows their services and the digest read.
+    MikroOrmModule.forFeature([
+      JourneyEntryComments,
+      JourneyShareSubscribers,
+      JourneyEntries,
+      JourneyShareTokens,
+      Journeys,
+    ]),
   ],
-  controllers: [JourneyController, JourneyMapController, JourneyPublicController],
+  controllers: [
+    JourneyController,
+    JourneyMapController,
+    JourneyPublicController,
+    JourneySocialController,
+    JourneyPublicSocialController,
+    JourneySubscriptionLinksController,
+  ],
   providers: [
     JourneyService,
     JourneyMcp,
@@ -79,6 +113,11 @@ import { MulterModule } from '@nestjs/platform-express';
     JourneyTracksMcp,
     JourneyPhotoLinksMcp,
     JourneyStorageRefsService,
+    JourneyCommentsService,
+    JourneySubscriptionsService,
+    JourneyDigestService,
+    JourneyDigestJob,
+    JourneySocialMcp,
   ],
 })
 export class JourneyModule {}

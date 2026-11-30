@@ -485,7 +485,8 @@ export const PLUGIN_ENTITY_CONTRACT = {
       'source_assignment_id',
       'is_draft',
     ],
-    withheld: [],
+    // Whether the daily digest told the journey's people about the entry yet: bookkeeping, nothing a plugin acts on.
+    withheld: ['announced'],
     wholeRow: true,
     derived: ['photos', 'source_trip_name'],
   },

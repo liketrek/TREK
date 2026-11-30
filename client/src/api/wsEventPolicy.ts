@@ -131,6 +131,9 @@ export const HANDLED_OUTSIDE_TRIP_STORE = [
   // A day's recorded route was taken over or removed (JRN-01):
   // components/Journey/useJourneyRecordings reads the kept days again.
   'journey:recording:updated',
+  // A comment under an entry changed (#1702): components/Journey/useJourneyComments
+  // reads the journey's comments again; the journey page itself does not reload.
+  'journey:entry:commented',
   // Studio book — components/Studio/useBookStore (its own listener: a client
   // with nothing outstanding takes the new version, one with unsaved edits
   // deliberately does not and conflicts on its next save instead)

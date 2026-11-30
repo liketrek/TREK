@@ -120,6 +120,8 @@ const settings: TranslationStrings = {
   'settings.notifyVacayShare': '假期日历共享',
   'settings.notifyCollectionInvite': '收藏邀请',
   'settings.notifyJourneyInvite': '旅程邀请',
+  'settings.notifyJourneyComment': '你的旅程收到的评论',
+  'settings.notifyJourneyEntryPublished': '新的旅程条目',
   'settings.notifySynologySessionCleared': 'Synology 会话已清除',
   'settings.notifyPluginNotification': '插件通知',
   'settings.notifyPhotosShared': '共享照片 (Immich)',

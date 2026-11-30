@@ -17,6 +17,8 @@ export interface JourneyShareLinkFlagsRow {
   password_hash: string | null;
   password_version: number;
   expires_at: string | null;
+  allow_comments: number;
+  allow_subscriptions: number;
 }
 
 /** JS4/JS11's full-row shape (`getJourneyShareLink`, `getPublicJourney`'s entrypoint read). */
@@ -40,6 +42,10 @@ export interface JourneyShareTokenRow {
   expires_at: string | null;
   view_count: number;
   last_viewed_at: string | null;
+  /** Readers without an account may comment through the link (#1702). */
+  allow_comments: number;
+  /** Readers may follow the link by email (#1669). */
+  allow_subscriptions: number;
 }
 
 /** A link's password and expiry, as stored. */
@@ -57,6 +63,8 @@ interface JourneyShareFlags {
   newest_first: number;
   share_plan: number;
   share_recordings: number;
+  allow_comments: number;
+  allow_subscriptions: number;
 }
 
 /** JS6/JS9's narrow token-lookup projection — the anonymous photo/asset validators. */
@@ -129,6 +137,8 @@ export class JourneyShareTokensRepository extends TrekRepository<JourneyShareTok
         'jst.password_hash',
         'jst.password_version',
         'jst.expires_at',
+        'jst.allow_comments',
+        'jst.allow_subscriptions',
       ])
       .where({ journey: journeyId })
       .execute<JourneyShareLinkFlagsRow | undefined>('get', false);
