@@ -25,10 +25,14 @@ import { z } from 'zod';
 export const JOURNEY_FROM_PHOTOS_DEFAULT_GAP_MINUTES = 180;
 /** Two geotagged photos further apart than this start a new group, unless the request says otherwise. */
 export const JOURNEY_FROM_PHOTOS_DEFAULT_DISTANCE_KM = 20;
-/** The most groups one create call takes. */
-export const JOURNEY_FROM_PHOTOS_MAX_GROUPS = 200;
-/** The most photos one group of a create call takes. */
-export const JOURNEY_FROM_PHOTOS_MAX_PHOTOS_PER_GROUP = 1000;
+/**
+ * The most groups one create call takes. The client sends every group of a
+ * preview it keeps in one call, and a long journey of single-photo days has
+ * hundreds, so this sits well above what a preview hands out.
+ */
+export const JOURNEY_FROM_PHOTOS_MAX_GROUPS = 1000;
+/** The most photos one group of a create call takes: a whole day of a wedding or a safari without a position fits. */
+export const JOURNEY_FROM_PHOTOS_MAX_PHOTOS_PER_GROUP = 10_000;
 
 /** Whether the runtime knows this IANA zone name ('Europe/Rome', 'UTC'). */
 export function isKnownTimeZone(zone: string): boolean {
