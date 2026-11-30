@@ -931,5 +931,14 @@ const journey: TranslationStrings = {
     'L’assistant peut regarder la page sur laquelle vous travaillez. Seule cette page est envoyée à {provider}, sous forme d’image ne montrant que les photos que vous avez ajoutées vous-même. Il est impossible de détecter qui figure sur vos photos.',
   'journey.studio.assistant.noticeAllow': 'Lui montrer les pages',
   'journey.studio.assistant.noticeLater': 'Pas maintenant',
+  'journey.fromPhotos.created': '{count} brouillons créés à partir de vos photos',
+  'journey.fromPhotos.created.one': '{count} brouillon créé à partir de vos photos',
+  'journey.fromPhotos.skipped':
+    '{count} photos ont été ignorées : elles sont déjà dans une entrée ou ne sont plus dans la galerie.',
+  'journey.fromPhotos.skipped.one':
+    '{count} photo a été ignorée : elle est déjà dans une entrée ou n’est plus dans la galerie.',
+  'journey.fromPhotos.nothingCreated': 'Aucune de ces photos n’a pu devenir une entrée. Rien n’a été créé.',
+  'journey.fromPhotos.createFailed': 'Aucune entrée n’a été créée. Rien n’a été enregistré, réessayez.',
+  'journey.fromPhotos.previewFailed': 'Les photos n’ont pas pu être regroupées. Réessayez.',
 };
 export default journey;

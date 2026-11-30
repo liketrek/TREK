@@ -899,5 +899,10 @@ const journey: TranslationStrings = {
     'Trợ lý có thể xem trang bạn đang làm. Chỉ trang đó được gửi tới {provider}, dưới dạng ảnh chỉ hiển thị những ảnh do chính bạn thêm vào. Không thể nhận biết ai có trong ảnh của bạn.',
   'journey.studio.assistant.noticeAllow': 'Cho xem trang',
   'journey.studio.assistant.noticeLater': 'Để sau',
+  'journey.fromPhotos.created': 'Đã tạo {count} bản nháp từ ảnh của bạn',
+  'journey.fromPhotos.skipped': 'Đã bỏ qua {count} ảnh: ảnh đã nằm trong một mục hoặc không còn trong thư viện.',
+  'journey.fromPhotos.nothingCreated': 'Không ảnh nào trong số này có thể trở thành một mục. Không có gì được tạo.',
+  'journey.fromPhotos.createFailed': 'Không có mục nào được tạo. Chưa lưu gì cả, hãy thử lại.',
+  'journey.fromPhotos.previewFailed': 'Không thể nhóm ảnh. Hãy thử lại.',
 };
 export default journey;

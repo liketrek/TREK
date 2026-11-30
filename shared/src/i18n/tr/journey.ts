@@ -923,5 +923,13 @@ const journey: TranslationStrings = {
     'Asistan üzerinde çalıştığın sayfaya bakabilir. {provider} hizmetine yalnızca bu sayfa, sadece kendi eklediğin fotoğrafları gösteren bir görüntü olarak gider. Fotoğraflarında kimin olduğu tespit edilemez.',
   'journey.studio.assistant.noticeAllow': 'Sayfaları göster',
   'journey.studio.assistant.noticeLater': 'Şimdi değil',
+  'journey.fromPhotos.created': 'Fotoğraflarınızdan {count} taslak oluşturuldu',
+  'journey.fromPhotos.created.one': 'Fotoğraflarınızdan {count} taslak oluşturuldu',
+  'journey.fromPhotos.skipped': '{count} fotoğraf dışarıda bırakıldı: zaten bir kayıtta ya da artık galeride değil.',
+  'journey.fromPhotos.skipped.one':
+    '{count} fotoğraf dışarıda bırakıldı: zaten bir kayıtta ya da artık galeride değil.',
+  'journey.fromPhotos.nothingCreated': 'Bu fotoğrafların hiçbiri kayda dönüştürülemedi. Hiçbir şey oluşturulmadı.',
+  'journey.fromPhotos.createFailed': 'Hiç kayıt oluşturulmadı. Hiçbir şey kaydedilmedi, tekrar deneyin.',
+  'journey.fromPhotos.previewFailed': 'Fotoğraflar gruplanamadı. Tekrar deneyin.',
 };
 export default journey;

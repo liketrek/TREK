@@ -922,5 +922,14 @@ const journey: TranslationStrings = {
     'Assistenten kan titta på sidan du arbetar med. Bara den sidan skickas till {provider}, som en bild som bara visar foton du själv har lagt till. Vem som finns på dina foton går inte att upptäcka.',
   'journey.studio.assistant.noticeAllow': 'Visa sidor',
   'journey.studio.assistant.noticeLater': 'Inte nu',
+  'journey.fromPhotos.created': '{count} utkast skapade från dina foton',
+  'journey.fromPhotos.created.one': '{count} utkast skapat från dina foton',
+  'journey.fromPhotos.skipped':
+    '{count} foton hoppades över: de finns redan i ett inlägg eller finns inte längre i galleriet.',
+  'journey.fromPhotos.skipped.one':
+    '{count} foto hoppades över: det finns redan i ett inlägg eller finns inte längre i galleriet.',
+  'journey.fromPhotos.nothingCreated': 'Inget av dessa foton kunde bli ett inlägg. Inget skapades.',
+  'journey.fromPhotos.createFailed': 'Inga inlägg skapades. Inget sparades, försök igen.',
+  'journey.fromPhotos.previewFailed': 'Fotona kunde inte grupperas. Försök igen.',
 };
 export default journey;

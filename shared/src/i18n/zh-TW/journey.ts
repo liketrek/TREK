@@ -864,5 +864,10 @@ const journey: TranslationStrings = {
     '助理可以查看你正在編輯的頁面。只有這一頁會以圖片形式傳送給 {provider}，圖片中只顯示你自己新增的照片。無法辨識照片中的人物是誰。',
   'journey.studio.assistant.noticeAllow': '允許查看頁面',
   'journey.studio.assistant.noticeLater': '暫不',
+  'journey.fromPhotos.created': '已根據你的照片建立 {count} 篇草稿',
+  'journey.fromPhotos.skipped': '已略過 {count} 張照片：它們已在某則紀錄中，或已不在相簿中。',
+  'journey.fromPhotos.nothingCreated': '這些照片都無法建立紀錄，未建立任何內容。',
+  'journey.fromPhotos.createFailed': '未建立任何紀錄。沒有儲存任何內容，請再試一次。',
+  'journey.fromPhotos.previewFailed': '無法為照片分組，請再試一次。',
 };
 export default journey;

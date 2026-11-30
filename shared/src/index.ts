@@ -146,6 +146,7 @@ export * from './file/file.schema';
 export * from './journey/journey.schema';
 export * from './journey/journey-recordings.schema';
 export * from './journey/journey-day-import.schema';
+export * from './journey/journey-entries-from-photos.schema';
 export * from './journey/journey-recording-prep.schema';
 export * from './journey/journey-map.schema';
 export * from './journey/journey-public.schema';

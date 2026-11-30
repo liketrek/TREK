@@ -980,5 +980,16 @@ const journey: TranslationStrings = {
     'Асистент може переглянути сторінку, над якою ви працюєте. До {provider} надсилається лише ця сторінка, як зображення, на якому видно тільки фото, додані вами. Визначити, хто є на ваших фото, неможливо.',
   'journey.studio.assistant.noticeAllow': 'Показувати сторінки',
   'journey.studio.assistant.noticeLater': 'Не зараз',
+  'journey.fromPhotos.created': 'Створено {count} чернетки з ваших фото',
+  'journey.fromPhotos.created.one': 'Створено {count} чернетку з ваших фото',
+  'journey.fromPhotos.created.few': 'Створено {count} чернетки з ваших фото',
+  'journey.fromPhotos.created.many': 'Створено {count} чернеток з ваших фото',
+  'journey.fromPhotos.skipped': 'Пропущено {count} фото: вони вже в записі або їх більше немає в галереї.',
+  'journey.fromPhotos.skipped.one': 'Пропущено {count} фото: воно вже в записі або його більше немає в галереї.',
+  'journey.fromPhotos.skipped.few': 'Пропущено {count} фото: вони вже в записі або їх більше немає в галереї.',
+  'journey.fromPhotos.skipped.many': 'Пропущено {count} фото: вони вже в записі або їх більше немає в галереї.',
+  'journey.fromPhotos.nothingCreated': 'Жодне з цих фото не стало записом. Нічого не створено.',
+  'journey.fromPhotos.createFailed': 'Записи не створено. Нічого не збережено, спробуйте ще раз.',
+  'journey.fromPhotos.previewFailed': 'Не вдалося згрупувати фото. Спробуйте ще раз.',
 };
 export default journey;

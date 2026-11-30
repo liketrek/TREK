@@ -933,5 +933,14 @@ const journey: TranslationStrings = {
     'De assistent kan de pagina bekijken waaraan je werkt. Alleen die pagina gaat naar {provider}, als afbeelding met alleen de foto’s die je zelf hebt toegevoegd. Wie er op je foto’s staat, kan niet worden herkend.',
   'journey.studio.assistant.noticeAllow': 'Pagina’s tonen',
   'journey.studio.assistant.noticeLater': 'Niet nu',
+  'journey.fromPhotos.created': '{count} concepten gemaakt van je foto’s',
+  'journey.fromPhotos.created.one': '{count} concept gemaakt van je foto’s',
+  'journey.fromPhotos.skipped':
+    '{count} foto’s zijn overgeslagen: ze staan al bij een bericht of zijn niet meer in de galerij.',
+  'journey.fromPhotos.skipped.one':
+    '{count} foto is overgeslagen: hij staat al bij een bericht of is niet meer in de galerij.',
+  'journey.fromPhotos.nothingCreated': 'Geen van deze foto’s kon een bericht worden. Er is niets gemaakt.',
+  'journey.fromPhotos.createFailed': 'Er zijn geen berichten gemaakt. Er is niets opgeslagen, probeer het opnieuw.',
+  'journey.fromPhotos.previewFailed': 'De foto’s konden niet worden gegroepeerd. Probeer het opnieuw.',
 };
 export default journey;

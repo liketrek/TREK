@@ -974,5 +974,16 @@ const journey: TranslationStrings = {
     'Asystent może zobaczyć stronę, nad którą pracujesz. Do {provider} trafia tylko ta strona, jako obraz pokazujący wyłącznie zdjęcia dodane przez ciebie. Nie da się rozpoznać, kto jest na twoich zdjęciach.',
   'journey.studio.assistant.noticeAllow': 'Pokaż strony',
   'journey.studio.assistant.noticeLater': 'Nie teraz',
+  'journey.fromPhotos.created': 'Utworzono {count} szkicu z twoich zdjęć',
+  'journey.fromPhotos.created.one': 'Utworzono {count} szkic z twoich zdjęć',
+  'journey.fromPhotos.created.few': 'Utworzono {count} szkice z twoich zdjęć',
+  'journey.fromPhotos.created.many': 'Utworzono {count} szkiców z twoich zdjęć',
+  'journey.fromPhotos.skipped': 'Pominięto {count} zdjęcia: są już przy wpisie albo nie ma ich już w galerii.',
+  'journey.fromPhotos.skipped.one': 'Pominięto {count} zdjęcie: jest już przy wpisie albo nie ma go już w galerii.',
+  'journey.fromPhotos.skipped.few': 'Pominięto {count} zdjęcia: są już przy wpisie albo nie ma ich już w galerii.',
+  'journey.fromPhotos.skipped.many': 'Pominięto {count} zdjęć: są już przy wpisie albo nie ma ich już w galerii.',
+  'journey.fromPhotos.nothingCreated': 'Z żadnego z tych zdjęć nie mógł powstać wpis. Nic nie utworzono.',
+  'journey.fromPhotos.createFailed': 'Nie utworzono żadnych wpisów. Nic nie zapisano, spróbuj ponownie.',
+  'journey.fromPhotos.previewFailed': 'Nie udało się pogrupować zdjęć. Spróbuj ponownie.',
 };
 export default journey;

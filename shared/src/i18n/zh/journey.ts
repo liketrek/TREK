@@ -864,5 +864,10 @@ const journey: TranslationStrings = {
     '助手可以查看你正在编辑的页面。只有这一页会以图片形式发送给 {provider}，图片中只显示你自己添加的照片。无法识别照片中的人物是谁。',
   'journey.studio.assistant.noticeAllow': '允许查看页面',
   'journey.studio.assistant.noticeLater': '暂不',
+  'journey.fromPhotos.created': '已根据你的照片创建 {count} 篇草稿',
+  'journey.fromPhotos.skipped': '已跳过 {count} 张照片：它们已在某条记录中，或已不在相册中。',
+  'journey.fromPhotos.nothingCreated': '这些照片都无法生成记录，未创建任何内容。',
+  'journey.fromPhotos.createFailed': '未创建任何记录。没有保存任何内容，请重试。',
+  'journey.fromPhotos.previewFailed': '无法为照片分组，请重试。',
 };
 export default journey;

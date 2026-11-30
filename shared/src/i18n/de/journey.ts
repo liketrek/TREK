@@ -939,5 +939,15 @@ const journey: TranslationStrings = {
     'Der Assistent kann sich die Seite ansehen, an der du arbeitest. Nur diese Seite geht an {provider}, als Bild, auf dem nur deine eigenen Fotos zu sehen sind. Wer auf deinen Fotos ist, lässt sich nicht erkennen.',
   'journey.studio.assistant.noticeAllow': 'Seiten zeigen',
   'journey.studio.assistant.noticeLater': 'Jetzt nicht',
+  'journey.fromPhotos.created': '{count} Entwürfe aus deinen Fotos erstellt',
+  'journey.fromPhotos.created.one': '{count} Entwurf aus deinen Fotos erstellt',
+  'journey.fromPhotos.skipped':
+    '{count} Fotos wurden ausgelassen: Sie hängen schon an einem Eintrag oder sind nicht mehr in der Galerie.',
+  'journey.fromPhotos.skipped.one':
+    '{count} Foto wurde ausgelassen: Es hängt schon an einem Eintrag oder ist nicht mehr in der Galerie.',
+  'journey.fromPhotos.nothingCreated': 'Aus diesen Fotos konnte kein Eintrag werden. Es wurde nichts erstellt.',
+  'journey.fromPhotos.createFailed':
+    'Es wurden keine Einträge erstellt. Nichts wurde gespeichert, versuch es noch einmal.',
+  'journey.fromPhotos.previewFailed': 'Die Fotos konnten nicht gruppiert werden. Versuch es noch einmal.',
 };
 export default journey;

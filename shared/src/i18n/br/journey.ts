@@ -931,5 +931,14 @@ const journey: TranslationStrings = {
     'O assistente pode olhar a página em que você está trabalhando. Só essa página vai para {provider}, como uma imagem que mostra apenas as fotos que você mesmo adicionou. Não é possível detectar quem aparece nas suas fotos.',
   'journey.studio.assistant.noticeAllow': 'Mostrar páginas',
   'journey.studio.assistant.noticeLater': 'Agora não',
+  'journey.fromPhotos.created': '{count} rascunhos criados a partir das suas fotos',
+  'journey.fromPhotos.created.one': '{count} rascunho criado a partir das suas fotos',
+  'journey.fromPhotos.skipped':
+    '{count} fotos foram deixadas de fora: já estão em uma entrada ou não estão mais na galeria.',
+  'journey.fromPhotos.skipped.one':
+    '{count} foto foi deixada de fora: já está em uma entrada ou não está mais na galeria.',
+  'journey.fromPhotos.nothingCreated': 'Nenhuma destas fotos pôde virar uma entrada. Nada foi criado.',
+  'journey.fromPhotos.createFailed': 'Nenhuma entrada foi criada. Nada foi salvo, tente novamente.',
+  'journey.fromPhotos.previewFailed': 'Não foi possível agrupar as fotos. Tente novamente.',
 };
 export default journey;

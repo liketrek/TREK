@@ -918,5 +918,14 @@ const journey: TranslationStrings = {
     'The assistant can look at the page you are working on. Only that page goes to {provider}, as a picture showing just the photos you added yourself. Who is in your photos cannot be detected.',
   'journey.studio.assistant.noticeAllow': 'Show it pages',
   'journey.studio.assistant.noticeLater': 'Not now',
+  'journey.fromPhotos.created': '{count} draft entries created from your photos',
+  'journey.fromPhotos.created.one': '{count} draft entry created from your photos',
+  'journey.fromPhotos.skipped':
+    '{count} photos were left out: they are on an entry already or no longer in the gallery.',
+  'journey.fromPhotos.skipped.one':
+    '{count} photo was left out: it is on an entry already or no longer in the gallery.',
+  'journey.fromPhotos.nothingCreated': 'None of these photos could become an entry. Nothing was created.',
+  'journey.fromPhotos.createFailed': 'No entries were created. Nothing was written, try again.',
+  'journey.fromPhotos.previewFailed': 'The photos could not be grouped. Try again.',
 };
 export default journey;

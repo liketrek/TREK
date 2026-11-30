@@ -885,5 +885,10 @@ const journey: TranslationStrings = {
     '어시스턴트가 작업 중인 페이지를 볼 수 있습니다. {provider}(으)로는 그 페이지만, 직접 추가한 사진만 보이는 이미지로 전송됩니다. 사진에 누가 있는지는 감지할 수 없습니다.',
   'journey.studio.assistant.noticeAllow': '페이지 보여주기',
   'journey.studio.assistant.noticeLater': '나중에',
+  'journey.fromPhotos.created': '사진으로 초안 {count}개를 만들었습니다',
+  'journey.fromPhotos.skipped': '사진 {count}장은 제외되었습니다. 이미 기록에 있거나 더 이상 갤러리에 없습니다.',
+  'journey.fromPhotos.nothingCreated': '이 사진들로는 기록을 만들 수 없었습니다. 아무것도 만들어지지 않았습니다.',
+  'journey.fromPhotos.createFailed': '기록이 만들어지지 않았습니다. 아무것도 저장되지 않았으니 다시 시도하세요.',
+  'journey.fromPhotos.previewFailed': '사진을 묶을 수 없었습니다. 다시 시도하세요.',
 };
 export default journey;

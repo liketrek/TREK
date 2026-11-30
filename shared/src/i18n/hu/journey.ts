@@ -928,5 +928,14 @@ const journey: TranslationStrings = {
     'Az asszisztens megnézheti az oldalt, amelyen dolgozol. Csak ez az oldal kerül a(z) {provider} szolgáltatóhoz, képként, amelyen csak a saját magad által hozzáadott fotók látszanak. Azt, hogy ki szerepel a fotóidon, nem lehet felismerni.',
   'journey.studio.assistant.noticeAllow': 'Oldalak megmutatása',
   'journey.studio.assistant.noticeLater': 'Most nem',
+  'journey.fromPhotos.created': '{count} piszkozat készült a fotóidból',
+  'journey.fromPhotos.created.one': '{count} piszkozat készült a fotóidból',
+  'journey.fromPhotos.skipped': '{count} fotó kimaradt: már egy bejegyzéshez tartozik, vagy már nincs a galériában.',
+  'journey.fromPhotos.skipped.one':
+    '{count} fotó kimaradt: már egy bejegyzéshez tartozik, vagy már nincs a galériában.',
+  'journey.fromPhotos.nothingCreated':
+    'Ezek közül a fotók közül egyikből sem lehetett bejegyzés. Semmi sem jött létre.',
+  'journey.fromPhotos.createFailed': 'Nem jött létre bejegyzés. Semmi sem mentődött, próbáld újra.',
+  'journey.fromPhotos.previewFailed': 'A fotókat nem sikerült csoportosítani. Próbáld újra.',
 };
 export default journey;

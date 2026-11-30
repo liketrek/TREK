@@ -942,5 +942,14 @@ const journey: TranslationStrings = {
     'Asistent se může podívat na stránku, na které pracujete. Na {provider} jde jen tato stránka, jako obrázek, na kterém jsou jen fotky, které jste přidali sami. Kdo je na vašich fotkách, nelze rozpoznat.',
   'journey.studio.assistant.noticeAllow': 'Ukázat stránky',
   'journey.studio.assistant.noticeLater': 'Teď ne',
+  'journey.fromPhotos.created': '{count} konceptů vytvořeno z vašich fotek',
+  'journey.fromPhotos.created.one': '{count} koncept vytvořen z vašich fotek',
+  'journey.fromPhotos.created.few': '{count} koncepty vytvořeny z vašich fotek',
+  'journey.fromPhotos.skipped': '{count} fotek bylo vynecháno: už jsou u záznamu nebo už nejsou v galerii.',
+  'journey.fromPhotos.skipped.one': '{count} fotka byla vynechána: už je u záznamu nebo už není v galerii.',
+  'journey.fromPhotos.skipped.few': '{count} fotky byly vynechány: už jsou u záznamu nebo už nejsou v galerii.',
+  'journey.fromPhotos.nothingCreated': 'Z žádné z těchto fotek nemohl vzniknout záznam. Nic nebylo vytvořeno.',
+  'journey.fromPhotos.createFailed': 'Nebyly vytvořeny žádné záznamy. Nic se neuložilo, zkuste to znovu.',
+  'journey.fromPhotos.previewFailed': 'Fotky se nepodařilo seskupit. Zkuste to znovu.',
 };
 export default journey;

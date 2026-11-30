@@ -922,5 +922,14 @@ const journey: TranslationStrings = {
     'Assistent saab vaadata lehte, mille kallal töötad. {provider} saab ainult selle lehe, pildina, millel on näha ainult sinu enda lisatud fotod. Seda, kes sinu fotodel on, ei saa tuvastada.',
   'journey.studio.assistant.noticeAllow': 'Näita lehti',
   'journey.studio.assistant.noticeLater': 'Mitte praegu',
+  'journey.fromPhotos.created': '{count} mustandit loodud sinu fotodest',
+  'journey.fromPhotos.created.one': '{count} mustand loodud sinu fotodest',
+  'journey.fromPhotos.skipped':
+    '{count} fotot jäeti välja: need on juba mõne sissekande juures või pole enam galeriis.',
+  'journey.fromPhotos.skipped.one':
+    '{count} foto jäeti välja: see on juba mõne sissekande juures või pole enam galeriis.',
+  'journey.fromPhotos.nothingCreated': 'Ükski neist fotodest ei saanud sissekandeks. Midagi ei loodud.',
+  'journey.fromPhotos.createFailed': 'Sissekandeid ei loodud. Midagi ei salvestatud, proovi uuesti.',
+  'journey.fromPhotos.previewFailed': 'Fotosid ei õnnestunud rühmitada. Proovi uuesti.',
 };
 export default journey;

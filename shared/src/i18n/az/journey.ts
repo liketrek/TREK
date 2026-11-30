@@ -999,5 +999,12 @@ const journey: TranslationStrings = {
     'Köməkçi üzərində işlədiyin səhifəyə baxa bilər. {provider} xidmətinə yalnız bu səhifə, yalnız özün əlavə etdiyin fotoların göründüyü şəkil kimi göndərilir. Fotolarında kimin olduğunu müəyyən etmək mümkün deyil.',
   'journey.studio.assistant.noticeAllow': 'Səhifələri göstər',
   'journey.studio.assistant.noticeLater': 'İndi yox',
+  'journey.fromPhotos.created': 'Fotolarınızdan {count} qaralama yaradıldı',
+  'journey.fromPhotos.created.one': 'Fotolarınızdan {count} qaralama yaradıldı',
+  'journey.fromPhotos.skipped': '{count} foto kənarda qaldı: artıq bir qeyddədir və ya qalereyada yoxdur.',
+  'journey.fromPhotos.skipped.one': '{count} foto kənarda qaldı: artıq bir qeyddədir və ya qalereyada yoxdur.',
+  'journey.fromPhotos.nothingCreated': 'Bu fotolardan heç biri qeydə çevrilə bilmədi. Heç nə yaradılmadı.',
+  'journey.fromPhotos.createFailed': 'Heç bir qeyd yaradılmadı. Heç nə saxlanmadı, yenidən cəhd edin.',
+  'journey.fromPhotos.previewFailed': 'Fotoları qruplaşdırmaq mümkün olmadı. Yenidən cəhd edin.',
 };
 export default journey;

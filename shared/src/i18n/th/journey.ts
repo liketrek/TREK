@@ -864,5 +864,10 @@ const journey: TranslationStrings = {
     'ผู้ช่วยสามารถดูหน้าที่คุณกำลังทำอยู่ได้ มีเพียงหน้านั้นที่ส่งไปยัง {provider} ในรูปแบบภาพที่แสดงเฉพาะรูปภาพที่คุณเพิ่มเอง ไม่สามารถตรวจจับได้ว่าใครอยู่ในรูปภาพของคุณ',
   'journey.studio.assistant.noticeAllow': 'แสดงหน้าให้ดู',
   'journey.studio.assistant.noticeLater': 'ไว้ทีหลัง',
+  'journey.fromPhotos.created': 'สร้างฉบับร่าง {count} รายการจากรูปภาพของคุณแล้ว',
+  'journey.fromPhotos.skipped': 'ข้ามรูปภาพ {count} รูป เพราะอยู่ในบันทึกแล้วหรือไม่อยู่ในแกลเลอรีแล้ว',
+  'journey.fromPhotos.nothingCreated': 'ไม่มีรูปภาพใดในชุดนี้ที่สร้างเป็นบันทึกได้ ไม่ได้สร้างอะไรเลย',
+  'journey.fromPhotos.createFailed': 'ไม่ได้สร้างบันทึกใด ๆ และไม่มีอะไรถูกบันทึก ลองอีกครั้ง',
+  'journey.fromPhotos.previewFailed': 'จัดกลุ่มรูปภาพไม่สำเร็จ ลองอีกครั้ง',
 };
 export default journey;

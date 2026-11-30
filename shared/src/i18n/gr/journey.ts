@@ -943,5 +943,15 @@ const journey: TranslationStrings = {
     'Ο βοηθός μπορεί να δει τη σελίδα στην οποία δουλεύετε. Μόνο αυτή η σελίδα στέλνεται στο {provider}, ως εικόνα που δείχνει μόνο τις φωτογραφίες που προσθέσατε εσείς. Δεν είναι δυνατό να αναγνωριστεί ποιος εμφανίζεται στις φωτογραφίες σας.',
   'journey.studio.assistant.noticeAllow': 'Εμφάνιση σελίδων',
   'journey.studio.assistant.noticeLater': 'Όχι τώρα',
+  'journey.fromPhotos.created': '{count} πρόχειρα δημιουργήθηκαν από τις φωτογραφίες σας',
+  'journey.fromPhotos.created.one': '{count} πρόχειρο δημιουργήθηκε από τις φωτογραφίες σας',
+  'journey.fromPhotos.skipped':
+    '{count} φωτογραφίες παραλείφθηκαν: είναι ήδη σε καταχώριση ή δεν είναι πια στη συλλογή.',
+  'journey.fromPhotos.skipped.one':
+    '{count} φωτογραφία παραλείφθηκε: είναι ήδη σε καταχώριση ή δεν είναι πια στη συλλογή.',
+  'journey.fromPhotos.nothingCreated':
+    'Καμία από αυτές τις φωτογραφίες δεν μπόρεσε να γίνει καταχώριση. Δεν δημιουργήθηκε τίποτα.',
+  'journey.fromPhotos.createFailed': 'Δεν δημιουργήθηκαν καταχωρίσεις. Δεν αποθηκεύτηκε τίποτα, δοκιμάστε ξανά.',
+  'journey.fromPhotos.previewFailed': 'Δεν ήταν δυνατή η ομαδοποίηση των φωτογραφιών. Δοκιμάστε ξανά.',
 };
 export default journey;

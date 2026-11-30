@@ -905,5 +905,10 @@ const journey: TranslationStrings = {
     'Asisten dapat melihat halaman yang sedang Anda kerjakan. Hanya halaman itu yang dikirim ke {provider}, sebagai gambar yang hanya menampilkan foto yang Anda tambahkan sendiri. Siapa yang ada di foto Anda tidak dapat dideteksi.',
   'journey.studio.assistant.noticeAllow': 'Tunjukkan halaman',
   'journey.studio.assistant.noticeLater': 'Nanti saja',
+  'journey.fromPhotos.created': '{count} draf dibuat dari foto Anda',
+  'journey.fromPhotos.skipped': '{count} foto dilewati: sudah ada di sebuah entri atau tidak lagi ada di galeri.',
+  'journey.fromPhotos.nothingCreated': 'Tidak ada foto ini yang bisa menjadi entri. Tidak ada yang dibuat.',
+  'journey.fromPhotos.createFailed': 'Tidak ada entri yang dibuat. Tidak ada yang disimpan, coba lagi.',
+  'journey.fromPhotos.previewFailed': 'Foto tidak dapat dikelompokkan. Coba lagi.',
 };
 export default journey;

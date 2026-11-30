@@ -929,6 +929,15 @@ const journey: TranslationStrings = {
     'העוזר יכול לראות את העמוד שאתם עובדים עליו. רק העמוד הזה נשלח אל {provider}, כתמונה שמציגה רק את התמונות שהוספתם בעצמכם. אי אפשר לזהות מי מופיע בתמונות שלכם.',
   'journey.studio.assistant.noticeAllow': 'אפשרו לעוזר לראות עמודים',
   'journey.studio.assistant.noticeLater': 'לא עכשיו',
+  'journey.fromPhotos.created': 'נוצרו {count} טיוטות מהתמונות שלך',
+  'journey.fromPhotos.created.one': 'נוצרה טיוטה אחת מהתמונות שלך',
+  'journey.fromPhotos.created.two': 'נוצרו {count} טיוטות מהתמונות שלך',
+  'journey.fromPhotos.skipped': '{count} תמונות הושמטו: הן כבר ברשומה או שאינן עוד בגלריה.',
+  'journey.fromPhotos.skipped.one': 'תמונה אחת הושמטה: היא כבר ברשומה או שאינה עוד בגלריה.',
+  'journey.fromPhotos.skipped.two': '{count} תמונות הושמטו: הן כבר ברשומה או שאינן עוד בגלריה.',
+  'journey.fromPhotos.nothingCreated': 'אף אחת מהתמונות האלה לא יכלה להפוך לרשומה. לא נוצר דבר.',
+  'journey.fromPhotos.createFailed': 'לא נוצרו רשומות. דבר לא נשמר, נסו שוב.',
+  'journey.fromPhotos.previewFailed': 'לא ניתן היה לקבץ את התמונות. נסו שוב.',
 };
 
 export default journey;

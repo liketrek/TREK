@@ -932,5 +932,13 @@ const journey: TranslationStrings = {
     'L’assistent pot mirar la pàgina en què treballes. Només aquesta pàgina s’envia a {provider}, com una imatge que mostra només les fotos que has afegit tu. No es pot detectar qui surt a les teves fotos.',
   'journey.studio.assistant.noticeAllow': 'Mostra-li pàgines',
   'journey.studio.assistant.noticeLater': 'Ara no',
+  'journey.fromPhotos.created': '{count} esborranys creats a partir de les teves fotos',
+  'journey.fromPhotos.created.one': '{count} esborrany creat a partir de les teves fotos',
+  'journey.fromPhotos.skipped': '{count} fotos s’han omès: ja són en una entrada o ja no són a la galeria.',
+  'journey.fromPhotos.skipped.one': '{count} foto s’ha omès: ja és en una entrada o ja no és a la galeria.',
+  'journey.fromPhotos.nothingCreated':
+    'Cap d’aquestes fotos no s’ha pogut convertir en una entrada. No s’ha creat res.',
+  'journey.fromPhotos.createFailed': 'No s’ha creat cap entrada. No s’ha desat res, torna-ho a provar.',
+  'journey.fromPhotos.previewFailed': 'No s’han pogut agrupar les fotos. Torna-ho a provar.',
 };
 export default journey;

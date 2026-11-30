@@ -891,5 +891,11 @@ const journey: TranslationStrings = {
     'アシスタントは作業中のページを見ることができます。{provider} に送られるのはそのページだけで、あなた自身が追加した写真だけが写った画像として送られます。写真に誰が写っているかは判別できません。',
   'journey.studio.assistant.noticeAllow': 'ページを見せる',
   'journey.studio.assistant.noticeLater': '今はしない',
+  'journey.fromPhotos.created': '写真から下書きを {count} 件作成しました',
+  'journey.fromPhotos.skipped': '{count} 枚の写真は除外されました。すでにエントリーにあるか、ギャラリーにありません。',
+  'journey.fromPhotos.nothingCreated': 'これらの写真からはエントリーを作成できませんでした。何も作成されていません。',
+  'journey.fromPhotos.createFailed':
+    'エントリーは作成されませんでした。何も保存されていません。もう一度お試しください。',
+  'journey.fromPhotos.previewFailed': '写真をグループ分けできませんでした。もう一度お試しください。',
 };
 export default journey;
