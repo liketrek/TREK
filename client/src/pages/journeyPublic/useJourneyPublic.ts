@@ -7,7 +7,10 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { DAY_COLORS } from '../../components/Journey/dayColors'
 import { journeyMapStops } from '../../components/Journey/journeyMapStops'
 import { posterlessVideo } from '../journeyDetail/JourneyDetailPage.helpers'
-import { groupByDate, type PublicEntry, type PublicGalleryPhoto } from './journeyPublicModel'
+import {
+  groupByDate, publicLinkAccessOf, unlockOutcomeOf,
+  type PublicEntry, type PublicGalleryPhoto, type PublicLinkAccess, type PublicUnlockOutcome,
+} from './journeyPublicModel'
 import { useJourneyMapLayers } from '../../components/Journey/useJourneyMapLayers'
 import { journeyOpenAtEntryId } from '../../components/Journey/journeyOpenAt'
 import { localIsoDate } from '../../utils/localDate'
@@ -26,6 +29,11 @@ export function useJourneyPublic() {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  // #2553: a link with a password answers 401 until this browser unlocked it,
+  // one past its date 410; the page shows a password card or a "gone" note.
+  const [access, setAccess] = useState<PublicLinkAccess>('open')
+  // Bumped by a successful unlock, so the read runs again with the new cookie.
+  const [reloadKey, setReloadKey] = useState(0)
   const isMobile = useIsMobile()
   const [view, setView] = useState<'timeline' | 'gallery' | 'map'>('timeline')
   const [lightbox, setLightbox] = useState<{ photos: { id: string; src: string; thumbSrc?: string; caption?: string | null; mediaType?: string | null }[]; index: number } | null>(null)
@@ -46,10 +54,44 @@ export function useJourneyPublic() {
 
   useEffect(() => {
     if (!token) return
+    let cancelled = false
     journeyApi.getPublicJourney(token)
-      .then(d => setData(d))
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
+      .then(d => {
+        if (cancelled) return
+        setData(d)
+        setAccess('open')
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const refused = publicLinkAccessOf(err)
+        if (refused) setAccess(refused)
+        else setError(true)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, reloadKey])
+
+  /**
+   * Send the password a reader typed. On 'ok' the server has set the link's
+   * cookie and the journey loads; every other outcome is for the password card
+   * to word ('wrong', 'rate_limited', 'expired', 'failed').
+   */
+  const unlock = useCallback(async (password: string): Promise<PublicUnlockOutcome> => {
+    if (!token) return 'failed'
+    try {
+      await journeyApi.unlockPublicJourney(token, password)
+    } catch (err) {
+      const outcome = unlockOutcomeOf(err)
+      if (outcome === 'expired') setAccess('expired')
+      return outcome
+    }
+    setLoading(true)
+    setReloadKey(n => n + 1)
+    return 'ok'
   }, [token])
 
   const entries = (data?.entries || []) as PublicEntry[]
@@ -170,7 +212,7 @@ export function useJourneyPublic() {
   }, [desktopTwoColumn, view])
 
   return {
-    token, data, loading, error, isMobile, locale,
+    token, data, loading, error, access, unlock, isMobile, locale,
     view, setView, lightbox, setLightbox, showLangPicker, setShowLangPicker,
     mapRef, feedRef, activeEntryId, setActiveEntryId, viewingEntry, setViewingEntry, handleMarkerClick,
     perms, journey, stats,
