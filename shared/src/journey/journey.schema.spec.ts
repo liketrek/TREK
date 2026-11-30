@@ -20,6 +20,7 @@ import {
   journeyUpdateToolSchema,
   journeyTrackSchema,
 } from './journey.schema';
+import { journeyPublicUnlockRequestSchema } from './journey-public.schema';
 
 import { describe, it, expect } from 'vitest';
 
@@ -144,6 +145,32 @@ describe('journeyShareLinkRequestSchema', () => {
     expect(journeyShareLinkRequestSchema.safeParse({ share_plan: true, share_recordings: false }).success).toBe(true);
     expect(journeyShareLinkRequestSchema.safeParse({ share_plan: 'true' }).success).toBe(false);
     expect(journeyShareLinkRequestSchema.safeParse({ share_recordings: 1 }).success).toBe(false);
+  });
+
+  it('sets, clears or keeps a password, within what bcrypt reads whole (#2553)', () => {
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 'secret' }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ password: null }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ share_map: true }).data).not.toHaveProperty('password');
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 'abc' }).success).toBe(false);
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 'x'.repeat(73) }).success).toBe(false);
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 1234 }).success).toBe(false);
+  });
+
+  it('takes an expiry as an ISO timestamp or null, and nothing else', () => {
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: '2027-01-01T00:00:00Z' }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: '2027-01-01T00:00:00+02:00' }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: null }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: '2027-01-01' }).success).toBe(false);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: 'tomorrow' }).success).toBe(false);
+  });
+});
+
+describe('journeyPublicUnlockRequestSchema', () => {
+  it('needs a password and caps its length', () => {
+    expect(journeyPublicUnlockRequestSchema.safeParse({ password: 'a' }).success).toBe(true);
+    expect(journeyPublicUnlockRequestSchema.safeParse({ password: '' }).success).toBe(false);
+    expect(journeyPublicUnlockRequestSchema.safeParse({}).success).toBe(false);
+    expect(journeyPublicUnlockRequestSchema.safeParse({ password: 'x'.repeat(201) }).success).toBe(false);
   });
 });
 

@@ -171,8 +171,16 @@ export class JourneyService {
   }
 
   // Public (share-token) access — no auth, validated by token.
-  async getPublicJourney(token: string) {
-    return this.share.getPublicJourney(token);
+  /** The gate in front of every public route of a link: 404, 410 or 401 (#2553). */
+  assertPublicAccess(token: string, proof: string | undefined) {
+    return this.share.assertPublicAccess(token, proof);
+  }
+  /** A reader's password for a protected link: the proof for their cookie, or null when there is no password. */
+  unlockPublicLink(token: string, password: string) {
+    return this.share.unlockPublicLink(token, password);
+  }
+  async getPublicJourney(token: string, viewer?: string) {
+    return this.share.getPublicJourney(token, viewer);
   }
   getPublicMapLayers(token: string) {
     return this.map.publicMapLayers(token);

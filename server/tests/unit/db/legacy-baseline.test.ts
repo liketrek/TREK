@@ -127,6 +127,7 @@ const UNNUMBERED = [
   'Migration20200101046590_a_place_carries_the_tags_of_its_lists_and_trips',
   'Migration20200101046600_a_list_tour_link_keeps_its_full_unique_name',
   'Migration20200101046610_a_vote_remembers_when_it_last_changed',
+  'Migration20200101046620_a_journey_link_can_ask_for_a_password_and_run_out',
 ];
 // The last step the positional runner ever had; planLegacyBaseline refuses a
 // schema_version past it.

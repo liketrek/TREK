@@ -13,6 +13,7 @@ import {
   journeyPhotosMoveRequestSchema,
   journeyPreferencesRequestSchema,
   journeyProviderPhotosRequestSchema,
+  journeyPublicUnlockRequestSchema,
   journeyReorderEntriesRequestSchema,
   journeyReorderEntryPhotosRequestSchema,
   journeyShareLinkRequestSchema,
@@ -50,6 +51,8 @@ export class JourneyContributorAddDto extends createZodDto(journeyContributorReq
 export class JourneyContributorUpdateDto extends createZodDto(journeyContributorUpdateRequestSchema) {}
 export class JourneyPreferencesDto extends createZodDto(journeyPreferencesRequestSchema) {}
 export class JourneyShareLinkDto extends createZodDto(journeyShareLinkRequestSchema) {}
+/** The password a reader typed for a protected public link (#2553): strict, a new route. */
+export class JourneyPublicUnlockDto extends createZodDto(journeyPublicUnlockRequestSchema) {}
 export class JourneyProviderPhotosDto extends createZodDto(journeyProviderPhotosRequestSchema) {}
 export class JourneyLinkPhotoDto extends createZodDto(journeyLinkPhotoRequestSchema) {}
 export class JourneyPhotoUpdateDto extends createZodDto(journeyPhotoUpdateRequestSchema) {}

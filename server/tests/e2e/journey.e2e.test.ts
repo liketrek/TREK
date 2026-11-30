@@ -128,7 +128,8 @@ const { gallerysvc } = vi.hoisted(() => ({
 const { backfillRun, backfillSchedule } = vi.hoisted(() => ({ backfillRun: vi.fn(), backfillSchedule: vi.fn() }));
 
 const { sharesvc } = vi.hoisted(() => ({
-  sharesvc: { getPublicJourney: vi.fn(), validateShareTokenForAsset: vi.fn() },
+  // assertPublicAccess resolves: these cases are about the routes, the gate (#2553) has its own suite.
+  sharesvc: { getPublicJourney: vi.fn(), validateShareTokenForAsset: vi.fn(), assertPublicAccess: vi.fn() },
 }));
 
 // What the share service answers for a link with every section on: the route

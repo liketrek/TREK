@@ -1428,6 +1428,47 @@ describe('journey share-link tools', () => {
     });
   });
 
+  it('sets a password and an expiry like the REST route, and reads back has_password, never the hash (#2553)', async () => {
+    const { user } = await makeUser(orm);
+    await withHarness(user.id, async (h) => {
+      const journey = await seedJourney(h);
+      await h.client.callTool({
+        name: 'create_journey_share_link',
+        arguments: { journeyId: journey.id, password: 'secret1', expires_at: '2099-01-01T00:00:00Z' },
+      });
+      // A later call without them, flipping one switch, keeps both.
+      await h.client.callTool({
+        name: 'create_journey_share_link',
+        arguments: { journeyId: journey.id, share_map: false },
+      });
+      const read = parseToolResult(
+        await h.client.callTool({ name: 'get_journey_share_link', arguments: { journeyId: journey.id } }),
+      ) as any;
+      expect(read.shareLink.has_password).toBe(true);
+      expect(read.shareLink.expires_at).toBe('2099-01-01T00:00:00Z');
+      expect(read.shareLink.share_map).toBe(false);
+      expect(JSON.stringify(read)).not.toContain('password_hash');
+      expect(JSON.stringify(read)).not.toContain('secret1');
+
+      await h.client.callTool({
+        name: 'create_journey_share_link',
+        arguments: { journeyId: journey.id, password: null, expires_at: null },
+      });
+      const cleared = parseToolResult(
+        await h.client.callTool({ name: 'get_journey_share_link', arguments: { journeyId: journey.id } }),
+      ) as any;
+      expect(cleared.shareLink.has_password).toBe(false);
+      expect(cleared.shareLink.expires_at).toBeNull();
+
+      // The same bounds as REST: a three-letter password is refused.
+      const short = await h.client.callTool({
+        name: 'create_journey_share_link',
+        arguments: { journeyId: journey.id, password: 'abc' },
+      });
+      expect(short.isError).toBe(true);
+    });
+  });
+
   it('get_journey_share_link is owner-only, like create and delete', async () => {
     const { user: owner } = await makeUser(orm);
     const { user: guest } = await makeUser(orm);

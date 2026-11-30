@@ -255,6 +255,7 @@ const NOT_HASHED: Record<string, string> = {
   oidc_client_secret: 'stored encrypted and sent to the OIDC provider',
   mail_ingest_webhook_secret: 'compared with the secret a mail webhook presents',
   secret: "a plugin setting's flag that marks a field as secret",
+  has_password: 'a flag in the journey share link answer saying whether the link asks for a password',
 };
 
 /** The object keys named like a secret in `files` and in the TypeScript under `dir` (specs and locales left out). */

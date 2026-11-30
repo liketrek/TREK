@@ -1,4 +1,4 @@
-import { idSchema } from '../common/primitives.schema';
+import { idSchema, isoDateTime } from '../common/primitives.schema';
 import { journeyRecordingDateSchema } from './journey-recordings.schema';
 
 import { z } from 'zod';
@@ -414,6 +414,12 @@ export type JourneyGalleryVideoRequest = z.infer<typeof journeyGalleryVideoReque
 export const journeyPreferencesRequestSchema = z.looseObject({});
 export type JourneyPreferencesRequest = z.infer<typeof journeyPreferencesRequestSchema>;
 
+/**
+ * A share link's password. bcrypt reads at most 72 bytes, so a longer one would
+ * be cut short without anyone noticing.
+ */
+export const journeySharePasswordSchema = z.string().min(4).max(72);
+
 export const journeyShareLinkRequestSchema = z.looseObject({
   share_timeline: z.unknown().optional(),
   share_gallery: z.unknown().optional(),
@@ -424,6 +430,16 @@ export const journeyShareLinkRequestSchema = z.looseObject({
   share_plan: z.boolean().optional(),
   /** Put the recorded days on the shared map, on days with a published entry (JRN-04). */
   share_recordings: z.boolean().optional(),
+  /**
+   * Ask a reader for this password before the link shows anything (#2553).
+   * A string sets or replaces it, null takes it off, leaving it out keeps it.
+   */
+  password: journeySharePasswordSchema.nullable().optional(),
+  /**
+   * When the link stops working, as an ISO timestamp. Null means never (the
+   * default), leaving it out keeps what the link had.
+   */
+  expires_at: isoDateTime.nullable().optional(),
 });
 export type JourneyShareLinkRequest = z.infer<typeof journeyShareLinkRequestSchema>;
 
@@ -510,6 +526,14 @@ export const journeyShareLinkSchema = z.object({
   newest_first: z.boolean(),
   share_plan: z.boolean(),
   share_recordings: z.boolean(),
+  /** Whether a reader has to enter a password first. The password itself never leaves the server. */
+  has_password: z.boolean(),
+  /** When the link stops working (ISO, UTC), or null when it never does. */
+  expires_at: z.string().nullable(),
+  /** How many readers opened the link, each counted once a day. Only the owner sees it. */
+  view_count: z.number(),
+  /** When a reader last opened the link (ISO, UTC), or null before the first one. */
+  last_viewed_at: z.string().nullable(),
 });
 export type JourneyShareLink = z.infer<typeof journeyShareLinkSchema>;
 

@@ -90,3 +90,27 @@ export const journeyPublicResponseSchema = z.strictObject({
   }),
 });
 export type JourneyPublicResponse = z.infer<typeof journeyPublicResponseSchema>;
+
+/**
+ * POST /api/public/journey/:token/unlock: the password a reader typed for a
+ * protected link. Bounded but not held to the owner's rules, so a reader only
+ * ever learns "wrong password", never a hint about what the password looks like.
+ */
+export const journeyPublicUnlockRequestSchema = z.object({
+  password: z.string().min(1).max(200),
+});
+export type JourneyPublicUnlockRequest = z.infer<typeof journeyPublicUnlockRequestSchema>;
+
+/**
+ * The `code` beside `error` when a public journey route refuses, so the reader's
+ * page can tell "ask for the password" from "this link is gone" without reading
+ * the message.
+ */
+export const JOURNEY_PUBLIC_ERROR_CODES = {
+  /** 401: the link has a password and this browser has not unlocked it yet. */
+  locked: 'JOURNEY_PASSWORD_REQUIRED',
+  /** 401 from the unlock route: the password did not match. */
+  denied: 'JOURNEY_PASSWORD_INVALID',
+  /** 410: the link ran past the date its owner set. */
+  expired: 'JOURNEY_LINK_EXPIRED',
+} as const;

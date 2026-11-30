@@ -677,7 +677,8 @@ export class JourneyMcp {
 
   @Tool({
     name: 'get_journey_share_link',
-    description: 'Get the current public share link for a journey. Owner only. Returns null if none exists.',
+    description:
+      'Get the current public share link for a journey. Owner only. Returns null if none exists. has_password says whether readers must enter a password (the password itself is never returned); expires_at is when the link stops working (null: never); view_count counts readers once a day.',
     inputSchema: { journeyId: idSchema },
     annotations: TOOL_ANNOTATIONS_READONLY,
     when: journeyAddonOn,
@@ -694,7 +695,7 @@ export class JourneyMcp {
   @Tool({
     name: 'create_journey_share_link',
     description:
-      'Create or update the public share link for a journey. Owner only. Flags left out keep their current value on an existing link; a new link defaults to timeline/gallery/map on and plan/recordings off. share_plan puts the planned places and GPX tracks on the shared map, share_recordings the recorded days that have a published entry and the stays of published entries; neither shows anything while share_map is off.',
+      'Create or update the public share link for a journey. Owner only. Flags left out keep their current value on an existing link; a new link defaults to timeline/gallery/map on and plan/recordings off. share_plan puts the planned places and GPX tracks on the shared map, share_recordings the recorded days that have a published entry and the stays of published entries; neither shows anything while share_map is off. password (4 to 72 characters) makes readers enter it before the link shows anything, null removes it; expires_at (ISO timestamp) is when the link stops working, null means never. Both keep their current value when left out; changing or removing the password signs out every reader who unlocked the old one.',
     inputSchema: {
       journeyId: idSchema,
       share_timeline: z.boolean().optional(),
@@ -703,6 +704,8 @@ export class JourneyMcp {
       newest_first: z.boolean().optional(),
       share_plan: journeyShareLinkRequestSchema.shape.share_plan,
       share_recordings: journeyShareLinkRequestSchema.shape.share_recordings,
+      password: journeyShareLinkRequestSchema.shape.password,
+      expires_at: journeyShareLinkRequestSchema.shape.expires_at,
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: journeyAddonOn,
@@ -720,6 +723,8 @@ export class JourneyMcp {
       newest_first?: boolean;
       share_plan?: boolean;
       share_recordings?: boolean;
+      password?: string | null;
+      expires_at?: string | null;
     },
     ctx: McpContext,
   ) {

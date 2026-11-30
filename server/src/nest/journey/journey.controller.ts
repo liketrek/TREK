@@ -860,6 +860,9 @@ export class JourneyController {
       newest_first: body.newest_first as boolean | undefined,
       share_plan: body.share_plan,
       share_recordings: body.share_recordings,
+      // Left out keeps what the link has, null takes it off (#2553).
+      password: body.password,
+      expires_at: body.expires_at,
     });
     if (!result) {
       throw new HttpException({ error: 'Not allowed' }, 403);

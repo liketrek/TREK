@@ -23,6 +23,7 @@ import { JourneyPhotoLinksService } from './journey-photo-links.service';
 import { JourneyRecordedDaysService } from './journey-recorded-days.service';
 import { JourneyRecordingPrepService } from './journey-recording-prep.service';
 import { JourneySettingsService } from './journey-settings.service';
+import { InMemoryJourneyShareViewStore, JourneyShareViewStore } from './journey-share-views.store';
 import { JourneyShareService } from './journey-share.service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
@@ -120,6 +121,8 @@ import { Module } from '@nestjs/common';
     JourneySettingsService,
     JourneyPhotoLinksService,
     JourneyGalleryService,
+    // Who opened a share link today, for its view count: in memory, like the rate limits.
+    { provide: JourneyShareViewStore, useFactory: () => new InMemoryJourneyShareViewStore() },
   ],
   exports: [
     JourneyDomainService,

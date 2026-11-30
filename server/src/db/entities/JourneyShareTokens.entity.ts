@@ -18,6 +18,11 @@ export class JourneyShareTokens {
   newest_first: number & Opt = 0;
   share_plan: number & Opt = 0;
   share_recordings: number & Opt = 0;
+  password_hash?: string | null;
+  password_version: number & Opt = 0;
+  expires_at?: string | null;
+  view_count: number & Opt = 0;
+  last_viewed_at?: string | null;
   createdByRef!: Ref<Users>;
 }
 
@@ -38,6 +43,11 @@ export const JourneyShareTokensSchema = defineEntity({
     newest_first: p.integer().default(0),
     share_plan: p.integer().default(0),
     share_recordings: p.integer().default(0),
+    password_hash: p.text().nullable(),
+    password_version: p.integer().default(0),
+    expires_at: p.type(DbTimestampType).nullable(),
+    view_count: p.integer().default(0),
+    last_viewed_at: p.type(DbTimestampType).nullable(),
     createdByRef: () => p.manyToOne(Users).ref().joinColumn('created_by').hidden().index('idx_journey_share_tokens_created_by'),
   },
 });

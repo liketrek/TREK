@@ -14,4 +14,9 @@ export interface JourneyShareTokensTable {
   newest_first: InsertOptional<number>;
   share_plan: InsertOptional<number>;
   share_recordings: InsertOptional<number>;
+  password_hash: InsertOptional<string | null>;
+  password_version: InsertOptional<number>;
+  expires_at: InsertOptional<string | null>;
+  view_count: InsertOptional<number>;
+  last_viewed_at: InsertOptional<string | null>;
 }
