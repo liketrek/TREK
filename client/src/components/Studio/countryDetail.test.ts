@@ -46,6 +46,8 @@ describe('a file', () => {
     expect(readCountryDetail(null)).toBeNull();
     expect(readCountryDetail('M0 0')).toBeNull();
     expect(readCountryDetail({ ...SHAPE, d: '<svg/>' })).toBeNull();
+    expect(readCountryDetail({ ...SHAPE, d: 'M0 0"/><script>alert(1)</script><path d="M0 0' })).toBeNull();
+    expect(readCountryDetail({ ...SHAPE, d: 'M0 0C1 1 2 2 3 3Z' })).toBeNull();
     expect(readCountryDetail({ ...SHAPE, w: '100' })).toBeNull();
     expect(readCountryDetail({ ...SHAPE, b: [1, 2, 3] })).toBeNull();
     expect(readCountryDetail({ ...SHAPE, b: [1, 2, 3, Number.NaN] })).toBeNull();
