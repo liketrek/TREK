@@ -246,6 +246,7 @@ const JOURNEY_WRITE_CONTROLLERS: ReadonlySet<string> = new Set([
   'JourneyRecordingsMcp',
   'JourneyDayImportMcp',
   'JourneySocialMcp',
+  'JourneyEntriesFromPhotosMcp',
   'TripJournalLinkMcp',
 ]);
 
@@ -396,6 +397,7 @@ const CORE_TOOL_GROUPS: ToolGroups = {
       'JourneyRecordingsMcp',
       'JourneyDayImportMcp',
       'JourneySocialMcp',
+      'JourneyEntriesFromPhotosMcp',
       'TripJournalLinkMcp',
       'MemoriesMcp',
       'DawarichMcp',

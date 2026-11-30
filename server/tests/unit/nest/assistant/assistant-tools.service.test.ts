@@ -197,6 +197,8 @@ describe('the assistant tool catalog', () => {
       'save_journey_recorded_day',
       'review_journey_day_stays',
       'take_over_journey_day_stays',
+      'preview_journey_entries_from_photos',
+      'create_journey_entries_from_photos',
     ];
     expect(journey.map(groupOfTool)).toEqual(journey.map(() => 'journey'));
   });
