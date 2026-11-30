@@ -1,3 +1,4 @@
+import { journeyPublicUnlockRequestSchema } from './journey-public.schema';
 import {
   journeyCreateRequestSchema,
   journeyAddTripRequestSchema,
@@ -20,7 +21,6 @@ import {
   journeyUpdateToolSchema,
   journeyTrackSchema,
 } from './journey.schema';
-import { journeyPublicUnlockRequestSchema } from './journey-public.schema';
 
 import { describe, it, expect } from 'vitest';
 

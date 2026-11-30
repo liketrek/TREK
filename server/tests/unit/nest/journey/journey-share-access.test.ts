@@ -7,8 +7,7 @@ import {
   checkSharePassword,
   hashSharePassword,
   JOURNEY_UNLOCK_COOKIE,
-  keepCachesPrivate,
-  privateCacheControl,
+  preventSharePhotoCaching,
   proofUnlocks,
   shareLinkExpired,
   unlockCookieOptions,
@@ -20,7 +19,7 @@ import {
 import { InMemoryJourneyShareViewStore } from '../../../../src/nest/journey/journey-share-views.store';
 
 import type { Request, Response } from 'express';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const BASE = { cookies: {}, headers: { 'user-agent': 'Firefox' }, ip: '203.0.113.9', secure: false };
 const req = (over: Record<string, unknown> = {}) => ({ ...BASE, ...over }) as unknown as Request;
@@ -31,6 +30,13 @@ describe('the share password', () => {
     expect(hash).toMatch(/^\$2[aby]\$12\$/);
     expect(await checkSharePassword('open sesame', hash)).toBe(true);
     expect(await checkSharePassword('open sesame!', hash)).toBe(false);
+  });
+
+  it('checks the entire password when it has more than 72 UTF-8 bytes', async () => {
+    const prefix = '旅'.repeat(24);
+    const hash = await hashSharePassword(`${prefix}a`);
+    expect(await checkSharePassword(`${prefix}a`, hash)).toBe(true);
+    expect(await checkSharePassword(`${prefix}b`, hash)).toBe(false);
   });
 });
 
@@ -128,13 +134,11 @@ describe('InMemoryJourneyShareViewStore', () => {
   });
 });
 
-describe('the photo caches of a protected link', () => {
-  it('JSHAREACC-011: turns public into private and leaves every other value alone', () => {
-    expect(privateCacheControl('public, max-age=86400')).toBe('private, max-age=86400');
-    expect(privateCacheControl('Public, max-age=3600')).toBe('private, max-age=3600');
-    expect(privateCacheControl('no-store, max-age=0')).toBe('no-store, max-age=0');
-    expect(privateCacheControl(['public', 'max-age=60'])).toEqual(['private', 'max-age=60']);
-    expect(privateCacheControl(60)).toBe(60);
+describe('public Journey photo caching', () => {
+  it('JSHAREACC-011: sets the cache policy even when the stream sends none', () => {
+    const setHeader = vi.fn();
+    preventSharePhotoCaching({ setHeader } as unknown as Response);
+    expect(setHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
   });
 
   it('JSHAREACC-012: rewrites every Cache-Control the response is given afterwards, and only that header', () => {
@@ -145,13 +149,13 @@ describe('the photo caches of a protected link', () => {
         return res;
       },
     } as unknown as Response;
-    keepCachesPrivate(res);
+    preventSharePhotoCaching(res);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('cache-control', 'public, max-age=3600');
     res.setHeader('Content-Type', 'image/public');
     expect(headers).toEqual({
-      'Cache-Control': 'private, max-age=86400',
-      'cache-control': 'private, max-age=3600',
+      'Cache-Control': 'private, no-store',
+      'cache-control': 'private, no-store',
       'Content-Type': 'image/public',
     });
   });

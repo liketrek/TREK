@@ -17,7 +17,7 @@ interface MapXY {
   y: number;
 }
 /** A box in projected world units: longitude as x, Mercator y growing southwards. */
-interface MapBox {
+export interface MapBox {
   minX: number;
   minY: number;
   maxX: number;

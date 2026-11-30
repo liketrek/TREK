@@ -117,7 +117,7 @@ export function gpxImportErrorText(err: unknown, t: Translate): string {
     case 'gpx_too_many_days':
       return t('journey.recording.gpx.error.tooManyDays');
     default:
-      return t('common.errorTitle');
+      return t('journey.recording.gpx.failed');
   }
 }
 

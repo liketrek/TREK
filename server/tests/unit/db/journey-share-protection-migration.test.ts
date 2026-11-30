@@ -24,7 +24,10 @@ describe('journey_share_tokens protection migration', () => {
       if (!previous) throw new Error('no step before the target');
       await migrateTo(orm, previous);
       await rawExec(orm, "INSERT INTO users (id, username, email, password_hash) VALUES (1, 'owner', 'o@test', 'x')");
-      await rawExec(orm, "INSERT INTO journeys (id, user_id, title, created_at, updated_at) VALUES (5, 1, 'Iceland', 0, 0)");
+      await rawExec(
+        orm,
+        "INSERT INTO journeys (id, user_id, title, created_at, updated_at) VALUES (5, 1, 'Iceland', 0, 0)",
+      );
       await rawExec(
         orm,
         "INSERT INTO journey_share_tokens (id, journey_id, token, created_by, share_timeline, share_gallery, share_map, share_plan) VALUES (9, 5, 'tok', 1, 1, 0, 1, 1)",

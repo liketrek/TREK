@@ -366,7 +366,9 @@ describe('Journey recordings e2e (real guards + temp SQLite)', () => {
         '12',
       );
 
-      const listed = await request(server).get(base()).set(as(VIEWER));
+      const legacy = await request(server).get(base()).set(as(VIEWER));
+      expect(legacy.body.days.map((day: { source: string }) => day.source)).toEqual(['dawarich']);
+      const listed = await request(server).get(base()).query({ includeGpx: true }).set(as(VIEWER));
       expect(listed.body.days.map((d: { date: string; source: string }) => [d.date, d.source])).toEqual([
         [DAY, 'dawarich'],
         [DAY, 'gpx'],
@@ -379,7 +381,7 @@ describe('Journey recordings e2e (real guards + temp SQLite)', () => {
 
       const dropped = await request(server).delete(`${base()}/${DAY}?source=gpx`).set(as(EDITOR));
       expect(dropped.status).toBe(200);
-      const left = await request(server).get(base()).set(as(OWNER));
+      const left = await request(server).get(base()).query({ includeGpx: true }).set(as(OWNER));
       expect(left.body.days.map((d: { date: string; source: string }) => [d.date, d.source])).toEqual([
         [DAY, 'dawarich'],
         ['2026-05-15', 'gpx'],

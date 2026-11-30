@@ -32,6 +32,9 @@ import { useTranslation } from '../i18n';
 import { formatLocationName } from '../utils/formatters';
 import { posterlessVideo } from './journeyDetail/JourneyDetailPage.helpers';
 import { useJourneyPublic } from './journeyPublic/useJourneyPublic';
+import { GuestEntryComments } from '../components/Journey/JourneyEntryComments';
+import { JourneyPublicExpired, JourneyPublicPasswordCard } from './journeyPublic/JourneyPublicGate';
+import { JourneyPublicFollow } from './journeyPublic/JourneyPublicFollow';
 
 const MOOD_CONFIG: Record<string, { icon: typeof Smile; label: string; bg: string; text: string }> = {
   amazing: {
@@ -116,6 +119,9 @@ export default function JourneyPublicPage() {
     data,
     loading,
     error,
+    access,
+    unlock,
+    social,
     isMobile,
     locale,
     view,
@@ -151,6 +157,8 @@ export default function JourneyPublicPage() {
   } = useJourneyPublic();
 
   if (loading) return <SharedLoading />;
+  if (access === 'locked') return <JourneyPublicPasswordCard onUnlock={unlock} />;
+  if (access === 'expired') return <JourneyPublicExpired />;
 
   if (error || !data) {
     return (
@@ -549,6 +557,12 @@ export default function JourneyPublicPage() {
                           )}
                         </div>
                       )}
+
+                      {social.commentsOpen && (
+                        <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                          <GuestEntryComments entryId={entry.id} thread={social} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -619,6 +633,7 @@ export default function JourneyPublicPage() {
         <SharedHero
           trip={{ title: journey.title, description: journey.subtitle, cover_image: journey.cover_image, start_date: firstDate, end_date: lastDate }}
           stats={heroStats}
+          action={social.canSubscribe ? <JourneyPublicFollow onSubscribe={social.subscribe} /> : undefined}
         />
         {!floatingSwitch && (
           <SharedTabBar tabs={availableViews.map(v => ({ id: v.id, label: v.label, icon: v.icon }))} active={view} onChange={id => setView(id as typeof view)} />
@@ -777,6 +792,7 @@ export default function JourneyPublicPage() {
           publicPhotoUrl={(photoId, size = 'original') =>
             `/api/public/journey/${token}/photos/${photoId}/${size}`
           }
+          comments={social.commentsOpen ? <GuestEntryComments entryId={viewingEntry.id} thread={social} /> : undefined}
           onClose={() => setViewingEntry(null)}
           onEdit={() => { }}
           onDelete={() => { }}

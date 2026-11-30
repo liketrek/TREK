@@ -1,9 +1,11 @@
 import type { JourneyRecordedDay } from '@trek/shared';
-import { Route } from 'lucide-react';
+import { FileUp, RefreshCw, Route, Trash2 } from 'lucide-react';
 import type React from 'react';
+import { useRef } from 'react';
 import { useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
 import { formatDistance } from '../../utils/units';
+import { ContextMenu, useContextMenu } from '../shared/ContextMenu';
 import DawarichIcon from '../shared/DawarichIcon';
 import { fs } from '../shared/DialogShell';
 import { Tooltip } from '../shared/Tooltip';
@@ -15,14 +17,28 @@ const ROUND =
 const PILL =
   'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold tabular-nums transition-colors aria-disabled:cursor-default [&:not([aria-disabled=true])]:hover:bg-surface-hover';
 
+const GPX_TYPES = '.gpx,application/gpx+xml';
+
+/** Reading a day's route from a GPX file (#3085): open to every editor, with or without Dawarich. */
+export interface DayGpx {
+  /** The day's route read from a file, if it keeps one. */
+  day: JourneyRecordedDay | undefined;
+  canImport: boolean;
+  busy: boolean;
+  onImport: (file: File) => void;
+  onRemove: () => void;
+}
+
 /**
- * The recorded route of one journey day in its header (JRN-01).
+ * The recorded route of one journey day in its header (JRN-01, #3085).
  *
  * A day that keeps its route shows how far it went, for everyone who can open
  * the journey, with whose recording it is and since when in the tooltip; an
- * editor opens it to check it against Dawarich again, replace it or drop it.
- * A day without one offers an editor whose Dawarich answers to take it over;
- * offline the offer stays, dimmed, and says why.
+ * editor opens a Dawarich day to check it again, replace it or drop it, and a
+ * day read from a GPX file to replace or drop that file's route. A day without
+ * one offers an editor one button: take it over from Dawarich, read it from a
+ * GPX file, or a small menu with both when both are possible. Offline the
+ * Dawarich offer stays, dimmed, and says why.
  */
 export default function JourneyDayRecordingButton({
   day,
@@ -30,23 +46,48 @@ export default function JourneyDayRecordingButton({
   canTakeOver,
   needsConnection,
   onOpen,
+  gpx,
 }: {
+  /** The day's route taken over from Dawarich. */
   day: JourneyRecordedDay | undefined;
   canEdit: boolean;
   canTakeOver: boolean;
   needsConnection: boolean;
   onOpen: () => void;
+  gpx?: DayGpx;
 }): React.ReactElement | null {
   const { t, locale } = useTranslation();
   const unit = useSettingsStore((s) => s.settings.distance_unit) ?? 'metric';
+  const fileRef = useRef<HTMLInputElement>(null);
+  const menu = useContextMenu();
+
+  const canImportGpx = !!gpx?.canImport && canEdit;
+  const pickFile = () => fileRef.current?.click();
+  const fileInput = canImportGpx ? (
+    <input
+      ref={fileRef}
+      type="file"
+      accept={GPX_TYPES}
+      className="hidden"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (file) gpx?.onImport(file);
+      }}
+    />
+  ) : null;
+
+  const keptLabel = (kept: JourneyRecordedDay) => {
+    const distance = formatDistance(kept.stats.distanceMeters / 1000, unit);
+    const date = new Date(kept.savedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    const text = kept.importedBy
+      ? t('journey.recording.keptBy', { distance, name: kept.importedBy.username, date })
+      : t('journey.recording.keptOn', { distance, date });
+    return { distance, label: kept.provisional ? `${text} ${t('journey.recording.keptRunning')}` : text };
+  };
 
   if (day) {
-    const distance = formatDistance(day.stats.distanceMeters / 1000, unit);
-    const date = new Date(day.savedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
-    const kept = day.importedBy
-      ? t('journey.recording.keptBy', { distance, name: day.importedBy.username, date })
-      : t('journey.recording.keptOn', { distance, date });
-    const label = day.provisional ? `${kept} ${t('journey.recording.keptRunning')}` : kept;
+    const { distance, label } = keptLabel(day);
     return (
       <Tooltip label={label} placement="top">
         <button
@@ -66,21 +107,104 @@ export default function JourneyDayRecordingButton({
     );
   }
 
-  if (!canTakeOver && !needsConnection) return null;
+  if (gpx?.day) {
+    const { distance, label } = keptLabel(gpx.day);
+    const full = `${label} ${t('journey.recording.gpx.source')}`;
+    return (
+      <>
+        {fileInput}
+        <Tooltip label={full} placement="top" disabled={!!menu.menu}>
+          <button
+            type="button"
+            onClick={
+              canImportGpx
+                ? (e) =>
+                    menu.open(
+                      e,
+                      [
+                        { label: t('journey.recording.replace'), icon: RefreshCw, onClick: pickFile },
+                        { label: t('journey.recording.remove'), icon: Trash2, onClick: gpx.onRemove, danger: true },
+                      ],
+                      true
+                    )
+                : undefined
+            }
+            aria-disabled={!canImportGpx || gpx.busy}
+            aria-label={full}
+            aria-haspopup={canImportGpx ? 'menu' : undefined}
+            data-testid="journey-day-recording"
+            className={PILL}
+            style={{ ...fs(10.5), background: 'var(--vg-surf2)', color: 'var(--vg-ink)' }}
+          >
+            <FileUp size={12} strokeWidth={2.4} aria-hidden="true" />
+            {distance}
+          </button>
+        </Tooltip>
+        <ContextMenu menu={menu.menu} onClose={menu.close} />
+      </>
+    );
+  }
+
+  if (!canTakeOver && !needsConnection && !canImportGpx) return null;
+
+  // Only a file to read: the button opens the file picker straight away.
+  if (canImportGpx && !canTakeOver) {
+    const label = t('journey.recording.gpx.import');
+    return (
+      <>
+        {fileInput}
+        <Tooltip label={label} placement="top">
+          <button
+            type="button"
+            onClick={gpx?.busy ? undefined : pickFile}
+            aria-disabled={!!gpx?.busy}
+            aria-label={label}
+            data-testid="journey-day-recording"
+            className={ROUND}
+            style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink3)' }}
+          >
+            <Route size={14} strokeWidth={2.2} />
+          </button>
+        </Tooltip>
+      </>
+    );
+  }
+
   const label = canTakeOver ? t('journey.recording.takeOver') : t('dawarich.error.offline');
   return (
-    <Tooltip label={label} placement="top">
-      <button
-        type="button"
-        onClick={canTakeOver ? onOpen : undefined}
-        aria-disabled={!canTakeOver}
-        aria-label={label}
-        data-testid="journey-day-recording"
-        className={ROUND}
-        style={{ background: 'var(--vg-surf2)' }}
-      >
-        <DawarichIcon size={15} />
-      </button>
-    </Tooltip>
+    <>
+      {fileInput}
+      <Tooltip label={label} placement="top" disabled={!!menu.menu}>
+        <button
+          type="button"
+          onClick={
+            canTakeOver
+              ? canImportGpx
+                ? (e) =>
+                    menu.open(
+                      e,
+                      [
+                        { label: t('journey.recording.takeOver'), icon: Route, onClick: onOpen },
+                        { label: t('journey.recording.gpx.import'), icon: FileUp, onClick: pickFile },
+                      ],
+                      true
+                    )
+                : onOpen
+              : canImportGpx
+                ? pickFile
+                : undefined
+          }
+          aria-disabled={!canTakeOver && !canImportGpx}
+          aria-label={label}
+          aria-haspopup={canTakeOver && canImportGpx ? 'menu' : undefined}
+          data-testid="journey-day-recording"
+          className={ROUND}
+          style={{ background: 'var(--vg-surf2)' }}
+        >
+          <DawarichIcon size={15} />
+        </button>
+      </Tooltip>
+      <ContextMenu menu={menu.menu} onClose={menu.close} />
+    </>
   );
 }

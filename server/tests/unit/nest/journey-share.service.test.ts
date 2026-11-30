@@ -1529,7 +1529,9 @@ describe('the view count of a share link', () => {
 });
 
 async function publicJourneyAs(token: string, viewer: string) {
-  const result = await svc.getPublicJourney(token, viewer);
+  const link = await svc.assertPublicAccess(token, undefined);
+  await svc.recordPublicView(link.id, viewer);
+  const result = await svc.getPublicJourney(token);
   if (!result) throw new Error('no public payload for the share link');
   return result;
 }

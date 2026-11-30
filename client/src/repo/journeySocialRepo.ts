@@ -57,6 +57,18 @@ export const journeySocialRepo = {
     return journeyPublicCommentsResponseSchema.parse(await journeySocialApi.publicComments(token, signal));
   },
 
+  async recordPublicView(token: string): Promise<void> {
+    try {
+      await journeySocialApi.recordPublicView(token);
+    } catch {
+      // The owner’s view count is best effort and does not prevent opening the journey.
+    }
+  },
+
+  async unlockPublicJourney(token: string, password: string): Promise<void> {
+    await journeySocialApi.unlockPublicJourney(token, password);
+  },
+
   async addPublicComment(token: string, entryId: number, body: JourneyPublicCommentCreateRequest): Promise<void> {
     await journeySocialApi.addPublicComment(token, entryId, body);
   },

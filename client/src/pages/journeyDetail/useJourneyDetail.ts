@@ -21,6 +21,7 @@ import type { DawarichSuggestion, DawarichSuggestionTarget, JourneyMapPlace } fr
 import { useDawarichJournalTrail } from '../../hooks/useDawarichJournalTrail'
 import { useJourneyDetailLayers } from './useJourneyDetailLayers'
 import { useProviderPhotoAdds } from './useProviderPhotoAdds'
+import { useJourneyComments } from '../../components/Journey/useJourneyComments'
 
 
 /**
@@ -540,7 +541,7 @@ export function useJourneyDetail({ journeyId, embedded = false }: JourneyDetailO
 
   const {
     recordingPrep, recordings, canTakeOverRecording, recordingNeedsConnection, mapTracks, mapLayers, entryTitleOf,
-    dayImport, dayImportDates,
+    dayImport, dayImportDates, gpxImport, canImportGpx,
   } = useJourneyDetailLayers({
     journey: current, loaded: journeyLoaded, canEditEntries, loadJourney: refreshJourney, dawarich, dawarichByDate, dawarichTrail,
     tripDates, sidebarMapItems, photoCount: mapPhotos.length, showTripTracks,
@@ -574,8 +575,11 @@ export function useJourneyDetail({ journeyId, embedded = false }: JourneyDetailO
     void import('../JourneyStudioPage')
   }, [])
 
+  // #1702: the threads under the entries, read once the journey is here.
+  const comments = useJourneyComments(journeyLoaded && current ? current.id : null)
+
   return {
-    id, navigate, toast, t, locale, embedded, notFound,
+    id, navigate, toast, t, locale, embedded, notFound, comments,
     openStudio, prefetchStudio,
     current, loading,
     canEditEntries, canEditJourney, myRole,
@@ -592,7 +596,7 @@ export function useJourneyDetail({ journeyId, embedded = false }: JourneyDetailO
     galleryUploadProgress, setGalleryUploadProgress,
     activeLocationId, handleMarkerClick, handleLocationClick,
     mapEntries, sidebarMapItems, tripDates, isMobile, tracks: mapTracks, dawarichTrail, mapLayers, entryTitleOf,
-    recordings, canTakeOverRecording, recordingNeedsConnection, dayImport, dayImportDates, recordingPrep,
+    recordings, canTakeOverRecording, recordingNeedsConnection, dayImport, dayImportDates, recordingPrep, gpxImport, canImportGpx,
     mapPhotos, openMapPhotos,
     feedEdge, scrollFeedTo,
     // The views reload after their own changes; such a read never rejects.

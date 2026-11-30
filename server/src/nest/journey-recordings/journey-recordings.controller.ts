@@ -65,8 +65,14 @@ export class JourneyRecordingsController {
 
   @Get()
   @ResponseContract(journeyRecordedDaysResponseSchema)
-  async list(@CurrentUser() user: User, @Param('id', rowId('Journey not found')) id: number) {
-    return { days: await this.recordings.list(user.id, id) };
+  async list(
+    @CurrentUser() user: User,
+    @Param('id', rowId('Journey not found')) id: number,
+    @Query('includeGpx') includeGpx?: string,
+  ) {
+    const days = await this.recordings.list(user.id, id);
+    // Older clients validate the entire response against a Dawarich-only source enum.
+    return { days: includeGpx === 'true' ? days : days.filter((day) => day.source === 'dawarich') };
   }
 
   /** JRN-03: whether the journey prepares its recorded days, and how the caller's last runs went. */

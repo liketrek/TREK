@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Outlet, useSearchParams } from 'react-router'
-import { BookOpen, ChevronLeft, MapPin, Grid3x3, Map as MapIcon, MoreHorizontal, Play, Image, Camera, EyeOff, Satellite, Settings2, X, Route, ListChecks } from 'lucide-react'
+import { BookOpen, ChevronLeft, MapPin, Grid3x3, Map as MapIcon, MoreHorizontal, Play, Image, Camera, EyeOff, Satellite, Settings2, X, Route, ListChecks, FileUp, Trash2, NotebookPen } from 'lucide-react'
 import JourneyLayeredMap from '../../../components/Journey/JourneyLayeredMap'
 import type { BaseLayer } from '../../../components/Map/MapLayerSwitcher'
 import PhotoLightbox from '../../../components/Journey/PhotoLightbox'
@@ -29,7 +29,9 @@ import { useGalleryUpload } from '../../../components/Journey/useGalleryUpload'
 import { dayPrepText, dayPrepUnsettled } from '../../../components/Journey/journeyRecordingPrepModel'
 import MJourneyEntrySheet from './MJourneyEntrySheet'
 import { useIsSplit, useIsWide } from '../../../hooks/sizeClass'
+import { MemberEntryComments } from '../../../components/Journey/JourneyEntryComments'
 import MJourneyFeed from './MJourneyFeed'
+import MJourneyFromPhotosSheet from './MJourneyFromPhotosSheet'
 import MJourneySettingsSheet from './MJourneySettingsSheet'
 import MJourneyDayImportSheet from './MJourneyDayImportSheet'
 import MJourneyRecordingSheet from './MJourneyRecordingSheet'
@@ -86,9 +88,10 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
     showSettings, setShowSettings,
     hideSkeletons, setHideSkeletons,
     sidebarMapItems, tracks, mapLayers, entryTitleOf, mapPhotos, openMapPhotos, recordings, canTakeOverRecording, dayImport, dayImportDates, dawarichByDate, recordingPrep,
+    gpxImport, canImportGpx,
     dismissSuggestion, restoreSuggestions, openAtEntryId,
     loadJourney, updateEntry, deleteEntry, reorderEntries, uploadPhotos,
-    addPickedProviderPhotos, addEntryProviderPhotos, writeAboutPlace,
+    addPickedProviderPhotos, addEntryProviderPhotos, writeAboutPlace, comments,
   } = useJourneyDetail({ journeyId, embedded })
   // A trip tab: the header goes into the trip shell's top row (tabHeadSlot.ts).
   const shellSlot = useTabHeadSlot()
@@ -216,6 +219,15 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
   // The map's base, switched from the bar: the satellite imagery or the map (#2594).
   const [mapBase, setMapBase] = useState<BaseLayer>('default')
   const [showActionMenu, setShowActionMenu] = useState(false)
+  // #3085: the day a GPX file is being picked for, and the hidden picker itself.
+  const gpxFileRef = useRef<HTMLInputElement>(null)
+  const gpxDateRef = useRef<string | null>(null)
+  const pickGpxFor = (date: string) => {
+    setShowActionMenu(false)
+    gpxDateRef.current = date
+    gpxFileRef.current?.click()
+  }
+  const [showFromPhotos, setShowFromPhotos] = useState(false)
   const [pickerProvider, setPickerProvider] = useState<string | null>(null)
   // The gallery photo waiting on its delete confirm; entries have their own deleteTarget.
   const [photoDeleteTarget, setPhotoDeleteTarget] = useState<GalleryPhoto | null>(null)
@@ -677,7 +689,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
           {/* The recorded route of the day the card rail is on (JRN-01): taking it
               over, or checking, replacing or dropping the one kept. */}
           {canEditEntries && view === 'timeline' && entries[activeIndex] &&
-            (canTakeOverRecording || recordings.byDate.has(entries[activeIndex].entry_date)) && (
+            (canTakeOverRecording || recordings.bySource.dawarich.has(entries[activeIndex].entry_date)) && (
             <MListRow
               icon={Route}
               label={t('journey.recording.takeOverDay', {
@@ -685,6 +697,37 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
               })}
               onClick={() => { setShowActionMenu(false); recordings.open(entries[activeIndex].entry_date) }}
             />
+          )}
+          {/* #1920: the gallery's loose photos as drafts. */}
+          {canEditEntries && view === 'gallery' && gallery.length > 0 && (
+            <MListRow
+              icon={NotebookPen}
+              label={t('journey.fromPhotos.title')}
+              onClick={() => { setShowActionMenu(false); setShowFromPhotos(true) }}
+            />
+          )}
+          {/* The day's route from a GPX file (#3085), with or without Dawarich. */}
+          {canEditEntries && canImportGpx && !gpxImport.busy && view === 'timeline' && entries[activeIndex] && (
+            recordings.bySource.gpx.has(entries[activeIndex].entry_date) ? (
+              <>
+                <MListRow
+                  icon={FileUp}
+                  label={t('journey.recording.replace')}
+                  onClick={() => pickGpxFor(entries[activeIndex].entry_date)}
+                />
+                <MListRow
+                  icon={Trash2}
+                  label={t('journey.recording.remove')}
+                  onClick={() => { setShowActionMenu(false); void gpxImport.removeDay(entries[activeIndex].entry_date) }}
+                />
+              </>
+            ) : (
+              <MListRow
+                icon={FileUp}
+                label={t('journey.recording.gpx.import')}
+                onClick={() => pickGpxFor(entries[activeIndex].entry_date)}
+              />
+            )
           )}
           {/* The same day with its stays (JRN-02), counting the ones still waiting. */}
           {canEditEntries && canTakeOverRecording && view === 'timeline' && entries[activeIndex] &&
@@ -699,6 +742,32 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
         </div>
       </MSheet>
 
+      <input
+        ref={gpxFileRef}
+        type="file"
+        accept=".gpx,application/gpx+xml"
+        className="hidden"
+        onChange={e => {
+          const file = e.target.files?.[0]
+          const date = gpxDateRef.current
+          gpxDateRef.current = null
+          e.target.value = ''
+          if (file && date) void gpxImport.importDayFile(file, date)
+        }}
+      />
+
+      {showFromPhotos && (
+        <MJourneyFromPhotosSheet
+          journeyId={current.id}
+          coverOf={id => {
+            const photo = gallery.find(p => p.id === id)
+            return photo && !posterlessVideo(photo) ? photoUrl(photo, 'thumbnail') : null
+          }}
+          onCreated={() => { void loadJourney(current.id) }}
+          onClose={() => setShowFromPhotos(false)}
+        />
+      )}
+
       {/* Entry sheet (new / edit / read-only) */}
       {editingEntry && (
         <MJourneyEntrySheet
@@ -706,6 +775,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
           galleryPhotos={gallery}
           quickCapture={editingEntry.id === 0}
           readOnly={!canEditEntries || readingEntry}
+          comments={editingEntry.id > 0 && editingEntry.type !== 'skeleton' ? <MemberEntryComments entryId={editingEntry.id} thread={comments} defaultOpen /> : undefined}
           onEdit={readingEntry ? () => setEditEntryId(editingEntry.id) : undefined}
           showVerdict={current.show_verdict !== 0}
           showMood={current.show_mood !== 0}

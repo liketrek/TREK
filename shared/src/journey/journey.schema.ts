@@ -414,11 +414,12 @@ export type JourneyGalleryVideoRequest = z.infer<typeof journeyGalleryVideoReque
 export const journeyPreferencesRequestSchema = z.looseObject({});
 export type JourneyPreferencesRequest = z.infer<typeof journeyPreferencesRequestSchema>;
 
-/**
- * A share link's password. bcrypt reads at most 72 bytes, so a longer one would
- * be cut short without anyone noticing.
- */
-export const journeySharePasswordSchema = z.string().min(4).max(72);
+export const JOURNEY_SHARE_PASSWORD_MIN_LENGTH = 4;
+export const JOURNEY_SHARE_PASSWORD_MAX_LENGTH = 72;
+export const journeySharePasswordSchema = z
+  .string()
+  .min(JOURNEY_SHARE_PASSWORD_MIN_LENGTH)
+  .max(JOURNEY_SHARE_PASSWORD_MAX_LENGTH);
 
 export const journeyShareLinkRequestSchema = z.looseObject({
   share_timeline: z.unknown().optional(),

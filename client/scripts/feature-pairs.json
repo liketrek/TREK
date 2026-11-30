@@ -659,8 +659,14 @@
       "mobile": ["src/mobile/screens/journey/MJourneySettingsSheet.tsx"]
     },
     {
+      "feature": "Journey entries from photos: useJourneyEntriesFromPhotos",
+      "hooks": ["src/components/Journey/useJourneyEntriesFromPhotos.ts"],
+      "desktop": ["src/components/Journey/JourneyFromPhotosDialog.tsx"],
+      "mobile": ["src/mobile/screens/journey/MJourneyFromPhotosSheet.tsx"]
+    },
+    {
       "feature": "Journey settings: useJourneyShareLink",
-      "hooks": ["src/components/Journey/useJourneyShareLink.ts"],
+      "hooks": ["src/components/Journey/useJourneyShareLink.ts", "src/components/Journey/useJourneyShareAccess.ts"],
       "desktop": ["src/components/Journey/JourneyShareSection.tsx"],
       "mobile": ["src/mobile/screens/journey/MJourneySettingsSheet.tsx"]
     },

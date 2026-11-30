@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Briefcase, Camera, Plus, Image, Images, X, MapPin, Locate, Trash2, CheckCircle2, MinusCircle, ChevronUp, ChevronDown, EyeOff, Play, NotebookPen, Pencil } from 'lucide-react'
 import { useIsTouch } from '../../../hooks/useIsTouch'
 import { useTouchDragBridge } from '../../../hooks/useTouchDragBridge'
@@ -87,6 +87,8 @@ interface MJourneyEntrySheetProps {
   onAddProviderPhotos?: (entryId: number, group: PendingProviderGroup) => Promise<void>
   onDelete?: () => void
   onDone: () => void
+  /** The comment thread under the entry (#1702), shown while it is read. */
+  comments?: ReactNode
 }
 
 /**
@@ -97,7 +99,7 @@ interface MJourneyEntrySheetProps {
 export default function MJourneyEntrySheet({
   entry, galleryPhotos, quickCapture = false, readOnly = false, userId = 0, trips = [], photoProviders: providers = NO_PROVIDERS,
   showVerdict = true, showMood = true, showWeather = true, onEdit, onMoveEarlier, onMoveLater, onDismiss,
-  onClose, onSave, onUploadPhotos, onAddProviderPhotos, onDelete, onDone,
+  onClose, onSave, onUploadPhotos, onAddProviderPhotos, onDelete, onDone, comments,
 }: MJourneyEntrySheetProps) {
   const { t, language } = useTranslation()
   const {
@@ -768,6 +770,12 @@ export default function MJourneyEntrySheet({
             <EyeOff size={15} strokeWidth={2} className="flex-none text-m-muted" />
             <span className="min-w-0 flex-1 text-[0.8125rem] font-semibold">{t('journey.suggestions.dismiss')}</span>
           </button>
+        )}
+        {readOnly && comments && (
+          <>
+            <div className={`${eyebrow} mb-[6px] mt-4`}>{t('journey.comments.title')}</div>
+            <div className={`${fieldShell} rounded-[14px] px-3 py-3`}>{comments}</div>
+          </>
         )}
       </FormSheetBody>
 

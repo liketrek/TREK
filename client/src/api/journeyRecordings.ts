@@ -28,7 +28,7 @@ const upstream = { timeout: DAWARICH_UPSTREAM_TIMEOUT_MS };
  */
 export const journeyRecordingsApi = {
   list: (journeyId: number, signal?: AbortSignal): Promise<JourneyRecordedDaysResponse> =>
-    apiClient.get(base(journeyId), { signal }).then((r) => r.data),
+    apiClient.get(base(journeyId), { signal, params: { includeGpx: true } }).then((r) => r.data),
   prep: (journeyId: number, signal?: AbortSignal): Promise<JourneyRecordingPrep> =>
     apiClient.get(`${base(journeyId)}/prep`, { signal }).then((r) => r.data),
   preview: (

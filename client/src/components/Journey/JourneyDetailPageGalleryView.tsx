@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { RefreshCw, Camera, X, Play } from 'lucide-react'
+import { RefreshCw, Camera, X, Play, NotebookPen } from 'lucide-react'
+import JourneyFromPhotosDialog from './JourneyFromPhotosDialog'
 import { useJourneyStore } from '../../store/journeyStore'
 import { useTranslation } from '../../i18n'
 import { useToast } from '../shared/Toast'
@@ -68,6 +69,11 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, canEdi
   // Deleting is final on the server and takes the photo out of every entry that
   // uses it too, so the tile only asks; the dialog does the deleting (#2593).
   const [deleteTarget, setDeleteTarget] = useState<GalleryPhoto | null>(null)
+  const [showFromPhotos, setShowFromPhotos] = useState(false)
+  const coverOf = (galleryPhotoId: number) => {
+    const photo = allPhotos.find(p => p.id === galleryPhotoId)
+    return photo && !posterlessVideo(photo) ? photoUrl(photo, 'thumbnail') : null
+  }
 
   const handleDeletePhoto = async (galleryPhotoId: number) => {
     const store = useJourneyStore.getState()
@@ -89,7 +95,26 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, canEdi
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.07em]" style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink3)' }}>
           <Camera size={11} /> {allPhotos.length} {t('journey.detail.photos', { count: allPhotos.length })}
         </span>
+        {/* #1920: the gallery's loose photos as drafts, grouped by day and place. */}
+        {canEdit && allPhotos.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowFromPhotos(true)}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption font-semibold transition-colors hover:bg-surface-hover"
+            style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink)' }}
+          >
+            <NotebookPen size={13} /> {t('journey.fromPhotos.title')}
+          </button>
+        )}
       </div>
+      {showFromPhotos && (
+        <JourneyFromPhotosDialog
+          journeyId={journeyId}
+          coverOf={coverOf}
+          onCreated={onRefresh}
+          onClose={() => setShowFromPhotos(false)}
+        />
+      )}
 
       {allPhotos.length === 0 ? (
         <EmptyState scene="journey" title={t('journey.detail.noPhotos')} />

@@ -14,14 +14,27 @@ import {
 import { StorageService } from '../storage/storage.service';
 import {
   JOURNEY_UNLOCK_COOKIE,
-  keepCachesPrivate,
+  JOURNEY_SHARE_CACHE_CONTROL,
+  preventSharePhotoCaching,
   unlockCookieOptions,
   unlockProofOf,
   viewerOf,
 } from './journey-share-access';
 import { JourneyPublicUnlockDto } from './journey.dto';
 import { JourneyService } from './journey.service';
-import { Body, Controller, Get, HttpCode, HttpException, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpException,
+  Param,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { journeyPublicMapLayersResponseSchema, journeyPublicResponseSchema, successResponseSchema } from '@trek/shared';
 
 import type { Request, Response } from 'express';
@@ -59,8 +72,8 @@ function sharedPhotoKind(kind: string): 'thumbnail' | 'preview' | 'original' {
  * Every route but the unlock first asks `assertPublicAccess` (#2553): the link
  * exists (404), has not run out (410) and, when it has a password, the browser
  * holds the unlock cookie for it (401). The photo proxies ask too, so a locked
- * link hands out no picture even to somebody who knows a photo's address, and
- * they answer a protected link's photos as `private`, so no shared cache keeps one.
+ * link hands out no picture even to somebody who knows a photo's address.
+ * Shared content cannot be reused from a cache after the owner changes access.
  */
 @Public('share-token validated: the whole point is a link that works without an account')
 @UseGuards(AddonGuard)
@@ -80,14 +93,24 @@ export class JourneyPublicController {
    * this route instead of going out to the public.
    */
   @Get(':token')
+  @Header('Cache-Control', JOURNEY_SHARE_CACHE_CONTROL)
   @ResponseContract(journeyPublicResponseSchema)
   async get(@Param('token') token: string, @Req() req: Request) {
     await this.journey.assertPublicAccess(token, unlockProofOf(req));
-    const data = await this.journey.getPublicJourney(token, viewerOf(req));
+    const data = await this.journey.getPublicJourney(token);
     if (!data) {
       throw new HttpException({ error: 'Not found' }, 404);
     }
     return data;
+  }
+
+  @Post(':token/view')
+  @HttpCode(200)
+  @ResponseContract(successResponseSchema)
+  async view(@Param('token') token: string, @Req() req: Request) {
+    const link = await this.journey.assertPublicAccess(token, unlockProofOf(req));
+    await this.journey.recordPublicView(link.id, viewerOf(req));
+    return { success: true as const };
   }
 
   /**
@@ -95,6 +118,7 @@ export class JourneyPublicController {
    * the link's flags on the server: nothing while the map is not shared.
    */
   @Get(':token/map-layers')
+  @Header('Cache-Control', JOURNEY_SHARE_CACHE_CONTROL)
   @ResponseContract(journeyPublicMapLayersResponseSchema)
   async mapLayers(@Param('token') token: string, @Req() req: Request) {
     await this.journey.assertPublicAccess(token, unlockProofOf(req));
@@ -146,8 +170,8 @@ export class JourneyPublicController {
     @Res() res: Response,
     @Req() req: Request,
   ): Promise<void> {
-    const link = await this.journey.assertPublicAccess(token, unlockProofOf(req));
-    if (link.password_hash) keepCachesPrivate(res);
+    await this.journey.assertPublicAccess(token, unlockProofOf(req));
+    preventSharePhotoCaching(res);
     const valid = await this.journey.validateShareTokenForPhoto(token, photoId);
     if (!valid) {
       throw new HttpException({ error: 'Not found' }, 404);
@@ -164,8 +188,8 @@ export class JourneyPublicController {
     @Res() res: Response,
     @Req() req: Request,
   ): Promise<void> {
-    const link = await this.journey.assertPublicAccess(token, unlockProofOf(req));
-    if (link.password_hash) keepCachesPrivate(res);
+    await this.journey.assertPublicAccess(token, unlockProofOf(req));
+    preventSharePhotoCaching(res);
     const valid = await this.journey.validateShareTokenForAsset(token, assetId);
     if (!valid) {
       throw new HttpException({ error: 'Not found' }, 404);
@@ -191,7 +215,6 @@ export class JourneyPublicController {
       if (!rendition) {
         throw new HttpException({ error: 'Not found' }, 404);
       }
-      res.set('Cache-Control', 'public, max-age=86400');
       await this.storage.sendToResponse('journey', rendition, res);
       return;
     }

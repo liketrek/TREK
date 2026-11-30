@@ -34,6 +34,10 @@ export const journeySocialApi = {
 
   publicComments: (token: string, signal?: AbortSignal): Promise<JourneyPublicCommentsResponse> =>
     apiClient.get(`${pub(token)}/comments`, { signal }).then((r) => r.data),
+  recordPublicView: (token: string): Promise<{ success: true }> =>
+    apiClient.post(`${pub(token)}/view`).then((r) => r.data),
+  unlockPublicJourney: (token: string, password: string): Promise<{ success: true }> =>
+    apiClient.post(`${pub(token)}/unlock`, { password }).then((r) => r.data),
   addPublicComment: (
     token: string,
     entryId: number,

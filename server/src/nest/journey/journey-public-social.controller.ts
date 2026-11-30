@@ -6,14 +6,14 @@ import { RateLimitService } from '../common/rate-limit.service';
 import { ResponseContract } from '../common/response-contract';
 import { rowId } from '../common/row-id.pipe';
 import { JourneyCommentsService } from './journey-comments.service';
-import { unlockProofOf } from './journey-share-access';
+import { JOURNEY_SHARE_CACHE_CONTROL, unlockProofOf } from './journey-share-access';
 import {
   JourneyPublicCommentCreateDto,
   JourneyPublicSubscribeDto,
   JourneySubscriptionTokenDto,
 } from './journey-social.dto';
 import { JourneySubscriptionsService } from './journey-subscriptions.service';
-import { Body, Controller, Get, HttpCode, HttpException, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpException, Param, Post, Req, UseGuards } from '@nestjs/common';
 import {
   journeyPublicCommentsResponseSchema,
   journeySubscriptionConfirmResponseSchema,
@@ -57,6 +57,7 @@ export class JourneyPublicSocialController {
   ) {}
 
   @Get(':token/comments')
+  @Header('Cache-Control', JOURNEY_SHARE_CACHE_CONTROL)
   @ResponseContract(journeyPublicCommentsResponseSchema)
   listComments(@Param('token') token: string, @Req() req: Request) {
     return this.comments.listPublic(token, unlockProofOf(req));

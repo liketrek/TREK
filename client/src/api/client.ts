@@ -1047,12 +1047,6 @@ export const journeyApi = {
   createShareLink: (id: number, perms: JourneyShareLinkRequest) => apiClient.post(`/journeys/${id}/share-link`, perms).then(r => r.data),
   deleteShareLink: (id: number) => apiClient.delete(`/journeys/${id}/share-link`).then(r => r.data),
   getPublicJourney: (token: string) => apiClient.get(`/public/journey/${token}`).then(r => r.data),
-  /**
-   * A reader's password for a protected link (#2553). The answer sets the link's
-   * unlock cookie, which every later read and photo of that link sends along.
-   */
-  unlockPublicJourney: (token: string, password: string): Promise<{ success: true }> =>
-    apiClient.post(`/public/journey/${token}/unlock`, { password }).then(r => r.data),
 }
 
 // Photo providers (Immich, Synology Photos, …) behind /api/integrations/memories.

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Image, Plus, Trash2, UserPlus, UserMinus, Unlink, Settings2, Link as LinkIcon, List, Grid3x3, MapPin, Route, Archive, ArchiveRestore, Undo2, Link2, ListChecks, RefreshCw } from 'lucide-react'
+import { Image, Plus, Trash2, UserPlus, UserMinus, Unlink, Settings2, Link as LinkIcon, List, Grid3x3, MapPin, Route, Archive, ArchiveRestore, Undo2, Link2, ListChecks, RefreshCw, MessageCircle, BellPlus, Lock, CalendarClock, Eye, X } from 'lucide-react'
 import MLinkField from '../../components/MLinkField'
 import MSheet from '../../components/MSheet'
 import {
@@ -20,6 +20,8 @@ import { useJourneySettings, useJourneyTripLinking } from '../../../components/J
 import {
   SHARE_MAP_EXTRAS, useJourneyShareLink, type JourneyShareLink, type JourneyShareMapExtra,
 } from '../../../components/Journey/useJourneyShareLink'
+import { useJourneyShareAccess } from '../../../components/Journey/useJourneyShareAccess'
+import JourneySharePasswordDialog from '../../../components/Journey/JourneySharePasswordDialog'
 import type { JourneyRecordingPrepState } from '../../../components/Journey/useJourneyRecordingPrep'
 import { pickGradient } from '../../../pages/journeyDetail/JourneyDetailPage.helpers'
 import { journeyCoverSrc } from './mobileJourneyMeta'
@@ -56,8 +58,9 @@ export default function MJourneySettingsSheet({
   })
   const {
     link: shareLink, copied, shareUrl, createLink: createShareLink, togglePerm: toggleSharePerm,
-    deleteLink: deleteShareLink, copyLink: copyShareUrl,
+    deleteLink: deleteShareLink, copyLink: copyShareUrl, setProtection,
   } = useJourneyShareLink(journey.id)
+  const shareAccess = useJourneyShareAccess(journey.id, shareLink, setProtection)
   const coverRef = useRef<HTMLInputElement>(null)
 
   const coverSrc = journeyCoverSrc(journey.cover_image)
@@ -256,6 +259,13 @@ export default function MJourneySettingsSheet({
                   shareLabel={t('common.share')}
                 />
               )}
+              {shareAccess.views > 0 && (
+                <div className="flex items-center gap-1.5 ps-1 font-geist text-caption text-m-muted">
+                  <Eye size={12} strokeWidth={2} />
+                  <span>{t('journey.share.views', { count: shareAccess.views })}</span>
+                  {shareAccess.lastViewed && <span>{t('journey.share.lastViewed', { date: shareAccess.lastViewed })}</span>}
+                </div>
+              )}
               {([
                 { key: 'share_timeline' as const, label: t('journey.share.timeline'), icon: List },
                 { key: 'share_gallery' as const, label: t('journey.share.gallery'), icon: Grid3x3 },
@@ -270,6 +280,23 @@ export default function MJourneySettingsSheet({
                 />
               ))}
               <MShareMapExtras link={shareLink} onToggle={toggleSharePerm} />
+              <ToggleRow
+                icon={<MessageCircle size={16} strokeWidth={2} />}
+                label={t('journey.share.allowComments')}
+                hint={shareLink.share_timeline ? t('journey.share.allowCommentsHint') : t('journey.share.needsTimeline')}
+                checked={!!shareLink.share_timeline && !!shareLink.allow_comments}
+                disabled={!shareLink.share_timeline}
+                onChange={() => { void toggleSharePerm('allow_comments') }}
+              />
+              <ToggleRow
+                icon={<BellPlus size={16} strokeWidth={2} />}
+                label={t('journey.share.allowFollowers')}
+                hint={t('journey.share.allowFollowersHint')}
+                checked={!!shareLink.allow_subscriptions}
+                onChange={() => { void toggleSharePerm('allow_subscriptions') }}
+              />
+              {shareLink.allow_subscriptions && <MShareFollowers access={shareAccess} />}
+              <MShareAccess access={shareAccess} />
               <button
                 type="button"
                 onClick={deleteShareLink}
@@ -406,6 +433,83 @@ function MRecordingPrepRow({ prep, enabled }: { prep: JourneyRecordingPrepState;
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+type ShareAccess = ReturnType<typeof useJourneyShareAccess>
+
+/** The addresses following the link (#1669): two counts, the list behind them. */
+function MShareFollowers({ access }: { access: ShareAccess }) {
+  const { t } = useTranslation()
+  const { followers } = access
+  if (followers.status !== 'ready' || (followers.count === 0 && followers.pending === 0)) return null
+  return (
+    <div className="mb-1 ms-[9px] border-s-2 border-[color:var(--m-rowbr)] ps-[16px]">
+      <button
+        type="button"
+        aria-expanded={access.followersOpen}
+        onClick={() => access.setFollowersOpen(!access.followersOpen)}
+        className="flex flex-wrap items-center gap-1.5 py-[7px] font-geist text-caption"
+      >
+        <span className="rounded-full bg-[color:var(--m-ic)] px-2 py-0.5 font-semibold text-m-ink">{t('journey.share.followers', { count: followers.count })}</span>
+        {followers.pending > 0 && (
+          <span className="rounded-full bg-[color:var(--m-ic)] px-2 py-0.5 text-m-muted">{t('journey.share.followersPending', { count: followers.pending })}</span>
+        )}
+      </button>
+      {access.followersOpen && followers.subscribers.map(sub => (
+        <div key={sub.id} className="flex items-center gap-2">
+          <span className={`min-w-0 flex-1 truncate font-geist text-caption ${sub.confirmed ? 'text-m-ink' : 'text-m-muted'}`}>{sub.email}</span>
+          <button
+            type="button"
+            aria-label={t('journey.share.removeFollower')}
+            onClick={() => void access.removeFollower(sub.id)}
+            className="flex h-10 w-10 flex-none items-center justify-center text-m-muted"
+          >
+            <X size={14} strokeWidth={2.2} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Password and end date of the link (#2553), one row each. */
+function MShareAccess({ access }: { access: ShareAccess }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col gap-[6px]">
+      <div className="flex items-center gap-[11px] rounded-[14px] bg-[color:var(--m-ic)] px-3 py-[10px]">
+        <Lock size={16} strokeWidth={2} className="flex-none text-m-muted" />
+        <div className="min-w-0 flex-1 text-body font-semibold text-m-ink">{t('common.password')}</div>
+        {access.hasPassword && (
+          <button type="button" onClick={() => void access.removePassword()} className="px-1 font-geist text-caption font-semibold text-[color:var(--m-st-danger)]">
+            {t('common.remove')}
+          </button>
+        )}
+        <button type="button" onClick={() => access.setPasswordOpen(true)} className="rounded-full bg-m-sheetop px-3 py-1.5 font-geist text-caption font-semibold text-m-ink">
+          {access.hasPassword ? t('common.change') : t('journey.share.passwordSet')}
+        </button>
+      </div>
+      <div className="flex items-center gap-[11px] rounded-[14px] bg-[color:var(--m-ic)] px-3 py-[10px]">
+        <CalendarClock size={16} strokeWidth={2} className="flex-none text-m-muted" />
+        <div className="min-w-0 flex-1 text-body font-semibold text-m-ink">{t('journey.share.expires')}</div>
+        {!access.expiry && <span className="font-geist text-caption text-m-muted">{t('journey.share.expiresNever')}</span>}
+        <input
+          type="date"
+          value={access.expiry}
+          min={access.minExpiry}
+          onChange={e => access.setExpiry(e.target.value)}
+          aria-label={t('journey.share.expires')}
+          className="bg-transparent font-geist text-caption text-m-ink outline-none"
+        />
+        {access.expiry && (
+          <button type="button" aria-label={t('journey.share.expiresNever')} onClick={() => access.setExpiry('')} className="flex h-8 w-8 flex-none items-center justify-center text-m-muted">
+            <X size={14} strokeWidth={2.2} />
+          </button>
+        )}
+      </div>
+      {access.passwordOpen && <JourneySharePasswordDialog onSave={access.savePassword} onClose={() => access.setPasswordOpen(false)} />}
     </div>
   )
 }

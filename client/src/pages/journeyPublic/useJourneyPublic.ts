@@ -11,9 +11,16 @@ import {
   groupByDate, publicLinkAccessOf, unlockOutcomeOf,
   type PublicEntry, type PublicGalleryPhoto, type PublicLinkAccess, type PublicUnlockOutcome,
 } from './journeyPublicModel'
+import { useJourneyPublicSocial } from './useJourneyPublicSocial'
 import { useJourneyMapLayers } from '../../components/Journey/useJourneyMapLayers'
 import { journeyOpenAtEntryId } from '../../components/Journey/journeyOpenAt'
 import { localIsoDate } from '../../utils/localDate'
+import { journeySocialRepo } from '../../repo/journeySocialRepo'
+
+type PublicJourneyRead = { token: string; revision: number } & (
+  | { status: 'open'; data: Awaited<ReturnType<typeof journeyApi.getPublicJourney>> }
+  | { status: 'locked' | 'expired' | 'error' }
+)
 
 /**
  * Public-journey (read-only share) data hook — owns the token fetch, the
@@ -26,14 +33,14 @@ import { localIsoDate } from '../../utils/localDate'
  */
 export function useJourneyPublic() {
   const { token } = useParams()
-  const [data, setData] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-  // #2553: a link with a password answers 401 until this browser unlocked it,
-  // one past its date 410; the page shows a password card or a "gone" note.
-  const [access, setAccess] = useState<PublicLinkAccess>('open')
-  // Bumped by a successful unlock, so the read runs again with the new cookie.
+  const [response, setResponse] = useState<PublicJourneyRead | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // React can keep the page mounted when the visitor follows a different link.
+  const current = response && response.token === token && response.revision === reloadKey ? response : null
+  const data = current?.status === 'open' ? current.data : null
+  const loading = !!token && !current
+  const error = !token || current?.status === 'error'
+  const access: PublicLinkAccess = current?.status === 'locked' || current?.status === 'expired' ? current.status : 'open'
   const isMobile = useIsMobile()
   const [view, setView] = useState<'timeline' | 'gallery' | 'map'>('timeline')
   const [lightbox, setLightbox] = useState<{ photos: { id: string; src: string; thumbSrc?: string; caption?: string | null; mediaType?: string | null }[]; index: number } | null>(null)
@@ -58,17 +65,13 @@ export function useJourneyPublic() {
     journeyApi.getPublicJourney(token)
       .then(d => {
         if (cancelled) return
-        setData(d)
-        setAccess('open')
+        setResponse({ token, revision: reloadKey, status: 'open', data: d })
+        void journeySocialRepo.recordPublicView(token)
       })
       .catch((err: unknown) => {
         if (cancelled) return
         const refused = publicLinkAccessOf(err)
-        if (refused) setAccess(refused)
-        else setError(true)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
+        setResponse({ token, revision: reloadKey, status: refused ?? 'error' })
       })
     return () => {
       cancelled = true
@@ -83,16 +86,18 @@ export function useJourneyPublic() {
   const unlock = useCallback(async (password: string): Promise<PublicUnlockOutcome> => {
     if (!token) return 'failed'
     try {
-      await journeyApi.unlockPublicJourney(token, password)
+      await journeySocialRepo.unlockPublicJourney(token, password)
     } catch (err) {
       const outcome = unlockOutcomeOf(err)
-      if (outcome === 'expired') setAccess('expired')
+      if (outcome === 'expired') setResponse({ token, revision: reloadKey, status: 'expired' })
       return outcome
     }
-    setLoading(true)
     setReloadKey(n => n + 1)
     return 'ok'
-  }, [token])
+  }, [token, reloadKey])
+
+  // #1702, #1669: what a reader may do besides reading, as the owner allows it.
+  const social = useJourneyPublicSocial(token, data?.interaction)
 
   const entries = (data?.entries || []) as PublicEntry[]
   const gallery = (data?.gallery || []) as PublicGalleryPhoto[]
@@ -212,7 +217,7 @@ export function useJourneyPublic() {
   }, [desktopTwoColumn, view])
 
   return {
-    token, data, loading, error, access, unlock, isMobile, locale,
+    token, data, loading, error, access, unlock, social, isMobile, locale,
     view, setView, lightbox, setLightbox, showLangPicker, setShowLangPicker,
     mapRef, feedRef, activeEntryId, setActiveEntryId, viewingEntry, setViewingEntry, handleMarkerClick,
     perms, journey, stats,

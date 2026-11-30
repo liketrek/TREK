@@ -220,8 +220,11 @@ export class JourneyService {
   unlockPublicLink(token: string, password: string) {
     return this.share.unlockPublicLink(token, password);
   }
-  async getPublicJourney(token: string, viewer?: string) {
-    return this.share.getPublicJourney(token, viewer, { canMail: await this.mailer.isSmtpConfigured() });
+  async getPublicJourney(token: string) {
+    return this.share.getPublicJourney(token, { canMail: await this.mailer.isSmtpConfigured() });
+  }
+  recordPublicView(linkId: number, viewer: string) {
+    return this.share.recordPublicView(linkId, viewer);
   }
   getPublicMapLayers(token: string) {
     return this.map.publicMapLayers(token);

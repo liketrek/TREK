@@ -377,16 +377,11 @@ export class JourneyShareService {
   }
 
   /**
-   * The shared journey. `viewer` (address and browser, see `viewerOf`) is who
-   * opened it, for the owner's view count; left out, nothing is counted.
+   * The shared journey.
    * `canMail` says whether the instance can send mail at all: a reader is only
    * offered to follow the link by email when it can (#1669).
    */
-  async getPublicJourney(
-    token: string,
-    viewer?: string,
-    options: { canMail?: boolean } = {},
-  ): Promise<JourneyPublicResponse | null> {
+  async getPublicJourney(token: string, options: { canMail?: boolean } = {}): Promise<JourneyPublicResponse | null> {
     // JS11 — exact-match token lookup, no LIKE/COLLATE (R4).
     const row = await this.shareTokensRepo.findByToken(token);
     if (!row) return null;
@@ -394,8 +389,6 @@ export class JourneyShareService {
     // JS12 — reuses `JourneysRepository.findById`, same as JS8.
     const journey = await this.journeysRepo.findById(row.journey_id);
     if (!journey) return null;
-
-    if (viewer !== undefined) await this.countView(row.id, viewer);
 
     // Entries with photos — JS13 (Plan 4 Task 8b: relocated to `JourneyEntriesRepository`).
     const entries = await this.entriesRepo.listPublicEntries(row.journey_id);
@@ -497,7 +490,7 @@ export class JourneyShareService {
    *
    * @txStandalone a counter bumped in one statement, independent of the read around it.
    */
-  private async countView(linkId: number, viewer: string): Promise<void> {
+  async recordPublicView(linkId: number, viewer: string): Promise<void> {
     try {
       if (!(await this.views.firstToday(viewKey(linkId, viewer), new Date()))) return;
       await this.shareTokensRepo.recordView(linkId);

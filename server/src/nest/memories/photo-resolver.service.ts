@@ -109,12 +109,7 @@ export class PhotoResolverService {
    * told the asset goes to the public, so it can send a rendition without the
    * stored location in place of the original file.
    */
-  async streamPublicPhoto(
-    res: Response,
-    ownerId: number,
-    photoId: number,
-    kind: PhotoAssetKind,
-  ): Promise<void> {
+  async streamPublicPhoto(res: Response, ownerId: number, photoId: number, kind: PhotoAssetKind): Promise<void> {
     await this.stream(res, ownerId, photoId, kind, undefined, 'public');
   }
 

@@ -26,14 +26,19 @@ const SHARE_PASSWORD_BCRYPT_COST = 12;
 /** How long a browser stays unlocked unless the link runs out first: 30 days. */
 const UNLOCK_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** Keep every UTF-8 byte of the password in the fixed-length value bcrypt sees. */
+function passwordMaterial(password: string): string {
+  return createHash('sha256').update(password).digest('base64url');
+}
+
 /** The password's hash for the link row. Async, so a hash never blocks the event loop. */
 export function hashSharePassword(password: string): Promise<string> {
-  return bcrypt.hash(password, SHARE_PASSWORD_BCRYPT_COST);
+  return bcrypt.hash(passwordMaterial(password), SHARE_PASSWORD_BCRYPT_COST);
 }
 
 /** Whether `password` is the one the link was given. */
 export function checkSharePassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash);
+  return bcrypt.compare(passwordMaterial(password), hash);
 }
 
 /**
@@ -96,28 +101,17 @@ export function unlockCookieOptions(
   };
 }
 
-/** A `Cache-Control` value with `public` turned into `private`; anything else stays as it is. */
-export function privateCacheControl(value: number | string | readonly string[]): number | string | string[] {
-  const toPrivate = (v: string) => v.replace(/\bpublic\b/gi, 'private');
-  if (typeof value === 'number') return value;
-  if (typeof value === 'string') return toPrivate(value);
-  return value.map(toPrivate);
-}
+export const JOURNEY_SHARE_CACHE_CONTROL = 'private, no-store';
 
-/**
- * Keeps a protected link's photo out of shared caches. The photo proxies of
- * the memories domain answer `public, max-age=…`, which is right for an open
- * link, but a proxy or CDN between TREK and the reader would then hand a
- * protected link's photo to somebody who never typed the password. Every
- * `Cache-Control` the response is given from here on is made `private`, so
- * only the reader's own browser keeps it.
- */
-export function keepCachesPrivate(res: Response): void {
+/** Reuse the provider streams while keeping every photo request subject to current link access. */
+export function preventSharePhotoCaching(res: Response): void {
+  res.setHeader('Cache-Control', JOURNEY_SHARE_CACHE_CONTROL);
   const setHeader = res.setHeader.bind(res);
-  res.setHeader = ((name: string, value: number | string | readonly string[]) => {
-    const isCacheControl = name.toLowerCase() === 'cache-control';
-    return setHeader(name, isCacheControl ? privateCacheControl(value) : value);
-  }) as Response['setHeader'];
+  res.setHeader = ((name: string, value: number | string | readonly string[]) =>
+    setHeader(
+      name,
+      name.toLowerCase() === 'cache-control' ? JOURNEY_SHARE_CACHE_CONTROL : value,
+    )) as Response['setHeader'];
 }
 
 /** Who is asking, as far as the view count needs to tell readers apart: their address and browser. */

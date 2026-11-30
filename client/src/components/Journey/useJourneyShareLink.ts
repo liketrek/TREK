@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type SetStateAction } from 'react';
 
 import { journeyApi } from '../../api/client';
 import { useCopied } from '../../hooks/useCopied';
@@ -70,6 +70,12 @@ export function journeyShareUrl(link: JourneyShareLink | null, origin: string): 
   return link ? `${origin}/public/journey/${link.token}` : '';
 }
 
+interface LoadedShareLink {
+  journeyId: number;
+  link: JourneyShareLink | null;
+  manageable: boolean;
+}
+
 /**
  * A journey's public share link, behind both the desktop share section and the phone
  * settings sheet, which render their own markup over it: load it, create it with every
@@ -79,24 +85,30 @@ export function journeyShareUrl(link: JourneyShareLink | null, origin: string): 
 export function useJourneyShareLink(journeyId: number) {
   const { t } = useTranslation();
   const toast = useToast();
-  const [link, setLink] = useState<JourneyShareLink | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState<LoadedShareLink | null>(null);
+  const current = loaded?.journeyId === journeyId ? loaded : null;
+  const link = current?.link ?? null;
   const { copied, copy } = useCopied();
-  /** The share token is the owner's to manage; a contributor is refused. */
-  const [manageable, setManageable] = useState(true);
-
   useEffect(() => {
+    let cancelled = false;
     journeyApi
       .getShareLink(journeyId)
-      .then((d) => setLink(d.link || null))
-      .catch((err: { response?: { status?: number } }) => {
-        // A 403 is the server saying this is not yours to manage. Showing the
-        // section anyway would offer an editor a "create link" button that is
-        // refused the moment they press it.
-        if (err?.response?.status === 403) setManageable(false);
+      .then((d) => {
+        if (!cancelled) setLoaded({ journeyId, link: d.link ?? null, manageable: true });
       })
-      .finally(() => setLoading(false));
+      .catch((err: { response?: { status?: number } }) => {
+        if (!cancelled) setLoaded({ journeyId, link: null, manageable: err?.response?.status !== 403 });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [journeyId]);
+
+  const setLink = (next: SetStateAction<JourneyShareLink | null>) =>
+    setLoaded((old) => {
+      if (old?.journeyId !== journeyId) return old;
+      return { ...old, link: typeof next === 'function' ? next(old.link) : next };
+    });
 
   const createLink = async () => {
     try {
@@ -163,5 +175,16 @@ export function useJourneyShareLink(journeyId: number) {
 
   const copyLink = () => copy(shareUrl);
 
-  return { link, loading, manageable, copied, shareUrl, createLink, togglePerm, deleteLink, copyLink, setProtection };
+  return {
+    link,
+    loading: current === null,
+    manageable: current?.manageable ?? false,
+    copied,
+    shareUrl,
+    createLink,
+    togglePerm,
+    deleteLink,
+    copyLink,
+    setProtection,
+  };
 }

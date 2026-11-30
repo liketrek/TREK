@@ -41,7 +41,7 @@ export function useJourneyDetailRecordings({
   );
   const recordings = useJourneyRecordings(journey, colorOfDay);
   // #3085: a GPX file is a source of its own, open to whoever may edit, with or without Dawarich.
-  const gpxImport = useJourneyGpxImport(journeyId, recordings.keptMany);
+  const gpxImport = useJourneyGpxImport(journeyId, recordings.keptMany, recordings.removed);
 
   const mapTracks = useMemo(() => {
     if (recordings.tracks.length === 0 && liveTracks.length === 0) return tripTracks;

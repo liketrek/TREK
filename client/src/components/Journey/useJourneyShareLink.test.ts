@@ -55,6 +55,19 @@ describe('useJourneyShareLink', () => {
     expect(result.current.shareUrl).toBe(`${window.location.origin}/public/journey/tok`);
   });
 
+  it('keeps the previous link out of the settings of another journey', async () => {
+    server.use(
+      http.get('/api/journeys/8/share-link', () => HttpResponse.json({ error: 'forbidden' }, { status: 403 }))
+    );
+    const { result, rerender } = renderHook(({ id }) => useJourneyShareLink(id), { initialProps: { id: 7 } });
+    await waitFor(() => expect(result.current.shareUrl).toContain('/tok'));
+    rerender({ id: 8 });
+    expect(result.current.link).toBeNull();
+    expect(result.current.manageable).toBe(false);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.shareUrl).toBe('');
+  });
+
   it('FE-JRN-SHAREHOOK-003: a 403 marks the link as not this user to manage, other errors do not', async () => {
     server.use(http.get('/api/journeys/7/share-link', () => HttpResponse.json({ error: 'no' }, { status: 403 })));
     const refused = await loaded();
