@@ -15,6 +15,7 @@ import {
   summarizeCluster,
   type FromPhotosPhoto,
 } from '../../../../src/nest/journey/journey-entries-from-photos.helpers';
+import { JOURNEY_FROM_PHOTOS_MAX_PHOTOS_PER_GROUP } from '@trek/shared';
 
 import { describe, expect, it } from 'vitest';
 
@@ -182,11 +183,32 @@ describe('clusterCaptures', () => {
     ]);
   });
 
+  it('assigns consecutive photos around a cutoff using the original geotagged times', () => {
+    const venice = photo('2026-05-14T07:00:00Z', VENICE);
+    const verona = photo('2026-05-14T08:00:00Z', VERONA);
+    const halfway = photo('2026-05-14T07:30:00Z', null);
+    const closerToVerona = photo('2026-05-14T07:31:00Z', null);
+
+    expect(groups([venice, verona, halfway, closerToVerona])).toEqual([
+      [venice.id, halfway.id],
+      [closerToVerona.id, verona.id],
+    ]);
+  });
+
   it('JRNPHOTOS-HELP-013: a day with no geotagged photo is cut by time alone', () => {
     const a = photo('2026-05-14T07:00:00Z', null);
     const b = photo('2026-05-14T08:00:00Z', null);
     const c = photo('2026-05-14T15:00:00Z', null);
     expect(groups([a, b, c], 'UTC')).toEqual([[a.id, b.id], [c.id]]);
+  });
+
+  it('keeps every photo in a group the create contract accepts', () => {
+    const limit = JOURNEY_FROM_PHOTOS_MAX_PHOTOS_PER_GROUP;
+    const photos = Array.from({ length: limit + 1 }, () => photo('2026-05-14T07:00:00Z', null));
+    const [first, second] = groups(photos, 'UTC');
+
+    expect(first).toHaveLength(limit);
+    expect(second).toEqual([photos[limit]?.id]);
   });
 
   it('JRNPHOTOS-HELP-014: days come in the order they were lived', () => {

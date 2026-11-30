@@ -207,11 +207,16 @@ export async function buildApp(): Promise<INestApplication> {
    * kilobytes, so those two routes are measured against TOUR_WRITE_MAX_BYTES.
    * The planner's unsaved draft carries the same points and fixed legs (its
    * contract caps it at TOUR_DRAFT_MAX_CHARS), so its write takes that ceiling
-   * too. Everything else keeps the tighter limit.
+   * too.
+   *
+   * Creating drafts from gallery photos sends the chosen groups together, with
+   * every photo ID plus titles and place names. Give this one route space for
+   * large galleries while keeping the tighter limit on ordinary writes.
    */
   const bookBody = express.json({ limit: '8mb', verify: rawBodyKeeper });
   const listFileBody = express.json({ limit: MAX_COLLECTION_FILE_BYTES * 2, verify: rawBodyKeeper });
   const tourBody = express.json({ limit: TOUR_WRITE_MAX_BYTES, verify: rawBodyKeeper });
+  const photoDraftBody = express.json({ limit: '4mb', verify: rawBodyKeeper });
   const json = express.json({ limit: '100kb', verify: rawBodyKeeper });
   const urlencoded = express.urlencoded({ limit: '100kb', extended: true, verify: rawBodyKeeper });
   const isMcp = (req: Request) => req.path === '/mcp' || req.path === '/mcp/';
@@ -227,6 +232,9 @@ export async function buildApp(): Promise<INestApplication> {
     if (isBookWrite(req)) return bookBody(req, res, next);
     if (isListFile(req)) return listFileBody(req, res, next);
     if (isTourWrite(req)) return tourBody(req, res, next);
+    if (req.method === 'POST' && /^\/api\/journeys\/\d+\/entries\/from-photos\/?$/i.test(req.path)) {
+      return photoDraftBody(req, res, next);
+    }
     return isMcp(req) ? next() : json(req, res, next);
   });
   instance.use(function urlencodedParser(req: Request, res: Response, next: NextFunction) {

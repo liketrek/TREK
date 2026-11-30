@@ -1,6 +1,6 @@
 import { haversineKm } from '../common/geo';
 import { localParts, resolveTimeZone } from '../common/timezoneService';
-import { getIntlLanguage, SUPPORTED_LANGUAGE_CODES } from '@trek/shared';
+import { getIntlLanguage, JOURNEY_FROM_PHOTOS_MAX_PHOTOS_PER_GROUP, SUPPORTED_LANGUAGE_CODES } from '@trek/shared';
 
 /**
  * The pure half of making journal entries from gallery photos (#1920): when
@@ -196,15 +196,20 @@ function clusterDay(day: LocalCapture[], thresholds: ClusterThresholds): LocalCa
     return clusters;
   }
   walk(located, true);
+  // Fix the cutoffs before adding photos: an unlocated photo cannot move a
+  // location group's boundary for the next one. Both lists are in time order.
+  const boundaries = clusters.slice(1).map((next, index) => {
+    const previous = clusters[index] as LocalCapture[];
+    return ((previous.at(-1) as LocalCapture).instant + (next[0] as LocalCapture).instant) / 2;
+  });
+  let index = 0;
   for (const photo of unlocated) {
-    let best: { distance: number; cluster: LocalCapture[] } | null = null;
-    for (const cluster of clusters) {
-      const first = (cluster[0] as LocalCapture).instant;
-      const last = (cluster[cluster.length - 1] as LocalCapture).instant;
-      const distance = photo.instant < first ? first - photo.instant : Math.max(0, photo.instant - last);
-      if (!best || distance < best.distance) best = { distance, cluster };
+    let boundary = boundaries[index];
+    while (boundary !== undefined && photo.instant > boundary) {
+      index++;
+      boundary = boundaries[index];
     }
-    (best as { cluster: LocalCapture[] }).cluster.push(photo);
+    clusters[index]?.push(photo);
   }
   for (const cluster of clusters) cluster.sort(byInstant);
   return clusters;
@@ -220,6 +225,13 @@ export function clusterCaptures(captures: readonly LocalCapture[], thresholds: C
   }
   return [...days.values()]
     .flatMap((day) => clusterDay(day, thresholds))
+    .flatMap((cluster) => {
+      const groups: LocalCapture[][] = [];
+      for (let start = 0; start < cluster.length; start += JOURNEY_FROM_PHOTOS_MAX_PHOTOS_PER_GROUP) {
+        groups.push(cluster.slice(start, start + JOURNEY_FROM_PHOTOS_MAX_PHOTOS_PER_GROUP));
+      }
+      return groups;
+    })
     .sort((a, b) => byInstant(a[0] as LocalCapture, b[0] as LocalCapture));
 }
 

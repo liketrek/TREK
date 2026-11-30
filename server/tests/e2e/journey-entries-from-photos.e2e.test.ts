@@ -193,6 +193,19 @@ describe('journey entries from photos e2e', () => {
     expect(previewAfter.body.clusters).toEqual([]);
   });
 
+  it('accepts a selection from a large gallery above the standard JSON limit', async () => {
+    const s = await scene();
+    const photoIds = Array.from({ length: 16_000 }, (_, index) => 100_000 + index);
+    const result = await request(app.getHttpServer())
+      .post(base(s.journey.id))
+      .set(as(s.editor.id))
+      .send({ groups: [{ photoIds: photoIds.slice(0, 8000) }, { photoIds: photoIds.slice(8000) }] });
+
+    expect(result.status).toBe(200);
+    expect(result.body.entries).toEqual([]);
+    expect(result.body.skippedPhotoIds).toEqual(photoIds);
+  });
+
   it('JRNPHOTOS-E2E-003: refuses a viewer, a stranger and a body the contract refuses, writing nothing', async () => {
     const s = await scene();
     const { user: stranger } = await makeUser(orm);
