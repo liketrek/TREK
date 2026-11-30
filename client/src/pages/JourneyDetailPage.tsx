@@ -183,7 +183,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
         <CreateEntriesFromPhotosButton
           journeyId={current.id}
           gallery={current.gallery}
-          onCreated={() => loadJourney(Number(id))}
+          onCreated={() => { void loadJourney(Number(id)) }}
           className={GALLERY_ACTION_BUTTON}
         />
       )}
