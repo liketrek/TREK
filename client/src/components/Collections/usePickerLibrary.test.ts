@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 describe('pickerPlaceOf', () => {
-  it('FE-COMP-PICKERLIB-001: names the picture by the first use and keeps the trips and the list statuses', () => {
+  it('FE-COMP-PICKERLIB-001: names the picture by the first use and keeps the list statuses', () => {
     const entry = libraryEntry({
       key: 'trip:70',
       category: { id: 3, name: 'Bar', color: null, icon: null },
@@ -22,7 +22,7 @@ describe('pickerPlaceOf', () => {
       ],
     });
     const place = pickerPlaceOf(entry);
-    expect(place).toMatchObject({ key: 'trip:70', id: 70, name: 'Colosseum', tripIds: [5, 6], statuses: ['visited'] });
+    expect(place).toMatchObject({ key: 'trip:70', id: 70, name: 'Colosseum', statuses: ['visited'] });
     expect(pickerPlaceOf(libraryEntry({ origins: [listOrigin({ collection_place_id: 80 })] })).id).toBe(80);
     expect(pickedFromLibrary(place)).toEqual({
       name: 'Colosseum',

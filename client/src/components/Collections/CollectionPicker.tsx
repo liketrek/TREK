@@ -2,7 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Search, Bookmark, Loader2, ChevronDown, Check, Layers, Plus, SearchX, Globe2 } from 'lucide-react'
 import PlaceAvatar from '../shared/PlaceAvatar'
 import { collectionsApi } from '../../api/collections'
-import { loadUnionPlaces } from '../../store/collectionUnion'
+import { distinctPlaces, loadUnionPlaces } from '../../store/collectionUnion'
 import { pickedFromLibrary, usePickerLibrary, type PickerLibraryPlace } from './usePickerLibrary'
 import { STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { CollectionPlace, CollectionStatus } from '@trek/shared'
@@ -23,8 +23,6 @@ interface CollectionPickerProps {
   /** Trip bounding box used for autocomplete — sorts the saved places by
    *  proximity to the trip so the relevant ones surface first. */
   bias?: LocationBias
-  /** The trip the place is added to: its own places stay out of All places, they are in it already. */
-  tripId?: number
   /** Fills the place form from the chosen place (handleSelectMapsResult): a saved place whole, a place of All places by its facts. */
   onSelect: (place: Record<string, unknown>) => void
   t: TranslationFn
@@ -147,7 +145,7 @@ function FilterDropdown({ label, current, options, onSelect, lead }: {
  * place saved on an earlier trip can be dropped straight into the form.
  * Desktop only — gated by the caller.
  */
-export default function CollectionPicker({ bias, tripId, onSelect, t }: CollectionPickerProps): React.ReactElement {
+export default function CollectionPicker({ bias, onSelect, t }: CollectionPickerProps): React.ReactElement {
   const searchId = useId()
   const [places, setPlaces] = useState<CollectionPlace[]>([])
   const [lists, setLists] = useState<ListMeta[]>([])
@@ -183,19 +181,19 @@ export default function CollectionPicker({ bias, tripId, onSelect, t }: Collecti
   const PAGE = 10
   const [shown, setShown] = useState(PAGE)
 
+  // All lists shows a place kept in several lists once, as All saved does; one list shows its own.
+  const distinct = useMemo(() => distinctPlaces(places), [places])
   const visible = useMemo(() => {
     const rows = listFilter === 'places'
-      ? library.places
-        .filter(p => (tripId == null || !p.tripIds.includes(tripId)) && (statusFilter === 'all' || p.statuses.includes(statusFilter)))
-        .map(libraryRow)
-      : places
+      ? library.places.filter(p => statusFilter === 'all' || p.statuses.includes(statusFilter)).map(libraryRow)
+      : (listFilter === 'all' ? distinct : places)
         .filter(p => (listFilter === 'all' || p.collection_id === listFilter) && (statusFilter === 'all' || p.status === statusFilter))
         .map(savedRow)
     const list = rows.filter(r => textMatchesSearch([r.name, r.address], search))
     if (center) list.sort((a, b) => distanceTo(a, center) - distanceTo(b, center))
     else list.sort((a, b) => a.name.localeCompare(b.name))
     return list
-  }, [places, library.places, tripId, search, center, listFilter, statusFilter])
+  }, [places, distinct, library.places, search, center, listFilter, statusFilter])
 
   // Searching or filtering starts a new list; keeping the old offset would drop
   // the user somewhere in the middle of it.
@@ -206,7 +204,7 @@ export default function CollectionPicker({ bias, tripId, onSelect, t }: Collecti
 
   const listOpts: Opt[] = [
     { key: 'places', label: t('collections.library.title'), icon: <Globe2 size={13} />, count: library.loaded ? library.places.length : undefined },
-    { key: 'all', label: t('collections.picker.allLists'), icon: <Layers size={13} />, count: places.length },
+    { key: 'all', label: t('collections.picker.allLists'), icon: <Layers size={13} />, count: distinct.length },
     ...lists.map(l => ({
       key: l.id,
       label: l.name,

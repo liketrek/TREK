@@ -19,8 +19,6 @@ export interface PickerLibraryPlace {
   category: PlacesLibraryEntry['category'];
   /** The statuses its lists give it, for the picker's status filter. */
   statuses: CollectionStatus[];
-  /** The trips it is in already. */
-  tripIds: number[];
 }
 
 /** An entry of All places as a row of the picker. */
@@ -36,7 +34,6 @@ export function pickerPlaceOf(entry: PlacesLibraryEntry): PickerLibraryPlace {
     image_url: entry.image_url,
     category: entry.category,
     statuses: entry.origins.flatMap((o) => (o.kind === 'list' ? [o.status] : [])),
-    tripIds: entry.origins.flatMap((o) => (o.kind === 'trip' ? [o.trip_id] : [])),
   };
 }
 
