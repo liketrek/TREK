@@ -16,12 +16,12 @@ import { useLibraryCount } from '../../components/Collections/useLibraryCount'
 import { canAddToCollection, canRemoveFromCollection, collectionRoleOf } from '../../utils/collectionAccess'
 import { addListener, removeListener } from '../../api/websocket'
 import { useCollectionStore, ALL_SAVED } from '../../store/collectionStore'
-import { distinctPlaces } from '../../store/collectionUnion'
+import { copiesOf, distinctPlaces } from '../../store/collectionUnion'
 import type { ActiveCollectionId } from '../../store/collectionStore'
 import { categoriesApi } from '../../api/client'
 import type { Collection, CollectionStatus, CollectionFile } from '@trek/shared'
 import type { Category, Place } from '../../types'
-import { filterPlaces, sortPlaces, statusCounts, mappablePlaces, presentCategories, presentLabels } from './collectionsModel'
+import { filterPlaces, sortPlaces, statusCounts, distinctStatusCounts, mappablePlaces, presentCategories, presentLabels } from './collectionsModel'
 import type { CollectionLabelUpdateRequest } from '@trek/shared'
 
 /** Quiet time after the last collections:* event before the page reloads. */
@@ -229,6 +229,12 @@ export function useCollections() {
   const isAllSaved = activeId === ALL_SAVED
   // All saved shows a place kept in several lists once; a single list shows its own.
   const shownPlaces = useMemo(() => (isAllSaved ? distinctPlaces(places) : places), [isAllSaved, places])
+  // Each saved place with all its copies, so an action on the one row reaches every list.
+  const copies = useMemo(() => copiesOf(places), [places])
+  const withCopies = useCallback(
+    (ids: number[]) => (isAllSaved ? [...new Set(ids.flatMap(id => copies.get(id) ?? [id]))] : ids),
+    [isAllSaved, copies],
+  )
   const isOwner = activeCollection?.is_owner ?? false
 
   // The current user's permission on the active list drives what the UI offers.
@@ -260,10 +266,11 @@ export function useCollections() {
   const sharedLists = useMemo(() => collections.filter(c => c.is_owner === false), [collections])
 
   // Labels are per-collection, so never apply them on the "All saved" union.
-  const visiblePlaces = useMemo(
-    () => sortPlaces(filterPlaces(shownPlaces, statusFilter, search, categoryFilter, isAllSaved ? [] : labelFilter, ratingFilter), sortMode),
-    [shownPlaces, statusFilter, search, categoryFilter, isAllSaved, labelFilter, ratingFilter, sortMode],
-  )
+  // In All saved the filters look at every copy first, so a place shows with the copy that matches.
+  const visiblePlaces = useMemo(() => {
+    const matching = filterPlaces(places, statusFilter, search, categoryFilter, isAllSaved ? [] : labelFilter, ratingFilter)
+    return sortPlaces(isAllSaved ? distinctPlaces(matching) : matching, sortMode)
+  }, [places, statusFilter, search, categoryFilter, isAllSaved, labelFilter, ratingFilter, sortMode])
   // The list's own order can be dragged (#1457) only while every place of it is on
   // screen in that order: a single list, its own sort, no search or filter hiding
   // places, edit rights, not mid selection. With a filter on, the list says why not.
@@ -286,7 +293,7 @@ export function useCollections() {
   // filtered set empty, which tore the map out and reflowed the page to full
   // width. The filter should empty the map, not remove it.
   const hasMappable = useMemo(() => mappablePlaces(shownPlaces).length > 0, [shownPlaces])
-  const counts = useMemo(() => statusCounts(shownPlaces), [shownPlaces])
+  const counts = useMemo(() => (isAllSaved ? distinctStatusCounts(places) : statusCounts(places)), [isAllSaved, places])
 
   // ── Handlers ────────────────────────────────────────────────────────
   const handleSelectList = useCallback((id: ActiveCollectionId | 'library') => {
@@ -410,19 +417,20 @@ export function useCollections() {
 
   const handleStatusChange = useCallback(async (placeId: number, status: CollectionStatus) => {
     try {
-      await setStatus(placeId, status)
+      await Promise.all(withCopies([placeId]).map(id => setStatus(id, status)))
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
-  }, [setStatus, toast, t])
+  }, [setStatus, withCopies, toast, t])
 
   const handleDeletePlace = useCallback(async (placeId: number) => {
     try {
-      await deletePlace(placeId)
+      const ids = withCopies([placeId])
+      await (ids.length > 1 ? deleteMany(ids) : deletePlace(placeId))
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
-  }, [deletePlace, toast, t])
+  }, [deletePlace, deleteMany, withCopies, toast, t])
 
   const handleRatePlace = useCallback(async (placeId: number, rating: number | null) => {
     try {
@@ -435,11 +443,11 @@ export function useCollections() {
   const handleDeleteSelected = useCallback(async () => {
     if (selectedIds.length === 0) return
     try {
-      await deleteMany(selectedIds)
+      await deleteMany(withCopies(selectedIds))
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
-  }, [selectedIds, deleteMany, toast, t])
+  }, [selectedIds, deleteMany, withCopies, toast, t])
 
   // Select-all toggles between every visible place and none.
   const allVisibleSelected = visiblePlaces.length > 0 && visiblePlaces.every(p => selectedIds.includes(p.id))

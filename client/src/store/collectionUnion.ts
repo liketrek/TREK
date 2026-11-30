@@ -42,9 +42,25 @@ export async function loadUnionPlaces(ids: number[]): Promise<CollectionPlace[]>
 export function distinctPlaces(places: CollectionPlace[]): CollectionPlace[] {
   const seen = new Set<string>();
   return places.filter((p) => {
-    const key = p.source_place_id != null ? `trip:${p.source_place_id}` : `list:${p.id}`;
+    const key = copyKey(p);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+}
+
+/** Which place a saved place is a copy of: its trip place, or itself when it came from none. */
+export function copyKey(p: CollectionPlace): string {
+  return p.source_place_id != null ? `trip:${p.source_place_id}` : `list:${p.id}`;
+}
+
+/**
+ * Every saved place's id with the ids of all copies of the same place, so an
+ * action on the one row All saved shows (delete, a status, tags) reaches each
+ * list that keeps the place.
+ */
+export function copiesOf(places: CollectionPlace[]): Map<number, number[]> {
+  const byKey = new Map<string, number[]>();
+  for (const p of places) byKey.set(copyKey(p), [...(byKey.get(copyKey(p)) ?? []), p.id]);
+  return new Map(places.map((p) => [p.id, byKey.get(copyKey(p)) ?? [p.id]]));
 }

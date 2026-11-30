@@ -1,8 +1,8 @@
-// FE-STORE-COLUNION-001 to FE-STORE-COLUNION-002: the places of several lists, each place once.
+// FE-STORE-COLUNION-001 to FE-STORE-COLUNION-003: the places of several lists, each place once.
 import type { CollectionPlace } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
 
-import { distinctPlaces } from './collectionUnion';
+import { copiesOf, distinctPlaces } from './collectionUnion';
 
 const saved = (id: number, over: Partial<CollectionPlace> = {}): CollectionPlace => ({
   id,
@@ -25,5 +25,15 @@ describe('distinctPlaces', () => {
     const b = saved(2, { collection_id: 2, name: 'Senso-ji' });
     expect(distinctPlaces([a, b])).toEqual([a, b]);
     expect(distinctPlaces([])).toEqual([]);
+  });
+
+  it('FE-STORE-COLUNION-003: each saved place knows every copy of its place, and a lone one only itself', () => {
+    const tower = saved(9, { source_place_id: 1 });
+    const again = saved(10, { collection_id: 2, source_place_id: 1 });
+    const lone = saved(11);
+    const copies = copiesOf([tower, again, lone]);
+    expect(copies.get(9)).toEqual([9, 10]);
+    expect(copies.get(10)).toEqual([9, 10]);
+    expect(copies.get(11)).toEqual([11]);
   });
 });

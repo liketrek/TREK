@@ -1,4 +1,4 @@
-// FE-PAGE-COLL-001 to FE-PAGE-COLL-098
+// FE-PAGE-COLL-001 to FE-PAGE-COLL-100
 // The Collections page hook. The collection store is replaced by a fixture so
 // every handler/branch can be driven directly; the categories request goes
 // through MSW, and the websocket module is already mocked in tests/setup.ts.
@@ -1453,5 +1453,49 @@ describe('useCollections — route that is an invite (#2645)', () => {
     expect(navigate).toHaveBeenLastCalledWith('/places')
     act(() => result.current.handleSelectList('all'))
     expect(navigate).toHaveBeenLastCalledWith('/places/saved')
+  })
+})
+
+describe('useCollections: All saved shows a place kept in several lists once', () => {
+  // The Belem Tower saved into two lists from one trip place, visited in the second.
+  const belemA = () => place({ id: 9, collection_id: 1, name: 'Belem Tower', source_trip_id: 1, source_place_id: 1, status: 'want' })
+  const belemB = () => place({ id: 10, collection_id: 2, name: 'Belem Tower', source_trip_id: 1, source_place_id: 1, status: 'visited' })
+  const senso = () => place({ id: 2, collection_id: 2, name: 'Senso-ji' })
+
+  it('FE-PAGE-COLL-099: one row per place, filtered and counted over every copy', async () => {
+    store.activeId = 'all'
+    store.places = [belemA(), belemB(), senso()]
+    const { result, rerender } = await setup()
+    expect(result.current.places.map(p => p.id)).toEqual([9, 2])
+    expect(result.current.visiblePlaces.map(p => p.id).sort((a, b) => a - b)).toEqual([2, 9])
+    expect(result.current.counts).toMatchObject({ all: 2, want: 1, visited: 1, idea: 1 })
+    // Under Visited the place shows with the copy that is visited.
+    store.statusFilter = 'visited'
+    rerender()
+    expect(result.current.visiblePlaces.map(p => p.id)).toEqual([10])
+    // One list shows its own copy, counted as it is.
+    store.activeId = 1
+    store.statusFilter = 'all'
+    store.places = [belemA()]
+    rerender()
+    expect(result.current.counts).toMatchObject({ all: 1, want: 1 })
+  })
+
+  it('FE-PAGE-COLL-100: deleting or setting the status of the row reaches every copy', async () => {
+    store.activeId = 'all'
+    store.places = [belemA(), belemB(), senso()]
+    store.selectedIds = [9]
+    const { result } = await setup()
+    await act(async () => { await result.current.handleDeletePlace(9) })
+    expect(store.deleteMany).toHaveBeenLastCalledWith([9, 10])
+    expect(store.deletePlace).not.toHaveBeenCalled()
+    await act(async () => { await result.current.handleDeleteSelected() })
+    expect(store.deleteMany).toHaveBeenLastCalledWith([9, 10])
+    await act(async () => { await result.current.handleStatusChange(9, 'visited') })
+    expect(store.setStatus).toHaveBeenCalledWith(9, 'visited')
+    expect(store.setStatus).toHaveBeenCalledWith(10, 'visited')
+    // A place kept once is deleted on its own.
+    await act(async () => { await result.current.handleDeletePlace(2) })
+    expect(store.deletePlace).toHaveBeenCalledWith(2)
   })
 })

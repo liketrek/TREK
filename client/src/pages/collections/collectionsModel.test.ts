@@ -6,6 +6,7 @@ import {
   filterPlaces,
   sortPlaces,
   statusCounts,
+  distinctStatusCounts,
   presentCategories,
   presentLabels,
   mappablePlaces,
@@ -39,6 +40,7 @@ interface PlaceLike {
   created_at?: string;
   label_ids?: number[];
   rating_avg?: number | null;
+  source_place_id?: number | null;
 }
 function cp(overrides: PlaceLike): CollectionPlace {
   return {
@@ -231,6 +233,19 @@ describe('collectionsModel', () => {
   });
 
   // ── statusCounts ────────────────────────────────────────────────────────────
+  describe('distinctStatusCounts', () => {
+    it('FE-COLLECTIONS-MODEL-047: a place kept in two lists counts once, under each status its copies have', () => {
+      const places = [
+        cp({ id: 9, name: 'Belem', status: 'want', source_place_id: 1 }),
+        cp({ id: 10, name: 'Belem', status: 'visited', source_place_id: 1 }),
+        cp({ id: 11, name: 'Belem', status: 'visited', source_place_id: 1 }),
+        cp({ id: 2, name: 'Senso-ji', status: 'idea' }),
+      ];
+      expect(distinctStatusCounts(places)).toEqual({ all: 2, idea: 1, want: 1, visited: 1, revisit: 0 });
+      expect(distinctStatusCounts([])).toEqual({ all: 0, idea: 0, want: 0, visited: 0, revisit: 0 });
+    });
+  });
+
   describe('statusCounts', () => {
     it('FE-COLLECTIONS-MODEL-014: counts per status plus a total under all', () => {
       const places = [
