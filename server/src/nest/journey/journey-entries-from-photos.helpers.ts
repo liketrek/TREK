@@ -126,30 +126,35 @@ export function localCaptures(photos: readonly FromPhotosPhoto[], fallbackZone: 
   const parsed = photos
     .map((photo) => ({ photo, instant: captureInstant(photo.takenAt) }))
     .filter((p) => Number.isFinite(p.instant));
-  // The zones the photos' own positions name, for those without one to borrow.
-  const geoZones = parsed
-    .map((p) => ({
-      instant: p.instant,
-      zone: isLocated(p.photo.lat, p.photo.lng) ? resolveTimeZone(p.photo.lat, p.photo.lng) : null,
-    }))
-    .filter((z): z is { instant: number; zone: string } => z.zone !== null);
+  // Resolve each position once, and index geotagged times for large galleries.
+  const locatedCaptures = parsed.map(({ photo, instant }) => {
+    const located = isLocated(photo.lat, photo.lng);
+    return { photo, instant, located, zone: located ? resolveTimeZone(photo.lat, photo.lng) : null };
+  });
+  const geoZones = locatedCaptures.filter((capture) => capture.zone !== null).sort((a, b) => a.instant - b.instant);
+  const times = geoZones.filter((capture, i) => capture.instant !== geoZones[i - 1]?.instant);
 
   const borrowed = (instant: number): string | null => {
-    let best: { distance: number; zone: string } | null = null;
-    for (const candidate of geoZones) {
-      const distance = Math.abs(candidate.instant - instant);
-      if (distance <= BORROWED_ZONE_WINDOW_MS && (!best || distance < best.distance)) {
-        best = { distance, zone: candidate.zone };
-      }
+    let left = 0;
+    let right = times.length;
+    while (left < right) {
+      const middle = Math.floor((left + right) / 2);
+      const candidate = times[middle];
+      if (candidate && candidate.instant < instant) left = middle + 1;
+      else right = middle;
     }
-    return best?.zone ?? null;
+    const before = times[left - 1];
+    const after = times[left];
+    const earlierGap = before ? instant - before.instant : Infinity;
+    const laterGap = after ? after.instant - instant : Infinity;
+    if (Math.min(earlierGap, laterGap) > BORROWED_ZONE_WINDOW_MS) return null;
+    return (earlierGap <= laterGap ? before : after)?.zone ?? null;
   };
 
-  return parsed.map(({ photo, instant }) => {
-    const located = isLocated(photo.lat, photo.lng);
+  return locatedCaptures.map(({ photo, instant, located, zone: positionZone }) => {
     const offset = carriedOffsetMinutes(photo.takenAt);
     if (offset !== null) return { ...photo, instant, ...atOffset(instant, offset), zone: offsetLabel(offset), located };
-    const zone = (located ? resolveTimeZone(photo.lat, photo.lng) : null) ?? borrowed(instant) ?? fallbackZone ?? 'UTC';
+    const zone = positionZone ?? borrowed(instant) ?? fallbackZone ?? 'UTC';
     const parts = localParts(new Date(instant).toISOString(), zone);
     // localParts answers nulls only for a zone the runtime does not know; UTC then.
     if (!parts.date || !parts.time) return { ...photo, instant, ...atOffset(instant, 0), zone: 'UTC', located };
