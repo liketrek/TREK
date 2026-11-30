@@ -1,5 +1,9 @@
 import type { AppSettingsRepository } from '../../../src/db/repositories/AppSettings.repository';
-import { WebauthnConfigService, originWithinRpScope } from '../../../src/nest/auth/webauthn-config.service';
+import {
+  WebauthnConfigService,
+  originWithinRpScope,
+  passkeyVerificationOrigins,
+} from '../../../src/nest/auth/webauthn-config.service';
 import { Logger } from '@nestjs/common';
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -179,6 +183,39 @@ describe('WebauthnConfigService.resolve', () => {
     expect(await svc.resolve()).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+});
+
+describe('passkeyVerificationOrigins', () => {
+  it('WAC-019: keeps the application origin when the relying party ID is shared', async () => {
+    appUrlRef.value = 'https://trek.example.org';
+    settingsStore.set('webauthn_rp_id', 'example.org');
+    const config = (await svc.resolve())!;
+
+    expect(passkeyVerificationOrigins(config, 'https://example.org')).toEqual(['https://trek.example.org']);
+    expect(passkeyVerificationOrigins(config, 'https://trek.example.org')).toEqual(['https://trek.example.org']);
+  });
+
+  it('WAC-020: tolerates a proxy scheme and port on the configured RP host', async () => {
+    appUrlRef.value = 'http://trek.example.org:3001';
+    const config = (await svc.resolve())!;
+
+    expect(passkeyVerificationOrigins(config, 'https://trek.example.org:8443')).toEqual([
+      'http://trek.example.org:3001',
+      'https://trek.example.org:8443',
+    ]);
+    expect(passkeyVerificationOrigins(config, 'https://other.trek.example.org')).toEqual(config.origins);
+  });
+
+  it('WAC-021: applies an explicit list exactly, including its ports', async () => {
+    settingsStore.set('webauthn_rp_id', 'example.org');
+    settingsStore.set('webauthn_origins', 'https://example.org, https://trek.example.org');
+    const config = (await svc.resolve())!;
+
+    expect(passkeyVerificationOrigins(config, 'https://example.org:8443')).toEqual([
+      'https://example.org',
+      'https://trek.example.org',
+    ]);
   });
 });
 

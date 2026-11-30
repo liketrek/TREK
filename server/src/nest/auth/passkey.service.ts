@@ -12,7 +12,12 @@ import { UnitOfWork } from '../database/unit-of-work';
 import type { SessionClient } from '../sessions/sessions.service';
 import { stripUserForClient } from './auth.helpers';
 import { AuthService } from './auth.service';
-import { WebauthnConfigService, originWithinRpScope, type WebauthnConfig } from './webauthn-config.service';
+import {
+  WebauthnConfigService,
+  originWithinRpScope,
+  passkeyVerificationOrigins,
+  type WebauthnConfig,
+} from './webauthn-config.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable, Logger } from '@nestjs/common';
 import {
@@ -183,31 +188,6 @@ export class PasskeyService {
   // -------------------------------------------------------------------------
 
   /**
-   * The origins handed to the verifier for this ceremony. An explicit operator
-   * list is honored verbatim. A derived config (APP_URL fallback) often carries
-   * the wrong scheme or port (TLS-terminating proxy, first ALLOWED_ORIGINS
-   * entry), so the browser-asserted origin is added when it is the RP ID's own
-   * host and only the scheme or port drifted.
-   *
-   * The HOST is never widened, even though the browser's rule would run a
-   * ceremony from any subdomain of the RP ID: on an apex RP ID that exact-origin
-   * list is the only thing between a taken-over sibling subdomain and an
-   * assertion this server would accept, and the browser cannot supply it. A
-   * deployment that really spans several hosts under one RP ID lists them in
-   * webauthn_origins / WEBAUTHN_ORIGINS, which is honored verbatim above.
-   */
-  private expectedOrigins(cfg: WebauthnConfig, resp: unknown): string[] {
-    if (cfg.explicitOrigins) return cfg.origins;
-    const clientOrigin = originFromResponse(resp);
-    if (!clientOrigin || cfg.origins.includes(clientOrigin) || !originWithinRpScope(clientOrigin, cfg.rpID)) {
-      return cfg.origins;
-    }
-    // Parsing cannot throw here: originWithinRpScope only says yes on a URL it parsed.
-    if (new URL(clientOrigin).hostname !== cfg.rpID) return cfg.origins;
-    return [...cfg.origins, clientOrigin];
-  }
-
-  /**
    * Pre-ceremony check of the request's Origin header against the resolved RP
    * config. A browser on an origin the derived localhost fallback can never
    * verify (nothing configured, accessed remotely) gets the actionable
@@ -298,7 +278,7 @@ export class PasskeyService {
       throw new DomainError(400, 'Registration challenge expired. Please try again.');
     }
 
-    const expectedOrigin = this.expectedOrigins(cfg, resp);
+    const expectedOrigin = passkeyVerificationOrigins(cfg, originFromResponse(resp));
     let verification;
     try {
       verification = await verifyRegistrationResponse({
@@ -413,7 +393,7 @@ export class PasskeyService {
     const cred = await this.webauthnCredentials.findByCredentialId(credId);
     if (!cred) return { ...AUTH_FAILED };
 
-    const expectedOrigin = this.expectedOrigins(cfg, resp);
+    const expectedOrigin = passkeyVerificationOrigins(cfg, originFromResponse(resp));
     let verification;
     try {
       verification = await verifyAuthenticationResponse({
