@@ -20,7 +20,8 @@ import { placeMarkerFrame, placeMarkerLook, type PlaceMarkerFlags } from './mark
 import { bottomChromePadding } from './mapChromePadding'
 import { useSelectionCameraGL } from './useSelectionCameraGL'
 import { markerPhotoHtml, placePhotoFull, placePhotoUrl } from './placePhoto'
-import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from './mapboxSetup'
+import { isStandardFamily } from './mapboxSetup'
+import { applyGl3d, glMapOptions } from './glMapOptions'
 import { attachLocationMarker, type LocationMarkerHandle } from './locationMarkerMapbox'
 import { ReservationMapboxOverlay } from './reservationsMapbox'
 import { useFlightAircraftGL } from './useFlightAircraftGL'
@@ -30,7 +31,6 @@ import { safeHexColor } from '../../utils/safeColor'
 import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, type GlMapProvider } from './glProviders'
 import { useStandardBasemapConfig } from './useStandardBasemapConfig'
 import { buildGlMap, initialMapStyle } from './glSupport'
-import { mapboxTileCacheRequest, tileCacheActive } from '../../native/tileCache'
 import LocationButton from './LocationButton'
 import { useIsPhone } from '../../mobile/useIsPhone'
 import { useGeolocation } from '../../hooks/useGeolocation'
@@ -941,21 +941,17 @@ export function MapViewGL({
     framedOnMountRef.current = framed !== null
     const initial = framed ?? { center, zoom }
 
-    const mapOptions: Record<string, unknown> = {
+    const mapOptions = glMapOptions({
+      provider: glProvider,
       container: containerRef.current,
       style: initialMapStyle(glProvider, glStyle),
       center: [initial.center[1], initial.center[0]],
       zoom: initial.zoom,
       pitch: enableMapbox3d ? 45 : 0,
       attributionControl: true,
-      antialias: mapboxQuality,
-    }
-    if (!isMapLibre) mapOptions.projection = mapboxQuality ? 'globe' : 'mercator'
-    // In the iOS app, Mapbox's own resources go through the app's tile store, so
-    // what was viewed stays on the device for up to 30 days (native/tileCache.ts).
-    if (!isMapLibre && tileCacheActive()) mapOptions.transformRequest = mapboxTileCacheRequest
-    // MapLibre's around-center rotate ping-pongs near mid-screen (#1545); false is mapbox-gl's dx rotate.
-    if (isMapLibre) mapOptions.aroundCenter = false
+      quality: mapboxQuality,
+      appTileStore: true,
+    })
 
     // Null when the GPU refused WebGL2: MapViewAuto has switched to Leaflet by then.
     const map = buildGlMap(() => new gl.Map(mapOptions as any))
@@ -994,27 +990,7 @@ export function MapViewGL({
     ;(window as any).__trek_map = map
 
     map.on('load', () => {
-      if (enableMapbox3d) {
-        // Terrain is only valuable on satellite styles — on clean vector
-        // styles it makes route lines drift off the HTML markers because
-        // the lines snap to DEM height while markers stay at sea level.
-        if (!isStandardFamily(glStyle) && wantsTerrain(glStyle)) addTerrainAndSky(map)
-        if (supportsCustom3d(glStyle)) {
-          const dark = document.documentElement.classList.contains('dark')
-          addCustom3dBuildings(map, dark)
-        }
-      }
-
-      // Mapbox Standard ships its own DEM-based terrain that kicks in
-      // below zoom 13.7. HTML markers project at sea level, so when the
-      // terrain exaggeration ramps up at lower zooms the markers drift
-      // away from the 3D buildings and route lines they belong to. The
-      // non-satellite Standard style still looks great without terrain,
-      // so flatten it out to keep markers pinned. (Satellite variants
-      // are left alone — the DEM is what gives them their character.)
-      if (glStyle === MAPBOX_DEFAULT_STYLE) {
-        try { map.setTerrain(null) } catch { /* noop */ }
-      }
+      applyGl3d(map, glStyle, enableMapbox3d, document.documentElement.classList.contains('dark'))
       // The ways of driving one leg, offered while the picker is open (#1797). Added
       // BEFORE the route source so its layers sit underneath: the current route stays the
       // brightest thing on the map, and the options read as what they are — suggestions.

@@ -7,7 +7,7 @@
   "src/components/Budget/CostsPanel.tsx": 1607,
   "src/components/Map/MapView.tsx": 1191,
   "src/components/Map/MapViewGL.test.tsx": 2919,
-  "src/components/Map/MapViewGL.tsx": 2107,
+  "src/components/Map/MapViewGL.tsx": 2083,
   "src/components/Planner/DayDetailPanel.test.tsx": 2331,
   "src/components/Planner/DayPlanSidebar.test.tsx": 5349,
   "src/components/Planner/DayPlanSidebar.tsx": 2908,

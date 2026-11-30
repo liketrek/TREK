@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useImperativeHandle, useCallback, type Ref } from 'react'
 import type mapboxgl from 'mapbox-gl'
 import { useSettingsStore } from '../../store/settingsStore'
-import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from '../Map/mapboxSetup'
+import { isStandardFamily } from '../Map/mapboxSetup'
+import { applyGl3d, glMapOptions } from '../Map/glMapOptions'
 import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, basemapLanguage, type GlMapProvider } from '../Map/glProviders'
 import { buildGlMap, initialMapStyle } from '../Map/glSupport'
 import { applySatellite } from '../Map/glRasterLayers'
 import type { BaseLayer } from '../Map/MapLayerSwitcher'
-import { mapboxTileCacheRequest, tileCacheActive } from '../../native/tileCache'
 import type { JourneyTrack } from '@trek/shared'
 import { SHOT_INDEX_ATTR, ensureJourneyPopupStyle, formatMarkerDate, journeyPopupHtml } from './journeyMapPopup'
 import { clusterPhotos, photoMarkerHtml, type MapPhoto } from './journeyPhotoLayer'
@@ -420,7 +420,8 @@ function JourneyMapGL(
     const bounds = markBounds(gl, [], entryPoints)
     const hasPoints = items.length > 0 || stableTrail.length > 0
 
-    const mapOptions: Record<string, unknown> = {
+    const mapOptions = glMapOptions({
+      provider: glProvider,
       container: containerRef.current,
       style: initialMapStyle(glProvider, glStyle),
       center: hasPoints ? bounds.getCenter() : [0, 30],
@@ -430,15 +431,9 @@ function JourneyMapGL(
       // carousel across the bottom of this map and the strip read through it. The
       // credit stays one tap away, which is what the OSM licence asks for.
       attributionControl: { compact: true },
-      antialias: mapboxQuality,
-    }
-    if (!isMapLibre) mapOptions.projection = mapboxQuality ? 'globe' : 'mercator'
-    // In the iOS app, Mapbox's own resources go through the app's tile store, so
-    // what was viewed stays on the device for up to 30 days (native/tileCache.ts).
-    if (!isMapLibre && tileCacheActive()) mapOptions.transformRequest = mapboxTileCacheRequest
-    // MapLibre's around-center mouse rotate ping-pongs near mid-screen (#1545)
-    // — see MapViewGL. Keep the plain dx-based rotate everywhere.
-    if (isMapLibre) mapOptions.aroundCenter = false
+      quality: mapboxQuality,
+      appTileStore: true,
+    })
 
     // Null when the GPU refused WebGL2: JourneyMapAuto has switched to Leaflet by then.
     const map = buildGlMap(() => new gl.Map(mapOptions as any))
@@ -457,15 +452,7 @@ function JourneyMapGL(
       visibilityRef.current[kind] ? base : { ...base, visibility: 'none' }
 
     map.on('load', () => {
-      if (enableMapbox3d) {
-        if (!isStandardFamily(glStyle) && wantsTerrain(glStyle)) addTerrainAndSky(map)
-        if (supportsCustom3d(glStyle)) addCustom3dBuildings(map, !!darkRef.current)
-      }
-      // Flatten Mapbox Standard's built-in DEM so HTML markers (at Z=0)
-      // stay pinned to their coordinates at every zoom and pitch.
-      if (glStyle === MAPBOX_DEFAULT_STYLE) {
-        try { map.setTerrain(null) } catch { /* noop */ }
-      }
+      applyGl3d(map, glStyle, enableMapbox3d, !!darkRef.current)
       // Pin the basemap label language to the UI language so labels don't fall back to the
       // browser/OS locale and stack multiple scripts per place (#1299).
       if (!isMapLibre && isStandardFamily(glStyle)) {
