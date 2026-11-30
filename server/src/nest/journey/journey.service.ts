@@ -1,9 +1,11 @@
 import { ADDON_IDS } from '../../addons';
 import { UserImmichRepository } from '../../db/repositories/UserImmich.repository';
 import { AddonsService } from '../addons/addons.service';
+import { UserLookupService } from '../auth-core/user-lookup.service';
 import { ImmichService } from '../memories/immich.service';
 import { PhotoProviderRegistry } from '../memories/photo-provider.registry';
 import { PhotoResolverService } from '../memories/photo-resolver.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { JourneyDomainService } from './journey-domain.service';
 import { JourneyMapService } from './journey-map.service';
 import { JourneySettingsService } from './journey-settings.service';
@@ -30,6 +32,8 @@ export class JourneyService {
     private readonly immichRepo: UserImmichRepository,
     private readonly map: JourneyMapService,
     private readonly settings: JourneySettingsService,
+    private readonly notifications: NotificationsService,
+    private readonly users: UserLookupService,
   ) {}
 
   async journeyAddonEnabled(): Promise<boolean> {
@@ -133,8 +137,42 @@ export class JourneyService {
   }
 
   // Contributors
-  addContributor(id: number, userId: number, targetUserId: number, role: 'editor' | 'viewer') {
-    return this.journey.addContributor(id, userId, targetUserId, role);
+  /**
+   * Add a contributor, and tell them (journey_invite, #1669) when they are new
+   * to the journey. Both the REST route and the MCP tool come through here.
+   * Re-adding somebody who is already on it only changes their role, which is
+   * not news worth a notification.
+   */
+  async addContributor(id: number, userId: number, targetUserId: number, role: 'editor' | 'viewer') {
+    const alreadyIn = (await this.journey.canAccessJourney(id, targetUserId)) !== null;
+    const added = await this.journey.addContributor(id, userId, targetUserId, role);
+    if (added && !alreadyIn) await this.notifyInvite(id, userId, targetUserId, role);
+    return added;
+  }
+
+  /**
+   * Fire-and-forget, like the trip and collection invites: a notification that
+   * fails never undoes the contributor who was just added.
+   *
+   * @txStandalone a notification, independent of the write it reports.
+   */
+  private async notifyInvite(journeyId: number, actorId: number, targetUserId: number, role: 'editor' | 'viewer') {
+    const journey = await this.journey.canAccessJourney(journeyId, actorId);
+    const actor = await this.users.usernameAndEmail(actorId);
+    this.notifications
+      .send({
+        event: 'journey_invite',
+        actorId,
+        scope: 'user',
+        targetId: targetUserId,
+        params: {
+          actor: actor?.username ?? '',
+          journey: journey?.title ?? '',
+          journeyId: String(journeyId),
+          role,
+        },
+      })
+      .catch(() => {});
   }
   updateContributorRole(id: number, userId: number, targetUserId: number, role: 'editor' | 'viewer') {
     return this.journey.updateContributorRole(id, userId, targetUserId, role);

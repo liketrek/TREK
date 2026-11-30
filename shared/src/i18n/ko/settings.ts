@@ -126,6 +126,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay 퓨전 초대',
   'settings.notifyVacayShare': 'Vacay 캘린더 공유',
   'settings.notifyCollectionInvite': '컬렉션 초대',
+  'settings.notifyJourneyInvite': '여정 초대',
   'settings.notifySynologySessionCleared': 'Synology 세션이 초기화되었습니다',
   'settings.notifyPluginNotification': '플러그인 알림',
   'settings.notifyPhotosShared': '공유된 사진 (Immich)',

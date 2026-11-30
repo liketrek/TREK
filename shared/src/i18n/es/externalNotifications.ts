@@ -49,6 +49,10 @@ const es: NotificationLocale = {
       title: 'Invitación a colección',
       body: `${p.actor} te invitó a compartir una colección. Abre TREK para aceptar o rechazar.`,
     }),
+    journey_invite: (p) => ({
+      title: `Invitación a una travesía: "${p.journey}"`,
+      body: `${p.actor} te ha añadido a la travesía "${p.journey}". Abre TREK para verla.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'es', { one: `${p.count} foto compartida`, other: `${p.count} fotos compartidas` }),
       body: pluralForm(p.count, 'es', {

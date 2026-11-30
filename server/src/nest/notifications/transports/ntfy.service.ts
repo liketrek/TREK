@@ -31,6 +31,7 @@ const NTFY_EVENT_META: Partial<Record<NotifEventType, { priority: 1 | 2 | 3 | 4 
   todo_due: { priority: 4, tags: ['ballot_box_with_check'] },
   vacay_share: { priority: 3, tags: ['palm_tree'] },
   collection_invite: { priority: 3, tags: ['bookmark'] },
+  journey_invite: { priority: 3, tags: ['notebook'] },
   photos_shared: { priority: 3, tags: ['camera'] },
   collab_message: { priority: 3, tags: ['speech_balloon'] },
   packing_tagged: { priority: 3, tags: ['luggage'] },

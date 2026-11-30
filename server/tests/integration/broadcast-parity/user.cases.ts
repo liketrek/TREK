@@ -466,6 +466,8 @@ const journeyCases: ParityCase[] = [
   {
     tool: 'add_journey_contributor',
     needs: ['journey', 'member'],
+    // The journey_invite notification (#1669) is held back, like the other invites.
+    stub: quietNotifications,
     args: (s) => ({ journeyId: s.journey.id, targetUserId: s.member.id, role: 'viewer' }),
     rest: {
       method: 'post',

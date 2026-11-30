@@ -49,6 +49,10 @@ const zhTW: NotificationLocale = {
       title: '收藏邀請',
       body: `${p.actor} 邀請您共享收藏。開啟 TREK 以接受或拒絕。`,
     }),
+    journey_invite: (p) => ({
+      title: `旅程邀請：「${p.journey}」`,
+      body: `${p.actor} 將你加入旅程「${p.journey}」。打開 TREK 查看。`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'zh-TW', { other: `已分享 ${p.count} 張照片` }),
       body: pluralForm(p.count, 'zh-TW', { other: `${p.actor} 在「${p.trip}」中分享了 ${p.count} 張照片。` }),

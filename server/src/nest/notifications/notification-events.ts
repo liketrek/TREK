@@ -38,6 +38,7 @@ export type NotifEventType =
   | 'vacay_invite'
   | 'vacay_share'
   | 'collection_invite'
+  | 'journey_invite'
   | 'photos_shared'
   | 'collab_message'
   | 'packing_tagged'
@@ -63,6 +64,7 @@ export const ALL_EVENT_TYPES: NotifEventType[] = [
   'vacay_invite',
   'vacay_share',
   'collection_invite',
+  'journey_invite',
   'photos_shared',
   'collab_message',
   'packing_tagged',

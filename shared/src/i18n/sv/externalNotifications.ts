@@ -49,6 +49,10 @@ const en: NotificationLocale = {
       title: 'Inbjudan till samling',
       body: `${p.actor} bjöd in dig att dela en samling. Öppna TREK för att acceptera eller avvisa.`,
     }),
+    journey_invite: (p) => ({
+      title: `Journey-inbjudan: "${p.journey}"`,
+      body: `${p.actor} har lagt till dig i Journey "${p.journey}". Öppna TREK för att läsa.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'sv', { one: `${p.count} foto delat`, other: `${p.count} foton delade` }),
       body: pluralForm(p.count, 'sv', {

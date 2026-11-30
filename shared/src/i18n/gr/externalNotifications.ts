@@ -49,6 +49,10 @@ const gr: NotificationLocale = {
       title: 'Πρόσκληση σε συλλογή',
       body: `Ο/Η ${p.actor} σας προσκάλεσε να μοιραστείτε μια συλλογή. Ανοίξτε το TREK για να αποδεχτείτε ή να απορρίψετε.`,
     }),
+    journey_invite: (p) => ({
+      title: `Πρόσκληση σε ταξίδι: "${p.journey}"`,
+      body: `Ο χρήστης ${p.actor} σας πρόσθεσε στο ταξίδι "${p.journey}". Ανοίξτε το TREK για να το δείτε.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'el', {
         one: `${p.count} φωτογραφία κοινοποιήθηκε`,

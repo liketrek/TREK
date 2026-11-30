@@ -49,6 +49,10 @@ const nl: NotificationLocale = {
       title: 'Collectie-uitnodiging',
       body: `${p.actor} nodigt je uit om een collectie te delen. Open TREK om te accepteren of af te wijzen.`,
     }),
+    journey_invite: (p) => ({
+      title: `Uitnodiging voor reisverslag: "${p.journey}"`,
+      body: `${p.actor} heeft je toegevoegd aan het reisverslag "${p.journey}". Open TREK om mee te lezen.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'nl', { one: `${p.count} foto gedeeld`, other: `${p.count} foto's gedeeld` }),
       body: pluralForm(p.count, 'nl', {

@@ -49,6 +49,10 @@ const cs: NotificationLocale = {
       title: 'Pozvánka do sbírky',
       body: `${p.actor} vás pozval ke sdílení sbírky. Otevřete TREK pro přijetí nebo odmítnutí.`,
     }),
+    journey_invite: (p) => ({
+      title: `Pozvánka do deníku: "${p.journey}"`,
+      body: `${p.actor} vás přidal(a) do cestovního deníku "${p.journey}". Otevřete TREK a podívejte se.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'cs', {
         one: `${p.count} sdílená fotka`,

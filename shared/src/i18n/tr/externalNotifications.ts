@@ -49,6 +49,10 @@ const tr: NotificationLocale = {
       title: 'Koleksiyon daveti',
       body: `${p.actor} sizi bir koleksiyonu paylaşmaya davet etti. Kabul etmek veya reddetmek için TREK’i açın.`,
     }),
+    journey_invite: (p) => ({
+      title: `Seyahat daveti: "${p.journey}"`,
+      body: `${p.actor} sizi "${p.journey}" seyahatine ekledi. Görmek için TREK'i açın.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'tr', {
         one: `${p.count} fotoğraf paylaşıldı`,

@@ -48,6 +48,10 @@ const id: NotificationLocale = {
       title: 'Undangan koleksi',
       body: `${p.actor} mengundang Anda untuk berbagi koleksi. Buka TREK untuk menerima atau menolak.`,
     }),
+    journey_invite: (p) => ({
+      title: `Undangan jurnal perjalanan: "${p.journey}"`,
+      body: `${p.actor} menambahkan Anda ke jurnal perjalanan "${p.journey}". Buka TREK untuk melihatnya.`,
+    }),
     photos_shared: (p) => ({
       title: `${p.count} foto dibagikan`,
       body: `${p.actor} membagikan ${p.count} foto di "${p.trip}".`,

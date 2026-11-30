@@ -1,11 +1,13 @@
 import { Users } from '../../db/entities/Users.entity';
 import { AddonsModule } from '../addons/addons.module';
 import { AppConfigModule } from '../app-config/app-config.module';
+import { UserLookupModule } from '../auth-core/user-lookup.module';
 import { RateLimitModule } from '../common/rate-limit.module';
 import { UserConnectionRepositoriesModule } from '../database/user-connection-repositories.module';
 import { AllowedFileTypesModule } from '../files/allowed-file-types.module';
 import { AllowedFileTypesService } from '../files/allowed-file-types.service';
 import { MemoriesModule } from '../memories/memories.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { buildStorageUploadOptions } from '../storage/storage-upload.factory';
 import { StorageModule } from '../storage/storage.module';
 import { StorageService } from '../storage/storage.service';
@@ -47,6 +49,10 @@ import { MulterModule } from '@nestjs/platform-express';
     AddonsModule,
     // The public unlock route counts wrong passwords per address and link (#2553).
     RateLimitModule,
+    // journey_invite: the new contributor hears who added them (UserLookupService)
+    // through the notification service.
+    UserLookupModule,
+    NotificationsModule,
     // RuntimeEnvService: the controller refuses the demo account's uploads in demo mode.
     AppConfigModule,
     MemoriesModule,

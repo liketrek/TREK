@@ -50,6 +50,10 @@ const et: NotificationLocale = {
       title: 'Kogumiku kutse',
       body: `${p.actor} kutsus sind kogumikku jagama. Nõustumiseks või keeldumiseks ava TREK.`,
     }),
+    journey_invite: (p) => ({
+      title: `Reisiloo kutse: "${p.journey}"`,
+      body: `${p.actor} lisas sind reisiloo "${p.journey}" juurde. Ava TREK, et seda vaadata.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'et', { one: `Jagatud ${p.count} foto`, other: `Jagatud ${p.count} fotot` }),
       body: pluralForm(p.count, 'et', {

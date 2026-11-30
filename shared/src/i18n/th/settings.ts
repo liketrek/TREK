@@ -624,6 +624,7 @@ const settings: TranslationStrings = {
   'settings.valhallaProviderOption.fossgis': 'Valhalla สาธารณะ (FOSSGIS)',
   'settings.valhallaProviderOption.custom': 'Valhalla ของคุณเอง',
   'settings.notifyCollectionInvite': 'คำเชิญเข้าคอลเลกชัน',
+  'settings.notifyJourneyInvite': 'คำเชิญเข้าร่วมการเดินทาง',
   'settings.notifySynologySessionCleared': 'ล้างเซสชัน Synology แล้ว',
   'settings.notifyPluginNotification': 'การแจ้งเตือนจากปลั๊กอิน',
   'settings.notifyReplicaFailure': 'การทำสำเนาที่เก็บข้อมูลล้มเหลว',

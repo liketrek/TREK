@@ -49,6 +49,10 @@ const uk: NotificationLocale = {
       title: 'Запрошення до колекції',
       body: `${p.actor} запрошує вас поділитися колекцією. Відкрийте TREK, щоб прийняти або відхилити.`,
     }),
+    journey_invite: (p) => ({
+      title: `Запрошення до щоденника: «${p.journey}»`,
+      body: `${p.actor} додав(ла) вас до щоденника подорожей «${p.journey}». Відкрийте TREK, щоб переглянути.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'uk', {
         one: `${p.count} нове фото`,

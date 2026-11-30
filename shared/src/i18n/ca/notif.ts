@@ -59,7 +59,10 @@ const notif: TranslationStrings = {
 
   'notif.collection_invite.title': 'Invitació a una col·lecció',
   'notif.collection_invite.text': "{actor} t'ha enviat una invitació per compartir una col·lecció",
+  'notif.journey_invite.title': 'Invitació a una travesia',
+  'notif.journey_invite.text': "{actor} t'ha afegit a la travesia {journey}",
   'notif.action.view_collection': 'Veure col·lecció',
+  'notif.action.view_journey': 'Veure la travesia',
   'notif.mail_booking_added.title': 'Reserva afegida des d’un correu',
   'notif.mail_booking_added.text': '{booking} s’ha afegit a {trip}',
   'notif.mail_booking_added.shared': '{actor} ha afegit {booking} a {trip} des d’un correu reenviat',

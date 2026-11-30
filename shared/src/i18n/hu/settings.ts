@@ -130,6 +130,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay összevonási meghívók',
   'settings.notifyVacayShare': 'Vacay naptármegosztások',
   'settings.notifyCollectionInvite': 'Gyűjteménymeghívók',
+  'settings.notifyJourneyInvite': 'Útinapló meghívók',
   'settings.notifySynologySessionCleared': 'Synology munkamenet törölve',
   'settings.notifyPluginNotification': 'Bővítményértesítések',
   'settings.notifyPhotosShared': 'Megosztott fotók (Immich)',

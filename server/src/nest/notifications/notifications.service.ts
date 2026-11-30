@@ -238,6 +238,14 @@ const EVENT_NOTIFICATION_CONFIG: Record<string, EventNotifConfig> = {
     navigateTextKey: 'notif.action.view_collection',
     navigateTarget: (p) => (p.collectionId ? `/collections/${p.collectionId}` : '/collections'),
   },
+  // Somebody added you to their journey (#1669): the button opens it.
+  journey_invite: {
+    inAppType: 'navigate',
+    titleKey: 'notif.journey_invite.title',
+    textKey: 'notif.journey_invite.text',
+    navigateTextKey: 'notif.action.view_journey',
+    navigateTarget: (p) => (p.journeyId ? `/journey/${p.journeyId}` : '/journey'),
+  },
   photos_shared: {
     inAppType: 'navigate',
     titleKey: 'notif.photos_shared.title',

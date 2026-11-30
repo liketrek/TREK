@@ -131,6 +131,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay Fusion-Einladungen',
   'settings.notifyVacayShare': 'Vacay Kalender-Freigaben',
   'settings.notifyCollectionInvite': 'Sammlungs-Einladungen',
+  'settings.notifyJourneyInvite': 'Journey-Einladungen',
   'settings.notifySynologySessionCleared': 'Synology-Sitzung beendet',
   'settings.notifyPluginNotification': 'Plugin-Benachrichtigungen',
   'settings.notifyPhotosShared': 'Geteilte Fotos (Immich)',

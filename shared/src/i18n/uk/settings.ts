@@ -132,6 +132,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': "Запрошення об'єднання Vacay",
   'settings.notifyVacayShare': 'Спільний доступ до календарів Vacay',
   'settings.notifyCollectionInvite': 'Запрошення до колекцій',
+  'settings.notifyJourneyInvite': 'Запрошення до щоденників подорожей',
   'settings.notifySynologySessionCleared': 'Сеанс Synology скинуто',
   'settings.notifyPluginNotification': 'Сповіщення плагінів',
   'settings.notifyPhotosShared': 'Спільні фото (Immich)',

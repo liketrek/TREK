@@ -128,6 +128,8 @@ export class NotificationPreferencesService {
         return on(ADDON_IDS.VACAY);
       case 'collection_invite':
         return on(ADDON_IDS.COLLECTIONS);
+      case 'journey_invite':
+        return on(ADDON_IDS.JOURNEY);
       case 'collab_message':
         return on(ADDON_IDS.COLLAB);
       case 'packing_tagged':

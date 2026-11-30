@@ -49,6 +49,10 @@ const az: NotificationLocale = {
       title: 'Kolleksiya dəvəti',
       body: `${p.actor} sizi kolleksiyanı paylaşmağa dəvət etdi. Qəbul və ya rədd etmək üçün TREK-i açın.`,
     }),
+    journey_invite: (p) => ({
+      title: `Gündəliyə dəvət: "${p.journey}"`,
+      body: `${p.actor} sizi "${p.journey}" səyahət gündəliyinə əlavə etdi. Baxmaq üçün TREK-i açın.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'az', { one: `${p.count} foto paylaşıldı`, other: `${p.count} foto paylaşıldı` }),
       body: pluralForm(p.count, 'az', {

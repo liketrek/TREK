@@ -129,6 +129,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay-fusieuitnodigingen',
   'settings.notifyVacayShare': 'Gedeelde Vacay-kalenders',
   'settings.notifyCollectionInvite': 'Collectie-uitnodigingen',
+  'settings.notifyJourneyInvite': 'Uitnodigingen voor reisverslagen',
   'settings.notifySynologySessionCleared': 'Synology-sessie gewist',
   'settings.notifyPluginNotification': 'Pluginmeldingen',
   'settings.notifyPhotosShared': "Gedeelde foto's (Immich)",

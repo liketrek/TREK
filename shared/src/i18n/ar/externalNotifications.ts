@@ -49,6 +49,10 @@ const ar: NotificationLocale = {
       title: 'دعوة إلى مجموعة',
       body: `${p.actor} يدعوك لمشاركة مجموعة. افتح TREK للقبول أو الرفض.`,
     }),
+    journey_invite: (p) => ({
+      title: `دعوة إلى يوميات: "${p.journey}"`,
+      body: `${p.actor} أضافك إلى اليوميات "${p.journey}". افتح TREK لتطّلع عليها.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'ar', {
         zero: 'لم تتم مشاركة أي صورة',

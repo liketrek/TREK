@@ -49,6 +49,10 @@ const he: NotificationLocale = {
       title: 'הזמנה לאוסף',
       body: `${p.actor} הזמין/ה אתכם לשתף אוסף. פתחו את TREK כדי לאשר או לדחות.`,
     }),
+    journey_invite: (p) => ({
+      title: `הזמנה ליומן מסע: "${p.journey}"`,
+      body: `${p.actor} הוסיף/ה אותך ליומן המסע "${p.journey}". פתח/י את TREK כדי לצפות בו.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'he', {
         one: 'תמונה אחת שותפה',

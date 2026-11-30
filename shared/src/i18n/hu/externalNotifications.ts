@@ -49,6 +49,10 @@ const hu: NotificationLocale = {
       title: 'Gyűjtemény meghívó',
       body: `${p.actor} meghívott egy gyűjtemény megosztására. Nyissa meg a TREK-et az elfogadáshoz vagy elutasításhoz.`,
     }),
+    journey_invite: (p) => ({
+      title: `Útinapló meghívó: "${p.journey}"`,
+      body: `${p.actor} hozzáadott a(z) "${p.journey}" útinaplóhoz. Nyisd meg a TREK-et a megtekintéshez.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'hu', { one: `${p.count} fotó megosztva`, other: `${p.count} fotó megosztva` }),
       body: pluralForm(p.count, 'hu', {

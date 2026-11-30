@@ -130,6 +130,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Приглашения слияния Vacay',
   'settings.notifyVacayShare': 'Общий доступ к календарю Vacay',
   'settings.notifyCollectionInvite': 'Приглашения в коллекции',
+  'settings.notifyJourneyInvite': 'Приглашения в путешествия',
   'settings.notifySynologySessionCleared': 'Сессия Synology сброшена',
   'settings.notifyPluginNotification': 'Уведомления плагинов',
   'settings.notifyPhotosShared': 'Общие фото (Immich)',

@@ -128,6 +128,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'دعوات دمج الإجازات',
   'settings.notifyVacayShare': 'مشاركات تقويم Vacay',
   'settings.notifyCollectionInvite': 'دعوات المجموعات',
+  'settings.notifyJourneyInvite': 'دعوات اليوميات',
   'settings.notifySynologySessionCleared': 'تمت إعادة تعيين جلسة Synology',
   'settings.notifyPluginNotification': 'إشعارات المكونات الإضافية',
   'settings.notifyPhotosShared': 'صور مشتركة (Immich)',

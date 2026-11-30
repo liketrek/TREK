@@ -49,6 +49,10 @@ const pl: NotificationLocale = {
       title: 'Zaproszenie do kolekcji',
       body: `${p.actor} zaprosił Cię do udostępnienia kolekcji. Otwórz TREK, aby zaakceptować lub odrzucić.`,
     }),
+    journey_invite: (p) => ({
+      title: `Zaproszenie do dziennika podróży: "${p.journey}"`,
+      body: `${p.actor} dodał(a) Cię do dziennika podróży "${p.journey}". Otwórz TREK, aby go zobaczyć.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'pl', {
         one: `Udostępniono ${p.count} zdjęcie`,

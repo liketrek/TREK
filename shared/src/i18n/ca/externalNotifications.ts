@@ -87,6 +87,10 @@ const ca: NotificationLocale = {
       title: 'Invitació a una col·lecció',
       body: `${p.actor} t'ha convidat a compartir una col·lecció. Obre TREK per acceptar-la o rebutjar-la.`,
     }),
+    journey_invite: (p) => ({
+      title: `Invitació a una travesia: "${p.journey}"`,
+      body: `${p.actor} t'ha afegit a la travesia "${p.journey}". Obre TREK per veure-la.`,
+    }),
     wanderer_source_hint: (p) => ({
       title: `Camí de wanderer: ${p.tour}`,
       body:

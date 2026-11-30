@@ -137,6 +137,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Προσκλήσεις Vacay fusion',
   'settings.notifyVacayShare': 'Κοινοποιήσεις ημερολογίου Vacay',
   'settings.notifyCollectionInvite': 'Προσκλήσεις σε συλλογές',
+  'settings.notifyJourneyInvite': 'Προσκλήσεις σε ταξίδια',
   'settings.notifySynologySessionCleared': 'Η σύνδεση Synology τερματίστηκε',
   'settings.notifyPluginNotification': 'Ειδοποιήσεις προσθέτων',
   'settings.notifyPhotosShared': 'Κοινόχρηστες φωτογραφίες (Immich)',

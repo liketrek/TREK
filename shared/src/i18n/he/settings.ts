@@ -139,6 +139,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'הזמנות לאיחוד חופשות',
   'settings.notifyVacayShare': 'שיתופי לוח חופשות',
   'settings.notifyCollectionInvite': 'הזמנות לאוספים',
+  'settings.notifyJourneyInvite': 'הזמנות ליומני מסע',
   'settings.notifySynologySessionCleared': 'הפעלת Synology נוקתה',
   'settings.notifyPluginNotification': 'התראות תוספים',
   'settings.notifyPhotosShared': 'תמונות משותפות (Immich)',

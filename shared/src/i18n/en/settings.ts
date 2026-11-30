@@ -140,6 +140,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay fusion invitations',
   'settings.notifyVacayShare': 'Vacay calendar shares',
   'settings.notifyCollectionInvite': 'Collection invitations',
+  'settings.notifyJourneyInvite': 'Journey invitations',
   'settings.notifySynologySessionCleared': 'Synology session cleared',
   'settings.notifyPluginNotification': 'Plugin notifications',
   'settings.notifyPhotosShared': 'Shared photos (Immich)',

@@ -134,6 +134,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay samanslagnings inbjudningar',
   'settings.notifyVacayShare': 'Vacay kalender delningar',
   'settings.notifyCollectionInvite': 'Inbjudningar till samlingar',
+  'settings.notifyJourneyInvite': 'Journey-inbjudningar',
   'settings.notifySynologySessionCleared': 'Synology-session rensad',
   'settings.notifyPluginNotification': 'Pluginaviseringar',
   'settings.notifyPhotosShared': 'Delade foton (Immich)',

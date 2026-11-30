@@ -32,6 +32,7 @@ export type NotificationEventKey =
   | 'vacay_invite'
   | 'vacay_share'
   | 'collection_invite'
+  | 'journey_invite'
   | 'photos_shared'
   | 'collab_message'
   | 'packing_tagged'

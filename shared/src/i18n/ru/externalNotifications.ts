@@ -49,6 +49,10 @@ const ru: NotificationLocale = {
       title: 'Приглашение в коллекцию',
       body: `${p.actor} приглашает вас поделиться коллекцией. Откройте TREK для подтверждения.`,
     }),
+    journey_invite: (p) => ({
+      title: `Приглашение в путешествие: «${p.journey}»`,
+      body: `${p.actor} добавил(а) вас в путешествие «${p.journey}». Откройте TREK, чтобы посмотреть.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'ru', {
         one: `${p.count} фото опубликовано`,

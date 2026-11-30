@@ -48,6 +48,10 @@ const ko: NotificationLocale = {
       title: '컬렉션 초대',
       body: `${p.actor}이(가) 컬렉션 공유에 초대했습니다. TREK을 열어 수락하거나 거절하세요.`,
     }),
+    journey_invite: (p) => ({
+      title: `여정 초대: "${p.journey}"`,
+      body: `${p.actor}님이 회원님을 여정 "${p.journey}"에 추가했습니다. TREK을 열어 확인하세요.`,
+    }),
     photos_shared: (p) => ({
       title: `사진 ${p.count}장이 공유되었습니다`,
       body: `${p.actor}이(가) "${p.trip}"에서 사진 ${p.count}장을 공유했습니다.`,

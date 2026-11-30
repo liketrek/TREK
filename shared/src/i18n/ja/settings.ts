@@ -126,6 +126,7 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay fusion の招待',
   'settings.notifyVacayShare': 'Vacay カレンダーの共有',
   'settings.notifyCollectionInvite': 'コレクションへの招待',
+  'settings.notifyJourneyInvite': '日記への招待',
   'settings.notifySynologySessionCleared': 'Synologyセッションがクリアされました',
   'settings.notifyPluginNotification': 'プラグイン通知',
   'settings.notifyPhotosShared': '共有写真（Immich）',

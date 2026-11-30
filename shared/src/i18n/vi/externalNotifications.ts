@@ -48,6 +48,10 @@ const en: NotificationLocale = {
       title: 'Lời mời bộ sưu tập',
       body: `${p.actor} đã mời bạn chia sẻ một bộ sưu tập. Mở TREK để chấp nhận hoặc từ chối.`,
     }),
+    journey_invite: (p) => ({
+      title: `Lời mời hành trình: "${p.journey}"`,
+      body: `${p.actor} đã thêm bạn vào hành trình "${p.journey}". Mở TREK để xem.`,
+    }),
     photos_shared: (p) => ({
       title: `Đã chia sẻ ${p.count} ảnh`,
       body: `${p.actor} đã chia sẻ ${p.count} ảnh trong "${p.trip}".`,

@@ -48,6 +48,7 @@ The following events are configurable in user settings:
 | `vacay_invite` | You were invited to fuse vacation plans |
 | `vacay_share` | Someone shared their vacation calendar with you (view only) |
 | `collection_invite` | Someone invited you to share a collection |
+| `journey_invite` | Someone added you to their journey as an editor or a reader |
 | `photos_shared` | Photos were shared with a trip |
 | `collab_message` | A new message in a collaborative trip |
 | `packing_tagged` | You were assigned to a packing category in a trip |

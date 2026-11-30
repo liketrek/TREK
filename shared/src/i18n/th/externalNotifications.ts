@@ -48,6 +48,10 @@ const th: NotificationLocale = {
       title: 'คำเชิญให้แชร์คอลเลกชัน',
       body: `${p.actor} เชิญคุณให้แชร์คอลเลกชัน เปิด TREK เพื่อยอมรับหรือปฏิเสธ`,
     }),
+    journey_invite: (p) => ({
+      title: `คำเชิญเข้าร่วมการเดินทาง: "${p.journey}"`,
+      body: `${p.actor} เพิ่มคุณในการเดินทาง "${p.journey}" แล้ว เปิด TREK เพื่อดู`,
+    }),
     photos_shared: (p) => ({
       title: `แชร์รูปภาพ ${p.count} รูปแล้ว`,
       body: `${p.actor} แชร์รูปภาพ ${p.count} รูปใน "${p.trip}"`,
