@@ -94,10 +94,15 @@ export function useEffectiveMapEngine(tileUrl: string | undefined): EffectiveMap
     pill = { kind: 'classic' };
   }
 
+  if (glFallback) {
+    return maplibreFailed
+      ? { engine: null, tileUrlOverride: offlineStyle, pill }
+      : { engine: 'maplibre-gl', styleOverride: offlineStyle, pill };
+  }
   return {
-    engine: glFallback ? (maplibreFailed ? null : 'maplibre-gl') : drawn.engine,
-    styleOverride: glFallback && !maplibreFailed ? offlineStyle : drawn.style,
-    tileUrlOverride: leafletFallback || (glFallback && maplibreFailed) ? offlineStyle : undefined,
+    engine: drawn.engine,
+    styleOverride: drawn.style,
+    tileUrlOverride: leafletFallback ? offlineStyle : undefined,
     pill,
   };
 }

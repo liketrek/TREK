@@ -282,7 +282,6 @@ export class SettingsService {
         // null/undefined means "reset to built-in default" — delete the row
         if (value === null || value === undefined) {
           await this.appSettings.deleteValue(appKey);
-          if (key === 'map_provider') await this.appSettings.deleteValue(MAP_PROVIDER_DEFAULT_CHOSEN_KEY);
           continue;
         }
 
@@ -300,9 +299,11 @@ export class SettingsService {
           ? (maybe_encrypt_api_key(String(value)) ?? String(value))
           : JSON.stringify(value);
         await this.appSettings.setValue(appKey, stored);
-        // The admin page saves a field only when the admin sets it, so a stored
-        // provider default is always a choice a managed install has to keep.
-        if (key === 'map_provider') await this.appSettings.setValue(MAP_PROVIDER_DEFAULT_CHOSEN_KEY, 'true');
+      }
+      // An admin provider change and its marker are one transaction.
+      if (Object.hasOwn(partial, 'map_provider')) {
+        if (partial.map_provider == null) await this.appSettings.deleteValue(MAP_PROVIDER_DEFAULT_CHOSEN_KEY);
+        else await this.appSettings.setValue(MAP_PROVIDER_DEFAULT_CHOSEN_KEY, 'true');
       }
     });
   }

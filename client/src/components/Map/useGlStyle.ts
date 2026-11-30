@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 import { useSettingsStore } from '../../store/settingsStore';
 import type { GlStyle } from './glBasemap';
@@ -16,7 +16,9 @@ export function useGlStyle(provider: GlMapProvider, override: GlStyle | undefine
   const maplibreStyle = useSettingsStore((s) => s.settings.maplibre_style || '');
   const style = override ?? styleForActiveProvider(provider, mapboxStyle, maplibreStyle);
   const latestStyle = useRef(style);
-  latestStyle.current = style;
+  useLayoutEffect(() => {
+    latestStyle.current = style;
+  }, [style]);
   const canSwap = provider === 'maplibre-gl' && preservesMapLibreLayers(style);
   useEffect(() => {
     if (canSwap) swapMapLibreBasemap(map.current, style);

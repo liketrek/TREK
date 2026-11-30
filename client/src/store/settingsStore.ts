@@ -9,7 +9,7 @@ import { normalizeTileUrl, stripTileApiKey } from '../utils/tileUrl'
 import { clearTileCache } from '../sync/tilePrefetcher'
 import { cacheAccountSettings, cacheAccountSettingsPatch, cachedAccountSettings } from '../db/cacheAccountSettings'
 import { rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
-import { clearGlEngineFailure } from '../components/Map/glWatchdog'
+import { clearGlEngineFailure } from '../utils/webgl'
 
 function retrySelectedEngine(previous: Settings['map_provider'], next: Settings[keyof Settings]) {
   if (previous !== next && (next === 'mapbox-gl' || next === 'maplibre-gl')) clearGlEngineFailure(next)

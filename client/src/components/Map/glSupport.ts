@@ -1,10 +1,17 @@
 import { useSyncExternalStore } from 'react';
 import { offlineStyle } from '../../native/offlineTiles';
-import { hasWebGL, reportWebGLFailure, subscribeWebGL, webGLFailures } from '../../utils/webgl';
+import {
+  hasGlEngineFailure,
+  hasWebGL,
+  reportGlEngineFailure,
+  reportWebGLFailure,
+  subscribeWebGL,
+  webGLFailures,
+} from '../../utils/webgl';
 import { isGlRasterStyle, type GlStyle } from './glBasemap';
 import { rememberMapLibreBasemap } from './glBasemapSwap';
 import type { GlMapProvider } from './glProviders';
-import { hasGlEngineFailure, reportGlEngineFailure, subscribeGlEngineFailure, watchGlEngine } from './glWatchdog';
+import { watchGlEngine } from './glWatchdog';
 import { watchRasterHealth } from './rasterHealth';
 
 /*
@@ -50,7 +57,7 @@ export function useGlRenderer(
 
 export function useGlEngineFailed(provider: GlMapProvider | null): boolean {
   const snapshot = () => provider !== null && hasGlEngineFailure(provider);
-  return useSyncExternalStore(subscribeGlEngineFailure, snapshot, snapshot);
+  return useSyncExternalStore(subscribeWebGL, snapshot, snapshot);
 }
 
 /** Whether 3D (the GL terrain map) can run here, kept current the same way. */

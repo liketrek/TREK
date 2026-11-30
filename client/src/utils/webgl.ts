@@ -1,3 +1,5 @@
+import type { Settings } from '../types'
+
 /**
  * Whether this browser will hand a GL map a WebGL2 context. MapLibre 6 and
  * Mapbox GL 3 both ask for webgl2 and nothing else.
@@ -31,6 +33,40 @@ export function hasWebGL(): boolean {
 
 const listeners = new Set<() => void>()
 let failures = 0
+type GlEngine = Exclude<NonNullable<Settings['map_provider']>, 'leaflet'>
+const engineFailures = new Set<GlEngine>()
+const engineKey = (engine: GlEngine) => `glBlank:${engine}`
+
+export function hasGlEngineFailure(engine: GlEngine): boolean {
+  if (engineFailures.has(engine)) return true
+  try {
+    return globalThis.sessionStorage?.getItem(engineKey(engine)) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function reportGlEngineFailure(engine: GlEngine): void {
+  if (hasGlEngineFailure(engine)) return
+  engineFailures.add(engine)
+  try {
+    globalThis.sessionStorage?.setItem(engineKey(engine), '1')
+  } catch {
+    // The page still remembers the failure in memory.
+  }
+  for (const listener of listeners) listener()
+}
+
+export function clearGlEngineFailure(engine: GlEngine): void {
+  if (!hasGlEngineFailure(engine)) return
+  engineFailures.delete(engine)
+  try {
+    globalThis.sessionStorage?.removeItem(engineKey(engine))
+  } catch {
+    // The page's in-memory flag has already been cleared.
+  }
+  for (const listener of listeners) listener()
+}
 
 /**
  * A GL map that failed to build although the probe said yes: a GPU that offers

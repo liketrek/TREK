@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { clearGlEngineFailure, hasGlEngineFailure, watchGlEngine } from './glWatchdog';
+import { clearGlEngineFailure, hasGlEngineFailure } from '../../utils/webgl';
+import { watchGlEngine } from './glWatchdog';
 
 function fixture() {
   const canvas = document.createElement('canvas');

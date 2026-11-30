@@ -58,7 +58,7 @@ describe('isGlRasterTileRequest', () => {
   });
 
   it('FE-SYNC-GLTILECACHE-005: every host in the inline list is one the CSP lets a GL map fetch', () => {
-    const inline = [...isGlRasterTileRequest.toString().matchAll(/'([^']+\.[a-z]+)'/g)].map((m) => m[1]);
+    const inline = [...isGlRasterTileRequest.toString().matchAll(/(['"])([^'"]+\.[a-z]+)\1/g)].map((m) => m[2]);
     expect(inline.length).toBeGreaterThan(0);
     for (const host of inline) expect(RASTER_TILE_HOSTS, host).toContain(host);
   });

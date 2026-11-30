@@ -1,49 +1,10 @@
 import { OPENFREEMAP_HOST } from '@trek/shared';
 
+import { reportGlEngineFailure } from '../../utils/webgl';
 import type { GlMapProvider } from './glProviders';
 
 const RESTORE_GRACE_MS = 3000;
 const REPEATED_LOSS_MS = 60_000;
-
-const sessionKey = (provider: GlMapProvider) => `glBlank:${provider}`;
-const failures = new Set<GlMapProvider>();
-const listeners = new Set<() => void>();
-
-export function hasGlEngineFailure(provider: GlMapProvider): boolean {
-  if (failures.has(provider)) return true;
-  try {
-    return globalThis.sessionStorage?.getItem(sessionKey(provider)) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function subscribeGlEngineFailure(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function reportGlEngineFailure(provider: GlMapProvider): void {
-  if (hasGlEngineFailure(provider)) return;
-  failures.add(provider);
-  try {
-    globalThis.sessionStorage?.setItem(sessionKey(provider), '1');
-  } catch {
-    // A browser that blocks storage still falls back on this page.
-  }
-  for (const listener of listeners) listener();
-}
-
-export function clearGlEngineFailure(provider: GlMapProvider): void {
-  if (!hasGlEngineFailure(provider)) return;
-  failures.delete(provider);
-  try {
-    globalThis.sessionStorage?.removeItem(sessionKey(provider));
-  } catch {
-    // The in-memory flag has already been cleared.
-  }
-  for (const listener of listeners) listener();
-}
 
 interface WatchedGlMap {
   getCanvas(): HTMLCanvasElement;

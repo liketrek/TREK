@@ -48,7 +48,7 @@ export function preloadTripMapRenderer(provider: string | undefined, token: stri
   const engine = pickGlRenderer(provider, token)
   if (!engine) return
   const view = engine === 'maplibre-gl' ? MapViewGLMaplibre : MapViewGLMapbox
-  void view.preload().catch(() => { /* The map boundary handles this if the user opens a map. */ })
+  void view.preload().catch((error: unknown) => console.debug('[map] renderer preload failed', error))
 }
 
 export const JourneyMapGLMapbox = lazyWithRetry(async () => {

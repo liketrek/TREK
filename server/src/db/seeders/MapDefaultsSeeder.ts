@@ -1,3 +1,5 @@
+import { resolveEngine } from '../engine';
+import { writeTransaction } from '../engine/write-transaction';
 import type { DB } from '../kysely/db';
 import type { EntityManager } from '@mikro-orm/core';
 import { Seeder } from '@mikro-orm/seeder';
@@ -10,7 +12,7 @@ const STYLE = 'default_user_setting_maplibre_style';
 /** Give a new installation a starting basemap before its first user is created. */
 export class MapDefaultsSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
-    await em.transactional(async (tx) => {
+    await writeTransaction(em, resolveEngine(), async (tx) => {
       const db = (tx as SqlEntityManager).getKysely<Pick<DB, 'app_settings' | 'schema_version' | 'users'>>();
       // SchemaVersionSeeder writes this marker after the first bootstrap even on
       // SSO-only installations that are still waiting for their first account.
