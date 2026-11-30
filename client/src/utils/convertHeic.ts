@@ -1,3 +1,4 @@
+import type { PhotoCapture } from './heicCapture'
 import type { CapturedFile } from './photoCapture'
 
 function looksLikeHeic(file: File): boolean {
@@ -24,6 +25,20 @@ export async function normalizeImageFile(file: File): Promise<File> {
 }
 
 /**
+ * The HEIC's capture time and place, or null. The reader is a chunk of its own:
+ * when it cannot be loaded the photo still goes up, only without them.
+ */
+async function readCapture(file: File): Promise<PhotoCapture | null> {
+  try {
+    const { readHeicCapture } = await import('./heicCapture')
+    return await readHeicCapture(file)
+  } catch {
+    // A chunk that failed to load costs the capture, never the upload.
+    return null
+  }
+}
+
+/**
  * A journey photo made ready to upload. A HEIC is converted like any other image,
  * but its capture time and place are read first and travel on the converted file
  * (`capture`), since the conversion drops them; the upload hands them to the server,
@@ -32,8 +47,7 @@ export async function normalizeImageFile(file: File): Promise<File> {
  */
 async function normalizeJourneyPhoto(file: File): Promise<CapturedFile> {
   if (!looksLikeHeic(file)) return file
-  const { readHeicCapture } = await import('./heicCapture')
-  const capture = await readHeicCapture(file)
+  const capture = await readCapture(file)
   const converted: CapturedFile | null = await convertHeic(file)
   if (!converted) return file
   if (capture) converted.capture = capture

@@ -367,14 +367,6 @@ export const journeyEntryUpdateRequestSchema = z.looseObject({});
 export type JourneyEntryUpdateRequest = z.infer<typeof journeyEntryUpdateRequestSchema>;
 
 /**
- * Multipart field alongside the uploaded files.
- *
- * `.optional()` is not decoration: a multipart request with files and no text
- * fields arrives with NO body at all, and the handler answers 'No files
- * uploaded' for the empty case. Without this the pipe would answer
- * 'body: Invalid input: expected object' first and the message would change.
- */
-/**
  * When and where an uploaded photo was taken, as the client read it from a HEIC
  * before converting it to a JPEG that no longer carries it (#3120). Multipart
  * text fields: `taken_at` an ISO instant, `lat` and `lng` decimal degrees. Kept
@@ -390,6 +382,14 @@ export const journeyPhotoCaptureFieldsSchema = z.object({
 });
 export type JourneyPhotoCaptureFields = z.infer<typeof journeyPhotoCaptureFieldsSchema>;
 
+/**
+ * Multipart field alongside the uploaded files.
+ *
+ * `.optional()` is not decoration: a multipart request with files and no text
+ * fields arrives with NO body at all, and the handler answers 'No files
+ * uploaded' for the empty case. Without this the pipe would answer
+ * 'body: Invalid input: expected object' first and the message would change.
+ */
 export const journeyEntryPhotoUploadRequestSchema = z
   .looseObject({
     caption: z.unknown().optional(),

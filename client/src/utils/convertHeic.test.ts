@@ -1,4 +1,4 @@
-// FE-W4HEIC-001 to FE-W4HEIC-010
+// FE-W4HEIC-001 to FE-W4HEIC-011
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const isHeic = vi.fn(async (_f: File) => true)
@@ -116,5 +116,14 @@ describe('normalizeJourneyPhotos', () => {
 
     expect(readHeicCapture).not.toHaveBeenCalled()
     expect(captureFields(out)).toEqual([])
+  })
+
+  it('FE-W4HEIC-011: a reader that fails costs the capture, never the upload', async () => {
+    readHeicCapture.mockRejectedValue(new Error('chunk failed to load'))
+
+    const [out] = await normalizeJourneyPhotos([new File(['x'], 'c.heic')])
+
+    expect(out.name).toBe('c.jpg')
+    expect((out as CapturedFile).capture).toBeUndefined()
   })
 })

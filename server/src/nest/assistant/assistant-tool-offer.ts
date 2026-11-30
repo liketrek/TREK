@@ -62,6 +62,7 @@ export const ASSISTANT_DENIED_TOOLS: Readonly<Record<string, string>> = {
   add_journey_contributor: 'changes who can see the journey',
   update_journey_contributor_role: 'changes who can see the journey',
   remove_journey_contributor: 'changes who can see the journey',
+  delete_journey_photos: 'deletes uploaded photos for good, with no way back, and its card could only name their ids',
   invite_to_collection: 'invites a person; the model could pick whom',
   send_vacay_invite: 'invites a person; the model could pick whom',
   share_vacay_calendar: 'shares a calendar with a person',
