@@ -10,6 +10,7 @@
  */
 import { AiConnections } from '../../src/db/entities/AiConnections.entity';
 import { AiConnectionsModule } from '../../src/nest/ai-connections/ai-connections.module';
+import { AiConnectionsService } from '../../src/nest/ai-connections/ai-connections.service';
 import { AppConfigModule } from '../../src/nest/app-config/app-config.module';
 import { DemoModule } from '../../src/nest/common/demo.module';
 import { TrekExceptionFilter } from '../../src/nest/common/trek-exception.filter';
@@ -24,6 +25,7 @@ import { FakeRealtimeService } from '../helpers/fake-realtime';
 import { createTestMikroOrmModule, createTestOrm, type TestOrm } from '../helpers/test-orm';
 import { TestUnitOfWorkModule } from '../helpers/test-uow';
 import { sessionCookie } from './harness';
+import { RequestContext } from '@mikro-orm/core';
 import { Test } from '@nestjs/testing';
 
 import cookieParser from 'cookie-parser';
@@ -111,6 +113,42 @@ afterAll(async () => {
 });
 
 describe('AI connections e2e', () => {
+  it('uses the operator gateway and requires a separate acknowledgement on a managed instance', async () => {
+    vi.stubEnv('TREK_MANAGED', '1');
+    vi.stubEnv('TREK_MANAGED_ASSISTANT_URL', 'https://gate.example.test/ai/v1');
+    vi.stubEnv('TREK_MANAGED_ASSISTANT_MODEL', 'qwen/qwen3.7-flash');
+    vi.stubEnv('TREK_MANAGED_ASSISTANT_TOKEN', 'synthetic-instance-bearer');
+    try {
+      const connections = app.get(AiConnectionsService);
+      const resolve = () => RequestContext.create(orm.em, () => connections.resolveForUser(OTHER));
+      const first = await request(server).get('/api/ai/status').set(as(OTHER));
+      expect(first.status).toBe(200);
+      expect(first.body).toMatchObject({
+        available: true,
+        canConnectOwn: false,
+        effective: { kind: 'openrouter', host: 'openrouter.ai', source: 'instance' },
+        privacyAcked: false,
+        quota: null,
+        studioImages: true,
+      });
+      expect(first.text).not.toContain('synthetic-instance-bearer');
+      await expect(resolve()).rejects.toThrow('Acknowledge the AI Assistant privacy notice');
+      const ack = await request(server)
+        .post('/api/ai/privacy-ack')
+        .set(as(OTHER))
+        .send({ kind: 'openrouter', host: 'openrouter.ai' });
+      expect(ack.status).toBe(200);
+      await expect(resolve()).resolves.toMatchObject({
+        managed: true,
+        baseUrl: 'https://gate.example.test/ai/v1',
+      });
+      expect((await request(server).get('/api/ai/status').set(as(OTHER))).body.privacyAcked).toBe(true);
+      expect(safeFetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('AIE2E-001: the addon gate answers 404 before auth, then auth answers 401', async () => {
     await setAddonEnabled(orm, 'ai_assistant', false);
     expect((await request(server).get('/api/ai/status')).status).toBe(404);

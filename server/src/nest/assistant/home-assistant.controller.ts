@@ -36,7 +36,7 @@ import type { Response } from 'express';
 @Controller('api/assistant')
 @UseGuards(AddonGuard, JwtAuthGuard)
 @RequireAddon(ADDON_IDS.AI_ASSISTANT, 'AI assistant')
-@ManagedForbidden('the operator decides which model a managed install talks to, and pays for it')
+@ManagedForbidden('managed assistant requests use the operator gateway', { allowHostedAssistant: true })
 export class HomeAssistantController {
   constructor(private readonly assistant: AssistantService) {}
 

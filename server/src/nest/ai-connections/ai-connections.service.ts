@@ -48,6 +48,27 @@ import {
 /** A key test asks the provider for its models: a few a minute per user, so the server is no oracle for keys. */
 const MODEL_CALLS_PER_MINUTE = 5;
 
+function hostedConnection(): ResolvedAiConnection | null {
+  const config = readEnv().managed.assistant;
+  if (!config) return null;
+  return {
+    id: 0,
+    managed: true,
+    scope: 'instance',
+    kind: 'openrouter',
+    model: config.model,
+    baseUrl: config.baseUrl,
+    host: aiHostOf('openrouter', null),
+    paidBy: 'instance',
+    status: 'ok',
+    credential: { type: 'api_key', apiKey: config.token },
+  };
+}
+
+function privacyTarget(connection: Pick<ResolvedAiConnection, 'kind' | 'host' | 'managed'>): string {
+  return `${connection.kind}@${connection.host}${connection.managed ? ':managed' : ''}`;
+}
+
 function kindOf(row: AiConnectionRow): AiConnectionKind {
   return row.kind as AiConnectionKind;
 }
@@ -94,13 +115,35 @@ export class AiConnectionsService implements SharedAiConnectionPort {
   /** `kind:model` of the models a provider refused an image for, while this process runs. */
   private readonly textOnly = new Set<string>();
 
-  /** Whether the assistant exists here at all: the addon is on and the install is not centrally administered. */
+  /** The addon must be on. Managed installs additionally require the operator gateway. */
   async enabled(): Promise<boolean> {
-    return !readEnv().managed.enabled && (await this.addons.isAddonEnabled(ADDON_IDS.AI_ASSISTANT));
+    const managed = readEnv().managed;
+    return (!managed.enabled || !!managed.assistant) && (await this.addons.isAddonEnabled(ADDON_IDS.AI_ASSISTANT));
   }
 
   async status(userId: number): Promise<AiStatusResponse> {
     const settings = await this.aiSettings.read();
+    const hosted = hostedConnection();
+    if (hosted) {
+      const available = await this.enabled();
+      const target = privacyTarget(hosted);
+      const instance = { kind: hosted.kind, model: hosted.model, host: hosted.host };
+      return {
+        available,
+        policy: 'instance',
+        canConnectOwn: false,
+        effective: available ? { ...instance, source: 'instance', paidBy: 'instance' } : null,
+        own: null,
+        instance: available ? instance : null,
+        quota: null,
+        privacyAcked:
+          available && (await this.settings.getDecryptedUserSetting(userId, AI_PRIVACY_ACK_SETTING)) === target,
+        studioImages: available && this.readsImages(hosted),
+        studioImagesAcked: available && (await this.studioImagesAckedFor(userId, target)),
+        retention: settings.retention,
+        openrouterOAuth: false,
+      };
+    }
     const own = await this.connections.findForUser(userId);
     const instance = await this.connections.findInstance();
     const picked = (await this.enabled()) ? pickConnection(settings.policy, own, instance) : null;
@@ -148,6 +191,14 @@ export class AiConnectionsService implements SharedAiConnectionPort {
    */
   async resolveForUser(userId: number): Promise<ResolvedAiConnection> {
     if (!(await this.enabled())) throw aiRefusal('not_connected', 'The AI assistant is not available');
+    const hosted = hostedConnection();
+    if (hosted) {
+      const target = privacyTarget(hosted);
+      if ((await this.settings.getDecryptedUserSetting(userId, AI_PRIVACY_ACK_SETTING)) !== target) {
+        throw aiRefusal('forbidden', 'Acknowledge the AI Assistant privacy notice first');
+      }
+      return hosted;
+    }
     const { policy } = await this.aiSettings.read();
     const picked = pickConnection(
       policy,
@@ -177,6 +228,7 @@ export class AiConnectionsService implements SharedAiConnectionPort {
    * clears an earlier mark.
    */
   async noteOutcome(connection: ResolvedAiConnection, code: AssistantErrorCode | null): Promise<void> {
+    if (connection.managed) return;
     if (code === 'invalid_key' && connection.status !== 'error') {
       await this.connections.setStatus(connection.id, 'error');
     } else if (code === 'needs_reauth' && connection.kind === 'chatgpt') {
@@ -241,12 +293,19 @@ export class AiConnectionsService implements SharedAiConnectionPort {
    */
   async ackPrivacy(userId: number, req: AiPrivacyAckRequest): Promise<void> {
     const key = req.scope === 'studio_images' ? AI_STUDIO_IMAGES_ACK_SETTING : AI_PRIVACY_ACK_SETTING;
-    await this.settings.upsertSetting(userId, key, `${req.kind}@${req.host}`);
+    const hosted = hostedConnection();
+    if (hosted && (req.kind !== hosted.kind || req.host !== hosted.host)) {
+      throw aiRefusal('forbidden', 'This is not the configured AI Assistant provider');
+    }
+    await this.settings.upsertSetting(userId, key, privacyTarget(hosted ?? req));
   }
 
   /** Whether the user let this connection receive images of their Studio pages; without it a turn stays text. */
-  async studioImagesAcked(userId: number, connection: Pick<ResolvedAiConnection, 'kind' | 'host'>): Promise<boolean> {
-    return this.studioImagesAckedFor(userId, `${connection.kind}@${connection.host}`);
+  async studioImagesAcked(
+    userId: number,
+    connection: Pick<ResolvedAiConnection, 'kind' | 'host' | 'managed'>,
+  ): Promise<boolean> {
+    return this.studioImagesAckedFor(userId, privacyTarget(connection));
   }
 
   private async studioImagesAckedFor(userId: number, target: string): Promise<boolean> {
@@ -259,8 +318,9 @@ export class AiConnectionsService implements SharedAiConnectionPort {
    * runs. Status asks this too, so the Studio offers images only where a turn
    * would send them.
    */
-  readsImages({ kind, model }: Pick<ResolvedAiConnection, 'kind' | 'model'>): boolean {
-    return modelReadsImages(kind, model) && !this.textOnly.has(`${kind}:${model}`);
+  readsImages({ kind, model, managed }: Pick<ResolvedAiConnection, 'kind' | 'model' | 'managed'>): boolean {
+    const supported = modelReadsImages(kind, model) || (managed === true && model === 'qwen/qwen3.7-flash');
+    return supported && !this.textOnly.has(`${kind}:${model}`);
   }
 
   /** A provider refused an image for this model: it reads pages in words until the process restarts. */

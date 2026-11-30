@@ -10,6 +10,8 @@ export type AiCredential = { type: 'api_key'; apiKey: string | null } | { type: 
  */
 export interface ResolvedAiConnection {
   id: number;
+  /** Operator gateway configuration has no database connection row or tenant daily quota. */
+  managed?: true;
   scope: AiConnectionScope;
   kind: AiConnectionKind;
   model: string;

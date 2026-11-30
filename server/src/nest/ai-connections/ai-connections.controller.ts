@@ -46,6 +46,7 @@ export class AiConnectionsController {
   ) {}
 
   @Get('status')
+  @ManagedForbidden('managed status describes the operator gateway', { allowHostedAssistant: true })
   @ResponseContract(aiStatusResponseSchema)
   status(@CurrentUser() user: User) {
     return this.connections.status(user.id);
@@ -78,6 +79,9 @@ export class AiConnectionsController {
   }
 
   @Post('privacy-ack')
+  @ManagedForbidden('the hosted assistant requires each user to acknowledge the provider', {
+    allowHostedAssistant: true,
+  })
   @HttpCode(200)
   @ResponseContract(successResponseSchema)
   async ackPrivacy(@CurrentUser() user: User, @Body() body: AiPrivacyAckDto) {

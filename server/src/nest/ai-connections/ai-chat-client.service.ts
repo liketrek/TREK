@@ -16,6 +16,7 @@ import { Injectable } from '@nestjs/common';
  * is the adapter's.
  */
 const cloudFetch: AiFetch = (url, init) => safeFetch(url, { ...init, signal: init.signal }, { maxBytes: null });
+const hostedFetch: AiFetch = (url, init) => cloudFetch(url, { ...init, redirect: 'error' });
 
 /**
  * An admin's own server, which may sit on loopback or in the LAN: the guard
@@ -46,6 +47,15 @@ export class AiChatClientService {
   create(connection: ResolvedAiConnection): AiChatClient {
     const { credential, kind, model } = connection;
     if (credential.type === 'chatgpt') return this.chatgptPlan(connection.id, model, credential.accessToken);
+    if (connection.managed) {
+      return new OpenAiChatClient(
+        'openrouter',
+        model,
+        ownServerChatBase(connection.baseUrl),
+        credential.apiKey,
+        hostedFetch,
+      );
+    }
     if (kind === 'openai' && openAiWantsResponses(model)) {
       const apiKey = credential.apiKey ?? '';
       return new OpenAiResponsesClient(model, () => Promise.resolve(apiKey), cloudFetch, 'openai');

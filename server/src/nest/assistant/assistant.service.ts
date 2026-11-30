@@ -249,7 +249,7 @@ export class AssistantService {
       if (begun.created) w.thread(begun.threadId, begun.title);
       await this.usage.record(userId, connection.paidBy, { turns: 1 });
       const quota =
-        connection.paidBy === 'instance'
+        connection.paidBy === 'instance' && dailyTurns !== null
           ? { used: await this.usage.instanceTurnsToday(userId), limit: dailyTurns }
           : null;
       const spec: TurnSpec = {
@@ -372,7 +372,7 @@ export class AssistantService {
         const w = new UiStreamWriter(stream);
         w.start(messageIdOf(await this.answerStart(threadId, decided[0].call.message_id)));
         const quota =
-          connection.paidBy === 'instance'
+          connection.paidBy === 'instance' && dailyTurns !== null
             ? { used: await this.usage.instanceTurnsToday(userId), limit: dailyTurns }
             : null;
         const spec: TurnSpec = {
@@ -530,7 +530,8 @@ export class AssistantService {
    * day reached the admin's limit; answers that limit. A decision counts no
    * turn of its own, but runs the model again, so it is held to the limit too.
    */
-  private async withinDailyLimit(userId: number, connection: ResolvedAiConnection): Promise<number> {
+  private async withinDailyLimit(userId: number, connection: ResolvedAiConnection): Promise<number | null> {
+    if (connection.managed) return null;
     const { dailyTurns } = await this.connections.readSettings();
     if (connection.paidBy === 'instance' && (await this.usage.instanceTurnsToday(userId)) >= dailyTurns) {
       throw aiRefusal('daily_limit', 'The daily limit of the assistant is reached');

@@ -38,8 +38,12 @@ export const MANAGED_FORBIDDEN_ERROR = {
  * still carry the marker, because the boot gate inventories markers and a route
  * missing from that inventory is exactly what nobody notices.
  */
-export const ManagedForbidden = (reason: string, opts?: { enforcedInHandler?: true }) =>
-  SetMetadata(MANAGED_FORBIDDEN, { reason, enforcedInHandler: opts?.enforcedInHandler === true });
+export const ManagedForbidden = (reason: string, opts?: { enforcedInHandler?: true; allowHostedAssistant?: true }) =>
+  SetMetadata(MANAGED_FORBIDDEN, {
+    reason,
+    enforcedInHandler: opts?.enforcedInHandler === true,
+    ...(opts?.allowHostedAssistant ? { allowHostedAssistant: true } : {}),
+  });
 
 /**
  * The handler-side flavour of the guard below.
@@ -51,6 +55,10 @@ export const ManagedForbidden = (reason: string, opts?: { enforcedInHandler?: tr
  */
 export function isManagedBlocked(env: RuntimeEnvService): boolean {
   return env.isManaged();
+}
+
+export function isManagedAssistantBlocked(env: RuntimeEnvService): boolean {
+  return env.isManaged() && !env.env().managed.assistant;
 }
 
 /**
