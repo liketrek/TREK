@@ -33,6 +33,7 @@ import { buildPlace } from '../../helpers/factories';
 import { prefetchStyleAssets, prefetchVectorForPlaces } from '../../../src/sync/glPrefetcher';
 import { isNativeIos } from '../../../src/native/platform';
 import { OFM_DARK, OFM_POSITRON } from '../../../src/constants/mapDefaults';
+import { useSettingsStore } from '../../../src/store/settingsStore';
 
 // The vector basemap has its own tests (glPrefetcher.test.ts). Here it is a seam,
 // so the raster runs below count only their own tile requests.
@@ -769,7 +770,9 @@ describe('the iOS tile budget', () => {
     vi.mocked(isIosDevice).mockReturnValue(true);
     const keys = tileKeys(IOS_MAX_TILES + 5);
     const del = vi.fn().mockResolvedValue(true);
-    vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ keys: vi.fn().mockResolvedValue(keys), delete: del }) });
+    // The template cache of a MapLibre map is empty here; the next case fills it.
+    const open = vi.fn(async (name: string) => ({ keys: vi.fn().mockResolvedValue(name === 'map-tiles' ? keys : []), delete: del }));
+    vi.stubGlobal('caches', { open });
 
     const now = Date.UTC(2026, 10, 8, 12);
     expect(await trimTileCacheForIos(now)).toBe(5);
@@ -780,10 +783,81 @@ describe('the iOS tile budget', () => {
     expect(del).toHaveBeenCalledTimes(5);
   });
 
+  it('trims the cache of a MapLibre template the same way', async () => {
+    vi.mocked(isIosDevice).mockReturnValue(true);
+    const keys = tileKeys(IOS_MAX_TILES + 3);
+    const del = vi.fn().mockResolvedValue(true);
+    const open = vi.fn(async (name: string) => ({ keys: vi.fn().mockResolvedValue(name === 'map-tiles-gl' ? keys : []), delete: del }));
+    vi.stubGlobal('caches', { open });
+
+    expect(await trimTileCacheForIos(Date.UTC(2026, 10, 20, 12))).toBe(3);
+    expect(open.mock.calls.map(([name]) => name)).toEqual(['map-tiles', 'map-tiles-gl']);
+  });
+
   it('leaves the cache alone off iOS', async () => {
     const open = vi.fn();
     vi.stubGlobal('caches', { open });
     expect(await trimTileCacheForIos()).toBe(0);
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+// ── a template MapLibre draws ────────────────────────────────────────────────
+
+describe('prefetchTiles for a template MapLibre draws (trek:template)', () => {
+  const bbox: TileBbox = { minLat: 48.8, maxLat: 48.9, minLng: 2.3, maxLng: 2.4 };
+  const OSM_DE = 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
+
+  afterEach(() => {
+    useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, map_provider: 'leaflet', maplibre_style: '' } });
+  });
+
+  function drawnByMapLibre() {
+    useSettingsStore.setState({
+      settings: { ...useSettingsStore.getState().settings, map_provider: 'maplibre-gl', maplibre_style: 'trek:template' },
+    });
+  }
+
+  it('fetches with CORS and looks into map-tiles-gl, never into map-tiles', async () => {
+    drawnByMapLibre();
+    const open = vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(undefined) });
+    vi.stubGlobal('caches', { open });
+
+    expect(await prefetchTiles(bbox, OSM_DE, 10, 10)).toBeGreaterThan(0);
+
+    expect(open).toHaveBeenCalledWith('map-tiles-gl');
+    expect(open).not.toHaveBeenCalledWith('map-tiles');
+    for (const [, init] of vi.mocked(fetch).mock.calls) expect(init).toEqual({ mode: 'cors' });
+  });
+
+  it('asks for the dense tiles the map asks for on a dense screen', async () => {
+    drawnByMapLibre();
+    vi.stubGlobal('devicePixelRatio', 2);
+    await prefetchTiles(bbox, 'https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png', 10, 10);
+    const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) expect(url).toMatch(/@2x\.png$/);
+  });
+
+  it('keeps the Leaflet way for a host the service worker does not keep CORS tiles of', async () => {
+    drawnByMapLibre();
+    await prefetchTiles(bbox, 'https://tiles.example.com/{z}/{x}/{y}.png', 10, 10);
+    for (const [, init] of vi.mocked(fetch).mock.calls) expect(init).toEqual({ mode: 'no-cors' });
+  });
+
+  it('keeps the Leaflet way for every map that is not MapLibre on its template', async () => {
+    useSettingsStore.setState({
+      settings: { ...useSettingsStore.getState().settings, map_provider: 'maplibre-gl', maplibre_style: '' },
+    });
+    await prefetchTiles(bbox, OSM_DE, 10, 10);
+    for (const [, init] of vi.mocked(fetch).mock.calls) expect(init).toEqual({ mode: 'no-cors' });
+  });
+
+  it('clearing offline maps drops both tile caches', async () => {
+    const del = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal('caches', { delete: del });
+    await clearTileCache();
+    expect(del).toHaveBeenCalledWith('map-tiles');
+    expect(del).toHaveBeenCalledWith('map-tiles-gl');
   });
 });
