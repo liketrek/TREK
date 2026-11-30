@@ -86,6 +86,7 @@ export const ASSISTANT_DENIED_TOOLS: Readonly<Record<string, string>> = {
   import_places_from_url: 'fetches an address the model chooses',
   read_trip_file: 'would send documents such as passports to the AI provider',
   upload_trip_file: 'writes a file the model made up',
+  import_journey_gpx_days: 'keeps a recorded route, which must come from a real file, never one the model writes',
   create_category: 'changes the categories of every user',
   update_category: 'changes the categories of every user',
   delete_category: 'changes the categories of every user',
