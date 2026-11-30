@@ -20,6 +20,10 @@ export interface JourneyShareLink {
   /** Readers who opened the link, each counted once a day, and when the last one did (ISO, UTC). */
   view_count?: number;
   last_viewed_at?: string | null;
+  /** #1702: readers without an account may comment under the shared entries (needs the timeline). */
+  allow_comments?: boolean;
+  /** #1669: readers may follow the link by email and get a daily mail about new entries. */
+  allow_subscriptions?: boolean;
 }
 
 /**
@@ -33,7 +37,18 @@ interface JourneyShareProtectionChange {
 
 /** What the shared map can show besides the entries, each only while the map itself is shared. */
 export type JourneyShareMapExtra = 'share_plan' | 'share_recordings';
-export type JourneySharePermission = 'share_timeline' | 'share_gallery' | 'share_map' | JourneyShareMapExtra;
+/** What a reader may do besides reading (#1702, #1669); both off on a new link. */
+export type JourneyShareInteraction = 'allow_comments' | 'allow_subscriptions';
+export type JourneySharePermission =
+  'share_timeline' | 'share_gallery' | 'share_map' | JourneyShareMapExtra | JourneyShareInteraction;
+
+/** The switches a save sends only when they are the one switched, so a link read before they existed keeps them off. */
+const SENT_ONLY_WHEN_SWITCHED: ReadonlySet<JourneySharePermission> = new Set([
+  'share_plan',
+  'share_recordings',
+  'allow_comments',
+  'allow_subscriptions',
+]);
 
 /** The map extras the share switches offer, with what each puts on the shared map. */
 export const SHARE_MAP_EXTRAS: { key: JourneyShareMapExtra; labelKey: string; hintKey: string }[] = [
@@ -107,8 +122,8 @@ export function useJourneyShareLink(journeyId: number) {
         share_timeline: updated.share_timeline,
         share_gallery: updated.share_gallery,
         share_map: updated.share_map,
-        // The map extras go only when switched: a link read before they existed keeps them off.
-        ...(key === 'share_plan' || key === 'share_recordings' ? { [key]: !!updated[key] } : {}),
+        // The map extras and the reader switches go only when switched: a link read before they existed keeps them off.
+        ...(SENT_ONLY_WHEN_SWITCHED.has(key) ? { [key]: !!updated[key] } : {}),
       });
     } catch {
       setLink(previous);

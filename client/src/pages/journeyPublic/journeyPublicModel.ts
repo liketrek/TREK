@@ -89,6 +89,23 @@ export function unlockOutcomeOf(err: unknown): Exclude<PublicUnlockOutcome, 'ok'
   return 'failed';
 }
 
+/**
+ * What a reader's comment or follow request came to (#1702, #1669): taken,
+ * closed by the owner or the instance (403), the link gone or locked again,
+ * too many tries, a value the contract refused (400), or anything else.
+ */
+export type PublicSocialOutcome = 'ok' | 'closed' | 'gone' | 'locked' | 'rate_limited' | 'invalid' | 'failed';
+
+export function publicSocialOutcomeOf(err: unknown): Exclude<PublicSocialOutcome, 'ok'> {
+  const { status } = failureOf(err);
+  if (status === 403) return 'closed';
+  if (status === 404 || status === 410) return 'gone';
+  if (status === 401) return 'locked';
+  if (status === 429) return 'rate_limited';
+  if (status === 400) return 'invalid';
+  return 'failed';
+}
+
 export function groupByDate(entries: PublicEntry[]): Map<string, PublicEntry[]> {
   const groups = new Map<string, PublicEntry[]>();
   for (const e of entries) {

@@ -135,6 +135,22 @@ describe('useJourneyShareLink', () => {
     expect(posted[1]).toEqual({ share_timeline: true, share_gallery: false, share_map: true, share_recordings: true });
   });
 
+  it('FE-JRN-SHAREHOOK-009b: comments and following by email are switched on their own and start off (#1702, #1669)', async () => {
+    const { result } = await loaded();
+    await act(() => result.current.togglePerm('allow_comments'));
+    expect(posted).toEqual([{ share_timeline: true, share_gallery: false, share_map: true, allow_comments: true }]);
+    expect(result.current.link?.allow_comments).toBe(true);
+    expect(result.current.link?.allow_subscriptions).toBeUndefined();
+
+    await act(() => result.current.togglePerm('allow_subscriptions'));
+    expect(posted[1]).toEqual({
+      share_timeline: true,
+      share_gallery: false,
+      share_map: true,
+      allow_subscriptions: true,
+    });
+  });
+
   it('FE-JRN-SHAREHOOK-010: a password and an expiry are saved on their own and only shown once taken (#2553)', async () => {
     const { result } = await loaded();
     let saved: boolean | undefined;
