@@ -9,8 +9,10 @@ import {
   type TripRouteProgress,
   type TripRouteSummary,
 } from '../Map/tripRouteGeometry';
+import { countryDetailShapes, preloadCountryDetail } from '../Studio/countryDetail';
+import type { CountryShape } from '../Studio/countryShapes';
 import { renderTripMapImage } from './tripMapImage';
-import { buildTripMapSvg } from './tripMapSvg';
+import { buildTripMapSvg, tripMapDetailCountries } from './tripMapSvg';
 
 /** What the planner knows about the trip's route beyond the plan, and how it follows the routing. */
 export interface TripPdfRouteOptions {
@@ -29,6 +31,22 @@ interface TripPdfRoute {
 }
 
 const MAP_FRAME = { width: 720, height: 420 };
+
+/** How long the export waits for the finer coastlines before it prints the coarse ones. */
+const DETAIL_CEILING_MS = 5000;
+
+/**
+ * The finer country outlines a regional outline map draws (#3056), loaded
+ * first: the map is one string built in a single pass, so what is not in by
+ * then is drawn coarse. Bounded, so a slow or missing file never holds the
+ * export.
+ */
+async function outlineDetail(days: TripRouteSummary['days']): Promise<Map<string, CountryShape>> {
+  const codes = tripMapDetailCountries(days, MAP_FRAME.width, MAP_FRAME.height);
+  if (!codes.length) return new Map();
+  await preloadCountryDetail(codes, DETAIL_CEILING_MS);
+  return countryDetailShapes(codes);
+}
 
 /**
  * The trip's route as one map (#1736), from the builder the planner overview uses and
@@ -58,7 +76,8 @@ export async function drawTripRoute(
   // when there is no WebGL, no network, or a style that will not load.
   const frame = { ...MAP_FRAME, formatDistance: (km: number) => formatDistance(km, unit) };
   const style = useSettingsStore.getState().settings.maplibre_style;
-  const mapSvg = (await renderTripMapImage(route.days, { ...frame, style })) ?? buildTripMapSvg(route.days, frame);
+  const image = await renderTripMapImage(route.days, { ...frame, style });
+  const mapSvg = image ?? buildTripMapSvg(route.days, { ...frame, detail: await outlineDetail(route.days) });
   // The other way to end up mapless, and the one that is not a failure: nothing in the
   // trip routed. Only worth saying when there were stops to route — a trip nobody has
   // planned yet is meant to print without a map.

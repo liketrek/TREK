@@ -1,4 +1,4 @@
-import { COUNTRY_SHAPES, countryParts, countryWorldPath, projectMercator } from '../Studio/countryShapes'
+import { COUNTRY_SHAPES, type CountryShape, countryParts, countryWorldPath, projectMercator } from '../Studio/countryShapes'
 import type { TripOverviewDay } from '../Map/tripRouteGeometry'
 
 /**
@@ -36,6 +36,8 @@ export interface TripMapSvgOptions {
   height: number
   /** Rendered into the scale bar, so it reads in whatever unit the reader uses. */
   formatDistance: (km: number) => string
+  /** Countries' finer outlines, loaded beforehand, drawn in place of their coarse ones (#3056). */
+  detail?: ReadonlyMap<string, CountryShape>
 }
 
 /** A round number to put on a scale bar: 1, 2 or 5 at some power of ten. */
@@ -53,6 +55,71 @@ function niceDistanceKm(roughKm: number): number {
  */
 export function buildTripMapSvg(days: TripOverviewDay[], opts: TripMapSvgOptions): string | null {
   const { width, height } = opts
+  const view = tripMapView(days, width, height)
+  if (!view) return null
+  const { drawn, minY, maxY, scale, offsetX, offsetY, shown } = view
+  const px = (lat: number, lng: number): [number, number] => {
+    const p = projectMercator(lng, lat)
+    return [p.x * scale + offsetX, p.y * scale + offsetY]
+  }
+  const round = (n: number) => Math.round(n * 10) / 10
+
+  // The view in world coordinates, so a country can be tested against it without
+  // being drawn: 198 outlines is a lot of path to put in a document that needs four.
+  // A country's finer outline, where one was loaded (tripMapDetailCountries), stands in
+  // for its coarse one, so a trip around Hawaii prints the islands it went round.
+  const land: string[] = []
+  for (const [code, coarse] of Object.entries(COUNTRY_SHAPES)) {
+    const shape = opts.detail?.get(code) ?? coarse
+    const touches = countryParts(shape).some(([a, b, c, d]) =>
+      a <= shown.maxX && c >= shown.minX && b <= shown.maxY && d >= shown.minY)
+    if (touches) land.push(countryWorldPath(shape))
+  }
+
+  // Metres per horizontal pixel at the middle of the view, which is where a scale bar
+  // on a Mercator map is honest.
+  const midLat = (Math.atan(Math.exp((-((minY + maxY) / 2) * Math.PI) / 180)) - Math.PI / 4) * 2
+  const metresPerPx = (EARTH_CIRCUMFERENCE_M * Math.cos(midLat)) / 360 / scale
+
+  return wrapSvg(width, height,
+    `<rect width="${width}" height="${height}" fill="${SEA}"/>`
+    + `<g transform="translate(${round(offsetX)} ${round(offsetY)}) scale(${scale})"`
+    + ` fill="${LAND}" stroke="${COAST}" stroke-width="1" vector-effect="non-scaling-stroke">`
+    + land.map(d => `<path d="${d}"/>`).join('')
+    + `</g>`
+    + buildRouteOverlay(drawn, { project: px, width, height, metresPerPx, formatDistance: opts.formatDistance }))
+}
+
+/** A trip map this many projected degrees across, or less, is regional: worth the finer coastline. */
+const REGIONAL_SPAN_DEG = 30
+
+/**
+ * How far past the view a country's coarse box may end and still be asked for its
+ * finer outline: the coarse United States stops at the mainland and Alaska, four
+ * degrees short of Hawaii, whose islands only the finer outline has.
+ */
+const OUTLYING_DEG = 10
+
+/**
+ * The countries whose finer outline the outline map of these days draws: those
+ * whose coarse box reaches the view, or comes within OUTLYING_DEG of it, when the
+ * view is regional. Their files are loaded (countryDetail.ts) before
+ * `buildTripMapSvg` runs, which then takes them as `detail`; a country whose file
+ * never came prints in its coarse outline.
+ */
+export function tripMapDetailCountries(days: TripOverviewDay[], width: number, height: number): string[] {
+  const view = tripMapView(days, width, height)
+  if (!view || Math.max(view.maxX - view.minX, view.maxY - view.minY) > REGIONAL_SPAN_DEG) return []
+  const { shown } = view
+  const m = OUTLYING_DEG
+  return Object.entries(COUNTRY_SHAPES)
+    .filter(([, s]) =>
+      s.b[0] <= shown.maxX + m && s.b[2] >= shown.minX - m && s.b[1] <= shown.maxY + m && s.b[3] >= shown.minY - m)
+    .map(([code]) => code)
+}
+
+/** Where the outline map of these days looks, or null when there is no route to draw. */
+function tripMapView(days: TripOverviewDay[], width: number, height: number) {
   const drawn = days.filter(d => [...d.lines, ...(d.tourLines ?? [])].some(line => line.length > 1))
   const points = drawn.flatMap(d => [...d.lines, ...(d.tourLines ?? [])].flat()).map(([lat, lng]) => projectMercator(lng, lat))
   if (points.length < 2) return null
@@ -80,35 +147,12 @@ export function buildTripMapSvg(days: TripOverviewDay[], opts: TripMapSvgOptions
   const scale = Math.min(width / (maxX - minX), height / (maxY - minY))
   const offsetX = (width - (maxX - minX) * scale) / 2 - minX * scale
   const offsetY = (height - (maxY - minY) * scale) / 2 - minY * scale
-  const px = (lat: number, lng: number): [number, number] => {
-    const p = projectMercator(lng, lat)
-    return [p.x * scale + offsetX, p.y * scale + offsetY]
+  // The ground the frame shows, wider than the route on the axis with slack.
+  const shown = {
+    minX: -offsetX / scale, maxX: (width - offsetX) / scale,
+    minY: -offsetY / scale, maxY: (height - offsetY) / scale,
   }
-  const round = (n: number) => Math.round(n * 10) / 10
-
-  // The view in world coordinates, so a country can be tested against it without
-  // being drawn: 198 outlines is a lot of path to put in a document that needs four.
-  const viewMinX = -offsetX / scale, viewMaxX = (width - offsetX) / scale
-  const viewMinY = -offsetY / scale, viewMaxY = (height - offsetY) / scale
-  const land: string[] = []
-  for (const shape of Object.values(COUNTRY_SHAPES)) {
-    const touches = countryParts(shape).some(([a, b, c, d]) =>
-      a <= viewMaxX && c >= viewMinX && b <= viewMaxY && d >= viewMinY)
-    if (touches) land.push(countryWorldPath(shape))
-  }
-
-  // Metres per horizontal pixel at the middle of the view, which is where a scale bar
-  // on a Mercator map is honest.
-  const midLat = (Math.atan(Math.exp((-((minY + maxY) / 2) * Math.PI) / 180)) - Math.PI / 4) * 2
-  const metresPerPx = (EARTH_CIRCUMFERENCE_M * Math.cos(midLat)) / 360 / scale
-
-  return wrapSvg(width, height,
-    `<rect width="${width}" height="${height}" fill="${SEA}"/>`
-    + `<g transform="translate(${round(offsetX)} ${round(offsetY)}) scale(${scale})"`
-    + ` fill="${LAND}" stroke="${COAST}" stroke-width="1" vector-effect="non-scaling-stroke">`
-    + land.map(d => `<path d="${d}"/>`).join('')
-    + `</g>`
-    + buildRouteOverlay(drawn, { project: px, width, height, metresPerPx, formatDistance: opts.formatDistance }))
+  return { drawn, minX, minY, maxX, maxY, scale, offsetX, offsetY, shown }
 }
 
 export const wrapSvg = (width: number, height: number, inner: string): string =>

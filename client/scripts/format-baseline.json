@@ -1822,7 +1822,6 @@
   "tests/helpers/mobileTrip.ts",
   "tests/helpers/msw/handlers/admin.ts",
   "tests/helpers/msw/handlers/auth.ts",
-  "tests/helpers/msw/handlers/index.ts",
   "tests/helpers/msw/handlers/notifications.ts",
   "tests/helpers/msw/handlers/shared.ts",
   "tests/helpers/multipart.ts",

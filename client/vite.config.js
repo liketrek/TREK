@@ -132,6 +132,20 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
+            // The finer country outlines a book map loads when it is regional
+            // (src/components/Studio/countryDetail.ts). Left out of the precache,
+            // since most installs never draw one, and kept once fetched so the map
+            // a book was proofread with prints the same offline. Not hashed, so
+            // revalidated in the background after a release.
+            urlPattern: /\/country-detail\/[A-Z]{2}\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'country-detail',
+              expiration: { maxEntries: 250, maxAgeSeconds: 365 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Carto map tiles (default provider)
             // maxEntries MUST stay >= MAX_TILES in src/sync/tilePrefetcher.ts
             // (both are 12288) so prefetched tiles aren't evicted on arrival.

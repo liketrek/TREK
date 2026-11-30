@@ -5,6 +5,7 @@ import type { BookDocument } from '@trek/shared'
 import { BookSheetsView } from './BookSheetsView'
 import { sheetBox, sheetsFor, type SheetMode } from './bookSheets'
 import { printSheets } from './printSheets'
+import { mapDetailPending, mapDetailReady } from './printReady'
 
 /**
  * Getting the book out.
@@ -52,8 +53,23 @@ export function StudioExport({
   const box = sheetBox(widest, doc.page.pageHeight, doc.page.bleed, marks)
   const single = sheetBox(doc.page.pageWidth, doc.page.pageHeight, doc.page.bleed, marks)
 
+  /*
+   * The finer coastlines the maps draw are fetched first (printReady.ts), so
+   * the sheets render with them and the markup taken from them has them. Kept
+   * per book, so a second export of the same book does not wait again.
+   */
+  const [readyFor, setReadyFor] = useState<BookDocument | null>(null)
+  // Ready at once for a book whose maps want nothing still out, which is most books and every second export.
+  const mapsReady = readyFor === doc || (building && !mapDetailPending(doc))
   useEffect(() => {
-    if (!building) return
+    if (!building || mapsReady) return
+    let live = true
+    void mapDetailReady(doc).then(() => { if (live) setReadyFor(doc) })
+    return () => { live = false }
+  }, [building, doc, mapsReady])
+
+  useEffect(() => {
+    if (!building || !mapsReady) return
     const html = stage.current?.innerHTML
     if (!html) return
 
@@ -76,7 +92,7 @@ export function StudioExport({
     // Runs once per build. Re-running on every render of the options would
     // open a second print view behind the first.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [building])
+  }, [building, mapsReady])
 
   // Studio closes itself on Escape. While this dialog is open the key is its own,
   // so it is taken in the capture phase before the editor's handler sees it.
@@ -144,7 +160,7 @@ export function StudioExport({
         dialog itself is portalled over it. `aria-hidden` keeps them out of the
         reading order.
       */}
-      {building && (
+      {building && mapsReady && (
         <div
           ref={stage}
           aria-hidden="true"
