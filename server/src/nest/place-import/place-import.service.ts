@@ -3,6 +3,7 @@ import type {
   DirectionsRedirect,
   GoogleListPlace,
   GpxImportOptions,
+  GpxTrackRead,
   KmlDocumentRead,
   KmlTracksRead,
   ListImportError,
@@ -79,6 +80,11 @@ export class PlaceImportService {
   /** The places a trip GPX import would create, nothing written. */
   readGpx(fileBuffer: Buffer, opts: GpxImportOptions = {}): PreparedGpxPlace[] {
     return this.gpx.read(fileBuffer, opts);
+  }
+
+  /** The recording a GPX file holds, track segment by track segment, or null for a file that is not GPX (#3085). */
+  readGpxTrackPoints(fileBuffer: Buffer): GpxTrackRead | null {
+    return this.gpx.readTrackPoints(fileBuffer);
   }
 
   /** A trip as a GPX document, or null when the selection yields nothing. */

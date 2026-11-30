@@ -619,6 +619,20 @@ const journeyCases: ParityCase[] = [
     rest: { method: 'delete', path: (s) => `/api/journeys/${s.journey.id}/recordings/${DAY}` },
     expect: [{ event: 'journey:recording:updated', user: 'actor' }],
   },
+  {
+    tool: 'import_journey_gpx_days',
+    needs: ['journey'],
+    args: (s) => ({
+      journeyId: s.journey.id,
+      gpx:
+        '<gpx><trk><trkseg>' +
+        `<trkpt lat="48.85" lon="2.35"><time>${DAY}T08:00:00Z</time></trkpt>` +
+        `<trkpt lat="48.86" lon="2.36"><time>${DAY}T08:10:00Z</time></trkpt>` +
+        '</trkseg></trk></gpx>',
+    }),
+    twin: 'POST /api/journeys/:id/recordings/import-gpx, a multipart upload of the same file',
+    expect: [{ event: 'journey:recording:updated', user: 'actor' }],
+  },
 ];
 
 /** The scene's journey shown in its trip, as the link route writes it, without the event the route sends. */

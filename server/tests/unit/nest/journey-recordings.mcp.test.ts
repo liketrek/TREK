@@ -190,4 +190,37 @@ describe('JourneyRecordingsMcp', () => {
     });
     await expect(mcp.getRecordingPrep({ journeyId: f.journey.id }, ctx(f.viewer.id))).rejects.toThrow('Not allowed');
   });
+
+  it('JRNREC-MCP-005: reads days from GPX text and drops a day of one source, as REST does (#3085)', async () => {
+    const f = await fixture();
+    const gpx =
+      '<gpx><trk><trkseg>' +
+      '<trkpt lat="45.43" lon="12.33"><time>2026-05-14T08:00:00Z</time></trkpt>' +
+      '<trkpt lat="45.44" lon="12.34"><time>2026-05-14T08:05:00Z</time></trkpt>' +
+      '<trkpt lat="45.45" lon="12.36"/>' +
+      '</trkseg></trk></gpx>';
+
+    const imported = read(await mcp.importGpxDays({ journeyId: f.journey.id, gpx }, ctx(f.owner.id)));
+    expect(imported.untimedPoints).toBe(1);
+    expect(imported.days).toHaveLength(1);
+    expect(imported.days[0]).toMatchObject({ outcome: 'created', day: { date: '2026-05-14', source: 'gpx' } });
+    expect(imported.days[0].day.segments).toBeUndefined();
+
+    await expect(mcp.importGpxDays({ journeyId: f.journey.id, gpx }, ctx(f.viewer.id))).rejects.toThrow('Not allowed');
+    // Without a source the Dawarich day is meant, and there is none.
+    const day = { journeyId: f.journey.id, date: '2026-05-14' };
+    await expect(mcp.deleteRecordedDay(day, ctx(f.owner.id))).rejects.toThrow('No recording kept for that day');
+    const dropped = await mcp.deleteRecordedDay({ ...day, source: 'gpx' }, ctx(f.owner.id));
+    expect(read(dropped)).toEqual({ success: true });
+    expect(await countRows(orm, JourneyRecordedDays, {})).toBe(0);
+
+    const entry = getEntry(JourneyRecordingsMcp as unknown as ClassRef, 'importGpxDays');
+    if (entry?.kind !== 'tool') throw new Error('importGpxDays is no tool');
+    expect(entry.options.access).toEqual({ group: 'journey', mode: 'write' });
+    const enabled = vi.spyOn(t.get(AddonsService), 'isAddonEnabled');
+    enabled.mockImplementation(async (id: string) => id !== 'dawarich');
+    expect(await entry.options.when?.(ctx(1), mcp)).toBe(true);
+    enabled.mockImplementation(async (id: string) => id !== 'journey');
+    expect(await entry.options.when?.(ctx(1), mcp)).toBe(false);
+  });
 });

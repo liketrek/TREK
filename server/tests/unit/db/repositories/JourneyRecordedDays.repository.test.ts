@@ -165,4 +165,18 @@ describe('JourneyRecordedDaysRepository', () => {
     expect(row?.created_at).toBe(longAgo);
     expect(row?.updated_at).not.toBe(longAgo);
   });
+
+  it('JRDAYS-008: one day of two sources is two rows, listed in the order of their names and each its own (#3085)', async () => {
+    const { user, journey: j } = await journey();
+    await days.upsertDay(day(j.id, user.id, { source: 'gpx', content_hash: 'g'.repeat(64) }));
+    await days.upsertDay(day(j.id, user.id));
+    await days.upsertDay(day(j.id, user.id, { source: 'gpx', content_hash: 'h'.repeat(64) }));
+
+    expect((await days.listForJourney(j.id)).map((row) => [row.source, row.content_hash])).toEqual([
+      ['dawarich', 'a'.repeat(64)],
+      ['gpx', 'h'.repeat(64)],
+    ]);
+    expect(await days.deleteDay(j.id, '2026-05-14', 'gpx')).toBe(true);
+    expect(await days.findDay(j.id, '2026-05-14', 'dawarich')).toMatchObject({ source: 'dawarich' });
+  });
 });

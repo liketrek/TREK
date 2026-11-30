@@ -15,14 +15,15 @@ import { isValidGeoPoint, parseRouteGeometry } from './journey-geometry';
 import { JourneyRecordedDaysService } from './journey-recorded-days.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
-import type {
-  JourneyMapLayerResult,
-  JourneyMapLayersResponse,
-  JourneyMapPlace,
-  JourneyMapRecording,
-  JourneyMapStay,
-  JourneyPublicMapLayersResponse,
-  JourneyTrack,
+import {
+  oneRecordingPerDay,
+  type JourneyMapLayerResult,
+  type JourneyMapLayersResponse,
+  type JourneyMapPlace,
+  type JourneyMapRecording,
+  type JourneyMapStay,
+  type JourneyPublicMapLayersResponse,
+  type JourneyTrack,
 } from '@trek/shared';
 
 /** The entries a map may tie its plan and its stays to: who can read them is decided by the caller. */
@@ -77,7 +78,9 @@ export class JourneyMapService {
   /**
    * The map layers a share link shows, null for a link that does not exist.
    * Drafts never reach it: the entries it ties places and stays to are the
-   * published ones, and a recorded day shows only beside a published entry.
+   * published ones, and a day taken over from Dawarich shows only beside a
+   * published entry. A day read from a GPX file was uploaded to be shown and
+   * needs none.
    */
   async publicMapLayers(token: string): Promise<JourneyPublicMapLayersResponse | null> {
     const link = await this.shareTokensRepo.findByToken(token);
@@ -173,17 +176,20 @@ export class JourneyMapService {
     );
   }
 
-  /** The kept days that have one of the given entries on them, their pieces apart. */
+  /**
+   * The kept days, their pieces apart, one per date: a GPX day always, and in
+   * preference to a Dawarich one of the same date; a Dawarich day only with
+   * one of the given entries on it.
+   */
   private async recordings(journeyId: number, entries: EntryRef[]): Promise<JourneyMapRecording[]> {
     const days = new Set(entries.map((entry) => entry.entry_date));
-    return (await this.recordedDays.list(journeyId))
-      .filter((day) => days.has(day.date))
-      .map((day) => ({
-        date: day.date,
-        pieces: day.segments
-          .map((segment) => segment.points.filter(([lat, lng]) => isValidGeoPoint(lat, lng)))
-          .filter((points) => points.length > 1),
-        distance_m: day.stats.distanceMeters,
-      }));
+    const shown = (await this.recordedDays.list(journeyId)).filter((day) => day.source === 'gpx' || days.has(day.date));
+    return oneRecordingPerDay(shown).map((day) => ({
+      date: day.date,
+      pieces: day.segments
+        .map((segment) => segment.points.filter(([lat, lng]) => isValidGeoPoint(lat, lng)))
+        .filter((points) => points.length > 1),
+      distance_m: day.stats.distanceMeters,
+    }));
   }
 }

@@ -342,4 +342,56 @@ describe('JourneyMapService.publicMapLayers', () => {
       ],
     });
   });
+
+  it('JRNMAP-013: a day read from a GPX file shows without an entry, and wins over a Dawarich day of its date', async () => {
+    const { token, journey, user } = await shared({ share_recordings: true });
+    await makeJourneyEntry(orm, journey.id, user.id, { entry_date: '2026-05-14' });
+    await keep(journey.id, user.id, '2026-05-14');
+    const gpxDay = (date: string, lng: number) => ({
+      date,
+      sourceKind: 'tracks' as const,
+      utcOffsetMinutes: 120,
+      window: { from: `${date}T00:00:00+02:00`, to: `${date}T23:59:59+02:00` },
+      segments: [
+        {
+          points: [
+            [45.43, 12.33],
+            [45.44, lng],
+          ] as Array<[number, number]>,
+          mode: null,
+          startedAt: `${date}T08:00:00+02:00`,
+          endedAt: `${date}T08:30:00+02:00`,
+          distanceMeters: 1200,
+        },
+      ],
+      truncated: false,
+      fetchedAt: `${date}T23:59:59+02:00`,
+      contentHash: 'b'.repeat(64),
+    });
+    await recorded.keepGpxDays(journey.id, user.id, [gpxDay('2026-05-14', 12.35), gpxDay('2026-05-16', 12.36)]);
+
+    const layers = await map.publicMapLayers(token);
+
+    const items = layers?.recordings.status === 'ok' ? layers.recordings.items : [];
+    expect(items.map((day) => [day.date, day.pieces])).toEqual([
+      [
+        '2026-05-14',
+        [
+          [
+            [45.43, 12.33],
+            [45.44, 12.35],
+          ],
+        ],
+      ],
+      [
+        '2026-05-16',
+        [
+          [
+            [45.43, 12.33],
+            [45.44, 12.36],
+          ],
+        ],
+      ],
+    ]);
+  });
 });

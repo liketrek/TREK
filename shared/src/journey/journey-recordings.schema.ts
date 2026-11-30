@@ -18,8 +18,13 @@ import { z } from 'zod';
  * reveals one, else the one the traveller picks.
  */
 
-/** Where a recorded day came from. One source today; the column is there for a second. */
-export const JOURNEY_RECORDING_SOURCES = ['dawarich'] as const;
+/**
+ * Where a recorded day came from: taken over from the caller's Dawarich, or
+ * read from a GPX file someone uploaded (#3085). A journey keeps at most one
+ * version of a day per source.
+ */
+export const JOURNEY_RECORDING_SOURCES = ['dawarich', 'gpx'] as const;
+export type JourneyRecordingSource = (typeof JOURNEY_RECORDING_SOURCES)[number];
 
 /** `YYYY-MM-DD`, a calendar day that exists. */
 export const journeyRecordingDateSchema = z
@@ -60,7 +65,11 @@ export const journeyRecordedDaySchema = z.object({
   id: z.number(),
   date: z.string(),
   source: z.enum(JOURNEY_RECORDING_SOURCES),
-  /** Which Dawarich endpoint answered: pre-segmented tracks or thinned points. */
+  /**
+   * Which Dawarich endpoint answered: pre-segmented tracks or thinned points. A
+   * day read from a GPX file is `tracks`, its pieces being the file's track
+   * segments, so a reader that knows only these two still reads it.
+   */
   sourceKind: z.enum(['tracks', 'points']),
   utcOffsetMinutes: z.number(),
   window: recordingWindowSchema,
@@ -191,3 +200,75 @@ export function recordingStats(segments: DawarichTrackSegment[]): JourneyRecordi
     lastAt: segments[segments.length - 1]?.endedAt ?? null,
   };
 }
+
+/**
+ * The days a map draws, one per local day: where a journey keeps a day from
+ * both sources, the GPX file wins, since someone uploaded it for that day on
+ * purpose. Earliest day first.
+ */
+export function oneRecordingPerDay<T extends { date: string; source: JourneyRecordingSource }>(
+  days: readonly T[],
+): T[] {
+  const byDate = new Map<string, T>();
+  for (const day of days) {
+    const kept = byDate.get(day.date);
+    if (!kept || (kept.source !== 'gpx' && day.source === 'gpx')) byDate.set(day.date, day);
+  }
+  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+// ── GPX as a source (#3085) ──────────────────────────────────────────────────
+
+/** The largest GPX file a journey reads its recorded days from. */
+export const JOURNEY_GPX_MAX_BYTES = 15 * 1024 * 1024;
+
+/** The most local days one GPX file may put into a journey at once. */
+export const JOURNEY_GPX_MAX_DAYS = 120;
+
+/**
+ * How a GPX file is cut into days. Without `utcOffsetMinutes` every point is
+ * placed in the zone of where it was recorded; with it, every day is cut in
+ * that one zone. `date` keeps only that one local day of the file.
+ */
+export const journeyGpxImportOptionsSchema = z.object({
+  date: journeyRecordingDateSchema.optional(),
+  utcOffsetMinutes: utcOffsetMinutesSchema.optional(),
+});
+export type JourneyGpxImportOptions = z.infer<typeof journeyGpxImportOptionsSchema>;
+
+/** A zone offset as a multipart field carries it: the digits of a whole number of minutes. */
+const offsetFieldSchema = z
+  .string()
+  .regex(/^-?\d{1,3}$/)
+  .transform(Number)
+  .pipe(utcOffsetMinutesSchema);
+
+/** The text fields beside the `file` of `POST /api/journeys/:id/recordings/import-gpx`. */
+export const journeyGpxImportRequestSchema = z.object({
+  date: journeyRecordingDateSchema.optional(),
+  utcOffsetMinutes: offsetFieldSchema.optional(),
+});
+export type JourneyGpxImportRequest = z.input<typeof journeyGpxImportRequestSchema>;
+
+/** A GPX document handed over as text (MCP), under the same cap as an upload. */
+export const journeyGpxTextSchema = z.string().min(1).max(JOURNEY_GPX_MAX_BYTES);
+
+export const journeyGpxImportResultSchema = z.object({
+  /** One per local day the file covers, earliest first. */
+  days: z.array(
+    z.object({
+      day: journeyRecordedDaySchema,
+      /** `unchanged`: the journey kept this very day from a GPX file already. */
+      outcome: z.enum(['created', 'replaced', 'unchanged']),
+    }),
+  ),
+  /** Track points left out because they carry no time with a zone, so no day can be named for them. */
+  untimedPoints: z.number(),
+});
+export type JourneyGpxImportResult = z.infer<typeof journeyGpxImportResultSchema>;
+
+/** Which source's day `DELETE /api/journeys/:id/recordings/:date` drops; Dawarich's when left out. */
+export const journeyRecordingDeleteQuerySchema = z.object({
+  source: z.enum(JOURNEY_RECORDING_SOURCES).optional(),
+});
+export type JourneyRecordingDeleteQuery = z.infer<typeof journeyRecordingDeleteQuerySchema>;

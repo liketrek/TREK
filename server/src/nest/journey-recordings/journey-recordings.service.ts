@@ -15,6 +15,7 @@ import {
   type JourneyRecordingPreviewRequest,
   type JourneyRecordingSaveRequest,
   type JourneyRecordingSaveResult,
+  type JourneyRecordingSource,
 } from '@trek/shared';
 
 /**
@@ -128,10 +129,20 @@ export class JourneyRecordingsService {
     return { day: kept, outcome: stored ? 'replaced' : 'created' };
   }
 
-  /** Drops the day a journey keeps. Needs no Dawarich: a kept day stays removable once the connection is gone. */
-  async remove(userId: number, journeyId: number, date: string, socketId?: string): Promise<void> {
+  /**
+   * Drops the day a journey keeps from one source, Dawarich's unless another is
+   * named; the other source's version of the day stays. Needs no Dawarich: a
+   * kept day stays removable once the connection is gone.
+   */
+  async remove(
+    userId: number,
+    journeyId: number,
+    date: string,
+    socketId?: string,
+    source: JourneyRecordingSource = 'dawarich',
+  ): Promise<void> {
     await this.requireEditable(journeyId, userId);
-    if (!(await this.recordedDays.remove(journeyId, date))) throw notFound('No recording kept for that day');
+    if (!(await this.recordedDays.remove(journeyId, date, source))) throw notFound('No recording kept for that day');
     await this.journeys.broadcastJourneyEvent(journeyId, 'journey:recording:updated', { date }, socketId);
   }
 

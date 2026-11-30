@@ -8,6 +8,7 @@ import 'reflect-metadata';
 import { AddonGuard } from '../../../src/nest/addons/addon.guard';
 import { REQUIRE_ADDON } from '../../../src/nest/addons/require-addon.decorator';
 import { JwtAuthGuard } from '../../../src/nest/auth-core/jwt-auth.guard';
+import type { JourneyGpxImportService } from '../../../src/nest/journey-recordings/journey-gpx-import.service';
 import { JourneyRecordingsController } from '../../../src/nest/journey-recordings/journey-recordings.controller';
 import type { JourneyRecordingsService } from '../../../src/nest/journey-recordings/journey-recordings.service';
 import type { User } from '../../../src/types';
@@ -27,9 +28,14 @@ function controllerWith() {
     remove: vi.fn(async () => undefined),
     prepStatus: vi.fn(async () => ({ enabled: true })),
   };
+  const gpx = { importGpx: vi.fn(async () => ({ days: [], untimedPoints: 0 })) };
   return {
     service,
-    controller: new JourneyRecordingsController(service as unknown as JourneyRecordingsService),
+    gpx,
+    controller: new JourneyRecordingsController(
+      service as unknown as JourneyRecordingsService,
+      gpx as unknown as JourneyGpxImportService,
+    ),
   };
 }
 
@@ -45,6 +51,7 @@ describe('JourneyRecordingsController', () => {
       ['list', RequestMethod.GET, '/', undefined],
       ['prep', RequestMethod.GET, 'prep', undefined],
       ['preview', RequestMethod.POST, 'preview', 200],
+      ['importGpx', RequestMethod.POST, 'import-gpx', 200],
       ['save', RequestMethod.PUT, ':date', undefined],
       ['remove', RequestMethod.DELETE, ':date', 200],
     ] as const;
@@ -70,15 +77,17 @@ describe('JourneyRecordingsController', () => {
     expect(await controller.save(user, 9, '2026-05-14', save, 'sock-1')).toEqual({ outcome: 'created' });
     expect(service.save).toHaveBeenCalledExactlyOnceWith(4, 9, '2026-05-14', save, 'sock-1');
 
-    expect(await controller.remove(user, 9, '2026-05-14', 'sock-1')).toEqual({ success: true });
-    expect(service.remove).toHaveBeenCalledExactlyOnceWith(4, 9, '2026-05-14', 'sock-1');
+    expect(await controller.remove(user, 9, '2026-05-14', {}, 'sock-1')).toEqual({ success: true });
+    expect(service.remove).toHaveBeenCalledExactlyOnceWith(4, 9, '2026-05-14', 'sock-1', undefined);
+    await controller.remove(user, 9, '2026-05-14', { source: 'gpx' });
+    expect(service.remove).toHaveBeenLastCalledWith(4, 9, '2026-05-14', undefined, 'gpx');
   });
 
   it('JRNREC-CTL-003: a day that is no calendar day is a 400 before the service is asked', async () => {
     const { service, controller } = controllerWith();
     const refusals = await Promise.all(
       ['2026-02-30', '14.05.2026', 'today'].map((date) =>
-        controller.remove(user, 9, date).catch((err: unknown) => err),
+        controller.remove(user, 9, date, {}).catch((err: unknown) => err),
       ),
     );
     for (const err of refusals) {
@@ -98,5 +107,22 @@ describe('JourneyRecordingsController', () => {
 
     expect(await controller.prep(user, 9)).toEqual({ enabled: true });
     expect(service.prepStatus).toHaveBeenCalledExactlyOnceWith(4, 9);
+  });
+
+  it('JRNREC-CTL-005: hands a GPX upload with its fields to the import, and refuses a request without a file (#3085)', async () => {
+    const { gpx, controller } = controllerWith();
+    const file = { buffer: Buffer.from('<gpx/>') } as Express.Multer.File;
+
+    expect(await controller.importGpx(user, 9, file, { date: '2026-05-14' }, 'sock-1')).toEqual({
+      days: [],
+      untimedPoints: 0,
+    });
+    expect(gpx.importGpx).toHaveBeenCalledExactlyOnceWith(4, 9, file.buffer, { date: '2026-05-14' }, 'sock-1');
+
+    const missing = await controller.importGpx(user, 9, undefined, {}).catch((err: unknown) => err);
+    expect(missing).toBeInstanceOf(HttpException);
+    expect((missing as HttpException).getStatus()).toBe(400);
+    expect((missing as HttpException).getResponse()).toEqual({ error: 'No file uploaded', code: 'no-file' });
+    expect(gpx.importGpx).toHaveBeenCalledTimes(1);
   });
 });

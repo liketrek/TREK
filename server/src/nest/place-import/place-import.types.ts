@@ -20,6 +20,18 @@ export interface PreparedGpxPlace {
   trackTimes?: { startedAt: string; endedAt: string };
 }
 
+/** A recorded point of a GPX track: where, and when (ms since the epoch), null when it names no time with a zone. */
+export interface GpxTrackPoint {
+  lat: number;
+  lng: number;
+  at: number | null;
+}
+
+/** The recording a GPX file holds: each track segment's points in file order, waypoints and routes left out. */
+export interface GpxTrackRead {
+  segments: GpxTrackPoint[][];
+}
+
 export interface GpxImportOptions {
   importWaypoints?: boolean;
   importRoutes?: boolean;
