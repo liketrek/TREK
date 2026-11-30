@@ -208,7 +208,7 @@
       "desktop": [
         "src/components/Planner/DayDetailPanel.tsx",
         "src/components/Planner/DayPlanSidebar.tsx",
-        "src/components/Planner/PlaceInspector.tsx",
+        "src/components/Planner/PlaceLinkedBookingCard.tsx",
         "src/components/Planner/ReservationModal.tsx",
         "src/components/Planner/ReservationsPanel.tsx",
         "src/components/Planner/TransportModal.tsx",

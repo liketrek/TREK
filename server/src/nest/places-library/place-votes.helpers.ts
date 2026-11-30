@@ -1,4 +1,5 @@
-import type { LibraryOwnVoteRow, LibraryUseRow } from '../../db/repositories/PlacesLibrary.repository';
+import type { LibraryUseRow } from '../../db/repositories/PlacesLibrary.repository';
+import type { LibraryOwnVoteRow } from '../../db/repositories/PlacesLibraryDetails.repository';
 import { castAfter, type EntryRows } from './places-library.helpers';
 
 /** The copies of a place a vote lands on: trip places with their trip, and saved places. */

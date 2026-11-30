@@ -1,4 +1,4 @@
-import type { LibraryOwnedTagRow, LibraryTripTagRow } from '../../db/repositories/PlacesLibrary.repository';
+import type { LibraryOwnedTagRow, LibraryTripTagRow } from '../../db/repositories/PlacesLibraryDetails.repository';
 import type { EntryRows } from './places-library.helpers';
 import type { PlacesLibraryEntryTag, PlacesLibraryTag } from '@trek/shared';
 

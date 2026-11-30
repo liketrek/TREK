@@ -100,7 +100,7 @@ export function usePlaceEdit({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const target = targets[0] ?? null;
+  const target: EditTarget | null = targets[0] ?? null;
 
   const start = () => {
     if (!target) return;

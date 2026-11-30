@@ -1,6 +1,6 @@
 import { ADDON_IDS } from '../../addons';
 import type { PlaceWithTagsRow } from '../../db/repositories/Places.repository';
-import { PlacesLibraryRepository } from '../../db/repositories/PlacesLibrary.repository';
+import { PlacesLibraryDetailsRepository } from '../../db/repositories/PlacesLibraryDetails.repository';
 import { AddonsService } from '../addons/addons.service';
 import { logError } from '../audit/audit-log.logger';
 import { CollectionsService } from '../collections/collections.service';
@@ -64,7 +64,7 @@ export class PlaceVotesService implements OnModuleInit {
     private readonly collections: CollectionsService,
     private readonly places: PlacesService,
     private readonly uow: UnitOfWork,
-    private readonly repo: PlacesLibraryRepository,
+    private readonly details: PlacesLibraryDetailsRepository,
     private readonly addons: AddonsService,
     private readonly membership: TripMembershipService,
   ) {}
@@ -180,7 +180,7 @@ export class PlaceVotesService implements OnModuleInit {
 
   /** Up to `limit` people with a vote anywhere, by id, after `after`: the pages of carryOver's pass. */
   async voters(after: number, limit: number): Promise<number[]> {
-    return this.repo.voterIds(after, limit);
+    return this.details.voterIds(after, limit);
   }
 
   /**
@@ -231,7 +231,7 @@ export class PlaceVotesService implements OnModuleInit {
     return this.uow.transactional(async () => {
       const reach = await this.library.reach(userId);
       const uses = await this.library.usesOf(reach, null);
-      const carried = votesToCarry(uses, await this.repo.votesOfUser(userId));
+      const carried = votesToCarry(uses, await this.details.votesOfUser(userId));
       if (carried.length === 0) return [];
       const anchorOf = new Map(uses.map((use) => [`${use.from_list}:${use.use_id}`, use.anchor_key]));
       const anchors = new Set(carried.map((vote) => anchorOf.get(`${vote.fromList}:${vote.useId}`) ?? 0));

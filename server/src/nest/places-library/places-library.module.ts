@@ -4,6 +4,7 @@ import { UserPlaceMerges } from '../../db/entities/UserPlaceMerges.entity';
 import { UserPlaces } from '../../db/entities/UserPlaces.entity';
 import { PlaceVisitContextRepository } from '../../db/repositories/PlaceVisitContext.repository';
 import { PlacesLibraryRepository } from '../../db/repositories/PlacesLibrary.repository';
+import { PlacesLibraryDetailsRepository } from '../../db/repositories/PlacesLibraryDetails.repository';
 import { AddonsModule } from '../addons/addons.module';
 import { CollectionsModule } from '../collections/collections.module';
 import { McpSharedModule } from '../mcp-shared/mcp-shared.module';
@@ -52,6 +53,11 @@ import { Module } from '@nestjs/common';
       inject: [EntityManager],
     },
     {
+      provide: PlacesLibraryDetailsRepository,
+      useFactory: (em: EntityManager) => new PlacesLibraryDetailsRepository(em),
+      inject: [EntityManager],
+    },
+    {
       provide: PlaceVisitContextRepository,
       useFactory: (em: EntityManager) => new PlaceVisitContextRepository(em),
       inject: [EntityManager],
@@ -66,6 +72,12 @@ import { Module } from '@nestjs/common';
     PlaceIdentitiesPruneJob,
   ],
   // The visits and media (PlaceVisitsModule) and the votes (PlaceVotesModule) of All places, same domain, read through these.
-  exports: [PlacesLibraryService, PlaceVisitsReaderService, PlaceVisitContextRepository, PlacesLibraryRepository],
+  exports: [
+    PlacesLibraryService,
+    PlaceVisitsReaderService,
+    PlaceVisitContextRepository,
+    PlacesLibraryRepository,
+    PlacesLibraryDetailsRepository,
+  ],
 })
 export class PlacesLibraryModule {}

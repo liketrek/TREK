@@ -7,7 +7,7 @@
  * the vote by entry key and the carry-over's inserts. The SQL behind it and
  * the whole path run in tests/e2e/place-votes.e2e.test.ts.
  */
-import { PlacesLibraryRepository } from '../../../../src/db/repositories/PlacesLibrary.repository';
+import { PlacesLibraryDetailsRepository } from '../../../../src/db/repositories/PlacesLibraryDetails.repository';
 import { AddonsService } from '../../../../src/nest/addons/addons.service';
 import { CollectionsService } from '../../../../src/nest/collections/collections.service';
 import { notFound } from '../../../../src/nest/common/domain-error';
@@ -62,7 +62,7 @@ async function build(copies: Copies, options: { addonOn?: boolean; uses?: unknow
       { provide: CollectionsService, useValue: collections },
       { provide: PlacesService, useValue: places },
       { provide: UnitOfWork, useValue: uow },
-      { provide: PlacesLibraryRepository, useValue: repo },
+      { provide: PlacesLibraryDetailsRepository, useValue: repo },
       { provide: AddonsService, useValue: addons },
       { provide: TripMembershipService, useValue: membership },
     ],

@@ -1,9 +1,9 @@
 import type {
   LibraryCollectionPlaceRow,
-  LibraryOwnVoteRow,
   LibraryTripPlaceRow,
   LibraryUseRow,
 } from '../../../../src/db/repositories/PlacesLibrary.repository';
+import type { LibraryOwnVoteRow } from '../../../../src/db/repositories/PlacesLibraryDetails.repository';
 import { votesToCarry, voteTargetsOf } from '../../../../src/nest/places-library/place-votes.helpers';
 import { castAfter, unifiedRatingOf, type EntryRows } from '../../../../src/nest/places-library/places-library.helpers';
 

@@ -7,11 +7,11 @@ import {
   type LibraryCollectionPlaceRow,
   type LibraryIdentityRow,
   type LibraryPosition,
-  type LibraryRatingRow,
   type LibrarySort,
   type LibraryTripPlaceRow,
   type LibraryUseRow,
 } from '../../db/repositories/PlacesLibrary.repository';
+import type { LibraryRatingRow } from '../../db/repositories/PlacesLibraryDetails.repository';
 import { avatarUrl } from '../common/avatarUrl';
 import {
   collectionStatusSchema,

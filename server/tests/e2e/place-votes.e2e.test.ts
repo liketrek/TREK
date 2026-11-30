@@ -43,7 +43,7 @@ const LIBRARY_RATING = `${COLLECTIONS}/library/places/rating`;
 const as = (userId: number) => ({ Cookie: sessionCookie(userId) });
 
 /** A voter as the entry rating names them. */
-const voter = (user: { id: number; username: string }, rating: number) => ({
+const voter = (user: { id: number; username?: string | null }, rating: number) => ({
   user_id: user.id,
   username: user.username,
   avatar_url: null,

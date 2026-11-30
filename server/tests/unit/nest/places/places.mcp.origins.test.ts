@@ -14,7 +14,7 @@ const BEFORE = { website: null, phone: null, email: null, opening_hours: null, d
 
 const places = {
   create: vi.fn(async (_trip: string, input: Record<string, unknown>) => ({ id: 21, ...input })),
-  update: vi.fn(async (_trip: string, id: string) => ({ id: Number(id), name: 'Updated' })),
+  update: vi.fn(async (_trip: string, id: string, ..._rest: unknown[]) => ({ id: Number(id), name: 'Updated' })),
   setImageFromFile: vi.fn(async (_trip: string, id: string) => ({ id: Number(id) })),
   updateMany: vi.fn(async (_trip: string, ids: number[]) => ids.map((id) => ({ id }))),
   importGpx: vi.fn(async () => ({ places: [{ id: 31 }, { id: 32 }], count: 2, skipped: 0 })),

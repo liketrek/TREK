@@ -7,6 +7,7 @@ import {
   type LibraryTripPlaceRow,
   type LibraryUseRow,
 } from '../../db/repositories/PlacesLibrary.repository';
+import { PlacesLibraryDetailsRepository } from '../../db/repositories/PlacesLibraryDetails.repository';
 import { CollectionsService } from '../collections/collections.service';
 import { badRequest, notFound } from '../common/domain-error';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -101,6 +102,7 @@ function armsOfReach(reach: LibraryReach): LibraryArms {
 export class PlacesLibraryService {
   constructor(
     private readonly repo: PlacesLibraryRepository,
+    private readonly kept: PlacesLibraryDetailsRepository, // what each entry keeps beside its facts
     private readonly collections: CollectionsService,
     private readonly membership: TripMembershipService,
     private readonly permissions: PermissionsService,
@@ -256,11 +258,11 @@ export class PlacesLibraryService {
     const placeIds = rows.flatMap((row) => row.trips.map((trip) => trip.id));
     const savedIds = rows.flatMap((row) => row.saved.map((saved) => saved.id));
     const onTrips = groupBy(
-      await readInChunks(placeIds, (chunk) => this.repo.tripPlaceRatings(chunk)),
+      await readInChunks(placeIds, (chunk) => this.kept.tripPlaceRatings(chunk)),
       (vote) => vote.target_id,
     );
     const onLists = groupBy(
-      await readInChunks(savedIds, (chunk) => this.repo.savedPlaceRatings(chunk)),
+      await readInChunks(savedIds, (chunk) => this.kept.savedPlaceRatings(chunk)),
       (vote) => vote.target_id,
     );
     return rows.map((row) =>
@@ -278,8 +280,8 @@ export class PlacesLibraryService {
   private async tagsOf(rows: readonly EntryRows[]): Promise<PlacesLibraryEntryTag[][]> {
     const placeIds = rows.flatMap((row) => row.trips.map((trip) => trip.id));
     const savedIds = rows.flatMap((row) => row.saved.map((saved) => saved.id));
-    const tripTags = await readInChunks(placeIds, (chunk) => this.repo.tripPlaceTags(chunk));
-    const labels = await readInChunks(savedIds, (chunk) => this.repo.savedPlaceLabels(chunk));
+    const tripTags = await readInChunks(placeIds, (chunk) => this.kept.tripPlaceTags(chunk));
+    const labels = await readInChunks(savedIds, (chunk) => this.kept.savedPlaceLabels(chunk));
     return entryTagsOf(rows, tripTags, labels);
   }
 
@@ -301,7 +303,7 @@ export class PlacesLibraryService {
     saved: readonly LibraryCollectionPlaceRow[],
   ): Promise<OriginAccess> {
     const listIds = [...new Set(saved.map((row) => row.collection_id))];
-    const roles = listIds.length > 0 ? await this.repo.collectionRoles(user.id, listIds) : [];
+    const roles = listIds.length > 0 ? await this.kept.collectionRoles(user.id, listIds) : [];
     const editableLists = new Set(roles.filter((role) => role.role !== 'viewer').map((role) => role.id));
     const asOwner = trips.some((row) => row.trip_owner_id === user.id)
       ? await this.permissions.checkPermission('place_edit', user.role, user.id, user.id, false)
@@ -325,12 +327,12 @@ export class PlacesLibraryService {
     const details: PlacesLibraryDetail[] = [];
     if (rows.trips.length > 0) {
       const placeIds = rows.trips.map((row) => row.id);
-      const notes = new Map((await this.repo.tripPlaceNotes(placeIds)).map((row) => [row.id, row.notes]));
-      const ratings = groupBy(await this.repo.tripPlaceRatings(placeIds), (row) => row.target_id);
-      const days = groupBy(await this.repo.plannedDays(placeIds), (row) => row.place_id);
-      const booked = await this.repo.bookedPlaces(placeIds);
-      const tags = groupBy(await this.repo.tripPlaceTags(placeIds), (row) => row.place_id);
-      const tripTags = tagsByOwner(await this.repo.tripTags([...new Set(rows.trips.map((row) => row.trip_id))]));
+      const notes = new Map((await this.kept.tripPlaceNotes(placeIds)).map((row) => [row.id, row.notes]));
+      const ratings = groupBy(await this.kept.tripPlaceRatings(placeIds), (row) => row.target_id);
+      const days = groupBy(await this.kept.plannedDays(placeIds), (row) => row.place_id);
+      const booked = await this.kept.bookedPlaces(placeIds);
+      const tags = groupBy(await this.kept.tripPlaceTags(placeIds), (row) => row.place_id);
+      const tripTags = tagsByOwner(await this.kept.tripTags([...new Set(rows.trips.map((row) => row.trip_id))]));
       for (const row of rows.trips) {
         const assigned = (tags.get(row.id) ?? []).map(tagOf);
         details.push({
@@ -357,11 +359,11 @@ export class PlacesLibraryService {
     }
     if (rows.saved.length > 0) {
       const savedIds = rows.saved.map((row) => row.id);
-      const notes = new Map((await this.repo.savedPlaceNotes(savedIds)).map((row) => [row.id, row.notes]));
-      const labels = groupBy(await this.repo.savedPlaceLabels(savedIds), (row) => row.collection_place_id);
-      const ratings = groupBy(await this.repo.savedPlaceRatings(savedIds), (row) => row.target_id);
+      const notes = new Map((await this.kept.savedPlaceNotes(savedIds)).map((row) => [row.id, row.notes]));
+      const labels = groupBy(await this.kept.savedPlaceLabels(savedIds), (row) => row.collection_place_id);
+      const ratings = groupBy(await this.kept.savedPlaceRatings(savedIds), (row) => row.target_id);
       const listTags = tagsByOwner(
-        await this.repo.listLabels([...new Set(rows.saved.map((row) => row.collection_id))]),
+        await this.kept.listLabels([...new Set(rows.saved.map((row) => row.collection_id))]),
       );
       for (const row of rows.saved) {
         const assigned = (labels.get(row.id) ?? []).map(tagOf);
