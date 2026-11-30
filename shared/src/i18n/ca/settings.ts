@@ -395,6 +395,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': "Selecciona un estil d'OpenFreeMap",
   'settings.mapOpenFreeMapStyleHint':
     "URL d'estil o predefinit d'OpenFreeMap. Els estils d'OpenFreeMap funcionen sense token.",
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, clar o fosc segons el tema',
+  'settings.mapStyleTemplate': 'La meva plantilla del mapa',
+  'settings.mapTemplateClassicHint':
+    'MapLibre no pot dibuixar aquesta plantilla aquí, així que els mapes la mostren amb el mapa 2D clàssic.',
   'settings.distance': 'Unitat de distància',
   'settings.aiAlwaysRetry': 'Reintentar sempre les importacions de reserves com a IA',
   'settings.aiAlwaysRetryHint':

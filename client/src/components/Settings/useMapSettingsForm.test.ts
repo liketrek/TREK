@@ -134,4 +134,119 @@ describe('useMapSettingsForm', () => {
     const { result } = renderHook(() => useMapSettingsForm());
     expect(result.current.mapboxPreview).toEqual({ enable3d: false, quality: false, hidePois: false });
   });
+
+  describe("MapLibre drawing the user's template (trek:template)", () => {
+    const OSM_DE = 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
+
+    it('FE-COMP-MAPFORM-011: an unchanged save keeps the keyword and the template, on both shells', async () => {
+      for (const mirrorStyleBeforeSave of [false, true]) {
+        updateSettings.mockClear();
+        seed({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template', map_tile_url: OSM_DE });
+        const { result } = renderHook(() => useMapSettingsForm({ mirrorStyleBeforeSave }));
+        expect(result.current.mapboxStyle).toBe('trek:template');
+        await act(() => result.current.save());
+        expect(updateSettings).toHaveBeenCalledWith(
+          expect.objectContaining({
+            map_provider: 'maplibre-gl',
+            maplibre_style: 'trek:template',
+            map_tile_url: OSM_DE,
+          })
+        );
+        expect(result.current.mapboxStyle).toBe('trek:template');
+      }
+    });
+
+    it('FE-COMP-MAPFORM-012: picking a raster template writes both keys', async () => {
+      seed({ map_provider: 'maplibre-gl' });
+      const { result } = renderHook(() => useMapSettingsForm());
+      act(() => result.current.setMapboxStyle('trek:template'));
+      act(() => result.current.setMapTileUrl(OSM_DE));
+      expect(result.current.templateMode).toBe(true);
+      await act(() => result.current.save());
+      expect(updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ maplibre_style: 'trek:template', map_tile_url: OSM_DE })
+      );
+    });
+
+    it('FE-COMP-MAPFORM-013: the template keyword with no template saves Liberty', async () => {
+      seed({ map_provider: 'maplibre-gl' });
+      const { result } = renderHook(() => useMapSettingsForm());
+      act(() => result.current.setMapboxStyle('trek:template'));
+      await act(() => result.current.save());
+      expect(updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ maplibre_style: OPENFREEMAP_DEFAULT_STYLE })
+      );
+    });
+
+    it('FE-COMP-MAPFORM-014: from Leaflet with a template and an empty MapLibre slot, the template is preselected', () => {
+      seed({ map_provider: 'leaflet', map_tile_url: OSM_DE, maplibre_style: '' });
+      const { result } = renderHook(() => useMapSettingsForm());
+      act(() => result.current.changeProvider('maplibre-gl'));
+      expect(result.current.mapboxStyle).toBe('trek:template');
+      expect(result.current.templateMode).toBe(true);
+      // Shown, not saved: nothing leaves the form before "Save".
+      expect(updateSettings).not.toHaveBeenCalled();
+    });
+
+    it('FE-COMP-MAPFORM-015: the keyword survives a switch to Leaflet and to Mapbox and back', async () => {
+      seed({
+        map_provider: 'maplibre-gl',
+        maplibre_style: 'trek:template',
+        map_tile_url: OSM_DE,
+        mapbox_style: 'mapbox://styles/me/x',
+      });
+      const { result } = renderHook(() => useMapSettingsForm());
+      act(() => result.current.changeProvider('leaflet'));
+      act(() => result.current.changeProvider('maplibre-gl'));
+      expect(result.current.mapboxStyle).toBe('trek:template');
+      act(() => result.current.changeProvider('mapbox-gl'));
+      expect(result.current.mapboxStyle).toBe(MAPBOX_DEFAULT_STYLE);
+      act(() => result.current.changeProvider('maplibre-gl'));
+      expect(result.current.mapboxStyle).toBe('trek:template');
+    });
+
+    it('FE-COMP-MAPFORM-016: saving Leaflet with the keyword still in the field leaves the Mapbox slot as it was', async () => {
+      seed({
+        map_provider: 'maplibre-gl',
+        maplibre_style: 'trek:template',
+        map_tile_url: OSM_DE,
+        mapbox_style: 'mapbox://styles/me/x',
+      });
+      const { result } = renderHook(() => useMapSettingsForm());
+      act(() => result.current.changeProvider('leaflet'));
+      await act(() => result.current.save());
+      expect(updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ map_provider: 'leaflet', mapbox_style: 'mapbox://styles/me/x' })
+      );
+    });
+
+    it('FE-COMP-MAPFORM-017: the template field, the CARTO key and the URL box follow the keyword', () => {
+      seed({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template', map_tile_url: MAP_PRESETS[4].url });
+      const { result } = renderHook(() => useMapSettingsForm());
+      expect(result.current.showStyleUrl).toBe(false);
+      expect(result.current.showCartoKey).toBe(true);
+      act(() => result.current.setMapTileUrl(OSM_DE));
+      expect(result.current.showCartoKey).toBe(false);
+      act(() => result.current.setMapboxStyle(OPENFREEMAP_DEFAULT_STYLE));
+      expect(result.current.templateMode).toBe(false);
+      expect(result.current.showStyleUrl).toBe(true);
+    });
+
+    it('FE-COMP-MAPFORM-018: a template only Leaflet can draw says so and previews with Leaflet', () => {
+      seed({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template', map_tile_url: AMAP_ROAD });
+      const { result } = renderHook(() => useMapSettingsForm());
+      expect(result.current.templateNeedsClassic).toBe(true);
+      expect(result.current.glPreview).toBe(false);
+    });
+
+    it('FE-COMP-MAPFORM-019: the preview draws what MapLibre makes of the keyword', () => {
+      seed({ map_provider: 'maplibre-gl', maplibre_style: 'trek:ofm-auto' });
+      const { result } = renderHook(() => useMapSettingsForm());
+      expect(result.current.previewStyle).toBe(OPENFREEMAP_DEFAULT_STYLE);
+      expect(result.current.templateNeedsClassic).toBe(false);
+      expect(result.current.stylePresets.map((p) => p.url)).toEqual(
+        expect.arrayContaining(['trek:ofm-auto', 'trek:template'])
+      );
+    });
+  });
 });

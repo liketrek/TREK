@@ -56,6 +56,10 @@ const settings: TranslationStrings = {
   'settings.mapStyleHint': 'إعداد مسبق أو عنوان URL mapbox://styles/USER/ID خاص بك',
   'settings.mapOpenFreeMapStylePlaceholder': 'اختر نمط OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint': 'إعداد مسبق أو عنوان URL لنمط OpenFreeMap. تعمل أنماط OpenFreeMap بدون رمز.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap، فاتحة أو داكنة حسب المظهر',
+  'settings.mapStyleTemplate': 'قالب الخريطة الخاص بي',
+  'settings.mapTemplateClassicHint':
+    'لا يستطيع MapLibre رسم هذا القالب هنا، لذا تعرضه خرائطك على الخريطة الكلاسيكية ثنائية الأبعاد.',
   'settings.map3dBuildings': 'مبانٍ ثلاثية الأبعاد وتضاريس',
   'settings.map3dHint': 'إمالة + مبانٍ ثلاثية الأبعاد حقيقية — يعمل مع كل نمط بما في ذلك الأقمار الصناعية.',
   'settings.mapHighQuality': 'وضع الجودة العالية',

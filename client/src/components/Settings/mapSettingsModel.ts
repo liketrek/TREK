@@ -1,10 +1,16 @@
+import { MAPLIBRE_FROM_TEMPLATE, MAPLIBRE_OFM_AUTO } from '@trek/shared';
+
 import { AMAP_ROAD, AMAP_SATELLITE } from '../../constants/mapDefaults';
 import type { Place } from '../../types';
 import {
   MAPBOX_DEFAULT_STYLE,
+  getStylePresets,
+  isMapLibreKeyword,
   isOpenFreeMapStyle,
+  normalizeMapLibreSelection,
   normalizeStyleForProvider,
   type GlMapProvider,
+  type GlStylePreset,
 } from '../Map/glProviders';
 
 /**
@@ -67,10 +73,139 @@ export function normalizeProvider(value: unknown): MapProvider {
   return value === 'mapbox-gl' || value === 'maplibre-gl' ? value : 'leaflet';
 }
 
+/**
+ * The style a form shows for a provider. MapLibre keeps an OpenFreeMap style or
+ * a keyword (trek:template, trek:ofm-auto); Mapbox draws neither, so either
+ * shows its default; Leaflet keeps whatever the field holds.
+ */
 export function styleForProvider(provider: MapProvider, style?: string | null): string {
   if (provider === 'leaflet') return style || MAPBOX_DEFAULT_STYLE;
-  if (provider === 'mapbox-gl' && isOpenFreeMapStyle(style)) return MAPBOX_DEFAULT_STYLE;
+  if (provider === 'maplibre-gl') return normalizeMapLibreSelection(style);
+  if (isOpenFreeMapStyle(style) || isMapLibreKeyword(style)) return MAPBOX_DEFAULT_STYLE;
   return normalizeStyleForProvider(provider, style);
+}
+
+/**
+ * A typed or picked style as it is saved: MapLibre keeps its OpenFreeMap styles
+ * and keywords, Mapbox keeps what was typed, an empty field becomes the default.
+ */
+export function normalizeGlSelection(provider: GlMapProvider, style?: string | null): string {
+  return provider === 'maplibre-gl' ? normalizeMapLibreSelection(style) : normalizeStyleForProvider(provider, style);
+}
+
+/**
+ * The MapLibre style a form shows once the user switches to MapLibre, given the
+ * style the field held (`carried`), the one MapLibre's slot holds (`stored`) and
+ * the map template. A MapLibre choice in the field stays; a keyword in the slot
+ * comes back, so the template survives a switch away and back. Coming from
+ * Leaflet with a template and nothing in the slot, the template is preselected:
+ * MapLibre then draws the map the user had. Nothing is saved before "Save".
+ */
+export function mapLibreStyleOnSwitch(
+  carried: string,
+  stored: string | null | undefined,
+  template: string,
+  fromLeaflet: boolean
+): string {
+  if (isOpenFreeMapStyle(carried) || isMapLibreKeyword(carried)) return carried.trim();
+  if (isMapLibreKeyword(stored)) return normalizeMapLibreSelection(stored);
+  if (fromLeaflet && !stored?.trim() && template.trim()) return MAPLIBRE_FROM_TEMPLATE;
+  return normalizeMapLibreSelection(carried);
+}
+
+/**
+ * The MapLibre style to save. The template keyword with no template behind it
+ * would draw the app default, so Liberty is saved instead, what MapLibre draws
+ * for a user who chose nothing.
+ */
+export function mapLibreStyleToSave(style: string, template: string): string {
+  const selection = normalizeMapLibreSelection(style);
+  return selection === MAPLIBRE_FROM_TEMPLATE && !template.trim() ? normalizeMapLibreSelection('') : selection;
+}
+
+/**
+ * The style the field shows once the user picks another provider. MapLibre
+ * follows mapLibreStyleOnSwitch, with the MapLibre slot as saved and the
+ * template as the form holds it; Mapbox drops what only MapLibre draws; Leaflet
+ * leaves the field as it is (it has no style of its own).
+ */
+export function styleOnProviderChange(
+  from: MapProvider,
+  to: MapProvider,
+  style: string,
+  context: { savedMaplibreStyle: string | undefined; template: string }
+): string {
+  if (to === 'maplibre-gl') {
+    return mapLibreStyleOnSwitch(style, context.savedMaplibreStyle, context.template, from === 'leaflet');
+  }
+  return to === 'leaflet' ? style : styleForProvider(to, style);
+}
+
+/**
+ * What a save writes for the style, and what the field shows afterwards. Each
+ * GL provider writes its own slot; Leaflet writes the Mapbox slot as it always
+ * did, except that a MapLibre keyword still in the field after a switch never
+ * lands there: that slot keeps the style it holds (`storedMapboxStyle`).
+ */
+export function styleToSave(
+  provider: MapProvider,
+  style: string,
+  template: string,
+  storedMapboxStyle: string | undefined
+): { shown: string; patch: { maplibre_style: string } | { mapbox_style: string } } {
+  if (provider === 'maplibre-gl') {
+    const saved = mapLibreStyleToSave(style, template);
+    return { shown: saved, patch: { maplibre_style: saved } };
+  }
+  if (provider === 'mapbox-gl') {
+    const saved = normalizeGlSelection(provider, style);
+    return { shown: saved, patch: { mapbox_style: saved } };
+  }
+  const kept = isMapLibreKeyword(style) ? styleForProvider('leaflet', storedMapboxStyle) : style;
+  return { shown: style, patch: { mapbox_style: kept } };
+}
+
+interface MapFormInput {
+  provider: MapProvider;
+  style: string;
+  template: string;
+  cartoKey: string;
+  managed: boolean;
+  /** MapLibre cannot draw the template here (glBasemap.ts), so the trip map draws it with Leaflet. */
+  needsLeaflet: boolean;
+}
+
+/** Which parts of the map form show, from what it holds. Both shells render from this. */
+export function mapFormView({ provider, style, template, cartoKey, managed, needsLeaflet }: MapFormInput) {
+  const templateMode = provider === 'maplibre-gl' && style.trim() === MAPLIBRE_FROM_TEMPLATE;
+  // Only CARTO burns a watermark into keyless tiles, so the key and its nudge are scoped to its hosts.
+  const cartoTemplate = template.includes('basemaps.cartocdn.com');
+  return {
+    /** MapLibre draws the template: the template field (always there on Leaflet) shows under the style picker. */
+    templateMode,
+    /** The trip map draws the template with the classic 2D map (GCJ-02, a host outside the policy). */
+    templateNeedsClassic: templateMode && needsLeaflet,
+    /** A managed install brings its own key; MapLibre asks for one only for a CARTO template. */
+    showCartoKey: !managed && (provider === 'leaflet' || (templateMode && cartoTemplate)),
+    cartoNeedsKey: cartoTemplate && !cartoKey.trim(),
+    /** A keyword is chosen from the picker; there is no URL to show or type. */
+    showStyleUrl: !isMapLibreKeyword(style),
+  };
+}
+
+/**
+ * The style presets a picker offers for a provider. MapLibre adds the two
+ * keywords after the OpenFreeMap styles: the style that follows the colour
+ * scheme and the user's own map template. Both are named through `t`, the
+ * OpenFreeMap and Mapbox names are their own.
+ */
+export function glStylePresetsFor(provider: GlMapProvider, t: (key: string) => string): GlStylePreset[] {
+  if (provider !== 'maplibre-gl') return getStylePresets(provider);
+  return [
+    ...getStylePresets(provider),
+    { name: t('settings.mapStyleFollowTheme'), url: MAPLIBRE_OFM_AUTO, tags: ['OpenFreeMap'] },
+    { name: t('settings.mapStyleTemplate'), url: MAPLIBRE_FROM_TEMPLATE },
+  ];
 }
 
 // Each GL provider has its own style slot, so toggling providers never clobbers the

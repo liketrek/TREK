@@ -61,6 +61,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Seleccionar un estilo de OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint':
     'Preset o URL de estilo de OpenFreeMap. Los estilos de OpenFreeMap funcionan sin token.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, claro u oscuro según el tema',
+  'settings.mapStyleTemplate': 'Mi plantilla del mapa',
+  'settings.mapTemplateClassicHint':
+    'MapLibre no puede dibujar esta plantilla aquí, así que los mapas la muestran con el mapa 2D clásico.',
   'settings.map3dBuildings': 'Edificios 3D y terreno',
   'settings.map3dHint':
     'Inclinación + extrusiones 3D reales de edificios — funciona con todos los estilos, incluyendo satélite.',

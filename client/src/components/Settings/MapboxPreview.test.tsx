@@ -49,6 +49,7 @@ import { MAPBOX_DEFAULT_STYLE, OPENFREEMAP_DEFAULT_STYLE } from '../Map/glProvid
 import mapboxgl from 'mapbox-gl';
 import * as maplibregl from 'maplibre-gl';
 import GlMapPreviewWithEngine from './MapboxPreview';
+import { mapLibreBasemap } from '../Map/glBasemap';
 
 // The engine is a prop now, not a module import — that is what keeps mapbox-gl and
 // maplibre-gl in separate chunks. This shim preserves the suite's existing call
@@ -136,6 +137,13 @@ describe('GlMapPreview', () => {
     render(<GlMapPreview provider="maplibre-gl" style={STREETS} lat={48.8} lng={2.3} zoom={16} enable3d={false} />);
 
     expect(mapOptions(maplibreCtor).style).toBe(OPENFREEMAP_DEFAULT_STYLE);
+  });
+
+  it('FE-COMP-GLPREVIEW-006b: a style a MapLibre keyword resolved to is drawn as it is, up to the raster zoom', () => {
+    const style = mapLibreBasemap('trek:template', 'https://tile.openstreetmap.de/{z}/{x}/{y}.png', false, []).style;
+    render(<GlMapPreview provider="maplibre-gl" style={style} lat={48.8} lng={2.3} zoom={16} enable3d={false} />);
+
+    expect(mapOptions(maplibreCtor)).toMatchObject({ style, maxZoom: 19 });
   });
 
   it('FE-COMP-GLPREVIEW-007: loading a style that wants terrain adds terrain and buildings', () => {

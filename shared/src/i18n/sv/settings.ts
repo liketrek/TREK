@@ -49,6 +49,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Välj en OpenFreeMap-stil',
   'settings.mapOpenFreeMapStyleHint':
     'Förinställning eller OpenFreeMap-stil-URL. OpenFreeMap-stilar fungerar utan token.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, ljus eller mörk efter temat',
+  'settings.mapStyleTemplate': 'Min kartmall',
+  'settings.mapTemplateClassicHint':
+    'MapLibre kan inte rita den här mallen här, så kartorna visar den med den klassiska 2D-kartan.',
   'settings.mapExperimental': 'Experimentell',
   'settings.mapMapboxToken': 'Mapbox-åtkomsttoken',
   'settings.mapMapboxTokenHint': 'Offentlig token (pk.*) från',

@@ -70,6 +70,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'בחירת סגנון OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint':
     'סגנון מוכן או כתובת סגנון של OpenFreeMap. סגנונות OpenFreeMap עובדים בלי אסימון.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, בהירה או כהה לפי ערכת הנושא',
+  'settings.mapStyleTemplate': 'תבנית המפה שלי',
+  'settings.mapTemplateClassicHint':
+    'MapLibre לא יכול לצייר כאן את התבנית הזו, ולכן המפות מציגות אותה במפת 2D הקלאסית.',
   'settings.map3dBuildings': 'בניינים ותבליט בתלת-ממד',
   'settings.map3dHint': 'הטיה ובניינים אמיתיים בתלת-ממד — עובד בכל סגנון, כולל לוויין.',
   'settings.mapHighQuality': 'מצב איכות גבוהה',

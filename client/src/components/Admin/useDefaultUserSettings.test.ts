@@ -158,4 +158,44 @@ describe('useDefaultUserSettings', () => {
     await waitFor(() => expect(update).toHaveBeenLastCalledWith({ maplibre_style: OPENFREEMAP_DEFAULT_STYLE }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(3));
   });
+
+  it('FE-COMP-DEFAULTSETTINGS-007: a MapLibre keyword default survives loading, a switch, a pick and a typed commit', async () => {
+    const update = stub({
+      map_provider: 'maplibre-gl',
+      maplibre_style: 'trek:template',
+      mapbox_style: 'mapbox://styles/me/x',
+    });
+    const { result } = await loaded();
+    expect(result.current.mapboxStyle).toBe('trek:template');
+    // The picker names both keywords after the OpenFreeMap styles.
+    expect(result.current.glStylePresets.slice(-2)).toEqual([
+      { name: 'settings.mapStyleFollowTheme', url: 'trek:ofm-auto', tags: ['OpenFreeMap'] },
+      { name: 'settings.mapStyleTemplate', url: 'trek:template' },
+    ]);
+
+    act(() => result.current.commitStyle());
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith({ maplibre_style: 'trek:template' }));
+
+    act(() => result.current.saveMapProvider('mapbox-gl'));
+    await waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith({ map_provider: 'mapbox-gl', mapbox_style: 'mapbox://styles/me/x' })
+    );
+    act(() => result.current.saveMapProvider('maplibre-gl'));
+    await waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' })
+    );
+    expect(result.current.mapboxStyle).toBe('trek:template');
+
+    act(() => result.current.pickStylePreset('trek:ofm-auto'));
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith({ maplibre_style: 'trek:ofm-auto' }));
+  });
+
+  it('FE-COMP-DEFAULTSETTINGS-008: a keyword typed for Mapbox is not kept, Mapbox draws neither', async () => {
+    const update = stub({ map_provider: 'mapbox-gl', mapbox_style: 'trek:template' });
+    const { result } = await loaded();
+    expect(result.current.mapboxStyle).toBe(MAPBOX_DEFAULT_STYLE);
+    expect(result.current.glStylePresets.map((p) => p.url)).not.toContain('trek:template');
+    act(() => result.current.commitStyle());
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith({ mapbox_style: MAPBOX_DEFAULT_STYLE }));
+  });
 });

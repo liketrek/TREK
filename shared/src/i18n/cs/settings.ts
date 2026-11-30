@@ -60,6 +60,10 @@ const settings: TranslationStrings = {
   'settings.mapStyleHint': 'Preset nebo vaše vlastní URL mapbox://styles/USER/ID',
   'settings.mapOpenFreeMapStylePlaceholder': 'Vyberte styl OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint': 'Preset nebo URL stylu OpenFreeMap. Styly OpenFreeMap fungují bez tokenu.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, světlá nebo tmavá podle motivu',
+  'settings.mapStyleTemplate': 'Moje šablona mapy',
+  'settings.mapTemplateClassicHint':
+    'MapLibre tuto šablonu zde nedokáže vykreslit, proto ji mapy zobrazí klasickou 2D mapou.',
   'settings.map3dBuildings': '3D budovy a terén',
   'settings.map3dHint': 'Náklon + skutečné 3D vyvýšení budov — funguje s každým stylem, včetně satelitu.',
   'settings.mapHighQuality': 'Režim vysoké kvality',

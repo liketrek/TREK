@@ -60,6 +60,10 @@ const settings: TranslationStrings = {
   'settings.mapStyleHint': 'Preset atau URL mapbox://styles/USER/ID milikmu',
   'settings.mapOpenFreeMapStylePlaceholder': 'Pilih gaya OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint': 'Preset atau URL gaya OpenFreeMap. Gaya OpenFreeMap berfungsi tanpa token.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, terang atau gelap mengikuti tema',
+  'settings.mapStyleTemplate': 'Template peta saya',
+  'settings.mapTemplateClassicHint':
+    'MapLibre tidak dapat menggambar template ini di sini, jadi peta menampilkannya dengan peta 2D klasik.',
   'settings.map3dBuildings': 'Bangunan 3D & medan',
   'settings.map3dHint': 'Kemiringan + ekstrusi bangunan 3D nyata — bekerja di semua gaya, termasuk satelit.',
   'settings.mapHighQuality': 'Mode kualitas tinggi',

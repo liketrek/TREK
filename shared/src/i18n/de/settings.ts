@@ -61,6 +61,10 @@ const settings: TranslationStrings = {
   'settings.mapStyleHint': 'Preset oder eigene mapbox://styles/USER/ID URL',
   'settings.mapOpenFreeMapStylePlaceholder': 'OpenFreeMap-Stil wählen',
   'settings.mapOpenFreeMapStyleHint': 'Preset oder OpenFreeMap-Stil-URL. OpenFreeMap-Stile funktionieren ohne Token.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, hell oder dunkel nach Design',
+  'settings.mapStyleTemplate': 'Meine Karten-Vorlage',
+  'settings.mapTemplateClassicHint':
+    'MapLibre kann diese Vorlage hier nicht zeichnen, deshalb zeigen die Karten sie mit der klassischen 2D-Karte.',
   'settings.map3dBuildings': '3D-Gebäude & Terrain',
   'settings.map3dHint': 'Neigung + echte 3D-Gebäude-Extrusionen — funktioniert mit jedem Stil, auch Satellit.',
   'settings.mapHighQuality': 'Hochqualitäts-Modus',

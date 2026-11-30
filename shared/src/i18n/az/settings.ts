@@ -79,6 +79,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'OpenFreeMap üslubu seçin',
   'settings.mapOpenFreeMapStyleHint':
     'Hazır üslub və ya OpenFreeMap üslub URL-i. OpenFreeMap üslubları tokensiz işləyir.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, mövzuya görə açıq və ya tünd',
+  'settings.mapStyleTemplate': 'Mənim xəritə şablonum',
+  'settings.mapTemplateClassicHint':
+    'MapLibre bu şablonu burada çəkə bilmir, ona görə xəritələriniz onu klassik 2D xəritə ilə göstərir.',
 
   'settings.map3dBuildings': '3D binalar və relyef',
   'settings.map3dHint': 'Maililik və real 3D bina modelləri — peyk görünüşü daxil olmaqla bütün üslublarda işləyir.',

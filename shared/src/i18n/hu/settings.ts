@@ -62,6 +62,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Válassz OpenFreeMap stílust',
   'settings.mapOpenFreeMapStyleHint':
     'Preset vagy OpenFreeMap stílus URL. Az OpenFreeMap stílusok token nélkül működnek.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, világos vagy sötét a témához igazodva',
+  'settings.mapStyleTemplate': 'Saját térkép sablon',
+  'settings.mapTemplateClassicHint':
+    'A MapLibre itt nem tudja megrajzolni ezt a sablont, ezért a térképek a klasszikus 2D térképpel mutatják.',
   'settings.map3dBuildings': '3D épületek és terep',
   'settings.map3dHint': 'Dőlés + valódi 3D épület-kiemelés — minden stílussal működik, beleértve a műholdast.',
   'settings.mapHighQuality': 'Magas minőség mód',

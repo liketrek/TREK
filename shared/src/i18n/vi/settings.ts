@@ -62,6 +62,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Chọn kiểu OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint':
     'Đặt trước hoặc kiểu OpenFreeMap URL. Kiểu OpenFreeMap hoạt động mà không cần mã thông báo.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, sáng hoặc tối theo giao diện',
+  'settings.mapStyleTemplate': 'Mẫu bản đồ của tôi',
+  'settings.mapTemplateClassicHint':
+    'MapLibre không thể vẽ mẫu này ở đây, nên bản đồ hiển thị nó bằng bản đồ 2D cổ điển.',
   'settings.map3dBuildings': 'Tòa nhà & địa hình 3D',
   'settings.map3dHint': 'Cao độ + ép đùn tòa nhà 3D thực - hoạt động trên mọi phong cách, bao gồm cả vệ tinh.',
   'settings.mapHighQuality': 'Chế độ chất lượng cao',

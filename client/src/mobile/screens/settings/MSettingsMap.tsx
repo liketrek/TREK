@@ -5,7 +5,7 @@ import { MapView } from '../../../components/Map/MapView'
 // Same as the desktop map settings tab: on demand, and paired with one engine.
 import ErrorBoundary from '../../../components/shared/ErrorBoundary'
 import { GlMapPreviewMapbox, GlMapPreviewMaplibre } from '../../../components/Map/glLazy'
-import { defaultStyleForProvider, getStylePresets } from '../../../components/Map/glProviders'
+import { defaultStyleForProvider } from '../../../components/Map/glProviders'
 import { PREVIEW_CENTER, PREVIEW_ZOOM, type MapProvider } from '../../../components/Settings/mapSettingsModel'
 import { useMapSettingsForm } from '../../../components/Settings/useMapSettingsForm'
 import { withTileApiKey } from '../../../utils/tileUrl'
@@ -20,8 +20,9 @@ import MSetPickerSheet from './MSetPickerSheet'
 export default function MSettingsMap() {
   const { t } = useTranslation()
   const {
-    managed, presets: tilePresets, canMapbox, saving, provider, changeProvider, mapTileUrl, setMapTileUrl, mapboxToken, setMapboxToken,
-    cartoKey, setCartoKey, cartoNeedsKey, mapboxStyle, setMapboxStyle, mapbox3d, setMapbox3d,
+    managed, presets: tilePresets, stylePresets: presets, canMapbox, saving, provider, changeProvider, mapTileUrl, setMapTileUrl,
+    templateMode, templateNeedsClassic, showCartoKey, mapboxToken, setMapboxToken,
+    cartoKey, setCartoKey, cartoNeedsKey, mapboxStyle, setMapboxStyle, showStyleUrl, previewStyle, mapbox3d, setMapbox3d,
     mapboxQuality, setMapboxQuality, hideBasemapPois, setHideBasemapPois, mapboxPreview, previewPlaces, glPreview,
     webgl2Missing, save,
   } = useMapSettingsForm({ mirrorStyleBeforeSave: true })
@@ -34,12 +35,58 @@ export default function MSettingsMap() {
     { id: 'maplibre-gl', name: 'MapLibre GL', sub: t('settings.mapMapLibreSubtitle'), icon: Globe2 },
   ]
 
-  const presets = provider === 'leaflet' ? [] : getStylePresets(provider)
   const selectedPreset = presets.find((p) => p.url === mapboxStyle)
   const chevron = <ChevronDown size={13} strokeWidth={2} className="flex-none text-m-faint" />
 
   // One chunk per engine — see components/Map/glLazy.tsx.
   const GlMapPreview = provider === 'maplibre-gl' ? GlMapPreviewMaplibre : GlMapPreviewMapbox
+
+  // The map template and its CARTO key: under the provider on Leaflet, under the style
+  // picker on MapLibre once its own map template is picked there.
+  const templateFields = (
+    <>
+      <MSetEyebrow className="mb-[5px] mt-[14px]">{t('settings.mapTemplate')}</MSetEyebrow>
+      <MSetSelectRow
+        label={tilePresets.find((p) => p.url === mapTileUrl)?.name || t('settings.mapTemplatePlaceholder.select')}
+        trailing={chevron}
+        onClick={() => setPresetOpen(true)}
+      />
+      <MSetInput
+        mono
+        className="mt-[6px]"
+        value={mapTileUrl}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMapTileUrl(e.target.value)}
+        placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      <MSetHint>{t('settings.mapDefaultHint')}</MSetHint>
+
+      {templateNeedsClassic && <MSetHint>{t('settings.mapTemplateClassicHint')}</MSetHint>}
+      {/* A managed install brings its own key, same as the Mapbox token below. */}
+      {showCartoKey && (
+        <>
+          <MSetEyebrow className="mb-[5px] mt-[14px]">{t('settings.mapCartoKey')}</MSetEyebrow>
+          <MSetInput
+            mono
+            value={cartoKey}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCartoKey(e.target.value)}
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <MSetHint>
+            {t('settings.mapCartoKeyHint')}{' '}
+            <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noreferrer" className="underline">
+              {t('settings.mapCartoKeyLink')}
+            </a>
+          </MSetHint>
+          {cartoNeedsKey && (
+            <p className="mt-[6px] font-geist text-[0.625rem] leading-relaxed text-[color:var(--m-st-pending)]">
+              {t('settings.mapCartoKeyMissing')}
+            </p>
+          )}
+        </>
+      )}
+    </>
+  )
 
   return (
     <MSetCard title={t('settings.map')} icon={Map}>
@@ -70,49 +117,7 @@ export default function MSettingsMap() {
       </div>
       <MSetHint>{t('settings.mapProviderHint')}</MSetHint>
 
-      {provider === 'leaflet' && (
-        <>
-          <MSetEyebrow className="mb-[5px] mt-[14px]">{t('settings.mapTemplate')}</MSetEyebrow>
-          <MSetSelectRow
-            label={tilePresets.find((p) => p.url === mapTileUrl)?.name || t('settings.mapTemplatePlaceholder.select')}
-            trailing={chevron}
-            onClick={() => setPresetOpen(true)}
-          />
-          <MSetInput
-            mono
-            className="mt-[6px]"
-            value={mapTileUrl}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMapTileUrl(e.target.value)}
-            placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <MSetHint>{t('settings.mapDefaultHint')}</MSetHint>
-
-          {/* A managed install brings its own key, same as the Mapbox token below. */}
-          {!managed && (
-            <>
-              <MSetEyebrow className="mb-[5px] mt-[14px]">{t('settings.mapCartoKey')}</MSetEyebrow>
-              <MSetInput
-                mono
-                value={cartoKey}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCartoKey(e.target.value)}
-                spellCheck={false}
-                autoComplete="off"
-              />
-              <MSetHint>
-                {t('settings.mapCartoKeyHint')}{' '}
-                <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noreferrer" className="underline">
-                  {t('settings.mapCartoKeyLink')}
-                </a>
-              </MSetHint>
-              {cartoNeedsKey && (
-                <p className="mt-[6px] font-geist text-[0.625rem] leading-relaxed text-[color:var(--m-st-pending)]">
-                  {t('settings.mapCartoKeyMissing')}
-                </p>
-              )}
-            </>
-          )}
-        </>
-      )}
+      {provider === 'leaflet' && templateFields}
 
       {provider !== 'leaflet' && (
         <>
@@ -141,14 +146,19 @@ export default function MSettingsMap() {
             trailing={chevron}
             onClick={() => setStyleOpen(true)}
           />
-          <MSetInput
-            mono
-            className="mt-[6px]"
-            value={mapboxStyle}
-            onChange={(e) => setMapboxStyle(e.target.value)}
-            placeholder={defaultStyleForProvider(provider)}
-          />
+          {showStyleUrl && (
+            <MSetInput
+              mono
+              className="mt-[6px]"
+              value={mapboxStyle}
+              onChange={(e) => setMapboxStyle(e.target.value)}
+              placeholder={defaultStyleForProvider(provider)}
+            />
+          )}
           <MSetHint>{provider === 'maplibre-gl' ? t('settings.mapOpenFreeMapStyleHint') : t('settings.mapStyleHint')}</MSetHint>
+
+          {/* MapLibre drawing the user's own template: its fields follow the picker. */}
+          {templateMode && templateFields}
 
           {provider === 'mapbox-gl' && (
             <div className="mt-1">
@@ -183,7 +193,7 @@ export default function MSettingsMap() {
             <GlMapPreview
               provider={provider}
               token={mapboxToken}
-              style={mapboxStyle}
+              style={previewStyle}
               lat={PREVIEW_CENTER[0]}
               lng={PREVIEW_CENTER[1]}
               zoom={PREVIEW_ZOOM}

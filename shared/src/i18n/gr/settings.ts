@@ -64,6 +64,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Επιλέξτε ένα στυλ OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint':
     'Προκαθορισμένο ή URL στυλ OpenFreeMap. Τα στυλ OpenFreeMap λειτουργούν χωρίς token.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, φωτεινό ή σκοτεινό ανάλογα με το θέμα',
+  'settings.mapStyleTemplate': 'Το πρότυπο χάρτη μου',
+  'settings.mapTemplateClassicHint':
+    'Το MapLibre δεν μπορεί να σχεδιάσει αυτό το πρότυπο εδώ, οπότε οι χάρτες το δείχνουν με τον κλασικό χάρτη 2D.',
   'settings.map3dBuildings': '3D Κτίρια & Ανάγλυφο',
   'settings.map3dHint':
     'Κλίση + πραγματικές 3D προεξοχές κτιρίων — λειτουργεί σε κάθε στυλ, συμπεριλαμβανομένου του δορυφορικού.',

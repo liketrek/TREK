@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { isStandardFamily } from '../Map/mapboxSetup'
 import { applyGl3d, glMapOptions } from '../Map/glMapOptions'
+import type { GlStyle } from '../Map/glBasemap'
 import { normalizeStyleForProvider, type GlMapProvider } from '../Map/glProviders'
 import { buildGlMap } from '../Map/glSupport'
 import { setBasemapConfig } from '../Map/useStandardBasemapConfig'
@@ -9,7 +10,8 @@ import { fs } from '../shared/DialogShell'
 interface Props {
   provider?: GlMapProvider
   token?: string
-  style: string
+  /** A style URL, or the style a MapLibre keyword resolved to (useMapSettingsForm). */
+  style: GlStyle
   lat: number
   lng: number
   zoom: number
@@ -34,7 +36,7 @@ export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style
   const onClickRef = useRef(onClick)
   onClickRef.current = onClick
   const isMapLibre = provider === 'maplibre-gl'
-  const glStyle = normalizeStyleForProvider(provider, style)
+  const glStyle = typeof style === 'string' ? normalizeStyleForProvider(provider, style) : style
   const enableMapbox3d = !isMapLibre && enable3d
 
   useEffect(() => {
