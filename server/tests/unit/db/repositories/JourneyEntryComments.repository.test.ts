@@ -8,6 +8,7 @@ import { JourneyEntries } from '../../../../src/db/entities/JourneyEntries.entit
 import { JourneyEntryComments } from '../../../../src/db/entities/JourneyEntryComments.entity';
 import { Users } from '../../../../src/db/entities/Users.entity';
 import type { JourneyEntryCommentsRepository } from '../../../../src/db/repositories/JourneyEntryComments.repository';
+import { forEachInOrder } from '../../../../src/utils/for-each-in-order';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
 import { makeJourneyComment } from '../../../helpers/factories/journey-social';
 import { makeJourney, makeJourneyEntry } from '../../../helpers/factories/journeys';
@@ -89,9 +90,9 @@ describe('JourneyEntryCommentsRepository', () => {
     const dismissed = await makeJourneyEntry(t, journey.id, user.id, { dismissed: 1 });
     const shown = await makeJourneyComment(t, { id: entry.id, journey_id: journey.id }, null);
     await makeJourneyComment(t, { id: entry.id, journey_id: journey.id }, user.id, { hidden: 1 });
-    for (const e of [draft, skeleton, dismissed]) {
+    await forEachInOrder([draft, skeleton, dismissed], async (e) => {
       await makeJourneyComment(t, { id: e.id, journey_id: journey.id }, user.id);
-    }
+    });
 
     expect((await comments.listPublicForJourney(journey.id)).map((r) => r.id)).toEqual([shown.id]);
   });

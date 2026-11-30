@@ -14,6 +14,7 @@ import { Notifications } from '../../src/db/entities/Notifications.entity';
 import { JourneyDigestService } from '../../src/nest/journey/journey-digest.service';
 import { MailerService } from '../../src/nest/notifications/mailer/mailer.service';
 import { NotificationsService } from '../../src/nest/notifications/notifications.service';
+import { forEachInOrder } from '../../src/utils/for-each-in-order';
 import { addJourneyContributor, makeJourney, makeJourneyEntry } from '../helpers/factories/journeys';
 import { countRows, deleteRows, findRow, findRows } from '../helpers/factories/rows';
 import { setAddonEnabled } from '../helpers/factories/settings';
@@ -270,7 +271,12 @@ describe('comments through the share link', () => {
     expect((await post(entry.id, { name: 'Bot', body: 'Hi', website: 'http://spam.example' })).status).toBe(200);
     expect(await countRows(orm, JourneyEntryComments, { journey: journey.id })).toBe(0);
 
-    for (let i = 0; i < 8; i++) expect((await post(entry.id, { name: 'Ana', body: `Hi ${i}` })).status).toBe(200);
+    await forEachInOrder(
+      Array.from({ length: 8 }, (_, i) => i),
+      async (i) => {
+        expect((await post(entry.id, { name: 'Ana', body: `Hi ${i}` })).status).toBe(200);
+      },
+    );
     expect((await post(entry.id, { name: 'Ana', body: 'One more' })).status).toBe(429);
   });
 
@@ -385,12 +391,15 @@ describe('following a link by email', () => {
     mailWorks();
     const { owner, journey } = await journeyWithPeople();
     const token = await share(journey.id, owner.id, { allow_subscriptions: true });
-    for (let i = 0; i < 5; i++) {
-      const res = await request(server)
-        .post(`/api/public/journey/${token}/subscribe`)
-        .send({ email: `r${i}@example.com` });
-      expect(res.status).toBe(200);
-    }
+    await forEachInOrder(
+      Array.from({ length: 5 }, (_, i) => i),
+      async (i) => {
+        const res = await request(server)
+          .post(`/api/public/journey/${token}/subscribe`)
+          .send({ email: `r${i}@example.com` });
+        expect(res.status).toBe(200);
+      },
+    );
     const sixth = await request(server)
       .post(`/api/public/journey/${token}/subscribe`)
       .send({ email: 'r6@example.com' });

@@ -56,7 +56,9 @@ describe('owner access settings', () => {
     expect(mocks.toast.success).toHaveBeenCalledWith('journey.share.passwordSaved');
     await act(async () => result.current.removePassword());
     expect(write).toHaveBeenLastCalledWith({ password: null });
-    act(() => result.current.setExpiry(''));
+    await act(async () => {
+      result.current.setExpiry('');
+    });
     expect(write).toHaveBeenLastCalledWith({ expires_at: null });
   });
 

@@ -22,17 +22,7 @@ type PublicJourneyRead = { token: string; revision: number } & (
   | { status: 'locked' | 'expired' | 'error' }
 )
 
-/**
- * Public-journey (read-only share) data hook — owns the token fetch, the
- * loading/error state, the view state (timeline/gallery/map, lightbox, language
- * picker, active + viewing entry) and all the timeline/map derivations.
- * JourneyPublicPage stays a wiring container: it keeps the presentational
- * helpers (photoUrl, formatDate, mood/weather config) and the render functions
- * next to the JSX, and computes the t()-dependent `availableViews` itself.
- * Behaviour is identical to the previous in-component logic.
- */
-export function useJourneyPublic() {
-  const { token } = useParams()
+function usePublicJourneyAccess(token: string | undefined) {
   const [response, setResponse] = useState<PublicJourneyRead | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   // React can keep the page mounted when the visitor follows a different link.
@@ -41,23 +31,6 @@ export function useJourneyPublic() {
   const loading = !!token && !current
   const error = !token || current?.status === 'error'
   const access: PublicLinkAccess = current?.status === 'locked' || current?.status === 'expired' ? current.status : 'open'
-  const isMobile = useIsMobile()
-  const [view, setView] = useState<'timeline' | 'gallery' | 'map'>('timeline')
-  const [lightbox, setLightbox] = useState<{ photos: { id: string; src: string; thumbSrc?: string; caption?: string | null; mediaType?: string | null }[]; index: number } | null>(null)
-  const [showLangPicker, setShowLangPicker] = useState(false)
-  const locale = useSettingsStore(s => s.settings.language) || 'en'
-  const mapRef = useRef<JourneyMapHandle>(null)
-  // The desktop feed, for the day picker to scroll (#2998).
-  const feedRef = useRef<HTMLDivElement>(null)
-  const [activeEntryId, setActiveEntryId] = useState<string | null>(null)
-  const [viewingEntry, setViewingEntry] = useState<PublicEntry | null>(null)
-
-  const handleMarkerClick = useCallback((entryId: string) => {
-    setActiveEntryId(entryId)
-    mapRef.current?.highlightMarker(entryId)
-    document.querySelector(`[data-entry-id="${entryId}"]`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }, [])
 
   useEffect(() => {
     if (!token) return
@@ -95,6 +68,39 @@ export function useJourneyPublic() {
     setReloadKey(n => n + 1)
     return 'ok'
   }, [token, reloadKey])
+
+  return { data, loading, error, access, unlock }
+}
+
+/**
+ * Public-journey (read-only share) data hook — owns the token fetch, the
+ * loading/error state, the view state (timeline/gallery/map, lightbox, language
+ * picker, active + viewing entry) and all the timeline/map derivations.
+ * JourneyPublicPage stays a wiring container: it keeps the presentational
+ * helpers (photoUrl, formatDate, mood/weather config) and the render functions
+ * next to the JSX, and computes the t()-dependent `availableViews` itself.
+ * Behaviour is identical to the previous in-component logic.
+ */
+export function useJourneyPublic() {
+  const { token } = useParams()
+  const { data, loading, error, access, unlock } = usePublicJourneyAccess(token)
+  const isMobile = useIsMobile()
+  const [view, setView] = useState<'timeline' | 'gallery' | 'map'>('timeline')
+  const [lightbox, setLightbox] = useState<{ photos: { id: string; src: string; thumbSrc?: string; caption?: string | null; mediaType?: string | null }[]; index: number } | null>(null)
+  const [showLangPicker, setShowLangPicker] = useState(false)
+  const locale = useSettingsStore(s => s.settings.language) || 'en'
+  const mapRef = useRef<JourneyMapHandle>(null)
+  // The desktop feed, for the day picker to scroll (#2998).
+  const feedRef = useRef<HTMLDivElement>(null)
+  const [activeEntryId, setActiveEntryId] = useState<string | null>(null)
+  const [viewingEntry, setViewingEntry] = useState<PublicEntry | null>(null)
+
+  const handleMarkerClick = useCallback((entryId: string) => {
+    setActiveEntryId(entryId)
+    mapRef.current?.highlightMarker(entryId)
+    document.querySelector(`[data-entry-id="${entryId}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [])
 
   // #1702, #1669: what a reader may do besides reading, as the owner allows it.
   const social = useJourneyPublicSocial(token, data?.interaction)

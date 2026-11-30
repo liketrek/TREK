@@ -295,7 +295,7 @@ export default function MobileEntryView({ entry, readOnly, publicPhotoUrl, onClo
             </div>
           )}
 
-          {comments && <div className="mt-6 border-t border-zinc-100 pt-4 dark:border-zinc-800">{comments}</div>}
+          {comments && <div className="mt-6 border-t border-edge-faint pt-4">{comments}</div>}
         </div>
       </div>
     </div >

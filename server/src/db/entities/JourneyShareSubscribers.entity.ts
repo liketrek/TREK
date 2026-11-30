@@ -21,9 +21,9 @@ export const JourneyShareSubscribersSchema = defineEntity({
   class: JourneyShareSubscribers,
   repository: () => JourneyShareSubscribersRepository,
   uniques: [
-    { properties: ['confirm_token'] },
-    { properties: ['unsubscribe_token'] },
     { properties: ['shareToken', 'email'] },
+    { properties: ['unsubscribe_token'] },
+    { properties: ['confirm_token'] },
   ],
   properties: {
     id: p.integer().primary(),

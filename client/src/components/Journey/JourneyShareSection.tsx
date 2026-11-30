@@ -56,6 +56,36 @@ function ShareFollowers({ access }: { access: ShareAccess }) {
   )
 }
 
+function ShareDetailToggle({ icon: Icon, label, hint, on, disabledReason, toggle }: {
+  icon: typeof MessageCircle
+  label: string
+  hint: string
+  on: boolean
+  disabledReason: string
+  toggle: () => void
+}) {
+  return (
+    <Tooltip label={disabledReason} placement="top">
+      <button
+        type="button"
+        aria-pressed={on}
+        disabled={!!disabledReason}
+        onClick={toggle}
+        className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          on ? 'border-accent bg-accent text-accent-text' : 'border-edge text-content-muted hover:border-content-faint'
+        }`}
+      >
+        <Icon size={13} className="mt-0.5 flex-none" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="font-medium" style={fs(12, 'body')}>{label}</span>
+          <span className={on ? 'text-accent-text opacity-80' : 'text-content-faint'} style={fs(11)}>{hint}</span>
+        </span>
+        {on && <Check size={12} className="mt-0.5 flex-none" />}
+      </button>
+    </Tooltip>
+  )
+}
+
 /** What readers of the link may do besides reading (#1702, #1669): each off until switched on. */
 function ShareReaders({ link, access, onToggle }: { link: JourneyShareLink; access: ShareAccess; onToggle: (key: JourneyShareInteraction) => void }) {
   const { t } = useTranslation()
@@ -66,24 +96,15 @@ function ShareReaders({ link, access, onToggle }: { link: JourneyShareLink; acce
         const blocked = key === 'allow_comments' && !link.share_timeline
         const on = !blocked && !!link[key]
         return (
-          <Tooltip key={key} label={blocked ? t('journey.share.needsTimeline') : ''} placement="top">
-            <button
-              type="button"
-              aria-pressed={on}
-              disabled={blocked}
-              onClick={() => onToggle(key)}
-              className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                on ? 'border-accent bg-accent text-accent-text' : 'border-edge text-content-muted hover:border-content-faint'
-              }`}
-            >
-              <Icon size={13} className="mt-0.5 flex-none" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-medium" style={fs(12, 'body')}>{t(labelKey)}</span>
-                <span className={on ? 'text-accent-text opacity-80' : 'text-content-faint'} style={fs(11)}>{t(hintKey)}</span>
-              </span>
-              {on && <Check size={12} className="mt-0.5 flex-none" />}
-            </button>
-          </Tooltip>
+          <ShareDetailToggle
+            key={key}
+            icon={Icon}
+            label={t(labelKey)}
+            hint={t(hintKey)}
+            on={on}
+            disabledReason={blocked ? t('journey.share.needsTimeline') : ''}
+            toggle={() => onToggle(key)}
+          />
         )
       })}
       {link.allow_subscriptions && <ShareFollowers access={access} />}
@@ -149,24 +170,15 @@ function ShareMapExtras({ link, onToggle }: { link: JourneyShareLink; onToggle: 
         const Icon = EXTRA_ICONS[key]
         const on = mapShared && !!link[key]
         return (
-          <Tooltip key={key} label={mapShared ? '' : t('journey.share.needsMap')} placement="top">
-            <button
-              type="button"
-              aria-pressed={on}
-              disabled={!mapShared}
-              onClick={() => onToggle(key)}
-              className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                on ? 'border-accent bg-accent text-accent-text' : 'border-edge text-content-muted hover:border-content-faint'
-              }`}
-            >
-              <Icon size={13} className="mt-0.5 flex-none" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-medium" style={fs(12, 'body')}>{t(labelKey)}</span>
-                <span className={on ? 'text-accent-text opacity-80' : 'text-content-faint'} style={fs(11)}>{t(hintKey)}</span>
-              </span>
-              {on && <Check size={12} className="mt-0.5 flex-none" />}
-            </button>
-          </Tooltip>
+          <ShareDetailToggle
+            key={key}
+            icon={Icon}
+            label={t(labelKey)}
+            hint={t(hintKey)}
+            on={on}
+            disabledReason={mapShared ? '' : t('journey.share.needsMap')}
+            toggle={() => onToggle(key)}
+          />
         )
       })}
     </div>

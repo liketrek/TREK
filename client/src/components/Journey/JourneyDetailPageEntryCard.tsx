@@ -181,7 +181,7 @@ export function EntryCard({ entry, readOnly, onEdit, onDelete, onPhotoClick, com
           </div>
         )}
 
-        {comments && <div className="pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800">{comments}</div>}
+        {comments && <div className="pt-3 mt-3 border-t border-edge-faint">{comments}</div>}
       </div>
     </div>
   )

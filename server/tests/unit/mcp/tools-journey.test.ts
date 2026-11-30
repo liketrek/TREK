@@ -10,6 +10,7 @@ import { JourneyEntryPhotos } from '../../../src/db/entities/JourneyEntryPhotos.
 import { JourneyPhotos } from '../../../src/db/entities/JourneyPhotos.entity';
 import { Journeys } from '../../../src/db/entities/Journeys.entity';
 import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
+import { forEachInOrder } from '../../../src/utils/for-each-in-order';
 import { addJourneyContributor } from '../../helpers/factories/journeys';
 import { countRows, createRow, findRow, insertRow } from '../../helpers/factories/rows';
 import { setAddonEnabled } from '../../helpers/factories/settings';
@@ -1257,7 +1258,8 @@ describe('journey entry fields', () => {
     await withHarness(user.id, async (h) => {
       const journey = await seedJourney(h);
       const entry = await seedEntry(h, journey.id);
-      for (const bad of [{ visibility: 'friends' }, { location_lng: 181 }, { type: 'note' }]) {
+      const invalid = [{ visibility: 'friends' }, { location_lng: 181 }, { type: 'note' }];
+      await forEachInOrder(invalid, async (bad) => {
         expect(
           (
             await h.client.callTool({
@@ -1266,7 +1268,7 @@ describe('journey entry fields', () => {
             })
           ).isError,
         ).toBe(true);
-      }
+      });
       // And none of the refusals touched the row.
       const row = await entryRow(entry.id);
       expect(row.visibility).toBe('private');
@@ -1612,7 +1614,7 @@ describe('Resource: trek://journeys/{journeyId}/entries', () => {
       });
       const data = parseResourceResult(
         await h.client.readResource({ uri: `trek://journeys/${journey.id}/entries` }),
-      ) as any[];
+      ) as { title: string; tags: string[] }[];
       expect(data).toHaveLength(1);
       expect(data[0].title).toBe('Day 1');
       expect(Array.isArray(data[0].tags)).toBe(true);
@@ -1627,7 +1629,7 @@ describe('Resource: trek://journeys/{journeyId}/contributors', () => {
       const journey = await createJourney(h);
       const data = parseResourceResult(
         await h.client.readResource({ uri: `trek://journeys/${journey.id}/contributors` }),
-      ) as any[];
+      ) as { user_id?: number; id: number }[];
       expect(Array.isArray(data)).toBe(true);
       expect(data.map((c) => c.user_id ?? c.id)).toContain(user.id);
     });

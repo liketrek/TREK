@@ -175,6 +175,7 @@ describe('the order of the groups', () => {
     expect(groups(m.container)).toEqual([
       'journey.studio.routeMap',
       'journey.studio.mapFraming',
+      'journey.studio.mapCoastDetail',
       'journey.studio.position',
       'journey.studio.routeLook',
       'journey.studio.mapLayers',

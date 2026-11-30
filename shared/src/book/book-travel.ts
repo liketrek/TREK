@@ -84,7 +84,9 @@ export function routeFor(
   scope: number | null | Partial<BookMapScopeParts>,
 ): JourneyStats['points'] {
   const parts: BookMapScopeParts =
-    scope == null || typeof scope === 'number' ? { ...UNSCOPED, tripId: scope } : { ...UNSCOPED, ...scope };
+    typeof scope === 'object' && scope !== null
+      ? { ...UNSCOPED, ...scope }
+      : { ...UNSCOPED, tripId: typeof scope === 'number' ? scope : null };
   if (parts.stop) {
     const live = liveStop(stats, parts.stop);
     return live ? [live] : [];

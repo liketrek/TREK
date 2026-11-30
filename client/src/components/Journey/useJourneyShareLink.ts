@@ -162,7 +162,7 @@ export function useJourneyShareLink(journeyId: number) {
   const setProtection = async (change: JourneyShareProtectionChange): Promise<boolean> => {
     if (!link) return false;
     try {
-      await journeyApi.createShareLink(journeyId, change);
+      await journeyApi.createShareLink(journeyId, { ...change });
       setLink((current) => (current ? applyProtection(current, change) : current));
       return true;
     } catch {

@@ -105,6 +105,6 @@ describe('journeyRecordingModel', () => {
     expect(gpxImportErrorText(httpError('gpx_no_times'), t)).toBe('t:journey.recording.gpx.error.noTimes');
     expect(gpxImportErrorText(httpError('recording_empty'), t)).toBe('t:journey.recording.gpx.error.emptyDay');
     expect(gpxImportErrorText(httpError('gpx_too_many_days'), t)).toBe('t:journey.recording.gpx.error.tooManyDays');
-    expect(gpxImportErrorText(new Error('boom'), t)).toBe('t:common.errorTitle');
+    expect(gpxImportErrorText(new Error('boom'), t)).toBe('t:journey.recording.gpx.failed');
   });
 });

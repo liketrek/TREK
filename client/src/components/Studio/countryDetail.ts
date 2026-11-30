@@ -77,7 +77,7 @@ async function fetchDetail(code: string): Promise<CountryShape | null> {
 function loadOne(code: string): Promise<void> {
   if (loaded.has(code)) return Promise.resolve();
   const running = inFlight.get(code);
-  if (running) return running;
+  if (running !== undefined) return running;
   const load = fetchDetail(code).then((shape) => {
     loaded.set(code, shape);
     inFlight.delete(code);

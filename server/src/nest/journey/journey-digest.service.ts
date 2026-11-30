@@ -8,6 +8,7 @@ import type { JourneyShareSubscribersRepository } from '../../db/repositories/Jo
 import type { JourneyShareTokensRepository } from '../../db/repositories/JourneyShareTokens.repository';
 import type { JourneysRepository } from '../../db/repositories/Journeys.repository';
 import { dbNow } from '../../db/types';
+import { forEachInOrder } from '../../utils/for-each-in-order';
 import { AddonsService } from '../addons/addons.service';
 import { logError } from '../audit/audit-log.logger';
 import { MailerService } from '../notifications/mailer/mailer.service';
@@ -80,7 +81,8 @@ export class JourneyDigestService {
     const forgetBefore = dbNow(new Date(now.getTime() - UNCONFIRMED_KEEP_MS));
     result.purged = await this.subscribersRepo.purgeUnconfirmed(forgetBefore);
     const canMail = await this.mailer.isSmtpConfigured();
-    for (const journeyId of await this.entriesRepo.listJourneysToAnnounce()) {
+    const journeyIds = await this.entriesRepo.listJourneysToAnnounce();
+    await forEachInOrder(journeyIds, async (journeyId) => {
       try {
         const done = await this.announce(journeyId, now, canMail);
         result.journeys += 1;
@@ -89,7 +91,7 @@ export class JourneyDigestService {
       } catch (err) {
         logError(`[journey-digest] journey ${journeyId}: ${message(err)}`);
       }
-    }
+    });
     return result;
   }
 
@@ -107,8 +109,9 @@ export class JourneyDigestService {
   /** Everyone on the journey, unless every new entry is their own. */
   private async notifyPeople(journeyId: number, title: string, entries: JourneyEntryToAnnounce[]): Promise<number> {
     let notified = 0;
-    for (const userId of await this.journeysRepo.listRecipientUserIds(journeyId)) {
-      if (!entries.some((e) => e.author_id !== userId)) continue;
+    const recipients = await this.journeysRepo.listRecipientUserIds(journeyId);
+    await forEachInOrder(recipients, async (userId) => {
+      if (!entries.some((e) => e.author_id !== userId)) return;
       try {
         await this.notifications.send({
           event: 'journey_entry_published',
@@ -121,7 +124,7 @@ export class JourneyDigestService {
       } catch (err) {
         logError(`[journey-digest] notifying user ${userId}: ${message(err)}`);
       }
-    }
+    });
     return notified;
   }
 
@@ -144,7 +147,7 @@ export class JourneyDigestService {
     // what the password guards. They only hear that there is something new.
     const named = link.password_hash ? [] : entries;
     const mailed: number[] = [];
-    for (const follower of due) {
+    await forEachInOrder(due, async (follower) => {
       const mail = digestMail(follower.locale, title, named, {
         link: link.token,
         unsubscribe: follower.unsubscribe_token,
@@ -152,7 +155,7 @@ export class JourneyDigestService {
       if (await this.mailer.sendStandaloneEmail(follower.email, mail, unsubscribeUrl(follower.unsubscribe_token))) {
         mailed.push(follower.id);
       }
-    }
+    });
     await this.subscribersRepo.markNotified(mailed, dbNow(now));
     return mailed.length;
   }

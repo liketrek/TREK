@@ -368,18 +368,7 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
         </Line>
       </Section>
 
-      {el.countries.length > 0 && ((el.source === 'vector' && el.showLand) || el.clip === 'country') && (
-        <Section label={t('journey.studio.mapCoastDetail')} defaultOpen={false}>
-          <Choice
-            value={el.coastDetail ?? 'auto'}
-            options={BOOK_MAP_COAST_DETAILS.map(value => ({
-              value,
-              label: t(`journey.studio.mapCoastDetail.${value}`),
-            }))}
-            onPick={coastDetail => set({ coastDetail } as Partial<BookElement>)}
-          />
-        </Section>
-      )}
+      <MapCoastSection el={el} set={set} t={t} />
 
       {el.source === 'tiles' && (
         <Section label={t('journey.studio.tileDetail')} defaultOpen={mapZoomInUse(el)}>
@@ -394,6 +383,23 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
         </Section>
       )}
     </>
+  )
+}
+
+function MapCoastSection({ el, set, t }: Props<BookMapElement>) {
+  const drawsCoast = (el.source === 'vector' && el.showLand) || el.clip === 'country'
+  if (!drawsCoast || el.countries.length === 0) return null
+  return (
+    <Section label={t('journey.studio.mapCoastDetail')} defaultOpen={false}>
+      <Choice
+        value={el.coastDetail ?? 'auto'}
+        options={BOOK_MAP_COAST_DETAILS.map(value => ({
+          value,
+          label: t(`journey.studio.mapCoastDetail.${value}`),
+        }))}
+        onPick={coastDetail => set({ coastDetail } as Partial<BookElement>)}
+      />
+    </Section>
   )
 }
 

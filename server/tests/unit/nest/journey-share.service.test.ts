@@ -1220,6 +1220,12 @@ describe('parity — JourneyShareTokensRepository reads match the legacy stateme
               newest_first,
               share_plan: false,
               share_recordings: false,
+              has_password: false,
+              expires_at: null,
+              view_count: 0,
+              last_viewed_at: null,
+              allow_comments: false,
+              allow_subscriptions: false,
             });
           }
         }
@@ -1403,13 +1409,14 @@ describe('a protected share link', () => {
       body: { error: 'Wrong password', code: 'JOURNEY_PASSWORD_INVALID' },
     });
     const unlocked = await svc.unlockPublicLink(token, 'open sesame');
+    if (!unlocked) throw new Error('Expected a proof for the protected link');
     expect(unlocked).toEqual({ proof: unlockProof(token, 1), expiresAt: null });
-    expect((await svc.assertPublicAccess(token, unlocked!.proof)).journey_id).toBe(journey.id);
+    expect((await svc.assertPublicAccess(token, unlocked.proof)).journey_id).toBe(journey.id);
     // A proof is only good for its own link.
     const other = await svc.createOrUpdateJourneyShareLink(createJourney(testDb, user.id).id, user.id, {
       password: 'open sesame',
     });
-    expect(await refusal(() => svc.assertPublicAccess(other.token, unlocked!.proof))).toMatchObject({ status: 401 });
+    expect(await refusal(() => svc.assertPublicAccess(other.token, unlocked.proof))).toMatchObject({ status: 401 });
   });
 
   it('JOURNEY-SHARE-PW-004: changing or removing the password signs every unlocked reader out again', async () => {

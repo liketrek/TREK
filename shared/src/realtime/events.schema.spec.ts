@@ -171,6 +171,7 @@ const FIXTURES: Record<TrekWsEventName, Record<string, unknown>> = {
   'journey:entry:created': { journeyId: 3, entry: { id: 5 } },
   'journey:entry:updated': { journeyId: 3, entry: { id: 5 } },
   'journey:entry:deleted': { journeyId: 3, entryId: 5 },
+  'journey:entry:commented': { journeyId: 3, entryId: 5, commentId: 9, change: 'added' },
   'journey:entries:reordered': { journeyId: 3, orderedIds: [5, 4] },
   'journey:book:saved': { journeyId: 7, version: 4, savedBy: 1 },
   'journey:book:peers': {

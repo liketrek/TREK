@@ -47,8 +47,8 @@ export function JourneyPublicFollow({
     setError(null);
   };
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault();
     if (busy || sent || !email.trim()) return;
     // Only a bot fills the field people never see: it is told all went well.
     if (trap) {
@@ -68,7 +68,7 @@ export function JourneyPublicFollow({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${GLASS} hover:bg-white/25`}
+        className={`${GLASS} hover:opacity-90`}
         style={fs(12, 'body')}
       >
         <BellPlus size={13} strokeWidth={2} aria-hidden />
@@ -99,7 +99,7 @@ export function JourneyPublicFollow({
                   {t('common.close')}
                 </DialogButton>
               ) : (
-                <DialogButton variant="primary" type="submit" disabled={busy || !email.trim()}>
+                <DialogButton variant="primary" onClick={() => void submit()} disabled={busy || !email.trim()}>
                   {t('journey.follow.title')}
                 </DialogButton>
               )}

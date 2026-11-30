@@ -12,6 +12,7 @@ import { buildApp } from '../../src/bootstrap';
 import { JourneyShareTokens } from '../../src/db/entities/JourneyShareTokens.entity';
 import { Notifications } from '../../src/db/entities/Notifications.entity';
 import { NotificationsService } from '../../src/nest/notifications/notifications.service';
+import { forEachInOrder } from '../../src/utils/for-each-in-order';
 import { makeJourney } from '../helpers/factories/journeys';
 import { countRows, findRow } from '../helpers/factories/rows';
 import { setAddonEnabled } from '../helpers/factories/settings';
@@ -77,11 +78,11 @@ describe('a journey link with a password', () => {
     expect(JSON.stringify(read.body)).not.toContain('$2');
 
     const locked = { error: 'Password required', code: 'JOURNEY_PASSWORD_REQUIRED' };
-    for (const path of ['', '/map-layers', '/photos/1/thumbnail', '/photo/local/a.jpg/1/original']) {
+    await forEachInOrder(['', '/map-layers', '/photos/1/thumbnail', '/photo/local/a.jpg/1/original'], async (path) => {
       const res = await request(server).get(`/api/public/journey/${token}${path}`);
       expect(res.status, path).toBe(401);
       expect(res.body, path).toEqual(locked);
-    }
+    });
 
     const wrong = await request(server).post(`/api/public/journey/${token}/unlock`).send({ password: 'nope' });
     expect(wrong.status).toBe(401);
@@ -122,12 +123,15 @@ describe('a journey link with a password', () => {
 
   it('JPUBLINK-E2E-003: wrong passwords count per address and link, a right one does not', async () => {
     const { token } = await sharedJourney({ password: 'secret1' });
-    for (let i = 0; i < 10; i++) {
-      const res = await request(server)
-        .post(`/api/public/journey/${token}/unlock`)
-        .send({ password: `nope${i}` });
-      expect(res.status).toBe(401);
-    }
+    await forEachInOrder(
+      Array.from({ length: 10 }, (_, i) => i),
+      async (i) => {
+        const res = await request(server)
+          .post(`/api/public/journey/${token}/unlock`)
+          .send({ password: `nope${i}` });
+        expect(res.status).toBe(401);
+      },
+    );
     const limited = await request(server).post(`/api/public/journey/${token}/unlock`).send({ password: 'secret1' });
     expect(limited.status).toBe(429);
 
@@ -164,11 +168,11 @@ describe('a journey link with an expiry', () => {
       .send({ expires_at: '2020-01-01T00:00:00Z' });
 
     const gone = { error: 'This link has expired', code: 'JOURNEY_LINK_EXPIRED' };
-    for (const path of ['', '/map-layers', '/photos/1/thumbnail']) {
+    await forEachInOrder(['', '/map-layers', '/photos/1/thumbnail'], async (path) => {
       const res = await request(server).get(`/api/public/journey/${token}${path}`);
       expect(res.status, path).toBe(410);
       expect(res.body, path).toEqual(gone);
-    }
+    });
     const unlock = await request(server).post(`/api/public/journey/${token}/unlock`).send({ password: 'x' });
     expect(unlock.status).toBe(410);
   });

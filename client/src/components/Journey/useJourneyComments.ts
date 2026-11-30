@@ -1,15 +1,8 @@
 import type { JourneyComment } from '@trek/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { journeySocialRepo } from '../../repo/journeySocialRepo';
-import { useServerPing } from '../../sync/useServerPing';
+import { useJourneyLiveData } from './useJourneyLiveData';
 
-interface Loaded {
-  journeyId: number | null;
-  comments: JourneyComment[];
-  canModerate: boolean;
-}
-
-const NOTHING: Loaded = { journeyId: null, comments: [], canModerate: false };
 const NO_COMMENTS: JourneyComment[] = [];
 
 interface JourneyCommentsState {
@@ -36,41 +29,8 @@ interface JourneyCommentsState {
  * can say so.
  */
 export function useJourneyComments(journeyId: number | null): JourneyCommentsState {
-  const [loaded, setLoaded] = useState<Loaded>(NOTHING);
-  const [failedFor, setFailedFor] = useState<number | null>(null);
-  const current = loaded.journeyId === journeyId ? loaded : null;
-  const comments = current?.comments ?? NO_COMMENTS;
-  const status = journeyId === null ? 'idle' : current ? 'ready' : failedFor === journeyId ? 'failed' : 'loading';
-
-  const read = useCallback(async (): Promise<Loaded | null> => {
-    if (journeyId === null) return null;
-    try {
-      const answer = await journeySocialRepo.comments(journeyId);
-      return { journeyId, comments: answer.comments, canModerate: answer.can_moderate };
-    } catch {
-      // What was read before stays: a thread does not vanish because one read failed.
-      return null;
-    }
-  }, [journeyId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void read().then((next) => {
-      if (cancelled) return;
-      if (next) setLoaded(next);
-      else setFailedFor(journeyId);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [read, journeyId]);
-
-  const reload = useCallback(async () => {
-    const next = await read();
-    if (next) setLoaded(next);
-  }, [read]);
-
-  useServerPing('journey:entry:commented', journeyId !== null, reload);
+  const { data, status, update } = useJourneyLiveData(journeyId, 'journey:entry:commented', journeySocialRepo.comments);
+  const comments = data?.comments ?? NO_COMMENTS;
 
   const byEntry = useMemo(() => {
     const map = new Map<number, JourneyComment[]>();
@@ -83,13 +43,13 @@ export function useJourneyComments(journeyId: number | null): JourneyCommentsSta
       if (journeyId === null || !body.trim()) return false;
       try {
         const comment = await journeySocialRepo.addComment(journeyId, entryId, body);
-        setLoaded((prev) => (prev.journeyId === journeyId ? { ...prev, comments: [...prev.comments, comment] } : prev));
+        update((prev) => (prev ? { ...prev, comments: [...prev.comments, comment] } : null));
         return true;
       } catch {
         return false;
       }
     },
-    [journeyId]
+    [journeyId, update]
   );
 
   const setHidden = useCallback(
@@ -97,16 +57,15 @@ export function useJourneyComments(journeyId: number | null): JourneyCommentsSta
       if (journeyId === null) return false;
       try {
         await journeySocialRepo.setCommentHidden(journeyId, commentId, hidden);
-        setLoaded((prev) => ({
-          ...prev,
-          comments: prev.comments.map((c) => (c.id === commentId ? { ...c, hidden } : c)),
-        }));
+        update((prev) =>
+          prev ? { ...prev, comments: prev.comments.map((c) => (c.id === commentId ? { ...c, hidden } : c)) } : null
+        );
         return true;
       } catch {
         return false;
       }
     },
-    [journeyId]
+    [journeyId, update]
   );
 
   const remove = useCallback(
@@ -114,14 +73,14 @@ export function useJourneyComments(journeyId: number | null): JourneyCommentsSta
       if (journeyId === null) return false;
       try {
         await journeySocialRepo.deleteComment(journeyId, commentId);
-        setLoaded((prev) => ({ ...prev, comments: prev.comments.filter((c) => c.id !== commentId) }));
+        update((prev) => (prev ? { ...prev, comments: prev.comments.filter((c) => c.id !== commentId) } : null));
         return true;
       } catch {
         return false;
       }
     },
-    [journeyId]
+    [journeyId, update]
   );
 
-  return { comments, byEntry, canModerate: current?.canModerate ?? false, status, add, setHidden, remove };
+  return { comments, byEntry, canModerate: data?.can_moderate ?? false, status, add, setHidden, remove };
 }

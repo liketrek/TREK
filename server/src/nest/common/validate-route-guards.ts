@@ -133,6 +133,7 @@ export const PUBLIC_ROUTE_ALLOW_LIST: string[] = [
   'JourneyPublicController.mapLayers',
   'JourneyPublicController.photo',
   'JourneyPublicController.unlock',
+  'JourneyPublicController.view',
   // Share-token validated too: the comments and following a shared journey by email (#1702, #1669).
   'JourneyPublicSocialController.addComment',
   'JourneyPublicSocialController.listComments',

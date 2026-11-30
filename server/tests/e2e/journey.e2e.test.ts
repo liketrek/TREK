@@ -20,6 +20,7 @@ import { JourneyModule } from '../../src/nest/journey/journey.module';
 import { ImmichService } from '../../src/nest/memories/immich.service';
 import { PhotoCaptureBackfillService } from '../../src/nest/memories/photo-capture-backfill.service';
 import { StorageService } from '../../src/nest/storage/storage.service';
+import { forEachInOrder } from '../../src/utils/for-each-in-order';
 import { createTestMikroOrmModule } from '../helpers/test-orm';
 import { TestUnitOfWorkModule } from '../helpers/test-uow';
 import { seedUser, sessionCookie } from './harness';
@@ -111,6 +112,7 @@ const { jsvc } = vi.hoisted(() => ({
     listEntries: vi.fn(),
     linkPhotoToEntry: vi.fn(),
     unlinkPhotoFromEntry: vi.fn(),
+    canAccessJourney: vi.fn().mockResolvedValue(journeyRow(9)),
     addContributor: vi.fn(),
     updateContributorRole: vi.fn(),
   },
@@ -902,7 +904,7 @@ describe('Journey e2e (real auth guard + temp SQLite)', () => {
     });
 
     it('JOURNEY-E2E-040: 400 for the owner role or an unknown one on add and on update; the service is never asked', async () => {
-      for (const role of ['owner', 'admin']) {
+      await forEachInOrder(['owner', 'admin'], async (role) => {
         const add = await request(server)
           .post('/api/journeys/9/contributors')
           .set('Cookie', sessionCookie(1))
@@ -913,7 +915,7 @@ describe('Journey e2e (real auth guard + temp SQLite)', () => {
           .set('Cookie', sessionCookie(1))
           .send({ role });
         expect(update.status, role).toBe(400);
-      }
+      });
       const none = await request(server)
         .patch('/api/journeys/9/contributors/2')
         .set('Cookie', sessionCookie(1))

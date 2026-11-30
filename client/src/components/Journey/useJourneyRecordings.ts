@@ -4,11 +4,11 @@ import {
   type JourneyRecordingSource,
   type JourneyTrack,
 } from '@trek/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { journeyRecordingsRepo } from '../../repo/journeyRecordingsRepo';
-import { useServerPing } from '../../sync/useServerPing';
 import { DAWARICH_TRAIL_COLOR } from '../Map/dawarichTrail';
+import { useJourneyLiveData } from './useJourneyLiveData';
 import type { JourneyRecordingViewProps } from './useJourneyRecordingDay';
 
 interface JourneyRecordingsState {
@@ -53,51 +53,14 @@ export function useJourneyRecordings(
   const journeyId = journey?.id ?? null;
   const journeyTitle = journey?.title ?? '';
   const { t, locale } = useTranslation();
-  // Held with the journey they belong to, so a journey opened after another
-  // never shows the other one's days, and nothing has to be reset in an effect.
-  const [loaded, setLoaded] = useState<{ journeyId: number | null; days: JourneyRecordedDay[] }>(NOTHING_LOADED);
+  const { data, status, update } = useJourneyLiveData(
+    journeyId,
+    'journey:recording:updated',
+    journeyRecordingsRepo.list
+  );
+  const days = data ?? NO_DAYS;
   const [opened, setOpened] = useState<{ journeyId: number | null; date: string | null }>(NOTHING_OPEN);
-  const [failedFor, setFailedFor] = useState<number | null>(null);
-  const days = loaded.journeyId === journeyId ? loaded.days : NO_DAYS;
-  const status =
-    journeyId === null
-      ? 'idle'
-      : loaded.journeyId === journeyId
-        ? 'ready'
-        : failedFor === journeyId
-          ? 'failed'
-          : 'loading';
   const openDate = opened.journeyId === journeyId ? opened.date : null;
-
-  const read = useCallback(async () => {
-    if (journeyId === null) return null;
-    try {
-      return { journeyId, days: await journeyRecordingsRepo.list(journeyId) };
-    } catch {
-      // What was read before stays on the map; a kept day does not vanish
-      // because one read of it failed.
-      return null;
-    }
-  }, [journeyId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void read().then((next) => {
-      if (cancelled) return;
-      if (next) setLoaded(next);
-      else setFailedFor(journeyId);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [read, journeyId]);
-
-  const reload = useCallback(async () => {
-    const next = await read();
-    if (next) setLoaded(next);
-  }, [read]);
-
-  useServerPing('journey:recording:updated', journeyId !== null, reload);
 
   const shown = useMemo(() => oneRecordingPerDay(days), [days]);
   const byDate = useMemo(() => new Map(shown.map((day) => [day.date, day])), [shown]);
@@ -131,16 +94,15 @@ export function useJourneyRecordings(
   );
 
   const keptMany = useCallback(
-    (fresh: readonly JourneyRecordedDay[]) =>
-      setLoaded((prev) => ({ journeyId, days: withKeptDays(prev.days, fresh) })),
-    [journeyId]
+    (fresh: readonly JourneyRecordedDay[]) => update((prev) => withKeptDays(prev ?? NO_DAYS, fresh)),
+    [update]
   );
   const kept = useCallback((day: JourneyRecordedDay) => keptMany([day]), [keptMany]);
 
   const removed = useCallback(
     (date: string, source: JourneyRecordingSource = 'dawarich') =>
-      setLoaded((prev) => ({ journeyId, days: prev.days.filter((d) => d.date !== date || d.source !== source) })),
-    [journeyId]
+      update((prev) => (prev ?? NO_DAYS).filter((d) => d.date !== date || d.source !== source)),
+    [update]
   );
 
   const open = useCallback((date: string) => setOpened({ journeyId, date }), [journeyId]);
@@ -178,5 +140,4 @@ export function withKeptDays(
 
 /** Stable empty identity, so a journey without kept days never re-renders its map for nothing. */
 const NO_DAYS: JourneyRecordedDay[] = [];
-const NOTHING_LOADED = { journeyId: null, days: NO_DAYS };
 const NOTHING_OPEN = { journeyId: null, date: null };

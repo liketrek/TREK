@@ -25,6 +25,7 @@ import {
   JourneyEntriesFromPhotosService,
 } from '../../../../src/nest/journey/journey-entries-from-photos.service';
 import { MapsService } from '../../../../src/nest/maps/maps.service';
+import { forEachInOrder } from '../../../../src/utils/for-each-in-order';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
 import { addJourneyContributor, makeJourney, makeJourneyEntry } from '../../../helpers/factories/journeys';
 import { countRows, findRow, findRows, insertRow } from '../../../helpers/factories/rows';
@@ -212,10 +213,11 @@ describe('JourneyEntriesFromPhotosService.preview', () => {
   it('JRNPHOTOS-SVC-003: asks the geocoder about a bounded number of points and names the rest by country', async () => {
     const { owner, journey } = await fixture();
     // One group per day, each a few kilometres further east.
-    for (let day = 0; day < FROM_PHOTOS_MAX_GEOCODED + 2; day++) {
+    const offsets = Array.from({ length: FROM_PHOTOS_MAX_GEOCODED + 2 }, (_, offset) => offset);
+    await forEachInOrder(offsets, async (day) => {
       const date = new Date(Date.UTC(2026, 4, 1 + day, 7)).toISOString();
       await galleryPhoto(journey.id, owner.id, date, { lat: 45.0, lng: 9 + day * 0.05 });
-    }
+    });
     const preview = await svc.preview(owner.id, journey.id, {});
     expect(reverseGeocode).toHaveBeenCalledTimes(FROM_PHOTOS_MAX_GEOCODED);
     expect(preview.clusters.filter((c) => c.titleSource === 'place')).toHaveLength(FROM_PHOTOS_MAX_GEOCODED);

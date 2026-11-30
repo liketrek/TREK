@@ -3,6 +3,7 @@ import { JourneyPhotos } from '../../db/entities/JourneyPhotos.entity';
 import type { JourneyEntryPhotosRepository } from '../../db/repositories/JourneyEntryPhotos.repository';
 import type { JourneyPhotoOffEntryRow, JourneyPhotosRepository } from '../../db/repositories/JourneyPhotos.repository';
 import { getCountryFromCoords } from '../../utils/country-borders';
+import { forEachInOrder } from '../../utils/for-each-in-order';
 import { forbidden, notFound } from '../common/domain-error';
 import { UnitOfWork } from '../database/unit-of-work';
 import { MapsService } from '../maps/maps.service';
@@ -178,10 +179,10 @@ export class JourneyEntriesFromPhotosService {
     const byPoint = new Map<string, string | null>();
     const names: (string | null)[] = [];
     let asked = 0;
-    for (const summary of summaries) {
+    await forEachInOrder(summaries, async (summary) => {
       if (summary.lat === null || summary.lng === null) {
         names.push(null);
-        continue;
+        return;
       }
       // About a kilometre: two groups of the same town share one lookup.
       const key = `${summary.lat.toFixed(2)},${summary.lng.toFixed(2)}`;
@@ -196,7 +197,7 @@ export class JourneyEntriesFromPhotosService {
         byPoint.set(key, found);
       }
       names.push(byPoint.get(key) ?? null);
-    }
+    });
     return names;
   }
 
@@ -232,7 +233,7 @@ export class JourneyEntriesFromPhotosService {
       const claimed = new Set<number>();
       const skipped: number[] = [];
       const written: Array<{ entry: CreatedEntry; photoCount: number }> = [];
-      for (const group of request.groups) {
+      await forEachInOrder(request.groups, async (group) => {
         const photos: LocalCapture[] = [];
         for (const id of group.photoIds) {
           const capture = captures.get(id);
@@ -243,7 +244,7 @@ export class JourneyEntriesFromPhotosService {
           claimed.add(id);
           photos.push(capture);
         }
-        if (!photos.length) continue;
+        if (!photos.length) return;
         const summary = summarizeCluster(photos);
         const countryCode = countryOf(summary.lat, summary.lng);
         const entry = await this.journeys.createEntry(
@@ -265,22 +266,22 @@ export class JourneyEntriesFromPhotosService {
         );
         if (!entry) throw forbidden('Not allowed');
         const now = Date.now();
-        for (const [index, photoId] of summary.photoIds.entries()) {
+        await forEachInOrder(summary.photoIds, async (photoId, index) => {
           await this.entryPhotosRepo.insertIgnore(entry.id, photoId, index, now);
-        }
+        });
         written.push({ entry, photoCount: summary.photoIds.length });
-      }
+      });
       return { written, skipped };
     });
 
-    for (const { entry } of done.written) {
+    await forEachInOrder(done.written, async ({ entry }) => {
       try {
         await this.journeys.broadcastJourneyEvent(journeyId, 'journey:entry:created', { entry }, socketId);
       } catch (err) {
         // The drafts are committed. A failed notification cannot undo the write.
         this.logger.warn(`draft entry event failed: ${err instanceof Error ? err.message : String(err)}`);
       }
-    }
+    });
     return {
       entries: done.written.map(({ entry, photoCount }) => ({
         id: entry.id,

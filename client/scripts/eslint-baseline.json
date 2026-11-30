@@ -4,7 +4,7 @@
     "@typescript-eslint/no-misused-promises": 810,
     "no-console": 85,
     "complexity": 214,
-    "@typescript-eslint/no-explicit-any": 114,
+    "@typescript-eslint/no-explicit-any": 113,
     "trek/no-swallowed-catch": 124,
     "max-params": 31,
     "trek/store-without-selector": 65,

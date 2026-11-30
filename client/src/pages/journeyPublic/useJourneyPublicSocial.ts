@@ -40,8 +40,18 @@ export function useJourneyPublicSocial(token: string | undefined, interaction: P
   }, [token, commentsOpen]);
 
   useEffect(() => {
-    void read();
-  }, [read]);
+    if (!commentsOpen || !token) return;
+    let active = true;
+    void journeySocialRepo.publicComments(token).then(
+      ({ comments }) => {
+        if (active) setLoaded({ token, comments });
+      },
+      () => {}
+    );
+    return () => {
+      active = false;
+    };
+  }, [commentsOpen, token]);
 
   const byEntry = useMemo(() => {
     const map = new Map<number, JourneyPublicComment[]>();

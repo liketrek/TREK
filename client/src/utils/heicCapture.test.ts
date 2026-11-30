@@ -68,7 +68,7 @@ function buildTiff(little: boolean, fields: TiffFields): Uint8Array {
   return new Uint8Array(buffer);
 }
 
-function concat(...parts: Uint8Array[]): Uint8Array {
+function concat(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;
   for (const part of parts) {

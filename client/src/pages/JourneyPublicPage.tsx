@@ -565,7 +565,7 @@ function JourneyPublicContent() {
                       )}
 
                       {social.commentsOpen && (
-                        <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                        <div className="mt-3 border-t border-edge-faint pt-3">
                           <GuestEntryComments entryId={entry.id} thread={social} />
                         </div>
                       )}

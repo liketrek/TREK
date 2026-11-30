@@ -14,6 +14,7 @@ import type { JourneyService } from '../../../src/nest/journey/journey.service';
 import { RenditionPendingError, type PublicMediaService } from '../../../src/nest/memories/public-media.service';
 import type { StorageService } from '../../../src/nest/storage/storage.service';
 import type { User } from '../../../src/types';
+import { forEachInOrder } from '../../../src/utils/for-each-in-order';
 import { HttpException } from '@nestjs/common';
 
 import type { Request, Response } from 'express';
@@ -759,11 +760,11 @@ describe('JourneyController', () => {
   });
 
   it('DELETE gallery photo: the journey of the path goes along, a refusal or nothing deleted is a 404', async () => {
-    for (const answer of [null, []]) {
+    await forEachInOrder([null, []], async (answer) => {
       const refusing = ctl(svc(), {}, {}, { deleteFromGallery: vi.fn().mockResolvedValue(answer) });
       const refusal = await thrownAsync(() => refusing.deleteGalleryPhoto(user, 3, 7));
       expect(refusal).toEqual({ status: 404, body: { error: 'Photo not found or not allowed' } });
-    }
+    });
     (storageStub.delete as ReturnType<typeof vi.fn>).mockClear();
     const deleteFromGallery = vi.fn().mockResolvedValue([10]);
     expect(await ctl(svc(), {}, {}, { deleteFromGallery }).deleteGalleryPhoto(user, 3, 10, 'sock-1')).toBeUndefined();

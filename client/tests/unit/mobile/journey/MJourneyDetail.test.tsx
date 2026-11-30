@@ -191,7 +191,10 @@ function buildHook(over: Record<string, unknown> = {}): Record<string, unknown> 
     setHideSkeletons: vi.fn(),
     sidebarMapItems: (current?.entries ?? []).map(e => ({ id: String(e.id), lat: 1, lng: 2, title: e.title ?? '' })),
     // The recorded days (JRN-01) and the day take-over (JRN-02): closed, their sheets have suites of their own.
-    recordings: { byDate: new Map(), dialog: null, open: vi.fn() },
+    recordings: { byDate: new Map(), bySource: { dawarich: new Map(), gpx: new Map() }, dialog: null, open: vi.fn() },
+    gpxImport: { busy: false, importDayFile: vi.fn(), removeDay: vi.fn() },
+    canImportGpx: false,
+    comments: { byEntry: new Map(), canModerate: false, add: vi.fn(), setHidden: vi.fn(), remove: vi.fn() },
     canTakeOverRecording: false,
     dayImport: { open: vi.fn(), dialog: null },
     dayImportDates: [],

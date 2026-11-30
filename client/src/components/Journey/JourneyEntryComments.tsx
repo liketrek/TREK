@@ -8,10 +8,10 @@ import { Tooltip } from '../shared/Tooltip';
 /** One comment as the thread draws it: in the app and on the shared page alike. */
 export interface EntryCommentItem {
   id: number;
-  author_name: string | null;
+  author_name?: string | null;
   is_guest: boolean;
   body: string;
-  created_at: string | null;
+  created_at?: string | null;
   hidden?: boolean;
   own?: boolean;
 }
@@ -99,7 +99,7 @@ export default function JourneyEntryComments({
     setBody('');
   };
 
-  const dateOf = (iso: string | null) =>
+  const dateOf = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleDateString(locale || undefined, { day: 'numeric', month: 'short' }) : '';
 
   const toggle = (
@@ -158,7 +158,7 @@ export default function JourneyEntryComments({
                         <button
                           type="button"
                           aria-label={c.hidden ? t('journey.comments.show') : t('journey.comments.hide')}
-                          onClick={() => void onHide!(c.id, !c.hidden)}
+                          onClick={() => void onHide?.(c.id, !c.hidden)}
                           className="flex h-7 w-7 items-center justify-center rounded-full text-content-faint hover:bg-surface-secondary hover:text-content"
                         >
                           {c.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -170,7 +170,7 @@ export default function JourneyEntryComments({
                         <button
                           type="button"
                           aria-label={t('common.delete')}
-                          onClick={() => void onDelete!(c.id)}
+                          onClick={() => void onDelete?.(c.id)}
                           className="flex h-7 w-7 items-center justify-center rounded-full text-content-faint hover:bg-danger-soft hover:text-danger"
                         >
                           <Trash2 size={13} />

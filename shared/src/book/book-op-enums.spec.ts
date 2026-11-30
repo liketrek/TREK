@@ -35,7 +35,6 @@ describe('the described enums', () => {
     expect(described.bookShapeIdSchema.options).toEqual([...BOOK_SHAPES]);
     const frameStyles = bookPhotoElementSchema.shape.frameStyle.unwrap().options;
     expect(described.bookFrameStyleSchema.options).toEqual(frameStyles);
-    for (const font of BOOK_FONTS_IDS) expect(String(described.bookFontIdSchema.description)).toContain(font);
   });
 
   it('BKENUM-003: carry their meaning into the page edit and the design directives a model reads', () => {

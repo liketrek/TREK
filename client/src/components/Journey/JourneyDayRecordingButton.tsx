@@ -108,66 +108,21 @@ export default function JourneyDayRecordingButton({
   }
 
   if (gpx?.day) {
-    const { distance, label } = keptLabel(gpx.day);
-    const full = `${label} ${t('journey.recording.gpx.source')}`;
     return (
-      <>
-        {fileInput}
-        <Tooltip label={full} placement="top" disabled={!!menu.menu}>
-          <button
-            type="button"
-            onClick={
-              canImportGpx
-                ? (e) =>
-                    menu.open(
-                      e,
-                      [
-                        { label: t('journey.recording.replace'), icon: RefreshCw, onClick: pickFile },
-                        { label: t('journey.recording.remove'), icon: Trash2, onClick: gpx.onRemove, danger: true },
-                      ],
-                      true
-                    )
-                : undefined
-            }
-            aria-disabled={!canImportGpx || gpx.busy}
-            aria-label={full}
-            aria-haspopup={canImportGpx ? 'menu' : undefined}
-            data-testid="journey-day-recording"
-            className={PILL}
-            style={{ ...fs(10.5), background: 'var(--vg-surf2)', color: 'var(--vg-ink)' }}
-          >
-            <FileUp size={12} strokeWidth={2.4} aria-hidden="true" />
-            {distance}
-          </button>
-        </Tooltip>
-        <ContextMenu menu={menu.menu} onClose={menu.close} />
-      </>
+      <GpxRecordingPill
+        gpx={gpx}
+        detail={keptLabel(gpx.day)}
+        canImport={canImportGpx}
+        fileInput={fileInput}
+        pickFile={pickFile}
+      />
     );
   }
 
   if (!canTakeOver && !needsConnection && !canImportGpx) return null;
 
-  // Only a file to read: the button opens the file picker straight away.
   if (canImportGpx && !canTakeOver) {
-    const label = t('journey.recording.gpx.import');
-    return (
-      <>
-        {fileInput}
-        <Tooltip label={label} placement="top">
-          <button
-            type="button"
-            onClick={gpx?.busy ? undefined : pickFile}
-            aria-disabled={!!gpx?.busy}
-            aria-label={label}
-            data-testid="journey-day-recording"
-            className={ROUND}
-            style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink3)' }}
-          >
-            <Route size={14} strokeWidth={2.2} />
-          </button>
-        </Tooltip>
-      </>
-    );
+    return <ImportGpxButton busy={!!gpx?.busy} fileInput={fileInput} pickFile={pickFile} />;
   }
 
   const label = canTakeOver ? t('journey.recording.takeOver') : t('dawarich.error.offline');
@@ -190,11 +145,9 @@ export default function JourneyDayRecordingButton({
                       true
                     )
                 : onOpen
-              : canImportGpx
-                ? pickFile
-                : undefined
+              : undefined
           }
-          aria-disabled={!canTakeOver && !canImportGpx}
+          aria-disabled={!canTakeOver}
           aria-label={label}
           aria-haspopup={canTakeOver && canImportGpx ? 'menu' : undefined}
           data-testid="journey-day-recording"
@@ -202,6 +155,90 @@ export default function JourneyDayRecordingButton({
           style={{ background: 'var(--vg-surf2)' }}
         >
           <DawarichIcon size={15} />
+        </button>
+      </Tooltip>
+      <ContextMenu menu={menu.menu} onClose={menu.close} />
+    </>
+  );
+}
+
+function ImportGpxButton({
+  busy,
+  fileInput,
+  pickFile,
+}: {
+  busy: boolean;
+  fileInput: React.ReactNode;
+  pickFile: () => void;
+}) {
+  const { t } = useTranslation();
+  const label = t('journey.recording.gpx.import');
+  return (
+    <>
+      {fileInput}
+      <Tooltip label={label} placement="top">
+        <button
+          type="button"
+          onClick={busy ? undefined : pickFile}
+          aria-disabled={busy}
+          aria-label={label}
+          data-testid="journey-day-recording"
+          className={ROUND}
+          style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink3)' }}
+        >
+          <Route size={14} strokeWidth={2.2} />
+        </button>
+      </Tooltip>
+    </>
+  );
+}
+
+function GpxRecordingPill({
+  gpx,
+  detail,
+  canImport,
+  fileInput,
+  pickFile,
+}: {
+  gpx: DayGpx;
+  detail: { distance: string; label: string };
+  canImport: boolean;
+  fileInput: React.ReactNode;
+  pickFile: () => void;
+}) {
+  const { t } = useTranslation();
+  const menu = useContextMenu();
+  const { distance, label } = detail;
+  const actionable = canImport && !gpx.busy;
+  const full = `${label} ${t('journey.recording.gpx.source')}`;
+  return (
+    <>
+      {fileInput}
+      <Tooltip label={full} placement="top" disabled={!!menu.menu}>
+        <button
+          type="button"
+          onClick={
+            actionable
+              ? (e) =>
+                  menu.open(
+                    e,
+                    [
+                      { label: t('journey.recording.replace'), icon: RefreshCw, onClick: pickFile },
+                      { label: t('journey.recording.remove'), icon: Trash2, onClick: gpx.onRemove, danger: true },
+                    ],
+                    true
+                  )
+              : undefined
+          }
+          aria-disabled={!actionable}
+          aria-label={full}
+          aria-haspopup={actionable ? 'menu' : undefined}
+          data-testid="journey-day-recording"
+          className={PILL}
+          style={{ ...fs(10.5), background: 'var(--vg-surf2)', color: 'var(--vg-ink)' }}
+        >
+          <FileUp size={12} strokeWidth={2.4} aria-hidden="true" />
+          {distance}
         </button>
       </Tooltip>
       <ContextMenu menu={menu.menu} onClose={menu.close} />

@@ -167,7 +167,7 @@ describe('useJourneyPublic', () => {
     expect(outcome).toBe('ok');
     expect(sent).toEqual([{ password: 'secret' }]);
     await waitFor(() => expect(result.current.access).toBe('open'));
-    expect(result.current.timelineEntries).toHaveLength(1);
+    await waitFor(() => expect(result.current.timelineEntries).toHaveLength(1));
   });
 
   it('FE-JRN-PUBHOOK-007: a wrong password, too many tries and a dead link each say so', async () => {

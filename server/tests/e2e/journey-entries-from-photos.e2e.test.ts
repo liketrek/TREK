@@ -20,6 +20,7 @@ import { TrekPhotos } from '../../src/db/entities/TrekPhotos.entity';
 import { createLocalMcpServer, McpRegistryService } from '../../src/nest-mcp';
 import { withRequestContext } from '../../src/nest/database/request-context';
 import { MapsService } from '../../src/nest/maps/maps.service';
+import { forEachInOrder } from '../../src/utils/for-each-in-order';
 import { addJourneyContributor, makeJourney } from '../helpers/factories/journeys';
 import { countRows, findRows, insertRow } from '../helpers/factories/rows';
 import { setAddonEnabled } from '../helpers/factories/settings';
@@ -221,10 +222,11 @@ describe('journey entries from photos e2e', () => {
     expect(strangerRes.status).toBe(404);
     expect(strangerRes.body).toMatchObject({ error: 'Journey not found' });
 
-    for (const bad of [{}, { groups: [] }, { groups: [{ photoIds: ['1'] }] }, { groups: [{ photoIds: [1] }], x: 1 }]) {
+    const invalid = [{}, { groups: [] }, { groups: [{ photoIds: ['1'] }] }, { groups: [{ photoIds: [1] }], x: 1 }];
+    await forEachInOrder(invalid, async (bad) => {
       const res = await request(app.getHttpServer()).post(base(s.journey.id)).set(as(s.owner.id)).send(bad);
       expect(res.status, JSON.stringify(bad)).toBe(400);
-    }
+    });
     const badZone = await request(app.getHttpServer())
       .post(`${base(s.journey.id)}/preview`)
       .set(as(s.owner.id))

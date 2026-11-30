@@ -237,17 +237,17 @@ describe('the route map', () => {
   it('folds the zoom of a map that fits its route, and opens it on one held at a zoom', () => {
     const tiles = { source: 'tiles', tileUrl: 'https://tile.example/{z}/{x}/{y}.png' }
     const fitted = show(mapEl(tiles))
-    expect(isOpen(fitted.container, 'journey.studio.mapZoom')).toBe(false)
+    expect(isOpen(fitted.container, 'journey.studio.tileDetail')).toBe(false)
     fitted.unmount()
 
     const held = show(mapEl({ ...tiles, zoom: 11 }))
-    expect(isOpen(held.container, 'journey.studio.mapZoom')).toBe(true)
+    expect(isOpen(held.container, 'journey.studio.tileDetail')).toBe(true)
     expect(screen.getByRole('radio', { name: '11' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('writes a zoom from the folded group, and hands it back automatically', () => {
     const { container } = show(mapEl({ source: 'tiles', tileUrl: 'https://tile.example/{z}/{x}/{y}.png' }))
-    open(container, 'journey.studio.mapZoom')
+    open(container, 'journey.studio.tileDetail')
 
     pick('11')
     expect(saved().zoom).toBe(11)
@@ -307,7 +307,7 @@ describe('the route map', () => {
   it('STTRV-007: re-cuts a map to one trip as the engine does, and back to the journey with its trail', () => {
     show(mapEl({ countries: ['IS', 'PT'], path: trail, roads }), twoTrips, trail)
 
-    pick('North')
+    pick('journey.studio.mapScopeTrip')
     expect(saved()).toMatchObject({
       tripId: 11, countries: ['IS'], path: [], roads: [], stale: false,
       points: [{ label: 'Reykjavik' }, { label: 'Akureyri' }],
