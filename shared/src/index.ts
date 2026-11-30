@@ -121,6 +121,7 @@ export * from './wanderer/wanderer-watch.schema';
 export * from './wanderer/wanderer-mcp.schema';
 export * from './geo/haversine';
 export * from './geo/longitude';
+export * from './geo/recorded-line';
 export * from './collection/collection.schema';
 export * from './collection/collection-file.schema';
 export * from './places-library/places-library.schema';
