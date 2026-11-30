@@ -3,6 +3,8 @@ import {
   journeyContributorRequestSchema,
   journeyContributorUpdateRequestSchema,
   journeyCreateRequestSchema,
+  journeyEntriesFromPhotosCreateRequestSchema,
+  journeyEntriesFromPhotosPreviewRequestSchema,
   journeyEntryCreateRequestSchema,
   journeyEntryPhotoUploadRequestSchema,
   journeyEntryUpdateRequestSchema,
@@ -61,6 +63,9 @@ export class JourneyPhotosMoveDto extends createZodDto(journeyPhotosMoveRequestS
 export class JourneyEntryPhotoUploadDto extends createZodDto(journeyEntryPhotoUploadRequestSchema) {}
 export class JourneyGalleryPhotoUploadDto extends createZodDto(journeyGalleryPhotoUploadRequestSchema) {}
 export class JourneyGalleryVideoDto extends createZodDto(journeyGalleryVideoRequestSchema) {}
+/** Draft entries from gallery photos (#1920): strict, new routes with nothing older to keep answering. */
+export class JourneyEntriesFromPhotosPreviewDto extends createZodDto(journeyEntriesFromPhotosPreviewRequestSchema) {}
+export class JourneyEntriesFromPhotosCreateDto extends createZodDto(journeyEntriesFromPhotosCreateRequestSchema) {}
 
 /** A Studio book save — the whole document, plus the version it was made against. */
 export class BookSaveDto extends createZodDto(bookSaveRequestSchema) {}

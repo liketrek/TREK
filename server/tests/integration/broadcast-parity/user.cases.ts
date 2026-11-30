@@ -4,6 +4,8 @@ import { DawarichVisitSuggestions } from '../../../src/db/entities/DawarichVisit
 import { JourneyBookRevisions } from '../../../src/db/entities/JourneyBookRevisions.entity';
 import { JourneyBooks } from '../../../src/db/entities/JourneyBooks.entity';
 import { JourneyEntries } from '../../../src/db/entities/JourneyEntries.entity';
+import { JourneyPhotos } from '../../../src/db/entities/JourneyPhotos.entity';
+import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
 import { TripJournalLinks } from '../../../src/db/entities/TripJournalLinks.entity';
 import { VacayHolidayCalendars } from '../../../src/db/entities/VacayHolidayCalendars.entity';
 import { VacayShares } from '../../../src/db/entities/VacayShares.entity';
@@ -480,6 +482,35 @@ const journeyCases: ParityCase[] = [
       path: (s) => `/api/journeys/${s.journey.id}/gallery/${kept(s, 'deletedPhoto')}`,
     },
     expect: [{ event: 'journey:updated', user: 'actor' }],
+  },
+  {
+    tool: 'create_journey_entries_from_photos',
+    needs: ['journey'],
+    setup: async (s, app) => {
+      const photoId = await insertRow(ormOf(app), TrekPhotos, {
+        provider: 'local',
+        owner: s.owner.id,
+        file_path: 'journey/p.jpg',
+        taken_at: `${DAY}T09:00:00Z`,
+        lat: 48.854,
+        lng: 2.3326,
+      });
+      const galleryId = await insertRow(ormOf(app), JourneyPhotos, {
+        journey: s.journey.id,
+        photo: photoId,
+        sort_order: 0,
+        created_at: Date.now(),
+      });
+      keep(s, 'galleryFromPhoto', galleryId);
+    },
+    args: (s) => ({ journeyId: s.journey.id, groups: [{ photoIds: [kept(s, 'galleryFromPhoto')], title: 'Paris' }] }),
+    rest: {
+      method: 'post',
+      path: (s) => `/api/journeys/${s.journey.id}/entries/from-photos`,
+      body: (s) => ({ groups: [{ photoIds: [kept(s, 'galleryFromPhoto')], title: 'Paris' }] }),
+    },
+    // One per draft written, after the commit.
+    expect: [{ event: 'journey:entry:created', user: 'actor' }],
   },
   {
     tool: 'add_journey_contributor',

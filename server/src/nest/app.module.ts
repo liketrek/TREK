@@ -59,6 +59,7 @@ import { AirtrailModule } from './integrations/airtrail.module';
 import { DawarichModule } from './integrations/dawarich.module';
 import { JourneyRecordingsModule } from './journey-recordings/journey-recordings.module';
 import { JourneyAccessModule } from './journey/journey-access.module';
+import { JourneyEntriesFromPhotosModule } from './journey/journey-entries-from-photos.module';
 import { JourneyModule } from './journey/journey.module';
 import { TripJournalLinkModule } from './journey/trip-journal-link.module';
 import { LlmParseModule } from './llm-parse/llm-parse.module';
@@ -206,6 +207,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     DawarichModule,
     JourneyModule,
     JourneyRecordingsModule,
+    JourneyEntriesFromPhotosModule,
     TripJournalLinkModule,
     CollectionsModule,
     PlacesLibraryModule,
