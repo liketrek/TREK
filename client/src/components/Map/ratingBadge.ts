@@ -1,3 +1,4 @@
+import { ratingBadge } from '../Collections/ratingLabel';
 import './ratingBadge.css';
 
 /**
@@ -12,8 +13,8 @@ import './ratingBadge.css';
  * already the whole sentence.
  */
 export function ratingBadgeHtml(rating: number | null | undefined): string {
-  if (typeof rating !== 'number' || !(rating > 0)) return '';
-  const label = Number.isInteger(rating) ? String(rating) : rating.toFixed(1);
+  const label = ratingBadge(rating);
+  if (!label) return '';
   // Its amber and white live in ratingBadge.css, beside the list's badge of the same look.
   return `<span class="trek-rating-badge" style="
     position:absolute;bottom:-4px;right:-4px;
