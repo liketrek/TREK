@@ -46,6 +46,14 @@ describe('the document', () => {
     expect(frame().srcdoc).toContain('@page { size: 224mm 303mm; margin: 0; }')
   })
 
+  it('lets clipped spreads paginate at their fixed sheet size (#3275)', () => {
+    open()
+    const html = frame().srcdoc
+    const printBlock = html.slice(html.lastIndexOf('@media print'))
+    expect(printBlock).toMatch(/html, body\s*\{[^}]*height: auto;[^}]*overflow: visible;/)
+    expect(printBlock).toMatch(/\.bx-sheet\s*\{[^}]*contain: strict;/)
+  })
+
   /*
    * Hyphenation is off in every browser until the language is known, so a
    * heading the editor had broken as "Lorem ip-sum" printed unbroken, ran past
