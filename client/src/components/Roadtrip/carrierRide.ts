@@ -122,7 +122,7 @@ function rideEnd(stop: RoadtripStop, entry: ScheduleEntry | undefined, t: Transl
     placeLine: carrier.code && carrier.code !== place ? place : null,
     clock,
     dayOffset: entry?.dayOffset ?? 0,
-    label: clock ? t(key, { time: clock }) : null,
+    label: clock && carrier.role !== 'stop' ? t(key, { time: clock }) : null,
   }
 }
 

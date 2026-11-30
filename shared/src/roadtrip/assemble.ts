@@ -1,5 +1,5 @@
 import { spurFor } from './accessSpur';
-import { carriesTheCar, isCarrierMode, isPickupStop } from './carriers';
+import { carriesTheCar, incomingDayJoin, isCarrierMode, isPickupStop } from './carriers';
 import { pointAtMeters } from './corridor';
 import type { RoadtripDayBoundary } from './day-boundary.schema';
 import { planDayWindow, type DayWindow } from './dayWindow';
@@ -112,7 +112,7 @@ export function assembleRoadtrip({
   const out: RoadtripDay[] = [];
   let carryKm: number | null = 0;
 
-  let previousStop: RoadtripStop | undefined;
+  let previousStops: readonly RoadtripStop[] = [];
   for (const chain of displayChains) {
     const routed = chain.stops.slice(0, -1).map((s, i) => legFor(s, chain.stops[i + 1]!));
 
@@ -121,18 +121,13 @@ export function assembleRoadtrip({
     let arrivingLine: [number, number][] | undefined;
     let arrivingFrom: RoadtripStop | undefined;
     const first = chain.stops[0];
-    // The drive back to a hire car's desk is the booking's own road rather than the gap a
-    // day-at-a-time routing leaves between two cards, so it is drawn whether or not one
-    // continuous drive was asked for. A car taken out in the morning and handed back after
-    // midnight had the day it set out on drawn and nothing from there to the desk, which
-    // reads as a drive that stops halfway.
-    const ownDrive = first?.carrier?.role === 'return';
     if (connectDays && !automaticSchedule) {
       for (const spill of chain.spills) {
         inboundAt.set(spill.at, { seg: spill.leg, line: spill.line });
       }
     }
-    if ((connectDays || ownDrive) && !automaticSchedule) {
+    if (!automaticSchedule) {
+      const previousStop = incomingDayJoin(previousStops, chain.stops, connectDays);
       // No band for a night spent at one hotel: nothing is driven between the evening and
       // the morning, and a band would read "0 km" between a hotel and itself.
       const joined =
@@ -146,7 +141,7 @@ export function assembleRoadtrip({
         arrivingFrom = previousStop;
       }
     }
-    previousStop = chain.stops[chain.stops.length - 1]! ?? previousStop;
+    if (chain.stops.length) previousStops = chain.stops;
     for (let i = 0; i < chain.stops.length; i++) {
       const inbound = inboundAt.get(i);
       if (inbound) {

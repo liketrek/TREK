@@ -16,7 +16,6 @@
  */
 import { assembleRoadtrip } from './assemble';
 import {
-  carrierStopAssignmentId,
   CHECK_IN_MINUTES,
   carrierClock,
   carrierLeg,
@@ -1114,7 +1113,6 @@ describe('the stops a hire car names between its desks', () => {
       lng: 10.4115,
     });
     // An id of its own, below every terminal's, so no stop of the day collides with it.
-    expect(through.assignmentId).toBe(carrierStopAssignmentId(42, 0));
     expect(through.assignmentId).toBeLessThan(terminalAssignmentId(42, 'return'));
   });
 
@@ -1165,5 +1163,34 @@ describe('the stops a hire car names between its desks', () => {
       'return:Berlin',
     ]);
     expect(seated[1]).toMatchObject({ dwellMinutes: 0, time: null });
+  });
+
+  it('ROADTRIP-CARRIERS-042: a missing return desk leaves the located stops on the drive', () => {
+    const endpoints = driven().endpoints ?? [];
+    for (const route of [
+      endpoints.slice(0, 2),
+      endpoints.map((end) => (end.role === 'to' ? { ...end, lat: null } : end)),
+    ]) {
+      const withoutDesk = sameDay({ endpoints: route });
+      expect(withoutDesk.arrival).toBeNull();
+      expect(seatCarrierStops(1, [], [], [withoutDesk]).map((s) => s.name)).toEqual(['Hamburg', 'Lüneburg']);
+    }
+  });
+
+  it('ROADTRIP-CARRIERS-043: waypoints beyond the 64th have unique ids', () => {
+    const [from, via, to] = driven().endpoints ?? [];
+    const saved = { ...via, id: 1, name: 'Saved stop' };
+    const stops = Array.from({ length: 65 }, (_, i) =>
+      i === 0 ? { ...saved, sequence: 1 } : { ...via, sequence: i + 1, name: `Stop ${i + 1}` },
+    );
+    const rental = sameDay({ endpoints: [from, ...stops, { ...to, sequence: 66 }] });
+    const day = seatCarrierStops(1, [], [], [rental]);
+    expect(day).toHaveLength(67);
+    expect(new Set(day.map((s) => s.assignmentId)).size).toBe(67);
+
+    const reseated = sameDay({
+      endpoints: [from, { ...via, name: 'New stop' }, { ...saved, sequence: 2 }, { ...to, sequence: 3 }],
+    });
+    expect(seatCarrierStops(1, [], [], [reseated])[2]?.assignmentId).toBe(day[1]?.assignmentId);
   });
 });
