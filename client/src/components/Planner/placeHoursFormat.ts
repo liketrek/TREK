@@ -78,3 +78,14 @@ export function splitHoursLine(line: string): [day: string, times: string] {
 export function isUnknownHoursLine(times: string): boolean {
   return times.trim() === '?'
 }
+
+/**
+ * A day the provider wrote as closed, in the reader's words. OSM tags a closed
+ * day "Mo off" (or "closed"), which the tag parser hands on as "Monday: off";
+ * Google already writes the closed word in the language asked for.
+ */
+export function closedHoursLine(line: string, closedLabel: string): string {
+  const [day, times] = splitHoursLine(line)
+  if (!/^(off|closed)$/i.test(times)) return line
+  return day ? `${day}: ${closedLabel}` : closedLabel
+}

@@ -36,7 +36,7 @@ import { TRANSPORT_TYPES, getPlaceBookings } from '../../utils/dayMerge'
 import { NavigationMenu } from '../shared/NavigationMenu'
 import { centredMapCard, type MapCardPlacement } from '../Map/centredMapCard'
 import { resolveOpenNow, resolvePlaceTimeZone, getWeekdayIndex, type OpeningPeriod } from './placeOpenState'
-import { convertHoursLine } from './placeHoursFormat'
+import { closedHoursLine, convertHoursLine } from './placeHoursFormat'
 import type { EndDayControlProps } from '../Roadtrip/EndDayControl'
 import VisitControls, { type RoadtripStayControl } from '../Roadtrip/VisitControls'
 import { DialogButton, DialogIconButton, DialogSection, DeleteButton, FooterSpacer, fs } from '../shared/DialogShell'
@@ -331,7 +331,8 @@ export default function PlaceInspector({
   // Hours the traveller typed in win over looked-up ones (#2472): they are what
   // somebody actually checked, and a place nobody listed has no other source.
   const ownHours = hoursLines(place.opening_hours, locale, t('places.hoursClosed'), t('places.hoursAllDay'))
-  const openingHours = ownHours ?? googleDetails?.opening_hours ?? null
+  // A provider's closed day (OSM writes 'off') in the reader's words, as the own hours say it.
+  const openingHours = ownHours ?? googleDetails?.opening_hours?.map(line => closedHoursLine(line, t('places.hoursClosed'))) ?? null
   const detailLat = place.lat ?? googleDetails?.lat
   const detailLng = place.lng ?? googleDetails?.lng
   const placeTimeZone = resolvePlaceTimeZone(detailLat, detailLng)

@@ -24,7 +24,7 @@ import {
 import type { MapsPlaceEnrichmentResult, PlaceFact, PlaceHours, PlacePhotoCandidate, PlaceRating } from '@trek/shared'
 import { mapsApi } from '../../api/client'
 import { resolveOpenNow, resolvePlaceTimeZone, placeWeekdayIndex } from './placeOpenState'
-import { convertHoursLine, isUnknownHoursLine, splitHoursLine } from './placeHoursFormat'
+import { closedHoursLine, convertHoursLine, isUnknownHoursLine, splitHoursLine } from './placeHoursFormat'
 import { safeHttpUrl } from '../../utils/safeUrl'
 import { Tooltip } from '../shared/Tooltip'
 import { fs } from '../shared/DialogShell'
@@ -476,7 +476,7 @@ function OpeningHoursBlock({
 
   const today = placeWeekdayIndex(new Date(), resolvePlaceTimeZone(lat, lng))
   const openNow = resolveOpenNow({ periods: hours?.periods, specialDays: hours?.specialDays }, lat, lng, null)
-  const [, todayTimes] = splitHoursLine(convertHoursLine(lines[today] ?? '', timeFormat))
+  const [, todayTimes] = splitHoursLine(convertHoursLine(closedHoursLine(lines[today] ?? '', t('places.hoursClosed')), timeFormat))
   const todayLabel = todayTimes && !isUnknownHoursLine(todayTimes) ? todayTimes : t('inspector.showHours')
 
   return (
@@ -510,7 +510,7 @@ function OpeningHoursBlock({
         {expanded && (
           <ul className="border-t border-edge-faint px-2.5 py-1.5 space-y-0.5">
             {lines.map((line, i) => {
-              const [day, times] = splitHoursLine(convertHoursLine(line, timeFormat))
+              const [day, times] = splitHoursLine(convertHoursLine(closedHoursLine(line, t('places.hoursClosed')), timeFormat))
               // No day part means the provider did not phrase it as
               // "Day: times" — render it whole rather than inventing columns.
               if (!day) {
