@@ -62,7 +62,6 @@ export function JourneyPublicPasswordCard({
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          autoFocus
           autoComplete="current-password"
           placeholder={t('common.password')}
           aria-label={t('common.password')}

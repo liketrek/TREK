@@ -9,11 +9,12 @@ import type {
   JourneyPublicEntryPhotoRow,
 } from '../../db/repositories/JourneyEntryPhotos.repository';
 import type { JourneyPhotosRepository } from '../../db/repositories/JourneyPhotos.repository';
-import type {
-  JourneyShareLinkFlagsRow,
-  JourneyShareProtection,
-  JourneyShareTokenRow,
-  JourneyShareTokensRepository,
+import {
+  UNPROTECTED_JOURNEY_SHARE,
+  type JourneyShareLinkFlagsRow,
+  type JourneyShareProtection,
+  type JourneyShareTokenRow,
+  type JourneyShareTokensRepository,
 } from '../../db/repositories/JourneyShareTokens.repository';
 import type { JourneysRepository } from '../../db/repositories/Journeys.repository';
 import { dbNow, utcSuffix } from '../../db/types';
@@ -75,8 +76,6 @@ interface JourneyShareTokenInfo {
   allow_comments: boolean;
   allow_subscriptions: boolean;
 }
-
-const NO_PROTECTION: JourneyShareProtection = { password_hash: null, password_version: 0, expires_at: null };
 
 /**
  * The password and expiry a save leaves on a link: what it was given, and what
@@ -232,7 +231,7 @@ export class JourneyShareService {
           allow_comments: allow_comments ? 1 : 0,
           allow_subscriptions: allow_subscriptions ? 1 : 0,
         },
-        resolveProtection(NO_PROTECTION, permissions, newHash),
+        resolveProtection(UNPROTECTED_JOURNEY_SHARE, permissions, newHash),
       );
       return { token, created: true };
     });

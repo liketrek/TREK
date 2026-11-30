@@ -77,7 +77,6 @@ export default function JourneySharePasswordDialog({
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          autoFocus
           autoComplete="new-password"
           maxLength={JOURNEY_SHARE_PASSWORD_MAX_LENGTH}
           placeholder={t('common.password')}

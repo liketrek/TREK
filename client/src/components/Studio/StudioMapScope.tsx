@@ -35,7 +35,8 @@ function kindOf(el: BookMapElement): Kind {
 
 /** The days the route passes through, in order. */
 function daysOf(stats: JourneyStats): string[] {
-  return [...new Set(stats.points.map((p) => p.date?.slice(0, 10)).filter((d): d is string => !!d))].sort();
+  const days = stats.points.map((p) => p.date?.slice(0, 10)).filter((date): date is string => !!date);
+  return [...new Set(days)].sort((a, b) => a.localeCompare(b));
 }
 
 /**

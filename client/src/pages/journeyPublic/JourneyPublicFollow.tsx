@@ -111,7 +111,6 @@ export function JourneyPublicFollow({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                autoFocus
                 autoComplete="email"
                 placeholder={t('common.email')}
                 aria-label={t('common.email')}

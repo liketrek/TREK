@@ -55,6 +55,12 @@ export interface JourneyShareProtection {
   expires_at: string | null;
 }
 
+export const UNPROTECTED_JOURNEY_SHARE = {
+  password_hash: null,
+  password_version: 0,
+  expires_at: null,
+} as const satisfies JourneyShareProtection;
+
 /** Every flag of a link, as stored (0/1). */
 interface JourneyShareFlags {
   share_timeline: number;
@@ -170,7 +176,7 @@ export class JourneyShareTokensRepository extends TrekRepository<JourneyShareTok
     token: string,
     createdBy: number,
     flags: JourneyShareFlags,
-    protection: JourneyShareProtection = { password_hash: null, password_version: 0, expires_at: null },
+    protection: JourneyShareProtection = UNPROTECTED_JOURNEY_SHARE,
   ): Promise<void> {
     await this.insert({ journey: journeyId, token, createdByRef: createdBy, ...flags, ...protection });
   }
