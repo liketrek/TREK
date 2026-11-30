@@ -154,7 +154,7 @@ export default function JourneyDayRecordingButton({
           className={ROUND}
           style={{ background: 'var(--vg-surf2)' }}
         >
-          <DawarichIcon size={15} />
+          <DawarichIcon className="size-3.5 rounded-full" />
         </button>
       </Tooltip>
       <ContextMenu menu={menu.menu} onClose={menu.close} />

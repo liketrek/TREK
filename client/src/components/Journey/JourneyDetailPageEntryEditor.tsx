@@ -234,7 +234,7 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
     <>
       {/* Pinned at the top: the photo panels, the verdict rows and the photo
           strip all change the body's height while an entry is being written. */}
-      <DialogShell onClose={handleClose} labelledBy={labelId} width="wide" align="top" blocked={confirmDiscard} header={header} footer={footer}>
+      <DialogShell onClose={handleClose} labelledBy={labelId} width="wide" blocked={confirmDiscard} header={header} footer={footer}>
         <div className="grid grid-cols-1 items-stretch gap-x-6 gap-y-5 md:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-5">
             <div>

@@ -353,8 +353,7 @@ function CreateJourneyDialog({ title, onTitleChange, subtitle, onSubtitleChange,
   )
 
   return (
-    // Pinned at the top: the trips arrive after the dialog opens and grow the body.
-    <DialogShell onClose={onClose} labelledBy={labelId} width="detail" align="top" header={header} footer={footer}>
+    <DialogShell onClose={onClose} labelledBy={labelId} width="detail" header={header} footer={footer}>
       <EditorField label={t('journey.settings.subtitle')} htmlFor={`${labelId}-subtitle`}>
         <input
           id={`${labelId}-subtitle`}

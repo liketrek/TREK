@@ -69,11 +69,6 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, canEdi
   // Deleting is final on the server and takes the photo out of every entry that
   // uses it too, so the tile only asks; the dialog does the deleting (#2593).
   const [deleteTarget, setDeleteTarget] = useState<GalleryPhoto | null>(null)
-  const [showFromPhotos, setShowFromPhotos] = useState(false)
-  const coverOf = (galleryPhotoId: number) => {
-    const photo = allPhotos.find(p => p.id === galleryPhotoId)
-    return photo && !posterlessVideo(photo) ? photoUrl(photo, 'thumbnail') : null
-  }
 
   const handleDeletePhoto = async (galleryPhotoId: number) => {
     const store = useJourneyStore.getState()
@@ -90,31 +85,11 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, canEdi
     <div>
       <input ref={galleryFileRef} type="file" accept="image/*,video/*" multiple onChange={handleGalleryUpload} className="hidden" />
 
-      {/* Header — the provider buttons live in the page header next to Upload */}
-      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+      <div className="mb-4">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.07em]" style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink3)' }}>
           <Camera size={11} /> {allPhotos.length} {t('journey.detail.photos', { count: allPhotos.length })}
         </span>
-        {/* #1920: the gallery's loose photos as drafts, grouped by day and place. */}
-        {canEdit && allPhotos.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowFromPhotos(true)}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption font-semibold transition-colors hover:bg-surface-hover"
-            style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink)' }}
-          >
-            <NotebookPen size={13} /> {t('journey.fromPhotos.title')}
-          </button>
-        )}
       </div>
-      {showFromPhotos && (
-        <JourneyFromPhotosDialog
-          journeyId={journeyId}
-          coverOf={coverOf}
-          onCreated={onRefresh}
-          onClose={() => setShowFromPhotos(false)}
-        />
-      )}
 
       {allPhotos.length === 0 ? (
         <EmptyState scene="journey" title={t('journey.detail.noPhotos')} />
@@ -210,5 +185,40 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, canEdi
         />
       )}
     </div>
+  )
+}
+
+export function CreateEntriesFromPhotosButton({ journeyId, gallery, onCreated, className }: {
+  journeyId: number
+  gallery: GalleryPhoto[]
+  onCreated: () => void
+  className: string
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={className}
+        style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink)' }}
+      >
+        <NotebookPen size={16} strokeWidth={2.4} />
+        {t('journey.fromPhotos.title')}
+      </button>
+      {open && (
+        <JourneyFromPhotosDialog
+          journeyId={journeyId}
+          coverOf={galleryPhotoId => {
+            const photo = gallery.find(p => p.id === galleryPhotoId)
+            return photo && !posterlessVideo(photo) ? photoUrl(photo, 'thumbnail') : null
+          }}
+          onCreated={onCreated}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
   )
 }
