@@ -430,7 +430,7 @@ describe('the daily digest', () => {
     const people = new Set([owner.id, editor.id, viewer.id]);
     const told = await findRows(orm, Notifications, { title_key: 'notif.journey_entry_published.title' });
     const recipients = told
-      .map((n) => n.recipient)
+      .map((n) => n.recipient_id)
       .filter((id) => people.has(id))
       .sort();
     // The author of the only new entry is not told about it.
