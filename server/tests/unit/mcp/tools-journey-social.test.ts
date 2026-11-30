@@ -90,6 +90,41 @@ describe('Tools: journey comments', () => {
     });
   });
 
+  it('JSOCIAL-MCP-003: a viewer comments like the REST route lets them; a stranger and a foreign entry are refused', async () => {
+    const { viewer, journey, entry } = await journeyWithComment();
+    const { user: stranger } = await makeUser(orm);
+    const other = await makeJourney(orm, stranger.id);
+    const foreignEntry = await makeJourneyEntry(orm, other.id, stranger.id);
+    await withHarness(viewer.id, async (h) => {
+      const added = parseToolResult(
+        await h.client.callTool({
+          name: 'add_journey_comment',
+          arguments: { journeyId: journey.id, entryId: entry.id, body: '  Wish I was there  ' },
+        }),
+      ) as { comment: { body: string; own: boolean; user_id: number } };
+      expect(added.comment).toMatchObject({ body: 'Wish I was there', own: true, user_id: viewer.id });
+
+      const foreign = await h.client.callTool({
+        name: 'add_journey_comment',
+        arguments: { journeyId: journey.id, entryId: foreignEntry.id, body: 'Nope' },
+      });
+      expect(foreign.isError).toBe(true);
+      const empty = await h.client.callTool({
+        name: 'add_journey_comment',
+        arguments: { journeyId: journey.id, entryId: entry.id, body: '   ' },
+      });
+      expect(empty.isError).toBe(true);
+    });
+    await withHarness(stranger.id, async (h) => {
+      const refused = await h.client.callTool({
+        name: 'add_journey_comment',
+        arguments: { journeyId: journey.id, entryId: entry.id, body: 'Hi' },
+      });
+      expect(refused.isError).toBe(true);
+    });
+    expect(await countRows(orm, JourneyEntryComments, { journey: journey.id })).toBe(2);
+  });
+
   it('JSOCIAL-MCP-002: a viewer may not hide, but deletes their own; a stranger reaches nothing', async () => {
     const { viewer, journey, comment } = await journeyWithComment();
     const { user: stranger } = await makeUser(orm);

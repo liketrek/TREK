@@ -12,14 +12,15 @@ import { addonGate } from '../addons/addon-gate';
 import { AddonsService } from '../addons/addons.service';
 import { JourneyCommentsService } from './journey-comments.service';
 import { JourneySubscriptionsService } from './journey-subscriptions.service';
-import { idSchema, journeyCommentHideRequestSchema } from '@trek/shared';
+import { idSchema, journeyCommentCreateRequestSchema, journeyCommentHideRequestSchema } from '@trek/shared';
 
 const journeyAddonOn = addonGate(ADDON_IDS.JOURNEY);
 
 /**
  * The comments under a journey's entries and the addresses following its
  * share link (#1702, #1669), over the same services and checks as
- * `JourneySocialController`: the comments for everyone on the journey (hiding
+ * `JourneySocialController`: the comments for everyone on the journey (writing
+ * for everyone on it, hiding
  * for its editors, deleting for the author or an editor), the followers for
  * the journey's owner only, under the share scope like the link itself.
  */
@@ -42,6 +43,26 @@ export class JourneySocialMcp {
   })
   async listJourneyComments({ journeyId }: { journeyId: number }, ctx: McpContext) {
     return ok(await this.comments.list(journeyId, ctx.userId));
+  }
+
+  @Tool({
+    name: 'add_journey_comment',
+    description:
+      'Comment under an entry of a journey the caller is on, as plain text (at most 2000 characters, no markdown). The comment shows to everyone on the journey and, while the share link allows comments, to every reader of the link. Answers with the new comment.',
+    inputSchema: {
+      journeyId: idSchema,
+      entryId: idSchema,
+      body: journeyCommentCreateRequestSchema.shape.body,
+    },
+    annotations: TOOL_ANNOTATIONS_WRITE,
+    when: journeyAddonOn,
+    access: { group: 'journey', mode: 'write' },
+  })
+  async addJourneyComment(
+    { journeyId, entryId, body }: { journeyId: number; entryId: number; body: string },
+    ctx: McpContext,
+  ) {
+    return ok({ comment: await this.comments.add(journeyId, entryId, ctx.userId, body) });
   }
 
   @Tool({

@@ -252,6 +252,7 @@ Requires `journey:read` or `journey:write` scope.
 | `list_journey_subscribers` | List the email addresses following a journey's share link: the confirmed ones (`count`) and the ones still waiting for their confirmation (`pending`). Owner only, requires `journey:share`. |
 | `remove_journey_subscriber` | Remove one address from the followers of a journey's share link. Owner only, requires `journey:share`. |
 | `list_journey_comments` | List the comments under a journey's entries, oldest first. Hidden comments are listed for the journey's editors only. |
+| `add_journey_comment` | Comment under an entry of a journey you are on, as plain text (up to 2000 characters). It shows to everyone on the journey and, while the share link allows comments, to its readers. |
 | `set_journey_comment_hidden` | Hide a comment from everyone but the journey's editors, or show it again. Editors only. |
 | `delete_journey_comment` | Delete a comment. Its author, or an editor of the journey. |
 | `get_book` | The journey's photo book from the Studio, without its document: version, title, page format and every page with its id, role, photos and first words. Page and element ids for the tools below come from here. Any member may read it. |

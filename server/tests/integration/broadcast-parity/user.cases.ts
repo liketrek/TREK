@@ -496,6 +496,18 @@ const journeyCases: ParityCase[] = [
     expect: [{ event: 'journey:contributor:changed', user: 'actor', all: true }],
   },
   {
+    // #1702: the owner comments on their own journey, so nobody is notified; the tabs read the comments again.
+    tool: 'add_journey_comment',
+    needs: ['journey'],
+    args: (s) => ({ journeyId: s.journey.id, entryId: s.journeyEntry.id, body: 'Lovely light' }),
+    rest: {
+      method: 'post',
+      path: (s) => `/api/journeys/${s.journey.id}/entries/${s.journeyEntry.id}/comments`,
+      body: () => ({ body: 'Lovely light' }),
+    },
+    expect: [{ event: 'journey:entry:commented', user: 'actor' }],
+  },
+  {
     // #1702: content-free, every tab on the journey reads its comments again with its own rights.
     tool: 'set_journey_comment_hidden',
     needs: ['journey'],
