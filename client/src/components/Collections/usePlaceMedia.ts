@@ -17,7 +17,7 @@ export interface MediaTarget {
 }
 
 /** Every trip and list of the place that takes an upload from the reader: trips first, they keep any file. */
-export function mediaTargets(entry: PlacesLibraryEntry | null): MediaTarget[] {
+function mediaTargets(entry: PlacesLibraryEntry | null): MediaTarget[] {
   const origins = entry?.origins ?? [];
   const out: MediaTarget[] = [];
   for (const o of origins)

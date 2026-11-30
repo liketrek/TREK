@@ -11,7 +11,7 @@
  */
 
 /** Who edits, as the permission checks read them. */
-export interface CopyEditor {
+interface CopyEditor {
   id: number;
   role: string;
 }

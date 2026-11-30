@@ -48,10 +48,10 @@ const NO_MATCH: LibraryMatch = { search: null, categoryId: null, status: null, t
  * a cursor read the same on both engines; ties a millionth of a star apart
  * fall back to the key.
  */
-export const RATING_SCORE_SCALE = 1_000_000;
+const RATING_SCORE_SCALE = 1_000_000;
 
 /** The sort value of an entry nobody voted on: below every average, so it comes last. */
-export const UNRATED_SCORE = -1;
+const UNRATED_SCORE = -1;
 
 /**
  * The road trip stops that belong to the drive rather than to the places of
@@ -105,7 +105,7 @@ export interface LibraryMatch {
  * rating counts them. `min` keeps the entries whose average is at least that
  * many stars (an entry without votes has none); null keeps every entry.
  */
-export interface LibraryRatingMatch {
+interface LibraryRatingMatch {
   min: number | null;
   reach: LibraryArms;
 }
