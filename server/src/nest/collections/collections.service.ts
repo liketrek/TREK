@@ -679,7 +679,7 @@ export class CollectionsService {
     const eligible = await this.collectionMemberIds(collectionId);
     const rows = await this.tripPlaceRatings.listVotesForPlace(sourcePlaceId);
     for (const r of rows) {
-      if (eligible.has(r.user_id)) await this.collectionPlaceRatings.insertIgnoreRating(collectionPlaceId, r.user_id, r.rating);
+      if (eligible.has(r.user_id)) await this.collectionPlaceRatings.insertIgnoreRating(collectionPlaceId, r.user_id, r.rating, r.changed_at);
     }
   }
 
@@ -1076,9 +1076,9 @@ export class CollectionsService {
         const tagIds = await tripTagIdsOf(carried?.[s.id] ?? [], tripTags, async (name, color) =>
           (await this.tags.createTag({ user_id: userId, trip_id: body.trip_id, name, color })).id);
         await this.tags.insertIgnore(newPlaceId, tagIds);
-        // Ratings of trip members travel along (#1435); nothing is mirrored back.
+        // Ratings of trip members travel along (#1435) with their age; nothing is mirrored back.
         const votes = await this.collectionPlaceRatings.listForPlace(s.id);
-        for (const v of votes) if (tripMemberIds.has(v.user_id)) await this.tripPlaceRatings.insertIgnore(newPlaceId, v.user_id, v.rating);
+        for (const v of votes) if (tripMemberIds.has(v.user_id)) await this.tripPlaceRatings.insertIgnore(newPlaceId, v.user_id, v.rating, v.changed_at);
         trackInsertedInDedupSet(s, dedup);
         created.push({ id: newPlaceId, source_id: s.id });
       }

@@ -71,14 +71,17 @@ export class CollectionPlaceRatingsRepository extends TrekRepository<CollectionP
 
   /**
    * CL68 (`copyToTrip`, loop, TX) — `SELECT user_id, rating FROM
-   * collection_place_ratings WHERE collection_place_id=?`. `user_id` is a
+   * collection_place_ratings WHERE collection_place_id=?`, with each vote's
+   * `changed_at` (last change, else cast) so a copy keeps its age. `user_id` is a
    * `persist(false)` relation mirror — Kysely, the program-wide "bare
    * mirror column silently dropped" trap (3d/3e ledgers).
    */
-  async listForPlace(collectionPlaceId: number): Promise<{ user_id: number; rating: number }[]> {
+  async listForPlace(
+    collectionPlaceId: number,
+  ): Promise<{ user_id: number; rating: number; changed_at: string | null }[]> {
     return await this.kysely<Pick<DB, 'collection_place_ratings'>>()
       .selectFrom('collection_place_ratings')
-      .select(['user_id', 'rating'])
+      .select(['user_id', 'rating', (eb) => eb.fn.coalesce('updated_at', 'created_at').as('changed_at')])
       .where('collection_place_id', '=', collectionPlaceId)
       .execute();
   }

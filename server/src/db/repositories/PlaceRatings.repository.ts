@@ -95,10 +95,10 @@ export class PlaceRatingsRepository extends TrekRepository<PlaceRatings> {
    * ledgers; `listForPlaces`'s own docstring above documents the joined
    * variant of the same finding).
    */
-  async listVotesForPlace(place_id: number): Promise<{ user_id: number; rating: number }[]> {
+  async listVotesForPlace(place_id: number): Promise<{ user_id: number; rating: number; changed_at: string | null }[]> {
     return await this.kysely<Pick<DB, 'place_ratings'>>()
       .selectFrom('place_ratings')
-      .select(['user_id', 'rating'])
+      .select(['user_id', 'rating', (eb) => eb.fn.coalesce('updated_at', 'created_at').as('changed_at')])
       .where('place_id', '=', place_id)
       .execute();
   }

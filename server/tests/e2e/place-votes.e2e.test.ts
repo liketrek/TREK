@@ -258,6 +258,36 @@ describe('a list or trip shows only its own members their votes', () => {
     expect(tripVote?.rating).toBe(4);
     expect(tripVote?.updated_at).not.toBeNull();
   });
+
+  it('a vote copied along with a place keeps when it was last changed, into a list and back into a trip', async () => {
+    const s = await seed();
+    const changed = '2025-06-01 10:00:00';
+    await insertRow(orm, PlaceRatings, {
+      place: s.cafe.id,
+      user: s.me.id,
+      rating: 4,
+      created_at: '2025-05-01 10:00:00',
+      updated_at: changed,
+    });
+    const coffee = await makeCollection(orm, s.me.id, { name: 'Coffee' });
+    const saved = await request(server)
+      .post(`${COLLECTIONS}/places/from-trip`)
+      .set(as(s.me.id))
+      .send({ collection_id: coffee.id, source_trip_id: s.alps.id, source_place_id: s.cafe.id });
+    expect(saved.status).toBe(200);
+    const [listVote] = await findRows(orm, CollectionPlaceRatings, { collectionPlace: saved.body.place.id });
+    expect(listVote).toMatchObject({ rating: 4, updated_at: changed });
+
+    const coast = await makeTrip(orm, s.me.id, { title: 'Coast' });
+    const copied = await request(server)
+      .post(`${COLLECTIONS}/copy-to-trip`)
+      .set(as(s.me.id))
+      .send({ trip_id: coast.id, place_ids: [saved.body.place.id] });
+    expect(copied.status).toBe(200);
+    const onCoast = (await findRows(orm, PlaceRatings, { user: s.me.id })).filter((v) => v.place_id !== s.cafe.id);
+    expect(onCoast).toHaveLength(1);
+    expect(onCoast[0]).toMatchObject({ rating: 4, updated_at: changed });
+  });
 });
 
 describe('the vote by entry key', () => {
