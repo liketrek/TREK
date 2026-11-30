@@ -314,8 +314,8 @@ describe('following a link by email', () => {
     expect(send).toHaveBeenCalledTimes(1);
     const [to, mail] = must(send.mock.calls[0]);
     expect(to).toBe('ana@example.com');
-    expect(mail.cta.href).toContain(`/journey-follow/confirm?token=${row.confirm_token}`);
-    expect(mail.footer.href).toContain(`/journey-follow/unsubscribe?token=${row.unsubscribe_token}`);
+    expect(mail.cta.href).toContain(`/public/journey-follow/confirm?token=${row.confirm_token}`);
+    expect(mail.footer.href).toContain(`/public/journey-follow/unsubscribe?token=${row.unsubscribe_token}`);
     expect(mail.subject).toContain('Azores');
 
     // Asking again while it waits sends the same confirmation again, and adds nobody.

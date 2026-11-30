@@ -91,8 +91,8 @@ describe('the mails of a follower', () => {
     const mail = confirmationMail('de', 'Azoren', { confirm: 'c-token', unsubscribe: 'u-token' });
     expect(mail.subject).toBe('Bestätige dein Abo für "Azoren"');
     expect(mail.body).toContain('"Azoren"');
-    expect(mail.cta.href).toMatch(/\/journey-follow\/confirm\?token=c-token$/);
-    expect(mail.footer.href).toMatch(/\/journey-follow\/unsubscribe\?token=u-token$/);
+    expect(mail.cta.href).toMatch(/\/public\/journey-follow\/confirm\?token=c-token$/);
+    expect(mail.footer.href).toMatch(/\/public\/journey-follow\/unsubscribe\?token=u-token$/);
     expect(confirmationMail('xx', 'A', { confirm: 'c', unsubscribe: 'u' }).cta.label).toBe('Confirm subscription');
   });
 

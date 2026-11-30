@@ -30,12 +30,12 @@ function withJourney(text: string, journey: string): string {
 
 /** The page that confirms an address. */
 export function confirmUrl(confirmToken: string): string {
-  return `${getAppUrl()}/journey-follow/confirm?token=${encodeURIComponent(confirmToken)}`;
+  return `${getAppUrl()}/public/journey-follow/confirm?token=${encodeURIComponent(confirmToken)}`;
 }
 
 /** The page that stops the mails to an address. */
 export function unsubscribeUrl(unsubscribeToken: string): string {
-  return `${getAppUrl()}/journey-follow/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`;
+  return `${getAppUrl()}/public/journey-follow/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`;
 }
 
 /** The shared journey itself. */

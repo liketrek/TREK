@@ -22,8 +22,8 @@ export function followFailureOf(err: unknown): JourneyFollowState {
 }
 
 /**
- * The page a follower's mail link opens (`/journey-follow/confirm?token=` or
- * `/journey-follow/unsubscribe?token=`): it posts the token once and says
+ * The page a follower's mail link opens (`/public/journey-follow/confirm?token=` or
+ * `/public/journey-follow/unsubscribe?token=`): it posts the token once and says
  * what came of it. The page does the write, never the link itself, so a mail
  * scanner that fetches the link changes nothing.
  */
