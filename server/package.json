@@ -6,11 +6,11 @@
   },
   "main": "src/index.ts",
   "scripts": {
-    "start": "node --require tsconfig-paths/register dist/index.js",
+    "start": "node --disable-sigusr1 --require tsconfig-paths/register dist/index.js",
     "dev": "node scripts/build-atlas-mesh.mjs --if-stale && node scripts/dev.mjs",
     "build:atlas-mesh": "node scripts/build-atlas-mesh.mjs --if-stale",
     "build": "node scripts/build-atlas-mesh.mjs --if-stale && node scripts/build.mjs",
-    "start:prod": "node --require tsconfig-paths/register dist/index.js",
+    "start:prod": "node --disable-sigusr1 --require tsconfig-paths/register dist/index.js",
     "reset-admin": "node reset-admin.js",
     "db:move-to-postgres": "node --import tsx src/move-to-postgres.ts",
     "typecheck": "tsc --noEmit",

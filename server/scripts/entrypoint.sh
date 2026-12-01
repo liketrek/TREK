@@ -28,7 +28,7 @@ cd /app/server
 # is nothing to chown and no privilege to drop, and setpriv would only fail to switch
 # users. Run Node as whoever we are; the volumes are that user's to provide.
 if [ "$(id -u)" != "0" ]; then
-  exec node --require tsconfig-paths/register dist/index.js
+  exec node --disable-sigusr1 --require tsconfig-paths/register dist/index.js
 fi
 
 # Hand the mounted data dirs to node. A blanket `chown -R` on every start
@@ -72,4 +72,4 @@ done
 # Node had printed a line (#3135). setpriv is single-threaded C and makes the same
 # id changes without any signal. It leaves HOME alone, which gosu set from passwd.
 export HOME=/home/node
-exec setpriv --reuid=node --regid=node --init-groups -- node --require tsconfig-paths/register dist/index.js
+exec setpriv --reuid=node --regid=node --init-groups -- node --disable-sigusr1 --require tsconfig-paths/register dist/index.js

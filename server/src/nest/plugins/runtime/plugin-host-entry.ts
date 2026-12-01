@@ -14,7 +14,7 @@ import {
   isBlockedIp,
   makeHostAllow,
   classifyConnect,
-  unwrapConnectArgs,
+  snapshotConnectArgs,
   dgramSendTarget,
   dgramConnectTarget,
 } from './egress-policy';
@@ -29,7 +29,7 @@ import {
 
 import dgram from 'node:dgram';
 import dns from 'node:dns';
-import { createRequire } from 'node:module';
+import { createRequire, syncBuiltinESMExports } from 'node:module';
 import net from 'node:net';
 import path from 'node:path';
 
@@ -443,6 +443,9 @@ function installIpcGuard(): void {
 function installEgressGuard(egress: string[]): void {
   const allowed = makeHostAllow(egress);
   const blockPrivate = (process.env.TREK_PLUGIN_ALLOW_PRIVATE_EGRESS ?? '').toLowerCase() !== 'on';
+  const apply = Reflect.apply;
+  const isArray = Array.isArray;
+  const isIP = net.isIP;
 
   // The wrappers below are the ONLY egress choke point (the OS --permission model
   // does not restrict the network). Deny the low-level escape hatch a plugin could
@@ -493,12 +496,11 @@ function installEgressGuard(egress: string[]): void {
     if (typeof options === 'function') cb = options as typeof cb;
     realLookup(hostname, opts as dns.LookupOptions, (err, address, family) => {
       if (err) return cb(err, address as unknown, family);
-      const list = Array.isArray(address) ? address : [{ address: address as string }];
-      for (const a of list) {
-        if (blockPrivate && isBlockedIp((a as { address: string }).address)) {
-          return cb(
-            new Error(`egress: ${hostname} resolves to a blocked address (${(a as { address: string }).address})`),
-          );
+      const list = isArray(address) ? address : [{ address: address as string }];
+      for (let i = 0; i < list.length; i++) {
+        const ip = list[i].address;
+        if (blockPrivate && isBlockedIp(ip)) {
+          return cb(new Error(`egress: ${hostname} resolves to a blocked address (${ip})`));
         }
       }
       cb(null, address as unknown, family);
@@ -508,11 +510,9 @@ function installEgressGuard(egress: string[]): void {
   const proto = net.Socket.prototype as unknown as { connect: (...a: unknown[]) => unknown };
   const realConnect = proto.connect;
   proto.connect = function (this: unknown, ...rawArgs: unknown[]): unknown {
-    // Node hands the pre-normalised [options, cb] array in as a single argument on the
-    // net.connect() path (undici uses it for plain HTTP). Work from the unwrapped list,
-    // or the rebuild below spreads an array into {0: options, 1: cb} and Node rejects it.
-    const args = unwrapConnectArgs(rawArgs);
-    const target = classifyConnect(args, (s) => net.isIP(s) !== 0);
+    const args = snapshotConnectArgs(rawArgs);
+    const options = args[0];
+    const target = classifyConnect(args, (s) => isIP(s) !== 0);
     if (target.kind === 'local') {
       // A unix-socket / named-pipe connect is a host-local pivot — a malicious plugin
       // could reach docker.sock or a local DB socket, exactly what the private-IP block
@@ -520,25 +520,20 @@ function installEgressGuard(egress: string[]): void {
       // Refuse it under the SAME policy: blocked by default, allowed only when the
       // operator explicitly opted into private egress.
       if (blockPrivate) throw new Error(`egress: connecting to a local socket/pipe (${target.host}) is not allowed`);
-      return realConnect.apply(this, rawArgs);
+      delete options.host;
+      delete options.port;
+      return apply(realConnect, this, args);
     }
     if (!allowed(target.host)) {
       throw new Error(`egress: ${target.host} is not in the plugin's declared hosts`);
     }
-    if (target.kind === 'literal-ip') {
-      if (blockPrivate && isBlockedIp(target.host)) {
-        throw new Error(`egress: ${target.host} is a blocked address`);
-      }
-      return realConnect.apply(this, rawArgs);
+    if (target.kind === 'literal-ip' && blockPrivate && isBlockedIp(target.host)) {
+      throw new Error(`egress: ${target.host} is a blocked address`);
     }
-    // Hostname: inject the resolving guard. Preserve an existing lookup by
-    // wrapping the args' options object.
-    const first = args[0];
-    const options =
-      first && typeof first === 'object' ? { ...(first as object) } : { host: target.host, port: args[0] };
-    (options as { lookup?: unknown }).lookup = guardedLookup;
-    const rest = first && typeof first === 'object' ? args.slice(1) : args.slice(typeof args[1] === 'string' ? 2 : 1);
-    return realConnect.call(this, options, ...rest);
+    delete options.path;
+    options.host = target.host;
+    if (target.kind === 'hostname') options.lookup = guardedLookup;
+    return apply(realConnect, this, args);
   };
 
   // Refuse an outbound UDP target the plugin never declared, or a private one.
@@ -547,7 +542,7 @@ function installEgressGuard(egress: string[]): void {
   const guardDatagram = (host: string | null): void => {
     if (host === null) return;
     if (!allowed(host)) throw new Error(`egress: ${host} is not in the plugin's declared hosts`);
-    if (blockPrivate && net.isIP(host) !== 0 && isBlockedIp(host)) {
+    if (blockPrivate && isIP(host) !== 0 && isBlockedIp(host)) {
       throw new Error(`egress: ${host} is a blocked address`);
     }
   };
@@ -558,12 +553,12 @@ function installEgressGuard(egress: string[]): void {
   const realSend = dgramProto.send;
   dgramProto.send = function (this: unknown, ...args: unknown[]): unknown {
     guardDatagram(dgramSendTarget(args));
-    return realSend.apply(this, args);
+    return apply(realSend, this, args);
   };
   const realDgramConnect = dgramProto.connect;
   dgramProto.connect = function (this: unknown, ...args: unknown[]): unknown {
     guardDatagram(dgramConnectTarget(args));
-    return realDgramConnect.apply(this, args);
+    return apply(realDgramConnect, this, args);
   };
   // A dgram HOSTNAME target is resolved via the socket's `lookup` before the packet
   // is sent; force the IP-vetting guardedLookup so a declared name that resolves to
@@ -577,7 +572,7 @@ function installEgressGuard(egress: string[]): void {
   const realCreateSocket = dgramApi.createSocket;
   dgramApi.createSocket = function (this: unknown, ...args: unknown[]): unknown {
     args[0] = injectLookup(args[0]);
-    return realCreateSocket.apply(this, args);
+    return apply(realCreateSocket, this, args);
   };
   // Also cover `new dgram.Socket(...)`, which bypasses createSocket entirely.
   const RealDgramSocket = dgramApi.Socket;
@@ -599,6 +594,20 @@ function installEgressGuard(egress: string[]): void {
   lock(dgramProto, 'connect', dgramProto.connect);
   lock(dgramApi as unknown as object, 'createSocket', dgramApi.createSocket);
   lock(dgramApi as unknown as object, 'Socket', GuardedDgramSocket);
+
+  const processApi = process as unknown as Record<string, unknown>;
+  const ownPid = process.pid;
+  for (const name of ['kill', '_kill']) {
+    const signalProcess = processApi[name];
+    if (typeof signalProcess !== 'function') continue;
+    lock(process, name, (pid: unknown, signal: unknown) => {
+      if (pid !== ownPid) throw new Error('plugins cannot signal other processes');
+      return apply(signalProcess, process, [pid, signal]);
+    });
+  }
+  lock(process, '_debugProcess', () => {
+    throw new Error('plugins cannot debug other processes');
+  });
 
   // Gate the dns resolver family: a forward lookup for an undeclared name is a
   // DNS-tunnel exfiltration channel even when no socket is ever opened. The name
@@ -625,15 +634,15 @@ function installEgressGuard(egress: string[]): void {
     for (const name of DNS_METHODS) {
       const real = obj[name];
       if (typeof real !== 'function') continue;
-      obj[name] = function (this: unknown, hostname: unknown, ...rest: unknown[]): unknown {
+      lock(obj, name, function (this: unknown, hostname: unknown, ...rest: unknown[]): unknown {
         if (typeof hostname === 'string' && !allowed(hostname)) {
           const err = new Error(`egress: DNS lookup for ${hostname} is not in the plugin's declared hosts`);
           const cb = rest.find((a) => typeof a === 'function') as ((e: Error) => void) | undefined;
           if (cb) return cb(err); // callback API
           return Promise.reject(err); // promise API (dns.promises / Resolver)
         }
-        return (real as (...a: unknown[]) => unknown).call(this, hostname, ...rest);
-      };
+        return apply(real, this, [hostname, ...rest]);
+      });
     }
   };
   gateDnsMethods(dns as unknown as Record<string, unknown>);
@@ -643,6 +652,7 @@ function installEgressGuard(egress: string[]): void {
   const promisesResolverProto = (dns.promises as unknown as { Resolver?: { prototype: Record<string, unknown> } })
     ?.Resolver?.prototype;
   gateDnsMethods(promisesResolverProto);
+  syncBuiltinESMExports();
 }
 
 // Ask the host for the init payload (instance config), then wait for it.
