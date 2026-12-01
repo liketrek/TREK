@@ -190,6 +190,13 @@ describe('renditionFor', () => {
 });
 
 describe('renditionFor re-encode fallback', () => {
+  it('refuses a legacy avatar whose raster dimensions cannot be read', async () => {
+    write('avatars', 'incomplete.bmp', Buffer.from('BM'));
+
+    expect(await service.renditionFor('avatars', 'incomplete.bmp')).toBeNull();
+    expect(fs.readdirSync(path.join(root, '.spool'))).toEqual([]);
+  });
+
   it('PMEDIA-004: an image whose metadata cannot be cleaned is re-encoded instead of refused', async () => {
     const image = new Jimp({ width: 4, height: 2, color: 0x336699ff });
     const bmp = await image.getBuffer('image/bmp');
