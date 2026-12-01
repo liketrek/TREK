@@ -20,7 +20,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * spread init the lint rule could not see into, waited undici's five minutes
  * for a hung host and read whatever size the host sent back into memory.
  */
-const { AgentMock } = vi.hoisted(() => ({ AgentMock: vi.fn() }));
+const { AgentMock } = vi.hoisted(() => ({
+  AgentMock: vi.fn(
+    class {
+      dispatch = vi.fn();
+      constructor(_options: Record<string, unknown>) {}
+    },
+  ),
+}));
 vi.mock('undici', async (importOriginal) => ({
   ...(await importOriginal<typeof import('undici')>()),
   Agent: AgentMock,

@@ -23,6 +23,7 @@ vi.mock('dns/promises', () => ({
 vi.mock('undici', async (importOriginal) => ({
   ...(await importOriginal<typeof import('undici')>()),
   Agent: class MockAgent {
+    dispatch = vi.fn();
     options: any;
     constructor(opts: any) {
       this.options = opts;

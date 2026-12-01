@@ -104,6 +104,7 @@ export default function MobileEntryView({ entry, readOnly, publicPhotoUrl, onClo
             </button>
             <button type="button"
               onClick={() => { onClose(); onDelete(); }}
+              aria-label={t('common.delete')}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400 transition-colors"
             >
               <Trash2 size={15} />

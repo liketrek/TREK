@@ -25,7 +25,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * applied there would hold a hung identity provider open for a quarter of an
  * hour on the strength of a model setting.
  */
-const { AgentMock } = vi.hoisted(() => ({ AgentMock: vi.fn() }));
+const { AgentMock } = vi.hoisted(() => ({
+  AgentMock: vi.fn(
+    class {
+      dispatch = vi.fn();
+      constructor(_options: Record<string, unknown>) {}
+    },
+  ),
+}));
 vi.mock('undici', async (importOriginal) => ({
   ...(await importOriginal<typeof import('undici')>()),
   Agent: AgentMock,

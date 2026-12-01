@@ -14,6 +14,7 @@ const built = vi.hoisted(() => ({
 vi.mock('undici', async (importOriginal) => ({
   ...(await importOriginal<typeof import('undici')>()),
   Agent: class {
+    dispatch = vi.fn();
     constructor(readonly opts: unknown) {
       built.agents.push(opts);
     }
@@ -23,6 +24,7 @@ vi.mock('undici', async (importOriginal) => ({
     }
   },
   ProxyAgent: class {
+    dispatch = vi.fn();
     constructor(opts: Record<string, unknown>) {
       built.proxies.push(opts);
     }

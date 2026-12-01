@@ -6,7 +6,6 @@ import {
   Globe, History, Puzzle, Bot, Loader2,
 } from 'lucide-react'
 import PluginIcon from '../shared/PluginIcon'
-import { Github } from '../shared/legacyLucideIcons'
 import { useInstanceSettings } from './useInstanceSettings'
 import { type RangeWarning } from './useRangeBypass'
 import { deriveCaps } from './pluginCaps'
@@ -790,7 +789,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
       footer={(
         <DialogFooter>
           <Tooltip label={t('admin.plugins.sourceRepo')}>
-            <a href={repoUrl} target="_blank" rel="noreferrer" aria-label={t('admin.plugins.sourceRepo')} className={linkClass}><Github size={15} /></a>
+            <a href={repoUrl} target="_blank" rel="noreferrer" aria-label={t('admin.plugins.sourceRepo')} className={linkClass}><PluginIcon name="Github" size={15} /></a>
           </Tooltip>
           <Tooltip label={t('admin.plugins.reportIssue')}>
             <a href={`${repoUrl}/issues`} target="_blank" rel="noreferrer" aria-label={t('admin.plugins.reportIssue')} className={linkClass}><CircleDot size={15} /></a>

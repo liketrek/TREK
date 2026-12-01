@@ -113,9 +113,9 @@ describe('MobileEntryView', () => {
     const order: string[] = []
     const onClose = vi.fn(() => { order.push('close') })
     const onDelete = vi.fn(() => { order.push('delete') })
-    const { container } = renderView(buildEntry(), { onClose, onDelete })
+    renderView(buildEntry(), { onClose, onDelete })
 
-    fireEvent.click(container.querySelector('svg.lucide-trash2')!.closest('button')!)
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
 
     expect(order).toEqual(['close', 'delete'])
   })
@@ -123,7 +123,7 @@ describe('MobileEntryView', () => {
   it('FE-COMP-JENTRYVIEW-006: read-only journeys hide the edit and delete actions', () => {
     const { container } = renderView(buildEntry(), { readOnly: true })
     expect(screen.queryByRole('button', { name: /Edit/ })).not.toBeInTheDocument()
-    expect(container.querySelector('svg.lucide-trash2')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
     // the close button stays
     expect(container.querySelector('svg.lucide-x')).not.toBeNull()
   })
