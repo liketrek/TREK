@@ -16,7 +16,8 @@ import { OidcService } from '../../../../src/nest/oidc/oidc.service';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
 import { createTestModule, type TestModule } from '../../../helpers/test-module';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import dns from 'node:dns/promises';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const db = createSnapshotTestDb();
 let t: TestModule;
@@ -74,6 +75,42 @@ describe('AiChatClientService', () => {
     }
     for (const model of ['gpt-4.1', 'gpt-4o', 'gpt-4o-mini', 'gpt-5-chat-latest', 'omni-moderation-latest']) {
       expect(openAiWantsResponses(model), model).toBe(false);
+    }
+  });
+
+  it('uses the operator gateway through its private proxy and refuses a redirect', async () => {
+    const lookup = vi.spyOn(dns, 'lookup').mockResolvedValue([{ address: '10.210.0.2', family: 4 }]);
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    try {
+      const base = 'https://gate.example/v1';
+      const client = t.get(AiChatClientService).create({
+        ...connection('openrouter', 'qwen/qwen3.7-flash'),
+        managed: true,
+        baseUrl: base,
+      });
+      const ask = () =>
+        client.stream(
+          { system: 'Test instructions', messages: [{ role: 'user', text: 'Hello' }], tools: [] },
+          new AbortController().signal,
+        );
+      fetch.mockResolvedValueOnce(
+        new Response('data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } }),
+      );
+      const events = await Array.fromAsync(ask());
+      expect(events.at(-1)).toMatchObject({ type: 'finish' });
+      expect(fetch).toHaveBeenLastCalledWith(
+        `${base}/chat/completions`,
+        expect.objectContaining({ redirect: 'manual' }),
+      );
+
+      fetch.mockResolvedValueOnce(
+        new Response(null, { status: 307, headers: { location: 'https://other.example/v1' } }),
+      );
+      await expect(Array.fromAsync(ask())).rejects.toMatchObject({ code: 'provider_unavailable' });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      fetch.mockRestore();
+      lookup.mockRestore();
     }
   });
 });
