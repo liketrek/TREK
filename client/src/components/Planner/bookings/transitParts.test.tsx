@@ -42,7 +42,7 @@ describe('transitSummary', () => {
 describe('TransitLegs', () => {
   it('FE-PLANNER-BKTRANSIT-005: a ride shows its line, stops and facts', () => {
     render(<TransitLegs legs={[ride]} />);
-    const line = screen.getByText('U2');
+    const line = screen.getByText('U2').parentElement;
     expect(line).toHaveStyle({ background: '#dc2626', color: '#ffffff' });
     expect(screen.getByText('Alexanderplatz')).toBeInTheDocument();
     expect(screen.getByText('Eberswalder Str.')).toBeInTheDocument();
