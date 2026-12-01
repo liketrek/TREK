@@ -5,6 +5,7 @@
  * their own (the guard that uses them lives in plugin-host-entry, which is
  * excluded from coverage as a subprocess entry).
  */
+import type { LookupAddress, LookupOptions } from 'node:dns';
 
 const apply = Reflect.apply;
 const stringSlice = String.prototype.slice;
@@ -13,7 +14,7 @@ const stringLower = String.prototype.toLowerCase;
 const stringEndsWith = String.prototype.endsWith;
 const regexExec = RegExp.prototype.exec;
 const numberToString = Number.prototype.toString;
-const parseInt = Number.parseInt;
+const parseNumber = Number.parseInt;
 const arrayIsArray = Array.isArray;
 const ownKeys = Reflect.ownKeys;
 const ownDescriptor = Object.getOwnPropertyDescriptor;
@@ -119,7 +120,7 @@ function readGroups(source: string, groups: number[], start: number): number {
     const next = indexOf(source, ':', from);
     const group = slice(source, from, next === -1 ? undefined : next);
     if (!exec(/^[0-9a-f]{1,4}$/, group)) return -1;
-    groups[start++] = parseInt(group, 16);
+    groups[start++] = parseNumber(group, 16);
     if (next === -1) return start;
     from = next + 1;
   }
@@ -218,6 +219,90 @@ export function snapshotConnectArgs(rawArgs: unknown[]): [options: Record<Proper
     throw new Error('egress: invalid socket port');
   }
   return [options, callback];
+}
+
+type SocketConnect = (this: unknown, ...args: unknown[]) => unknown;
+
+interface NetworkPolicy {
+  allowed: (host: string) => boolean;
+  refuse: (host: string) => Error;
+  isIp: (host: string) => boolean;
+  blockPrivate: boolean;
+}
+
+interface SocketPolicy extends NetworkPolicy {
+  lookup: unknown;
+}
+
+/** Use the validated copy for the actual socket operation. */
+export function guardSocketConnect(connect: SocketConnect, policy: SocketPolicy): SocketConnect {
+  return function (this: unknown, ...rawArgs: unknown[]): unknown {
+    const args = snapshotConnectArgs(rawArgs);
+    const options = args[0];
+    const target = classifyConnect(args, policy.isIp);
+    if (target.kind === 'local') {
+      if (policy.blockPrivate)
+        throw new Error(`egress: connecting to a local socket/pipe (${target.host}) is not allowed`);
+      delete options.host;
+      delete options.port;
+      return apply(connect, this, args);
+    }
+    if (!policy.allowed(target.host)) throw policy.refuse(target.host);
+    if (target.kind === 'literal-ip' && policy.blockPrivate && isBlockedIp(target.host)) {
+      throw new Error(`egress: ${target.host} is a blocked address`);
+    }
+    delete options.path;
+    options.host = target.host;
+    if (target.kind === 'hostname') options.lookup = policy.lookup;
+    return apply(connect, this, args);
+  };
+}
+
+export function firstBlockedAddress(address: string | ReadonlyArray<{ address: string }>): string | undefined {
+  if (typeof address === 'string') return isBlockedIp(address) ? address : undefined;
+  for (let i = 0; i < address.length; i++) {
+    const ip = address[i].address;
+    if (isBlockedIp(ip)) return ip;
+  }
+  return undefined;
+}
+
+type Lookup = (
+  hostname: string,
+  options: LookupOptions,
+  callback: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family: number) => void,
+) => void;
+type LookupCallback = (err: Error | null, address?: unknown, family?: number) => void;
+
+export function guardDnsLookup(lookup: Lookup, blockPrivate: boolean) {
+  return (hostname: string, options: unknown, callback?: LookupCallback): void => {
+    const cb = typeof options === 'function' ? (options as LookupCallback) : callback;
+    if (!cb) throw new Error('egress: DNS lookup requires a callback');
+    const opts = typeof options === 'function' ? {} : (options as LookupOptions);
+    lookup(hostname, opts, (err, address, family) => {
+      if (err) return cb(err, address, family);
+      const blocked = blockPrivate ? firstBlockedAddress(address) : undefined;
+      if (blocked) return cb(new Error(`egress: ${hostname} resolves to a blocked address (${blocked})`));
+      cb(null, address, family);
+    });
+  };
+}
+
+export function guardDatagramCall(
+  socketCall: SocketConnect,
+  targetOf: (args: unknown[]) => string | null,
+  policy: NetworkPolicy,
+): SocketConnect {
+  return function (this: unknown, ...args: unknown[]): unknown {
+    const host = targetOf(args);
+    if (host !== null) {
+      if (!policy.allowed(host)) throw policy.refuse(host);
+      if (policy.blockPrivate && policy.isIp(host) && isBlockedIp(host)) {
+        throw new Error(`egress: ${host} is a blocked address`);
+      }
+    }
+    return apply(socketCall, this, args);
+  };
 }
 
 /**

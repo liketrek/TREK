@@ -11,10 +11,10 @@
  */
 import type { Envelope, RpcError } from '../protocol/envelope';
 import {
-  isBlockedIp,
   makeHostAllow,
-  classifyConnect,
-  snapshotConnectArgs,
+  guardSocketConnect,
+  guardDnsLookup,
+  guardDatagramCall,
   dgramSendTarget,
   dgramConnectTarget,
 } from './egress-policy';
@@ -444,8 +444,13 @@ function installEgressGuard(egress: string[]): void {
   const allowed = makeHostAllow(egress);
   const blockPrivate = (process.env.TREK_PLUGIN_ALLOW_PRIVATE_EGRESS ?? '').toLowerCase() !== 'on';
   const apply = Reflect.apply;
-  const isArray = Array.isArray;
   const isIP = net.isIP;
+  const networkPolicy = {
+    allowed,
+    refuse: (host: string) => new Error(`egress: ${host} is not in the plugin's declared hosts`),
+    isIp: (host: string) => isIP(host) !== 0,
+    blockPrivate,
+  };
 
   // The wrappers below are the ONLY egress choke point (the OS --permission model
   // does not restrict the network). Deny the low-level escape hatch a plugin could
@@ -481,85 +486,15 @@ function installEgressGuard(egress: string[]): void {
     }) as typeof fetch;
   }
 
-  // Capture the real resolvers before we patch the dns module below, so the
-  // connect guard keeps resolving even though direct dns.* calls get gated.
-  const realLookup = dns.lookup.bind(dns);
-
-  // A DNS lookup that refuses to resolve a name to a blocked address; injected
-  // into every hostname connect so the socket only ever reaches a vetted IP.
-  const guardedLookup = (
-    hostname: string,
-    options: unknown,
-    cb: (err: Error | null, address?: unknown, family?: number) => void,
-  ): void => {
-    const opts = typeof options === 'function' ? {} : options;
-    if (typeof options === 'function') cb = options as typeof cb;
-    realLookup(hostname, opts as dns.LookupOptions, (err, address, family) => {
-      if (err) return cb(err, address as unknown, family);
-      const list = isArray(address) ? address : [{ address: address as string }];
-      for (let i = 0; i < list.length; i++) {
-        const ip = list[i].address;
-        if (blockPrivate && isBlockedIp(ip)) {
-          return cb(new Error(`egress: ${hostname} resolves to a blocked address (${ip})`));
-        }
-      }
-      cb(null, address as unknown, family);
-    });
-  };
-
+  const guardedLookup = guardDnsLookup(dns.lookup.bind(dns), blockPrivate);
   const proto = net.Socket.prototype as unknown as { connect: (...a: unknown[]) => unknown };
-  const realConnect = proto.connect;
-  proto.connect = function (this: unknown, ...rawArgs: unknown[]): unknown {
-    const args = snapshotConnectArgs(rawArgs);
-    const options = args[0];
-    const target = classifyConnect(args, (s) => isIP(s) !== 0);
-    if (target.kind === 'local') {
-      // A unix-socket / named-pipe connect is a host-local pivot — a malicious plugin
-      // could reach docker.sock or a local DB socket, exactly what the private-IP block
-      // exists to stop, and Node's --permission model doesn't gate socket connects.
-      // Refuse it under the SAME policy: blocked by default, allowed only when the
-      // operator explicitly opted into private egress.
-      if (blockPrivate) throw new Error(`egress: connecting to a local socket/pipe (${target.host}) is not allowed`);
-      delete options.host;
-      delete options.port;
-      return apply(realConnect, this, args);
-    }
-    if (!allowed(target.host)) {
-      throw new Error(`egress: ${target.host} is not in the plugin's declared hosts`);
-    }
-    if (target.kind === 'literal-ip' && blockPrivate && isBlockedIp(target.host)) {
-      throw new Error(`egress: ${target.host} is a blocked address`);
-    }
-    delete options.path;
-    options.host = target.host;
-    if (target.kind === 'hostname') options.lookup = guardedLookup;
-    return apply(realConnect, this, args);
-  };
-
-  // Refuse an outbound UDP target the plugin never declared, or a private one.
-  // A null target means "no explicit address" (connected remote / localhost
-  // default) — the connect wrapper below already vetted connected sockets.
-  const guardDatagram = (host: string | null): void => {
-    if (host === null) return;
-    if (!allowed(host)) throw new Error(`egress: ${host} is not in the plugin's declared hosts`);
-    if (blockPrivate && isIP(host) !== 0 && isBlockedIp(host)) {
-      throw new Error(`egress: ${host} is a blocked address`);
-    }
-  };
+  proto.connect = guardSocketConnect(proto.connect, { ...networkPolicy, lookup: guardedLookup });
   const dgramProto = dgram.Socket.prototype as unknown as {
     send: (...a: unknown[]) => unknown;
     connect: (...a: unknown[]) => unknown;
   };
-  const realSend = dgramProto.send;
-  dgramProto.send = function (this: unknown, ...args: unknown[]): unknown {
-    guardDatagram(dgramSendTarget(args));
-    return apply(realSend, this, args);
-  };
-  const realDgramConnect = dgramProto.connect;
-  dgramProto.connect = function (this: unknown, ...args: unknown[]): unknown {
-    guardDatagram(dgramConnectTarget(args));
-    return apply(realDgramConnect, this, args);
-  };
+  dgramProto.send = guardDatagramCall(dgramProto.send, dgramSendTarget, networkPolicy);
+  dgramProto.connect = guardDatagramCall(dgramProto.connect, dgramConnectTarget, networkPolicy);
   // A dgram HOSTNAME target is resolved via the socket's `lookup` before the packet
   // is sent; force the IP-vetting guardedLookup so a declared name that resolves to
   // a private/metadata address is refused (the TCP path's rebind backstop, for UDP).

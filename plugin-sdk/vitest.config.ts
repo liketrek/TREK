@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import './scripts/sync-egress-policy.mjs';
 
 // The host's copy of the plugin API, which test/host-types.test-d.ts compares the SDK's
 // types against. It exists only inside the TREK monorepo; a standalone checkout of the
