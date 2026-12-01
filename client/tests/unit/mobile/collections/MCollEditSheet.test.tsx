@@ -209,9 +209,12 @@ describe('MCollEditSheet', () => {
     await user.click(screen.getByRole('button', { name: /Unsplash/ }))
 
     const photo = await screen.findByRole('button', { name: 'Ada' })
+    expect(screen.getByAltText('Canal')).toHaveAttribute('title', 'Canal')
     // The photographer credit is shown; a photo without one still renders its thumb.
     expect(screen.getByText('Ada')).toBeInTheDocument()
-    expect(imageWithSrc('https://img/t2.jpg')).not.toBeNull()
+    const thumb = imageWithSrc('https://img/t2.jpg')
+    expect(thumb).toHaveAttribute('alt', '')
+    expect(thumb).not.toHaveAttribute('title')
 
     await user.click(photo)
     // The picked photo becomes the preview above the grid.

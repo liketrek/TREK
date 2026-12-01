@@ -100,7 +100,13 @@ export default function MCollEditSheet({ target, onClose, onCreated, onRequestDe
                 className="relative h-20 overflow-hidden rounded-[10px] border border-[color:var(--m-rowbr)]"
                 style={coverPreview === photo.url ? { boxShadow: 'inset 0 0 0 2px var(--m-act)' } : undefined}
               >
-                <img src={photo.thumb} alt={photo.description || ''} loading="lazy" className="h-full w-full object-cover" />
+                <img
+                  src={photo.thumb}
+                  alt={photo.description || ''}
+                  title={photo.description || undefined}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
                 {photo.photographer && (
                   <span className={PHOTO_CREDIT}>
                     {photo.photographer}

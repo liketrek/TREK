@@ -126,7 +126,13 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
                   aria-pressed={on}
                   className={`relative h-20 overflow-hidden rounded-[10px] transition-shadow ${on ? 'ring-2 ring-accent' : 'ring-1 ring-edge-faint hover:ring-content-faint'}`}
                 >
-                  <img src={photo.thumb} alt={photo.description || ''} loading="lazy" className="h-full w-full object-cover" />
+                  <img
+                    src={photo.thumb}
+                    alt={photo.description || ''}
+                    title={photo.description || undefined}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                   {photo.photographer && <span className={PHOTO_CREDIT} style={fs(10)}>{photo.photographer}</span>}
                 </button>
               )

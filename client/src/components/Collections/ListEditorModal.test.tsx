@@ -257,9 +257,14 @@ describe('ListEditorModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Search Unsplash/ }))
 
     expect(await screen.findByRole('button', { name: 'Rin' })).toBeInTheDocument()
+    expect(screen.getByAltText('A street')).toHaveAttribute('title', 'A street')
     expect(tripsApi.searchCoverImages).toHaveBeenCalledWith('fjord')
     // A photo without a photographer falls back to the generic label.
-    fireEvent.click(screen.getByRole('button', { name: 'Unsplash' }))
+    const photo = screen.getByRole('button', { name: 'Unsplash' })
+    const thumb = photo.querySelector('img')
+    expect(thumb).toHaveAttribute('alt', '')
+    expect(thumb).not.toHaveAttribute('title')
+    fireEvent.click(photo)
     expect(document.querySelector('img[src="https://img/full2.jpg"]')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))
