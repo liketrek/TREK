@@ -124,7 +124,7 @@ function serialize(node: unknown): string {
     return `<${type}${serializeProps(props)}>${serialize(props.children)}</${type}>`
   }
   if (type === Icon && props.icon) {
-    return serializeLucideIcon(props as LucideElementProps)
+    return serializeLucideIcon({ ...props, icon: props.icon as LucideIconData })
   }
   if (typeof type === 'object' && type !== null && (type as ForwardRefComponent).$$typeof === FORWARD_REF) {
     return serialize((type as ForwardRefComponent).render(props, null))

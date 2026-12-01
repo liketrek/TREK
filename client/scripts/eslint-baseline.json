@@ -35,7 +35,7 @@
   },
   "tests": {
     "@typescript-eslint/no-explicit-any": 484,
-    "@typescript-eslint/no-non-null-assertion": 1848,
+    "@typescript-eslint/no-non-null-assertion": 1845,
     "@typescript-eslint/no-misused-promises": 22,
     "@typescript-eslint/no-unused-vars": 48,
     "@typescript-eslint/no-floating-promises": 33,
