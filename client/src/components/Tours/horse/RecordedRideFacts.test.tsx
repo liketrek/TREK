@@ -98,7 +98,7 @@ describe('a ride taken from a GPX file (HOR-02)', () => {
     expect(facts).toHaveTextContent('No riding time');
     expect(facts).toHaveTextContent('Access not checked');
     // Each reason is the badge's description, reachable without a pointer.
-    const access = screen.getByText('Access not checked').closest('[tabindex="0"]') as HTMLElement;
+    const access = screen.getByRole('button', { name: 'Access not checked' });
     expect(access).toHaveAccessibleDescription(
       'The import does not check whether the ways may be ridden. The signs on site count.'
     );

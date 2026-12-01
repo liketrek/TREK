@@ -4,7 +4,7 @@ import { Trash2, X } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { lockBodyScroll } from '../../utils/bodyScrollLock'
 import { Tooltip } from './Tooltip'
-import { focusDialog, trapTab } from './dialogFocus'
+import { focusDialog, focusRevealedEditor, trapTab } from './dialogFocus'
 import { useDiscardGuard } from './useDiscardGuard'
 
 /** A font size that follows the user's text size setting for its tier. */
@@ -252,7 +252,7 @@ export function DialogHeader(p: DialogHeaderProps) {
         onBlur={f.onBlur}
         aria-label={f.label}
         placeholder={f.placeholder}
-        data-initial-focus={f.autoFocus || undefined}
+        ref={f.autoFocus ? focusRevealedEditor : undefined}
         required={f.required}
         maxLength={f.maxLength}
         className="-mx-2 block w-[calc(100%+16px)] rounded-[10px] border-0 bg-transparent px-2 py-0.5 font-bold tracking-[-0.01em] text-content outline-none placeholder:font-semibold placeholder:text-content-faint hover:bg-surface-card focus:bg-surface-card focus:shadow-sm dark:bg-transparent dark:hover:bg-surface-card dark:focus:bg-surface-card"
