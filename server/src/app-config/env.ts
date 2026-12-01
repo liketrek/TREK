@@ -28,6 +28,8 @@ export const SECRET_ENV_KEYS: ReadonlySet<string> = new Set([
   'ADMIN_PASSWORD',
   'PLACES_API_KEY',
   'TREK_SERVICES_KEY',
+  'TREK_MANAGED_ASSISTANT_URL',
+  'TREK_MANAGED_ASSISTANT_TOKEN',
   'AMAP_API_KEY',
   'AMAP_API_SECRET',
   'MAPBOX_ACCESS_TOKEN',
@@ -151,6 +153,31 @@ function managedPreconditions(raw: RawEnv): string[] {
       '  - ENCRYPTION_KEY is unset: required with TREK_MANAGED, because otherwise the ' +
         'at-rest key lives in the data volume and is bundled into every backup download.',
     );
+  }
+
+  const {
+    TREK_MANAGED_ASSISTANT_URL: baseUrl,
+    TREK_MANAGED_ASSISTANT_MODEL: model,
+    TREK_MANAGED_ASSISTANT_TOKEN: token,
+  } = raw;
+  if (baseUrl || model || token) {
+    if (!baseUrl || !model?.trim() || !token?.trim()) {
+      problems.push('  - The managed assistant URL, model and token must be configured together.');
+    } else {
+      const endpoint = URL.canParse(baseUrl) ? new URL(baseUrl) : null;
+      if (
+        !endpoint ||
+        endpoint.protocol !== 'https:' ||
+        endpoint.username ||
+        endpoint.password ||
+        endpoint.search ||
+        endpoint.hash
+      ) {
+        problems.push(
+          '  - TREK_MANAGED_ASSISTANT_URL must be an HTTPS URL without credentials, a query or a fragment.',
+        );
+      }
+    }
   }
 
   return problems;

@@ -363,13 +363,18 @@ describe('assistantStore: threads, window and status', () => {
     expect(store().status).toBeNull();
   });
 
-  it('FE-AI-STORE-014: a managed install, which refuses /api/ai, is not asked whatever its addons say', async () => {
+  it('FE-AI-STORE-014: a managed install only asks for status when its assistant addon is on', async () => {
     const status = vi.spyOn(aiConnectionsRepo, 'status').mockResolvedValue(STATUS);
     useAssistantStore.setState({ status: STATUS });
     useAuthStore.setState({ managed: true });
-    addonsOn('ai_assistant', 'llm_parsing');
+    addonsOn('llm_parsing');
     await store().loadStatus();
     expect(status).not.toHaveBeenCalled();
     expect(store().status).toBeNull();
+
+    addonsOn('ai_assistant', 'llm_parsing');
+    await store().loadStatus();
+    expect(status).toHaveBeenCalledOnce();
+    expect(store().status).toEqual(STATUS);
   });
 });

@@ -5,7 +5,7 @@ import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
 import { readImageHeader } from '../common/image-header';
-import { isManagedBlocked, MANAGED_FORBIDDEN_ERROR, ManagedForbidden } from '../common/managed';
+import { isManagedAssistantBlocked, MANAGED_FORBIDDEN_ERROR, ManagedForbidden } from '../common/managed';
 import { ResponseContract } from '../common/response-contract';
 import { toRowId } from '../common/row-id';
 import { JourneyAiPhotosService } from '../journey/journey-ai-photos.service';
@@ -90,7 +90,7 @@ export class AssistantRendersController {
     if (!(await this.addons.isAddonEnabled(ADDON_IDS.AI_ASSISTANT))) {
       throw new HttpException({ error: 'AI assistant addon is not enabled' }, 404);
     }
-    if (isManagedBlocked(this.env)) throw new HttpException(MANAGED_FORBIDDEN_ERROR, 403);
+    if (isManagedAssistantBlocked(this.env)) throw new HttpException(MANAGED_FORBIDDEN_ERROR, 403);
     if (!(await this.addons.isAddonEnabled(ADDON_IDS.JOURNEY))) {
       throw new HttpException({ error: 'Journey addon is not enabled' }, 404);
     }

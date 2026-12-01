@@ -122,17 +122,18 @@ function flagText(raw: string | undefined): 'true' | 'false' | undefined {
  * Whether this instance is centrally administered: somebody other than its
  * admin user owns the configuration, the credentials and the upgrade schedule.
  *
- * Only a boolean, on purpose. It answers "who configures this install", and the
- * surfaces that care read it themselves rather than being listed here, so adding
- * one never touches this file.
- *
  * `=== true` so an unset, empty or unparseable value means off. A managed
  * install sets it deliberately; nothing should be able to switch it on by
  * accident, and a typo must not silently take settings away from an admin.
  */
 export function deriveManaged(raw: RawEnv) {
+  const enabled = parseBool(raw.TREK_MANAGED) === true;
+  const baseUrl = raw.TREK_MANAGED_ASSISTANT_URL?.trim();
+  const token = raw.TREK_MANAGED_ASSISTANT_TOKEN?.trim();
+  const model = raw.TREK_MANAGED_ASSISTANT_MODEL?.trim();
   return {
-    enabled: parseBool(raw.TREK_MANAGED) === true,
+    enabled,
+    assistant: enabled && baseUrl && token && model ? { baseUrl, token, model } : null,
   };
 }
 
