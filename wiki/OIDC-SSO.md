@@ -103,10 +103,11 @@ When an SSO login matches an existing TREK account by OIDC subject (`sub`), that
 An SSO login that finds no account by its subject falls back to the email address. It links the TREK account with that address only when all of these hold:
 
 - **The provider confirms the address.** `email_verified` has to be true, otherwise the login ends with `email_not_verified`.
+- **The mailbox matches.** The part before `@` must match the TREK address exactly. Capitalization of the domain does not matter.
 - **The address did not come from the account itself.** An address typed into the signup form or changed under **Settings** proves nothing about who owns it, so a login with that address ends with `email_link_blocked` and the user sees a message to ask the admin. Addresses an admin entered (an account created in **Admin → Users**, or an email changed there), the first account of the instance and accounts the provider created are linked as before.
 - **The account is not linked to another subject of the same provider.** The same issuer with another `sub` is another person at that provider, so this also ends with `email_link_blocked`. Pointing the instance at a different provider (a new issuer) still moves an account over on its first verified login there.
 
-The server log says which of the two blocks a login hit. `[OIDC] Refused to link a sign-in to user <id> by email: the account set that address itself` is the second one, `… it is linked to another subject of this provider` the third.
+The server log says whether linking was blocked by a mailbox mismatch, a self-entered address, or a link to another subject at the same provider.
 
 When the account is linked to another subject of the same provider and you know it is the same person (the provider was migrated or rebuilt, or it changed how it forms the `sub`), remove the stored link: in **Admin → Users**, edit the user and use **Remove SSO link**. The next SSO sign-in then links the account like a first one, under the rules above. Changing the email does not help in this case. The action is not offered for your own account and is recorded in the [Audit-Log](Audit-Log) as `admin.user_sso_unlink`. Only remove a link when you are sure: if the address now belongs to somebody else at the provider, that person receives the account.
 

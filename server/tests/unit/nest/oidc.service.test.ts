@@ -599,13 +599,13 @@ describe('findOrCreateUser', () => {
     expect((result as { user: any }).user.id).toBe(user.id);
   });
 
-  it('OIDC-SVC-022: creates new user when registration is open', async () => {
+  it('OIDC-SVC-022: creates a new user with the original mailbox when registration is open', async () => {
     const result = await svc.findOrCreateUser(
-      { sub: 'sub-new-1', email: 'newuser@example.com', name: 'New User' },
+      { sub: 'sub-new-1', email: 'NewUser@example.com', name: 'New User' },
       MOCK_CONFIG,
     );
-    expect('user' in result).toBe(true);
-    expect(await userByEmail('newuser@example.com')).not.toBeNull();
+    expect(result).toMatchObject({ user: { email: 'NewUser@example.com' } });
+    expect(await userByEmail('NewUser@example.com')).not.toBeNull();
   });
 
   it('OIDC-SVC-023: first user gets admin role', async () => {
@@ -673,12 +673,12 @@ describe('findOrCreateUser', () => {
   });
 
   it('OIDC-SVC-025: links oidc_sub when existing user has none (verified email)', async () => {
-    const { user } = createUser(testDb, { email: 'charlie@example.com' });
+    const { user } = createUser(testDb, { email: 'Charlé@example.com' });
     // Ensure no oidc_sub set
     await setUserColumns(user.id, { oidc_sub: null, oidc_issuer: null });
 
     await svc.findOrCreateUser(
-      { sub: 'sub-charlie-linked', email: 'charlie@example.com', name: 'Charlie', email_verified: true },
+      { sub: 'sub-charlie-linked', email: 'Charlé@EXAMPLE.COM', name: 'Charlie', email_verified: true },
       MOCK_CONFIG,
     );
 
