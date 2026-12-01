@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import tzlookup from 'tz-lookup'
 import { ArrowLeftRight, ArrowRight, Bus, CableCar, ChevronDown, ChevronUp, Clock, Footprints, MapPin, Sailboat, Search, TramFront, TrainFront, TrainFrontTunnel } from 'lucide-react'
 import CustomTimePicker from '../shared/CustomTimePicker'
-import { TransitMetaBadges } from './transitDisplay'
+import { TransitLineBadge, TransitMetaBadges } from './transitDisplay'
 import { transitApi } from '../../api/client'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useToast } from '../shared/Toast'
@@ -326,15 +326,17 @@ function StopPicker({ label, value, onPick, quickPicks, near, placeholder }: {
 
 // ── itinerary card ───────────────────────────────────────────────────────────
 
-function LineBadge({ leg }: { leg: TransitLeg }) {
+function LineBadge({ leg, wrap = false }: { leg: TransitLeg; wrap?: boolean }) {
   const bg = leg.lineColor || 'var(--bg-tertiary)'
   const fg = leg.lineColor ? (leg.lineTextColor || '#fff') : 'var(--text-primary)'
   const Icon = legIcon(leg.mode)
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: bg, color: fg, borderRadius: 6, padding: '2px 7px', fontSize: 'calc(11px * var(--fs-scale-caption, 1))', fontWeight: 700, whiteSpace: 'nowrap' }}>
-      <Icon size={11} strokeWidth={2.2} />
-      {leg.line || leg.mode}
-    </span>
+    <TransitLineBadge
+      label={leg.line || leg.mode}
+      wrap={wrap}
+      icon={<Icon size={11} strokeWidth={2.2} className="shrink-0" />}
+      style={{ gap: 4, background: bg, color: fg, borderRadius: 6, padding: '2px 7px', fontSize: 'calc(11px * var(--fs-scale-caption, 1))', fontWeight: 700 }}
+    />
   )
 }
 
@@ -425,7 +427,7 @@ function ItineraryCard({ it, tzFrom, tzTo, is12h, expanded, onToggle, onAdd, add
                         ]} />
                       ) : (
                         <>
-                          <LineBadge leg={leg} />
+                          <LineBadge leg={leg} wrap />
                           <TransitMetaBadges size="sm" items={[
                             { icon: ArrowRight, text: leg.headsign || '' },
                             { text: fmtDuration(leg.duration, t) },

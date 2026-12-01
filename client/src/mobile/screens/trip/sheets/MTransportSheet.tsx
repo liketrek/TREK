@@ -11,6 +11,7 @@ import { getFlightLegs, getTrainLegs, seatLabel, seatsOfLegs, usesStationRoute, 
 import { runsOnDay } from '../../../../utils/reservationRoutes'
 import { filesFor } from '../../../../utils/reservationFiles'
 import { bookingDayLabel, segmentCodeLabel } from '../../../../components/Planner/transportDetailModel'
+import { TransitLineBadge } from '../../../../components/Planner/transitDisplay'
 import type { Reservation } from '../../../../types'
 import { useSearchParams } from 'react-router'
 import { isTransportReservationType } from '@trek/shared'
@@ -311,15 +312,15 @@ export default function MTransportSheet({ planner, shell }: MTripSheetsProps) {
                   {isWalk ? (
                     <Footprints size={12} strokeWidth={2} className="mt-[2px] flex-none text-m-faint" />
                   ) : (
-                    <span
+                    <TransitLineBadge
+                      label={leg.line || leg.mode}
+                      besideText
                       className="flex-none rounded-[5px] px-[6px] py-px text-[0.625rem] font-bold"
                       style={{
                         background: leg.line_color || 'var(--m-ic)',
                         color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--m-ink)',
                       }}
-                    >
-                      {leg.line || leg.mode}
-                    </span>
+                    />
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1 text-[0.71875rem] font-medium">

@@ -1,6 +1,6 @@
 import { ArrowRight, Clock, Footprints, MoveRight } from 'lucide-react'
 import { useTranslation } from '../../../i18n'
-import { TransitMetaBadges, type TransitLegDisplay } from '../transitDisplay'
+import { TransitLineBadge, TransitMetaBadges, type TransitLegDisplay } from '../transitDisplay'
 import { BOX, fs } from './bookingParts'
 
 export interface TransitSummary {
@@ -41,11 +41,11 @@ export function TransitLegs({ legs, compact = false }: { legs: TransitLegDisplay
         return (
           <div key={i} className="flex items-start gap-2.5">
             {walk ? <Footprints size={compact ? 13 : 14} strokeWidth={2} className="mt-0.5 w-[26px] flex-none text-content-faint" /> : (
-              <span className="min-w-[26px] flex-none rounded-[5px] px-1.5 py-px text-center font-bold" style={{
+              <TransitLineBadge label={leg.line || leg.mode} besideText className="min-w-[26px] flex-none justify-center rounded-[5px] px-1.5 py-px text-center font-bold" style={{
                 ...fs(compact ? 10.5 : 11),
                 background: leg.line_color || 'var(--bg-tertiary)',
                 color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--text-primary)', // theme-lint-disable: a transit line's own colours
-              }}>{leg.line || leg.mode}</span>
+              }} />
             )}
             <div className={`flex min-w-0 flex-1 flex-col ${compact ? 'gap-1' : 'gap-1.5'}`}>
               {/* Detail views show a stop name whole: the names wrap and the

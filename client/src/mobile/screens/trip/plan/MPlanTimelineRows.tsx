@@ -13,7 +13,7 @@ import { formatTime, splitReservationDateTime } from '../../../../utils/formatte
 import { transportSubtitle, type TransitMeta, type TransportEntry } from './planTimelineModel'
 import { splitNoteTime } from '../lib/dayNotes'
 import type { DragRowProps } from './useMPlanDragReorder'
-import type { TransitLegDisplay } from '../../../../components/Planner/transitDisplay'
+import { TransitLineBadge, type TransitLegDisplay } from '../../../../components/Planner/transitDisplay'
 import type { Assignment, DayNote, Place, Reservation, RouteSegment, TranslationFn } from '../../../../types'
 import { formatScheduleMinutes } from '../../../../components/Plugins/PluginDaySchedule'
 import type { PluginDayScheduleItem } from '../../../../api/client'
@@ -308,17 +308,17 @@ export function TransportRow({ res, dayId, chrome, reorder, drag, onOpen }: {
 
 // ── b2) Auto-transit row with collapsible legs ───────────────────────────────
 
-function LineBadge({ leg, className = '' }: { leg: TransitLegDisplay; className?: string }) {
+function LineBadge({ leg, besideText = false, className = '' }: { leg: TransitLegDisplay; besideText?: boolean; className?: string }) {
   return (
-    <span
+    <TransitLineBadge
+      label={leg.line || leg.mode}
+      besideText={besideText}
       className={`rounded-[6px] px-[7px] py-px text-[0.59375rem] font-extrabold ${className}`}
       style={{
         background: leg.line_color || 'var(--m-faint)',
         color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--m-actfg)',
       }}
-    >
-      {leg.line || leg.mode}
-    </span>
+    />
   )
 }
 
@@ -329,7 +329,7 @@ function TransitStrip({ legs }: { legs: TransitLegDisplay[] }) {
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1 text-m-faint">
       {shown.map((leg, i) => (
-        <span key={i} className="inline-flex items-center gap-[2px]">
+        <span key={i} className="inline-flex max-w-full items-center gap-[2px]">
           {i > 0 && <span className="text-[0.5rem]">›</span>}
           {leg.mode === 'WALK' ? (
             <span className="inline-flex items-center gap-[2px] font-geist text-[0.625rem] font-bold">
@@ -387,7 +387,7 @@ function TransitLegRows({ legs, t }: { legs: TransitLegDisplay[]; t: Translation
               ) : (
                 <div>
                   <div className="flex items-start gap-1.5">
-                    <LineBadge leg={leg} className="mt-px flex-none" />
+                    <LineBadge leg={leg} besideText className="mt-px flex-none" />
                     <span dir="auto" className="min-w-0 break-words text-[0.78125rem] font-bold [overflow-wrap:anywhere]">
                       {flowText([leg.from?.name, leg.to?.name].filter((n): n is string => !!n))}
                     </span>
