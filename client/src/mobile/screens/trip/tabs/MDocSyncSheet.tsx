@@ -302,7 +302,7 @@ function DetailView({
     if (next) void sync.updateLink(link.id, { direction: next })
   }
 
-  const ranAt = link.lastSyncAt ? Date.parse(link.lastSyncAt) : NaN
+  const ranAt = link.lastSyncAt ? Date.parse(link.lastSyncAt) : Number.NaN
   const notice = bindingNotice(link, t)
 
   return (

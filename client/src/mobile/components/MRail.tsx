@@ -72,7 +72,7 @@ function useEvenLines(listRef: RefObject<HTMLDivElement | null>) {
     const measure = () => {
       list.style.setProperty('--m-rail-lines', '1');
       const two = names().some((el) => {
-        const line = parseFloat(getComputedStyle(el).lineHeight) || 0;
+        const line = Number.parseFloat(getComputedStyle(el).lineHeight) || 0;
         return line > 0 && el.scrollHeight > line * 1.5;
       });
       list.style.setProperty('--m-rail-lines', two ? '2' : '1');

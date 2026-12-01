@@ -19,10 +19,7 @@ function WatchSwitch({ W }: { W: WandererWatchController }) {
   // keeps its focus when the connection is known.
   return (
     <Tooltip label={t('wanderer.watch.notConnected')} disabled={!off}>
-      <span
-        tabIndex={off ? 0 : undefined}
-        className={`inline-flex rounded-full outline-none ${off ? 'cursor-not-allowed opacity-50 focus-visible:ring-2 focus-visible:ring-[color:var(--text-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg-card)]' : ''}`}
-      >
+      <span className={`relative inline-flex rounded-full ${off ? 'opacity-50' : ''}`}>
         <span className={`inline-flex ${off ? 'pointer-events-none' : ''}`}>
           <ToggleSwitch
             on={W.enabled}
@@ -31,6 +28,14 @@ function WatchSwitch({ W }: { W: WandererWatchController }) {
             disabled={off}
           />
         </span>
+        {off && (
+          <button
+            type="button"
+            aria-disabled="true"
+            aria-label={t('wanderer.watch.notConnected')}
+            className="absolute inset-0 cursor-not-allowed rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--text-primary)]"
+          />
+        )}
       </span>
     </Tooltip>
   );

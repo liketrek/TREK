@@ -14,7 +14,7 @@ export function hexToRgb(hex: string): Rgb {
           .map((c) => c + c)
           .join('')
       : h.slice(0, 6);
-  const n = parseInt(full, 16);
+  const n = Number.parseInt(full, 16);
   if (Number.isNaN(n)) return [0.5, 0.5, 0.5];
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }

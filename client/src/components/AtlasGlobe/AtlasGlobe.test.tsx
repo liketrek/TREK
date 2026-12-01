@@ -17,6 +17,10 @@ const h = vi.hoisted(() => {
     insets: number[] = [];
     kicks = 0;
     disposed = false;
+    static create(opts: GlobeEngineOptions): FakeEngine {
+      return new FakeEngine(opts);
+    }
+
     constructor(opts: GlobeEngineOptions) {
       if (state.failNext !== null) {
         const err = state.failNext;

@@ -362,11 +362,16 @@ const FORWARD_MARKER = new RegExp(String.raw`^\s*[-_]{2,}\s*(?:${FORWARD_MARKER_
 const FORWARD_INTRO = new RegExp(String.raw`^\s*(?:${FORWARD_INTRO_WORDS.join('|')})\s*:\s*$`, 'i');
 /** Outlook's rule above the header block of a forwarded message. */
 const OUTLOOK_RULE = /^\s*_{10,}\s*$/;
-/**
- * "On 1 May, Ana wrote:", the line above a quoted reply, which names the sender.
- * The lookahead checks the closing colon first, which keeps a long line without one linear.
- */
-const ATTRIBUTION = /^(?=.*:\s*$)\s*(?:on\s.+\swrote|am\s.+\sschrieb\s.+|le\s.+\sa\s[ée]crit)\s*:\s*$/i;
+/** A line such as "On 1 May, Ana wrote:" above a quoted reply. */
+function isReplyAttribution(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.endsWith(':')) return false;
+  const header = trimmed.slice(0, -1);
+  if (/^am\s/i.test(header)) return /\sschrieb\s./i.test(header.slice(4));
+  const words = header.trimEnd();
+  if (/^on\s/i.test(words)) return /\swrote$/i.test(words.slice(4));
+  return /^le\s/i.test(words) && /\sa\s[ée]crit$/i.test(words.slice(4));
+}
 const HEADER_LINE = fieldLine([...SENDER_FIELDS, ...OTHER_FIELDS, ...SUBJECT_FIELDS]);
 const FROM_LINE = fieldLine(SENDER_FIELDS);
 const SUBJECT_LINE = fieldLine(SUBJECT_FIELDS);
@@ -408,7 +413,7 @@ function unwrapLayer(lines: string[]): { lines: string[]; changed: boolean } {
     } else if (bareBlockStarts[i]) {
       i = skipHeaderBlock(lines, i);
       changed = true;
-    } else if (line.length <= MAX_ATTRIBUTION_LINE && ATTRIBUTION.test(line)) {
+    } else if (line.length <= MAX_ATTRIBUTION_LINE && isReplyAttribution(line)) {
       i++;
       changed = true;
     } else if (/^\s*>/.test(line)) {

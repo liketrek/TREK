@@ -11,7 +11,7 @@ export const SGR_FORMAT = 1;
 
 /** What an edge may be used for, per direction (`edgeFwdUses` a to b, `edgeBackUses` b to a). */
 export const Use = {
-  DOWNHILL: 1 << 0,
+  DOWNHILL: 1,
   LIFT_UP: 1 << 1,
   LIFT_DOWN: 1 << 2,
   NORDIC_CLASSIC: 1 << 3,
@@ -55,7 +55,7 @@ export const DIFF_EXPERT = 4;
 
 /** `edgeGroom` bits. */
 export const Groom = {
-  CLASSIC: 1 << 0,
+  CLASSIC: 1,
   SKATING: 1 << 1,
   SCOOTER: 1 << 2,
   BACKCOUNTRY: 1 << 3,
@@ -100,7 +100,7 @@ export const Lift = {
 
 /** `nodeFlags` bits. */
 export const NodeFlag = {
-  STATION: 1 << 0,
+  STATION: 1,
   PORTAL: 1 << 1,
   DISMOUNT_YES: 1 << 2,
   DISMOUNT_SOMETIMES: 1 << 3,
@@ -116,7 +116,7 @@ export const NodeFlag = {
  * way tagged `piste:type=yes`, usable as a connection only (cost x1.5).
  */
 export const EdgeFlag = {
-  DIR_FROM_DEM: 1 << 0,
+  DIR_FROM_DEM: 1,
   DIR_CONFLICT: 1 << 1,
   RELATION_INHERITED: 1 << 2,
   TECHNIQUE_ASSUMED: 1 << 3,

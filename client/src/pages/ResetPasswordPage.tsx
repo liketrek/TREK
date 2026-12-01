@@ -145,7 +145,6 @@ function ResetPasswordPage() {
                 type="text" inputMode="numeric" value={mfaCode}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => setMfaCode(e.target.value)}
                 required placeholder="123456 or backup-code" style={{ ...inputBase, paddingInlineEnd: 12 }}
-                autoFocus
                 onFocus={(e) => { e.currentTarget.style.borderColor = '#111827' }}
                 onBlur={(e) => { e.currentTarget.style.borderColor = '#e5e7eb' }}
               />

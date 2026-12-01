@@ -102,7 +102,6 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint" aria-hidden="true" />
             <input
-              autoFocus
               data-initial-focus
               ref={searchRef}
               type="text"

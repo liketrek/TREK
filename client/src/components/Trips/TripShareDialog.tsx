@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { Check, Copy, Crown, Link2, LogOut, Pencil, Plus, Puzzle, Settings, Trash2, UserMinus, UserPlus, UserRound, Users } from 'lucide-react'
 import { useTranslation } from '../../i18n'
@@ -328,7 +329,7 @@ function GuestsList({ m, onAsk }: { m: TripMembersState; onAsk: (ask: Ask) => vo
               <TripMemberAvatar username={g.username} avatarUrl={null} />
               {m.renamingGuestId === g.id ? (
                 <input
-                  autoFocus
+                  ref={focusRevealedEditor}
                   value={m.renameValue}
                   onChange={e => m.setRenameValue(e.target.value)}
                   onKeyDown={e => {

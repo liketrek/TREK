@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import { useState } from 'react'
 import { ChevronsDown, ChevronsUp, Copy, Lock, RotateCcw, RotateCw, Trash2, Unlock } from 'lucide-react'
 import type { BookElement, BookPageSetup, BookSpread } from '@trek/shared'
@@ -304,7 +305,7 @@ export function StudioCanvas({
         return (
           <textarea
             className="st-inline-edit"
-            autoFocus
+            ref={focusRevealedEditor}
             defaultValue={el.text}
             style={{
               left: el.frame.x * scaled,

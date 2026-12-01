@@ -431,7 +431,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     for (const rows of Object.values(regions))
       regionCount += rows.filter((r) => (r.status ?? 'visited') === 'visited').length;
     const years = visited
-      .map((c) => (c.firstVisit ? Number(c.firstVisit.slice(0, 4)) : NaN))
+      .map((c) => (c.firstVisit ? Number(c.firstVisit.slice(0, 4)) : Number.NaN))
       .filter((y) => !Number.isNaN(y));
     const perYear = new Map<number, number>();
     for (const y of years) perYear.set(y, (perYear.get(y) ?? 0) + 1);

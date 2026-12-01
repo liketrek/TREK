@@ -93,7 +93,10 @@ export class MailIngestInboundController {
  * arriving at the deadline ends the read the same way.
  */
 function readBody(req: Request, maxBytes: number, take: (bytes: number) => boolean): Promise<Buffer> {
-  if (Number(req.get('content-length')) > maxBytes) return Promise.reject(new DomainError(413, TOO_LARGE));
+  if (Number(req.get('content-length')) > maxBytes) {
+    const error: Error = new DomainError(413, TOO_LARGE);
+    return Promise.reject(error);
+  }
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -112,7 +115,7 @@ function readBody(req: Request, maxBytes: number, take: (bytes: number) => boole
     };
     const onEnd = () => {
       clearTimeout(deadline);
-      if (size > maxBytes) reject(new DomainError(413, TOO_LARGE));
+      if (size > maxBytes) stop(new DomainError(413, TOO_LARGE));
       else resolve(Buffer.concat(chunks));
     };
     const deadline = setTimeout(() => stop(new DomainError(408, TOO_SLOW)), READ_DEADLINE_MS);

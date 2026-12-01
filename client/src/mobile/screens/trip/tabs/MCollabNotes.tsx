@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -480,7 +481,7 @@ function NoteFormSheet({ open, target, categories, colorMap, canUploadFiles, onC
           {addingCategory ? (
             <div className="flex items-center gap-[4px]">
               <input
-                autoFocus
+                ref={focusRevealedEditor}
                 value={newCategoryDraft}
                 onChange={e => setNewCategoryDraft(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); confirmNewCategory() } }}

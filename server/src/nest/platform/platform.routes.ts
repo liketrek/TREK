@@ -358,7 +358,21 @@ export function applyPlatformSpa(app: express.Application): void {
 
 // The optional .br is the Brotli copy the client build writes beside a hashed file
 // (precompressed-static.ts); it is as immutable as the file it was made from.
-const HASHED_ASSET = /[\\/]assets[\\/][^\\/]+-[\w-]{8,}\.\w+(?:\.br)?$/;
+function hasHashedStem(name: string): boolean {
+  const dot = name.lastIndexOf('.');
+  if (dot === -1 || !/^\w+$/.test(name.slice(dot + 1))) return false;
+  let start = dot;
+  while (start > 0 && /^[\w-]$/.test(name.charAt(start - 1))) start--;
+  const delimiter = name.indexOf('-', Math.max(1, start));
+  return delimiter !== -1 && dot - delimiter > 8;
+}
+
+function isHashedAsset(filePath: string): boolean {
+  const segments = filePath.split(/[\\/]/);
+  const name = segments.at(-1);
+  if (segments.length < 3 || segments.at(-2) !== 'assets' || !name) return false;
+  return hasHashedStem(name) || (name.endsWith('.br') && hasHashedStem(name.slice(0, -3)));
+}
 
 /**
  * Production static serving of the built client (JS/CSS/assets). Split out from
@@ -376,7 +390,7 @@ export function applyPlatformStatic(app: express.Application): void {
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('index.html')) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        } else if (HASHED_ASSET.test(filePath)) {
+        } else if (isHashedAsset(filePath)) {
           // Vite puts a content hash in every name under assets/, so a file there
           // never changes. Without this the iOS app, which has no service worker,
           // cannot start offline: WebKit would revalidate each script and fail.

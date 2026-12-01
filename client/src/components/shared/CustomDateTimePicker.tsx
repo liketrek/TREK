@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from './dialogFocus';
 import { Calendar, ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
 import { localIsoDate } from '../../utils/localDate';
 import React, { useEffect, useRef, useState } from 'react';
@@ -269,7 +270,7 @@ export function CustomDatePicker({
     <div ref={ref} style={{ position: 'relative', ...style }}>
       {isTyping ? (
         <input
-          autoFocus
+          ref={focusRevealedEditor}
           type="text"
           value={textInput}
           onChange={(e) => setTextInput(e.target.value)}

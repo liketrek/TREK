@@ -1,3 +1,4 @@
+import { replaceInlineMarkdownLinks } from '@trek/shared'
 import {
   SmilePlus, Smile, Meh, Frown,
   Sun, CloudSun, Cloud, CloudRain, CloudLightning, Snowflake,
@@ -64,9 +65,8 @@ export function journeyCoverStyle(journey: { id: number; cover_image?: string | 
  */
 export function storyExcerpt(story: string | null | undefined): string {
   if (!story) return ''
-  return story
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  const withoutImages = story.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+  return replaceInlineMarkdownLinks(withoutImages, (label) => label, true)
     .replace(/[#>*_`~]+/g, '')
     .replace(/\s+/g, ' ')
     .trim()

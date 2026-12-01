@@ -1,4 +1,5 @@
 import {
+  stripTrailingSlashes,
   resolveValhallaProvider,
   VALHALLA_COSTING,
   VALHALLA_RELAY_MAX_LOCATIONS,
@@ -245,7 +246,7 @@ export function valhallaBase(): string | null {
  */
 function currentProvider(ignoreRest = false): { provider: ValhallaProvider | null; own: string } {
   const settings = useSettingsStore.getState().settings
-  const own = settings.valhalla_base_url?.trim().replace(/\/+$/, '') ?? ''
+  const own = stripTrailingSlashes(settings.valhalla_base_url?.trim() ?? '')
   const provider = resolveValhallaProvider({
     provider: settings.routing_valhalla_provider,
     valhallaUrl: own,

@@ -43,6 +43,11 @@ function typingDevice(): boolean {
   return window.matchMedia('(pointer: fine)').matches && !isPhoneViewport()
 }
 
+/** Give focus to a field revealed by an explicit edit or search action. */
+export function focusRevealedEditor(element: HTMLElement | null): void {
+  element?.focus({ preventScroll: true })
+}
+
 /**
  * Puts the focus into a dialog that just opened, unless something inside already
  * took it (a field with autoFocus, a dialog's own choice). The panel itself is

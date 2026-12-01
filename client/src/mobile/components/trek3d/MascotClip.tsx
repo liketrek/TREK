@@ -212,7 +212,7 @@ export default function MascotClip({
     >
       <canvas
         ref={canvasRef}
-        aria-hidden
+        inert
         className="pointer-events-none absolute"
         style={{
           left: `${x * 100}%` /* rtl-lint-disable: the crop sits where the frame was cut, video is never mirrored */,
@@ -224,25 +224,25 @@ export default function MascotClip({
       <video
         key={loopUrl}
         ref={loopRef}
+        inert
         src={loopUrl}
         autoPlay
         loop
         muted
         playsInline
         disablePictureInPicture
-        aria-hidden
         style={HIDDEN_VIDEO}
       />
       {pokeUrl && (
         <video
           key={pokeUrl}
           ref={pokeRef}
+          inert
           src={pokeUrl}
           muted
           playsInline
           preload="auto"
           disablePictureInPicture
-          aria-hidden
           style={HIDDEN_VIDEO}
         />
       )}

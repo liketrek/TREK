@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Flag, Plus, User } from 'lucide-react'
 import type { TodoCreateItemRequest } from '@trek/shared'
@@ -175,7 +176,7 @@ export default function MTaskSheet({ planner, open, itemId, categories, members,
             <div className="mt-1 flex w-full items-center gap-2">
               <input
                 type="text"
-                autoFocus
+                ref={focusRevealedEditor}
                 value={categoryDraft}
                 onChange={e => setCategoryDraft(e.target.value)}
                 onKeyDown={e => {

@@ -62,7 +62,8 @@ function tripOf(row: unknown, today: string): HomeTrip | null {
   if (!Number.isInteger(id) || id <= 0 || !title) return null;
   const startDate = dateOf(record.start_date);
   const endDate = dateOf(record.end_date);
-  const places = record.place_count === null || record.place_count === undefined ? NaN : Number(record.place_count);
+  const places =
+    record.place_count === null || record.place_count === undefined ? Number.NaN : Number(record.place_count);
   return {
     id,
     title: title.slice(0, MAX_TITLE_CHARS),

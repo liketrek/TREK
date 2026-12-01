@@ -67,7 +67,7 @@ function Catalog() {
       }}>
         <div className={GRID_2}>
           <EditorField label={t('schoolCatalog.country')} htmlFor={`${fieldId}-name`}>
-            <input id={`${fieldId}-name`} autoFocus required maxLength={100} className={INPUT} value={name} onChange={event => setName(event.target.value)} />
+            <input id={`${fieldId}-name`} data-initial-focus required maxLength={100} className={INPUT} value={name} onChange={event => setName(event.target.value)} />
           </EditorField>
           <EditorField label={t('schoolCatalog.code')} htmlFor={`${fieldId}-code`}>
             <input id={`${fieldId}-code`} required pattern="[A-Z]{2}" maxLength={2} className={`${INPUT} font-geist uppercase tracking-[.08em]`} value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="US" />

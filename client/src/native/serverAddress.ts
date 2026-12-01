@@ -1,3 +1,4 @@
+import { stripTrailingSlashes } from '@trek/shared';
 import { detectAuthGate, type AuthGate } from './authGate';
 import { DEMO_SERVER_URL } from './links';
 
@@ -59,7 +60,7 @@ function normalize(raw: string): string | null {
     return null;
   }
   if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !parsed.hostname) return null;
-  return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+  return parsed.origin + stripTrailingSlashes(parsed.pathname);
 }
 
 /**

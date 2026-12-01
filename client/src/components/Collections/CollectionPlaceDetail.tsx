@@ -25,6 +25,7 @@ import { placesPath } from '../../utils/placesRoutes';
 import MarkdownToolbar from '../Journey/MarkdownToolbar';
 import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
 import { getCategoryIcon } from '../shared/categoryIcons';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import { DialogShell } from '../shared/DialogShell';
 import { markdownLinkComponents } from '../shared/markdownLink';
 import { NavigationMenu } from '../shared/NavigationMenu';
@@ -202,7 +203,7 @@ function Cover({
               value={form.name}
               onChange={(e) => form.setName(e.target.value)}
               className="col-detail-name-input min-w-0 flex-1"
-              autoFocus
+              ref={focusRevealedEditor}
               aria-label={t('common.name')}
             />
           </div>

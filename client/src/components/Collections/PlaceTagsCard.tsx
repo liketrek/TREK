@@ -1,6 +1,7 @@
 import { Bookmark, Check, Luggage, Plus, Search, Tag, X } from 'lucide-react';
 import React, { useEffect, useRef } from 'react';
 import type { TranslationFn } from '../../types';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import PlaceCard from './PlaceCard';
 import type { PlaceTagsState, TagGroup } from './usePlaceTags';
 
@@ -38,7 +39,7 @@ function TagPicker({ tags, group, t }: { tags: PlaceTagsState; group: TagGroup; 
       >
         <Search size={14} aria-hidden="true" />
         <input
-          autoFocus
+          ref={focusRevealedEditor}
           value={tags.query}
           onChange={(e) => tags.setQuery(e.target.value)}
           placeholder={t('placeTags.search')}

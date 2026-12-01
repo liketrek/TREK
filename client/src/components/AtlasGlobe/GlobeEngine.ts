@@ -164,7 +164,13 @@ export class GlobeEngine {
   private sun: [number, number, number] = sunVector(new Date());
   private sunAt = 0;
 
-  constructor(opts: GlobeEngineOptions) {
+  static create(opts: GlobeEngineOptions): GlobeEngine {
+    const engine = new GlobeEngine(opts);
+    void engine.boot();
+    return engine;
+  }
+
+  private constructor(opts: GlobeEngineOptions) {
     this.opts = opts;
     this.theme = opts.theme;
     Object.assign(this.cam, opts.initial ?? {});
@@ -187,7 +193,6 @@ export class GlobeEngine {
     this.resizeObs.observe(opts.canvas);
     opts.canvas.addEventListener('webglcontextlost', this.onContextLost);
     this.resize();
-    void this.boot();
   }
 
   // ---------------------------------------------------------------- loading

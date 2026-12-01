@@ -183,7 +183,7 @@ export default function ApiKeysSection(): React.ReactElement {
                 placeholder={t('settings.apiKeys.modal.namePlaceholder')}
                 maxLength={100}
                 className={INPUT}
-                autoFocus />
+                data-initial-focus />
             </EditorField>
 
             <section role="group" aria-labelledby="api-key-scopes-title">

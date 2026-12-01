@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Loader2, MapPin, PenLine, Search, Sparkles, Star, X } from 'lucide-react';
 import React from 'react';
+import { focusRevealedEditor } from '../../components/shared/dialogFocus';
 import { fs } from '../../components/shared/DialogShell';
 import { HUB_CARD, HUB_FIELD, HUB_INSET, HubGhost, HubGlow, HubIconButton, HubPrimary } from './atlasHubKit';
 import type { AtlasGlobeState } from './useAtlasGlobe';
@@ -85,7 +86,7 @@ export default function AtlasGlobeWishAdd({ s }: { s: AtlasGlobeState }): React.
                 className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-muted"
               />
               <input
-                autoFocus
+                ref={focusRevealedEditor}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {

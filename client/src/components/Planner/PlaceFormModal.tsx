@@ -644,7 +644,7 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
                     type="text"
                     // A new place starts at the search; an edit or a place brought
                     // in from the map already has what the search would give.
-                    autoFocus={!place && !prefillCoords}
+                    data-initial-focus={(!place && !prefillCoords) || undefined}
                     value={mapsSearch}
                     onChange={e => { setMapsSearch(e.target.value); S.setEmptySearch(null) }}
                     onKeyDown={handleSearchKeyDown}

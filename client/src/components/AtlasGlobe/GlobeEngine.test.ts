@@ -210,7 +210,7 @@ async function start(o: StartOptions = {}) {
     onSelect: vi.fn(),
     onFrame: vi.fn(),
   };
-  const engine = new mod.GlobeEngine({ canvas, fetchJson, theme: o.theme ?? LIGHT, initial: o.initial, ...cb });
+  const engine = mod.GlobeEngine.create({ canvas, fetchJson, theme: o.theme ?? LIGHT, initial: o.initial, ...cb });
   engines.push(engine);
   return {
     mod,
@@ -310,7 +310,7 @@ describe('GlobeEngine boot', () => {
     const otherFetch = vi.fn(async (): Promise<unknown> => null);
     const canvas = document.createElement('canvas');
     const onReady = vi.fn();
-    const second = new first.mod.GlobeEngine({ canvas, fetchJson: otherFetch, theme: LIGHT, onReady });
+    const second = first.mod.GlobeEngine.create({ canvas, fetchJson: otherFetch, theme: LIGHT, onReady });
     engines.push(second);
     await flush();
     expect(otherFetch).not.toHaveBeenCalled();
@@ -345,7 +345,7 @@ describe('GlobeEngine boot retries', () => {
     });
     const onError = vi.fn();
     engines.push(
-      new mod.GlobeEngine({ canvas: document.createElement('canvas'), fetchJson: fail, theme: LIGHT, onError })
+      mod.GlobeEngine.create({ canvas: document.createElement('canvas'), fetchJson: fail, theme: LIGHT, onError })
     );
     const delays: number[] = [];
     for (let i = 0; i < 4; i++) {
@@ -364,7 +364,7 @@ describe('GlobeEngine boot retries', () => {
     const ok = vi.fn(async (p: string): Promise<unknown> => files[p]);
     const onReady = vi.fn();
     engines.push(
-      new mod.GlobeEngine({ canvas: document.createElement('canvas'), fetchJson: ok, theme: LIGHT, onReady })
+      mod.GlobeEngine.create({ canvas: document.createElement('canvas'), fetchJson: ok, theme: LIGHT, onReady })
     );
     await flush();
     expect(ok).toHaveBeenCalledWith('manifest');
@@ -381,7 +381,9 @@ describe('GlobeEngine boot retries', () => {
       return files[p];
     });
     const onReady = vi.fn();
-    engines.push(new mod.GlobeEngine({ canvas: document.createElement('canvas'), fetchJson, theme: LIGHT, onReady }));
+    engines.push(
+      mod.GlobeEngine.create({ canvas: document.createElement('canvas'), fetchJson, theme: LIGHT, onReady })
+    );
     await flush();
     expect(pending.map((t) => t.ms)).toEqual([1000]);
     pending[0].cb();

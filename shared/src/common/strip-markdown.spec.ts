@@ -1,4 +1,4 @@
-import { stripMarkdown } from './strip-markdown';
+import { replaceInlineMarkdownLinks, stripMarkdown, stripPreviewTags } from './strip-markdown';
 
 import { describe, expect, it } from 'vitest';
 
@@ -49,5 +49,19 @@ describe('stripMarkdown', () => {
     const started = Date.now();
     expect(stripMarkdown('[x'.repeat(32_000)).length).toBe(64_000);
     expect(Date.now() - started).toBeLessThan(1_000);
+  });
+});
+
+describe('plain text previews', () => {
+  it('passes the label and target of adjacent links to the formatter', () => {
+    const render = (label: string, target: string) => `${label}: ${target}`;
+    expect(replaceInlineMarkdownLinks('[A](one)[B](two)', render)).toBe('A: oneB: two');
+    expect(replaceInlineMarkdownLinks('[A](one\ntwo)', render)).toBe('[A](one\ntwo)');
+    expect(replaceInlineMarkdownLinks('[A](one\ntwo)', render, true)).toBe('A: one\ntwo');
+  });
+
+  it('separates surrounding words and keeps unfinished tags', () => {
+    expect(stripPreviewTags('one<b>two</b>three<unfinished')).toBe('one two three<unfinished');
+    expect(stripPreviewTags('one<>two', false)).toBe('one<>two');
   });
 });

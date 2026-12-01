@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Clock, ExternalLink, Images, RotateCcw } from 'lucide-react';
 import { lazy, Suspense, useId } from 'react';
 import { useTranslation } from '../../i18n';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import {
   DialogButton,
   DialogFooter,
@@ -116,7 +117,7 @@ function FooterLinks({ t, onCredits, focusCredits }: { t: Translate; onCredits: 
       <button
         type="button"
         onClick={onCredits}
-        autoFocus={focusCredits}
+        ref={focusCredits ? focusRevealedEditor : undefined}
         className={FOOTER_LINK}
         style={fs(12.5, 'body')}
       >

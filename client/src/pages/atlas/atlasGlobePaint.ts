@@ -133,7 +133,7 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
   const r = engine.renderer;
   const byCode = new Map((input.data?.countries ?? []).map((c) => [c.code, c]));
   const visitYears = (input.data?.countries ?? [])
-    .map((c) => (c.firstVisit ? Number(c.firstVisit.slice(0, 4)) : NaN))
+    .map((c) => (c.firstVisit ? Number(c.firstVisit.slice(0, 4)) : Number.NaN))
     .filter((y) => !Number.isNaN(y));
   const firstYear = visitYears.length ? Math.min(...visitYears) : new Date().getFullYear();
   const lastYear = visitYears.length ? Math.max(...visitYears) : firstYear;

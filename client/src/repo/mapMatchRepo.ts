@@ -44,8 +44,8 @@ export async function findOnMap(queries: string[], lang?: string): Promise<MapMa
 /** One search hit as a match, or null when it has no coordinates to put on the map. */
 function toMatch(row: unknown, query: string): MapMatch | null {
   const place = row as { lat?: unknown; lng?: unknown; name?: unknown; address?: unknown };
-  const lat = typeof place.lat === 'number' ? place.lat : NaN;
-  const lng = typeof place.lng === 'number' ? place.lng : NaN;
+  const lat = typeof place.lat === 'number' ? place.lat : Number.NaN;
+  const lng = typeof place.lng === 'number' ? place.lng : Number.NaN;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const parts = [place.name, place.address].filter((v): v is string => typeof v === 'string' && v.trim() !== '');
   const address = typeof place.address === 'string' && place.address.trim() ? place.address : undefined;

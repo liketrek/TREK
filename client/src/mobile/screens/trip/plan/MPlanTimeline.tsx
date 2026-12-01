@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { ArrowRight, BedDouble, CalendarDays, CalendarRange, ChevronRight, LogIn, LogOut, Map as MapIcon, MapPin, Pencil, PencilLine, Route, Ticket, TrainFront, Undo2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -461,7 +462,7 @@ function EditHeader({ tl, planner, shell }: {
     <div className="flex flex-none items-center gap-2">
       {renaming ? (
         <input
-          autoFocus
+          ref={focusRevealedEditor}
           value={draft}
           onChange={e => setDraft(e.target.value)}
           onBlur={commitRename}

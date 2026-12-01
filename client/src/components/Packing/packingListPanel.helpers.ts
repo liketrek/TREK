@@ -1,3 +1,4 @@
+import { replaceInlineMarkdownLinks } from '@trek/shared'
 import type { PackingBag, PackingItem } from '../../types'
 import { KAT_COLORS, PACKING_PLACEHOLDER_NAME } from './packingListPanel.constants'
 
@@ -7,7 +8,7 @@ export function katColor(kat: string, allCategories?: string[]): string {
   if (idx >= 0) return KAT_COLORS[idx % KAT_COLORS.length]
   // Fallback: hash-based
   let h = 0
-  for (let i = 0; i < kat.length; i++) h = ((h << 5) - h + (kat.codePointAt(i) ?? 0)) | 0
+  for (let i = 0; i < kat.length; i++) h = Math.imul((h << 5) - h + (kat.codePointAt(i) ?? 0), 1)
   return KAT_COLORS[Math.abs(h) % KAT_COLORS.length]
 }
 
@@ -148,7 +149,7 @@ const MD_WEIGHT = /\((\d+(?:[.,]\d+)?)\s?(g|kg)\)$/i
 
 /** Links, emphasis and code marks as plain text: a list copied from a notes app is full of them. */
 const plainMarkdown = (text: string): string =>
-  text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|~~|`/g, '').trim()
+  replaceInlineMarkdownLinks(text, (label) => label, true).replace(/\*\*|__|~~|`/g, '').trim()
 
 /**
  * Whether pasted text is a Markdown list rather than CSV rows (#875): any heading or

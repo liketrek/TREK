@@ -420,7 +420,7 @@ function CreateTokenDialog({ S }: { S: IntegrationsState }) {
             onKeyDown={e => e.key === 'Enter' && handleCreateMcpToken()}
             placeholder={t('settings.mcp.modal.tokenNamePlaceholder')}
             className={INPUT}
-            autoFocus />
+            data-initial-focus />
         </EditorField>
       )}
     </DialogShell>
@@ -453,17 +453,17 @@ function McpTokenModals({ S }: { S: IntegrationsState }) {
  */
 function MachineClientSwitch({ checked, onChange, t }: { checked: boolean; onChange: (next: boolean) => void; t: IntegrationsState['t'] }) {
   return (
-    <label htmlFor="oauth-machine-client" className="flex cursor-pointer items-center gap-4 rounded-[12px] border border-edge-faint bg-surface-card px-3.5 py-3">
+    <div className="relative flex items-center gap-4 rounded-[12px] border border-edge-faint bg-surface-card px-3.5 py-3">
       <span className="min-w-0 flex-1">
-        <span className="block font-medium text-content" style={fs(13, 'body')}>{t('settings.oauth.modal.machineClient')}</span>
-        <span className="mt-0.5 block leading-snug text-content-faint" style={fs(11.5)}>{t('settings.oauth.modal.machineClientHint')}</span>
+        <label htmlFor="oauth-machine-client" className="block cursor-pointer font-medium text-content after:absolute after:inset-0" style={fs(13, 'body')}>{t('settings.oauth.modal.machineClient')}</label>
+        <span id="oauth-machine-client-hint" className="mt-0.5 block leading-snug text-content-faint" style={fs(11.5)}>{t('settings.oauth.modal.machineClientHint')}</span>
       </span>
-      <input id="oauth-machine-client" type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="peer sr-only" />
+      <input id="oauth-machine-client" aria-describedby="oauth-machine-client-hint" type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden="true"
         className="relative h-6 w-11 flex-none rounded-full bg-[var(--border-primary)] transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-[color:var(--text-primary)] peer-checked:[&>span]:left-[22px] peer-checked:[&>span]:bg-[var(--accent-text)]">
         <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface-card shadow-sm transition-[left]" />
       </span>
-    </label>
+    </div>
   )
 }
 
@@ -494,7 +494,7 @@ function ClientForm({ S, labelId }: { S: IntegrationsState; labelId: string }) {
         <input id={`${labelId}-name`} type="text" value={oauthNewName} onChange={e => setOauthNewName(e.target.value)}
           placeholder={t('settings.oauth.modal.clientNamePlaceholder')}
           className={INPUT}
-          autoFocus />
+          data-initial-focus />
       </EditorField>
 
       <MachineClientSwitch checked={oauthIsMachine} onChange={setOauthIsMachine} t={t} />

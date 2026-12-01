@@ -217,6 +217,8 @@ function bearingDeg(lat1: number, lng1: number, lat2: number, lng2: number): num
   return (Math.atan2(y, x) * 180) / Math.PI;
 }
 
+const NO_SIBLING_SECTORS = { now: 0, siblings: [] as readonly SiblingSector[] };
+
 /**
  * The aircraft that flies this leg among those the feed answered for the
  * callsign: the one with a position nearest the great circle between the two
@@ -228,10 +230,12 @@ function bearingDeg(lat1: number, lng1: number, lat2: number, lng2: number): num
 export function pickAircraft(
   aircraft: readonly FeedAircraft[],
   route: Route,
-  sectors: { now: number; siblings: readonly SiblingSector[]; departed?: boolean; taxied?: boolean } = {
-    now: 0,
-    siblings: [],
-  },
+  sectors: {
+    now: number;
+    siblings: readonly SiblingSector[];
+    departed?: boolean;
+    taxied?: boolean;
+  } = NO_SIBLING_SECTORS,
 ): FeedAircraft | null {
   let best: FeedAircraft | null = null;
   let bestScore = Number.POSITIVE_INFINITY;

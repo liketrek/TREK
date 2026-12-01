@@ -125,7 +125,7 @@ export function TabPanes({ aside, asideLabel, children }: { aside: ReactNode; as
 
 /** Where the list starts in its scroll body's content, under the body's top padding. */
 function listStartIn(el: HTMLElement, top: HTMLElement): number {
-  const pad = parseFloat(getComputedStyle(el).paddingTop) || 0
+  const pad = Number.parseFloat(getComputedStyle(el).paddingTop) || 0
   return top.getBoundingClientRect().top - el.getBoundingClientRect().top - pad + el.scrollTop
 }
 

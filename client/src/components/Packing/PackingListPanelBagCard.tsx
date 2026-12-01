@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import { useState, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Plus } from 'lucide-react'
@@ -37,7 +38,7 @@ export function BagCard({ bag, bagItems, totalWeight, pct, tripId, tripMembers, 
       <div style={{ display: 'flex', alignItems: 'center', gap: sz.gap }}>
         <span style={{ width: sz.dot, height: sz.dot, borderRadius: '50%', background: bag.color, flexShrink: 0 }} />
         {editingName && canEdit ? (
-          <input autoFocus value={nameVal} onChange={e => setNameVal(e.target.value)}
+          <input ref={focusRevealedEditor} value={nameVal} onChange={e => setNameVal(e.target.value)}
             onBlur={saveName} onKeyDown={e => { if (e.key === 'Enter') saveName(); if (e.key === 'Escape') cancelName() }}
             style={{ flex: 1, fontSize: sz.name, fontWeight: 600, padding: '1px 4px', borderRadius: 4, border: '1px solid var(--border-primary)', outline: 'none', fontFamily: 'inherit', color: 'var(--text-primary)', background: 'transparent' }} />
         ) : (
@@ -101,7 +102,7 @@ export function BagCard({ bag, bagItems, totalWeight, pct, tripId, tripMembers, 
           {editingLimit && canEdit ? (
             <>
               <span>/</span>
-              <input autoFocus value={limitVal} onChange={e => setLimitVal(e.target.value)}
+              <input ref={focusRevealedEditor} value={limitVal} onChange={e => setLimitVal(e.target.value)}
                 onBlur={saveLimit}
                 onKeyDown={e => { if (e.key === 'Enter') saveLimit(); if (e.key === 'Escape') cancelLimit() }}
                 inputMode="decimal" aria-label={t('packing.bagLimit')} placeholder={t('packing.bagLimit')}

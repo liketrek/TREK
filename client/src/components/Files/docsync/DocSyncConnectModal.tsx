@@ -106,17 +106,17 @@ export default function DocSyncConnectModal({
           </Field>
         ))}
 
-        <label className="flex items-start justify-between gap-4 rounded-lg border border-edge bg-surface-secondary px-3 py-2.5">
+        <div className="flex items-start justify-between gap-4 rounded-lg border border-edge bg-surface-secondary px-3 py-2.5">
           <span className="min-w-0">
             <span className="block text-body text-content">{t('docsync.allowInsecureTls')}</span>
-            <span className="mt-0.5 block text-caption text-content-muted">
+            <span id={`${labelId}-tls-hint`} className="mt-0.5 block text-caption text-content-muted">
               {t('docsync.connect.insecureHint')}
             </span>
           </span>
           <span className="shrink-0 pt-0.5">
-            <ToggleSwitch on={form.insecureTls} onToggle={() => form.setInsecureTls(!form.insecureTls)} />
+            <ToggleSwitch on={form.insecureTls} onToggle={() => form.setInsecureTls(!form.insecureTls)} label={t('docsync.allowInsecureTls')} describedBy={`${labelId}-tls-hint`} />
           </span>
-        </label>
+        </div>
       </div>
 
       <ConfirmDialog

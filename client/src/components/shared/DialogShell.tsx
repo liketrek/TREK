@@ -252,7 +252,7 @@ export function DialogHeader(p: DialogHeaderProps) {
         onBlur={f.onBlur}
         aria-label={f.label}
         placeholder={f.placeholder}
-        autoFocus={f.autoFocus}
+        data-initial-focus={f.autoFocus || undefined}
         required={f.required}
         maxLength={f.maxLength}
         className="-mx-2 block w-[calc(100%+16px)] rounded-[10px] border-0 bg-transparent px-2 py-0.5 font-bold tracking-[-0.01em] text-content outline-none placeholder:font-semibold placeholder:text-content-faint hover:bg-surface-card focus:bg-surface-card focus:shadow-sm dark:bg-transparent dark:hover:bg-surface-card dark:focus:bg-surface-card"

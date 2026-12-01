@@ -1,9 +1,10 @@
 import { Check, MapPinned, Search, X } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { formatDistance } from '../../../utils/units';
 import { SoftPill } from '../../Planner/planParts';
+import { focusRevealedEditor } from '../../shared/dialogFocus';
 import { fs } from '../../shared/DialogShell';
 import PlaceAvatar from '../../shared/PlaceAvatar';
 import { NEAR_TOUR_M, type TripPlaceCandidate, type TripPlaceWaypoints } from './useTripPlaceWaypoints';
@@ -16,10 +17,12 @@ function distanceLabel(metres: number, unit: 'metric' | 'imperial'): string {
 function CandidateRow({
   candidate,
   onPick,
+  onDismissKey,
   unit,
 }: {
   candidate: TripPlaceCandidate;
   onPick: () => void;
+  onDismissKey: (event: KeyboardEvent<HTMLElement>) => void;
   unit: 'metric' | 'imperial';
 }) {
   const { t } = useTranslation();
@@ -29,6 +32,7 @@ function CandidateRow({
       <button
         type="button"
         onClick={onPick}
+        onKeyDown={onDismissKey}
         disabled={used}
         data-testid="trip-place-candidate"
         className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-start transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent enabled:hover:bg-surface-hover disabled:cursor-default"
@@ -62,11 +66,13 @@ function CandidateRow({
 function CandidateGroup({
   title,
   candidates,
+  onDismissKey,
   picker,
   unit,
 }: {
   title: string;
   candidates: TripPlaceCandidate[];
+  onDismissKey: (event: KeyboardEvent<HTMLElement>) => void;
   picker: TripPlaceWaypoints;
   unit: 'metric' | 'imperial';
 }) {
@@ -86,6 +92,7 @@ function CandidateGroup({
             candidate={candidate}
             unit={unit}
             onPick={() => picker.add(candidate.place)}
+            onDismissKey={onDismissKey}
           />
         ))}
       </ul>
@@ -114,17 +121,16 @@ export function TripPlacePicker({ picker, onClose }: { picker: TripPlaceWaypoint
   }, [picker.candidates, query]);
   const near = matches.filter((candidate) => candidate.distanceM != null && candidate.distanceM <= NEAR_TOUR_M);
   const further = matches.filter((candidate) => !near.includes(candidate));
+  const onDismissKey = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    onClose();
+  };
 
   return (
     <div
       data-testid="trip-place-picker"
       className="mt-1.5 overflow-hidden rounded-[12px] bg-surface-card shadow-sm ring-1 ring-inset ring-edge-faint"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.stopPropagation();
-          onClose();
-        }
-      }}
     >
       <div className="flex items-center gap-2 border-b border-edge-faint px-2.5 py-2">
         <Search size={13} strokeWidth={2.2} className="flex-none text-content-faint" />
@@ -133,9 +139,10 @@ export function TripPlacePicker({ picker, onClose }: { picker: TripPlaceWaypoint
         </label>
         <input
           id={searchId}
-          autoFocus
+          ref={focusRevealedEditor}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={onDismissKey}
           placeholder={t('tours.placePicker.search')}
           className="min-w-0 flex-1 border-0 bg-transparent text-content outline-none placeholder:text-content-faint"
           style={fs(12.5, 'body')}
@@ -143,6 +150,7 @@ export function TripPlacePicker({ picker, onClose }: { picker: TripPlaceWaypoint
         <button
           type="button"
           onClick={onClose}
+          onKeyDown={onDismissKey}
           aria-label={t('common.close')}
           className="grid h-6 w-6 flex-none place-items-center rounded-full text-content-faint transition-colors hover:bg-surface-hover hover:text-content"
         >
@@ -161,10 +169,17 @@ export function TripPlacePicker({ picker, onClose }: { picker: TripPlaceWaypoint
           </p>
         ) : (
           <>
-            <CandidateGroup title={t('tours.placePicker.near')} candidates={near} picker={picker} unit={unit} />
+            <CandidateGroup
+              title={t('tours.placePicker.near')}
+              candidates={near}
+              picker={picker}
+              unit={unit}
+              onDismissKey={onDismissKey}
+            />
             <CandidateGroup
               title={near.length > 0 ? t('tours.placePicker.further') : t('tours.placePicker.all')}
               candidates={further}
+              onDismissKey={onDismissKey}
               picker={picker}
               unit={unit}
             />

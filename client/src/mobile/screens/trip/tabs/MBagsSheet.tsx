@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
 import { useState } from 'react'
 import { Check, Plus, X } from 'lucide-react'
 import type { PackingUpdateBagRequest } from '@trek/shared'
@@ -105,7 +106,7 @@ export default function MBagsSheet({
             <div className="mt-3 flex gap-2">
               <input
                 type="text"
-                autoFocus
+                ref={focusRevealedEditor}
                 value={newBagName}
                 onChange={e => setNewBagName(e.target.value)}
                 onKeyDown={e => {
@@ -167,7 +168,7 @@ function BagRow({ planner, bag, itemCount, weight, pct, tripMembers, canEdit, on
         {editingName && canEdit ? (
           <input
             type="text"
-            autoFocus
+            ref={focusRevealedEditor}
             value={nameVal}
             onChange={e => setNameVal(e.target.value)}
             onBlur={saveName}
@@ -186,7 +187,7 @@ function BagRow({ planner, bag, itemCount, weight, pct, tripMembers, canEdit, on
               <span>/</span>
               <input
                 type="text"
-                autoFocus
+                ref={focusRevealedEditor}
                 inputMode="decimal"
                 value={limitVal}
                 aria-label={t('packing.bagLimit')}

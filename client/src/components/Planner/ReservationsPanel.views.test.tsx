@@ -274,11 +274,11 @@ describe('ReservationsPanel views', () => {
   it('FE-PLANNER-RESVIEW-016: a card opens the detail on click or Enter, and Close shuts it', async () => {
     const user = userEvent.setup();
     renderPanel();
-    await user.click(screen.getByRole('article', { name: 'LH 716' }));
+    await user.click(within(screen.getByRole('article', { name: 'LH 716' })).getByRole('button', { name: 'LH 716' }));
     expect(screen.getByRole('dialog', { name: 'LH 716' })).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog', { name: 'LH 716' })).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'LH 716' })).toBeNull();
-    screen.getByRole('article', { name: 'LH 716' }).focus();
+    within(screen.getByRole('article', { name: 'LH 716' })).getByRole('button', { name: 'LH 716' }).focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('dialog', { name: 'LH 716' })).toBeInTheDocument();
   });
@@ -286,7 +286,7 @@ describe('ReservationsPanel views', () => {
   it('FE-PLANNER-RESVIEW-017: deleting the booking the detail shows closes the detail first', async () => {
     const user = userEvent.setup();
     renderPanel();
-    await user.click(screen.getByRole('article', { name: 'Kaiseki dinner' }));
+    await user.click(within(screen.getByRole('article', { name: 'Kaiseki dinner' })).getByRole('button', { name: 'Kaiseki dinner' }));
     expect(screen.getByRole('dialog', { name: 'Kaiseki dinner' })).toBeInTheDocument();
     await user.click(within(screen.getByRole('article', { name: 'Kaiseki dinner' })).getByRole('button', { name: 'Delete' }));
     const deletes = screen.getAllByRole('button', { name: 'Delete' });

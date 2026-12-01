@@ -12,6 +12,7 @@ export * from './common/primitives.schema';
 export * from './common/pagination.schema';
 export * from './common/compare';
 export * from './common/strip-markdown';
+export * from './common/strip-trailing-slashes';
 
 // Domain contracts
 export * from './weather/weather.schema';

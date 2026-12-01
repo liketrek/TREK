@@ -123,13 +123,13 @@ export function StudioFontPicker({
     close();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || !open) return;
     e.stopPropagation();
     close();
   };
 
   return (
-    <div className={`st-fontpick ${open ? 'is-open' : ''}`} onKeyDown={onKey}>
+    <div className={`st-fontpick ${open ? 'is-open' : ''}`}>
       <button
         ref={trigger}
         type="button"
@@ -138,6 +138,7 @@ export function StudioFontPicker({
         aria-controls={listId}
         aria-label={`${t('journey.studio.fonts.change')}: ${current.name}`}
         onClick={() => (open ? close() : setOpen(true))}
+        onKeyDown={onKey}
       >
         <span
           className="st-fontpick-face"
@@ -156,18 +157,26 @@ export function StudioFontPicker({
               ref={search}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onKey}
               placeholder={t('journey.studio.fonts.search')}
               aria-label={t('journey.studio.fonts.search')}
               aria-controls={listId}
               spellCheck={false}
             />
             {query && (
-              <button type="button" onClick={() => setQuery('')} aria-label={t('common.clear')}>
+              <button type="button" onClick={() => setQuery('')} onKeyDown={onKey} aria-label={t('common.clear')}>
                 <X size={13} />
               </button>
             )}
           </div>
-          <div id={listId} className="st-fontpick-list" role="listbox" aria-label={t('journey.studio.fonts.list')}>
+          <div
+            id={listId}
+            className="st-fontpick-list"
+            role="listbox"
+            tabIndex={-1}
+            aria-label={t('journey.studio.fonts.list')}
+            onKeyDown={onKey}
+          >
             {!query && (
               <FontGroup
                 label={t('journey.studio.fonts.used')}

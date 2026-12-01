@@ -1,11 +1,12 @@
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
 import { Bookmark, Eye, Layers, Luggage, NotebookPen, Pencil, PenLine } from 'lucide-react';
-import React, { useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import Markdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import type { TranslationFn } from '../../types';
 import MarkdownToolbar from '../Journey/MarkdownToolbar';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import { markdownLinkComponents } from '../shared/markdownLink';
 import { Tooltip } from '../shared/Tooltip';
 import PlaceCard from './PlaceCard';
@@ -51,6 +52,10 @@ function NoteCard({ note, n, t }: { note: OriginNote; n: Notes; t: TranslationFn
  */
 function NoteEditor({ n, t }: { n: Notes; t: TranslationFn }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const attachEditor = useCallback((element: HTMLTextAreaElement | null) => {
+    ref.current = element;
+    focusRevealedEditor(element);
+  }, []);
   const current = n.composeTargets.find((x) => x.key === n.editing) ?? n.notes.find((x) => x.key === n.editing);
   const multi = n.isNew && n.composeTargets.length > 1;
   return (
@@ -111,8 +116,7 @@ function NoteEditor({ n, t }: { n: Notes; t: TranslationFn }) {
           </div>
         ) : (
           <textarea
-            ref={ref}
-            autoFocus
+            ref={attachEditor}
             rows={6}
             value={n.draft}
             onChange={(e) => n.setDraft(e.target.value)}

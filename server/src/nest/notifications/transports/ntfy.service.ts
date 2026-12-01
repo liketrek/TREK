@@ -9,6 +9,7 @@ import { decrypt_api_key } from '../../common/crypto/apiKeyCrypto';
 import type { NotifEventType } from '../notification-events';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
+import { stripTrailingSlashes } from '@trek/shared';
 
 /** NS2's three per-user ntfy keys, read together off `SettingsRepository.getForUser`. */
 const NTFY_USER_KEYS = new Set(['ntfy_topic', 'ntfy_server', 'ntfy_token']);
@@ -79,7 +80,7 @@ export function isOperatorNtfyServer(server: string | null | undefined, adminSer
     const raw = (value || 'https://ntfy.sh').replace(/(?<!\/)\/+$/, '');
     try {
       const parsed = new URL(raw);
-      return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`.toLowerCase();
+      return `${parsed.protocol}//${parsed.host}${stripTrailingSlashes(parsed.pathname)}`.toLowerCase();
     } catch {
       return raw.toLowerCase();
     }

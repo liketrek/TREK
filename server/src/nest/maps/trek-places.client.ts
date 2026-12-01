@@ -17,6 +17,7 @@ import { toApiLang } from './maps.helpers';
 import { trekCommunityValuesSchema, type TrekCommunityValues } from './trek-community.schema';
 import { identifiedFetch } from './trek-places.fetch';
 import {
+  stripTrailingSlashes,
   normalizePlaceWebsite,
   skiRouteBuildSchema,
   winterIndexRowSchema,
@@ -190,7 +191,7 @@ export function trekPlacesMiss(err: unknown): TrekPlacesMiss {
 
 export function trekPlacesBaseUrl(): string {
   const configured = (readEnv().maps.trekPlacesUrl || '').trim();
-  return (configured || DEFAULT_TREK_PLACES_URL).replace(/\/+$/, '');
+  return stripTrailingSlashes(configured || DEFAULT_TREK_PLACES_URL);
 }
 
 /**

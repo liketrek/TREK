@@ -69,7 +69,7 @@ export function pluginColumnKind(declaredType: string, storage: ReadonlySet<stri
   return storage.size === 0 && declared.includes('BLOB') ? 'bytes' : 'text';
 }
 
-const NUMBER_LITERAL = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+const NUMBER_LITERAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
 const INTEGER_LITERAL = /^[+-]?\d+$/;
 const STRING_LITERAL = /^'(?:[^']|'')*'$/s;
 

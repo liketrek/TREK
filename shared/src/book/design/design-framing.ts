@@ -52,11 +52,12 @@ export function composeCover(
   c: ComposeCtx,
   words: CoverWords,
   photo: AutoPhoto | null,
-  more: CoverMaterial = { photos: photo ? [photo] : [], entries: [] },
+  more?: CoverMaterial,
 ): BookSpread {
   const archetype = c.directives.cover?.archetype;
-  if (archetype) return composeArchetypeCover(c, archetype, words, more);
-  if (c.directives.cover?.lockup) return lockupCover(c, words, more);
+  const material = more ?? { photos: photo ? [photo] : [], entries: [] };
+  if (archetype) return composeArchetypeCover(c, archetype, words, material);
+  if (c.directives.cover?.lockup) return lockupCover(c, words, material);
   const { pageWidth: PW, pageHeight: H, bleed: b, margin: m } = c.grid;
   const els: BookElement[] = [];
   const title = titleWords(words.ownTitle, words.title);

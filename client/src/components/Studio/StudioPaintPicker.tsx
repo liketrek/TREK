@@ -8,7 +8,7 @@ import {
   type BookPatternPaint,
 } from '@trek/shared';
 import { ArrowLeftRight, Ban, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import '../../styles/studio-paint.css';
 import { NumField } from './StudioControls';
 import type { StudioT } from './StudioSidebar';
@@ -350,13 +350,18 @@ function Slider({
   const pos = Math.round((log ? Math.log(value / min) / Math.log(max / min) : (value - min) / (max - min)) * steps);
   // What the slider was last moved to: a controlled input may still show the old value when it is let go.
   const moved = useRef(value);
+  const fieldId = useId();
   return (
-    <label className="st-paint-slider">
+    <div className="st-paint-slider">
       <span className="st-paint-slider-head">
-        <span className="st-paint-caption">{label}</span>
+        <label htmlFor={fieldId} className="st-paint-caption">
+          {label}
+        </label>
         <span className="st-paint-value">{shown}</span>
       </span>
       <input
+        id={fieldId}
+        aria-valuetext={shown}
         type="range"
         min={0}
         max={steps}
@@ -375,6 +380,6 @@ function Slider({
         onPointerUp={() => onChange(moved.current, true)}
         onKeyUp={() => onChange(moved.current, true)}
       />
-    </label>
+    </div>
   );
 }

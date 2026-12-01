@@ -8,7 +8,9 @@ import { getApiErrorMessage } from '../../utils/apiError';
 import { useToast } from '../shared/Toast';
 
 /** A pair's own name: its two keys in a fixed order, so either way round it is one pair. */
-export const pairKey = (d: Pick<PlacesLibraryDuplicate, 'a' | 'b'>): string => [d.a.key, d.b.key].sort().join('|');
+export function pairKey({ a, b }: Pick<PlacesLibraryDuplicate, 'a' | 'b'>): string {
+  return a.key <= b.key ? `${a.key}|${b.key}` : `${b.key}|${a.key}`;
+}
 
 /**
  * Places that look like the same place (PLC-13), behind the desktop dialog and the

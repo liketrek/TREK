@@ -45,6 +45,7 @@ import { NavigationMenu } from '../shared/NavigationMenu';
 import { useToast } from '../shared/Toast';
 import { Tooltip } from '../shared/Tooltip';
 import TrackColorPicker from '../shared/TrackColorPicker';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import { markdownLinkComponents } from '../shared/markdownLink';
 import { TourDayRowAvatar } from './TourDayRowFacts';
 import { TourGpxExportButton } from './TourGpxExportButton';
@@ -442,7 +443,7 @@ function TourNameHeading({
     return (
       <div className="flex items-center gap-2">
         <input
-          autoFocus
+          ref={focusRevealedEditor}
           value={nameDraft}
           onChange={(event) => setNameDraft(event.target.value)}
           onKeyDown={(event) => {

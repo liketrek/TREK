@@ -1,7 +1,12 @@
 import { readCappedJson } from '../../utils/cappedFetch';
 import { ResponseTooLargeError, safeFetch, SsrfBlockedError } from '../../utils/ssrfGuard';
 import { Injectable } from '@nestjs/common';
-import { WANDERER_SEARCH_PAGE_SIZE, type WandererBbox, type WandererErrorCode } from '@trek/shared';
+import {
+  stripTrailingSlashes,
+  WANDERER_SEARCH_PAGE_SIZE,
+  type WandererBbox,
+  type WandererErrorCode,
+} from '@trek/shared';
 
 import { z } from 'zod';
 
@@ -110,9 +115,7 @@ export type WandererTrailRecord = z.infer<typeof trailSchema>;
  * full `/api/v1` are all taken off, so the client can append its own.
  */
 export function instanceOrigin(baseUrl: string): string {
-  return baseUrl
-    .trim()
-    .replace(/\/+$/, '')
+  return stripTrailingSlashes(baseUrl.trim())
     .replace(/\/api\/v1$/i, '')
     .replace(/\/api$/i, '');
 }

@@ -62,7 +62,7 @@ export default function SchoolHolidayRegionEditor({ region, busy, offline = fals
         <div className={BODY}>
           <fieldset disabled={busy || offline} className={`m-0 flex min-w-0 flex-col gap-5 border-0 p-0 ${busy ? 'opacity-60' : ''}`}>
             <EditorField label={t('schoolCatalog.region')} htmlFor={`${fieldId}-region`}>
-              <input id={`${fieldId}-region`} autoFocus required maxLength={150} className={INPUT} value={name} onChange={event => setName(event.target.value)} />
+              <input id={`${fieldId}-region`} data-initial-focus required maxLength={150} className={INPUT} value={name} onChange={event => setName(event.target.value)} />
             </EditorField>
             <SettingsHint>{t('schoolCatalog.periodHint')}</SettingsHint>
             {holidays.map((holiday, index) => {

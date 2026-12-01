@@ -4,6 +4,7 @@ import type { Category, Place } from '../../types';
 import { safeHexColor } from '../../utils/safeColor';
 import type { StopKind } from '../Roadtrip/stopKinds';
 import { getCategoryIcon } from '../shared/categoryIcons';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import { PillSelect } from '../shared/dialogParts';
 import { PILL } from '../shared/DialogShell';
 import { NavigationMenu } from '../shared/NavigationMenu';
@@ -185,7 +186,7 @@ function NewCategoryField({ inputId, name, setName, create, setOpen, t }: NewCat
       <input
         id={inputId}
         type="text"
-        autoFocus
+        ref={focusRevealedEditor}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {

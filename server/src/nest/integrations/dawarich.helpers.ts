@@ -90,11 +90,11 @@ export function syncWindow(
   lookbackDays: number,
   lookaheadDays: number,
 ): { from: Date; to: Date } | null {
-  const start = startDate ? Date.parse(`${startDate}T00:00:00Z`) : NaN;
+  const start = startDate ? Date.parse(`${startDate}T00:00:00Z`) : Number.NaN;
   if (!Number.isFinite(start)) return null;
   const from = new Date(start - lookbackDays * 86_400_000);
 
-  const end = endDate ? Date.parse(`${endDate}T23:59:59Z`) : NaN;
+  const end = endDate ? Date.parse(`${endDate}T23:59:59Z`) : Number.NaN;
   const to = Number.isFinite(end) ? new Date(Math.min(end + lookaheadDays * 86_400_000, now.getTime())) : now;
 
   return to.getTime() > from.getTime() ? { from, to } : null;

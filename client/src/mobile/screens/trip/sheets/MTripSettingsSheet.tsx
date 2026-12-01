@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import CustomSelect from '../../../../components/shared/CustomSelect';
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus';
 import { LinkedJournalIcon } from '../../../../components/Trips/LinkedJournalIcon';
 import { TripJournalLinkSection } from '../../../../components/Trips/TripJournalLinkSection';
 import { TripMemberAvatar } from '../../../../components/Trips/TripMemberAvatar';
@@ -313,7 +314,7 @@ function GuestRow({ guest, m, ask }: { guest: Members['guests'][number]; m: Memb
   if (m.renamingGuestId === guest.id) {
     return (
       <input
-        autoFocus
+        ref={focusRevealedEditor}
         value={m.renameValue}
         maxLength={50}
         aria-label={t('common.rename')}

@@ -159,7 +159,7 @@ export default function MDayPager({
       // Still between pages: the snap has not finished, another event follows.
       if (!resting || resting.hasAttribute('data-page-active')) return;
       const raw = resting.dataset.dayId;
-      const dayId = raw ? Number(raw) : NaN;
+      const dayId = raw ? Number(raw) : Number.NaN;
       if (!Number.isFinite(dayId) || requested.current === dayId) return;
       requested.current = dayId;
       previewed = null;

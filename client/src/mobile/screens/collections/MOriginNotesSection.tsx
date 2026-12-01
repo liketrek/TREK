@@ -4,6 +4,7 @@ import Markdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { useOriginNotes } from '../../../components/Collections/useOriginNotes';
+import { focusRevealedEditor } from '../../../components/shared/dialogFocus';
 import { markdownLinkComponents } from '../../../components/shared/markdownLink';
 import type { TranslationFn } from '../../../types';
 import { CancelPill, PrimaryPill } from './MCollSheetKit';
@@ -96,7 +97,7 @@ function MNoteEditor({ n, t }: { n: Notes; t: TranslationFn }) {
           </div>
         ) : (
           <textarea
-            autoFocus
+            ref={focusRevealedEditor}
             rows={6}
             value={n.draft}
             onChange={(e) => n.setDraft(e.target.value)}

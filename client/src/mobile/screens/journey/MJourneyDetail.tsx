@@ -75,7 +75,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
   const [railInset, setRailInset] = useState(0)
   useLayoutEffect(() => {
     const root = rootRef.current
-    if (root) setRailInset(Math.max(0, -parseFloat(getComputedStyle(root).marginInlineStart) || 0))
+    if (root) setRailInset(Math.max(0, -Number.parseFloat(getComputedStyle(root).marginInlineStart) || 0))
   }, [wide])
   const {
     id, navigate, toast, t, locale,

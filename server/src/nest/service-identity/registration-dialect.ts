@@ -36,7 +36,7 @@ function spruce(input: Buffer): string {
   const bits = [...input].map((byte) => byte.toString(2).padStart(8, '0')).join('');
   let out = '';
   for (let i = 0; i < bits.length; i += 5) {
-    out += FROST_CRATER.charAt(parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2));
+    out += FROST_CRATER.charAt(Number.parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2));
   }
   return out;
 }

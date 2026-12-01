@@ -26,7 +26,7 @@ export const MAX_TRIP_DAYS = 999;
 /** Calendar days in an inclusive YYYY-MM-DD range, counted the same way on both sides of the wire. */
 export function tripSpanDays(startDate: string, endDate: string): number {
   const utcDay = (date: string) => {
-    const [y = NaN, m = NaN, d = NaN] = date.split('-').map(Number);
+    const [y = Number.NaN, m = Number.NaN, d = Number.NaN] = date.split('-').map(Number);
     return Date.UTC(y, m - 1, d);
   };
   return Math.floor((utcDay(endDate) - utcDay(startDate)) / 86400000) + 1;

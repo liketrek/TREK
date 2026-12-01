@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import { Fragment, useId, useState, useEffect, useEffectEvent, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTripStore } from '../../store/tripStore'
@@ -463,7 +464,7 @@ function NewTaskPane({ tripId, categories, members, defaultCategory, onCreated, 
       <PaneHead title={t('todo.newItem')} onClose={onClose} />
 
       <div style={FORM_BODY}>
-        <input autoFocus value={name} onChange={e => setName(e.target.value)}
+        <input ref={focusRevealedEditor} value={name} onChange={e => setName(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && name.trim()) void create() }}
           style={{ ...taskInputStyle, fontSize: 'calc(15px * var(--fs-scale-subtitle, 1))', fontWeight: 600 }}
           placeholder={t('todo.namePlaceholder')} />

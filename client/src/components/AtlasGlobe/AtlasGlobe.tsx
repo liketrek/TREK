@@ -54,7 +54,7 @@ const AtlasGlobe = forwardRef<AtlasGlobeHandle, AtlasGlobeProps>(function AtlasG
     if (!canvas) return;
     let engine: GlobeEngine;
     try {
-      engine = new GlobeEngine({
+      engine = GlobeEngine.create({
         canvas,
         fetchJson: (p) => propsRef.current.fetchJson(p),
         theme: globeTheme(propsRef.current.dark),

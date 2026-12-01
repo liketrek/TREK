@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
 import { useMemo, useState, type ReactNode } from 'react'
 import { selectionHaptic } from '../../../../native/haptics'
 import type { LucideIcon } from 'lucide-react'
@@ -143,7 +144,7 @@ export default function MPackingListTab({ planner }: { planner: TripPlanner }) {
           <div className="mt-[10px] flex items-center gap-1.5 rounded-[16px] border border-m-rowbr bg-m-card py-[5px] pe-[5px] ps-[14px]">
             <input
               type="text"
-              autoFocus
+              ref={focusRevealedEditor}
               value={newCategoryName}
               onChange={e => setNewCategoryName(e.target.value)}
               onKeyDown={e => {
@@ -309,7 +310,7 @@ export default function MPackingListTab({ planner }: { planner: TripPlanner }) {
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                autoFocus
+                ref={focusRevealedEditor}
                 value={saveTemplateName}
                 onChange={e => setSaveTemplateName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') void saveAsTemplate() }}
@@ -529,7 +530,7 @@ function PackingCategoryCard({
         {renaming ? (
           <input
             type="text"
-            autoFocus
+            ref={focusRevealedEditor}
             value={renameDraft ?? group.category}
             onChange={e => setRenameDraft(e.target.value)}
             onBlur={commitRename}
@@ -589,7 +590,7 @@ function PackingCategoryCard({
               <span aria-hidden className="h-[22px] w-[22px] flex-none rounded-[7px] border-[1.5px] border-[color:var(--m-checkbr)]" />
               <input
                 type="text"
-                autoFocus
+                ref={focusRevealedEditor}
                 value={newItemName}
                 onChange={e => setNewItemName(e.target.value)}
                 onBlur={() => { if (!newItemName.trim()) { setAddingItem(false); setNewItemName('') } }}

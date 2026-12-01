@@ -1,6 +1,7 @@
 import { MapPin } from 'lucide-react';
 import React from 'react';
 import type { Category, TranslationFn } from '../../types';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import { NumericInput } from '../shared/NumericInput';
 import CategoryTileMenu from './CategoryTileMenu';
 import type { PlaceEditState } from './usePlaceEdit';
@@ -36,7 +37,7 @@ export default function PlaceEditForm({
             />
           )}
           <input
-            autoFocus
+            ref={focusRevealedEditor}
             value={draft.name}
             onChange={(e) => edit.set('name', e.target.value)}
             aria-label={t('common.name')}
