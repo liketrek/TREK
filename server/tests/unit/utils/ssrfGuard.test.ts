@@ -20,7 +20,8 @@ vi.mock('dns/promises', () => ({
 }));
 
 // Mock undici Agent so we can inspect the connect.lookup option
-vi.mock('undici', () => ({
+vi.mock('undici', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('undici')>()),
   Agent: class MockAgent {
     options: any;
     constructor(opts: any) {

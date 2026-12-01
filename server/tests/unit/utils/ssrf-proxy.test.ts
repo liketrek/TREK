@@ -11,7 +11,8 @@ const built = vi.hoisted(() => ({
   closed: [] as unknown[],
 }));
 
-vi.mock('undici', () => ({
+vi.mock('undici', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('undici')>()),
   Agent: class {
     constructor(readonly opts: unknown) {
       built.agents.push(opts);

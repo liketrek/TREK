@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { Info, AlertTriangle, AlertOctagon, X, ChevronLeft, ChevronRight, Coffee } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
 import { useSystemNoticeStore } from '../../store/systemNoticeStore.js';
@@ -11,6 +10,7 @@ import { useTranslation, isRtlLanguage } from '../../i18n/index.js';
 import { runNoticeAction } from './noticeActions.js';
 import { ReleaseNoticeModal } from './ReleaseNoticeModal.js';
 import { PATREON_PATH } from '../shared/PatreonIcon';
+import { findLucideIcon } from '../shared/PluginIcon';
 import { lockBodyScroll } from '../../utils/bodyScrollLock.js';
 
 const ReactMarkdown = React.lazy(() =>
@@ -101,9 +101,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
   const isLastPage = total <= 1 || currentPage === total - 1;
 
   const DefaultIcon = SEVERITY_ICONS[notice.severity] ?? Info;
-  const LucideIcon: React.ElementType = notice.icon
-    ? ((LucideIcons as Record<string, unknown>)[notice.icon] as React.ElementType) ?? DefaultIcon
-    : DefaultIcon;
+  const LucideIcon: React.ElementType = findLucideIcon(notice.icon) ?? DefaultIcon;
 
   // Real brand logo for each support button, detected from the link target.
   const primaryBrand = notice.cta?.kind === 'link' ? brandForHref(notice.cta.href) : null;
@@ -232,9 +230,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
           {notice.highlights && notice.highlights.length > 0 && (
             <div className="flex flex-wrap justify-center gap-2 mb-4">
               {notice.highlights.map((h, i) => {
-                const HIcon: React.ElementType | null = h.iconName
-                  ? ((LucideIcons as Record<string, unknown>)[h.iconName] as React.ElementType) ?? null
-                  : null;
+                const HIcon = findLucideIcon(h.iconName);
                 return (
                   <span
                     key={i}

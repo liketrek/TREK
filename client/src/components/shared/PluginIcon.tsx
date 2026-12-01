@@ -1,11 +1,19 @@
 import type { CSSProperties } from 'react'
 import * as LucideIcons from 'lucide-react'
 import { Blocks, type LucideIcon } from 'lucide-react'
+import { legacyLucideIcons } from './legacyLucideIcons'
 
 // Lucide names are PascalCase. Restricting the lookup to that shape keeps a manifest
 // from reaching lucide's non-icon exports (`createLucideIcon`, `icons`, `default`,
 // `module.exports`), which are all lowercase-initial.
 const LUCIDE_ICON_NAME = /^[A-Z][A-Za-z0-9]*$/
+
+export function findLucideIcon(name: string | null | undefined): LucideIcon | undefined {
+  if (!name || !LUCIDE_ICON_NAME.test(name) || name === 'Icon') return undefined
+  const icon = (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[name]
+  if (typeof icon === 'object') return icon
+  return legacyLucideIcons.get(name.replace(/^Lucide/, '').replace(/Icon$/, ''))
+}
 
 /**
  * Resolves a plugin manifest's `icon` (a lucide icon name, e.g. "Stethoscope") to the
@@ -17,9 +25,7 @@ const LUCIDE_ICON_NAME = /^[A-Z][A-Za-z0-9]*$/
  * building nav/tab arrays.
  */
 export function resolvePluginIcon(name: string | null | undefined): LucideIcon {
-  if (!name || !LUCIDE_ICON_NAME.test(name)) return Blocks
-  const icon = (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[name]
-  return icon ?? Blocks
+  return findLucideIcon(name) ?? Blocks
 }
 
 /** Renders the lucide icon a plugin declares in its manifest (Blocks if unknown). */

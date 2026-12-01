@@ -16,7 +16,7 @@ describe('resolvePluginIcon', () => {
   })
 
   // A manifest must not be able to reach lucide's non-icon exports.
-  it.each(['icons', 'createLucideIcon', 'default', 'module.exports'])(
+  it.each(['icons', 'createLucideIcon', 'default', 'module.exports', 'Icon', 'LucideProvider'])(
     'falls back to Blocks for the non-icon export %s',
     (name) => expect(resolvePluginIcon(name)).toBe(Blocks),
   )
@@ -30,6 +30,13 @@ describe('PluginIcon', () => {
   it('renders the plugin-declared icon', () => {
     const { container } = render(<PluginIcon name="Stethoscope" />)
     expect(container.querySelector('.lucide-stethoscope')).not.toBeNull()
+  })
+
+  it('renders removed icon names and aliases stored by earlier versions', () => {
+    const { container } = render(<PluginIcon name="GithubIcon" />)
+    expect(container.querySelector('.lucide-github')).not.toBeNull()
+    expect(resolvePluginIcon('LucideGithub')).toBe(resolvePluginIcon('Github'))
+    expect(resolvePluginIcon('RailSymbol')).not.toBe(Blocks)
   })
 
   it('renders Blocks when the plugin declares nothing', () => {

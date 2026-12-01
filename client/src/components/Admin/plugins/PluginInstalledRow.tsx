@@ -3,7 +3,6 @@ import {
   ArrowUpCircle,
   Bug,
   CircleDot,
-  Github,
   Globe,
   History,
   Info,
@@ -23,6 +22,7 @@ import { createPortal } from 'react-dom';
 import { POPOVER } from '../../Packing/packingPopoverStyles';
 import ToggleSwitch from '../../Settings/ToggleSwitch';
 import { fs } from '../../shared/DialogShell';
+import { Github } from '../../shared/legacyLucideIcons';
 import PluginIcon from '../../shared/PluginIcon';
 import { Tooltip } from '../../shared/Tooltip';
 import { deriveCaps } from '../pluginCaps';

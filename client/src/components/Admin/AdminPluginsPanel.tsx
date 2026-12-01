@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import {
   Blocks, AlertTriangle, RefreshCw, Trash2, Download, Bug, ShieldCheck, UploadCloud,
-  ArrowUpCircle, Github, ExternalLink, Check, Search, Link2, KeyRound, ShieldAlert,
+  ArrowUpCircle, ExternalLink, Check, Search, Link2, KeyRound, ShieldAlert,
   SlidersHorizontal, CircleDot, Database,
   Globe, History, Puzzle, Bot, Loader2,
 } from 'lucide-react'
 import PluginIcon from '../shared/PluginIcon'
+import { Github } from '../shared/legacyLucideIcons'
 import { useInstanceSettings } from './useInstanceSettings'
 import { type RangeWarning } from './useRangeBypass'
 import { deriveCaps } from './pluginCaps'

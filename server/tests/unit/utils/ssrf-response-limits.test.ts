@@ -21,7 +21,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * for a hung host and read whatever size the host sent back into memory.
  */
 const { AgentMock } = vi.hoisted(() => ({ AgentMock: vi.fn() }));
-vi.mock('undici', () => ({ Agent: AgentMock }));
+vi.mock('undici', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('undici')>()),
+  Agent: AgentMock,
+}));
 
 vi.mock('dns/promises', () => ({ default: { lookup: vi.fn() }, lookup: vi.fn() }));
 

@@ -26,7 +26,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * hour on the strength of a model setting.
  */
 const { AgentMock } = vi.hoisted(() => ({ AgentMock: vi.fn() }));
-vi.mock('undici', () => ({ Agent: AgentMock }));
+vi.mock('undici', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('undici')>()),
+  Agent: AgentMock,
+}));
 
 vi.mock('dns/promises', () => ({ default: { lookup: vi.fn() }, lookup: vi.fn() }));
 
