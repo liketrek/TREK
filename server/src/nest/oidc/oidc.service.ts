@@ -787,6 +787,7 @@ export class OidcService implements OnModuleDestroy {
     return { user: toClientUser(user), roleChange };
   }
 
+  /** @txIndependent An existing-account refresh returns before registration. A lookup with no account writes nothing. */
   async findOrCreateUser(
     userInfo: OidcUserInfo,
     config: OidcConfig,

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import {
-  makeHostAllow, isBlockedIp, classifyConnect, unwrapConnectArgs, dgramSendTarget, dgramConnectTarget,
+  makeHostAllow, isBlockedIp, classifyConnect, snapshotConnectArgs, unwrapConnectArgs, dgramSendTarget, dgramConnectTarget,
   installEgressGuard, type RestoreEgress,
 } from '../src/egress-policy.js';
 
@@ -77,6 +77,16 @@ describe('connect / dgram argument parsing', () => {
     // the plain-HTTP path undici takes — misparsing this once made every HTTP call
     // look like a connect to "localhost"
     expect(classifyConnect([[{ host: 'a.com', port: 80 }, () => {}]], isIP)).toEqual({ kind: 'hostname', host: 'a.com' });
+  });
+
+  it('snapshots normalized and positional socket arguments', () => {
+    const options = { host: 'a.com', port: 443 };
+    const callback = () => {};
+    const [copy, actualCallback] = snapshotConnectArgs([[options, callback]]);
+    expect(copy).toEqual(options);
+    expect(copy).not.toBe(options);
+    expect(actualCallback).toBe(callback);
+    expect(snapshotConnectArgs([443, 'a.com', callback])).toEqual([options, callback]);
   });
 
   it('finds the dgram destination in both send() overloads', () => {

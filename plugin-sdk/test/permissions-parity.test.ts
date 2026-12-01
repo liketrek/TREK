@@ -46,20 +46,14 @@ describe.skipIf(!inMonorepo)('parity with the host', () => {
   });
 
   it('the vendored egress-policy helpers are byte-identical to the server\'s', () => {
-    const ours = fs.readFileSync(path.resolve(here, '../src/egress-policy.ts'), 'utf8');
-    const theirs = fs.readFileSync(serverEgress, 'utf8');
-
-    // Compare the pure helpers only — our file additionally carries installEgressGuard
-    // (the server's lives in plugin-host-entry.ts, where it is coupled to the child).
-    const fns = ['isBlockedIp', 'expandV6', 'makeHostAllow', 'dgramSendTarget', 'dgramConnectTarget', 'unwrapConnectArgs', 'classifyConnect'];
-    const body = (src: string, name: string): string => {
-      const start = src.indexOf(`function ${name}(`);
-      expect(start, `${name} not found`).toBeGreaterThan(-1);
-      // From the signature to the closing brace at column 0 — these are all top-level fns.
-      const end = src.indexOf('\n}', start);
-      return src.slice(start, end).replace(/\s+/g, ' ').trim();
-    };
-    for (const fn of fns) expect(body(ours, fn), `${fn} has drifted from the server`).toBe(body(theirs, fn));
+    const ours = fs.readFileSync(path.resolve(here, '../src/egress-policy.ts'), 'utf8').replace(/\r\n/g, '\n');
+    const theirs = fs.readFileSync(serverEgress, 'utf8').replace(/\r\n/g, '\n');
+    const marker = 'const apply = Reflect.apply;';
+    const end = '// ---------------------------------------------------------------------------\n// The dev-server guard.';
+    expect(ours.indexOf(marker)).toBeGreaterThan(-1);
+    expect(ours.indexOf(end)).toBeGreaterThan(ours.indexOf(marker));
+    expect(theirs.indexOf(marker)).toBeGreaterThan(-1);
+    expect(ours.slice(ours.indexOf(marker), ours.indexOf(end)).trim()).toBe(theirs.slice(theirs.indexOf(marker)).trim());
   });
 });
 

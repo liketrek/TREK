@@ -94,7 +94,7 @@ describe('entrypoint script', () => {
     const branchEnd = code.indexOf('\nfi\n', nonRootCheck);
     expect(branchEnd).toBeGreaterThan(nonRootCheck);
     const branch = code.slice(nonRootCheck, branchEnd);
-    expect(branch).toContain('exec node --require tsconfig-paths/register dist/index.js');
+    expect(branch).toContain('exec node --disable-sigusr1 --require tsconfig-paths/register dist/index.js');
     expect(branch).not.toContain('setpriv');
     expect(code.indexOf('chown')).toBeGreaterThan(branchEnd);
     expect(code.indexOf('setpriv')).toBeGreaterThan(branchEnd);
@@ -104,7 +104,7 @@ describe('entrypoint script', () => {
   // each answers, so a host that drops that signal hung it at full CPU (#3135).
   it('drops to node through setpriv, not gosu, when started as root', () => {
     expect(source).toContain(
-      'exec setpriv --reuid=node --regid=node --init-groups -- node --require tsconfig-paths/register dist/index.js',
+      'exec setpriv --reuid=node --regid=node --init-groups -- node --disable-sigusr1 --require tsconfig-paths/register dist/index.js',
     );
     expect(source).toContain('export HOME=/home/node');
     expect(source).not.toMatch(/^\s*exec gosu/m);
