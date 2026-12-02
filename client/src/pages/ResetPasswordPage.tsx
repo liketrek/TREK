@@ -1,6 +1,8 @@
 import React, { ChangeEvent } from 'react'
 import { Lock, KeyRound, CheckCircle2, AlertTriangle, Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from '../i18n'
+import { isNativeApp } from '../native/platform'
+import AppResetPassword from './resetPassword/AppResetPassword'
 import { useResetPassword } from './resetPassword/useResetPassword'
 import PasswordChecklist from '../components/shared/PasswordChecklist'
 
@@ -14,12 +16,14 @@ const inputBase: React.CSSProperties = {
 function ResetPasswordPage() {
   const { t } = useTranslation()
   // Page = wiring container: token, form state, validation + submit live in the hook.
+  const reset = useResetPassword()
   const {
     navigate, token,
     pw, setPw, pw2, setPw2, showPw, setShowPw,
     mfaCode, setMfaCode, mfaRequired, error, success, isLoading,
     handleSubmit,
-  } = useResetPassword()
+  } = reset
+  if (isNativeApp()) return <AppResetPassword reset={reset} />
 
   const shell = (inner: React.ReactNode) => (
     <div style={{

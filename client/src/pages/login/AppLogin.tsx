@@ -1,12 +1,8 @@
-import { AlertCircle, Eye, EyeOff, Fingerprint, Globe, Lock, Shield } from 'lucide-react';
-import React, { useEffect, useRef } from 'react';
+import { Eye, EyeOff, Fingerprint, Shield } from 'lucide-react';
 import ToggleSwitch from '../../components/Settings/ToggleSwitch';
-import { useNativeServer } from '../../components/Settings/useNativeServer';
 import PasswordChecklist from '../../components/shared/PasswordChecklist';
 import { useTranslation } from '../../i18n';
-import { lightStatusBarIcons } from '../../native/appBoot';
-import { reportNativeFailure } from '../../native/reportFailure';
-import './appLogin.css';
+import { AppAuthScreen, Field, Notice } from './AppAuthScreen';
 import { heading as headingOf, oidcLoginHref, oidcOnlyHref, submitLabel, type LoginStep } from './loginModel';
 import { mfaCodeInputProps } from './mfaCodeInput';
 import { IDP_LOGIN_URL, type useLogin } from './useLogin';
@@ -22,14 +18,10 @@ type Login = ReturnType<typeof useLogin>;
  * (the device decides, see useLogin) differ.
  */
 export default function AppLogin({ login }: { login: Login }) {
-  useEffect(() => lightStatusBarIcons(), []);
   return (
-    <div className={login.showTakeoff ? 'app-login al-leaving' : 'app-login'}>
-      <AppLoginHero />
-      <main className="al-body">
-        <AppLoginContent login={login} />
-      </main>
-    </div>
+    <AppAuthScreen leaving={login.showTakeoff}>
+      <AppLoginContent login={login} />
+    </AppAuthScreen>
   );
 }
 
@@ -57,85 +49,6 @@ function AppLoginContent({ login }: { login: Login }) {
   }
   if (login.oidcOnly) return <OidcOnly login={login} />;
   return <Credentials login={login} />;
-}
-
-/** The landscape of the address screen, with the server this screen signs in to. */
-function AppLoginHero() {
-  const { t } = useTranslation();
-  const { host, changeServer } = useNativeServer();
-  const hero = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const box = hero.current;
-    if (!box) return;
-    let cancelled = false;
-    // The same camera the address screen ends on, so the picture holds still
-    // across the change of screens. The scene stops drawing once its canvas
-    // has left the page.
-    void import('../../../native-shell/scenery')
-      .then(({ startScenery, cameraForPlan }) => {
-        if (!cancelled) startScenery(box, { frame: 320, camera: cameraForPlan(1), haze: false });
-      })
-      // Without the landscape the box keeps its plain sea colour.
-      .catch(reportNativeFailure);
-    return () => {
-      cancelled = true;
-      box.querySelector('canvas.scenery')?.remove();
-    };
-  }, []);
-
-  return (
-    <div className="al-hero" ref={hero}>
-      <img className="al-logo" src="/logo-light.svg" alt="TREK" />
-      {host && (
-        <div className="al-card">
-          <div className="al-card-text">
-            <small>
-              <Lock size={12} strokeWidth={2.6} aria-hidden="true" />
-              {t('native.connect.yourTrek')}
-            </small>
-            <div className="al-host" dir="ltr">
-              <Globe size={17} aria-hidden="true" />
-              <span>{host}</span>
-            </div>
-          </div>
-          <button type="button" className="al-change" onClick={changeServer} aria-label={t('native.changeServer')}>
-            {t('common.change')}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Notice({ tone, children }: { tone?: 'warn'; children: React.ReactNode }) {
-  return (
-    <div className={tone ? `al-notice ${tone}` : 'al-notice'} role={tone ? undefined : 'alert'}>
-      <AlertCircle size={18} aria-hidden="true" />
-      <div>{children}</div>
-    </div>
-  );
-}
-
-/**
- * A field on a white card, the label above the input, as on the address screen.
- * A control beside the input (the password's eye) sits outside the label, so
- * the label names the input alone.
- */
-function Field({
-  label,
-  after,
-  ...input
-}: { label: string; after?: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <div className={after ? 'al-fld-wrap with-after' : 'al-fld-wrap'}>
-      <label className="al-fld">
-        <span className="al-lab">{label}</span>
-        <input {...input} />
-      </label>
-      {after && <span className="al-after">{after}</span>}
-    </div>
-  );
 }
 
 function OidcOnly({ login }: { login: Login }) {
