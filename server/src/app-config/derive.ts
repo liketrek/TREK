@@ -327,6 +327,7 @@ export function deriveIntegrations(raw: RawEnv) {
      * request whose prompt plus cap overruns its context (#2677).
      */
     llmMaxOutputTokens: positiveIntOr(raw.LLM_MAX_OUTPUT_TOKENS, 0) || undefined,
+    openRouterProvider: raw.OPENROUTER_PROVIDER?.trim() || undefined,
     /**
      * The operator's word on live flight status, as the admin setting spells it
      * ('true'/'false'), or undefined when unset or not a boolean: then the admin

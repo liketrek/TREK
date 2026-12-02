@@ -1,3 +1,4 @@
+import { openRouterRequestOptions } from '../../../utils/openRouterRequest';
 import { logWarn } from '../../audit/audit-log.logger';
 import type {
   AiChatClient,
@@ -194,6 +195,7 @@ export class OpenAiChatClient implements AiChatClient {
   private send(request: AiChatRequest, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
     const body = {
       model: this.model,
+      ...openRouterRequestOptions(this.baseUrl, this.model),
       stream: true,
       stream_options: { include_usage: true },
       messages: toChatMessages(request, this.model),

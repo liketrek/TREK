@@ -1,4 +1,5 @@
 import { readEnv } from '../../../app-config';
+import { openRouterRequestOptions } from '../../../utils/openRouterRequest';
 import { safeFetchLlm } from '../../../utils/ssrfGuard';
 import { parseLenientJson, toReservationList } from '../lenient-json';
 import type { LlmExtractionClient, LlmExtractionInput } from '../llm-provider.interface';
@@ -113,6 +114,7 @@ export class OpenAiCompatibleClient implements LlmExtractionClient {
     const buildBody = (shape: RequestShape) => {
       const baseBody = {
         model: input.model,
+        ...openRouterRequestOptions(base, input.model),
         [shape.tokenParam]: maxTokens,
         // Extraction is a deterministic task — Ollama defaults to 0.7, which makes
         // small models (NuExtract) drop fields or return empty. Pin to 0, and only
