@@ -21,7 +21,7 @@ import {
   AUTH_PROXY_DOCS_URL,
   CLIENT_CERT_DOCS_URL,
   CLOUD_TERMS_URL,
-  CLOUD_URL,
+  CLOUD_URL as PRODUCTION_CLOUD_URL,
   PLAY_SUBSCRIPTIONS_URL,
   PRIVACY_URL,
   STORE_TERMS_URL,
@@ -57,6 +57,13 @@ document.documentElement.dir = directionOf(locale);
 
 const root = document.getElementById('shell')!;
 const PROBE_TIMEOUT_MS = 8000;
+const cloudSandbox = typeof __TREK_STORE_SANDBOX_ORIGIN__ === 'string' ? __TREK_STORE_SANDBOX_ORIGIN__ : undefined;
+const CLOUD_URL = cloudSandbox ?? PRODUCTION_CLOUD_URL;
+const cloudHttpOptions = {
+  connectTimeout: PROBE_TIMEOUT_MS,
+  readTimeout: PROBE_TIMEOUT_MS,
+  ...(cloudSandbox ? { disableRedirects: true } : {}),
+};
 
 const iap = getIapClient();
 /**
@@ -104,6 +111,30 @@ const get: ProbeGet = async (url) => {
     return { status: response.status, data: response.data, url: response.url, headers: response.headers };
   }
 };
+
+// Keep Cloud sandbox requests on their requested host, including during tenant provisioning.
+const cloudGet: ProbeGet = cloudSandbox ? (url) => CapacitorHttp.get({ url, ...cloudHttpOptions }) : get;
+
+function isCloudSandboxTenant(address: string, sandboxOrigin: string): boolean {
+  let tenant: URL;
+  try {
+    tenant = new URL(address);
+  } catch {
+    return false;
+  }
+  const suffix = `.${new URL(sandboxOrigin).hostname}`;
+  const slug = tenant.hostname.slice(0, -suffix.length);
+  return (
+    tenant.origin === `https://${tenant.hostname}` &&
+    !tenant.username &&
+    !tenant.password &&
+    tenant.hostname.endsWith(suffix) &&
+    /^[a-z0-9-]+$/.test(slug) &&
+    tenant.pathname === '/' &&
+    !tenant.search &&
+    !tenant.hash
+  );
+}
 
 function failureMessage(reason: ProbeFailure): string {
   switch (reason) {
@@ -722,7 +753,7 @@ interface CloudPlans {
 
 async function fetchPlans(): Promise<CloudPlans | null> {
   try {
-    const res = await get(`${CLOUD_URL}/api/plans`);
+    const res = await cloudGet(`${CLOUD_URL}/api/plans`);
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const body = (data ?? {}) as { plans?: CloudPlan[]; ordering?: string };
     const plans = Array.isArray(body.plans) ? body.plans.filter((plan) => isNewCloudPlan(plan.id)) : [];
@@ -1118,7 +1149,7 @@ type SlugStatus = 'available' | 'taken' | 'invalid' | 'reserved' | 'error';
 
 async function slugStatus(slug: string): Promise<SlugStatus> {
   try {
-    const res = await get(`${CLOUD_URL}/api/slug/check?slug=${encodeURIComponent(slug)}`);
+    const res = await cloudGet(`${CLOUD_URL}/api/slug/check?slug=${encodeURIComponent(slug)}`);
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const status = (data as { status?: string })?.status;
     if (status === 'available' || status === 'taken' || status === 'invalid' || status === 'reserved') return status;
@@ -1138,12 +1169,12 @@ async function fetchConsent(): Promise<CloudPurchaseAgreement | null> {
     const res = await CapacitorHttp.get({
       url: `${CLOUD_URL}/api/iap/consent`,
       params: { lang: locale === 'de' ? 'de' : 'en' },
-      connectTimeout: PROBE_TIMEOUT_MS,
-      readTimeout: PROBE_TIMEOUT_MS,
+      ...cloudHttpOptions,
     });
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-    const body = (data ?? {}) as { version?: unknown; deviations?: unknown };
+    const body = (data ?? {}) as { version?: unknown; deviations?: unknown; iapEnvironment?: unknown };
     if (res.status !== 200 || typeof body.version !== 'string' || typeof body.deviations !== 'string') return null;
+    if (cloudSandbox && body.iapEnvironment !== 'sandbox') return null;
     if (!body.version || !body.deviations) return null;
     return { version: body.version, text: body.deviations };
   } catch {
@@ -1171,8 +1202,7 @@ async function redeemPurchase(
     const res = await CapacitorHttp.post({
       url: `${CLOUD_URL}/api/iap/redeem`,
       headers: { 'content-type': 'application/json' },
-      connectTimeout: PROBE_TIMEOUT_MS,
-      readTimeout: PROBE_TIMEOUT_MS,
+      ...cloudHttpOptions,
       // The language of the contract confirmation mail.
       data: {
         platform: purchase.platform,
@@ -1190,6 +1220,9 @@ async function redeemPurchase(
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const body = (data ?? {}) as { instanceUrl?: string; code?: string; welcome?: string };
     if ((res.status === 200 || res.status === 201) && typeof body.instanceUrl === 'string') {
+      if (cloudSandbox && !isCloudSandboxTenant(body.instanceUrl, cloudSandbox)) {
+        return { ok: false, code: 'redeem-failed' };
+      }
       const welcome =
         typeof body.welcome === 'string' && /^[A-Za-z0-9_-]{43}$/.test(body.welcome) ? body.welcome : undefined;
       return { ok: true, instanceUrl: body.instanceUrl, ...(welcome ? { welcome } : {}) };
@@ -1687,8 +1720,8 @@ function showProvisioning(instanceUrl: string, welcome?: string): void {
   const deadline = Date.now() + 180_000;
   const poll = async (): Promise<void> => {
     if (!view.screen.node.isConnected) return;
-    const result = await probeServer(instanceUrl, get);
-    if (result.ok) {
+    const result = await probeServer(instanceUrl, cloudGet);
+    if (result.ok && (!cloudSandbox || new URL(result.url).origin === new URL(instanceUrl).origin)) {
       await ready(result.url);
       return;
     }
