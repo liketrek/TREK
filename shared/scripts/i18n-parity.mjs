@@ -114,10 +114,6 @@ export const NOT_PLURAL = [
   { key: 'dawarich.duration.hours', because: 'a duration in a unit symbol (h), the same for any number' },
   { key: 'dawarich.duration.hoursMinutes', because: 'a duration in unit symbols (h, min), the same for any number' },
   { key: 'files.uploadErrorSize', because: 'a size limit in a unit symbol (MB), the same for any number' },
-  {
-    key: 'native.plans.aiPerMonth',
-    because: 'a monthly document allowance before a unit ("25 / month"), always in the tens',
-  },
 ];
 
 /**
