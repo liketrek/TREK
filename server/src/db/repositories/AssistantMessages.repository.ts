@@ -75,6 +75,18 @@ export class AssistantMessagesRepository extends TrekRepository<AssistantMessage
     return row ?? null;
   }
 
+  async lastUserBefore(threadId: number, messageId: number): Promise<AssistantMessageRow | undefined> {
+    return this.db()
+      .selectFrom('assistant_messages')
+      .select(COLUMNS)
+      .where('thread_id', '=', threadId)
+      .where('role', '=', 'user')
+      .where('id', '<', messageId)
+      .orderBy('id', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+  }
+
   /** The last `limit` messages of a thread, oldest first. */
   async listLatest(threadId: number, limit: number): Promise<AssistantMessageRow[]> {
     const rows = await this.db()

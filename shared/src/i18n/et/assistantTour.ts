@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    '{provider} jõudis pärast marsruudi arvutamist piiranguni. Marsruudi eelvaade on endiselt saadaval.',
+  'assistant.card.tour.longDetour': 'See marsruut teeb pika ringi. Enne lisamist kontrolli teekonda kaardil.',
   'assistant.step.planningWalk': 'Planeerin jalutuskäiku',
   'assistant.step.planningRoute': 'Planeerin marsruuti',
   'assistant.step.readingTour': 'Loen retke',

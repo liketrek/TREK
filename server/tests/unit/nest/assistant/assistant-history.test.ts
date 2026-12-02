@@ -61,6 +61,31 @@ function call(id: string, state: string, extra: Partial<AssistantToolCallRow> = 
 const NOW = new Date('2026-10-21T10:05:00Z');
 
 describe('toChatHistory', () => {
+  it('leaves diagnostic place writes out of model history while keeping real calls in the same step', () => {
+    const rows = [
+      row('user', [{ type: 'text', text: 'Record a booking' }]),
+      row(
+        'assistant',
+        [
+          {
+            type: 'tool-call',
+            toolCallId: 'probe',
+            toolName: 'create_place',
+            args: { name: '__probe5__' },
+            result: 'Discarded',
+          },
+          { type: 'tool-call', toolCallId: 'read', toolName: 'list_places', args: {}, result: [] },
+        ],
+        { provider_state: '{"adapter":"openai-responses","items":[{"type":"function_call","call_id":"probe"}]}' },
+      ),
+    ];
+    expect(toChatHistory(rows, new Map())).toEqual([
+      { role: 'user', text: 'Record a booking' },
+      { role: 'assistant', text: '', toolCalls: [{ id: 'read', name: 'list_places', args: {} }], providerState: null },
+      { role: 'tool', toolCallId: 'read', name: 'list_places', output: '[]' },
+    ]);
+  });
+
   it('ASTHIS-001: starts at the first user message and answers every call', () => {
     const rows = [
       row('assistant', [{ type: 'text', text: 'orphan' }]),

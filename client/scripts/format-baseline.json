@@ -640,7 +640,6 @@
   "src/components/Planner/PlaceFormModal.helpers.test.ts",
   "src/components/Planner/PlaceFormModal.helpers.ts",
   "src/components/Planner/PlaceFormModal.test.tsx",
-  "src/components/Planner/PlaceFormModal.tsx",
   "src/components/Planner/PlaceInspector.test.tsx",
   "src/components/Planner/PlaceInspector.tsx",
   "src/components/Planner/PlacesBulkCategoryModal.test.tsx",

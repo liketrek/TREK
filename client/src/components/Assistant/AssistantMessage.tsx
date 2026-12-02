@@ -139,7 +139,8 @@ function Answer({ message }: { message: StoredMessage }) {
   });
   const blocks = useMemo(() => messageBlocks(message, writing), [message, writing]);
   const share = useAssistantShare(tripId, message, writing);
-  const last = blocks[blocks.length - 1];
+  const end = blocks[blocks.length - 1];
+  const last = end?.kind === 'sources' ? blocks[blocks.length - 2] : end;
   const hasText = blocks.some((b) => b.kind === 'text');
   const tail = tailStart(blocks);
 

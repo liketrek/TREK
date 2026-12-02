@@ -5,6 +5,7 @@ import { useTranslation } from '../../../../i18n';
 import { SoftPill } from '../../../Planner/planParts';
 import { TourNotice } from '../../../Tours/tourParts';
 import { useCardFormat } from '../parts/useCardFormat';
+import { hasLongHikeDetour } from './tourRouteModel';
 import { PROBLEM_LOOK, WARNING_LOOK } from './tourRouteWords';
 
 /**
@@ -49,6 +50,18 @@ export function TourRouteProblem({ card }: { card: TourRouteCard }) {
     <div className="mt-2">
       <TourNotice tone="warning" icon={<AlertTriangle size={12} strokeWidth={2} aria-hidden="true" />}>
         {text}
+      </TourNotice>
+    </div>
+  );
+}
+
+export function TourRouteDetour({ card }: { card: TourRouteCard }) {
+  const { t } = useTranslation();
+  if (!hasLongHikeDetour(card)) return null;
+  return (
+    <div className="mt-2">
+      <TourNotice tone="warning" icon={<AlertTriangle size={12} strokeWidth={2} aria-hidden="true" />}>
+        {t('assistant.card.tour.longDetour')}
       </TourNotice>
     </div>
   );

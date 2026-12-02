@@ -258,6 +258,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Mencari di web',
   'assistant.step.webSearchFor': 'Mencari “{query}” di web',
   'assistant.sources.title': 'Sumber',
+  'assistant.sources.more': 'Sumber lainnya',
   'assistant.step.weatherAt': 'Memeriksa cuaca di {place}',
   'assistant.change.timeline.overlap': 'Bertabrakan dengan {place}',
   'assistant.change.viewOnMap': 'Lihat di peta',

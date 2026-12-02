@@ -256,6 +256,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'ウェブを検索中',
   'assistant.step.webSearchFor': 'ウェブで「{query}」を検索中',
   'assistant.sources.title': '出典',
+  'assistant.sources.more': 'その他の出典',
   'assistant.step.weatherAt': '{place}の天気を確認中',
   'assistant.change.timeline.overlap': '{place}と重なっています',
   'assistant.change.viewOnMap': '地図で見る',

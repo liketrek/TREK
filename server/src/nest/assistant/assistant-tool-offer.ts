@@ -309,8 +309,11 @@ type ToolGroups = Readonly<Record<string, ToolGroup>>;
  * listed here, nor added by a package (`toolControllers` in its cards),
  * belongs to the core, which every step offers.
  */
+export const BOOKING_TOOL_GROUP = 'bookings';
+export const TOUR_TOOL_GROUP = 'tours';
+
 const CORE_TOOL_GROUPS: ToolGroups = {
-  bookings: {
+  [BOOKING_TOOL_GROUP]: {
     about:
       "The trip's bookings: flights, trains, stays and every other reservation, the hotels and other " +
       'accommodation, airports, the live status of a flight, and the bookings and tours a place of the trip is ' +
@@ -342,7 +345,7 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     controllers: ['TagsMcp', 'TripTagsMcp', 'CategoriesMcp'],
     tripPart: true,
   },
-  tours: {
+  [TOUR_TOOL_GROUP]: {
     about:
       'Tours: hikes (also over several days in stages), city walks, bike tours (road, gravel, mountain bike), ' +
       'runs (road and trail), rides, paddling and ski and winter tours; plan and save every one of them, change ' +

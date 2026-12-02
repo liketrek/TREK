@@ -267,6 +267,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Keres a weben',
   'assistant.step.webSearchFor': 'Keres a weben: „{query}”',
   'assistant.sources.title': 'Források',
+  'assistant.sources.more': 'További források',
   'assistant.step.weatherAt': 'Időjárás ellenőrzése: {place}',
   'assistant.change.timeline.overlap': 'Ütközik ezzel: {place}',
   'assistant.change.viewOnMap': 'Megnézem a térképen',

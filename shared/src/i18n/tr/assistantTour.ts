@@ -1,6 +1,10 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    'Rota hesaplandıktan sonra {provider} sınıra ulaştı. Rota önizlemesi hâlâ kullanılabilir.',
+  'assistant.card.tour.longDetour':
+    'Bu rota uzun bir dolambaç yapıyor. Eklemeden önce güzergâhı haritada kontrol edin.',
   'assistant.step.planningWalk': 'Gezinti planlanıyor',
   'assistant.step.planningRoute': 'Rota planlanıyor',
   'assistant.step.readingTour': 'Tur okunuyor',

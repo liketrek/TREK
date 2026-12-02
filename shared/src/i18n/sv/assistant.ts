@@ -265,6 +265,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Söker på webben',
   'assistant.step.webSearchFor': 'Söker på webben efter ”{query}”',
   'assistant.sources.title': 'Källor',
+  'assistant.sources.more': 'Fler källor',
   'assistant.step.weatherAt': 'Kollar vädret i {place}',
   'assistant.change.timeline.overlap': 'Krockar med {place}',
   'assistant.change.viewOnMap': 'Visa på kartan',

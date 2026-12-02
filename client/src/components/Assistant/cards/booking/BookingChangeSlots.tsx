@@ -1,8 +1,12 @@
-import type { TrekCardOf } from '@trek/shared';
+import { withoutRepeatedBookingReference, type TrekCardOf } from '@trek/shared';
 
+import { useTranslation } from '../../../../i18n';
 import AssistantChangeFields from '../../AssistantChangeFields';
 import type { ChangeItem } from '../../assistantParts';
+import { verbLookOf } from '../cardLooks';
 import { BookingList } from './BookingBlock';
+import BookingCard from './BookingCard';
+import { isSingleBookingDraft } from './bookingCardModel';
 
 /**
  * The booking card inside a change row. The row keeps its choice, its tile
@@ -17,8 +21,28 @@ interface SlotProps {
   item: ChangeItem;
 }
 
-/** The card under the row; the row itself leads to the booking once it is saved. */
-export function BookingChangeBody({ card }: SlotProps) {
+/** New single bookings carry their action in the card head. */
+export function BookingChangeBody({ card, item }: SlotProps) {
+  const { t } = useTranslation();
+  const booking = card.items[0];
+  if (booking && isSingleBookingDraft(card)) {
+    const preview = item.preview;
+    const reference = preview?.rows.find((row) => row.labelKey === 'confirmation')?.after.trim() || undefined;
+    const notes = preview?.rows.find((row) => row.labelKey === 'notes')?.after ?? '';
+    return (
+      <BookingCard
+        item={booking}
+        card={card}
+        actions={false}
+        proposal={{
+          label: t(verbLookOf(preview?.verbKey ?? 'addReservation').labelKey),
+          notes: withoutRepeatedBookingReference(notes, reference),
+          reference,
+          receipt: preview?.rows.find((row) => row.labelKey === 'attachedTo')?.after,
+        }}
+      />
+    );
+  }
   return <BookingList items={card.items} more={card.more} card={card} actions={false} />;
 }
 

@@ -267,6 +267,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Recherche sur le web',
   'assistant.step.webSearchFor': 'Recherche sur le web de « {query} »',
   'assistant.sources.title': 'Sources', // same-as-en
+  'assistant.sources.more': 'Plus de sources',
   'assistant.step.weatherAt': 'Vérifie la météo à {place}',
   'assistant.change.timeline.overlap': 'Chevauche {place}',
   'assistant.change.viewOnMap': 'Voir sur la carte',

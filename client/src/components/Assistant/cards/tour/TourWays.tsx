@@ -3,6 +3,7 @@ import { Route as RouteIcon } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { useTranslation } from '../../../../i18n';
+import { preferredRouteEntry } from '../../../../store/assistantRouteModel';
 import { chatOf, useAssistantStore } from '../../../../store/assistantStore';
 import { useSettingsStore } from '../../../../store/settingsStore';
 import type { DistanceUnit } from '../../../../types';
@@ -79,7 +80,7 @@ function WayOption({
   entry: RouteEntry;
   index: number;
   chosen: boolean;
-  chosenWay: LegVariant;
+  chosenWay: LegVariant | null;
   chosenLetter: string;
   unit: DistanceUnit;
   onSelect: () => void;
@@ -118,8 +119,14 @@ function WayOption({
           {/* Ways of a ride or a run may differ by profile: each says its own. */}
           {entry.card.routingProfile && <TourGrade card={entry.card} />}
         </span>
-        <WayFigures way={way} unit={unit} />
-        {!chosen && <WayDelta way={way} chosen={chosenWay} letter={chosenLetter} unit={unit} />}
+        {entry.card.routed ? (
+          <WayFigures way={way} unit={unit} />
+        ) : (
+          <span className="text-caption text-warning">{t('map.overview.notRouted')}</span>
+        )}
+        {!chosen && entry.card.routed && chosenWay && (
+          <WayDelta way={way} chosen={chosenWay} letter={chosenLetter} unit={unit} />
+        )}
       </span>
     </button>
   );
@@ -156,7 +163,7 @@ function WaysCard({
     [entries, chosenIndex]
   );
 
-  const chosenWay = legVariantOf(chosen.card, chosenKey);
+  const chosenWay = chosen.card.routed ? legVariantOf(chosen.card, chosenKey) : null;
   // Side by side where the window is roomy; on the phone the ways stay rows, so a finger scrubs the profile freely.
   let columns = '';
   if (density === 'roomy' && variant !== 'fullscreen') columns = entries.length >= 3 ? 'grid-cols-3' : 'grid-cols-2';
@@ -216,10 +223,8 @@ function WaysCard({
 export default function TourWays({ entries }: { entries: readonly RouteEntry[] }) {
   const { tripId } = useAssistantView();
   const blockKey = `tour:${entries[0]?.toolCallId ?? ''}`;
-  const picked = useAssistantStore((s) => chatOf(s, tripId).picks[blockKey] ?? null);
-  const index = entries.findIndex((entry) => entry.toolCallId === picked);
-  const chosenIndex = index < 0 ? 0 : index;
-  const chosen = entries[chosenIndex];
+  const picked = useAssistantStore((s) => chatOf(s, tripId).picks[blockKey]);
+  const chosen = preferredRouteEntry(entries, picked);
   if (!chosen) return null;
-  return <WaysCard entries={entries} chosen={chosen} chosenIndex={chosenIndex} blockKey={blockKey} />;
+  return <WaysCard entries={entries} chosen={chosen} chosenIndex={entries.indexOf(chosen)} blockKey={blockKey} />;
 }

@@ -157,7 +157,10 @@ export function useAssistantMapLink(options: MapLinkOptions): AssistantMapProps 
  * on every frame, does not render the whole planner each time.
  */
 function useGhostCandidates(tripId: number): GhostCandidate[] {
-  const signature = useAssistantStore((s) => JSON.stringify(ghostCandidates(chatOf(s, tripId).messages)));
+  const signature = useAssistantStore((s) => {
+    const { messages, planEdits, planEditPreview } = chatOf(s, tripId);
+    return JSON.stringify(ghostCandidates(messages, planEdits, planEditPreview));
+  });
   return useMemo(() => JSON.parse(signature) as GhostCandidate[], [signature]);
 }
 

@@ -32,6 +32,7 @@ type Toast = ReturnType<typeof useToast>;
 export interface PlaceFormOptions {
   t: Translate;
   toast: Toast;
+  initialForm?: PlaceFormData;
   /** Files and pictures pasted into the form become attachments only for a member who may upload. */
   canUploadFiles: boolean;
 }
@@ -43,8 +44,8 @@ export interface PlaceFormOptions {
  * wrote (see mergeResult), the files chosen before the place exists, what the details
  * column describes, and the duplicate warning a first save of a new place may raise.
  */
-export function usePlaceForm({ t, toast, canUploadFiles }: PlaceFormOptions) {
-  const [form, setForm] = useState<PlaceFormData>(DEFAULT_FORM);
+export function usePlaceForm({ t, toast, canUploadFiles, initialForm = DEFAULT_FORM }: PlaceFormOptions) {
+  const [form, setForm] = useState<PlaceFormData>(initialForm);
   // Which fields the last picked search result wrote. Anything in here belongs
   // to that place and goes when another is picked; anything outside it is the
   // user's and survives. See mergeResult.

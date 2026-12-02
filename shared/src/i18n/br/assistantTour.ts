@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    'O {provider} atingiu um limite após o cálculo da rota. A prévia continua disponível.',
+  'assistant.card.tour.longDetour': 'Esta rota faz um desvio longo. Confira o trajeto no mapa antes de adicioná-la.',
   'assistant.step.planningWalk': 'Planejando a caminhada',
   'assistant.step.planningRoute': 'Planejando a rota',
   'assistant.step.readingTour': 'Lendo o passeio',

@@ -250,6 +250,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': '正在網路上搜尋',
   'assistant.step.webSearchFor': '正在網路上搜尋「{query}」',
   'assistant.sources.title': '來源',
+  'assistant.sources.more': '更多來源',
   'assistant.step.weatherAt': '正在查看{place}的天氣',
   'assistant.change.timeline.overlap': '與{place}時間重疊',
   'assistant.change.viewOnMap': '在地圖上查看',

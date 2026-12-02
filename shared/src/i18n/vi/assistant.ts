@@ -256,6 +256,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Đang tìm trên web',
   'assistant.step.webSearchFor': 'Đang tìm “{query}” trên web',
   'assistant.sources.title': 'Nguồn',
+  'assistant.sources.more': 'Thêm nguồn',
   'assistant.step.weatherAt': 'Đang xem thời tiết ở {place}',
   'assistant.change.timeline.overlap': 'Trùng với {place}',
   'assistant.change.viewOnMap': 'Xem trên bản đồ',

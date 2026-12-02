@@ -268,6 +268,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Hľadá na webe',
   'assistant.step.webSearchFor': 'Hľadá na webe „{query}“',
   'assistant.sources.title': 'Zdroje',
+  'assistant.sources.more': 'Ďalšie zdroje',
   'assistant.step.weatherAt': 'Zisťuje počasie v {place}',
   'assistant.change.timeline.overlap': 'Prekrýva sa s {place}',
   'assistant.change.viewOnMap': 'Pozrieť na mape',

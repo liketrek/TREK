@@ -263,6 +263,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'מחפש ברשת',
   'assistant.step.webSearchFor': 'מחפש ברשת את “{query}”',
   'assistant.sources.title': 'מקורות',
+  'assistant.sources.more': 'מקורות נוספים',
   'assistant.step.weatherAt': 'בודק את מזג האוויר ב-{place}',
   'assistant.change.timeline.overlap': 'חופף ל-{place}',
   'assistant.change.viewOnMap': 'הצגה במפה',

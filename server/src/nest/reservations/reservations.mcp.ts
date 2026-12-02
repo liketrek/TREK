@@ -361,16 +361,25 @@ export class ReservationsMcp {
 
   @Tool({
     name: 'create_reservation',
-    description: 'Recommend a reservation for a trip. Created as pending, so the user must confirm it. For anything travelled ON (flight, train, bus, car, taxi, bicycle, cruise, ferry, transport_other) use create_transport instead. Linking: hotel → use place_id + start_day_id + end_day_id (all three required to create the accommodation link); restaurant/event/tour/activity/parking/other → use assignment_id. Set price to record the cost; it will appear on the booking and in the Budget tab.',
+    description:
+      'Record a trip reservation that defaults to pending. For flights and other transport use create_transport. Link hotels with place_id, start_day_id and end_day_id. Link other reservations with assignment_id. Set price to record the cost on the booking and in the Budget tab.',
     inputSchema: {
       tripId: idSchema,
       title: z.string().min(1).max(200),
       type: z.enum(BOOKING_TYPES).describe('Reservation type: "hotel", "restaurant", "event", "tour", "activity", "parking", or "other"'),
+      status: z
+        .enum(['pending', 'confirmed'])
+        .optional()
+        .describe('Use confirmed when the provider already confirmed the reservation; otherwise leave pending'),
       reservation_time: z.string().optional().describe('ISO 8601 datetime or time string'),
       reservation_end_time: z.string().optional().describe('When it ends: a dinner from 19:00 to 21:30, a tour that runs all afternoon. Ignored for hotels, whose span is the check-in/check-out days.'),
       url: urlField,
       location: z.string().max(500).optional(),
-      confirmation_number: z.string().max(100).optional(),
+      confirmation_number: z
+        .string()
+        .max(100)
+        .optional()
+        .describe('Exact booking code or confirmation number, separate from notes'),
       notes: z.string().max(1000).optional(),
       day_id: idSchema.optional(),
       place_id: idSchema.optional().describe('Hotel place to link (hotel type only)'),
@@ -386,8 +395,11 @@ export class ReservationsMcp {
     access: { group: 'reservations', mode: 'write' },
   })
   async createReservation(
-    { tripId, title, type, reservation_time, reservation_end_time, url, location, confirmation_number, notes, day_id, place_id, start_day_id, end_day_id, check_in, check_out, assignment_id, price, budget_category }: {
+    { tripId, title, type,
+      status,
+      reservation_time, reservation_end_time, url, location, confirmation_number, notes, day_id, place_id, start_day_id, end_day_id, check_in, check_out, assignment_id, price, budget_category }: {
       tripId: number; title: string; type: BookingType;
+      status?: 'pending' | 'confirmed';
       reservation_time?: string; reservation_end_time?: string; url?: string; location?: string; confirmation_number?: string; notes?: string;
       day_id?: number; place_id?: number; start_day_id?: number; end_day_id?: number;
       check_in?: string; check_out?: string; assignment_id?: number; price?: number; budget_category?: string;
@@ -418,7 +430,9 @@ export class ReservationsMcp {
 
     // The booking and its linked cost are one write, the same use case REST runs.
     const { reservation } = await this.writes.createBooking(String(tripId), {
-      title, type, reservation_time, reservation_end_time, url, location, confirmation_number,
+      title, type,
+        status,
+        reservation_time, reservation_end_time, url, location, confirmation_number,
       notes, day_id, place_id, assignment_id,
       create_accommodation: createAccommodation,
       metadata,

@@ -1,5 +1,6 @@
 import {
   ASSISTANT_FOLLOW_UPS_TOOL,
+  assistantSourceTitle,
   type AssistantApplied,
   type AssistantChangeEffect,
   type AssistantChangeLabelKey,
@@ -39,6 +40,8 @@ export interface ToolStep {
   toolName: string;
   /** Still waiting for its result while the answer is being written. */
   running: boolean;
+  query?: string;
+  categories?: string[];
 }
 
 /**
@@ -50,6 +53,7 @@ export type ChangeState = 'pending' | 'applying' | 'applied' | 'failed' | 'disca
 
 export interface ChangeItem {
   toolCallId: string;
+  args?: unknown;
   /** What the card says about it; null until the preview arrived. */
   preview: AssistantChangePreview | null;
   /** The receipt of an applied change. */
@@ -269,6 +273,7 @@ function changeItemOf(
   const applied = receipts.get(part.toolCallId) ?? null;
   return {
     toolCallId: part.toolCallId,
+    ...(preview?.verbKey === 'addPlaceToDay' || preview?.verbKey === 'assignPlace' ? { args: part.args } : {}),
     preview,
     applied,
     state: changeState(part, applied),
@@ -295,8 +300,8 @@ function changeState(part: ToolCallPart, applied: AssistantApplied | null): Chan
  * The places of all its searches join into one strip where the newest search
  * sat, each place once, without the ones a change the model proposed in the
  * answer already holds; the weather of all steps joins
- * into one row where the first look sat. A strip does not split the steps
- * around it: a step after it joins the row of steps before it.
+ * into one row where the first look sat. The sources of all steps sit together
+ * at the end of the answer.
  *
  * A reading tool's card joins the cards block of its group (by `rules`, the
  * kinds' looks unless a test hands others) when only steps lie between them;
@@ -311,6 +316,7 @@ export function messageBlocks(
   const previews = new Map<string, AssistantChangePreview>();
   const receipts = new Map<string, AssistantApplied>();
   const cards = new Map<string, TrekCard>();
+  const sources = new Map<string, AssistantSources['sources'][number]>();
   const changeIds = new Set<string>();
   const effects: AssistantChangeEffect[] = [];
   // A place the user suggested from the strip stays on it, marked as suggested.
@@ -324,6 +330,11 @@ export function messageBlocks(
       previews.set(part.data.toolCallId, part.data);
       if (part.data.effect && !fromStrip.has(part.data.toolCallId)) effects.push(part.data.effect);
       changeIds.add(part.data.toolCallId);
+    } else if (part.type === 'data-trek-sources') {
+      for (const { url, title } of part.data.sources) {
+        const previous = sources.get(url);
+        if (!previous?.title || previous.title === url) sources.set(url, { url, title: assistantSourceTitle(title) });
+      }
     } else if (part.type === 'data-trek-applied') receipts.set(part.data.toolCallId, part.data);
     else if (part.type === 'data-trek-places') lastPlaces = index;
     else if (part.type === 'data-trek-weather' && firstWeather < 0) firstWeather = index;
@@ -335,6 +346,9 @@ export function messageBlocks(
   const changeCards = message.parts.flatMap((p) => (p.type === 'data-trek-change' && p.data.card ? [p.data.card] : []));
   const placesHidden =
     [...cards.values(), ...changeCards].some((card) => rules.hidesFoundPlaces?.(card) === true) ||
+    [...previews.values()].some(
+      (preview) => preview.verbKey === 'addPlaceToDay' || preview.verbKey === 'assignPlace'
+    ) ||
     message.parts.some((p) => p.type === 'tool-call' && TOUR_PLANNING_TOOLS.has(p.toolName));
   const blocks: MessageBlock[] = [];
   message.parts.forEach((part, index) => {
@@ -345,10 +359,6 @@ export function messageBlocks(
     if (part.type === 'data-trek-places' && index === lastPlaces && !placesHidden) {
       const strip = placesBlock(message, effects, index);
       if (strip) blocks.push(strip);
-      return;
-    }
-    if (part.type === 'data-trek-sources') {
-      blocks.push({ kind: 'sources', key: `sources-${index}`, sources: part.data.sources });
       return;
     }
     if (part.type === 'data-trek-weather' && index === firstWeather) {
@@ -373,16 +383,33 @@ export function messageBlocks(
       blocks.push({ kind: 'remembered', key: `remembered-${part.toolCallId}`, note });
       return;
     }
-    const step: ToolStep = {
-      toolCallId: part.toolCallId,
-      toolName: part.toolName,
-      running: writing && part.result === undefined,
-    };
+    const step = toolStep(part, writing);
     const steps = openSteps(blocks);
     if (steps) steps.steps.push(step);
     else blocks.push({ kind: 'steps', key: `steps-${part.toolCallId}`, steps: [step] });
   });
+  if (sources.size > 0) blocks.push({ kind: 'sources', key: 'sources', sources: [...sources.values()] });
   return withoutYielded(blocks, rules);
+}
+
+function toolStep(part: ToolCallPart, writing: boolean): ToolStep {
+  const { toolCallId, toolName, args } = part;
+  const step = { toolCallId, toolName, running: writing && part.result === undefined };
+  if (!args || typeof args !== 'object') return step;
+  if (toolName === 'search_place' || toolName === 'search_places_via_plugins' || toolName === 'web_search') {
+    const { query } = args as { query?: unknown };
+    if (typeof query === 'string' && query.trim()) {
+      return { ...step, query: query.trim().replace(/\s+/g, ' ').slice(0, 200) };
+    }
+  }
+  if (toolName === 'search_pois') {
+    const { category } = args as { category?: unknown };
+    const categories = (Array.isArray(category) ? category : [category])
+      .filter((entry): entry is string => typeof entry === 'string')
+      .slice(0, 8);
+    if (categories.length) return { ...step, categories };
+  }
+  return step;
 }
 
 /**
@@ -477,6 +504,10 @@ export const CHANGE_LABELS: Record<AssistantChangeLabelKey, { labelKey: string }
  */
 export function tailStart(blocks: MessageBlock[]): number {
   let i = blocks.length;
-  while (i > 0 && (blocks[i - 1].kind === 'text' || blocks[i - 1].kind === 'change')) i -= 1;
+  while (
+    i > 0 &&
+    (blocks[i - 1].kind === 'text' || blocks[i - 1].kind === 'change' || blocks[i - 1].kind === 'sources')
+  )
+    i -= 1;
   return i;
 }

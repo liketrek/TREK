@@ -276,7 +276,13 @@ export class AssignmentsService {
     dayId: string | number,
     placeId: unknown,
     notes?: string | null,
-    opts: { accommodationId?: number; orderIndex?: number; tourStageKey?: string } = {},
+    opts: {
+      accommodationId?: number;
+      orderIndex?: number;
+      tourStageKey?: string;
+      startTime?: string;
+      endTime?: string;
+    } = {},
   ) {
     // Downstream of the caller's own dayExists/placeExists gate in the same
     // request (every real call site), so the non-null assertion is
@@ -306,6 +312,8 @@ export class AssignmentsService {
         order_index: orderIndex,
         notes: notes || null,
         accommodation_id: opts.accommodationId ?? null,
+        assignment_time: opts.startTime,
+        assignment_end_time: opts.endTime,
         tour_stage_key: opts.tourStageKey ?? null,
       });
     });

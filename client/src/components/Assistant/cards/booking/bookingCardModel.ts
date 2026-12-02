@@ -13,6 +13,10 @@ import type { CardEntry } from '../cardTypes';
 /** A status a booking card names in words. */
 type BookingStatus = NonNullable<BookingItem['status']>;
 
+export function isSingleBookingDraft(card: BookingCard): boolean {
+  return card.change === 'create' && card.items.length === 1 && card.more === 0;
+}
+
 /**
  * The planner's tone of a booking (its `toneOf`): a transit hop in the info
  * tone, a confirmed booking green, any other (pending, cancelled) amber; none

@@ -216,7 +216,7 @@ const PROPOSAL_VIA: ReadonlySet<string> = new Set([
  * undone exactly like the same change proposed by the model.
  */
 export const ASSISTANT_SERVER_WRITE_TOOLS: Readonly<Record<string, AssistantWriteTool>> = {
-  [IMPORT_BOOKING_TOOL]: { verbKey: 'importBooking', entity: 'reservation' },
+  [IMPORT_BOOKING_TOOL]: { verbKey: 'importBooking', entity: 'reservation', quiet: true },
   [IMPORT_TOUR_FILE_TOOL]: { verbKey: 'importTour', entity: 'tour' },
   // The card names the verb of the `via` tool; these are its fallbacks.
   [ADD_FOUND_PLACE_TOOL]: { verbKey: 'addPlaceToDay', entity: 'place', quiet: true },
@@ -241,9 +241,33 @@ export function writeToolOf(toolName: string, args: Record<string, unknown>): st
   return toolName;
 }
 
+export const DIAGNOSTIC_PLACE_REFUSAL =
+  'This is a diagnostic placeholder, not a place to add. Do not retry it. Use the tool for the latest user request; for a booking, use the bookings group and call create_reservation or create_transport.';
+
+export function createsPlace(tool: string): boolean {
+  return tool === 'create_place' || tool === 'create_and_assign_place' || tool === 'create_place_accommodation';
+}
+
+export function isDiagnosticPlaceWrite(tool: string, args: Record<string, unknown>): boolean {
+  return (
+    createsPlace(tool) &&
+    typeof args.name === 'string' &&
+    /^__(?:probe|test|dummy|placeholder)(?:[-_ ]?\d+)?__$/iu.test(args.name.trim())
+  );
+}
+
 /** The arguments a found place or a taken proposal runs its `via` tool with: what that tool takes, nothing else. */
 export function foundPlaceArgs(args: Record<string, unknown>): Record<string, unknown> {
-  if (args.via === 'assign_place_to_day') return { dayId: args.dayId, placeId: args.placeId };
+  if (args.via === 'assign_place_to_day') {
+    const { dayId, placeId, place_time, end_time, notes } = args;
+    return {
+      dayId,
+      placeId,
+      ...(place_time === undefined ? {} : { place_time }),
+      ...(end_time === undefined ? {} : { end_time }),
+      ...(notes === undefined ? {} : { notes }),
+    };
+  }
   if (args.via === TOUR_FILE_VIA) {
     // The track's own name stays with the card; the import takes the file's text, its name and the type.
     const { gpx, file_name, tour_type } = args;
@@ -293,8 +317,8 @@ export const CORE_ARG_POLICY: Readonly<
   Record<string, { forced?: Readonly<Record<string, unknown>>; stripped?: readonly string[] }>
 > = {
   get_place_details: { forced: { expand: false, refresh: false } },
-  create_place: { stripped: ['image_url'] },
-  create_and_assign_place: { stripped: ['image_url'] },
+  create_place: { stripped: ['image_url', 'price', 'currency'] },
+  create_and_assign_place: { stripped: ['image_url', 'price', 'currency'] },
   update_place: { stripped: ['image_url'] },
   bulk_update_places: { stripped: ['image_url'] },
   update_trip: { stripped: ['cover_image'] },

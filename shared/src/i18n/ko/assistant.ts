@@ -254,6 +254,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': '웹 검색 중',
   'assistant.step.webSearchFor': '웹에서 “{query}” 검색 중',
   'assistant.sources.title': '출처',
+  'assistant.sources.more': '출처 더 보기',
   'assistant.step.weatherAt': '{place}의 날씨 확인 중',
   'assistant.change.timeline.overlap': '{place}와 겹침',
   'assistant.change.viewOnMap': '지도에서 보기',

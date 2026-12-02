@@ -10,7 +10,7 @@ import TourRouteActions from './TourRouteActions';
 import TourRouteDay from './TourRouteDay';
 import TourRouteHead, { TourRouteFields } from './TourRouteHead';
 import { profileSamples } from './tourRouteModel';
-import { TourRouteProblem, TourRouteWarnings } from './TourRouteNotes';
+import { TourRouteDetour, TourRouteProblem, TourRouteWarnings } from './TourRouteNotes';
 import TourRouteProfile from './TourRouteProfile';
 import TourRouteStops from './TourRouteStops';
 import { routeName } from './tourRouteWords';
@@ -45,6 +45,7 @@ export function TourRouteBody({
   return (
     <>
       <TourRouteFields card={card} />
+      <TourRouteDetour card={card} />
       {/* A way drawn straight has neither heights nor the line to say so under: no section at all. */}
       {(samples.length >= 2 || card.routed) && (
         <CardSection label={t('tours.planner.inspector.elevation')}>

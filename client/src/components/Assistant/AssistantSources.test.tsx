@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { render, screen } from '../../../tests/helpers/render';
+import { fireEvent, render, screen } from '../../../tests/helpers/render';
 import AssistantSources from './AssistantSources';
 import { messageBlocks } from './assistantParts';
 
@@ -31,7 +31,8 @@ describe('AssistantSources', () => {
     expect(screen.getByRole('link', { name: 'example.org' })).toBeInTheDocument();
   });
 
-  it('FE-AI-SOURCES-002: an answer keeps its sources as a block of their own after its text', () => {
+  it('FE-AI-SOURCES-002: bundles citations from multiple steps below the changes and keeps links with JSON titles', () => {
+    const exa = 'https://exa.ai/library/places?example=test';
     const blocks = messageBlocks(
       {
         id: 'm1',
@@ -40,12 +41,46 @@ describe('AssistantSources', () => {
         createdAt: '2026-10-23T10:00:00.000Z',
         parts: [
           { type: 'tool-call', toolCallId: 'web-1', toolName: 'web_search', args: { query: 'x' }, result: 'searched' },
+          {
+            type: 'data-trek-sources',
+            data: {
+              sources: [
+                { url: 'https://a.example', title: 'https://a.example' },
+                { url: exa, title: '{"places":[{"id":"truncated' },
+              ],
+            },
+          },
           { type: 'text', text: 'Eat at the harbour.' },
-          { type: 'data-trek-sources', data: { sources: [{ url: 'https://a.example', title: 'A' }] } },
+          { type: 'tool-call', toolCallId: 'w1', toolName: 'create_todo', args: {}, approval: { id: 'w1' } },
+          { type: 'data-trek-sources', data: { sources: [{ url: 'https://a.example', title: 'Harbour guide' }] } },
         ],
       },
       false
     );
-    expect(blocks.map((block) => block.kind)).toEqual(['steps', 'text', 'sources']);
+    expect(blocks.map((block) => block.kind)).toEqual(['steps', 'text', 'change', 'sources']);
+    const sources = blocks.find((block) => block.kind === 'sources')?.sources;
+    expect(sources).toEqual([
+      { url: 'https://a.example', title: 'Harbour guide' },
+      { url: exa, title: '' },
+    ]);
+    render(<AssistantSources sources={sources ?? []} />);
+    expect(screen.getByRole('link', { name: 'exa.ai' })).toHaveAttribute('href', exa);
+  });
+
+  it('shows three links by default and lets the reader expand and collapse the list', () => {
+    render(
+      <AssistantSources
+        sources={['One', 'Two', 'Three', 'Four'].map((title) => ({ title, url: `https://example.org/${title}` }))}
+      />
+    );
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    const more = screen.getByRole('button', { name: 'More sources' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(screen.getAllByRole('link')).toHaveLength(4);
+    const less = screen.getByRole('button', { name: 'Show less' });
+    expect(less).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(less);
+    expect(screen.getAllByRole('link')).toHaveLength(3);
   });
 });

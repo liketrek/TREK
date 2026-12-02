@@ -36,7 +36,7 @@ const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${
  * field after them adds a new tag, in a colour picked the same way and shown on
  * the field as it is typed. The state is usePlaceTags'; this is its markup.
  */
-export function PlaceFormTags({ tags, t }: { tags: PlaceTagsField; t: Translate }) {
+export function PlaceFormTags({ tags, t, manage = true }: { tags: PlaceTagsField; t: Translate; manage?: boolean }) {
   // Which palette is open: a tag's id, 'new' for the new tag's colour, or none.
   const [palette, setPalette] = useState<number | 'new' | null>(null);
   // The colour a tag shows while its custom colour is being dragged, before it is kept.
@@ -46,6 +46,7 @@ export function PlaceFormTags({ tags, t }: { tags: PlaceTagsField; t: Translate 
     setPalette(null);
     setPreview(null);
   };
+  if (!manage && tags.options.length === 0) return null;
 
   return (
     <div className={PANEL}>
@@ -59,15 +60,19 @@ export function PlaceFormTags({ tags, t }: { tags: PlaceTagsField; t: Translate 
                 className={`${PILL} ${tag.on ? '' : PILL_OFF}`}
                 style={tag.on ? { background: tint(color, 18), borderColor: tint(color, 55) } : undefined}
               >
-                <button
-                  type="button"
-                  aria-label={t('places.tagColor', { name: tag.name })}
-                  aria-expanded={palette === tag.id}
-                  onClick={() => (palette === tag.id ? closePalette() : setPalette(tag.id))}
-                  className={DOT_BUTTON}
-                >
-                  <span aria-hidden="true" className={DOT} style={{ background: color }} />
-                </button>
+                {manage ? (
+                  <button
+                    type="button"
+                    aria-label={t('places.tagColor', { name: tag.name })}
+                    aria-expanded={palette === tag.id}
+                    onClick={() => (palette === tag.id ? closePalette() : setPalette(tag.id))}
+                    className={DOT_BUTTON}
+                  >
+                    <span aria-hidden="true" className={DOT} style={{ background: color }} />
+                  </button>
+                ) : (
+                  <span aria-hidden="true" className={`${DOT} ms-2`} style={{ background: color }} />
+                )}
                 <button
                   type="button"
                   aria-pressed={tag.on}
@@ -95,55 +100,57 @@ export function PlaceFormTags({ tags, t }: { tags: PlaceTagsField; t: Translate 
               </span>
             );
           })}
-          <span
-            className={NEW_TAG}
-            style={{
-              background: tint(tags.newColor, typing ? 14 : 6),
-              borderColor: tint(tags.newColor, typing ? 60 : 35),
-              borderStyle: typing ? 'solid' : 'dashed',
-            }}
-          >
-            <button
-              type="button"
-              aria-label={t('places.newTagColor')}
-              aria-expanded={palette === 'new'}
-              onClick={() => (palette === 'new' ? closePalette() : setPalette('new'))}
-              className={DOT_BUTTON}
+          {manage && (
+            <span
+              className={NEW_TAG}
+              style={{
+                background: tint(tags.newColor, typing ? 14 : 6),
+                borderColor: tint(tags.newColor, typing ? 60 : 35),
+                borderStyle: typing ? 'solid' : 'dashed',
+              }}
             >
-              <span aria-hidden="true" className={DOT} style={{ background: tags.newColor }} />
-            </button>
-            <input
-              type="text"
-              value={tags.name}
-              onChange={(e) => tags.setName(e.target.value)}
-              onKeyDown={tags.handleNameKey}
-              maxLength={TRIP_TAG_NAME_MAX}
-              aria-label={t('places.newTag')}
-              placeholder={t('places.newTag')}
-              className={NEW_TAG_INPUT}
-              style={fs(12, 'body')}
-            />
-            <button
-              type="button"
-              onClick={() => void tags.addNew()}
-              disabled={!tags.canAdd}
-              aria-label={t('places.addTag')}
-              className={ADD_BUTTON}
-              style={tags.canAdd ? { background: tags.newColor, color: 'var(--bg-card)' } : undefined}
-            >
-              <Plus size={13} strokeWidth={2.8} />
-            </button>
-            {palette === 'new' && (
-              <TagColorPopover
-                label={t('places.newTagColor')}
-                value={tags.newColor}
-                onPick={tags.setNewColor}
-                onPreview={tags.setNewColor}
-                onClose={closePalette}
-                t={t}
+              <button
+                type="button"
+                aria-label={t('places.newTagColor')}
+                aria-expanded={palette === 'new'}
+                onClick={() => (palette === 'new' ? closePalette() : setPalette('new'))}
+                className={DOT_BUTTON}
+              >
+                <span aria-hidden="true" className={DOT} style={{ background: tags.newColor }} />
+              </button>
+              <input
+                type="text"
+                value={tags.name}
+                onChange={(e) => tags.setName(e.target.value)}
+                onKeyDown={tags.handleNameKey}
+                maxLength={TRIP_TAG_NAME_MAX}
+                aria-label={t('places.newTag')}
+                placeholder={t('places.newTag')}
+                className={NEW_TAG_INPUT}
+                style={fs(12, 'body')}
               />
-            )}
-          </span>
+              <button
+                type="button"
+                onClick={() => void tags.addNew()}
+                disabled={!tags.canAdd}
+                aria-label={t('places.addTag')}
+                className={ADD_BUTTON}
+                style={tags.canAdd ? { background: tags.newColor, color: 'var(--bg-card)' } : undefined}
+              >
+                <Plus size={13} strokeWidth={2.8} />
+              </button>
+              {palette === 'new' && (
+                <TagColorPopover
+                  label={t('places.newTagColor')}
+                  value={tags.newColor}
+                  onPick={tags.setNewColor}
+                  onPreview={tags.setNewColor}
+                  onClose={closePalette}
+                  t={t}
+                />
+              )}
+            </span>
+          )}
         </div>
       </DialogSection>
     </div>

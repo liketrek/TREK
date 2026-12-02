@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { useNetworkMode } from '../../hooks/useNetworkMode';
 import { useTranslation } from '../../i18n';
 import { chatOf, useAssistantStore } from '../../store/assistantStore';
-import { type AssistantErrorActionKind, connectionErrorOf, errorView } from './assistantModel';
+import { type AssistantErrorActionKind, connectionErrorOf, errorView, hasCurrentTourProposal } from './assistantModel';
 import { AI_SETTINGS_PATH } from './assistantParts';
 import { CHATGPT_USAGE_URL, providerLabel } from './providerCatalog';
 
@@ -18,6 +18,10 @@ export default function AssistantError({ tripId }: { tripId: number }) {
   const navigate = useNavigate();
   const { offline } = useNetworkMode();
   const error = useAssistantStore((s) => chatOf(s, tripId).error);
+  const hasTourProposal = useAssistantStore((s) => {
+    const chat = chatOf(s, tripId);
+    return chat.error === 'rate_limited' && hasCurrentTourProposal(chat.messages);
+  });
   const status = useAssistantStore((s) => s.status);
   const retry = useAssistantStore((s) => s.retry);
   const continueHere = useAssistantStore((s) => s.continueHere);
@@ -28,7 +32,7 @@ export default function AssistantError({ tripId }: { tripId: number }) {
 
   const effective = status?.effective;
   const provider = effective ? providerLabel(effective.kind, effective.host) : '';
-  const view = errorView(code, { canConnectOwn: status?.canConnectOwn ?? false, provider });
+  const view = errorView(code, { canConnectOwn: status?.canConnectOwn ?? false, provider, hasTourProposal });
 
   const run = (kind: AssistantErrorActionKind) => {
     if (kind === 'retry') void retry(tripId);

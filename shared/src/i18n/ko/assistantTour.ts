@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    '경로를 계산한 뒤 {provider}의 사용 한도에 도달했습니다. 경로 미리보기는 계속 볼 수 있습니다.',
+  'assistant.card.tour.longDetour': '이 경로는 크게 우회합니다. 추가하기 전에 지도에서 경로를 확인하세요.',
   'assistant.step.planningWalk': '산책 계획 중',
   'assistant.step.planningRoute': '경로 계획 중',
   'assistant.step.readingTour': '투어 읽는 중',

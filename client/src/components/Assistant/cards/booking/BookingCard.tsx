@@ -5,7 +5,16 @@ import { useTranslation } from '../../../../i18n';
 import { Tooltip } from '../../../shared/Tooltip';
 import { useAssistantView } from '../../assistantViewContext';
 import type { EntityTarget } from '../cardTypes';
-import { BookingFooter, BookingHead, StayBody, TicketBody, VenueBody } from './bookingCardParts';
+import {
+  BookingFooter,
+  BookingHead,
+  BookingProposalFooter,
+  StayBody,
+  StayProposalBody,
+  TicketBody,
+  VenueBody,
+  VenueProposalBody,
+} from './bookingCardParts';
 import { bookingSpotOf, bookingTarget } from './bookingLook';
 
 /**
@@ -88,11 +97,13 @@ export default function BookingCard({
   item,
   card,
   actions = true,
+  proposal,
 }: {
   item: BookingItem;
   card: Card;
   /** Off inside a change card, whose row has its own ways to the booking. */
   actions?: boolean;
+  proposal?: { label: string; notes?: string; reference?: string; receipt?: string };
 }) {
   const { t } = useTranslation();
   const body = item.body;
@@ -101,17 +112,33 @@ export default function BookingCard({
       aria-label={item.title}
       className={`trek-assistant-enter group overflow-hidden rounded-xl border bg-surface-card shadow-card ${FRAME[card.change]}`}
     >
-      <BookingHead item={item} card={card} actions={actions ? <CardActions item={item} /> : null} />
-      <div className="px-3 pb-2.5 pt-2">
+      <BookingHead
+        item={item}
+        card={card}
+        actionLabel={proposal?.label}
+        actions={actions ? <CardActions item={item} /> : null}
+      />
+      <div className={proposal ? 'flex flex-col gap-3 bg-surface-secondary p-3' : 'px-3 pb-2.5 pt-2'}>
         {item.tripTitle && (
           <p className="m-0 mb-1 text-caption text-content-muted">
             {t('assistant.card.booking.inTrip', { trip: item.tripTitle })}
           </p>
         )}
         {body.shape === 'ticket' && <TicketBody item={item} body={body} card={card} />}
-        {body.shape === 'stay' && <StayBody item={item} body={body} card={card} />}
-        {body.shape === 'venue' && <VenueBody item={item} body={body} card={card} />}
-        <BookingFooter item={item} card={card} />
+        {body.shape === 'stay' &&
+          (proposal ? <StayProposalBody body={body} /> : <StayBody item={item} body={body} card={card} />)}
+        {body.shape === 'venue' &&
+          (proposal ? <VenueProposalBody body={body} /> : <VenueBody item={item} body={body} card={card} />)}
+        {proposal ? (
+          <BookingProposalFooter
+            item={item}
+            notes={proposal.notes}
+            reference={proposal.reference}
+            receipt={proposal.receipt}
+          />
+        ) : (
+          <BookingFooter item={item} card={card} />
+        )}
       </div>
     </section>
   );

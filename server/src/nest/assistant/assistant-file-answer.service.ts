@@ -9,6 +9,7 @@ import { attachChipKeys, attachLine, hasLinkTargets, type AttachFacts } from './
 import type { AttachedFileReader, FileRead } from './assistant-attached-file';
 import { BOOKING_READ_REASONS, type BookingReadReason } from './assistant-booking-import.service';
 import { todayIn, type TripCard } from './assistant-context';
+import { AssistantKeepFileService } from './assistant-keep-file.service';
 import { AssistantToolsService } from './assistant-tools.service';
 import { readTripCard } from './assistant-trip-scope';
 import { AssistantWords } from './assistant-words';
@@ -28,6 +29,7 @@ interface FileTurn extends AssistantClientCtx {
   userId: number;
   tripId: number;
   threadId: number;
+  attachmentId?: string;
   rowId: number;
   name: string;
   mime: string;
@@ -78,6 +80,7 @@ export class AssistantFileAnswers {
     private readonly guards: McpToolGuardsService,
     private readonly allowedTypes: AllowedFileTypesService,
     private readonly orm: MikroORM,
+    private readonly files: AssistantKeepFileService,
   ) {}
 
   /**
@@ -128,9 +131,13 @@ export class AssistantFileAnswers {
       return;
     }
     const card = await readTripCard(this.tools, turn.userId, turn.tripId);
-    const said = reader.acknowledges ? await this.acknowledgement(turn, card, proposals.length, reasonOf(found)) : null;
+    const facts = reader.acknowledges
+      ? await withRequestContext(this.orm, () => this.factsOf(turn, card, proposals.length))
+      : null;
+    const attachReceipt = !!(facts?.canKeep && facts.canLink && proposals.length && turn.attachmentId);
+    const said = facts ? await this.acknowledgement(turn, facts, reasonOf(found), attachReceipt) : null;
     if (said) w.text(said.line);
-    const held = proposals.length > 0 ? await this.held(turn, card, read) : NOTHING_HELD;
+    const held = proposals.length > 0 ? await this.held(turn, card, read, attachReceipt) : NOTHING_HELD;
     const tail: AssistantMessagePart[] = said?.chips ? [{ type: 'data-trek-follow-ups', data: said.chips }] : [];
     const parts: AssistantMessagePart[] = [
       readPart(found),
@@ -151,9 +158,15 @@ export class AssistantFileAnswers {
   }
 
   /** The changes the file proposes, held with their cards, and the parts that show them. */
-  private async held(turn: FileTurn, card: TripCard, read: FileRead) {
+  private async held(turn: FileTurn, card: TripCard, read: FileRead, attachReceipt: boolean) {
     const ctx = this.cardContext.contextOf(card, new Map(), turn.locale, todayIn(turn.timeZone, new Date()));
-    const proposed = read.proposals.map((proposal) => ({ ...proposal, id: randomUUID() }));
+    const proposed = read.proposals.map((proposal) => ({
+      ...proposal,
+      id: randomUUID(),
+      args: attachReceipt
+        ? { ...proposal.args, attachmentId: turn.attachmentId, receiptName: turn.name }
+        : proposal.args,
+    }));
     // The thread shows a call as the reader shows it; the held call keeps everything it runs with.
     const shown = new Map<string, Record<string, unknown>>(proposed.map((c) => [c.id, c.shownArgs ?? c.args]));
     const described = await this.cardContext.describeProposed(turn.userId, turn.tripId, ctx, proposed);
@@ -172,12 +185,16 @@ export class AssistantFileAnswers {
   }
 
   /** The answer's line and its chips, in the user's language; no chips when nothing fits. */
-  private async acknowledgement(turn: FileTurn, card: TripCard, found: number, reason: BookingReadReason | null) {
+  private async acknowledgement(
+    turn: FileTurn,
+    facts: AttachFacts,
+    reason: BookingReadReason | null,
+    attachReceipt: boolean,
+  ) {
     const words = await AssistantWords.of(turn.locale);
-    const facts = await withRequestContext(this.orm, () => this.factsOf(turn, card, found));
-    const questions = attachChipKeys(facts).map((key) => words.t(key));
+    const questions = attachReceipt ? [] : attachChipKeys(facts).map((key) => words.t(key));
     return {
-      line: attachLine(words, turn.name, found, reason),
+      line: attachLine(words, turn.name, facts.found, reason),
       chips: questions.length > 0 ? { questions } : null,
     };
   }
@@ -185,16 +202,17 @@ export class AssistantFileAnswers {
   /** What the chips are chosen from: the file, and the user's rights on the trip. */
   private async factsOf(turn: FileTurn, card: TripCard, found: number): Promise<AttachFacts> {
     const { userId, tripId } = turn;
-    const [upload, edit, book, allowed] = await Promise.all([
+    const [upload, edit, book, allowed, documents] = await Promise.all([
       this.guards.hasTripPermission('file_upload', tripId, userId),
       this.guards.hasTripPermission('file_edit', tripId, userId),
       this.guards.hasTripPermission('reservation_edit', tripId, userId),
       this.allowedTypes.get(),
+      this.files.keepsOn(tripId),
     ]);
     return {
       found,
       readable: turn.textStatus === 'ok',
-      canKeep: upload && isUploadTypeAllowed(turn.name, turn.mime, allowed),
+      canKeep: documents && upload && isUploadTypeAllowed(turn.name, turn.mime, allowed),
       canLink: edit,
       hasTargets: hasLinkTargets(card),
       canBook: book,

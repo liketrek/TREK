@@ -264,6 +264,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Otsib veebist',
   'assistant.step.webSearchFor': 'Otsib veebist „{query}“',
   'assistant.sources.title': 'Allikad',
+  'assistant.sources.more': 'Veel allikaid',
   'assistant.step.weatherAt': 'Vaatan ilma kohas {place}',
   'assistant.change.timeline.overlap': 'Kattub kohaga {place}',
   'assistant.change.viewOnMap': 'Vaata kaardil',

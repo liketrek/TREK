@@ -263,6 +263,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Web’de arıyor',
   'assistant.step.webSearchFor': 'Web’de “{query}” arıyor',
   'assistant.sources.title': 'Kaynaklar',
+  'assistant.sources.more': 'Daha fazla kaynak',
   'assistant.step.weatherAt': '{place} için hava durumuna bakıyor',
   'assistant.change.timeline.overlap': '{place} ile çakışıyor',
   'assistant.change.viewOnMap': 'Haritada gör',

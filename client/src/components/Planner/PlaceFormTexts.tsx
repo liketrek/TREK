@@ -36,6 +36,7 @@ export function PlaceFormTexts({
   notes,
   dayNotes,
   dayNumber = null,
+  initialTab,
   onChange,
   t,
 }: {
@@ -46,10 +47,11 @@ export function PlaceFormTexts({
   dayNotes: string | null;
   /** The day that visit is on, to name the tab after it ("Only day 3"). */
   dayNumber?: number | null;
+  initialTab?: PlaceTextField;
   onChange: (field: PlaceTextField, value: string) => void;
   t: Translate;
 }) {
-  const { tabs, shown, setActive } = usePlaceTextTabs({ description, notes, dayNotes, dayNumber, t });
+  const { tabs, shown, setActive } = usePlaceTextTabs({ description, notes, dayNotes, dayNumber, t, initialTab });
   const refs = {
     description: useRef<HTMLTextAreaElement | null>(null),
     notes: useRef<HTMLTextAreaElement | null>(null),
@@ -102,7 +104,7 @@ export function PlaceFormTexts({
             value={tab.value}
             onChange={(e) => onChange(tab.field, e.target.value)}
             rows={3}
-            maxLength={tab.maxLength}
+            maxLength={initialTab && tab.field === 'assignment_notes' ? 500 : tab.maxLength}
             className={BARE_TEXTAREA}
           />
           {tab.markdown && (

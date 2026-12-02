@@ -170,10 +170,16 @@ describe('AssistantWindow', () => {
 
   it('FE-AI-WIN-014: minimized outside a trip, the round button brings the home chat back', () => {
     seed({ open: true, minimized: true });
-    render(<AssistantWindow trip={null} />);
+    render(<AssistantWindow trip={null} />, { initialEntries: ['/atlas'] });
     expect(screen.getByText('chat 0 Your travels')).not.toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
     expect(useAssistantStore.getState().window.minimized).toBe(false);
+  });
+
+  it('hides the minimized launcher on the dashboard', () => {
+    seed({ open: true, minimized: true });
+    render(<AssistantWindow trip={null} />);
+    expect(screen.queryByRole('button', { name: 'Assistant' })).not.toBeInTheDocument();
   });
 
   it('FE-AI-WIN-005: closed while writing, the chat stays mounted and the round button breathes until it is opened', () => {

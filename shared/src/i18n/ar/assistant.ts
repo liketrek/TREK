@@ -281,6 +281,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'يبحث في الويب',
   'assistant.step.webSearchFor': 'يبحث في الويب عن «{query}»',
   'assistant.sources.title': 'المصادر',
+  'assistant.sources.more': 'المزيد من المصادر',
   'assistant.step.weatherAt': 'يتحقق من الطقس في {place}',
   'assistant.change.timeline.overlap': 'يتداخل مع {place}',
   'assistant.change.viewOnMap': 'عرض على الخريطة',

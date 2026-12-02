@@ -75,13 +75,13 @@ function coordinates(args: Args): string {
 }
 
 /** The fields a new place carries, shared by both ways of creating one. */
-function newPlaceRows(ctx: PreviewContext, args: Args, rows: Rows, notesKey: string): void {
+function newPlaceRows(ctx: PreviewContext, args: Args, rows: Rows, notesKey?: string): void {
   rows
     .add('address', text(args.address))
     .add('coordinates', coordinates(args))
     .add('category', categoryName(ctx, id(args, 'category_id')))
     .add('description', text(args.description))
-    .add('notes', text(args[notesKey]))
+    .add('notes', notesKey ? text(args[notesKey]) : '')
     .add('website', text(args.website))
     .add('phone', text(args.phone))
     .add('email', text(args.email))
@@ -161,8 +161,12 @@ const DESCRIBERS: Readonly<Record<string, Describer>> = {
   },
   create_and_assign_place: (ctx, args) => {
     const dayId = id(args, 'dayId');
-    const rows = new Rows().add('day', dayLabel(ctx, dayId));
-    newPlaceRows(ctx, args, rows, 'place_notes');
+    const rows = new Rows()
+      .add('day', dayLabel(ctx, dayId))
+      .add('time', text(args.place_time))
+      .add('endTime', text(args.end_time))
+      .add('notes', typeof args.assignment_notes === 'string' ? args.assignment_notes.slice(0, 500) : '');
+    newPlaceRows(ctx, args, rows);
     return { subject: text(args.name), rows, dayId, placeIds: [] };
   },
   update_place: (ctx, args) => {
@@ -174,7 +178,12 @@ const DESCRIBERS: Readonly<Record<string, Describer>> = {
   assign_place_to_day: (ctx, args) => {
     const dayId = id(args, 'dayId');
     const placeId = id(args, 'placeId');
-    const rows = new Rows().add('day', dayLabel(ctx, dayId)).add('notes', text(args.notes));
+    const rows = new Rows()
+      .add('day', dayLabel(ctx, dayId))
+      .add('time', text(args.place_time))
+      .add('endTime', text(args.end_time))
+      .add('category', categoryName(ctx, ctx.card.places.get(placeId ?? 0)?.categoryId ?? null))
+      .add('notes', typeof args.notes === 'string' ? args.notes.slice(0, 500) : '');
     return { subject: placeName(ctx, placeId), rows, dayId, placeIds: placeId ? [placeId] : [] };
   },
   move_assignment: (ctx, args) => {
@@ -195,7 +204,8 @@ const DESCRIBERS: Readonly<Record<string, Describer>> = {
     const dayId = id(args, 'dayId');
     const rows = new Rows()
       .add('day', dayLabel(ctx, dayId))
-      .add('content', text(args.time))
+      .add('title', typeof args.text === 'string' ? args.text.slice(0, 500) : '')
+      .add('content', typeof args.time === 'string' ? args.time.slice(0, 2000) : '')
       .add('icon', text(args.icon))
       .add('color', text(args.color));
     return { subject: text(args.text), rows, dayId, placeIds: [] };
@@ -203,8 +213,10 @@ const DESCRIBERS: Readonly<Record<string, Describer>> = {
   update_day_note: (ctx, args) => {
     const note = ctx.card.notes.get(id(args, 'noteId') ?? 0);
     const rows = new Rows();
-    if (has(args, 'text')) rows.change('title', note?.text ?? null, text(args.text));
-    if (has(args, 'time')) rows.change('content', note?.time ?? null, text(args.time));
+    if (has(args, 'text'))
+      rows.change('title', note?.text ?? null, typeof args.text === 'string' ? args.text.slice(0, 500) : '');
+    if (has(args, 'time'))
+      rows.change('content', note?.time ?? null, typeof args.time === 'string' ? args.time.slice(0, 2000) : '');
     if (has(args, 'icon')) rows.change('icon', note?.icon ?? null, text(args.icon));
     if (has(args, 'color')) rows.change('color', note?.color ?? null, text(args.color));
     return { subject: note?.text ?? text(args.text), rows, dayId: id(args, 'dayId'), placeIds: [] };

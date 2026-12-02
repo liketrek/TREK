@@ -250,6 +250,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': '正在网上搜索',
   'assistant.step.webSearchFor': '正在网上搜索“{query}”',
   'assistant.sources.title': '来源',
+  'assistant.sources.more': '更多来源',
   'assistant.step.weatherAt': '正在查看{place}的天气',
   'assistant.change.timeline.overlap': '与{place}时间重叠',
   'assistant.change.viewOnMap': '在地图上查看',

@@ -98,6 +98,27 @@ describe('messageBlocks', () => {
     expect(messageBlocks(message(parts), false)[0]).toMatchObject({ steps: [{ running: false }] });
   });
 
+  it('keeps the query and categories of completed searches for their step labels', () => {
+    const searches = [
+      { toolCallId: 'r1', toolName: 'search_place', args: { query: '  Hachikō\n statue  ' } },
+      { toolCallId: 'r2', toolName: 'search_places_via_plugins', args: { query: 'Shibuya Sky' } },
+      { toolCallId: 'r3', toolName: 'search_pois', args: { category: ['restaurant', 'cafe'] } },
+    ];
+    const parts = searches.map((search): AssistantMessagePart => ({
+      ...search,
+      type: 'tool-call',
+      result: 'searched',
+    }));
+    expect(messageBlocks(message(parts), false)[0]).toMatchObject({
+      kind: 'steps',
+      steps: [
+        { toolCallId: 'r1', query: 'Hachikō statue', running: false },
+        { toolCallId: 'r2', query: 'Shibuya Sky', running: false },
+        { toolCallId: 'r3', categories: ['restaurant', 'cafe'], running: false },
+      ],
+    });
+  });
+
   it('FE-AI-PARTS-003: the changes of one step share a card, each with its preview, wherever the preview sits', () => {
     const blocks = messageBlocks(
       message([

@@ -250,6 +250,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'กำลังค้นเว็บ',
   'assistant.step.webSearchFor': 'กำลังค้นเว็บหา “{query}”',
   'assistant.sources.title': 'แหล่งที่มา',
+  'assistant.sources.more': 'แหล่งที่มาเพิ่มเติม',
   'assistant.step.weatherAt': 'กำลังตรวจสอบสภาพอากาศที่ {place}',
   'assistant.change.timeline.overlap': 'ทับซ้อนกับ {place}',
   'assistant.change.viewOnMap': 'ดูบนแผนที่',

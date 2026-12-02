@@ -7,6 +7,7 @@ import {
 } from '../../nest-mcp';
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import {
+  assignmentCreateScheduleSchema,
   mapsSearchRequestSchema,
   placeImageUrlSchema,
   placeImportListRequestSchema,
@@ -16,6 +17,7 @@ import {
   placeWebsiteSchema,
   roadtripStopTypeSchema,
   type PlaceOpeningHours,
+  type AssignmentCreateSchedule,
   roadtripGpxImportSchema,
   type RoadtripGpxImport,
   type RoadtripStopType,
@@ -125,10 +127,12 @@ export class PlacesMcp {
 
   @Tool({
     name: 'create_and_assign_place',
-    description: 'Create a new place and immediately assign it to a day in one atomic operation. Use place details from search_place results. Only use when the place does not yet exist — if it already exists, use assign_place_to_day directly. Set price + currency to record the cost so it shows on the item.',
+    description:
+      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit.',
     inputSchema: {
       tripId: idSchema,
       dayId: idSchema.describe('Day to assign the place to'),
+      ...assignmentCreateScheduleSchema.shape,
       name: z.string().min(1).max(200),
       description: z.string().max(2000).optional(),
       lat: z.number().optional(),
@@ -155,13 +159,16 @@ export class PlacesMcp {
     access: { group: 'places', mode: 'write' },
   })
   async createAndAssignPlace(
-    { tripId, dayId, name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, place_notes, website, phone, email, opening_hours, image_url, assignment_notes, price, currency, stop_type, tags }: {
+    { tripId, dayId, name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, place_notes, website, phone, email, opening_hours, image_url, assignment_notes, price, currency, stop_type, tags,
+      place_time,
+      end_time,
+    }: {
       tripId: number; dayId: number; name: string; description?: string; lat?: number; lng?: number; address?: string;
       category_id?: number; google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string;
       place_notes?: string; website?: string; phone?: string; email?: string | null; opening_hours?: PlaceOpeningHours | null;
       image_url?: string; assignment_notes?: string;
       price?: number; currency?: string; stop_type?: RoadtripStopType; tags?: number[];
-    },
+    } & AssignmentCreateSchedule,
     ctx: McpContext,
   ) {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
@@ -170,7 +177,9 @@ export class PlacesMcp {
     try {
       const result = await this.uow.transactional(async () => {
         const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes: place_notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type, tags });
-        const assignment = await this.assignments.createAssignment(dayId, place.id, assignment_notes ?? null);
+        const times =
+          place_time !== undefined || end_time !== undefined ? { startTime: place_time, endTime: end_time } : undefined;
+        const assignment = await this.assignments.createAssignment(dayId, place.id, assignment_notes ?? null, times);
         return { place, assignment };
       });
       this.guards.safeBroadcast(tripId, 'place:created', { place: result.place });

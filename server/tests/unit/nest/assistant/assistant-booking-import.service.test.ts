@@ -8,6 +8,7 @@ import {
   AssistantBookingImportService,
   emptyReason,
 } from '../../../../src/nest/assistant/assistant-booking-import.service';
+import { AssistantKeepFileService } from '../../../../src/nest/assistant/assistant-keep-file.service';
 import { MAX_WRITES_PER_STEP } from '../../../../src/nest/assistant/assistant-tools.constants';
 import { BookingImportService } from '../../../../src/nest/booking-import/booking-import.service';
 import { DemoService } from '../../../../src/nest/common/demo.service';
@@ -56,6 +57,7 @@ async function make(opts: Opts = {}) {
   const trips = { findAccessible: vi.fn(async () => (opts.trip === false ? undefined : { id: 5, user_id: 7 })) };
   const guards = { hasTripPermission: vi.fn(async () => opts.right !== false) };
   const demo = { isDemoUserId: vi.fn(async () => opts.demo === true) };
+  const files = { keep: vi.fn(async () => ({ ok: true, value: { file: { id: 82 } } })) };
   const moduleRef = await Test.createTestingModule({
     providers: [
       AssistantBookingImportService,
@@ -63,9 +65,10 @@ async function make(opts: Opts = {}) {
       { provide: TripAccessService, useValue: trips },
       { provide: McpToolGuardsService, useValue: guards },
       { provide: DemoService, useValue: demo },
+      { provide: AssistantKeepFileService, useValue: files },
     ],
   }).compile();
-  return { service: moduleRef.get(AssistantBookingImportService), bookingImport, trips, guards };
+  return { service: moduleRef.get(AssistantBookingImportService), bookingImport, trips, guards, files };
 }
 
 async function codeOf(promise: Promise<unknown>): Promise<string | null> {
@@ -135,9 +138,23 @@ describe('AssistantBookingImportService', () => {
     const run = await t.service.apply(7, 5, { ...ITEM });
     const reservation = { id: 81, title: 'ICE 123', type: 'train', day_id: 31 };
     expect(run).toEqual({ ok: true, value: { reservation } });
-    expect(t.bookingImport.confirm).toHaveBeenCalledWith('5', 7, [ITEM], undefined);
+    expect(t.bookingImport.confirm).toHaveBeenCalledWith('5', 7, [ITEM], undefined, { unassignedHotel: true });
     expect(t.trips.findAccessible).toHaveBeenCalledWith(5, 7);
     expect(t.guards.hasTripPermission).toHaveBeenCalledWith('reservation_edit', 5, 7);
+  });
+
+  it('keeps the original receipt with the booking on the same approval', async () => {
+    const t = await make();
+    const out = await t.service.apply(7, 5, { ...ITEM, attachmentId: 'receipt', receiptKey: 'file-digest' }, 12);
+    expect(t.bookingImport.confirm).toHaveBeenCalledWith('5', 7, [ITEM], undefined, {
+      unassignedHotel: true,
+      fallbackId: 'file-digest',
+    });
+    expect(t.files.keep).toHaveBeenCalledWith(
+      { userId: 7, tripId: 5, threadId: 12 },
+      { attachmentId: 'receipt', reservation_id: 81 },
+    );
+    expect(out).toMatchObject({ ok: true, value: { reservation: { id: 81 }, receipt: { file: { id: 82 } } } });
   });
 
   it('ASTBKI-004: refused for a demo account, off the trip, without the right, or when broken', async () => {

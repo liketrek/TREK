@@ -581,7 +581,7 @@ describe('a scope opens its session and writes its turn', () => {
     expect(await read.gate.refusalOf('mark_country_visited', { country_code: 'JP' })).toBeNull();
   });
 
-  it('ASTSCP-052: the trip card is read through the session, or on a session of its own two reads', async () => {
+  it('ASTSCP-052: the trip card reads the summary, places and categories in its session', async () => {
     session.read.mockClear();
     const fromSession = await tripCardFrom(session, 5, 7, { dayId: 2 });
     expect(fromSession).toMatchObject({ tripId: 5, viewerId: 7, focus: { dayId: 2 } });
@@ -589,7 +589,7 @@ describe('a scope opens its session and writes its turn', () => {
     const tools = { open: vi.fn(async () => session) };
     session.close.mockClear();
     await readTripCard(tools as unknown as AssistantToolsService, 7, 5);
-    expect(tools.open).toHaveBeenCalledWith(7, 5, new Set(['get_trip_summary', 'list_places']));
+    expect(tools.open).toHaveBeenCalledWith(7, 5, new Set(['get_trip_summary', 'list_places', 'list_categories']));
     expect(session.close).toHaveBeenCalledTimes(1);
   });
 });

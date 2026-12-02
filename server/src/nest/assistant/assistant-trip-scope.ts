@@ -1,4 +1,4 @@
-import { buildTripCard, type TripCard } from './assistant-context';
+import { buildTripCard, categoriesFrom, type TripCard } from './assistant-context';
 import type { AssistantToolSession, AssistantToolsService } from './assistant-tools.service';
 import type { AssistantFocus, AssistantMention } from '@trek/shared';
 
@@ -9,7 +9,7 @@ import type { AssistantFocus, AssistantMention } from '@trek/shared';
  */
 
 /** The reads the trip card is built from. */
-const TRIP_CARD_READS: ReadonlySet<string> = new Set(['get_trip_summary', 'list_places']);
+const TRIP_CARD_READS: ReadonlySet<string> = new Set(['get_trip_summary', 'list_places', 'list_categories']);
 
 /** The trip card for a turn, read through the turn's session. */
 export async function tripCardFrom(
@@ -21,8 +21,12 @@ export async function tripCardFrom(
 ): Promise<TripCard> {
   const summary = await session.read('get_trip_summary');
   const places = await session.read('list_places');
+  const categories = await session.read('list_categories');
   const [found, listed] = [summary.ok ? summary.value : null, places.ok ? places.value : null];
-  return buildTripCard(tripId, userId, found, listed, focus, mentions);
+  return {
+    ...buildTripCard(tripId, userId, found, listed, focus, mentions),
+    ...(categories.ok ? { categories: categoriesFrom(categories.value) } : {}),
+  };
 }
 
 /**

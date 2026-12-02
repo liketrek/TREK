@@ -264,6 +264,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'İnternetdə axtarır',
   'assistant.step.webSearchFor': 'İnternetdə “{query}” axtarır',
   'assistant.sources.title': 'Mənbələr',
+  'assistant.sources.more': 'Daha çox mənbə',
   'assistant.step.weatherAt': '{place} üçün havaya baxır',
   'assistant.change.timeline.overlap': '{place} ilə üst-üstə düşür',
   'assistant.change.viewOnMap': 'Xəritədə bax',

@@ -268,6 +268,7 @@ const assistant: TranslationStrings = {
   'assistant.step.webSearch': 'Αναζήτηση στο web',
   'assistant.step.webSearchFor': 'Αναζήτηση στο web για «{query}»',
   'assistant.sources.title': 'Πηγές',
+  'assistant.sources.more': 'Περισσότερες πηγές',
   'assistant.step.weatherAt': 'Έλεγχος καιρού σε {place}',
   'assistant.change.timeline.overlap': 'Επικαλύπτεται με {place}',
   'assistant.change.viewOnMap': 'Δείτε στον χάρτη',
