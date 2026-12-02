@@ -262,7 +262,7 @@ function DashboardPageDesktop(): React.ReactElement {
                 )}
                 {tripFilter === 'planned' && !search.active && !isLoading && (
                   <button type="button"
-                      className={`add-trip-card${showFirstTripPrompt ? 'col-span-full' : ''}`}
+                      className={showFirstTripPrompt ? 'add-trip-card col-span-full' : 'add-trip-card'}
                       onClick={openCreate}
                     >
                     <div>

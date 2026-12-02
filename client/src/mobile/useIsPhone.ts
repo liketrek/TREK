@@ -1,1 +1,1 @@
-export { isPhoneViewport, PHONE_QUERY, useIsPhone } from '../hooks/useIsPhone';
+export { PHONE_QUERY, isPhoneViewport, useIsPhone } from '../hooks/useIsPhone';

@@ -544,9 +544,7 @@ function PlaceSearchFields({ state: S, fieldId }: { state: PlaceFormState; field
             onClick={() => {
               if (!form.name.trim()) handleChange('name', S.emptySearch!);
               S.setEmptySearch(null);
-              document
-                .getElementById(`${fieldId}-contact`)
-                ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+              document.getElementById(`${fieldId}-contact`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
             }}
             className="flex-none rounded-full bg-accent px-3 py-1.5 font-semibold text-accent-text hover:opacity-90"
             style={fs(12, 'body')}
@@ -563,9 +561,7 @@ function PlaceSearchFields({ state: S, fieldId }: { state: PlaceFormState; field
             <button
               key={idx}
               type="button"
-              onClick={() =>
-                handleSelectMapsResult(result, { mode: 'search', rank: idx, count: mapsResults.length })
-              }
+              onClick={() => handleSelectMapsResult(result, { mode: 'search', rank: idx, count: mapsResults.length })}
               className={`${PICK_ROW} hover:bg-surface-hover`}
             >
               <span className="min-w-0 flex-1">

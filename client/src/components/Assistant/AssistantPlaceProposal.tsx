@@ -2,8 +2,8 @@ import type { AssistantChangePreview, AssistantPlanEdits } from '@trek/shared';
 import { assistantPlanEditsSchema, parsePlaceHours, placeOpeningHoursSchema } from '@trek/shared';
 import { useCallback, useEffect, useState } from 'react';
 
-import { useTranslation } from '../../i18n';
 import { useIsPhone } from '../../hooks/useIsPhone';
+import { useTranslation } from '../../i18n';
 import { useAssistantStore } from '../../store/assistantStore';
 import { useTripStore } from '../../store/tripStore';
 import PlaceFormModal from '../Planner/PlaceFormModal';

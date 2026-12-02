@@ -10,7 +10,12 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { useTripAddonEnabled } from '../../store/tripAddonsStore';
 import { useTripStore } from '../../store/tripStore';
 import type { Assignment, BudgetItem, Category, Place } from '../../types';
-import { DEFAULT_SERVICE_KIND, serviceStopChoice, type ServiceStopMode } from '../Roadtrip/manualStop';
+import {
+  DEFAULT_SERVICE_KIND,
+  serviceStopChoice,
+  type ServiceStopMode,
+  type ServiceStopPlacement,
+} from '../Roadtrip/manualStop';
 import { STOP_KIND_BY_KEY } from '../Roadtrip/stopKinds';
 import { useToast } from '../shared/Toast';
 import type { BookingExpenseRequest } from './BookingCostsSection.types';
@@ -25,6 +30,7 @@ import {
   prefillForm,
   savedCategoryId,
   type PlaceFormData,
+  type PlaceFormPayload,
   type PlacePrefill,
 } from './PlaceFormModal.helpers';
 import { useNewCategory, usePlaceForm } from './usePlaceForm';
@@ -33,19 +39,13 @@ import { usePlaceRefresh } from './usePlaceRefresh';
 import { usePlaceSearch } from './usePlaceSearch';
 import { usePlaceTags } from './usePlaceTags';
 
-// The submit payload mirrors the form, but lat/lng are parsed to numbers and
-// category_id is normalised, plus any files chosen before the place existed.
-export interface PlaceSubmitData extends Omit<PlaceFormData, 'lat' | 'lng' | 'category_id'> {
-  lat: number | null;
-  lng: number | null;
-  category_id: string | null;
-  _pendingFiles?: File[];
+export interface PlaceSubmitData extends PlaceFormPayload {
   /**
    * Where a road-trip service stop belongs on the drive, worked out from the
    * coordinates being saved. Travels the same way `_pendingFiles` does: the planner
    * reads it, strips it, and assigns the new place at that position.
    */
-  _serviceStop?: { dayId: number; position: number; offRouteKm: number } | null;
+  _serviceStop?: ServiceStopPlacement | null;
 }
 
 interface PlaceProposal {

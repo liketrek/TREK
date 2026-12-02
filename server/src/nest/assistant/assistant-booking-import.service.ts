@@ -124,6 +124,10 @@ export class AssistantBookingImportService implements AttachedFileReader {
    * Creates the booking the user applied, from the arguments the server stored
    * when it proposed it. The answer is shaped like a tool's: the created
    * reservation, or the reason it was not created.
+   *
+   * @txIndependent the booking commits before the optional receipt is copied
+   * from storage. Receipt permissions and copy failures leave the booking saved
+   * and are reported separately in the result.
    */
   async apply(userId: number, tripId: number, args: Record<string, unknown>, threadId?: number): Promise<ToolRun> {
     const parsed = bookingImportPreviewItemSchema.safeParse(args);
