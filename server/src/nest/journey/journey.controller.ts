@@ -24,6 +24,8 @@ import crypto from 'node:crypto';
 import type { User } from '../../types';
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { isDemoWriteBlocked, DEMO_WRITE_ERROR } from '../common/demo-write';
+import { fileMatchesRasterType } from '../memories/media-redact';
+import { journeyImageType } from '../storage/content-type';
 import { StorageService } from '../storage/storage.service';
 import { JourneyGalleryService } from './journey-gallery.service';
 import { captureHintFrom } from './journey-capture-hint';
@@ -103,6 +105,7 @@ export function journeyImageFileFilter(allowedTypes: AllowedFileTypesService): O
       err.statusCode = 400;
       cb(err);
     };
+    if (ext && !journeyImageType(file.originalname)) return reject();
     // R1.5: multer's fileFilter is a callback API that cannot await, and the
     // allowed-extension list is now an async read. The decision runs in a
     // detached async function that always answers through `cb`; a rejection
@@ -184,12 +187,18 @@ export class JourneyController {
   ) {}
 
   /**
-   * Commit spooled multer files to their final uploads/journey location. On any
-   * failure: best-effort removal of both spool leftovers and already-committed
-   * names, then rethrow (500) — so a DB row never references a missing file.
+   * Check image bytes before committing the batch. On failure, remove spool
+   * leftovers and any already-committed objects before the error reaches the caller.
    */
   private async commitJourneyUploads(files: Express.Multer.File[]): Promise<void> {
     try {
+      for (const file of files) {
+        if (file.fieldname === 'video' || file.fieldname === 'poster') continue;
+        const contentType = journeyImageType(file.filename);
+        if (!contentType || !(await fileMatchesRasterType(file.path, contentType))) {
+          throw new HttpException({ error: 'Invalid image file' }, 400);
+        }
+      }
       for (const f of files) await this.storage.put('journey', f.filename, { tmpPath: f.path });
     } catch (err) {
       for (const f of files) {

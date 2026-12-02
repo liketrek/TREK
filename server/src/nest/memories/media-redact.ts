@@ -96,6 +96,37 @@ function sniffFormat(head: Buffer): MediaFormat {
   return 'unknown';
 }
 
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
+const ICON_SIGNATURE = Buffer.from([0, 0, 1, 0]);
+
+/** Match raster headers without decoding untrusted pixel data on upload. */
+export async function fileMatchesRasterType(file: string, contentType: string): Promise<boolean> {
+  const handle = await fsPromises.open(file, 'r');
+  try {
+    const head = await readAt(handle, 0, 16);
+    const format = sniffFormat(head);
+    switch (contentType) {
+      case 'image/png':
+        return head.subarray(0, 8).equals(PNG_SIGNATURE);
+      case 'image/gif':
+        return ['GIF87a', 'GIF89a'].includes(head.toString('latin1', 0, 6));
+      case 'image/avif':
+      case 'image/heic':
+      case 'image/heif':
+        return format === 'isobmff' && isStillImageBrand(head);
+      case 'image/bmp':
+        return head.length >= 14 && head.toString('latin1', 0, 2) === 'BM';
+      case 'image/vnd.microsoft.icon':
+      case 'image/x-icon':
+        return head.length >= 6 && head.subarray(0, 4).equals(ICON_SIGNATURE);
+      default:
+        return contentType === `image/${format}`;
+    }
+  } finally {
+    await handle.close();
+  }
+}
+
 // ── EXIF / TIFF ─────────────────────────────────────────────────────────────
 
 /** 'le' or 'be' for a TIFF header at `base`, null when there is none. */
