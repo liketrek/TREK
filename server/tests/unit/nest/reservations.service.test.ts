@@ -1275,8 +1275,8 @@ describe('ReservationsService — legacy branch parity (coverage of the folded c
     const acc = createDayAccommodation(testDb, trip.id, place.id, days[0].id, days[1].id, { confirmation: 'ABC123' });
     const res = createReservation(testDb, trip.id, { title: 'Hotel', type: 'hotel' });
     await updateRows(orm, Reservations, { id: res.id }, { accommodation_id: String(acc.id), confirmation_number: 'ABC123' });
-    const current = (await svc.getReservation(String(res.id), String(trip.id)))!;
-
+    const current = await svc.getReservation(String(res.id), String(trip.id));
+    if (!current) throw new Error('Booking was not found');
     const { reservation, accommodationChanged } = await svc.update(String(res.id), String(trip.id), {
       confirmation_number: null, status: 'confirmed',
     }, current);
@@ -1293,8 +1293,8 @@ describe('ReservationsService — legacy branch parity (coverage of the folded c
     const acc = createDayAccommodation(testDb, trip.id, place.id, days[0].id, days[1].id, { confirmation: 'ABC123' });
     const res = createReservation(testDb, trip.id, { title: 'Hotel', type: 'hotel' });
     await updateRows(orm, Reservations, { id: res.id }, { accommodation_id: String(acc.id) });
-    const current = (await svc.getReservation(String(res.id), String(trip.id)))!;
-
+    const current = await svc.getReservation(String(res.id), String(trip.id));
+    if (!current) throw new Error('Booking was not found');
     await svc.update(String(res.id), String(trip.id), {
       type: 'hotel',
       create_accommodation: { place_id: place.id, start_day_id: days[0].id, end_day_id: days[1].id, check_in: '14:00' },
