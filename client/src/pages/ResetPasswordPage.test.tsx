@@ -66,6 +66,17 @@ describe('ResetPasswordPage', () => {
     expect(setMfaCode).toHaveBeenCalledWith('ABCD-EFGH')
   })
 
+  it('lets the native user request another link when the server rejects the current one', () => {
+    mocks.native = true
+    setReset({ linkInvalid: true })
+    render(<ResetPasswordPage />)
+
+    expect(screen.getByRole('heading', { name: 'Invalid reset link' })).toBeVisible()
+    expect(screen.queryByLabelText('New password')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
+    expect(navigate).toHaveBeenCalledWith('/forgot-password')
+  })
+
   it('FE-PAGE-RESETUI-001: renders the password form for a valid token', () => {
     setReset()
     render(<ResetPasswordPage />)

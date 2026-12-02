@@ -18,7 +18,7 @@ function ResetPasswordPage() {
   // Page = wiring container: token, form state, validation + submit live in the hook.
   const reset = useResetPassword()
   const {
-    navigate, token,
+    navigate, token, linkInvalid,
     pw, setPw, pw2, setPw2, showPw, setShowPw,
     mfaCode, setMfaCode, mfaRequired, error, success, isLoading,
     handleSubmit,
@@ -61,7 +61,7 @@ function ResetPasswordPage() {
     )
   }
 
-  if (!token) {
+  if (!token || linkInvalid) {
     return shell(
       <div style={{ textAlign: 'center', padding: '12px 0' }}>
         <div style={{

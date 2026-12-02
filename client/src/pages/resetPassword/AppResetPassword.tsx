@@ -22,7 +22,7 @@ export default function AppResetPassword({ reset }: { reset: Reset }) {
             {t('login.signIn')}
           </button>
         </div>
-      ) : !reset.token ? (
+      ) : !reset.token || reset.linkInvalid ? (
         <div className="al-form">
           <h1 className="al-title">{t('login.resetPasswordInvalidLink')}</h1>
           <Notice>{t('login.resetPasswordInvalidLinkBody')}</Notice>
