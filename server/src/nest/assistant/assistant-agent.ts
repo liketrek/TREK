@@ -34,6 +34,7 @@ import {
   type AssistantWeatherDay,
   type TrekCard,
 } from '@trek/shared';
+
 import { isDeepStrictEqual } from 'node:util';
 
 type ToolArgs = Record<string, unknown>;

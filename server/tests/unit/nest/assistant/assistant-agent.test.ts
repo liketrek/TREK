@@ -288,9 +288,18 @@ describe('runAgentLoop', () => {
   it('holds one proposal when the model repeats the same packing item change in a step', async () => {
     const t = setup([
       [
-        { type: 'tool-call', call: { id: 'first', name: 'create_packing_item', args: { name: 'Adapter', quantity: 2 } } },
-        { type: 'tool-call', call: { id: 'repeat', name: 'create_packing_item', args: { quantity: 2, name: 'Adapter' } } },
-        { type: 'tool-call', call: { id: 'other', name: 'create_packing_item', args: { name: 'Adapter', quantity: 3 } } },
+        {
+          type: 'tool-call',
+          call: { id: 'first', name: 'create_packing_item', args: { name: 'Adapter', quantity: 2 } },
+        },
+        {
+          type: 'tool-call',
+          call: { id: 'repeat', name: 'create_packing_item', args: { quantity: 2, name: 'Adapter' } },
+        },
+        {
+          type: 'tool-call',
+          call: { id: 'other', name: 'create_packing_item', args: { name: 'Adapter', quantity: 3 } },
+        },
       ],
     ]);
 
