@@ -776,7 +776,7 @@
     {
       "feature": "Place add/edit form and maps search: usePlaceForm",
       "hooks": ["src/components/Planner/usePlaceForm.ts"],
-      "desktop": ["src/components/Planner/PlaceFormModal.tsx"],
+      "desktop": ["src/components/Planner/usePlaceFormModal.ts"],
       "mobile": [
         "src/mobile/screens/trip/sheets/MPlaceEditSheet.tsx",
         "src/mobile/screens/trip/sheets/PlCategoryPicker.tsx"
@@ -785,13 +785,13 @@
     {
       "feature": "Place add/edit form and maps search: usePlaceSearch",
       "hooks": ["src/components/Planner/usePlaceSearch.ts"],
-      "desktop": ["src/components/Planner/PlaceFormModal.tsx"],
+      "desktop": ["src/components/Planner/usePlaceFormModal.ts"],
       "mobile": ["src/mobile/screens/trip/sheets/PlPlaceSearch.tsx"]
     },
     {
       "feature": "Place add/edit form: tags",
       "hooks": ["src/components/Planner/usePlaceTags.ts"],
-      "desktop": ["src/components/Planner/PlaceFormModal.tsx"],
+      "desktop": ["src/components/Planner/usePlaceFormModal.ts"],
       "mobile": ["src/mobile/screens/trip/sheets/MPlaceEditSheet.tsx"]
     },
     {

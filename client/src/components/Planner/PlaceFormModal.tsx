@@ -35,8 +35,6 @@ import { SoftPill, tintOf } from './planParts';
 
 import { usePlaceFormModal, type PlaceFormModalProps } from './usePlaceFormModal';
 
-export type { PlaceSubmitData } from './usePlaceFormModal';
-
 /** The mark itself. Quiet on purpose: it answers a question, it does not advertise. */
 function SourceBadge({ label }: { label: string | null }) {
   if (!label) return null;

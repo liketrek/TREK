@@ -12,7 +12,7 @@ export function planField(preview: AssistantChangePreview, field: AssistantChang
   return preview.rows.find((row) => row.labelKey === field)?.after;
 }
 
-export function dayNoteBody(preview: AssistantChangePreview) {
+function dayNoteBody(preview: AssistantChangePreview) {
   return planField(preview, 'content') ?? (preview.verbKey === 'addDayNote' ? planField(preview, 'time') : undefined);
 }
 

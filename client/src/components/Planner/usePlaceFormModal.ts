@@ -39,7 +39,7 @@ import { usePlaceRefresh } from './usePlaceRefresh';
 import { usePlaceSearch } from './usePlaceSearch';
 import { usePlaceTags } from './usePlaceTags';
 
-export interface PlaceSubmitData extends PlaceFormPayload {
+interface PlaceSubmitData extends PlaceFormPayload {
   /**
    * Where a road-trip service stop belongs on the drive, worked out from the
    * coordinates being saved. Travels the same way `_pendingFiles` does: the planner
