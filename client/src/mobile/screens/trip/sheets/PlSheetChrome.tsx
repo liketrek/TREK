@@ -89,7 +89,9 @@ import { SHEET_PRIMARY, SHEET_SECONDARY } from './MTripSheetUi'
 interface FormSheetHeaderProps {
   /** 40px rounded icon tile left of the title (place edit / import sheets). */
   icon?: LucideIcon
-  title: ReactNode
+  title: ReactNode;
+  /** Editable name directly under the sheet actions's title. */
+  titleField?: ReactNode;
   /** Geist 11.5px subline under the title (note sheet: "Day n · title"). */
   subtitle?: ReactNode
   /** Replaces the icon tile, e.g. a back button on the import sub-steps. */
@@ -101,7 +103,9 @@ interface FormSheetHeaderProps {
 }
 
 /** Form-sheet header: optional tile, 17px/700 title, 34px close. No hairline. */
-export function FormSheetHeader({ icon: Icon, title, subtitle, leading, trailing, onClose, closeLabel }: FormSheetHeaderProps) {
+export function FormSheetHeader({ icon: Icon, title,
+  titleField,
+  subtitle, leading, trailing, onClose, closeLabel }: FormSheetHeaderProps) {
   return (
     <div className="m-fs-head flex flex-none items-center gap-3 px-[18px] pb-2 pt-4">
       {leading}
@@ -113,7 +117,16 @@ export function FormSheetHeader({ icon: Icon, title, subtitle, leading, trailing
       <div className="min-w-0 flex-1">
         {/* Two lines before it ends in an ellipsis: "Редактировать бронирование"
             and "Eintrag bearbeiten" were cut after one at phone width. */}
-        <div className="line-clamp-2 break-words text-[1.0625rem] font-bold leading-tight text-m-ink">{title}</div>
+        <div
+          className={
+            titleField
+              ? 'truncate font-geist text-caption font-bold uppercase tracking-wide text-m-muted'
+              : 'line-clamp-2 break-words text-[1.0625rem] font-bold leading-tight text-m-ink'
+          }
+        >
+          {title}
+        </div>
+        {titleField}
         {subtitle && <div className="truncate font-geist text-[0.71875rem] text-m-muted">{subtitle}</div>}
       </div>
       {trailing}

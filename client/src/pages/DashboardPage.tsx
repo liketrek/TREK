@@ -104,13 +104,18 @@ function DashboardPageDesktop(): React.ReactElement {
   const {
     demoMode, locale, t, navigate,
     spotlight, heroBundle, stats, upcoming, gridTrips, isLoading,
+    showFirstTripPrompt,
     loadError, retryLoad,
     tripFilter, setTripFilter, viewMode, toggleViewMode,
     showForm, setShowForm, editingTrip, setEditingTrip,
     deleteTrip, setDeleteTrip, copyTrip, setCopyTrip, applyCoverUpdate,
     handleCreate, handleUpdate, confirmDelete, handleArchive, handleUnarchive, confirmCopy,
     allSubOpen, setAllSubOpen, search,
-  } = useDashboard()
+  } = useDashboard();
+  const openCreate = () => {
+    setEditingTrip(null);
+    setShowForm(true);
+  };
 
   // Dashboard widget visibility (from the appearance config). Phones never reach this
   // component — DashboardPage routes them to MDashboard — so only the desktop set applies.
@@ -222,22 +227,18 @@ function DashboardPageDesktop(): React.ReactElement {
                 />
               )}
 
-              {/* "No trips yet" only when there really are none — a user whose trips are
-                  all finished has a hero, and telling them to create their first trip is
-                  simply wrong (#1706). Same condition the mobile dashboard already uses. */}
-              {search.active && gridTrips.length === 0 && (
+                {search.active && gridTrips.length === 0 && (
                 <div className="trips-empty">
                   <EmptyState scene="dashboard" title={t('dashboard.search.empty', { query: search.query.trim() })} />
                 </div>
               )}
 
-              {!search.active && gridTrips.length === 0 && !spotlight && tripFilter === 'planned' && !isLoading && !loadError && (
-                <div className="trips-empty">
-                  <EmptyState scene="dashboard" title={t('dashboard.emptyTitle')} />
-                </div>
-              )}
-
-              <div className={`trips${viewMode === 'list' ? ' list-view' : ''}`}>
+                {showFirstTripPrompt && (
+                  <p className="sr-only" role="status">
+                    {t('dashboard.emptyTitle')}
+                  </p>
+                )}
+                <div className={`trips${viewMode === 'list' ? ' list-view' : ''}`}>
                 {gridTrips.map(trip => (
                   <TripCard
                     key={trip.id}
@@ -260,7 +261,10 @@ function DashboardPageDesktop(): React.ReactElement {
                   </>
                 )}
                 {tripFilter === 'planned' && !search.active && !isLoading && (
-                  <button type="button" className="add-trip-card" onClick={() => { setEditingTrip(null); setShowForm(true) }}>
+                  <button type="button"
+                      className={`add-trip-card${showFirstTripPrompt ? 'col-span-full' : ''}`}
+                      onClick={openCreate}
+                    >
                     <div>
                       <div className="circ"><Plus size={20} /></div>
                       <div className="ttl">{t('dashboard.newTrip')}</div>
@@ -286,8 +290,8 @@ function DashboardPageDesktop(): React.ReactElement {
 
       <button type="button"
         className="fab-new-trip"
-        onClick={() => { setEditingTrip(null); setShowForm(true) }}
-        aria-label={t('dashboard.newTrip')}
+          onClick={openCreate}
+          aria-label={t('dashboard.newTrip')}
         title={t('dashboard.newTrip')}
       >
         <Plus size={22} strokeWidth={2.4} />

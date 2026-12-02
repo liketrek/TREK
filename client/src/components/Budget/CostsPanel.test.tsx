@@ -944,13 +944,13 @@ describe('CostsPanel — overview', () => {
     expect(labels).toEqual(['Food & drink', 'Transport'])
     expect(within(breakdown).getByText('90 €')).toBeInTheDocument()
     expect(within(breakdown).getByText('30 €')).toBeInTheDocument()
-  })
+  });
 
-  it('FE-W5COSTS-006: an empty trip shows the empty ledger and the empty breakdown', async () => {
+  it('FE-W5COSTS-006: an empty trip shows the empty ledger without a total or category breakdown', async () => {
     mount([])
-
-    expect(await screen.findByText('No expenses yet. Add your first one.')).toBeInTheDocument()
-    expect(screen.getByText('No expenses yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No expenses yet. Add your first one.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Total trip spend' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'By category' })).toBeNull();
     expect(screen.getByText("Everyone's square")).toBeInTheDocument()
   })
 

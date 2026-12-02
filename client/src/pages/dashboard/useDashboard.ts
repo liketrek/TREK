@@ -232,13 +232,22 @@ export function useDashboard() {
   const gridTrips = search.active ? search.results
     : tripFilter === 'archive' ? archivedTrips
     : tripFilter === 'completed' ? rest.filter(t => getTripStatus(t) === 'past')
-    : rest.filter(t => getTripStatus(t) !== 'past')
+    : rest.filter(t => getTripStatus(t) !== 'past');
+  const showFirstTripPrompt =
+    tripFilter === 'planned' &&
+    !search.active &&
+    !isLoading &&
+    !loadError &&
+    !authCheckFailed &&
+    trips.length === 0 &&
+    archivedTrips.length === 0;
 
   return {
     // cross-cutting
     demoMode, locale, t, navigate,
     // data + derived
     spotlight, heroBundle, stats, upcoming, gridTrips, isLoading,
+    showFirstTripPrompt,
     loadError: loadError || authCheckFailed, retryLoad,
     // Pull-to-refresh on mobile: the same quiet read, no loading state.
     refreshQuietly,

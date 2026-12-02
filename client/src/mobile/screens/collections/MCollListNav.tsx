@@ -54,7 +54,7 @@ export default function MCollListNav({
     'flex w-full items-center gap-[10px] rounded-[11px] p-[10px] text-start outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--m-act)]';
   return (
     <>
-      {onSelectLibrary && (
+      {onSelectLibrary && libraryCount !== 0 && (
         <button
           type="button"
           onClick={onSelectLibrary}

@@ -134,31 +134,49 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
 
   // The summary: what the trip costs and who owes whom. Beside the expenses on
   // a window with room for two panes, above them everywhere else.
+  const hasExpenses = budgetItems.length > 0;
   const summary = (
     <>
       {/* Hero — "Total Trip Spend" (spec §3.1). Fixed dark card, both themes. */}
-      <div className="rounded-[20px] p-4 shadow-[0_18px_44px_-18px_rgba(0,0,0,.5)]" style={{ background: '#15151A', color: '#F5F5F7' }}>
-        <div className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em]" style={{ color: 'rgba(245,245,247,.55)' }}>
-          {t('costs.totalSpend')}
-        </div>
-        <div className="mt-1 font-geist text-[1.875rem] font-extrabold tabular-nums tracking-[-0.02em]">
-          {formatMoney(totals.totalSpend, base, locale)}
-        </div>
-        {/* Categories left out below (#2819) leave this total too, which it says. */}
-        {leftOutLabel && <div className="mt-[2px] text-caption opacity-70">{leftOutLabel}</div>}
-        {/* Each figure under its own label, so the two pairs never read as one run.
+      {hasExpenses && (
+        <div
+          className="rounded-[20px] p-4 shadow-[0_18px_44px_-18px_rgba(0,0,0,.5)]"
+          style={{ background: '#15151A', color: '#F5F5F7' }}
+        >
+          <div
+            className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em]"
+            style={{ color: 'rgba(245,245,247,.55)' }}
+          >
+            {t('costs.totalSpend')}
+          </div>
+          <div className="mt-1 font-geist text-[1.875rem] font-extrabold tabular-nums tracking-[-0.02em]">
+            {formatMoney(totals.totalSpend, base, locale)}
+          </div>
+          {/* Categories left out below (#2819) leave this total too, which it says. */}
+          {leftOutLabel && <div className="mt-[2px] text-caption opacity-70">{leftOutLabel}</div>}
+          {/* Each figure under its own label, so the two pairs never read as one run.
             Only with something to split (#2689), like everything owed below. */}
-        {splitting && <div className="mt-[8px] flex flex-wrap gap-x-[22px] gap-y-[6px] text-[0.6875rem]" style={{ color: 'rgba(245,245,247,.7)' }}>
-          <span className="flex flex-col">
-            {t('costs.yourShare')}
-            <b className="tabular-nums" style={{ color: '#F5F5F7' }}>{formatMoney(totals.myShare, base, locale)}</b>
-          </span>
-          <span className="flex flex-col">
-            {t('costs.youPaid')}
-            <b className="tabular-nums" style={{ color: '#F5F5F7' }}>{formatMoney(totals.myPaid, base, locale)}</b>
-          </span>
-        </div>}
-      </div>
+          {splitting && (
+            <div
+              className="mt-[8px] flex flex-wrap gap-x-[22px] gap-y-[6px] text-[0.6875rem]"
+              style={{ color: 'rgba(245,245,247,.7)' }}
+            >
+              <span className="flex flex-col">
+                {t('costs.yourShare')}
+                <b className="tabular-nums" style={{ color: '#F5F5F7' }}>
+                  {formatMoney(totals.myShare, base, locale)}
+                </b>
+              </span>
+              <span className="flex flex-col">
+                {t('costs.youPaid')}
+                <b className="tabular-nums" style={{ color: '#F5F5F7' }}>
+                  {formatMoney(totals.myPaid, base, locale)}
+                </b>
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
       {splitting && <>
       {/* You owe / You're owed (spec §3.2). The two tiles stand level and each
@@ -315,50 +333,68 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
 
       {/* By category (spec §3.5). A tap leaves a category out of the totals
           for a look without it (#2819); the row stays, dimmed. */}
-      <div className="mt-2 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card p-[13px]">
-        <div className="flex items-center gap-2">
-          <div className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">{t('costs.byCategory')}</div>
-          {leftOutLabel && (
-            <button
-              type="button"
-              onClick={countAllCats}
-              className="ms-auto flex flex-none items-center gap-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[9px] py-[3px] text-caption font-semibold text-m-muted"
-            >
-              <RotateCcw size={11} strokeWidth={2.2} />
-              {t('costs.breakdown.countAll')}
-            </button>
+      {hasExpenses && (
+        <div className="mt-2 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card p-[13px]">
+          <div className="flex items-center gap-2">
+            <div className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">
+              {t('costs.byCategory')}
+            </div>
+            {leftOutLabel && (
+              <button
+                type="button"
+                onClick={countAllCats}
+                className="ms-auto flex flex-none items-center gap-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[9px] py-[3px] text-caption font-semibold text-m-muted"
+              >
+                <RotateCcw size={11} strokeWidth={2.2} />
+                {t('costs.breakdown.countAll')}
+              </button>
+            )}
+          </div>
+          {/* What is left out is said once, under the total above. */}
+          {!leftOutLabel && catBreakdown.length > 1 && (
+            <p className="mt-1 text-caption text-m-faint">{t('costs.breakdown.hint')}</p>
+          )}
+          {catBreakdown.length === 0 ? (
+            <p className="mt-2 font-geist text-[0.71875rem] text-m-faint">{t('costs.noCategories')}</p>
+          ) : (
+            catBreakdown.map((c) => {
+              const meta = COST_CAT_META[c.key];
+              const name = t(meta.labelKey);
+              const action = c.leftOut
+                ? t('costs.breakdown.countIn', { category: name })
+                : t('costs.breakdown.leaveOut', { category: name });
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-label={action}
+                  onClick={() => toggleLeftOutCat(c.key)}
+                  className={`block w-full pb-[2px] pt-[6px] text-start ${c.leftOut ? 'opacity-45' : ''}`}
+                >
+                  <span className="flex items-center gap-[7px]">
+                    <span className="h-2 w-2 flex-none rounded-full" style={{ background: meta.color }} />
+                    <span className="min-w-0 flex-1 truncate font-geist text-[0.65625rem] font-semibold text-m-muted">
+                      {name}
+                    </span>
+                    <span
+                      dir="ltr"
+                      className={`ms-auto flex-none font-geist text-[0.65625rem] font-bold tabular-nums text-m-ink ${c.leftOut ? 'line-through' : ''}`}
+                    >
+                      {formatMoney(c.amount, base, locale)}
+                    </span>
+                  </span>
+                  <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[color:var(--m-ic)]">
+                    <span
+                      className="block h-full rounded-full"
+                      style={{ width: `${c.widthPct}%`, background: meta.color }}
+                    />
+                  </span>
+                </button>
+              );
+            })
           )}
         </div>
-        {/* What is left out is said once, under the total above. */}
-        {!leftOutLabel && catBreakdown.length > 1 && <p className="mt-1 text-caption text-m-faint">{t('costs.breakdown.hint')}</p>}
-        {catBreakdown.length === 0 ? (
-          <p className="mt-2 font-geist text-[0.71875rem] text-m-faint">{t('costs.noCategories')}</p>
-        ) : (
-          catBreakdown.map(c => {
-            const meta = COST_CAT_META[c.key]
-            const name = t(meta.labelKey)
-            const action = c.leftOut ? t('costs.breakdown.countIn', { category: name }) : t('costs.breakdown.leaveOut', { category: name })
-            return (
-              <button
-                key={c.key}
-                type="button"
-                aria-label={action}
-                onClick={() => toggleLeftOutCat(c.key)}
-                className={`block w-full pb-[2px] pt-[6px] text-start ${c.leftOut ? 'opacity-45' : ''}`}
-              >
-                <span className="flex items-center gap-[7px]">
-                  <span className="h-2 w-2 flex-none rounded-full" style={{ background: meta.color }} />
-                  <span className="min-w-0 flex-1 truncate font-geist text-[0.65625rem] font-semibold text-m-muted">{name}</span>
-                  <span dir="ltr" className={`ms-auto flex-none font-geist text-[0.65625rem] font-bold tabular-nums text-m-ink ${c.leftOut ? 'line-through' : ''}`}>{formatMoney(c.amount, base, locale)}</span>
-                </span>
-                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[color:var(--m-ic)]">
-                  <span className="block h-full rounded-full" style={{ width: `${c.widthPct}%`, background: meta.color }} />
-                </span>
-              </button>
-            )
-          })
-        )}
-      </div>
+      )}
 
       {costsMode.offered && (
         <div className="mt-2 flex items-start gap-3 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card p-[13px]">
@@ -382,8 +418,8 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
 
   return (
     <>
-    <TabPanes aside={summary} asideLabel={t('budget.title')}>
-      {/* Expenses — header, search, filters (spec §3.6). One block, so on a wide
+      <TabPanes aside={hasExpenses || splitting ? summary : null} asideLabel={t('budget.title')}>
+        {/* Expenses — header, search, filters (spec §3.6). One block, so on a wide
           window the search field keeps to the column like the heading above it. */}
       <section aria-label={t('costs.expenses')}>
       {/* The currency the tab reads the trip in (#1683) sits by the heading, as on the desktop. */}
@@ -564,7 +600,8 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
         )
       )}
       </section>
-    </TabPanes>
+        {!hasExpenses && !splitting && costsMode.offered && summary}
+      </TabPanes>
 
       {/* Add / edit expense — the shared desktop modal (spec §3.9); not rebuilt here. */}
       {expenseModalOpen && (

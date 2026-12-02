@@ -513,28 +513,30 @@ export default function TripFormModal({
             <div className={`${panelCls} flex-1`}>
               <CardHead
                 icon={<Type size={16} strokeWidth={2} />}
-                title={t('trip.form.aboutTitle')}
-                hint={t('trip.form.aboutHint')}
+                title={embedded ? t('trip.form.aboutTitle') : t('dashboard.tripDescription')}
+                hint={embedded ? t('trip.form.aboutHint') : undefined}
               />
-              <div>
-                <label className={labelCls}>
-                  {t('dashboard.tripTitle')} <span className="text-danger">*</span>
-                </label>
-                <input
-                  data-initial-focus={(!embedded && canEditTrip) || undefined}
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) => canEditTrip && update('title', e.target.value)}
-                  required
-                  readOnly={!canEditTrip}
-                  placeholder={t('dashboard.tripTitlePlaceholder')}
-                  className={inputCls}
-                />
-              </div>
+              {embedded && (
+                <div>
+                  <label className={labelCls}>
+                    {t('dashboard.tripTitle')} <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.title}
+                    onChange={(e) => canEditTrip && update('title', e.target.value)}
+                    required
+                    readOnly={!canEditTrip}
+                    placeholder={t('dashboard.tripTitlePlaceholder')}
+                    className={inputCls}
+                  />
+                </div>
+              )}
 
               <div>
-                <label className={labelCls}>{t('dashboard.tripDescription')}</label>
+                {embedded && <label className={labelCls}>{t('dashboard.tripDescription')}</label>}
                 <textarea
+                  aria-label={t('dashboard.tripDescription')}
                   value={formData.description}
                   onChange={(e) => canEditTrip && update('description', e.target.value)}
                   readOnly={!canEditTrip}
@@ -831,9 +833,23 @@ export default function TripFormModal({
                 }
               : onClose
           }
-          eyebrow={pendingReview ? undefined : isEditing ? t('dashboard.editTrip') : undefined}
-          title={
-            pendingReview ? reviewTitle : isEditing ? trip?.title || t('dashboard.editTrip') : t('dashboard.createTrip')
+          eyebrow={pendingReview ? undefined : t(isEditing ? 'dashboard.editTrip' : 'dashboard.createTrip')}
+          title={pendingReview ? reviewTitle : undefined}
+          titleInput={
+            pendingReview
+              ? undefined
+              : {
+                  value: formData.title,
+                  label: t('dashboard.tripTitle'),
+                  placeholder: t('dashboard.tripTitlePlaceholder'),
+                  readOnly: !canEditTrip,
+                  required: true,
+                  onChange: (value) => canEditTrip && update('title', value),
+                  onKeyDown: (event) => {
+                    if (canEditTrip && !busy && event.key === 'Enter' && !event.nativeEvent.isComposing)
+                      void handleSubmit(event);
+                  },
+                }
           }
         />
       }

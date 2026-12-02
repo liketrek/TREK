@@ -73,7 +73,7 @@ export function CardGrid({ children }: { children: ReactNode }) {
  * reader keeps their place: the row at the top of the list stays at the top.
  */
 export function TabPanes({ aside, asideLabel, children }: { aside: ReactNode; asideLabel: string; children: ReactNode }) {
-  const split = useIsSplit()
+  const split = useIsSplit() && aside != null;
   const body = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   // How far the list has moved under the top edge of its scroll body, read on

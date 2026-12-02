@@ -83,11 +83,11 @@ function DayRowTourPills({ tour, stageKey }: { tour: TourListItem; stageKey?: st
 }
 
 // Description line, one line like every stop's.
-function SublineDescription({ text, isTourPlace }: { text: string; isTourPlace: boolean }) {
+function SublineDescription({ text, isTourPlace, fade }: { text: string; isTourPlace: boolean; fade: boolean }) {
   return (
     <div
       data-testid={isTourPlace ? 'trip-plan-tour-description' : undefined}
-      className="collab-note-md min-w-0 flex-1 text-content-faint"
+      className={`collab-note-md min-w-0 flex-1 text-content-faint${fade ? 'trek-fade-end' : ''}`}
       style={{
         ...fs(10.5),
         overflow: 'hidden',
@@ -115,13 +115,15 @@ export function DayPlanPlaceSubline({
 }: DayPlanPlaceSublineProps) {
   const { locale } = useTranslation();
   const dayRowTour = tourTimes?.tour;
+  const wrapTourFacts = !!dayRowTour || hasPlannedTimes(tourTimes);
   const description = place.description || place.address || cat?.name;
-  if (!(dayRowTour || place.place_time || hasPlannedTimes(tourTimes) || description)) return null;
+  if (!(wrapTourFacts || place.place_time || description)) return null;
   return (
-    // The description stays on one line and gives way first. The pills wrap rather
-    // than run out of the row: a tour carries a time, its duration and its distance,
-    // and in the narrow day column the last of them used to be cut off unseen.
-    <div className="trek-fade-end mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 overflow-hidden">
+    // At a regular stop, the time stays readable and only the description gives way.
+    // A tour can wrap its time, duration and distance in the narrow day column.
+    <div
+      className={`mt-0.5 flex min-w-0 items-center gap-x-1.5 overflow-hidden ${wrapTourFacts ? 'trek-fade-end flex-wrap gap-y-1' : 'flex-nowrap'}`}
+    >
       {place.place_time && dayRowTour && (
         // TIME-02: a tour's end, typed or worked out from its start and its time.
         <TimePill quiet>
@@ -143,7 +145,7 @@ export function DayPlanPlaceSubline({
         tourTimes && <PlannedTourPills tourTimes={tourTimes} />
       )}
       {dayRowTour && <WalkProgressPill tour={dayRowTour} assignmentId={assignmentId} />}
-      {description && <SublineDescription text={description} isTourPlace={isTourPlace} />}
+      {description && <SublineDescription text={description} isTourPlace={isTourPlace} fade={!wrapTourFacts} />}
     </div>
   );
 }

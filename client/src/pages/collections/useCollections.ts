@@ -39,7 +39,7 @@ export function useCollections() {
   const navigate = useNavigate()
   const { id: routeId } = useParams<{ id: string }>()
   // /places is the overview of every place (PLC-07); the lists live below it.
-  const isLibrary = useMatch({ path: '/places', end: true }) != null
+  const isLibraryRoute = useMatch({ path: '/places', end: true }) != null;
   const toast = useToast()
 
   const dm = useSettingsStore(s => s.settings.dark_mode)
@@ -100,7 +100,8 @@ export function useCollections() {
   const [listsLoaded, setListsLoaded] = useState(false)
   useEffect(() => { loadAll().then(() => setListsLoaded(true), () => setListsLoaded(false)) }, [])
   // All places and All saved in the rail, each place once; read again when a list changes.
-  const libraryCount = useLibraryCount(collections)
+  const libraryCount = useLibraryCount(collections);
+  const isLibrary = isLibraryRoute && libraryCount?.all !== 0;
 
   // Central admin-defined categories, for assigning a category to a saved place.
   const [categories, setCategories] = useState<Category[]>([])

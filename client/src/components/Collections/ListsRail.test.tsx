@@ -153,4 +153,9 @@ describe('ListsRail', () => {
     renderRail({ onSelectLibrary: vi.fn(), libraryCount: null });
     expect(screen.getByRole('button', { name: /All places/ })).toHaveTextContent(/^All places$/);
   });
+
+  it('hides All places when the library is known to be empty', () => {
+    renderRail({ onSelectLibrary: vi.fn(), libraryCount: 0 });
+    expect(screen.queryByRole('button', { name: /All places/ })).not.toBeInTheDocument();
+  });
 });

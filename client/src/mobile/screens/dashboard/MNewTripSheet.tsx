@@ -151,8 +151,29 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
       <FormSheetHeader
         icon={Luggage}
         title={isEditing ? t('dashboard.editTrip') : t('dashboard.createTrip')}
-        subtitle={isEditing ? trip?.title : undefined}
-        onClose={onClose}
+          titleField={
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => {
+                if (canEditTrip) {
+                  setError('');
+                  setTitle(e.target.value);
+                }
+              }}
+              readOnly={!canEditTrip}
+              required
+              placeholder={t('dashboard.tripTitlePlaceholder')}
+              aria-label={t('dashboard.tripTitle')}
+              className="-ms-1 block min-h-10 w-full min-w-0 rounded-lg bg-transparent px-1 text-subtitle font-bold leading-tight text-m-ink outline-none placeholder:text-m-faint focus:bg-[color:var(--m-ic)] focus-visible:ring-2 focus-visible:ring-accent"
+              onKeyDown={(e) => {
+                if (!canEditTrip || busy || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                void handleSave();
+              }}
+            />
+          }
+          onClose={onClose}
         closeLabel={t('common.cancel')}
       />
 
@@ -165,16 +186,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
           </div>
         )}
 
-        <Eyebrow className="mb-[5px] mt-2 uppercase">{t('dashboard.tripTitle')}</Eyebrow>
-        <input
-          value={title}
-          onChange={e => { if (canEditTrip) { setError(''); setTitle(e.target.value) } }}
-          readOnly={!canEditTrip}
-          placeholder={t('dashboard.tripTitlePlaceholder')}
-          aria-label={t('dashboard.tripTitle')}
-          className={`${FIELD_CLS} font-semibold`}
-        />
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('dashboard.tripDescription')}</Eyebrow>
+          <Eyebrow className="mb-[5px] mt-3 uppercase">{t('dashboard.tripDescription')}</Eyebrow>
         <textarea
           value={description}
           onChange={e => { if (canEditTrip) { setError(''); setDescription(e.target.value) } }}

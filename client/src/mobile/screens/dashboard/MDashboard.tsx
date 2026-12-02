@@ -17,7 +17,8 @@ import type { TripCardBadge } from '../../../api/client'
 import MDemoWelcome from './MDemoWelcome'
 import { IcsSubscribeModal } from '../../../components/Planner/IcsSubscribeModal'
 import PluginWidgets from '../../../components/Plugins/PluginWidgets'
-import { entityGradient } from '../../../utils/gradients'
+import { entityGradient } from '../../../utils/gradients';
+import MContextMenu from '../../components/MContextMenu';
 import MGlassBar from '../../components/MGlassBar'
 import MIconBtn from '../../components/MIconBtn'
 import MSegmented from '../../components/MSegmented'
@@ -174,7 +175,6 @@ export default function MDashboard(): React.ReactElement {
 
         {showEmpty && (
           <div className="mt-[10px] flex flex-col items-center rounded-[20px] border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-4 py-8 text-center">
-            <MDancingTrek scene="dashboard" size={96} className="mb-2" />
             <div className="text-[0.9375rem] font-bold">{t('dashboard.emptyTitle')}</div>
             <div className="mt-1 font-geist text-[0.6875rem] text-m-muted">{t('dashboard.emptyText')}</div>
             <button

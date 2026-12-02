@@ -142,12 +142,12 @@ describe('TripFormModal', () => {
     const trip = buildTrip({ id: 1, title: 'Iceland Adventure' });
     render(<TripFormModal {...defaultProps} trip={trip} />);
     expect(screen.getByDisplayValue('Iceland Adventure')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Title' }).closest('header')).toBeInTheDocument();
   });
 
-  it('FE-COMP-TRIPFORM-012: shows Title label', () => {
+  it('FE-COMP-TRIPFORM-012: puts the only trip title field in the dialog header', () => {
     render(<TripFormModal {...defaultProps} />);
-    // dashboard.tripTitle = "Title"
-    expect(screen.getByText('Title')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Title' }).closest('header')).toBeInTheDocument();
   });
 
   it('FE-COMP-TRIPFORM-013: shows Cover Image section', () => {

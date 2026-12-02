@@ -75,7 +75,7 @@ export default function ListsRail(props: ListsRailProps): React.ReactElement {
         </Tooltip>
       </div>
 
-      {onSelectLibrary && (
+      {onSelectLibrary && libraryCount !== 0 && (
         <div className="col-row">
           <button type="button" onClick={onSelectLibrary} className={`col-row-btn${libraryActive ? ' on' : ''}`} aria-current={libraryActive ? 'page' : undefined}>
             <span className="ico tile"><Globe2 size={15} /></span>
