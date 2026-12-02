@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const native: TranslationStrings = {
+  'native.trial.cancelApple': '若要避免扣款，請在試用期結束至少 24 小時前到 App Store 取消訂閱。',
+  'native.trial.cancelPlay': '若要避免扣款，請在試用期結束前到 Google Play 取消訂閱。',
+  'native.trial.badge': '免費試用 7 天',
+  'native.trial.price': '免費試用 7 天，之後{period} {price}。',
+  'native.trial.changed': '優惠已有變更。請返回方案列表，查看目前的價格。',
   'native.connect.title': '連線到 TREK',
   'native.connect.hint': '請輸入你在瀏覽器中開啟 TREK 時使用的網址。',
   'native.connect.placeholder': 'https://trek.example.com',

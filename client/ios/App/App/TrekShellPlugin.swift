@@ -688,12 +688,38 @@ extension TrekShellPlugin {
         let ids = call.getArray("ids", String.self) ?? []
         Task {
             let sandbox = await Self.buysInSandbox()
-            guard AppStore.canMakePayments, let products = try? await Product.products(for: ids) else {
+            guard !ids.isEmpty, AppStore.canMakePayments, let products = try? await Product.products(for: ids) else {
                 call.resolve(["products": [], "sandbox": sandbox])
                 return
             }
-            call.resolve(["products": products.map { ["id": $0.id, "displayPrice": $0.displayPrice] }, "sandbox": sandbox])
+            var canStartTrial = false
+            if products.contains(where: Self.hasSevenDayFreeTrial) {
+                canStartTrial = await TrekStore.currentEntitlement(prefix: "cloud.") == nil
+            }
+            var groupEligibility: [String: Bool] = [:]
+            var rows: [[String: Any]] = []
+            for product in products {
+                var freeTrial = false
+                if canStartTrial, Self.hasSevenDayFreeTrial(product), let subscription = product.subscription {
+                    let group = subscription.subscriptionGroupID
+                    if let cached = groupEligibility[group] {
+                        freeTrial = cached
+                    } else {
+                        freeTrial = await subscription.isEligibleForIntroOffer
+                        groupEligibility[group] = freeTrial
+                    }
+                }
+                rows.append(["id": product.id, "displayPrice": product.displayPrice, "freeTrial": freeTrial])
+            }
+            call.resolve(["products": rows, "sandbox": sandbox])
         }
+    }
+
+    private static func hasSevenDayFreeTrial(_ product: Product) -> Bool {
+        guard let offer = product.subscription?.introductoryOffer,
+              offer.paymentMode == .freeTrial, offer.price == 0, offer.periodCount == 1 else { return false }
+        return (offer.period.unit == .week && offer.period.value == 1)
+            || (offer.period.unit == .day && offer.period.value == 7)
     }
 
     /// Whether this build buys in the App Store sandbox: TestFlight, App Review and
@@ -726,6 +752,7 @@ extension TrekShellPlugin {
             call.reject("productId is required")
             return
         }
+        let trialRenewalPrice = call.getString("trialRenewalPrice")
         Task {
             // One subscription per Apple ID: another plan would change it, not add one.
             // A held one that was delivered stops the purchase here. One that was paid
@@ -740,9 +767,18 @@ extension TrekShellPlugin {
             }
             do {
                 guard let product = try await Product.products(for: [id]).first else {
-                    call.resolve(["kind": "failed"])
+                    call.resolve(["kind": trialRenewalPrice == nil ? "failed" : "offer-changed"])
                     return
                 }
+                if let trialRenewalPrice {
+                    guard product.displayPrice == trialRenewalPrice, Self.hasSevenDayFreeTrial(product),
+                          let subscription = product.subscription,
+                          await subscription.isEligibleForIntroOffer else {
+                        call.resolve(["kind": "offer-changed"])
+                        return
+                    }
+                }
+                // StoreKit applies an eligible introductory offer in its purchase sheet.
                 switch try await product.purchase() {
                 case .success(let verification):
                     guard case .verified(let transaction) = verification else {

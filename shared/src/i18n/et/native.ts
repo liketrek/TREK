@@ -1,6 +1,12 @@
 import type { TranslationStrings } from '../types';
 
 const native: TranslationStrings = {
+  'native.trial.cancelApple':
+    'Makse vältimiseks tühista tellimus App Store’is vähemalt 24 tundi enne prooviperioodi lõppu.',
+  'native.trial.cancelPlay': 'Makse vältimiseks tühista tellimus Google Plays enne prooviperioodi lõppu.',
+  'native.trial.badge': '7 päeva tasuta',
+  'native.trial.price': '7 päeva tasuta, seejärel {price} {period}.',
+  'native.trial.changed': 'Pakkumine on muutunud. Mine tagasi pakettide juurde ja kontrolli praegust hinda.',
   'native.connect.title': 'Ühenda TREKiga',
   'native.connect.hint': 'Sisesta aadress, millel avad TREKi brauseris.',
   'native.connect.placeholder': 'https://trek.example.com',

@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const native: TranslationStrings = {
+  'native.trial.cancelApple': 'A díj elkerüléséhez mondd le az App Store-ban legalább 24 órával a próbaidő vége előtt.',
+  'native.trial.cancelPlay': 'A díj elkerüléséhez mondd le a Google Playen a próbaidő vége előtt.',
+  'native.trial.badge': '7 nap ingyen',
+  'native.trial.price': '7 nap ingyen, utána {price} {period}.',
+  'native.trial.changed': 'Az ajánlat megváltozott. Térj vissza a csomagokhoz, és ellenőrizd az aktuális árat.',
   'native.connect.title': 'Csatlakozás a TREK-hez',
   'native.connect.hint': 'Add meg azt a címet, amelyen a böngésződben megnyitod a TREK-et.',
   'native.connect.placeholder': 'https://trek.example.com',

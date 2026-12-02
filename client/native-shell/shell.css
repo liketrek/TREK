@@ -628,6 +628,33 @@ h1 {
   font: 700 17px var(--text-face);
   box-shadow: 0 14px 28px -14px rgba(17, 24, 39, 0.55);
 }
+.discover {
+  position: relative;
+  padding-inline: 16px;
+}
+.trial-badge {
+  position: absolute;
+  inset-block-start: -10px;
+  inset-inline-end: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-inline-size: calc(100% - 20px);
+  padding: 3px 8px;
+  border: 1px solid #bee3d7;
+  border-radius: 999px;
+  background: #e7f6ef;
+  color: #195247;
+  box-shadow: 0 2px 6px #11182720;
+  font: 700 11px/1.4 var(--text-face);
+}
+.trial-price {
+  margin: 6px 12px 0;
+  color: #195247;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+}
 .cta2 {
   min-height: 52px;
   background: #fff;

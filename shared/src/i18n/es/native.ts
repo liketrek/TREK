@@ -1,6 +1,12 @@
 import type { TranslationStrings } from '../types';
 
 const native: TranslationStrings = {
+  'native.trial.cancelApple':
+    'Para evitar el cobro, cancela en el App Store al menos 24 horas antes de que termine la prueba.',
+  'native.trial.cancelPlay': 'Para evitar el cobro, cancela en Google Play antes de que termine la prueba.',
+  'native.trial.badge': '7 días gratis',
+  'native.trial.price': '7 días gratis, después {price} {period}.',
+  'native.trial.changed': 'La oferta ha cambiado. Vuelve a los planes y consulta el precio actual.',
   'native.connect.title': 'Conectar con TREK',
   'native.connect.hint': 'Introduce la dirección con la que abres TREK en tu navegador.',
   'native.connect.placeholder': 'https://trek.example.com',

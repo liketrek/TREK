@@ -1,6 +1,12 @@
 import type { TranslationStrings } from '../types';
 
 const native: TranslationStrings = {
+  'native.trial.cancelApple':
+    'Poplatku predídete zrušením predplatného v App Store najneskôr 24 hodín pred koncom skúšobnej doby.',
+  'native.trial.cancelPlay': 'Poplatku predídete zrušením predplatného v Google Play pred koncom skúšobnej doby.',
+  'native.trial.badge': '7 dní zadarmo',
+  'native.trial.price': '7 dní zadarmo, potom {price} {period}.',
+  'native.trial.changed': 'Ponuka sa zmenila. Vráťte sa k plánom a skontrolujte aktuálnu cenu.',
   'native.connect.title': 'Pripojiť k TREK',
   'native.connect.hint': 'Zadajte adresu, na ktorej otvárate TREK v prehliadači.',
   'native.connect.placeholder': 'https://trek.example.com',
