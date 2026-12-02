@@ -1326,7 +1326,7 @@ function showClaim(
   const planRow = el(
     'div',
     { className: 'plan-row' },
-    el('span', {}, el('b', {}, plan.name), planPrice),
+    el('span', {}, el('b', {}, plan.name), ...(planPrice ? [planPrice] : [])),
     // A purchase already made is not a choice any more.
     ...(bought ? [] : [change])
   );
