@@ -315,7 +315,7 @@ export const accommodationCreateBodySchema = accommodationCreateRequestSchema.pa
 });
 export type AccommodationCreateBody = z.infer<typeof accommodationCreateBodySchema>;
 
-export const accommodationUpdateRequestSchema = open;
+export const accommodationUpdateRequestSchema = open.and(accommodationCreateRequestSchema.pick({ confirmation: true }));
 export type AccommodationUpdateRequest = z.infer<typeof accommodationUpdateRequestSchema>;
 
 // ---------------------------------------------------------------------------

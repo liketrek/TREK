@@ -29,7 +29,7 @@ export interface CreateAccommodation {
   end_day_id?: number;
   check_in?: string;
   check_out?: string;
-  confirmation?: string;
+  confirmation?: string | null;
 }
 
 export interface CreateReservationData extends ReservationOrigin {
@@ -58,7 +58,7 @@ export interface UpdateReservationData {
   reservation_time?: string;
   reservation_end_time?: string;
   location?: string;
-  confirmation_number?: string;
+  confirmation_number?: string | null;
   notes?: string;
   url?: string;
   day_id?: number | null;

@@ -294,11 +294,11 @@ export const bookings: CaseGroup = {
     {
       tool: 'update_accommodation',
       needs: ['stay'],
-      args: (s) => ({ tripId: s.trip.id, accommodationId: s.stay.id, notes: 'Late arrival' }),
+      args: (s) => ({ tripId: s.trip.id, accommodationId: s.stay.id, confirmation: null }),
       rest: {
         method: 'put',
         path: (s) => `/api/trips/${s.trip.id}/accommodations/${s.stay.id}`,
-        body: () => ({ notes: 'Late arrival' }),
+        body: () => ({ confirmation: null }),
       },
       expect: ['accommodation:updated'],
     },
@@ -352,14 +352,19 @@ export const bookings: CaseGroup = {
     {
       tool: 'update_reservation',
       needs: ['stay', 'member'],
-      args: (s) => ({ tripId: s.trip.id, reservationId: s.stay.reservationId, status: 'confirmed' }),
+      args: (s) => ({
+        tripId: s.trip.id,
+        reservationId: s.stay.reservationId,
+        status: 'confirmed',
+        confirmation_number: null,
+      }),
       rest: {
         method: 'put',
         path: (s) => `/api/trips/${s.trip.id}/reservations/${s.stay.reservationId}`,
-        body: () => ({ status: 'confirmed' }),
+        body: () => ({ status: 'confirmed', confirmation_number: null }),
       },
       settle: true,
-      expect: ['reservation:updated', BOOKING_NOTICE],
+      expect: ['accommodation:updated', 'reservation:updated', BOOKING_NOTICE],
     },
     {
       // A hotel booking takes its stay (and the stay's stop) and its linked cost along.

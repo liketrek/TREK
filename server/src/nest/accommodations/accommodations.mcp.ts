@@ -258,7 +258,7 @@ export class AccommodationsMcp {
       check_in: z.string().max(10).optional(),
       check_in_end: z.string().max(10).optional().describe('Check-in window end time e.g. "20:00"'),
       check_out: z.string().max(10).optional(),
-      confirmation: z.string().max(100).optional(),
+      confirmation: z.string().max(100).nullable().optional().describe('Booking reference, or null to clear it'),
       notes: z.string().max(1000).optional(),
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
@@ -285,7 +285,7 @@ export class AccommodationsMcp {
       check_in?: string;
       check_in_end?: string;
       check_out?: string;
-      confirmation?: string;
+      confirmation?: string | null;
       notes?: string;
     },
     ctx: McpContext,

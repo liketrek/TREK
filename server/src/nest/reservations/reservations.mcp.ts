@@ -438,7 +438,7 @@ export class ReservationsMcp {
       reservation_end_time: z.string().optional().describe('When it ends. Ignored for hotels, whose span is the check-in/check-out days.'),
       url: urlField,
       location: z.string().max(500).optional(),
-      confirmation_number: z.string().max(100).optional(),
+      confirmation_number: z.string().max(100).nullable().optional().describe('Booking reference, or null to clear it'),
       notes: z.string().max(1000).optional(),
       status: z.enum(RESERVATION_STATUSES).optional().describe('Reservation status: "pending", "confirmed", or "cancelled"'),
       place_id: idSchema.nullable().optional().describe('Link to a place (use for hotel type), or null to unlink'),
@@ -451,7 +451,7 @@ export class ReservationsMcp {
     { tripId, reservationId, title, type, reservation_time, reservation_end_time, url, location, confirmation_number, notes, status, place_id, assignment_id }: {
       tripId: number; reservationId: number; title?: string;
       type?: BookingType;
-      reservation_time?: string; reservation_end_time?: string; url?: string; location?: string; confirmation_number?: string; notes?: string;
+      reservation_time?: string; reservation_end_time?: string; url?: string; location?: string; confirmation_number?: string | null; notes?: string;
       status?: ReservationStatus; place_id?: number | null; assignment_id?: number | null;
     },
     ctx: McpContext,

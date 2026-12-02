@@ -1174,6 +1174,7 @@ describe('ReservationsService — legacy branch parity (coverage of the folded c
     const place = createPlace(testDb, trip.id);
     const days = await findRows(orm, Days, { trip: trip.id }, { day_number: 'asc' }) as { id: number }[];
     const res = createReservation(testDb, trip.id, { title: 'Hotel', type: 'hotel' });
+    await updateRows(orm, Reservations, { id: res.id }, { confirmation_number: 'BOOKING-1' });
     const current = (await svc.getReservation(String(res.id), String(trip.id)))!;
     const { reservation, accommodationChanged } = await svc.update(String(res.id), String(trip.id), {
       type: 'hotel',
@@ -1181,7 +1182,7 @@ describe('ReservationsService — legacy branch parity (coverage of the folded c
     }, current);
     expect(accommodationChanged).toBe(true);
     expect(reservation.accommodation_id).not.toBeNull();
-    expect(({ c: await countRows(orm, DayAccommodations, { trip: trip.id }) })).toEqual({ c: 1 });
+    expect(await findRows(orm, DayAccommodations, { trip: trip.id })).toMatchObject([{ confirmation: 'BOOKING-1' }]);
   });
 
   it('RESV-SVC-023: explicit update fields bind their values; empty strings null; absent fields keep current', async () => {
@@ -1220,17 +1221,17 @@ describe('ReservationsService — legacy branch parity (coverage of the folded c
     expect(reservation.end_day_id).toBe(days[1].id);
   });
 
-  it('RESV-SVC-025: with metadata absent, the stored metadata JSON drives the accommodation sync (confirmation falls back to current)', async () => {
+  it('RESV-SVC-025: stored metadata drives the accommodation time sync while ACC-3301 preserves an omitted reference', async () => {
     const { trip } = ownerTrip({ start_date: '2030-05-01', end_date: '2030-05-02' });
     const place = createPlace(testDb, trip.id);
     const days = await findRows(orm, Days, { trip: trip.id }, { day_number: 'asc' }) as { id: number }[];
-    const acc = createDayAccommodation(testDb, trip.id, place.id, days[0].id, days[1].id);
+    const acc = createDayAccommodation(testDb, trip.id, place.id, days[0].id, days[1].id, { confirmation: 'STAY-REF' });
     const res = createReservation(testDb, trip.id, { title: 'Hotel', type: 'hotel' });
     await updateRows(orm, Reservations, { id: res.id }, { accommodation_id: String(acc.id), metadata: JSON.stringify({ check_in_time: '16:00' }), confirmation_number: 'KEEP' });
     const current = (await svc.getReservation(String(res.id), String(trip.id)))!;
     await svc.update(String(res.id), String(trip.id), { notes: 'touch' }, current);
     const row = await findRow(orm, DayAccommodations, { id: acc.id });
-    expect(row).toMatchObject({ check_in: '16:00', confirmation: 'KEEP' });
+    expect(row).toMatchObject({ check_in: '16:00', confirmation: 'STAY-REF' });
   });
 
   it('H1 (Plan 3h Task 7 review) — patchTimes: updating a linked reservation OVERRIDES the stay\'s existing non-null check-in/end/out — the new value wins, matching legacy COALESCE(?, col)', async () => {
@@ -1254,20 +1255,54 @@ describe('ReservationsService — legacy branch parity (coverage of the folded c
     expect(row).toMatchObject({ check_in: '16:30', check_in_end: '11:15', check_out: '09:00' });
   });
 
-  it('H1 (Plan 3h Task 7 review) — patchConfirmation: updating a linked reservation OVERRIDES the stay\'s existing non-null confirmation — the new value wins, matching legacy COALESCE(?, confirmation)', async () => {
+  it('H1: explicitly updating a booking reference replaces the stay reference', async () => {
     const { trip } = ownerTrip({ start_date: '2030-05-01', end_date: '2030-05-02' });
     const place = createPlace(testDb, trip.id);
     const days = await findRows(orm, Days, { trip: trip.id }, { day_number: 'asc' }) as { id: number }[];
-    // The stay already holds a DIFFERENT, non-null confirmation — if
-    // `coalesceParam`'s (existing-wins) direction were used instead of
-    // `coalesceOverride`'s (new-wins), the stay would keep it.
     const acc = createDayAccommodation(testDb, trip.id, place.id, days[0].id, days[1].id, { confirmation: 'ACC-OLD' });
     const res = createReservation(testDb, trip.id, { title: 'Hotel', type: 'hotel' });
     await updateRows(orm, Reservations, { id: res.id }, { accommodation_id: String(acc.id), metadata: JSON.stringify({}), confirmation_number: 'RES-NEW' });
     const current = (await svc.getReservation(String(res.id), String(trip.id)))!;
-    await svc.update(String(res.id), String(trip.id), { notes: 'touch' }, current);
+    await svc.update(String(res.id), String(trip.id), { confirmation_number: 'RES-NEW' }, current);
     const row = await findRow(orm, DayAccommodations, { id: acc.id });
     expect(row).toMatchObject({ confirmation: 'RES-NEW' });
+  });
+
+  it('ACC-3301: clearing the booking reference clears the stay without overriding the chosen status', async () => {
+    const { trip } = ownerTrip({ start_date: '2030-05-01', end_date: '2030-05-02' });
+    const place = createPlace(testDb, trip.id);
+    const days = await findRows(orm, Days, { trip: trip.id }, { day_number: 'asc' }) as { id: number }[];
+    const acc = createDayAccommodation(testDb, trip.id, place.id, days[0].id, days[1].id, { confirmation: 'ABC123' });
+    const res = createReservation(testDb, trip.id, { title: 'Hotel', type: 'hotel' });
+    await updateRows(orm, Reservations, { id: res.id }, { accommodation_id: String(acc.id), confirmation_number: 'ABC123' });
+    const current = (await svc.getReservation(String(res.id), String(trip.id)))!;
+
+    const { reservation, accommodationChanged } = await svc.update(String(res.id), String(trip.id), {
+      confirmation_number: null, status: 'confirmed',
+    }, current);
+
+    expect(reservation).toMatchObject({ confirmation_number: null, status: 'confirmed' });
+    expect(accommodationChanged).toBe(true);
+    expect(await findRow(orm, DayAccommodations, { id: acc.id })).toMatchObject({ confirmation: null });
+  });
+
+  it('ACC-3301: a booking edit with stay details and no reference preserves the existing stay reference', async () => {
+    const { trip } = ownerTrip({ start_date: '2030-05-01', end_date: '2030-05-02' });
+    const place = createPlace(testDb, trip.id);
+    const days = await findRows(orm, Days, { trip: trip.id }, { day_number: 'asc' }) as { id: number }[];
+    const acc = createDayAccommodation(testDb, trip.id, place.id, days[0].id, days[1].id, { confirmation: 'ABC123' });
+    const res = createReservation(testDb, trip.id, { title: 'Hotel', type: 'hotel' });
+    await updateRows(orm, Reservations, { id: res.id }, { accommodation_id: String(acc.id) });
+    const current = (await svc.getReservation(String(res.id), String(trip.id)))!;
+
+    await svc.update(String(res.id), String(trip.id), {
+      type: 'hotel',
+      create_accommodation: { place_id: place.id, start_day_id: days[0].id, end_day_id: days[1].id, check_in: '14:00' },
+    }, current);
+
+    expect(await findRow(orm, DayAccommodations, { id: acc.id })).toMatchObject({
+      confirmation: 'ABC123', check_in: '14:00',
+    });
   });
 
   it('RESV-SVC-026: resync derives the end day too, keeping the stored one when the end time is out of range', async () => {

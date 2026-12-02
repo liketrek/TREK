@@ -121,13 +121,8 @@ export class DayAccommodationsRepository extends TrekRepository<DayAccommodation
       .execute('run');
   }
 
-  /** RS30/RS43 — `UPDATE day_accommodations SET confirmation = COALESCE(?, confirmation) WHERE id = ?`. */
   async patchConfirmation(id: number, confirmation: string | null): Promise<void> {
-    const platform = this.getEntityManager().getPlatform();
-    await this.qb()
-      .update({ confirmation: coalesceOverride(platform, confirmation, 'confirmation') })
-      .where({ id })
-      .execute('run');
+    await this.nativeUpdate({ id }, { confirmation });
   }
 
   /**
@@ -159,14 +154,7 @@ export class DayAccommodationsRepository extends TrekRepository<DayAccommodation
     return row?.check_in;
   }
 
-  /**
-   * RS39 — `UPDATE day_accommodations SET place_id = ?, start_day_id = ?,
-   * end_day_id = ?, check_in = ?, check_out = ?, confirmation = ? WHERE id =
-   * ?`. Six columns (no `check_in_end`/`notes`, unlike `AccommodationsService
-   * .moveStay`'s own write) — the caller's already-decided values, written
-   * verbatim (the `PlacesRepository.updatePlace`/PL11 precedent: no SQL-side
-   * COALESCE here, the legacy statement itself has none for these columns).
-   */
+  /** An omitted confirmation leaves the stay's existing reference in place. */
   async updateFromBooking(
     id: number,
     write: {
@@ -175,7 +163,7 @@ export class DayAccommodationsRepository extends TrekRepository<DayAccommodation
       end_day_id: number;
       check_in: string | null;
       check_out: string | null;
-      confirmation: string | null;
+      confirmation?: string | null;
     },
   ): Promise<void> {
     await this.nativeUpdate(
@@ -186,7 +174,7 @@ export class DayAccommodationsRepository extends TrekRepository<DayAccommodation
         endDay: write.end_day_id,
         check_in: write.check_in,
         check_out: write.check_out,
-        confirmation: write.confirmation,
+        ...(write.confirmation !== undefined ? { confirmation: write.confirmation } : {}),
       },
     );
   }
@@ -343,7 +331,7 @@ export class DayAccommodationsRepository extends TrekRepository<DayAccommodation
       check_in: string | null;
       check_in_end: string | null;
       check_out: string | null;
-      confirmation: string | null;
+      confirmation?: string | null;
       notes: string | null;
     },
   ): Promise<void> {
@@ -356,7 +344,7 @@ export class DayAccommodationsRepository extends TrekRepository<DayAccommodation
         check_in: write.check_in,
         check_in_end: write.check_in_end,
         check_out: write.check_out,
-        confirmation: write.confirmation,
+        ...(write.confirmation !== undefined ? { confirmation: write.confirmation } : {}),
         notes: write.notes,
       },
     );
