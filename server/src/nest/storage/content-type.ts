@@ -1,4 +1,5 @@
-import { lookup } from 'mime-types';
+import { rasterImageType } from '../../utils/media-format';
+
 import path from 'node:path';
 
 /**
@@ -42,28 +43,9 @@ export function contentTypeFor(key: string): string {
   return MIME_BY_EXT[path.extname(key).toLowerCase()] ?? 'application/octet-stream';
 }
 
-const JOURNEY_IMAGE_TYPES = new Set([
-  'image/avif',
-  'image/bmp',
-  'image/gif',
-  'image/heic',
-  'image/heif',
-  'image/jpeg',
-  'image/png',
-  'image/tiff',
-  'image/vnd.microsoft.icon',
-  'image/webp',
-  'image/x-icon',
-]);
-
-export function journeyImageType(key: string): string | undefined {
-  const type = lookup(key);
-  return type && JOURNEY_IMAGE_TYPES.has(type) ? type : undefined;
-}
-
 export function journeyInlineType(key: string): string | undefined {
   const type = contentTypeFor(key);
   if (type.startsWith('video/')) return type;
   if (path.extname(key).toLowerCase() === '.m4v') return 'video/mp4';
-  return journeyImageType(key);
+  return rasterImageType(key);
 }

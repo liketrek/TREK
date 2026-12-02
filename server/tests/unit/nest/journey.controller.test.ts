@@ -23,6 +23,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+// Route unit tests use stand-in uploads. Integration tests exercise real file headers.
+vi.mock('../../../src/utils/media-format', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/utils/media-format')>()),
+  fileMatchesRasterType: vi.fn().mockResolvedValue(true),
+}));
+
 const user = { id: 1, username: 'u', role: 'user', email: 'u@example.test' } as User;
 
 function svc(o: Partial<JourneyService> = {}): JourneyService {
