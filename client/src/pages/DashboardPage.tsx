@@ -297,6 +297,7 @@ function DashboardPageDesktop(): React.ReactElement {
       {showForm && (
         <TripFormModal
           isOpen={showForm}
+          focusTitle
           trip={editingTrip}
           onClose={() => { setShowForm(false); setEditingTrip(null) }}
           onSave={editingTrip ? handleUpdate : handleCreate}

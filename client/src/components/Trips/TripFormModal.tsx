@@ -52,6 +52,7 @@ interface TripFormModalProps {
   onSave: (data: TripCreateRequest & { date_shift_mode?: DateShiftMode }) => Promise<{ trip?: Trip } | void> | void;
   trip: Trip | null;
   onCoverUpdate?: (tripId: number, coverUrl: string | null) => void;
+  focusTitle?: boolean;
   /**
    * Drawn inside the trip settings rather than as a dialog of its own (#2811): no
    * frame and no Cancel, the settings around it close it. One column there, since
@@ -68,12 +69,14 @@ export default function TripFormModal({
   onSave,
   trip,
   onCoverUpdate,
+  focusTitle = false,
   embedded = false,
   onReviewChange,
 }: TripFormModalProps) {
   const isEditing = !!trip;
   const labelId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
@@ -521,6 +524,7 @@ export default function TripFormModal({
                   {t('dashboard.tripTitle')} <span className="text-danger">*</span>
                 </label>
                 <input
+                  ref={focusTitle && canEditTrip ? titleRef : undefined}
                   type="text"
                   value={formData.title}
                   onChange={(e) => canEditTrip && update('title', e.target.value)}
@@ -795,6 +799,7 @@ export default function TripFormModal({
   return (
     <DialogShell
       open={isOpen}
+      initialFocusRef={focusTitle ? titleRef : undefined}
       // In the review step Escape, the close button and a click beside the
       // dialog go back to the form, like Back, instead of throwing the whole
       // edit away. Outside that step they close the dialog as before.
