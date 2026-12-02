@@ -649,7 +649,7 @@ function JourneyPublicContent() {
       {/* Content */}
       {desktopTwoColumn ? (
         // ── Desktop two-column: scrollable timeline feed + sticky map ──────────
-        <div className="mx-auto flex max-w-[1440px]" style={{ alignItems: 'flex-start' }}>
+        <div className="mx-auto flex w-full max-w-[1440px]" style={{ alignItems: 'flex-start' }}>
           {/* Left: feed */}
           <div ref={feedRef} className="min-w-0 flex-1 px-8 py-6 xl:max-w-[50%]">
             {view === 'timeline' && perms.share_timeline && renderTimeline()}
@@ -709,7 +709,7 @@ function JourneyPublicContent() {
         </div>
       ) : (
         // ── Single-column layout (mobile + desktop-without-map) ───────────────
-        <div className="mx-auto max-w-[900px] px-4 py-6 md:px-8">
+        <div className="mx-auto w-full max-w-[900px] px-4 py-6 md:px-8">
           {/* Floating view toggle — visible above the fullscreen map on mobile */}
           {isMobile && view === 'timeline' && perms.share_timeline && perms.share_map && availableViews.length > 1 && (
             <div

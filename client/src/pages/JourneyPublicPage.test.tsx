@@ -251,6 +251,21 @@ describe('JourneyPublicPage', () => {
     }
   });
 
+  it.each([
+    ['desktop', false],
+    ['mobile', true],
+  ] as const)('FE-PAGE-PUBLICJOURNEY-008b: gives the gallery frame a definite width on %s', async (_screen, isMobile) => {
+    mockIsMobile.value = isMobile;
+    setupSuccess();
+    render(<JourneyPublicPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Gallery' }));
+
+    // An auto-width, centered flex item can shrink to the intrinsic width of
+    // its lazy thumbnails before they have loaded.
+    const tile = document.querySelector('button > img[src="/api/public/journey/test-share-token/photos/100/thumbnail"]');
+    expect(tile?.closest('.mx-auto')?.classList.contains('w-full')).toBe(true);
+  });
+
   it('FE-PAGE-PUBLICJOURNEY-009: map is always visible in desktop two-column layout', async () => {
     setupSuccess();
     render(<JourneyPublicPage />);
