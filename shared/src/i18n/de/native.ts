@@ -212,7 +212,7 @@ const native: TranslationStrings = {
   'native.plans.notIncluded': 'Nicht enthalten',
   'native.plans.included': 'Enthalten',
   'native.plans.assistant': 'KI-Assistent',
-  'native.plans.mailImport': 'Automatischer E-Mail-Import',
+  'native.plans.mailImport': 'Auto-Mail-Import',
   'native.plans.aiLabel': 'KI-Dokumente',
   'native.plans.choose': '{plan} wählen',
   'native.plans.termsShort': 'Nutzungsbedingungen (EULA)',
