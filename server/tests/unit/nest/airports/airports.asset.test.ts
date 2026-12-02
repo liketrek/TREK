@@ -25,4 +25,9 @@ describe('bundled airport dataset', () => {
     expect(findByIata('RJL')).toMatchObject({ icao: 'LERJ', city: 'Logroño', country: 'ES', tz: 'Europe/Madrid' });
     expect(findByIata('DXN')?.country).toBe('IN');
   });
+
+  it('AIRPORT-ASSET-004: gives Bahrain International Airport its local timezone (#3294)', () => {
+    expect(findByIata('BAH')).toMatchObject({ icao: 'OBBI', country: 'BH', tz: 'Asia/Bahrain' });
+    expect(findByIata('IKA')?.tz).toBe('Asia/Tehran');
+  });
 });
