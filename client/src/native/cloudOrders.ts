@@ -29,6 +29,21 @@ export function isNewCloudPlan(id: string): boolean {
   return id === 'start' || id === 'plus';
 }
 
+export interface CloudPurchaseAgreement {
+  version: string;
+  text: string;
+}
+
+/** Recheck the agreement before opening the store sheet. No agreement means no new purchase. */
+export function matchesPurchaseAgreement(
+  accepted: CloudPurchaseAgreement | null,
+  current: CloudPurchaseAgreement | null
+): boolean {
+  return (
+    accepted !== null && current !== null && accepted.version === current.version && accepted.text === current.text
+  );
+}
+
 const PLAN_NAMES: Record<string, string> = { start: 'Start', basis: 'Basis', plus: 'Plus', pro: 'Pro' };
 
 /** A verified purchase can predate the current offer and still need its instance set up. */
