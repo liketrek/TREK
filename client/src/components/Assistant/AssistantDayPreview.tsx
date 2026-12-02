@@ -11,7 +11,7 @@ import type { Place } from '../../types';
 import { formatTime } from '../../utils/formatters';
 import { TimePill } from '../Planner/planParts';
 import { getCategoryIcon } from '../shared/categoryIcons';
-import { isDayNoteProposal, isVisitProposal, planField, proposalNote } from './AssistantPlanFields';
+import { isDayNoteProposal, isVisitProposal, planField, proposalNote } from './assistantPlanFieldsModel';
 
 /** What a waiting change does to one day, as a row of the preview. */
 interface PreviewRow {
@@ -54,28 +54,57 @@ function rowOf(
       detail: proposalNote(preview, edits) ?? undefined,
     };
   }
+  const kind = visitKind(preview, dayId);
+  if (!kind) return null;
   const place = places.find((p) => p.id === effect?.placeId);
-  const row = {
-    toolCallId,
-    name: edits?.place?.name ?? effect?.place?.name ?? place?.name ?? subject,
-    categoryId:
-      edits?.categoryId === undefined ? (effect?.place?.categoryId ?? place?.category_id ?? null) : edits.categoryId,
-    categoryName: edits?.categoryId === undefined ? planField(preview, 'category') : undefined,
-    start: edits?.startTime === undefined ? planField(preview, 'time') : (edits.startTime ?? undefined),
-    end: edits?.endTime === undefined ? planField(preview, 'endTime') : (edits.endTime ?? undefined),
+  return { toolCallId, kind, ...visitSubject(preview, place, edits), ...visitDetails(preview, place, edits) };
+}
+
+function visitSubject(
+  preview: AssistantChangePreview,
+  place: Place | undefined,
+  edits: AssistantPlanEdits | undefined
+) {
+  const proposed = preview.effect?.place;
+  const categoryId = edits?.categoryId;
+  return {
+    name: edits?.place?.name ?? proposed?.name ?? place?.name ?? preview.subject,
+    categoryId: categoryId === undefined ? (proposed?.categoryId ?? place?.category_id ?? null) : categoryId,
+    categoryName: categoryId === undefined ? planField(preview, 'category') : undefined,
+  };
+}
+
+function editedText(value: string | null | undefined, original: string | undefined): string | undefined {
+  return value === undefined ? original : (value ?? undefined);
+}
+
+function visitDetails(
+  preview: AssistantChangePreview,
+  place: Place | undefined,
+  edits: AssistantPlanEdits | undefined
+) {
+  return {
+    start: editedText(edits?.startTime, planField(preview, 'time')),
+    end: editedText(edits?.endTime, planField(preview, 'endTime')),
     detail:
-      (edits?.notes === undefined ? planField(preview, 'notes') : edits.notes) ||
-      (edits?.place?.description === undefined ? planField(preview, 'description') : edits.place.description) ||
+      editedText(edits?.notes, planField(preview, 'notes')) ||
+      editedText(edits?.place?.description, planField(preview, 'description')) ||
       place?.description ||
-      (edits?.place?.address === undefined ? planField(preview, 'address') : edits.place.address) ||
+      editedText(edits?.place?.address, planField(preview, 'address')) ||
       place?.address ||
       undefined,
   };
-  if (!effect) return preview.dayId === dayId && isVisitProposal(preview) ? { ...row, kind: 'add' } : null;
-  if (effect.dayId === dayId)
-    return { ...row, kind: effect.kind === 'remove' ? 'remove' : effect.kind === 'move' ? 'in' : 'add' };
-  if (effect.kind === 'move' && effect.fromDayId === dayId) return { ...row, kind: 'out' };
-  return null;
+}
+
+function visitKind(preview: AssistantChangePreview, dayId: number): PreviewRow['kind'] | null {
+  const { effect } = preview;
+  if (!effect) return preview.dayId === dayId && isVisitProposal(preview) ? 'add' : null;
+  if (effect.dayId === dayId) {
+    if (effect.kind === 'remove') return 'remove';
+    if (effect.kind === 'move') return 'in';
+    return 'add';
+  }
+  return effect.kind === 'move' && effect.fromDayId === dayId ? 'out' : null;
 }
 
 const LOOK: Record<PreviewRow['kind'], { icon: LucideIcon; row: string; name: string; badgeKey: string }> = {

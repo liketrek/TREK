@@ -379,6 +379,25 @@ export function usePlaceFormModal(props: PlaceFormModalProps) {
     if (isOpen) previewDraft?.(form);
   }, [form, isOpen, previewDraft]);
 
+  const saveProposal = (draft: PlaceProposal) => {
+    if (draft.disabled || hasTimeError) return;
+    try {
+      draft.onSave(form);
+      onClose();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('places.saveError'));
+    }
+  };
+
+  const openExpenseAfterSave = (saved: { id: number } | void) => {
+    const intent = expenseIntentRef.current;
+    expenseIntentRef.current = null;
+    const savedId = (saved && 'id' in saved ? saved.id : null) ?? place?.id ?? null;
+    if (!intent || !onOpenExpense || !savedId) return;
+    if (intent.editItem) onOpenExpense({ editItem: intent.editItem });
+    else onOpenExpense({ prefill: { placeId: savedId, name: form.name.trim(), category: 'activities' } });
+  };
+
   const handleSubmit = async (e?: { preventDefault?: () => void }) => {
     e?.preventDefault?.();
     if (!form.name.trim()) {
@@ -388,16 +407,7 @@ export function usePlaceFormModal(props: PlaceFormModalProps) {
       toast.error(t('places.nameRequired'));
       return;
     }
-    if (proposal) {
-      if (proposal.disabled || hasTimeError) return;
-      try {
-        proposal.onSave(form);
-        onClose();
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : t('places.saveError'));
-      }
-      return;
-    }
+    if (proposal) return saveProposal(proposal);
     // #1152: only for new places, and only on the first attempt — a second click
     // (with the warning already showing) is the explicit "add anyway" confirmation.
     //
@@ -440,13 +450,7 @@ export function usePlaceFormModal(props: PlaceFormModalProps) {
       // Open the Costs editor for the saved place when the user asked to
       // create/edit its linked expense — gated on an id, so a create that the
       // server refused never opens an editor pointing at nothing (#1298).
-      const intent = expenseIntentRef.current;
-      expenseIntentRef.current = null;
-      const savedId = (saved && 'id' in saved ? saved.id : null) ?? place?.id ?? null;
-      if (intent && onOpenExpense && savedId) {
-        if (intent.editItem) onOpenExpense({ editItem: intent.editItem });
-        else onOpenExpense({ prefill: { placeId: savedId, name: form.name.trim(), category: 'activities' } });
-      }
+      openExpenseAfterSave(saved);
       onClose();
     } catch (err: unknown) {
       // The save did not happen, so the intent behind it cannot be honoured: the place

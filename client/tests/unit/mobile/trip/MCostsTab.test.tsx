@@ -264,9 +264,9 @@ describe('MCostsTab', () => {
 
   it('FE-MOB-COSTT-012: shows the empty panel without any expense', async () => {
     await renderTab(planner({ budgetItems: [] }))
-    expect(screen.getByText('costs.noCategories')).toBeInTheDocument()
+    expect(screen.queryByText('costs.byCategory')).not.toBeInTheDocument()
     expect(screen.getByText('costs.emptyText')).toBeInTheDocument()
-    expect(up(screen.getByText('costs.totalSpend'), 1).textContent).toContain('$0.00')
+    expect(screen.queryByText('costs.totalSpend')).not.toBeInTheDocument()
   })
 
   it('FE-MOB-COSTT-013: groups the expenses by day with a per-day total', async () => {

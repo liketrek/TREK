@@ -6,12 +6,8 @@ import { useTranslation } from '../../../i18n';
 import { Tooltip } from '../../shared/Tooltip';
 import AssistantChangeFields from '../AssistantChangeFields';
 import type { ChangeItem } from '../assistantParts';
-import AssistantPlanFields, {
-  isDayNoteProposal,
-  isVisitProposal,
-  planField,
-  proposalNote,
-} from '../AssistantPlanFields';
+import AssistantPlanFields from '../AssistantPlanFields';
+import { isDayNoteProposal, isVisitProposal, planField, proposalNote } from '../assistantPlanFieldsModel';
 import { useAssistantView } from '../assistantViewContext';
 import { useChangeHover } from '../useChangeHover';
 import { isSingleBookingDraft } from './booking/bookingCardModel';
@@ -244,15 +240,7 @@ function PendingRow({
   const preview = item.preview;
   const view = item.card ? viewOf(item.card) : null;
   const inlineBooking = inlineBookingCard(item);
-  const aside = <Slot item={item} view={view} name="Aside" />;
-  const visit = isVisitProposal(preview);
-  const dayNote = isDayNoteProposal(preview);
-  const editable = preview && (visit || dayNote);
-  const note = editable ? proposalNote(preview, edits) : null;
-  const receipt = preview?.verbKey === 'importBooking' ? planField(preview, 'attachedTo') : undefined;
-  const rows = preview?.rows.filter(
-    (row) => !(groupedDay && row.labelKey === 'day') && !(dayNote && row.labelKey === 'time')
-  );
+  const editable = preview && (isVisitProposal(preview) || isDayNoteProposal(preview));
   return (
     <div
       {...handlers}
@@ -285,38 +273,7 @@ function PendingRow({
         {inlineBooking ? (
           <Slot name="Body" item={item} view={view} fallback={<ChangeHead item={item} view={view} struck={false} />} />
         ) : preview ? (
-          <>
-            {view?.ownsSubject ? (
-              aside
-            ) : (
-              <SubjectLine
-                subject={edits?.place?.name ?? edits?.noteTitle ?? preview.subject}
-                struck={false}
-                aside={view?.Aside && aside}
-                block
-              />
-            )}
-            <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-content-faint">
-              {!visit && <span className="me-0.5 min-w-0 truncate">{verbLabel(preview, t)}</span>}
-              <DomainChip domain={preview.domain} />
-              {view?.Facts ? (
-                <Slot item={item} view={view} name="Facts" fallback={<AssistantChangeFields rows={preview.rows} />} />
-              ) : (
-                <AssistantChangeFields rows={rows ?? preview.rows} visit={visit} edits={edits} />
-              )}
-            </span>
-            {receipt && (
-              <div
-                className="mt-1 flex min-w-0 items-center gap-1.5 text-caption text-content-muted"
-                title={t('assistant.attach.chip.keepWithBooking')}
-              >
-                <Paperclip size={13} className="flex-none" aria-hidden="true" />
-                <span className="sr-only">{t('assistant.attach.chip.keepWithBooking')}</span>
-                <bdi className="truncate">{receipt}</bdi>
-              </div>
-            )}
-            {note && <bdi className="mt-1 block truncate text-caption text-content-muted">{note}</bdi>}
-          </>
+          <PendingDetails item={item} preview={preview} view={view} edits={edits} groupedDay={groupedDay} />
         ) : (
           <span className="trek-skeleton inline-block h-4 w-40" aria-hidden="true" />
         )}
@@ -331,6 +288,64 @@ function PendingRow({
         />
       )}
     </div>
+  );
+}
+
+function PendingDetails({
+  item,
+  preview,
+  view,
+  edits,
+  groupedDay,
+}: {
+  item: ChangeItem;
+  preview: AssistantChangePreview;
+  view: View | null;
+  edits: AssistantPlanEdits | undefined;
+  groupedDay: boolean;
+}) {
+  const { t } = useTranslation();
+  const aside = <Slot item={item} view={view} name="Aside" />;
+  const visit = isVisitProposal(preview);
+  const dayNote = isDayNoteProposal(preview);
+  const note = visit || dayNote ? proposalNote(preview, edits) : null;
+  const receipt = preview.verbKey === 'importBooking' ? planField(preview, 'attachedTo') : undefined;
+  const rows = preview.rows.filter(
+    (row) => !(groupedDay && row.labelKey === 'day') && !(dayNote && row.labelKey === 'time')
+  );
+  return (
+    <>
+      {view?.ownsSubject ? (
+        aside
+      ) : (
+        <SubjectLine
+          subject={edits?.place?.name ?? edits?.noteTitle ?? preview.subject}
+          struck={false}
+          aside={view?.Aside && aside}
+          block
+        />
+      )}
+      <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-content-faint">
+        {!visit && <span className="me-0.5 min-w-0 truncate">{verbLabel(preview, t)}</span>}
+        <DomainChip domain={preview.domain} />
+        {view?.Facts ? (
+          <Slot item={item} view={view} name="Facts" fallback={<AssistantChangeFields rows={preview.rows} />} />
+        ) : (
+          <AssistantChangeFields rows={rows} visit={visit} edits={edits} />
+        )}
+      </span>
+      {receipt && (
+        <div
+          className="mt-1 flex min-w-0 items-center gap-1.5 text-caption text-content-muted"
+          title={t('assistant.attach.chip.keepWithBooking')}
+        >
+          <Paperclip size={13} className="flex-none" aria-hidden="true" />
+          <span className="sr-only">{t('assistant.attach.chip.keepWithBooking')}</span>
+          <bdi className="truncate">{receipt}</bdi>
+        </div>
+      )}
+      {note && <bdi className="mt-1 block truncate text-caption text-content-muted">{note}</bdi>}
+    </>
   );
 }
 

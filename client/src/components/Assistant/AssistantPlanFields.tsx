@@ -1,4 +1,4 @@
-import type { AssistantChangeLabelKey, AssistantChangePreview, AssistantPlanEdits } from '@trek/shared';
+import type { AssistantChangePreview, AssistantPlanEdits } from '@trek/shared';
 import { Check, Pencil } from 'lucide-react';
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
 
@@ -15,35 +15,10 @@ import {
   NEUTRAL_TINT,
 } from '../shared/DialogShell';
 import { Tooltip } from '../shared/Tooltip';
+import { isVisitProposal, planField, proposalNote } from './assistantPlanFieldsModel';
 import { useAssistantView } from './assistantViewContext';
 
 const AssistantPlaceProposal = lazy(() => import('./AssistantPlaceProposal'));
-
-export function isVisitProposal(preview: AssistantChangePreview | null | undefined) {
-  return preview?.verbKey === 'addPlaceToDay' || preview?.verbKey === 'assignPlace';
-}
-
-export function isDayNoteProposal(preview: AssistantChangePreview | null | undefined) {
-  return preview?.verbKey === 'addDayNote' || preview?.verbKey === 'updateDayNote';
-}
-
-export function planField(preview: AssistantChangePreview, field: AssistantChangeLabelKey) {
-  return preview.rows.find((row) => row.labelKey === field)?.after;
-}
-
-export function dayNoteBody(preview: AssistantChangePreview) {
-  return planField(preview, 'content') ?? (preview.verbKey === 'addDayNote' ? planField(preview, 'time') : undefined);
-}
-
-export function proposalNote(preview: AssistantChangePreview, edits: AssistantPlanEdits | undefined) {
-  return isVisitProposal(preview)
-    ? edits?.notes === undefined
-      ? planField(preview, 'notes')
-      : edits.notes
-    : edits?.noteBody === undefined
-      ? dayNoteBody(preview)
-      : edits.noteBody;
-}
 
 interface ProposalEditProps {
   preview: AssistantChangePreview;

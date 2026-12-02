@@ -4,7 +4,6 @@ import {
   LayoutGrid, List, MapPin, Pencil, Plus, RefreshCw, Sparkles, Trash2, Users,
 } from 'lucide-react'
 import { useTranslation } from '../../../i18n'
-import MDancingTrek from '../../components/MDancingTrek'
 import { useDashboard } from '../../../pages/dashboard/useDashboard'
 import {
   type DashboardTrip, MS_PER_DAY, daysUntil, fullDate, getTripStatus,
@@ -18,7 +17,6 @@ import MDemoWelcome from './MDemoWelcome'
 import { IcsSubscribeModal } from '../../../components/Planner/IcsSubscribeModal'
 import PluginWidgets from '../../../components/Plugins/PluginWidgets'
 import { entityGradient } from '../../../utils/gradients';
-import MContextMenu from '../../components/MContextMenu';
 import MGlassBar from '../../components/MGlassBar'
 import MIconBtn from '../../components/MIconBtn'
 import MSegmented from '../../components/MSegmented'

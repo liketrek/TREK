@@ -141,6 +141,9 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
   const noDate = t('costs.noDate')
   const dayGroups = useMemo(() => groupLedgerByDay(filtered, filteredSettlements, locale, noDate), [filtered, filteredSettlements, locale, noDate])
   const emptyLedger = !hasExpenses && dayGroups.length === 0
+  const mobileEmptyLedger = emptyLedger
+    ? <EmptyState scene="costs" title={t('costs.emptyText')} />
+    : <div className="text-content-faint" style={{ textAlign: 'center', padding: '36px 16px', fontSize: 'calc(13px * var(--fs-scale-body, 1))' }}>{search ? t('costs.noMatch') : t('costs.emptyText')}</div>
 
   // ── filter dropdown options (category + single day) ──────────────────────
   const categoryOptions = useMemo(() => [
@@ -286,7 +289,6 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
       {/* The same four columns as the cards above: the ledger takes three, the
           sidebar the last, so it lines up with the total-spend card. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', columnGap: 16, rowGap: 32, alignItems: 'start' }} className="costs-grid">
-        {/* expenses */}
         <div className="costs-main" style={{ gridColumn: emptyLedger ? '1 / -1' : 'span 3', minWidth: 0 }}>
 
           {dayBanner}
@@ -469,7 +471,6 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
   function MobileBody() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}>
-        {/* Total card */}
         {hasExpenses ? <section style={{ background: 'linear-gradient(135deg,#1f2937,#111827)', color: '#fff', borderRadius: 22, padding: '20px 20px 16px', boxShadow: '0 8px 24px -8px rgba(0,0,0,0.28)' }}>
           <div style={{ fontSize: 'calc(11.5px * var(--fs-scale-caption, 1))', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>{t('costs.totalSpend')}</div>
           <div style={{ fontSize: 'calc(44px * var(--fs-scale-title, 1))', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1, marginTop: 8, display: 'flex', alignItems: 'baseline' }}>{bigMoney(totals.totalSpend, 24, 'rgba(255,255,255,0.6)')}</div>
@@ -562,8 +563,8 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
             <CustomSelect value={dayFilter} onChange={v => setDayFilter(String(v))} options={dayOptions} size="sm" searchable style={{ flex: 1, minWidth: 0 }} />
           </div>
           {dayBanner}
-          {emptyLedger ? <EmptyState scene="costs" title={t('costs.emptyText')} /> : dayGroups.length === 0
-            ? <div className="text-content-faint" style={{ textAlign: 'center', padding: '36px 16px', fontSize: 'calc(13px * var(--fs-scale-body, 1))' }}>{search ? t('costs.noMatch') : t('costs.emptyText')}</div>
+          {dayGroups.length === 0
+            ? mobileEmptyLedger
             : dayGroups.map(g => {
                 const dtot = g.entries.reduce((a, en) => en.kind === 'expense' ? a + baseTotal(en.e) : a, 0)
                 return (
@@ -590,7 +591,6 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
         </div>
         </>}
 
-        {/* By category */}
         {hasExpenses && <div className={cardCls} style={{ borderRadius: 18, padding: 16 }}>
           <div className={labelCls} style={{ marginBottom: 14 }}>{t('costs.byCategory')}</div>
           {categoryBars}

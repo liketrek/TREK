@@ -1425,7 +1425,6 @@
   "src/mobile/screens/vacay/MVacayShareSheet.tsx",
   "src/mobile/screens/vacay/useMVacay.ts",
   "src/mobile/screens/vacay/vacayDayModel.ts",
-  "src/mobile/useIsPhone.ts",
   "src/pages/AdminPage.test.tsx",
   "src/pages/AdminPage.tsx",
   "src/pages/AtlasPage.tsx",

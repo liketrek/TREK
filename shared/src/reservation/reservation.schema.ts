@@ -28,6 +28,9 @@ export const reservationTypeSchema = z.enum(RESERVATION_TYPE_KEYS).or(z.string()
 /** A reservation's `status` as the API returns it: a known status, or a stored value outside them. */
 export const reservationStatusSchema = z.enum(RESERVATION_STATUSES).or(z.string());
 
+/** A new reservation starts pending or already confirmed. */
+export const initialReservationStatusSchema = z.enum(['pending', 'confirmed']);
+
 // Inside reservationSchema the two fields stay z.string(), described by the
 // catalog. Zod 4 types a union field as optional for a consumer compiled
 // without strictNullChecks (the client), so the union there would loosen the

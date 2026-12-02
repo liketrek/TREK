@@ -3,12 +3,12 @@ import { assistantPlanEditsSchema, parsePlaceHours, placeOpeningHoursSchema } fr
 import { useCallback, useEffect, useState } from 'react';
 
 import { useTranslation } from '../../i18n';
-import { useIsPhone } from '../../mobile/useIsPhone';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import { useAssistantStore } from '../../store/assistantStore';
 import { useTripStore } from '../../store/tripStore';
 import PlaceFormModal from '../Planner/PlaceFormModal';
 import { DEFAULT_FORM, formPin, type PlaceFormData } from '../Planner/PlaceFormModal.helpers';
-import { planField } from './AssistantPlanFields';
+import { planField } from './assistantPlanFieldsModel';
 import { useAssistantView } from './assistantViewContext';
 
 type PlacePatch = NonNullable<AssistantPlanEdits['place']>;
@@ -17,14 +17,16 @@ function originalForm(preview: AssistantChangePreview, rawArgs: unknown, categor
   const args = rawArgs && typeof rawArgs === 'object' ? (rawArgs as Record<string, unknown>) : {};
   const value = (key: string) => (typeof args[key] === 'string' ? args[key] : '');
   const point = preview.effect?.place;
+  const coordinate = (key: 'lat' | 'lng') => String(typeof args[key] === 'number' ? args[key] : (point?.[key] ?? ''));
+  const text = (key: 'address' | 'description') => value(key) || planField(preview, key) || '';
   const hours = placeOpeningHoursSchema.safeParse(args.opening_hours);
   return {
     ...DEFAULT_FORM,
     name: value('name') || point?.name || preview.subject,
-    address: value('address') || planField(preview, 'address') || '',
-    description: value('description') || planField(preview, 'description') || '',
-    lat: String(typeof args.lat === 'number' ? args.lat : (point?.lat ?? '')),
-    lng: String(typeof args.lng === 'number' ? args.lng : (point?.lng ?? '')),
+    address: text('address'),
+    description: text('description'),
+    lat: coordinate('lat'),
+    lng: coordinate('lng'),
     category_id: String(categoryId ?? ''),
     place_time: planField(preview, 'time') ?? '',
     end_time: planField(preview, 'endTime') ?? '',
@@ -53,10 +55,16 @@ function restoreDraft(form: PlaceFormData, edits: AssistantPlanEdits | undefined
     ...(lng === undefined ? {} : { lng: String(lng ?? '') }),
     ...(place_notes === undefined ? {} : { notes: place_notes ?? '' }),
     ...(opening_hours === undefined ? {} : { opening_hours: opening_hours ? JSON.stringify(opening_hours) : '' }),
-    ...(edits?.startTime === undefined ? {} : { place_time: edits.startTime ?? '' }),
-    ...(edits?.endTime === undefined ? {} : { end_time: edits.endTime ?? '' }),
-    ...(edits?.notes === undefined ? {} : { assignment_notes: edits.notes ?? '' }),
-    ...(edits?.categoryId === undefined ? {} : { category_id: String(edits.categoryId ?? '') }),
+    ...visitDraft(edits ?? {}),
+  };
+}
+
+function visitDraft({ startTime, endTime, notes, categoryId }: AssistantPlanEdits): Partial<PlaceFormData> {
+  return {
+    ...(startTime === undefined ? {} : { place_time: startTime ?? '' }),
+    ...(endTime === undefined ? {} : { end_time: endTime ?? '' }),
+    ...(notes === undefined ? {} : { assignment_notes: notes ?? '' }),
+    ...(categoryId === undefined ? {} : { category_id: String(categoryId ?? '') }),
   };
 }
 
