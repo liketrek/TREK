@@ -9,9 +9,14 @@ import ResetPasswordPage from './ResetPasswordPage'
 // resetPassword/useResetPassword.test.ts). The hook is mocked so the success,
 // broken-link, password and MFA screens can each be rendered directly.
 
-const mocks = vi.hoisted(() => ({ reset: {} as Record<string, unknown> }))
+const mocks = vi.hoisted(() => ({ reset: {} as Record<string, unknown>, native: false }))
 
 vi.mock('./resetPassword/useResetPassword', () => ({ useResetPassword: () => mocks.reset }))
+vi.mock('../native/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../native/platform')>()),
+  isNativeApp: () => mocks.native,
+}))
+vi.mock('../../native-shell/scenery', () => ({ startScenery: vi.fn(), cameraForPlan: () => [0, 0] }))
 
 const navigate = vi.fn((_to: string) => {})
 const setPw = vi.fn((_v: string) => {})
@@ -43,10 +48,35 @@ function setReset(over: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.native = false
   setReset()
 })
 
 describe('ResetPasswordPage', () => {
+  it('announces reset errors and supports backup codes on the native screen', () => {
+    mocks.native = true
+    setReset({ mfaRequired: true, error: 'The security code was rejected' })
+    render(<ResetPasswordPage />)
+
+    expect(screen.getByRole('main')).toHaveClass('al-body')
+    expect(screen.getByRole('alert')).toHaveTextContent('The security code was rejected')
+    const code = screen.getByRole('textbox', { name: '2FA code' })
+    expect(code).toHaveAttribute('autocomplete', 'one-time-code')
+    fireEvent.change(code, { target: { value: 'ABCD-EFGH' } })
+    expect(setMfaCode).toHaveBeenCalledWith('ABCD-EFGH')
+  })
+
+  it('lets the native user request another link when the server rejects the current one', () => {
+    mocks.native = true
+    setReset({ linkInvalid: true })
+    render(<ResetPasswordPage />)
+
+    expect(screen.getByRole('heading', { name: 'Invalid reset link' })).toBeVisible()
+    expect(screen.queryByLabelText('New password')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
+    expect(navigate).toHaveBeenCalledWith('/forgot-password')
+  })
+
   it('FE-PAGE-RESETUI-001: renders the password form for a valid token', () => {
     setReset()
     render(<ResetPasswordPage />)

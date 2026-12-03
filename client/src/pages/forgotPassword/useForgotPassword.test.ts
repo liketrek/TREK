@@ -1,5 +1,6 @@
 // FE-PAGE-FORGOT-001 to FE-PAGE-FORGOT-008
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { AxiosError } from 'axios';
 import type { FormEvent } from 'react';
 import { authApi } from '../../api/client';
 import { useForgotPassword } from './useForgotPassword';
@@ -72,6 +73,18 @@ describe('useForgotPassword', () => {
     await act(() => result.current.handleSubmit(submitEvent()));
 
     expect(result.current.submitted).toBe(true);
+    expect(result.current.deliveryIssue).toBeNull();
+  });
+
+  it('distinguishes a lost connection without revealing information about the address', async () => {
+    vi.mocked(authApi.forgotPassword).mockRejectedValueOnce(new AxiosError('Lost connection', 'ERR_NETWORK'));
+    const { result } = renderHook(() => useForgotPassword());
+
+    await act(() => result.current.handleSubmit(submitEvent()));
+    expect(result.current.deliveryIssue).toBe('connection');
+
+    await act(() => result.current.handleSubmit(submitEvent()));
+    expect(result.current.deliveryIssue).toBeNull();
   });
 
   it('FE-PAGE-FORGOT-007: ignores a second submit while the first is in flight', async () => {

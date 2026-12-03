@@ -7,14 +7,21 @@ import { PASSWORD_MIN_LENGTH, passwordProblem, passwordRuleStates } from '../../
 import logoWhite from '../public/logo-light.svg'; // #fff wordmark, for the landscape
 import { pageUnderStatusBar } from '../src/native/appBoot';
 import { AUTH_GATE_NAMES, canSignInInApp, type AuthGate } from '../src/native/authGate';
-import { isNewCloudPlan, opensSoon, planForUnclaimedPurchase, refundedBeforeOpening } from '../src/native/cloudOrders';
-import { fakeIapClient, getIapClient, productIdFor, type Purchase } from '../src/native/iap';
+import {
+  isNewCloudPlan,
+  matchesPurchaseAgreement,
+  opensSoon,
+  planForUnclaimedPurchase,
+  refundedBeforeOpening,
+  type CloudPurchaseAgreement,
+} from '../src/native/cloudOrders';
+import { fakeIapClient, getIapClient, productIdFor, type IapProduct, type Purchase } from '../src/native/iap';
 import {
   APP_STORE_SUBSCRIPTIONS_URL,
   AUTH_PROXY_DOCS_URL,
   CLIENT_CERT_DOCS_URL,
   CLOUD_TERMS_URL,
-  CLOUD_URL,
+  CLOUD_URL as PRODUCTION_CLOUD_URL,
   PLAY_SUBSCRIPTIONS_URL,
   PRIVACY_URL,
   STORE_TERMS_URL,
@@ -50,6 +57,13 @@ document.documentElement.dir = directionOf(locale);
 
 const root = document.getElementById('shell')!;
 const PROBE_TIMEOUT_MS = 8000;
+const cloudSandbox = typeof __TREK_STORE_SANDBOX_ORIGIN__ === 'string' ? __TREK_STORE_SANDBOX_ORIGIN__ : undefined;
+const CLOUD_URL = cloudSandbox ?? PRODUCTION_CLOUD_URL;
+const cloudHttpOptions = {
+  connectTimeout: PROBE_TIMEOUT_MS,
+  readTimeout: PROBE_TIMEOUT_MS,
+  ...(cloudSandbox ? { disableRedirects: true } : {}),
+};
 
 const iap = getIapClient();
 /**
@@ -97,6 +111,30 @@ const get: ProbeGet = async (url) => {
     return { status: response.status, data: response.data, url: response.url, headers: response.headers };
   }
 };
+
+// Keep Cloud sandbox requests on their requested host, including during tenant provisioning.
+const cloudGet: ProbeGet = cloudSandbox ? (url) => CapacitorHttp.get({ url, ...cloudHttpOptions }) : get;
+
+function isCloudSandboxTenant(address: string, sandboxOrigin: string): boolean {
+  let tenant: URL;
+  try {
+    tenant = new URL(address);
+  } catch {
+    return false;
+  }
+  const suffix = `.${new URL(sandboxOrigin).hostname}`;
+  const slug = tenant.hostname.slice(0, -suffix.length);
+  return (
+    tenant.origin === `https://${tenant.hostname}` &&
+    !tenant.username &&
+    !tenant.password &&
+    tenant.hostname.endsWith(suffix) &&
+    /^[a-z0-9-]+$/.test(slug) &&
+    tenant.pathname === '/' &&
+    !tenant.search &&
+    !tenant.hash
+  );
+}
 
 function failureMessage(reason: ProbeFailure): string {
   switch (reason) {
@@ -151,12 +189,11 @@ const I = {
   globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20',
   image:
     'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
-  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
-  mail: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6',
   people:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10',
   check: 'M20 6 9 17l-5-5',
+  cross: 'M6 6l12 12M18 6 6 18',
   lock: 'M6 11h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
   key: 'M7.5 20a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.7 12.3 21 2M16 7l3 3M14 9l2 2',
   alert: 'M12 21.5a9.5 9.5 0 1 0 0-19 9.5 9.5 0 0 0 0 19zM12 7.5v5.5M12 16.5h.01',
@@ -315,7 +352,8 @@ function showWelcome(opts: { back?: boolean } = {}): void {
   const perk = (glyph: string, title: string, sub: string) =>
     el('div', {}, el('i', {}, icon(glyph, 17)), el('span', {}, el('b', {}, title), el('small', {}, sub)));
 
-  const discover = el('button', { type: 'button', className: 'cta' }, t('native.welcome.discover'));
+  const trial = el('span', { className: 'trial-badge', hidden: true }, t('native.trial.badge'));
+  const discover = el('button', { type: 'button', className: 'cta discover' }, t('native.welcome.discover'), trial);
   discover.addEventListener('click', () => {
     void tap();
     showPlans();
@@ -326,7 +364,7 @@ function showWelcome(opts: { back?: boolean } = {}): void {
     showConnect();
   });
 
-  show(
+  const screen = show(
     'welcome',
     WELCOME_CAMERA,
     {
@@ -351,6 +389,9 @@ function showWelcome(opts: { back?: boolean } = {}): void {
     },
     opts
   );
+  void availableWelcomeTrial().then((available) => {
+    if (screen.node.isConnected) trial.hidden = !available;
+  });
 }
 
 // ── Connect (address) ───────────────────────────────────────────────────────
@@ -664,7 +705,7 @@ interface CloudPlan {
   yearlyCents?: number;
   currency?: 'EUR' | 'USD';
   aiDocuments: number;
-  aiDocumentLimit?: 0 | null;
+  aiDocumentLimit?: number | null;
   aiAssistant?: 'planned' | 'included' | 'unavailable';
   bookingMailImport?: boolean;
   storageGb: number;
@@ -681,24 +722,24 @@ const SAMPLE_PLANS: CloudPlan[] = [
   {
     id: 'start',
     name: 'Start',
-    monthlyCents: 499,
+    monthlyCents: 599,
     yearlyCents: 4899,
     currency: 'USD',
     aiDocuments: 0,
     aiDocumentLimit: 0,
-    storageGb: 200,
+    storageGb: 50,
   },
   {
     id: 'plus',
     name: 'Plus',
-    monthlyCents: 999,
+    monthlyCents: 1199,
     yearlyCents: 9900,
     currency: 'USD',
     aiDocuments: 100,
     aiDocumentLimit: null,
-    aiAssistant: 'planned',
+    aiAssistant: 'included',
     bookingMailImport: true,
-    storageGb: 200,
+    storageGb: 50,
   },
 ];
 
@@ -706,15 +747,18 @@ interface CloudPlans {
   plans: CloudPlan[];
   /** Orders are closed: only a test build may buy, and the store charges it nothing. */
   closed: boolean;
+  /** Only the live catalogue's explicit opening permits customer trial advertising. */
+  open?: boolean;
 }
 
 async function fetchPlans(): Promise<CloudPlans | null> {
   try {
-    const res = await get(`${CLOUD_URL}/api/plans`);
+    const res = await cloudGet(`${CLOUD_URL}/api/plans`);
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const body = (data ?? {}) as { plans?: CloudPlan[]; ordering?: string };
     const plans = Array.isArray(body.plans) ? body.plans.filter((plan) => isNewCloudPlan(plan.id)) : [];
-    if (plans.length) return { plans, closed: body.ordering === 'closed' };
+    if (plans.length)
+      return { plans, closed: body.ordering === 'closed', open: res.status === 200 && body.ordering === 'open' };
   } catch {
     // Fall through to the preview fallback.
   }
@@ -730,22 +774,44 @@ async function fetchPlans(): Promise<CloudPlans | null> {
  */
 interface Offer {
   canBuy: boolean;
-  storePrices: Map<string, string> | null;
+  storeProducts: Map<string, IapProduct> | null;
+  canShowTrial: boolean;
   /** Orders are closed and this is no test build: the plans show, nothing is for sale yet. */
   opensSoon: boolean;
 }
 
-function offerFor(offer: Offer, plan: CloudPlan, interval: 'month' | 'year'): { label: string; buyable: boolean } {
-  if (!offer.canBuy) return { label: '', buyable: false };
+function offerFor(
+  offer: Offer,
+  plan: CloudPlan,
+  interval: 'month' | 'year'
+): { label: string; buyable: boolean; freeTrial: boolean } {
+  if (!offer.canBuy) return { label: '', buyable: false, freeTrial: false };
   if (iap !== fakeIapClient) {
-    const label = offer.storePrices?.get(productIdFor(plan.id, interval)) ?? '';
-    return { label, buyable: label !== '' };
+    const product = offer.storeProducts?.get(productIdFor(plan.id, interval));
+    const label = product?.displayPrice ?? '';
+    return {
+      label,
+      buyable: label !== '',
+      freeTrial: label !== '' && offer.canShowTrial && product?.freeTrial === true,
+    };
   }
   const cents = interval === 'year' ? plan.yearlyCents : plan.monthlyCents;
   const currency = plan.currency ?? 'EUR';
   const label =
     typeof cents === 'number' ? new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100) : '';
-  return { label, buyable: label !== '' };
+  return { label, buyable: label !== '', freeTrial: false };
+}
+
+function storeIds(plans: CloudPlan[]): string[] {
+  return plans.flatMap((p) => [productIdFor(p.id, 'month'), productIdFor(p.id, 'year')]);
+}
+
+async function availableWelcomeTrial(): Promise<boolean> {
+  if (iap === fakeIapClient || !(await iapReady)) return false;
+  const list = await fetchPlans();
+  if (!list?.open) return false;
+  const products = await iap.products(storeIds(list.plans));
+  return Array.from(products.values()).some((product) => product.freeTrial && product.displayPrice !== '');
 }
 
 async function loadOffer(list: CloudPlans): Promise<Offer> {
@@ -755,31 +821,53 @@ async function loadOffer(list: CloudPlans): Promise<Offer> {
   const sandbox = list.closed && !onPlay ? await iap.isSandbox().catch(() => false) : false;
   const soon = opensSoon({ available, closed: list.closed, sandbox, onPlay });
   const canBuy = available && !soon;
-  if (!canBuy || iap === fakeIapClient) return { canBuy, storePrices: null, opensSoon: soon };
-  const ids = list.plans.flatMap((p) => [productIdFor(p.id, 'month'), productIdFor(p.id, 'year')]);
-  return { canBuy, storePrices: await iap.prices(ids), opensSoon: soon };
+  if (!canBuy || iap === fakeIapClient) return { canBuy, storeProducts: null, canShowTrial: false, opensSoon: soon };
+  return {
+    canBuy,
+    storeProducts: await iap.products(storeIds(list.plans)),
+    canShowTrial: list.open === true,
+    opensSoon: soon,
+  };
 }
 
-/** The plan the picker starts on and marks: the smallest one with AI documents, the one most trips want. */
-function recommendedPlan(plans: CloudPlan[]): CloudPlan | undefined {
-  return plans.find((p) => p.aiDocuments > 0) ?? plans[0];
-}
+function planFeatures(plan: CloudPlan): HTMLLIElement[] {
+  const row = (label: string, value: string, glyph: string, unavailable = false) =>
+    el(
+      'li',
+      { className: unavailable ? 'spec off' : 'spec' },
+      el('i', {}, icon(glyph, 16)),
+      el('b', {}, label),
+      el('bdi', {}, value)
+    );
+  const feature = (label: string, included: boolean) =>
+    row(
+      label,
+      t(included ? 'native.plans.included' : 'native.plans.notIncluded'),
+      included ? I.check : I.cross,
+      !included
+    );
 
-/** The kind of trip each plan is for: a weekend away, a round trip, a long journey, the whole world. */
-const TRIPS: Record<string, { titleKey: string; textKey: string }> = {
-  start: { titleKey: 'native.trip.start.title', textKey: 'native.trip.start.text' },
-  basis: { titleKey: 'native.trip.basis.title', textKey: 'native.trip.basis.text' },
-  plus: { titleKey: 'native.trip.plus.title', textKey: 'native.trip.plus.text' },
-  pro: { titleKey: 'native.trip.pro.title', textKey: 'native.trip.pro.text' },
-};
-/** A plan's trip, its title and one line; a plan the app does not know keeps its own name. */
-function tripOf(plan: CloudPlan): { title: string; text: string } {
-  const trip = TRIPS[plan.id];
-  return trip ? { title: t(trip.titleKey), text: t(trip.textKey) } : { title: plan.name, text: '' };
+  const storage = plan.storageGb >= 1000 ? `${count(plan.storageGb / 1000)} TB` : `${count(plan.storageGb)} GB`;
+  const aiDocuments = plan.aiDocumentLimit === null || (plan.aiDocumentLimit ?? plan.aiDocuments) > 0;
+  return [
+    row(t('native.plans.storage'), storage, I.image),
+    feature(t('native.plans.aiLabel'), aiDocuments),
+    feature(t('native.plans.assistant'), plan.aiAssistant === 'included'),
+    feature(t('native.plans.mailImport'), plan.bookingMailImport === true),
+    row(t('native.plans.unlimitedSub'), t('native.plans.unlimited'), I.people),
+  ];
 }
 
 function per(interval: 'month' | 'year'): string {
   return interval === 'year' ? t('native.plans.perYear') : t('native.plans.perMonth');
+}
+
+function trialPrice(price: string, interval: 'month' | 'year'): string {
+  return t('native.trial.price', { price, period: per(interval) });
+}
+
+function trialCancellation(): string {
+  return t(onPlay ? 'native.trial.cancelPlay' : 'native.trial.cancelApple');
 }
 
 /** The restore button of the plans on screen, which redeems a payment that cleared later. */
@@ -787,7 +875,7 @@ let resumeRestore: (() => void) | null = null;
 let watchingTransactions = false;
 /** Where the camera stood on the plan chosen last, for the screens that follow it. */
 let chosenCamera: Camera = cameraForPlan(1);
-/** The plan chosen last, so coming back to the plans finds it still chosen. */
+/** Restore a choice when returning from setup. A fresh entry opens Plus. */
 let chosenPlanId: string | null = null;
 let chosenInterval: 'month' | 'year' = 'month';
 
@@ -852,14 +940,11 @@ function restoreButton(plans: CloudPlan[]): HTMLButtonElement {
 function showPlans(opts: { back?: boolean } = {}): void {
   let interval: 'month' | 'year' = chosenInterval;
   let plans: CloudPlan[] = [];
-  let offer: Offer = { canBuy: false, storePrices: null, opensSoon: false };
+  let offer: Offer = { canBuy: false, storeProducts: null, canShowTrial: false, opensSoon: false };
   let selectedId: string | null = null;
 
   const tiers = el('div', { className: 'tiers', role: 'radiogroup', hidden: true });
   tiers.setAttribute('aria-label', t('native.plans.title'));
-  const title = el('h1', {});
-  const text = el('p', {});
-  const trip = el('div', { className: 'trip' }, title, text);
 
   const monthBtn = el('button', { type: 'button', role: 'radio' }, t('native.plans.monthly'));
   const yearBtn = el('button', { type: 'button', role: 'radio' }, t('native.plans.yearly'));
@@ -876,18 +961,20 @@ function showPlans(opts: { back?: boolean } = {}): void {
   const pricePer = el('span', {});
   const price = el('div', { className: 'price' }, priceValue, pricePer);
   const equals = el('div', { className: 'equals' });
-  const pricebox = el('div', { className: 'pricebox' }, cycle, price, equals);
-  const specs = el('div', { className: 'specs' });
+  const trial = el('p', { className: 'trial-price', hidden: true });
+  const pricebox = el('div', { className: 'pricebox' }, cycle, price, equals, trial);
+  const specs = el('ul', { className: 'specs', role: 'list' });
   const foot = el('div', { className: 'pad', hidden: true });
+  const legal = el('p', { className: 'legal' });
 
   const loading = el('div', { className: 'loading' }, el('span', { className: 'spin' }));
-  const details = el('div', { className: 'stack', hidden: true }, trip, pricebox, specs);
+  const details = el('div', { className: 'stack', hidden: true }, pricebox, specs);
   const choose = el('button', { type: 'button', className: 'cta', hidden: true });
   const dock = el('div', { className: 'dock' }, choose);
 
   const screen = show(
     'plain',
-    chosenCamera,
+    opts.back ? chosenCamera : cameraForPlan(1),
     {
       back: () => showWelcome({ back: true }),
       content: [el('div', { className: 'pad lift' }, tiers, loading, details), foot, dock],
@@ -934,20 +1021,11 @@ function showPlans(opts: { back?: boolean } = {}): void {
     yearBtn.setAttribute('aria-checked', String(interval === 'year'));
     cycle.dataset.year = String(interval === 'year');
 
-    const { title: tripTitle, text: tripText } = tripOf(plan);
-    const recommended = recommendedPlan(plans)?.id === plan.id;
-    title.replaceChildren(
-      tripTitle,
-      ...(recommended ? [el('span', { className: 'badge' }, t('native.plans.recommended'))] : [])
-    );
-    text.textContent = tripText;
-    text.hidden = !tripText;
-
-    const { label, buyable } = interval === 'month' ? month : year;
-    // No price yet (orders not open): the plan shows without one rather than with an empty one.
-    price.hidden = !label;
+    const { label, buyable, freeTrial } = interval === 'month' ? month : year;
+    // An introductory offer states the free period and renewal price together.
+    price.hidden = !label || freeTrial;
     pricePer.textContent = per(interval);
-    if (label) paintPrice(label, animate);
+    if (label && !freeTrial) paintPrice(label, animate);
 
     // Without a price in either period (orders not open yet) the switch would choose between nothing.
     pricebox.hidden = !month.label && !year.label;
@@ -955,59 +1033,23 @@ function showPlans(opts: { back?: boolean } = {}): void {
     yearBtn.disabled = !year.label;
     const yearAmount = amountIn(year.label);
     equals.textContent =
-      !label || !year.label
+      !label || !year.label || freeTrial
         ? ''
         : interval === 'month'
           ? t('native.plans.yearlyIs', { price: year.label })
           : yearAmount
             ? t('native.plans.monthlyIs', { price: yearAmount.render(yearAmount.value / 12) })
             : '';
+    trial.hidden = !freeTrial;
+    trial.textContent = freeTrial ? trialPrice(label, interval) : '';
+    legal.textContent = freeTrial
+      ? trialCancellation()
+      : t(onPlay ? 'native.plans.legalAndroid' : 'native.plans.legal');
 
-    const gb = plan.storageGb >= 1000 ? `${count(plan.storageGb / 1000)} TB` : `${count(plan.storageGb)} GB`;
-    const notIncluded = t('native.plans.aiNone');
-    const included = t('native.plans.included');
-    const assistant = plan.aiAssistant === 'included';
-    const tile = (glyph: string, big: string, small: string, off = false) =>
-      el(
-        'span',
-        { className: off ? 'spec off' : 'spec' },
-        el('i', {}, icon(glyph, 17)),
-        el('span', {}, el('b', {}, big), el('small', {}, small))
-      );
-    specs.replaceChildren(
-      tile(I.image, gb, t('native.plans.storageFairUse')),
-      plan.aiDocuments > 0
-        ? tile(
-            I.spark,
-            plan.aiDocumentLimit === null
-              ? t('native.plans.unlimited')
-              : t('native.plans.aiPerMonth', { n: count(plan.aiDocuments) }),
-            t('native.plans.aiLabel')
-          )
-        : tile(I.spark, notIncluded, t('native.plans.aiLabel'), true),
-      tile(
-        I.spark,
-        assistant ? included : plan.aiAssistant === 'planned' ? t('native.plans.planned') : notIncluded,
-        t('native.plans.assistant'),
-        !assistant
-      ),
-      tile(
-        I.mail,
-        plan.bookingMailImport ? included : notIncluded,
-        t('native.plans.mailImport'),
-        !plan.bookingMailImport
-      ),
-      el(
-        'span',
-        { className: 'spec wide' },
-        el('i', {}, icon(I.people, 17)),
-        el('span', {}, el('b', {}, t('native.plans.unlimited')), el('small', {}, t('native.plans.unlimitedSub'))),
-        el('em', {}, t('native.plans.inEveryPlan'))
-      )
-    );
+    specs.replaceChildren(...planFeatures(plan));
 
     choose.hidden = !buyable;
-    choose.textContent = t('native.plans.choose', { trip: tripTitle });
+    choose.textContent = t('native.plans.choose', { plan: plan.name });
     chosenCamera = cameraForPlan(index);
     chosenPlanId = plan.id;
     chosenInterval = interval;
@@ -1042,7 +1084,7 @@ function showPlans(opts: { back?: boolean } = {}): void {
       showSubscribed();
       return;
     }
-    showClaim(plan, selectedInterval, price.label);
+    showClaim(plan, selectedInterval, price.label, { freeTrial: price.freeTrial });
   });
 
   const load = async () => {
@@ -1060,7 +1102,9 @@ function showPlans(opts: { back?: boolean } = {}): void {
     }
     offer = await loadOffer(list);
     plans = list.plans;
-    selectedId = plans.find((p) => p.id === chosenPlanId)?.id ?? recommendedPlan(plans)?.id ?? null;
+    const previousId = opts.back ? chosenPlanId : null;
+    selectedId =
+      plans.find((p) => p.id === previousId)?.id ?? plans.find((p) => p.id === 'plus')?.id ?? plans[0]?.id ?? null;
     tiers.replaceChildren(
       ...plans.map((p) => {
         const b = el('button', { type: 'button', role: 'radio', dataset: { plan: p.id } }, p.name);
@@ -1083,7 +1127,7 @@ function showPlans(opts: { back?: boolean } = {}): void {
       );
     } else {
       foot.replaceChildren(
-        el('p', { className: 'legal' }, t(onPlay ? 'native.plans.legalAndroid' : 'native.plans.legal')),
+        legal,
         el(
           'div',
           { className: 'legal-links' },
@@ -1105,7 +1149,7 @@ type SlugStatus = 'available' | 'taken' | 'invalid' | 'reserved' | 'error';
 
 async function slugStatus(slug: string): Promise<SlugStatus> {
   try {
-    const res = await get(`${CLOUD_URL}/api/slug/check?slug=${encodeURIComponent(slug)}`);
+    const res = await cloudGet(`${CLOUD_URL}/api/slug/check?slug=${encodeURIComponent(slug)}`);
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const status = (data as { status?: string })?.status;
     if (status === 'available' || status === 'taken' || status === 'invalid' || status === 'reserved') return status;
@@ -1120,21 +1164,17 @@ async function slugStatus(slug: string): Promise<SlugStatus> {
  * (terms § 2 (1a), § 327h BGB), as the control plane words and versions it. The
  * app shows the server's text, never its own, and sends back the version it showed.
  */
-interface DeviationsConsent {
-  version: string;
-  text: string;
-}
-async function fetchConsent(): Promise<DeviationsConsent | null> {
+async function fetchConsent(): Promise<CloudPurchaseAgreement | null> {
   try {
     const res = await CapacitorHttp.get({
       url: `${CLOUD_URL}/api/iap/consent`,
       params: { lang: locale === 'de' ? 'de' : 'en' },
-      connectTimeout: PROBE_TIMEOUT_MS,
-      readTimeout: PROBE_TIMEOUT_MS,
+      ...cloudHttpOptions,
     });
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-    const body = (data ?? {}) as { version?: unknown; deviations?: unknown };
+    const body = (data ?? {}) as { version?: unknown; deviations?: unknown; iapEnvironment?: unknown };
     if (res.status !== 200 || typeof body.version !== 'string' || typeof body.deviations !== 'string') return null;
+    if (cloudSandbox && body.iapEnvironment !== 'sandbox') return null;
     if (!body.version || !body.deviations) return null;
     return { version: body.version, text: body.deviations };
   } catch {
@@ -1162,8 +1202,7 @@ async function redeemPurchase(
     const res = await CapacitorHttp.post({
       url: `${CLOUD_URL}/api/iap/redeem`,
       headers: { 'content-type': 'application/json' },
-      connectTimeout: PROBE_TIMEOUT_MS,
-      readTimeout: PROBE_TIMEOUT_MS,
+      ...cloudHttpOptions,
       // The language of the contract confirmation mail.
       data: {
         platform: purchase.platform,
@@ -1181,6 +1220,9 @@ async function redeemPurchase(
     const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const body = (data ?? {}) as { instanceUrl?: string; code?: string; welcome?: string };
     if ((res.status === 200 || res.status === 201) && typeof body.instanceUrl === 'string') {
+      if (cloudSandbox && !isCloudSandboxTenant(body.instanceUrl, cloudSandbox)) {
+        return { ok: false, code: 'redeem-failed' };
+      }
       const welcome =
         typeof body.welcome === 'string' && /^[A-Za-z0-9_-]{43}$/.test(body.welcome) ? body.welcome : undefined;
       return { ok: true, instanceUrl: body.instanceUrl, ...(welcome ? { welcome } : {}) };
@@ -1195,7 +1237,7 @@ function showClaim(
   plan: Pick<CloudPlan, 'id' | 'name'>,
   interval: 'month' | 'year',
   priceLabel: string,
-  opts: { back?: boolean; bought?: Purchase } = {}
+  opts: { back?: boolean; bought?: Purchase; freeTrial?: boolean } = {}
 ): void {
   /** A purchase that went through but whose redeem did not: a retry redeems it again instead of buying twice. */
   let bought: Purchase | null = opts.bought ?? null;
@@ -1279,7 +1321,7 @@ function showClaim(
   };
 
   // The § 327h agreement, asked on its own before anything is bought.
-  let consent: DeviationsConsent | null = null;
+  let consent: CloudPurchaseAgreement | null = null;
   const consentBox = el('input', { type: 'checkbox' });
   const consentText = el('span', { className: 'consent-text' }, t('native.claim.consentLoading'));
   const consentField = el(
@@ -1288,19 +1330,26 @@ function showClaim(
     consentBox,
     el('span', {}, el('strong', {}, t('native.claim.consentTitle')), consentText)
   );
-  const loadConsent = async (): Promise<DeviationsConsent | null> => {
+  const showConsent = (current: CloudPurchaseAgreement | null): void => {
+    consent = current;
     consentBox.checked = false;
-    consentBox.disabled = true;
-    consentText.textContent = t('native.claim.consentLoading');
-    consent = await fetchConsent();
     consentBox.disabled = consent === null;
     consentText.textContent = consent ? consent.text : t('native.claim.consentUnavailable');
+  };
+  const loadConsent = async (): Promise<CloudPurchaseAgreement | null> => {
+    consentBox.disabled = true;
+    consentText.textContent = t('native.claim.consentLoading');
+    showConsent(await fetchConsent());
     return consent;
   };
   void loadConsent();
 
   const subscribeLabel = () =>
-    bought ? t('native.claim.completeSetup') : t('native.claim.subscribe', { price: priceLabel });
+    bought
+      ? t('native.claim.completeSetup')
+      : opts.freeTrial
+        ? t('native.trial.badge')
+        : t('native.claim.subscribe', { price: priceLabel });
   const submit = el('button', { type: 'button', className: 'cta' }, subscribeLabel());
   // What is about to be bought, so nobody pays for a plan they did not mean.
   const change = el('button', { type: 'button' }, t('native.claim.change'));
@@ -1308,19 +1357,25 @@ function showClaim(
     void tap();
     showPlans({ back: true });
   });
+  const planPrice = !priceLabel
+    ? null
+    : opts.freeTrial
+      ? el('small', {}, trialPrice(priceLabel, interval))
+      : el('small', { dir: 'ltr' }, `${priceLabel} ${per(interval)}`);
   const planRow = el(
     'div',
     { className: 'plan-row' },
-    el(
-      'span',
-      {},
-      el('b', {}, plan.name),
-      ...(priceLabel ? [el('small', { dir: 'ltr' }, `${priceLabel} ${per(interval)}`)] : [])
-    ),
+    el('span', {}, el('b', {}, plan.name), ...(planPrice ? [planPrice] : [])),
     // A purchase already made is not a choice any more.
     ...(bought ? [] : [change])
   );
   const error = notice('');
+  const checkoutDock = el(
+    'div',
+    { className: 'dock' },
+    submit,
+    el('p', { className: 'fine' }, opts.freeTrial ? trialCancellation() : t('native.claim.renews'))
+  );
   const form = el(
     'form',
     { className: 'pad form', noValidate: true },
@@ -1347,10 +1402,7 @@ function showClaim(
     {
       back: () => showPlans({ back: true }),
       overlay: [card.node],
-      content: [
-        form,
-        el('div', { className: 'dock' }, submit, el('p', { className: 'fine' }, t('native.claim.renews'))),
-      ],
+      content: [form, checkoutDock],
     },
     opts
   );
@@ -1440,7 +1492,8 @@ function showClaim(
       consentBox.focus();
       return;
     }
-    const consentVersion = consent ? consent.version : null;
+    const acceptedConsent = consent;
+    const consentVersion = acceptedConsent?.version ?? null;
 
     void tap(ImpactStyle.Medium);
     // The purchase sheet and the progress want the whole screen, not the keyboard.
@@ -1460,7 +1513,24 @@ function showClaim(
     };
 
     if (!bought) {
-      const outcome = await iap.purchase(productIdFor(plan.id, interval));
+      const currentConsent = await fetchConsent();
+      if (!form.isConnected) return;
+      if (!matchesPurchaseAgreement(acceptedConsent, currentConsent)) {
+        restore();
+        showConsent(currentConsent);
+        setNotice(error, t(currentConsent ? 'native.claim.consentRequired' : 'native.claim.consentUnavailable'));
+        if (currentConsent) consentBox.focus();
+        return;
+      }
+      const trialRenewalPrice = opts.freeTrial ? priceLabel : undefined;
+      const outcome = await iap.purchase(productIdFor(plan.id, interval), trialRenewalPrice);
+      if (outcome.kind === 'offer-changed') {
+        restore();
+        planPrice?.remove();
+        checkoutDock.hidden = true;
+        setNotice(error, t('native.trial.changed'));
+        return;
+      }
       if (outcome.kind === 'cancelled') {
         restore();
         setNotice(error, t('native.claim.cancelled'));
@@ -1650,8 +1720,8 @@ function showProvisioning(instanceUrl: string, welcome?: string): void {
   const deadline = Date.now() + 180_000;
   const poll = async (): Promise<void> => {
     if (!view.screen.node.isConnected) return;
-    const result = await probeServer(instanceUrl, get);
-    if (result.ok) {
+    const result = await probeServer(instanceUrl, cloudGet);
+    if (result.ok && (!cloudSandbox || new URL(result.url).origin === new URL(instanceUrl).origin)) {
       await ready(result.url);
       return;
     }

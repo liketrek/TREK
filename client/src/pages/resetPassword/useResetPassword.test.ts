@@ -132,6 +132,32 @@ describe('useResetPassword', () => {
     expect(result.current.success).toBe(false);
   });
 
+  it.each([
+    'Invalid or expired reset link',
+    'This reset link has already been used',
+    'Reset link has expired. Please request a new one.',
+  ])('stops retrying a link refused by the server (%s)', async (error) => {
+    vi.mocked(authApi.resetPassword).mockResolvedValueOnce({ mfa_required: true } as never);
+    vi.mocked(authApi.resetPassword).mockRejectedValueOnce({ response: { data: { error } } });
+    const { result, rerender } = renderHook(() => useResetPassword());
+
+    await submit(result, 'Longenough1!');
+    act(() => result.current.setMfaCode('123456'));
+    await act(() => result.current.handleSubmit(submitEvent()));
+
+    expect(result.current.linkInvalid).toBe(true);
+    expect(result.current.pw).toBe('');
+    expect(result.current.pw2).toBe('');
+    expect(result.current.mfaCode).toBe('');
+    expect(result.current.mfaRequired).toBe(false);
+    await act(() => result.current.handleSubmit(submitEvent()));
+    expect(authApi.resetPassword).toHaveBeenCalledTimes(2);
+
+    search = new URLSearchParams('token=fresh-link');
+    rerender();
+    expect(result.current.linkInvalid).toBe(false);
+  });
+
   it('FE-PAGE-RESET-011: surfaces a plain Error message as-is', async () => {
     vi.mocked(authApi.resetPassword).mockRejectedValueOnce(new Error('Network Error'));
     const { result } = renderHook(() => useResetPassword());
