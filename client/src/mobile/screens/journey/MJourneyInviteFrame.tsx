@@ -9,9 +9,8 @@ import {
   FormSheetBody,
   FormSheetFooter,
   FormSheetHeader,
-  FormSheetSection,
-  formOptionClass,
-} from '../trip/sheets/PlSheetChrome';
+  FormSheetSection } from '../trip/sheets/PlSheetChrome';
+import { formOptionClass } from '../trip/sheets/formOptionClass';
 
 export default function MJourneyInviteFrame({
   users,

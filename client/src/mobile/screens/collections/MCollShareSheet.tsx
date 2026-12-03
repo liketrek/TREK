@@ -5,7 +5,8 @@ import type { TranslationFn } from '../../../types'
 import { avatarSrc } from '../../../utils/avatarSrc'
 import MIconBtn from '../../components/MIconBtn'
 import MSheet from '../../components/MSheet'
-import { FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, formOptionClass, SELECT_FIELD_CLS } from '../trip/sheets/PlSheetChrome'
+import { FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS } from '../trip/sheets/PlSheetChrome'
+import { formOptionClass } from '../trip/sheets/formOptionClass'
 import { CancelPill, PrimaryPill } from './MCollSheetKit'
 
 interface MCollShareSheetProps {

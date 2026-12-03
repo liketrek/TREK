@@ -4,6 +4,7 @@ import MSheet from '../../components/MSheet'
 import MIconBtn from '../../components/MIconBtn'
 import MToggle from '../../components/MToggle'
 import ConfirmDialog from '../../../components/shared/ConfirmDialog'
+import { useShallow } from 'zustand/react/shallow'
 import { useVacayStore } from '../../../store/vacayStore'
 import { useTranslation } from '../../../i18n'
 import { useSchoolHolidayCountries } from '../../../components/Vacay/useSchoolHolidayCountries'
@@ -14,8 +15,8 @@ import { FALLBACK_PERSON_COLOR } from './vacayDayModel'
 import type { VacayHolidayCalendar } from '../../../types'
 import {
   AddFieldButton, FIELD_CLS, FormSheetBody, FormSheetHeader, FormSheetSection,
-  SELECT_FIELD_CLS, SheetDateField, formOptionClass,
-} from '../trip/sheets/PlSheetChrome'
+  SELECT_FIELD_CLS, SheetDateField } from '../trip/sheets/PlSheetChrome'
+import { formOptionClass } from '../trip/sheets/formOptionClass'
 
 const CALENDAR_COLORS = ['#fecaca', '#fed7aa', '#fde68a', '#bbf7d0', '#a5f3fc', '#c7d2fe', '#e9d5ff', '#fda4af']
 const HINT = 'text-caption leading-snug text-m-muted'
@@ -41,7 +42,9 @@ function ToggleRow({ label, hint, checked, onChange }: {
 
 export default function MVacaySettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t, language } = useTranslation()
-  const { plan, updatePlan, isFused, users } = useVacayStore()
+  const { plan, updatePlan, isFused, users } = useVacayStore(useShallow(s => ({
+    plan: s.plan, updatePlan: s.updatePlan, isFused: s.isFused, users: s.users,
+  })))
   const {
     countries, publicHolidayCalendars, schoolHolidayCalendars, weekendDays, toggleWeekendDay,
     dissolveFusion, confirmingDissolve, askDissolve, cancelDissolve,
@@ -138,7 +141,11 @@ function HolidaySettings({ type, countries, calendars, label, hint, enabled, onT
 }) {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
-  const { addHolidayCalendar, updateHolidayCalendar, deleteHolidayCalendar } = useVacayStore()
+  const { addHolidayCalendar, updateHolidayCalendar, deleteHolidayCalendar } = useVacayStore(useShallow(s => ({
+    addHolidayCalendar: s.addHolidayCalendar,
+    updateHolidayCalendar: s.updateHolidayCalendar,
+    deleteHolidayCalendar: s.deleteHolidayCalendar,
+  })))
   return (
     <div className="py-2 first:pt-0">
       <ToggleRow label={label} hint={hint} checked={enabled} onChange={onToggle} />

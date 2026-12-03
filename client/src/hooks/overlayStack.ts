@@ -57,9 +57,9 @@ export function useOverlay(open: boolean, close: Close, dismissOnEscape = false)
       event.stopPropagation();
       entry.close();
     };
-    if (dismissOnEscape) document.addEventListener('keydown', onKey, true);
+    if (dismissOnEscape) window.addEventListener('keydown', onKey, true);
     return () => {
-      if (dismissOnEscape) document.removeEventListener('keydown', onKey, true);
+      if (dismissOnEscape) window.removeEventListener('keydown', onKey, true);
       const i = stack.findIndex((e) => e.id === entry.id);
       if (i >= 0) stack.splice(i, 1);
       entryId.current = null;

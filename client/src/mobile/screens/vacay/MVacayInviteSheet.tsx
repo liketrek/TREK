@@ -6,8 +6,8 @@ import { type VacayUser } from '../../../types'
 import MSheet from '../../components/MSheet'
 import { MUserPickerField } from '../../components/MUserPickerList'
 import {
-  FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS, formOptionClass,
-} from '../trip/sheets/PlSheetChrome'
+  FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS } from '../trip/sheets/PlSheetChrome'
+import { formOptionClass } from '../trip/sheets/formOptionClass'
 
 interface MVacayInviteSheetProps {
   open: boolean

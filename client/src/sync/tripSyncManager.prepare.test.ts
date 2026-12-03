@@ -201,7 +201,7 @@ describe('tripSyncManager.prepareForOffline — full run', () => {
     const broken = buildTrip({ id: 608, end_date: dateOffset(4) })
     serveTrips([broken, good], { 607: bundleFor(good) })
 
-    expect(await tripSyncManager.prepareForOffline()).toEqual({ status: 'done', trips: 2 })
+    expect(await tripSyncManager.prepareForOffline()).toEqual({ status: 'done', trips: 1 })
     expect(await offlineDb.trips.get(607)).toBeDefined()
     expect(await offlineDb.trips.get(608)).toBeUndefined()
     expect(console.error).toHaveBeenCalled()

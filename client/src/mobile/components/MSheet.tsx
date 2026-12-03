@@ -215,9 +215,11 @@ export default function MSheet({
   // exit animation (which starts from the rest position) must not play.
   const [flung, setFlung] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
+  const scrimRef = useRef<HTMLDivElement>(null)
   const sheetDrag = useSheetDrag({
     enabled: variant === 'bottom' && open && rendered,
     panelRef,
+    scrimRef,
     onDismiss: () => {
       if (wouldAsk()) {
         requestClose()
@@ -240,6 +242,11 @@ export default function MSheet({
         panel.style.transform = ''
         panel.style.transition = ''
       }
+      const scrim = scrimRef.current
+      if (scrim) {
+        scrim.style.opacity = ''
+        scrim.style.transition = ''
+      }
       return
     }
     setEntered(false)
@@ -256,6 +263,9 @@ export default function MSheet({
     if (!open || covered) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || !isTop()) return
+      const openPanels = document.querySelectorAll('[data-m-sheet="open"]')
+      if (openPanels[openPanels.length - 1] !== panelRef.current) return
+      e.preventDefault()
       if (asking) keepEditing()
       else requestClose()
     }
@@ -293,11 +303,12 @@ export default function MSheet({
         if (e.target === e.currentTarget) requestClose()
       }}
     >
-      <div
-        aria-hidden="true"
-        data-m-scrim=""
-        className={`pointer-events-none absolute inset-0 ${dimTransparent ? 'bg-transparent short:bg-[color:var(--m-dim)]' : 'bg-[color:var(--m-dim)]'} ${open ? 'm-fade-in' : 'm-fade-out'}`}
-      />
+      <div ref={scrimRef} aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div
+          data-m-scrim=""
+          className={`absolute inset-0 ${dimTransparent ? 'bg-transparent short:bg-[color:var(--m-dim)]' : 'bg-[color:var(--m-dim)]'} ${open ? 'm-fade-in' : 'm-fade-out'}`}
+        />
+      </div>
       <div className={regionClass(variant, wideAnchor, form)}>
         <div className={boxClass(variant, wideWidth, form)}>
           <PopoverArrow variant={variant} anchor={wideAnchor} />

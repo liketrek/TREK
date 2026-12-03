@@ -122,11 +122,12 @@ describe('JourneyEntryCover sizes', () => {
     expect(screen.getByText('Kyoto, Japan').className).toContain('line-clamp-2');
   });
 
-  it("FE-MOB-LARGE-007: a card without a photo is the day's colour, not an empty grey", () => {
+  it('FE-MOB-LARGE-007: a mobile card without a photo uses the neutral sheet surface', () => {
     render(<JourneyEntryCover entry={entry()} dayColor="#14b8a6" isActive={false} onClick={() => {}} tone="mobile" />);
     const card = screen.getByRole('button');
-    expect(card.style.backgroundImage).toContain('rgba(20, 184, 166, 0.85)');
-    expect(card.className).toContain('w-[136px]');
+    expect(card).toHaveClass('bg-m-sheetop', 'text-m-ink');
+    expect(card.style.backgroundImage).toBe('');
+    expect(card.className).toContain('w-[144px]');
     expect(screen.getByText('Kyoto, Japan').className).toContain('truncate');
   });
 });

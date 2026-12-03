@@ -68,12 +68,13 @@ function offsetFor(dy: number): number {
 export interface SheetDragOptions {
   enabled: boolean;
   panelRef: RefObject<HTMLElement | null>;
+  scrimRef: RefObject<HTMLElement | null>;
   /** Called on a dismissing release. Returns true when the sheet will close, so
    *  it can be thrown off screen; false (an unsaved-changes question) springs it back. */
   onDismiss: () => boolean;
 }
 
-export function useSheetDrag({ enabled, panelRef, onDismiss }: SheetDragOptions) {
+export function useSheetDrag({ enabled, panelRef, scrimRef, onDismiss }: SheetDragOptions) {
   const drag = useRef<Drag | null>(null);
   const frame = useRef(0);
   const latest = useRef(onDismiss);
@@ -85,10 +86,16 @@ export function useSheetDrag({ enabled, panelRef, onDismiss }: SheetDragOptions)
     (y: number, transition: string) => {
       const el = panelRef.current;
       if (!el) return;
+      const scrim = scrimRef.current;
+      const travel = el.offsetHeight;
       el.style.transition = transition;
       el.style.transform = `translateY(${y}px)`;
+      if (scrim && travel > 0) {
+        scrim.style.transition = transition.replace('transform ', 'opacity ');
+        scrim.style.opacity = String(1 - Math.min(1, Math.max(0, y / travel)));
+      }
     },
-    [panelRef]
+    [panelRef, scrimRef]
   );
 
   const cancelDrag = useCallback(() => {

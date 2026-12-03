@@ -43,7 +43,7 @@ describe('BookingImportModal', () => {
     const upload = vi.fn(() => HttpResponse.json({ jobId: 'mobile-pdf' }));
     server.use(http.post('/api/trips/4/reservations/import/booking/async', upload));
     render(<MBookingImportSheet {...defaultProps} kind="bookings" onClose={onClose} />);
-    expect(screen.getByRole('dialog', { name: 'Import booking confirmations' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Import from file' })).toBeInTheDocument();
     await userEvent.upload(fileInput(), [pdf, eml()]);
     await userEvent.click(screen.getByRole('button', { name: 'Remove: booking.eml' }));
     const submit = screen.getByRole('button', { name: 'Import' });

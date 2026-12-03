@@ -19,12 +19,6 @@ const FIELD_FOCUS = 'outline-none focus-visible:ring-1 focus-visible:ring-m-act'
 
 export const FORM_LABEL_CLS = 'm-form-label text-control font-medium text-m-ink'
 
-export function formOptionClass(active: boolean) {
-  return `flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-start text-caption font-semibold ${
-    active ? 'border-transparent bg-m-act text-m-actfg' : 'border-m-rowbr bg-m-sheetop text-m-ink'
-  }`
-}
-
 export const FIELD_CLS =
   `${FIELD_SURFACE} ${FIELD_FOCUS} box-border min-h-11 w-full px-3 py-2 placeholder:text-m-muted`
 

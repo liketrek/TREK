@@ -100,7 +100,7 @@ export function MCategoryFilterList({ categories, places }: { categories: Catego
  * (#1435). `onPick` runs after a floor is chosen: the places browser drops its
  * selection then, as it does for a new pool.
  */
-export function MRatingFloorChips({ onPick }: { onPick?: () => void } = {}) {
+function MRatingFloorChips({ onPick }: { onPick?: () => void } = {}) {
   const { t } = useTranslation()
   const ratingFilter = useTripStore(s => s.placesRatingFilter)
   const setRatingFilter = useTripStore(s => s.setPlacesRatingFilter)

@@ -46,7 +46,7 @@ export function seatStageBookings(
     if (anchor == null) continue;
     for (const booking of bookings) {
       const time = clockOf(booking);
-      let seat = anchor;
+      let seat: number = anchor;
       if (time != null) {
         const lower = clocks.reduce((last, clock) => (clock.time <= time ? clock.index : last), -1);
         const upper = clocks.find((clock) => clock.index > lower && clock.time > time)?.index ?? rows.length;

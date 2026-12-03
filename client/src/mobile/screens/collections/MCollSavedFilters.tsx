@@ -12,15 +12,6 @@ type Group = 'status' | 'category' | 'tags' | 'rating' | 'sort';
 const SORT_LABELS = { default: 'collections.sort.default', name_asc: 'collections.sort.nameAsc' } as const;
 const RATING_FLOORS = ['all', 5, 4, 3, 2, 1] as const;
 
-export function savedListFilterCount(c: Collections) {
-  return [
-    c.statusFilter !== 'all',
-    c.categoryFilter !== 'all',
-    !c.isAllSaved && c.labelFilter.length > 0,
-    c.ratingFilter !== 'all',
-  ].filter(Boolean).length;
-}
-
 export default function MCollSavedFilters({
   c,
   open,

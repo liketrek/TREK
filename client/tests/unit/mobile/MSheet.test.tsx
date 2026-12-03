@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, createEvent, act } from '@testing-library/react';
 import MSheet from '../../../src/mobile/components/MSheet';
 import { closeTopOverlay } from '../../../src/hooks/overlayStack';
 import { CustomDatePicker } from '../../../src/components/shared/CustomDateTimePicker';
@@ -357,6 +357,8 @@ describe('MSheet', () => {
       fireEvent.touchMove(content, touch(140));
       fireEvent.touchMove(content, touch(300));
       expect(dialog.style.transform).toBe('translateY(160px)');
+      const shade = document.querySelector<HTMLElement>('[data-m-scrim]')?.parentElement;
+      expect(shade?.style.opacity).toBe('0.6');
 
       fireEvent.touchEnd(content, touch(300));
       expect(onClose).toHaveBeenCalledTimes(1);
@@ -375,6 +377,7 @@ describe('MSheet', () => {
       fireEvent.touchCancel(content, touch(300));
 
       expect(dialog.style.transform).toBe('translateY(0px)');
+      expect(document.querySelector<HTMLElement>('[data-m-scrim]')?.parentElement?.style.opacity).toBe('1');
       expect(onClose).not.toHaveBeenCalled();
     });
 
@@ -430,9 +433,12 @@ describe('MSheet', () => {
       const dialog = screen.getByRole('dialog', { name: 'Form' });
       const strip = dialog.querySelector('.cursor-grab') as HTMLElement;
 
-      fireEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
-      fireEvent.pointerMove(strip, { pointerId: 1, clientY: 160 });
-      fireEvent.pointerUp(strip, { pointerId: 1, clientY: 160 });
+      const down = createEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
+      const move = createEvent.pointerMove(strip, { pointerId: 1, clientY: 160 });
+      const up = createEvent.pointerUp(strip, { pointerId: 1, clientY: 160 });
+      fireEvent(strip, Object.defineProperty(down, 'timeStamp', { value: 100 }));
+      fireEvent(strip, Object.defineProperty(move, 'timeStamp', { value: 140 }));
+      fireEvent(strip, Object.defineProperty(up, 'timeStamp', { value: 150 }));
 
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
@@ -589,8 +595,8 @@ describe('MSheet', () => {
       const root = panel().closest('[role="presentation"]') as HTMLElement;
       const scrim = root.querySelector('[data-m-scrim]') as HTMLElement;
       expect(scrim.className).toContain('m-fade-in');
-      expect(scrim.className).toContain('pointer-events-none');
-      expect(scrim.contains(panel())).toBe(false);
+      expect(scrim.parentElement).toHaveClass('pointer-events-none');
+      expect(scrim.parentElement?.contains(panel())).toBe(false);
       // No ancestor of the sheet animates its opacity.
       for (let el: HTMLElement | null = panel().parentElement; el; el = el.parentElement) {
         expect(el.className || '').not.toMatch(/\bm-fade-(in|out)\b/);

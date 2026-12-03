@@ -52,7 +52,7 @@ export default function ContributorInviteDialog({ journeyId, existingUserIds, on
   const toast = useToast()
 
   useEffect(() => {
-    authApi.listUsers().then(d => setUsers(d.users || [])).catch(() => {}).finally(() => setLoading(false))
+    authApi.listUsers().then(d => setUsers(d.users || [])).catch(() => setUsers([])).finally(() => setLoading(false))
   }, [])
 
   // Captured and stopped on the desktop: the dialog is usually opened from the

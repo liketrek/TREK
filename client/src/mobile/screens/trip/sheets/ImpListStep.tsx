@@ -1,5 +1,6 @@
 import MToggle from '../../../components/MToggle'
-import { formOptionClass, FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetFooter, FormSheetSection } from './PlSheetChrome'
+import { FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetFooter, FormSheetSection } from './PlSheetChrome'
+import { formOptionClass } from './formOptionClass'
 import type { TripPlanner } from '../MTripShell'
 import { useListImport } from '../../../../components/Planner/useListImport'
 

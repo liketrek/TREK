@@ -25,10 +25,6 @@ type CardState = ReturnType<typeof useReservationCard>;
 export const RESERVATION_CARD_SURFACE =
   'mt-2 overflow-hidden rounded-2xl border border-m-rowbr bg-m-sheetop [--m-reservation-field:var(--m-ic)] [--m-reservation-field-border:transparent]';
 
-export function reservationHeaderTint(color: string) {
-  return `color-mix(in srgb, ${color} 8%, var(--m-sheetop))`;
-}
-
 export function CardTypeMarker({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
   return (
     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-m-sheetop" style={{ color }} aria-hidden>
