@@ -43,10 +43,10 @@ function setup(selectedPlaceId: number, follow = true) {
 }
 
 describe('useSelectionCameraGL', () => {
-  it('SELCAM-GL-001: flies to a new selection, padded by the panels, at least to zoom 14', () => {
+  it('SELCAM-GL-001: focuses a new selection at street level with room for the panels (#3306)', () => {
     const { map } = setup(1);
     expect(map.flyTo).toHaveBeenCalledWith(
-      expect.objectContaining({ center: [50, 70], zoom: 14, padding: padding(0) })
+      expect.objectContaining({ center: [50, 70], zoom: 16, padding: padding(0) })
     );
   });
 

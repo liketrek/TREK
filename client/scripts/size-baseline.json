@@ -5,7 +5,7 @@
   "src/components/Admin/AdminPluginsPanel.tsx": 1265,
   "src/components/Budget/CostsPanel.test.tsx": 2725,
   "src/components/Budget/CostsPanel.tsx": 1607,
-  "src/components/Map/MapView.tsx": 1191,
+  "src/components/Map/MapView.tsx": 1170,
   "src/components/Map/MapViewGL.test.tsx": 2919,
   "src/components/Map/MapViewGL.tsx": 2083,
   "src/components/Planner/DayDetailPanel.test.tsx": 2331,

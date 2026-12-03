@@ -5,6 +5,9 @@ export interface MapTarget {
   lng?: number | null
 }
 
+/** Street-level zoom separates ordinary neighbours when a place is selected. */
+export const PLACE_FOCUS_ZOOM = 16
+
 /**
  * Where the map goes when a place is selected, the same in both renderers.
  *

@@ -1818,7 +1818,6 @@ export function MapViewGL({
   // The trip's flights in the air, as on the Leaflet map.
   useFlightAircraftGL(mapRef, mapReady, gl?.Marker, id => onReservationClickRef.current?.(id), reservations)
 
-  // Fit bounds on fitKey change — matches the Leaflet BoundsController
   const paddingOpts = useMemo(() => {
     if (isMobile) return { top: 40, right: 20, bottom: 40, left: 20 }
     const top = 60
@@ -1843,9 +1842,7 @@ export function MapViewGL({
     const map = mapRef.current
     if (!map) return
 
-    // The map was built framed on these very places, so fitting now would only re-do that —
-    // and its maxZoom would overrule the gentler zoom a single place opens at. Adopt the
-    // current fitKey and stand down; every later fit (picking a day) still runs.
+    // Keep the opening frame, including its gentler single-place zoom. Later day fits still run.
     if (!fitRanRef.current && framedOnMountRef.current) {
       fitRanRef.current = true
       prevFitKey.current = fitKey
@@ -1916,6 +1913,9 @@ export function MapViewGL({
     } catch { /* noop */ }
   }, [focusPoints, focusKey, fitPaddingKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (followSelection && selectedPlaceId != null) pendingRouteFitRef.current = null
+  }, [selectedPlaceId, followSelection])
   useSelectionCameraGL({
     mapRef, selectedPlaceId, places, dayPlaces, selectedPlace,
     follow: followSelection, padding: paddingOpts, enableMapbox3d,
