@@ -173,7 +173,7 @@ const transportTypePicker = () => screen.getByRole('button', { name: 'reservatio
 
 function chooseTransportType(type: string) {
   fireEvent.click(transportTypePicker())
-  fireEvent.click(screen.getByRole('button', { name: `reservations.type.${type}`, exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: `reservations.type.${type}` }))
 }
 
 async function submit(label = 'common.add') {
