@@ -98,18 +98,22 @@ function settle(el: Element): Promise<void> {
  * worse than a marker that prints blank.
  */
 export async function whenReady(iframe: HTMLIFrameElement): Promise<void> {
-  const win = iframe.contentWindow;
   const doc = iframe.contentDocument as PrintDocument | null;
-  if (!win || !doc) return;
+  if (!doc) return;
 
   const imgs = Array.from(doc.images);
   const svg = svgImagesToWait(doc);
   const images = imgs.map((img) => (img.complete ? Promise.resolve() : settle(img)));
 
-  const wait = win.setTimeout?.bind(win) ?? setTimeout;
+  // The sandbox blocks the frame's timer callbacks. Keep the deadline in the app.
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   const ceiling = new Promise<void>((resolve) => {
-    wait(resolve, printReadyCeilingMs(imgs.length + svg.length));
+    timeout = setTimeout(resolve, printReadyCeilingMs(imgs.length + svg.length));
   });
 
-  await Promise.race([Promise.all([...images, ...svg.map(settle), doc.fonts?.ready ?? Promise.resolve()]), ceiling]);
+  try {
+    await Promise.race([Promise.all([...images, ...svg.map(settle), doc.fonts?.ready ?? Promise.resolve()]), ceiling]);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
