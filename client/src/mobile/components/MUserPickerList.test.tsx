@@ -17,15 +17,15 @@ describe('MUserPickerList', () => {
     expect(rows.map((b) => b.textContent)).toEqual(['bob', 'carol']);
     for (const row of rows) {
       expect(row).toHaveAttribute('type', 'button');
-      expect(row.className).not.toContain('bg-[color:var(--m-ic)]');
+      expect(row).toHaveAttribute('aria-pressed', 'false');
     }
   });
 
   it('FE-COMP-MUSERPICK-002: tints only the picked user', () => {
     render(<MUserPickerList users={users} selected={3} onPick={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: 'carol' }).className).toContain('bg-[color:var(--m-ic)]');
-    expect(screen.getByRole('button', { name: 'bob' }).className).not.toContain('bg-[color:var(--m-ic)]');
+    expect(screen.getByRole('button', { name: 'carol' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'bob' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('FE-COMP-MUSERPICK-003: hands the tapped user id to onPick', () => {

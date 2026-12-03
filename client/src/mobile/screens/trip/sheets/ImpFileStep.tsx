@@ -1,9 +1,10 @@
 import { useRef } from 'react'
-import { Check, FileDown } from 'lucide-react'
+import { AlertCircle, Check, ChevronRight, FileDown } from 'lucide-react'
 import MToggle from '../../../components/MToggle'
-import { Eyebrow, FormSheetFooter } from './PlSheetChrome'
+import { FormSheetBody, FormSheetFooter, FormSheetSection } from './PlSheetChrome'
 import type { TripPlanner } from '../MTripShell'
 import { usePlacesFileImport } from '../../../../components/Planner/usePlacesFileImport'
+import { documentPickerAccept } from '../../../../native/platform'
 
 interface ImpFileStepProps {
   planner: TripPlanner
@@ -33,33 +34,34 @@ export default function ImpFileStep({ planner, onBack, onDone, initialFiles }: I
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-3 pt-1">
-        <div className="font-geist text-[0.71875rem] leading-[1.45] text-m-muted">{t('places.importFileHint')}</div>
-
+      <FormSheetBody className="space-y-3">
         <input
           ref={inputRef}
           type="file"
-          accept=".gpx,.kml,.kmz"
+          accept={documentPickerAccept('.gpx,.kml,.kmz')}
           multiple
           className="hidden"
           onChange={handleInputChange}
         />
         <button
           type="button"
+          disabled={loading}
           onClick={() => inputRef.current?.click()}
-          className="mt-3 flex min-h-[88px] w-full flex-col items-center justify-center gap-[6px] rounded-[14px] border-[1.5px] border-dashed border-[color:var(--m-trackoff)] p-4"
+          className="flex min-h-12 w-full items-center gap-3 rounded-[14px] bg-m-ic px-3 py-2.5 text-start disabled:opacity-50"
         >
-          <FileDown size={17} strokeWidth={1.9} className="text-m-faint" />
-          {files.length > 0 ? (
-            <span className="break-all text-center text-[0.78125rem] font-semibold text-m-ink">
-              {files.map(f => f.name).join(', ')}
-            </span>
-          ) : (
-            <span className="text-center text-[0.75rem] font-semibold text-m-muted">
-              {t('places.importFileDropHere')}
-            </span>
-          )}
+          <span className="grid size-9 flex-none place-items-center rounded-xl bg-m-sheetop text-m-muted">
+            <FileDown size={17} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 text-body font-semibold text-m-ink">{t('files.attach')}</span>
+          <ChevronRight size={16} aria-hidden className="flex-none text-m-muted rtl:rotate-180" />
         </button>
+        {files.length > 0 ? (
+          <ul className="m-0 list-none divide-y divide-m-rowbr rounded-[14px] bg-m-ic px-3">
+            {files.map((file, index) => (
+              <li key={index} dir="auto" className="break-words py-2.5 text-control text-m-ink">{file.name}</li>
+            ))}
+          </ul>
+        ) : <p className="m-0 px-1 text-caption text-m-muted">{t('places.importFileHint')}</p>}
 
         {isGpx && (
           <ImpTypeToggles
@@ -88,18 +90,20 @@ export default function ImpFileStep({ planner, onBack, onDone, initialFiles }: I
         )}
 
         {canEnrich && ((isGpx && gpxOpts.waypoints) || (isKml && kmlOpts.points)) && (
-          <div className="mt-3 flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="text-[0.78125rem] font-semibold text-m-ink">{t('places.enrichOnImport')}</div>
-              <div className="mt-[2px] font-geist text-[0.65625rem] leading-[1.4] text-m-faint">{t('places.enrichOnImportFileHint')}</div>
+          <FormSheetSection>
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-control font-semibold text-m-ink">{t('places.enrichOnImport')}</div>
+                <div className="mt-0.5 text-caption text-m-muted">{t('places.enrichOnImportFileHint')}</div>
+              </div>
+              <MToggle checked={enrich} onChange={setEnrich} ariaLabel={t('places.enrichOnImport')} />
             </div>
-            <MToggle checked={enrich} onChange={setEnrich} ariaLabel={t('places.enrichOnImport')} className="mt-[2px]" />
-          </div>
+          </FormSheetSection>
         )}
 
         {summary && (
           <div className="mt-3 rounded-[13px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[10px]">
-            <div className="font-geist text-[0.71875rem] text-m-muted">
+            <div className="text-caption text-m-muted">
               {t('places.kmlKmzSummaryValues', {
                 total: summary.totalPlacemarks,
                 created: summary.createdCount,
@@ -107,7 +111,7 @@ export default function ImpFileStep({ planner, onBack, onDone, initialFiles }: I
               })}
             </div>
             {summary.warnings?.length > 0 && (
-              <div className="mt-2 whitespace-pre-wrap font-geist text-[0.71875rem] text-[color:var(--m-st-pending)]">
+              <div className="mt-2 whitespace-pre-wrap text-caption text-warning">
                 {summary.warnings.join('\n')}
               </div>
             )}
@@ -115,16 +119,17 @@ export default function ImpFileStep({ planner, onBack, onDone, initialFiles }: I
         )}
 
         {error && (
-          <div className="mt-3 whitespace-pre-wrap rounded-[13px] border border-[rgba(214,39,59,.3)] bg-[rgba(214,39,59,.08)] px-3 py-2 font-geist text-[0.71875rem] text-[color:var(--m-st-danger)]">
-            {error}
+          <div role="alert" className="flex items-start gap-2 rounded-[14px] bg-danger-soft px-3 py-2.5 text-control text-danger">
+            <AlertCircle size={16} aria-hidden className="mt-0.5 flex-none" />
+            <span className="min-w-0 whitespace-pre-wrap break-words">{error}</span>
           </div>
         )}
-      </div>
+      </FormSheetBody>
 
       <FormSheetFooter
         onCancel={onBack}
         cancelLabel={t('common.cancel')}
-        onSubmit={handleImport}
+        onSubmit={() => { void handleImport() }}
         submitLabel={loading ? t('common.loading') : t('common.import')}
         submitDisabled={!canImport}
       />
@@ -143,16 +148,17 @@ interface ImpTypeTogglesProps<K extends string> {
 /** GPX/KML entity checkboxes ("what do you want to import?"). */
 function ImpTypeToggles<K extends string>({ title, options, onToggle, noneSelected, noneSelectedLabel }: ImpTypeTogglesProps<K>) {
   return (
-    <div className="mt-3">
-      <Eyebrow className="mb-[5px] uppercase">{title}</Eyebrow>
+    <FormSheetSection title={title}>
+      <div className="divide-y divide-m-rowbr">
       {options.map(opt => (
         <button
           key={opt.key}
           type="button"
           onClick={() => onToggle(opt.key)}
           aria-pressed={opt.on}
-          className="flex w-full items-center gap-2 py-[5px] text-start"
+          className="flex min-h-11 w-full items-center justify-between gap-2 py-2 text-start"
         >
+          <span className="min-w-0 break-words text-control font-medium text-m-ink">{opt.label}</span>
           <span
             className={`flex h-4 w-4 flex-none items-center justify-center rounded-[4px] ${
               opt.on ? 'bg-m-act text-m-actfg' : 'border-[1.5px] border-[color:var(--m-trackoff)]'
@@ -160,12 +166,12 @@ function ImpTypeToggles<K extends string>({ title, options, onToggle, noneSelect
           >
             {opt.on && <Check size={11} strokeWidth={2.6} />}
           </span>
-          <span className="text-[0.75rem] font-medium text-m-ink">{opt.label}</span>
         </button>
       ))}
+      </div>
       {noneSelected && (
-        <div className="mt-1 font-geist text-[0.6875rem] text-[color:var(--m-st-pending)]">{noneSelectedLabel}</div>
+        <div role="status" className="mt-1 text-caption text-m-muted">{noneSelectedLabel}</div>
       )}
-    </div>
+    </FormSheetSection>
   )
 }

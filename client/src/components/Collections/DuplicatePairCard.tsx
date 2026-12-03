@@ -8,7 +8,7 @@ const LOOK = {
   dialog: {
     card: 'rounded-xl border border-edge-faint bg-surface-secondary p-3',
     side: 'flex min-w-0 flex-col gap-1.5 rounded-lg bg-surface-card p-2.5',
-    name: 'text-body font-semibold text-content',
+    name: 'truncate text-body font-semibold text-content',
     sub: 'text-caption text-content-faint',
     diff: 'rounded bg-warning-soft px-1 text-content',
     chip: 'inline-flex max-w-full items-center gap-1 rounded-full border border-edge-faint px-2 py-0.5 text-caption text-content-muted',
@@ -18,16 +18,16 @@ const LOOK = {
     link: 'text-caption font-semibold text-content-muted hover:text-content disabled:opacity-50',
   },
   sheet: {
-    card: 'rounded-2xl border border-m-rowbr bg-m-sheet p-3',
-    side: 'flex min-w-0 flex-col gap-1.5 rounded-xl bg-m-sheetop p-2.5',
-    name: 'text-body font-bold text-m-ink',
+    card: 'rounded-[14px] bg-m-ic p-3',
+    side: 'flex min-w-0 flex-col gap-2 rounded-xl border border-m-rowbr bg-m-sheetop p-2.5',
+    name: 'line-clamp-2 break-words text-control font-semibold leading-tight text-m-ink',
     sub: 'text-caption text-m-muted',
     diff: 'rounded bg-warning-soft px-1 text-m-ink',
     chip: 'inline-flex max-w-full items-center gap-1 rounded-full border border-m-rowbr bg-m-ic px-2 py-0.5 text-caption text-m-muted',
-    keep: 'inline-flex items-center justify-center gap-1.5 rounded-full border border-m-rowbr bg-m-ic px-2.5 py-[7px] text-caption font-semibold text-m-ink disabled:opacity-50',
+    keep: 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-m-ic px-2 py-2 text-start text-caption font-semibold leading-tight text-m-ink disabled:opacity-50',
     reason: 'text-caption font-semibold text-m-muted',
     note: 'text-caption text-m-faint',
-    link: 'text-caption font-semibold text-m-muted disabled:opacity-50',
+    link: 'min-h-11 rounded-xl px-2 text-start text-control font-medium text-m-muted active:bg-m-sheetop disabled:opacity-50',
   },
 } as const;
 
@@ -54,7 +54,7 @@ function Side({
     differing.includes(field) ? <span className={look.diff}>{text}</span> : text;
   return (
     <div className={look.side}>
-      <span dir="auto" className={`${look.name} truncate`}>
+      <span dir="auto" className={look.name}>
         {mark('name', side.name)}
       </span>
       {(side.address || differing.includes('address')) && (
@@ -77,7 +77,11 @@ function Side({
       </span>
       {canMerge && (
         <button type="button" onClick={onKeep} disabled={busy} className={`mt-auto ${look.keep}`}>
-          {busy ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}{' '}
+          {busy ? (
+            <Loader2 size={12} className="flex-none animate-spin" aria-hidden />
+          ) : (
+            <Check size={12} className="flex-none" aria-hidden />
+          )}
           {t('collections.duplicates.keepThis')}
         </button>
       )}

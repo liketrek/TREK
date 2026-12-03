@@ -14,6 +14,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'ファイルを表示',
   'reservations.editTitle': '予約を編集',
   'reservations.status': 'ステータス',
+  'reservations.bookingStatus': '予約状況',
   'reservations.datetime': '日時',
   'reservations.startTime': '開始時刻',
   'reservations.endTime': '終了時刻',

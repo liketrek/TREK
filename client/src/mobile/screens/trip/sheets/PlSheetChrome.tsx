@@ -1,29 +1,40 @@
 import { ComponentProps, HTMLAttributes, ReactNode, useState } from 'react'
-import { Plus, Trash2, X } from 'lucide-react'
+import { ChevronDown, Plus, Trash2, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import MIconBtn from '../../../components/MIconBtn'
 import { edgeFadeClass, useEdgeFade } from '../../../components/useEdgeFade'
-import { fs } from '../../../../components/shared/DialogShell'
 import { CustomDatePicker } from '../../../../components/shared/CustomDateTimePicker'
+import { DETAIL_SECTION_TITLE } from './MTripSheetUi'
 
 /**
  * Shared chrome of the form sheets (expense, payment, booking, transport, note,
  * place edit, new trip, import): the header with its 40px icon tile, the
- * scrolling body, eyebrow labels, the standard field surfaces and the
+ * scrolling body, field labels, the standard field surfaces and the
  * delete/cancel/save footer. Header, body and footer are what MSheet's `form`
  * lays out (mobile.css, m-form-sheet), so a form uses all three.
  */
 
+const FIELD_SURFACE = 'min-w-0 rounded-xl border border-m-rowbr bg-m-sheetop text-control font-medium text-m-ink'
+const FIELD_FOCUS = 'outline-none focus-visible:ring-1 focus-visible:ring-m-act'
+
+export const FORM_LABEL_CLS = 'm-form-label text-control font-medium text-m-ink'
+
+export function formOptionClass(active: boolean) {
+  return `flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-start text-caption font-semibold ${
+    active ? 'border-transparent bg-m-act text-m-actfg' : 'border-m-rowbr bg-m-sheetop text-m-ink'
+  }`
+}
+
 export const FIELD_CLS =
-  'w-full min-w-0 box-border rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px] py-[10px] font-[inherit] text-[0.84375rem] font-medium text-m-ink outline-none placeholder:text-m-faint'
+  `${FIELD_SURFACE} ${FIELD_FOCUS} box-border min-h-11 w-full px-3 py-2 placeholder:text-m-muted`
 
 /**
  * A field that holds more than its input: a currency before or after the
- * amount, a search icon. The round field is the wrapper; the input inside it
+ * amount, a search icon. The field is the wrapper; the input inside it
  * stays clear (bg-transparent, no border), so only one box is painted.
  */
 export const AMOUNT_FIELD_CLS =
-  'flex h-[42px] w-full min-w-0 items-center gap-[6px] rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px]'
+  `${FIELD_SURFACE} flex min-h-11 w-full items-center gap-1.5 px-3 focus-within:ring-1 focus-within:ring-m-act`
 
 /**
  * Two fields side by side where the form is wide enough for both, one above
@@ -34,16 +45,17 @@ export const FORM_PAIR_CLS = 'grid grid-cols-1 gap-2 [@container(min-width:400px
 
 /** A button that opens a picker, drawn as the field it fills in. */
 export const SELECT_FIELD_CLS =
-  'flex h-[42px] w-full min-w-0 items-center overflow-hidden rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px]'
+  `${FIELD_SURFACE} ${FIELD_FOCUS} flex min-h-11 w-full items-center overflow-hidden px-3`
 
 /**
  * A button that adds something (opening hours, a file, an expense), drawn as an
  * empty field of the form: its icon, the action in the placeholder's grey and a
  * plus at the end, so it reads as one more field and not as a card of its own.
  */
-export function AddFieldButton({ icon: Icon, label, onClick, disabled, pressed, ariaExpanded }: {
+export function AddFieldButton({ icon: Icon, label, ariaLabel, onClick, disabled, pressed, ariaExpanded }: {
   icon: LucideIcon
   label: string
+  ariaLabel?: string
   onClick: () => void
   disabled?: boolean
   /** Drawn as switched on, for a button that opens a list under it. */
@@ -55,43 +67,55 @@ export function AddFieldButton({ icon: Icon, label, onClick, disabled, pressed, 
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
-      className={`${SELECT_FIELD_CLS} gap-[10px] text-start disabled:opacity-40 ${pressed ? '!border-transparent !bg-m-act text-m-actfg' : 'text-m-faint'}`}
+      className={`${SELECT_FIELD_CLS} gap-2 text-start disabled:opacity-40 ${pressed ? '!border-transparent !bg-m-act !text-m-actfg' : 'text-m-muted'}`}
     >
       <Icon size={14} strokeWidth={2} aria-hidden="true" className="flex-none" />
-      <span className="min-w-0 flex-1 truncate font-medium" style={fs(13.5, 'body')}>{label}</span>
+      <span className="min-w-0 flex-1 break-words py-2">{label}</span>
       <Plus size={14} strokeWidth={2.2} aria-hidden="true" className="flex-none" />
     </button>
   )
 }
 
 export const FIELD_AREA_CLS =
-  'w-full box-border resize-none rounded-[18px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px] py-[10px] font-geist text-[0.78125rem] leading-[1.5] text-m-ink outline-none placeholder:text-m-faint'
+  `${FIELD_SURFACE} ${FIELD_FOCUS} box-border w-full resize-none px-3 py-2.5 leading-snug placeholder:text-m-muted`
 
 /**
- * A date field of the form sheets: the shared picker inside the 42px round
+ * A date field of the form sheets: the shared picker inside the standard
  * field. Its "type the date" button moves into the picker's popup (the
  * picker's borderless mode), so the date has the field's whole width and
  * keeps its year where a second round button used to take the room.
  */
 export function SheetDateField(props: Omit<ComponentProps<typeof CustomDatePicker>, 'borderless' | 'style'>) {
   return (
-    <div className="flex h-[42px] w-full min-w-0 items-center rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] [&>*]:min-w-0 [&>*]:flex-1">
+    <div className={`${FIELD_SURFACE} flex min-h-11 w-full items-center focus-within:ring-1 focus-within:ring-m-act [&>*]:min-w-0 [&>*]:flex-1`}>
       <CustomDatePicker {...props} borderless />
     </div>
   )
 }
 
-// One Eyebrow for all trip sheets — defined with the inspection-sheet chrome.
-export { Eyebrow } from './MTripSheetUi'
-import { SHEET_PRIMARY, SHEET_SECONDARY } from './MTripSheetUi'
+export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`${FORM_LABEL_CLS} ${className}`}>{children}</div>
+}
+
+export function FormSheetSection({ title, children, className = '' }: {
+  title?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={className}>
+      {title && <h3 className={`mb-2 ${DETAIL_SECTION_TITLE}`}>{title}</h3>}
+      <div className="rounded-[14px] bg-m-ic p-3">{children}</div>
+    </div>
+  )
+}
 
 interface FormSheetHeaderProps {
   /** 40px rounded icon tile left of the title (place edit / import sheets). */
   icon?: LucideIcon
   title: ReactNode;
-  /** Editable name directly under the sheet actions's title. */
-  titleField?: ReactNode;
   /** Geist 11.5px subline under the title (note sheet: "Day n · title"). */
   subtitle?: ReactNode
   /** Replaces the icon tile, e.g. a back button on the import sub-steps. */
@@ -100,38 +124,28 @@ interface FormSheetHeaderProps {
   trailing?: ReactNode
   onClose: () => void
   closeLabel: string
+  closeDisabled?: boolean
 }
 
-/** Form-sheet header: optional tile, 17px/700 title, 34px close. No hairline. */
-export function FormSheetHeader({ icon: Icon, title,
-  titleField,
-  subtitle, leading, trailing, onClose, closeLabel }: FormSheetHeaderProps) {
+/** Form-sheet header with an optional leading control and a shared close button. */
+export function FormSheetHeader({ icon: Icon, title, subtitle, leading, trailing, onClose, closeLabel, closeDisabled }: FormSheetHeaderProps) {
   return (
-    <div className="m-fs-head flex flex-none items-center gap-3 px-[18px] pb-2 pt-4">
+    <div data-entry-form="" className="m-fs-head flex flex-none items-center gap-3 px-[18px] pb-3 pt-4">
       {leading}
       {!leading && Icon && (
         <span className="flex h-10 w-10 flex-none items-center justify-center rounded-[13px] bg-[color:var(--m-ic)]">
-          <Icon size={19} strokeWidth={1.8} />
+          <Icon size={19} strokeWidth={1.8} aria-hidden />
         </span>
       )}
       <div className="min-w-0 flex-1">
         {/* Two lines before it ends in an ellipsis: "Редактировать бронирование"
             and "Eintrag bearbeiten" were cut after one at phone width. */}
-        <div
-          className={
-            titleField
-              ? 'truncate font-geist text-caption font-bold uppercase tracking-wide text-m-muted'
-              : 'line-clamp-2 break-words text-[1.0625rem] font-bold leading-tight text-m-ink'
-          }
-        >
-          {title}
-        </div>
-        {titleField}
-        {subtitle && <div className="truncate font-geist text-[0.71875rem] text-m-muted">{subtitle}</div>}
+        {title && <h2 className="line-clamp-2 break-words text-subtitle font-bold leading-tight text-m-ink">{title}</h2>}
+        {subtitle && <div className="mt-0.5 truncate text-caption text-m-muted">{subtitle}</div>}
       </div>
       {trailing}
-      <MIconBtn ariaLabel={closeLabel} onClick={onClose} variant="neutral" size={34} className="m-fs-close">
-        <X size={15} strokeWidth={2.2} />
+      <MIconBtn ariaLabel={closeLabel} onClick={onClose} disabled={closeDisabled} variant="neutral" size={36} className="m-fs-close">
+        <X size={16} strokeWidth={2} aria-hidden />
       </MIconBtn>
     </div>
   )
@@ -158,6 +172,23 @@ export function FormSheetBody({ className = '', children, ...rest }: HTMLAttribu
   )
 }
 
+export function FormSheetDisclosure({ label, open, onOpenChange, children }: {
+  label: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  children: ReactNode
+}) {
+  return (
+    <details open={open} onToggle={e => onOpenChange(e.currentTarget.open)} className="group mt-4 rounded-[14px] bg-m-ic">
+      <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-[14px] px-3 ${DETAIL_SECTION_TITLE} [&::-webkit-details-marker]:hidden`}>
+        {label}
+        <ChevronDown size={17} className="flex-none text-m-muted group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="px-3 pb-3">{children}</div>
+    </details>
+  )
+}
+
 interface FormSheetFooterProps {
   /** Renders the 42px delete circle; two-tap confirm is the caller's business. */
   onDelete?: () => void
@@ -166,15 +197,18 @@ interface FormSheetFooterProps {
   deleteArmed?: boolean
   onCancel: () => void
   cancelLabel: string
-  onSubmit: () => void
-  submitLabel: string
+  cancelDisabled?: boolean
+  onSubmit?: () => void
+  submitLabel?: string
   submitDisabled?: boolean
 }
 
 /** Footer row: optional delete circle left, cancel + primary pill right. */
+const FOOT_ACTION = 'flex min-h-11 min-w-0 items-center justify-center rounded-full px-4 py-2 text-center text-control font-semibold leading-tight [overflow-wrap:anywhere]'
+
 export function FormSheetFooter({
   onDelete, deleteLabel, deleteArmed = false,
-  onCancel, cancelLabel, onSubmit, submitLabel, submitDisabled = false,
+  onCancel, cancelLabel, cancelDisabled = false, onSubmit, submitLabel, submitDisabled = false,
 }: FormSheetFooterProps) {
   return (
     <div className="m-fs-foot flex flex-none items-center gap-2 border-t border-[color:var(--m-rowbr)] px-[18px] pb-4 pt-3">
@@ -183,7 +217,7 @@ export function FormSheetFooter({
           type="button"
           onClick={onDelete}
           aria-label={deleteLabel}
-          className={`flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full border ${
+          className={`m-round-control flex size-11 flex-none items-center justify-center rounded-full border ${
             deleteArmed
               ? 'border-transparent bg-[color:var(--m-st-danger)] text-white'
               : 'border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-muted'
@@ -195,18 +229,21 @@ export function FormSheetFooter({
       <button
         type="button"
         onClick={onCancel}
-        className={`${SHEET_SECONDARY} ms-auto`}
+        disabled={cancelDisabled}
+        className={`${FOOT_ACTION} ms-auto bg-m-ic text-m-ink disabled:opacity-40`}
       >
         {cancelLabel}
       </button>
-      <button
-        type="button"
-        onClick={onSubmit}
-        disabled={submitDisabled}
-        className={SHEET_PRIMARY}
-      >
-        {submitLabel}
-      </button>
+      {onSubmit && (
+        <button
+          type="button"
+          onClick={onSubmit}
+          disabled={submitDisabled}
+          className={`${FOOT_ACTION} bg-m-act text-m-actfg disabled:cursor-not-allowed disabled:opacity-40`}
+        >
+          {submitLabel}
+        </button>
+      )}
     </div>
   )
 }

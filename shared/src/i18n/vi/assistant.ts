@@ -249,7 +249,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays': '{count} ngày',
   'assistant.admin.retentionForever': 'Mãi mãi',
   'assistant.mobile.tile': 'Hỏi TREK',
-  'assistant.mobile.tileHint': 'Lên kế hoạch cùng trợ lý',
   'assistant.mobile.backToChat': 'Quay lại trò chuyện',
   'assistant.step.nearbyAt': 'Đang tìm gần {place}',
   'assistant.step.searchingFor': 'Đang tìm {query}',

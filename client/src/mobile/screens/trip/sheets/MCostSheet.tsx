@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, FileText, Link2, Plus, Trash2, Wallet, Receipt, Paperclip } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
+import MIconBtn from '../../../components/MIconBtn'
 import CustomSelect from '../../../../components/shared/CustomSelect'
 import { NumericInput } from '../../../../components/shared/NumericInput'
-import { AMOUNT_FIELD_CLS, Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, SELECT_FIELD_CLS, SheetDateField } from './PlSheetChrome'
+import { AMOUNT_FIELD_CLS, Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS, SheetDateField } from './PlSheetChrome'
 import { useTranslation } from '../../../../i18n'
 import { useToast } from '../../../../components/shared/Toast'
 import { useTripStore } from '../../../../store/tripStore'
@@ -35,7 +36,7 @@ export interface MCostSheetProps {
 // Nested surfaces for the split/payer rows on the opaque sheet: the row sits on
 // --m-ic, the amount box drops back to the solid sheet fill so it reads as a
 // distinct input in both themes.
-const ROW_CLS = 'flex items-center gap-[9px] rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[9px]'
+const ROW_CLS = 'flex min-h-11 items-center gap-2 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2'
 const MINI_INPUT_WRAP = 'flex items-center gap-1 rounded-[9px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-[10px]'
 
 const SPLIT_MODES = [
@@ -74,6 +75,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
   // unmounts us on close.
   const [open, setOpen] = useState(true)
   const closeTimer = useRef<number | null>(null)
+  const receiptInputRef = useRef<HTMLInputElement>(null)
   useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current) }, [])
   const requestClose = () => {
     setOpen(false)
@@ -145,116 +147,119 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
       />
 
       <FormSheetBody>
-        {/* NAME */}
-        <Eyebrow className="mb-[5px] mt-2 uppercase">{t('costs.whatFor')} *</Eyebrow>
-        <input
-          type="text"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder={t('costs.namePlaceholder')}
-          className={FIELD_CLS}
-        />
-
-        {/* TOTAL AMOUNT */}
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('costs.totalAmount')}</Eyebrow>
-        <div className={`${AMOUNT_FIELD_CLS} ${isTicketMode ? 'opacity-60' : ''}`}>
-          <span className="flex-none text-[0.84375rem] font-medium text-m-faint">{sym(currency)}</span>
-          <NumericInput
-            mode="signed-decimal"
-            signToggleLabel={t('costs.toggleSign')}
-            placeholder={zeroAmountInput(currency)}
-            value={localizeAmountInput(isTicketMode ? amountToInputString(ticketInfo.total, currency) : total, currency)}
-            onValueChange={onTotalChange}
-            disabled={isTicketMode}
-            className="min-w-0 flex-1 border-0 bg-transparent text-[0.84375rem] font-semibold text-m-ink outline-none [font-variant-numeric:tabular-nums] placeholder:font-normal placeholder:text-m-faint"
+        <FormSheetSection>
+          {/* NAME */}
+          <Eyebrow className="mb-1.5">{t('costs.whatFor')} *</Eyebrow>
+          <input
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder={t('costs.namePlaceholder')}
+            className={FIELD_CLS}
           />
-        </div>
 
-        {/* CURRENCY + DAY. The day gets the room: the currency only ever shows a
-            code and a symbol, and a date cut to "Nov 7, 20…" says nothing. */}
-        <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
-          <div className="min-w-0">
-            <Eyebrow className="mb-[5px] uppercase">{t('costs.currency')}</Eyebrow>
-            <CustomSelect
-              value={currency}
-              onChange={v => setCurrency(String(v))}
-              searchable
-              size="sm"
-              options={currencyChoices}
-              style={{ width: '100%' }}
+          {/* TOTAL AMOUNT */}
+          <Eyebrow className="mb-[5px] mt-3 uppercase">{t('costs.totalAmount')}</Eyebrow>
+          <div className={`${AMOUNT_FIELD_CLS} ${isTicketMode ? 'opacity-60' : ''}`}>
+            <span className="flex-none text-control font-medium text-m-muted">{sym(currency)}</span>
+            <NumericInput
+              mode="signed-decimal"
+              signToggleLabel={t('costs.toggleSign')}
+              placeholder={zeroAmountInput(currency)}
+              value={localizeAmountInput(isTicketMode ? amountToInputString(ticketInfo.total, currency) : total, currency)}
+              onValueChange={onTotalChange}
+              disabled={isTicketMode}
+              className="min-w-0 flex-1 border-0 bg-transparent text-control font-medium tabular-nums text-m-ink outline-none placeholder:text-m-muted"
             />
           </div>
-          <div className="min-w-0">
-            <Eyebrow className="mb-[5px] uppercase">{t('costs.day')}</Eyebrow>
-            <SheetDateField value={day} onChange={setDay} />
-          </div>
-        </div>
 
-        {/* CONVERSION HINT */}
-        {fx && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[9px] text-[0.71875rem] text-m-muted">
-            <span>{formatMoney(totalNum, currency, locale)}</span>
-            {fx.inTrip != null && <>
-              <ArrowRight size={12} strokeWidth={2.2} aria-hidden="true" className="text-m-faint" />
-              <span className={fx.shown == null ? 'font-semibold text-m-ink' : undefined}>{formatMoney(fx.inTrip, tripCur, locale)}</span>
-            </>}
-            {fx.shown != null && <>
-              <span className="text-m-faint">≈</span>
-              <span className="font-semibold text-m-ink">{formatMoney(fx.shown, base, locale)}</span>
-              <span className="text-m-faint">· {t('costs.liveRate')}</span>
-            </>}
+          {/* CURRENCY + DAY. The day gets the room: the currency only ever shows a
+              code and a symbol, and a date cut to "Nov 7, 20…" says nothing. */}
+          <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
+            <div className="min-w-0">
+              <Eyebrow className="mb-[5px] uppercase">{t('costs.currency')}</Eyebrow>
+              <CustomSelect
+                value={currency}
+                onChange={v => setCurrency(String(v))}
+                searchable
+                size="sm"
+                options={currencyChoices}
+                style={{ width: '100%' }}
+              />
+            </div>
+            <div className="min-w-0">
+              <Eyebrow className="mb-[5px] uppercase">{t('costs.day')}</Eyebrow>
+              <SheetDateField value={day} onChange={setDay} />
+            </div>
           </div>
-        )}
 
-        {/* CATEGORY — a dropdown rather than eleven pills, which took a third of
-            the sheet and pushed the split below the fold. Same shape as the
-            category filter on the tab behind it. */}
-        <Eyebrow className="mb-[6px] mt-3 uppercase">{t('costs.category')}</Eyebrow>
-        <button
-          type="button"
-          aria-expanded={catOpen}
-          onClick={() => setCatOpen(v => !v)}
-          className={`${SELECT_FIELD_CLS} gap-[10px] text-start`}
-        >
-          {(() => {
-            const meta = catMeta(cat)
-            const Icon = meta.Icon
-            return <Icon size={15} strokeWidth={2} style={{ color: meta.color }} className="flex-none" />
-          })()}
-          <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-m-ink">{t(catMeta(cat).labelKey)}</span>
-          <ChevronDown size={14} strokeWidth={2} className={`flex-none text-m-faint transition-transform duration-200 ${catOpen ? 'rotate-180' : ''}`} />
-        </button>
-        {catOpen && (
-          <div className="mt-[6px] max-h-[240px] overflow-y-auto overscroll-contain rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-glass)]">
-            {COST_CATEGORY_LIST.map(c => {
-              const Icon = c.Icon
-              const on = cat === c.key
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => { setCat(c.key); setCatOpen(false) }}
-                  className="flex w-full items-center gap-[10px] border-b border-[color:var(--m-rowbr)] px-[13px] py-[11px] text-start last:border-b-0"
-                >
-                  <Icon size={14} strokeWidth={2} style={{ color: c.color }} className="flex-none" />
-                  <span className={`flex-1 text-[0.78125rem] ${on ? 'font-bold text-m-ink' : 'font-medium text-m-muted'}`}>{t(c.labelKey)}</span>
-                  {on && <Check size={14} strokeWidth={2.4} className="flex-none text-m-ink" />}
-                </button>
-              )
-            })}
-          </div>
-        )}
+          {/* CONVERSION HINT */}
+          {fx && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[9px] text-[0.71875rem] text-m-muted">
+              <span>{formatMoney(totalNum, currency, locale)}</span>
+              {fx.inTrip != null && <>
+                <ArrowRight size={12} strokeWidth={2.2} aria-hidden="true" className="text-m-faint" />
+                <span className={fx.shown == null ? 'font-semibold text-m-ink' : undefined}>{formatMoney(fx.inTrip, tripCur, locale)}</span>
+              </>}
+              {fx.shown != null && <>
+                <span className="text-m-faint">≈</span>
+                <span className="font-semibold text-m-ink">{formatMoney(fx.shown, base, locale)}</span>
+                <span className="text-m-faint">· {t('costs.liveRate')}</span>
+              </>}
+            </div>
+          )}
+
+          {/* CATEGORY — a dropdown rather than eleven pills, which took a third of
+              the sheet and pushed the split below the fold. Same shape as the
+              category filter on the tab behind it. */}
+          <Eyebrow className="mb-[6px] mt-3 uppercase">{t('costs.category')}</Eyebrow>
+          <button
+            type="button"
+            aria-expanded={catOpen}
+            onClick={() => setCatOpen(v => !v)}
+            className={`${SELECT_FIELD_CLS} gap-[10px] text-start`}
+          >
+            {(() => {
+              const meta = catMeta(cat)
+              const Icon = meta.Icon
+              return <Icon size={15} strokeWidth={2} style={{ color: meta.color }} className="flex-none" />
+            })()}
+            <span className="min-w-0 flex-1 truncate text-control font-medium text-m-ink">{t(catMeta(cat).labelKey)}</span>
+            <ChevronDown size={14} strokeWidth={2} className={`flex-none text-m-faint transition-transform duration-200 ${catOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {catOpen && (
+            <div className="mt-[6px] max-h-[240px] overflow-y-auto overscroll-contain rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-glass)]">
+              {COST_CATEGORY_LIST.map(c => {
+                const Icon = c.Icon
+                const on = cat === c.key
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => { setCat(c.key); setCatOpen(false) }}
+                    className="flex w-full items-center gap-[10px] border-b border-[color:var(--m-rowbr)] px-[13px] py-[11px] text-start last:border-b-0"
+                  >
+                    <Icon size={14} strokeWidth={2} style={{ color: c.color }} className="flex-none" />
+                    <span className={`flex-1 text-[0.78125rem] ${on ? 'font-bold text-m-ink' : 'font-medium text-m-muted'}`}>{t(c.labelKey)}</span>
+                    {on && <Check size={14} strokeWidth={2.4} className="flex-none text-m-ink" />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+        </FormSheetSection>
 
         {/* WHO PAID and SPLIT: nothing to split on a trip of one (#2689). */}
         {showSplit && (
-          <>
-            <div className="mb-[6px] mt-3 flex items-center justify-between">
+          <FormSheetSection className="mt-4">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <Eyebrow className="uppercase">{t('costs.whoPaid')}</Eyebrow>
               <button
                 type="button"
                 onClick={() => (multiPayer ? disableMultiPayer() : enableMultiPayer())}
-                className="font-geist text-[0.625rem] font-semibold text-m-muted underline"
+                className="min-h-9 rounded-full border border-m-rowbr bg-m-sheetop px-3 text-caption font-medium text-m-ink"
               >
                 {multiPayer ? t('costs.singlePayer') : t('costs.multiplePayers')}
               </button>
@@ -316,13 +321,14 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
 
             {/* SPLIT */}
             <Eyebrow className="mb-[6px] mt-3 uppercase">{t('costs.split')}</Eyebrow>
-            <div className="flex rounded-full bg-[color:var(--m-ic)] p-[3px]">
+            <div className="flex min-h-11 items-stretch rounded-full border border-m-rowbr bg-m-sheetop p-1">
               {SPLIT_MODES.map(m => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setSplitMode(m.id)}
-                  className={`flex-1 rounded-full py-[7px] text-[0.71875rem] font-semibold ${splitMode === m.id ? 'bg-m-act text-m-actfg' : 'text-m-muted'}`}
+                  aria-pressed={splitMode === m.id}
+                  className={`min-w-0 flex-1 rounded-full px-1 py-1 text-caption font-semibold [overflow-wrap:anywhere] ${splitMode === m.id ? 'bg-m-act text-m-actfg' : 'text-m-muted'}`}
                 >
                   {t(m.labelKey)}
                 </button>
@@ -496,56 +502,66 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                 </div>
               </>
             )}
-          </>
+          </FormSheetSection>
         )}
 
         {/* NOTE — last, because it is the one field that is never required. The
             room for it came from folding the category pills into a dropdown. */}
-        <Eyebrow className="mb-[6px] mt-3 uppercase">{t('costs.note')}</Eyebrow>
-        <textarea
-          value={note}
-          onChange={e => setNote(e.target.value)}
-          rows={2}
-          maxLength={NOTE_MAX}
-          placeholder={t('costs.notePlaceholder')}
-          className={FIELD_AREA_CLS}
-        />
+        <FormSheetSection title={t('costs.note')} className="mt-4">
+          <textarea
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            rows={2}
+            maxLength={NOTE_MAX}
+            placeholder={t('costs.notePlaceholder')}
+            className={FIELD_AREA_CLS}
+          />
+        </FormSheetSection>
 
-        {/* RECEIPTS. Where the header and both pills do not fit on one line, the
-            pills move under it rather than squeezing the title. */}
-        <div className="mb-[6px] mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-[6px]">
-          <Eyebrow className="uppercase">{t('costs.receiptsTitle')}</Eyebrow>
-          <div className="ms-auto flex items-center gap-1.5">
+        <FormSheetSection title={t('costs.receiptsTitle')} className="mt-4">
+          <div className="flex min-h-11 items-center gap-1.5">
+            <p className="min-w-0 flex-1 text-caption leading-snug text-m-muted" role={uploadingReceipt ? 'status' : undefined}>
+              {uploadingReceipt ? t('common.saving') : receipts.length || pendingReceiptFiles.length
+                ? t('files.count', { count: receipts.length + pendingReceiptFiles.length })
+                : t('costs.noReceipts')}
+            </p>
             {linkableFiles.length > 0 && (
-              <button
-                type="button"
-                aria-expanded={linkingReceipt}
+              <MIconBtn
+                size={40}
+                variant="neutral"
+                ariaLabel={t('files.link')}
+                ariaExpanded={linkingReceipt}
                 onClick={() => setLinkingReceipt(v => !v)}
-                className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-caption font-semibold ${linkingReceipt ? 'border-transparent bg-m-act text-m-actfg' : 'border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-muted'}`}
+                className={`border border-m-rowbr ${linkingReceipt ? '!bg-m-act !text-m-actfg' : '!bg-m-sheetop'}`}
               >
-                <Link2 size={12} strokeWidth={2.2} /> {t('files.link')}
-              </button>
+                <Link2 size={16} strokeWidth={2} aria-hidden />
+              </MIconBtn>
             )}
-            <label className="flex cursor-pointer items-center gap-1 text-[0.75rem] font-semibold text-m-ink">
-              <input
-                type="file"
-                multiple
-                accept="image/*,application/pdf"
-                className="hidden"
-                onChange={e => {
-                  handleReceiptFileSelect(e.target.files)
-                  e.target.value = ''
-                }}
-              />
-              <span className="flex items-center gap-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-2.5 py-1 text-m-muted">
-                <Plus size={12} /> {t('costs.attachReceipt')}
-              </span>
-            </label>
+            <MIconBtn
+              size={40}
+              variant="neutral"
+              ariaLabel={t('costs.attachReceipt')}
+              onClick={() => receiptInputRef.current?.click()}
+              disabled={uploadingReceipt}
+              className="border border-m-rowbr !bg-m-sheetop"
+            >
+              <Paperclip size={17} strokeWidth={2} aria-hidden />
+            </MIconBtn>
+            <input
+              ref={receiptInputRef}
+              type="file"
+              multiple
+              accept="image/*,application/pdf"
+              className="hidden"
+              onChange={e => {
+                handleReceiptFileSelect(e.target.files)
+                e.target.value = ''
+              }}
+            />
           </div>
-        </div>
 
         {linkingReceipt && linkableFiles.length > 0 && (
-          <div className="mb-2 flex max-h-[200px] flex-col gap-1 overflow-y-auto overscroll-contain">
+          <div className="mt-2 flex max-h-[200px] flex-col gap-1.5 overflow-y-auto overscroll-contain">
             {linkableFiles.map(file => (
               <button
                 key={file.id}
@@ -561,18 +577,8 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
           </div>
         )}
 
-        {uploadingReceipt && (
-          <div className="mb-2 text-[0.75rem] text-m-faint">
-            {t('common.saving')}...
-          </div>
-        )}
-
-        {receipts.length === 0 && pendingReceiptFiles.length === 0 ? (
-          <div className="py-1 text-[0.75rem] text-m-faint">
-            {t('costs.noReceipts')}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1.5 pb-2">
+        {(receipts.length > 0 || pendingReceiptFiles.length > 0) && (
+          <div className="mt-2 flex flex-col gap-1.5">
             {receipts.map((r, rIdx) => (
               <div key={r.id} className={ROW_CLS}>
                 <button
@@ -586,8 +592,8 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                 <button
                   type="button"
                   onClick={() => handleRemoveReceipt(r.id)}
-                  title={t('costs.deleteReceipt')}
-                  className="flex-none p-1 text-m-muted hover:text-red-500"
+                  aria-label={t('costs.deleteReceipt')}
+                  className="m-round-control grid size-9 shrink-0 place-items-center rounded-full text-m-muted hover:text-danger"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -602,8 +608,8 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                 <button
                   type="button"
                   onClick={() => handleRemovePendingReceipt(idx)}
-                  title={t('costs.deleteReceipt')}
-                  className="flex-none p-1 text-m-muted hover:text-red-500"
+                  aria-label={t('costs.deleteReceipt')}
+                  className="m-round-control grid size-9 shrink-0 place-items-center rounded-full text-m-muted hover:text-danger"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -611,6 +617,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
             ))}
           </div>
         )}
+        </FormSheetSection>
       </FormSheetBody>
 
       <FormSheetFooter

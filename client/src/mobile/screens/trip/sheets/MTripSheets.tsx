@@ -1,5 +1,5 @@
-import TransitJourneyModal from '../../../../components/Planner/TransitJourneyModal'
-import BookingImportModal from '../../../../components/Planner/BookingImportModal'
+import MTransitJourneySheet from './MTransitJourneySheet'
+import MBookingImportSheet from './MBookingImportSheet'
 import AirTrailImportModal from '../../../../components/Planner/AirTrailImportModal'
 import TourDetailDialog from '../../../../components/Tours/TourDetailDialog'
 import { useBookingExpenseEditor } from '../../../../pages/tripPlanner/useBookingExpenseEditor'
@@ -145,7 +145,8 @@ export default function MTripSheets({ planner, shell }: MTripSheetsProps) {
 
       {/* Journey view for a saved public-transit entry (#1065) */}
       {planner.transitJourney && (
-        <TransitJourneyModal
+        <MTransitJourneySheet
+          key={planner.transitJourney.id}
           reservation={planner.reservations.find(r => r.id === planner.transitJourney!.id) ?? planner.transitJourney}
           canEdit={planner.can('day_edit', trip)}
           onClose={() => planner.setTransitJourney(null)}
@@ -180,10 +181,10 @@ export default function MTripSheets({ planner, shell }: MTripSheetsProps) {
         />
       )}
 
-      <BookingImportModal isOpen={planner.showBookingImport} onClose={() => planner.setShowBookingImport(false)} tripId={tripId} kind={planner.bookingImportKind} />
+      <MBookingImportSheet isOpen={planner.showBookingImport} onClose={() => planner.setShowBookingImport(false)} tripId={tripId} kind={planner.bookingImportKind} />
       <AirTrailImportModal isOpen={planner.showAirTrailImport} onClose={() => planner.setShowAirTrailImport(false)} tripId={tripId} pushUndo={planner.pushUndo} />
 
-      {/* Trip edit + share/members, opened from the Mehr sheet. */}
+      {/* Trip edit and the settings hub opened from More. */}
       <MNewTripSheet
         open={sheet?.id === 'tripedit'}
         trip={trip}
@@ -199,6 +200,10 @@ export default function MTripSheets({ planner, shell }: MTripSheetsProps) {
         onClose={shell.closeSheet}
         tripId={tripId}
         tripTitle={trip?.title}
+        trip={trip}
+        costsMemberCount={planner.enabledAddons.budget && planner.can('budget_edit', trip) ? planner.tripMembers.length : undefined}
+        onEdit={planner.can('trip_edit', trip) ? () => shell.openSheet('tripedit', 'trip-settings') : undefined}
+        onExport={() => shell.openSheet('export', 'trip-settings')}
         onMembersChanged={planner.refreshMembers}
       />
 

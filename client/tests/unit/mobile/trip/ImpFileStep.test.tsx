@@ -46,15 +46,15 @@ describe('ImpFileStep', () => {
   it('FE-MOB-IMPF-001: renders the hint and keeps the import disabled without a file', () => {
     renderStep()
     expect(screen.getByText('places.importFileHint')).toBeInTheDocument()
-    expect(screen.getByText('places.importFileDropHere')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'files.attach' })).toBeInTheDocument()
     expect(submit()).toBeDisabled()
   })
 
-  it('FE-MOB-IMPF-002: opens the hidden file input when the drop zone is tapped', () => {
+  it('FE-MOB-IMPF-002: opens the hidden file input when the file action is tapped', () => {
     renderStep()
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
     const click = vi.spyOn(input, 'click')
-    fireEvent.click(screen.getByText('places.importFileDropHere'))
+    fireEvent.click(screen.getByRole('button', { name: 'files.attach' }))
     expect(click).toHaveBeenCalledTimes(1)
   })
 
@@ -62,7 +62,7 @@ describe('ImpFileStep', () => {
     renderStep()
     pick([new File(['x'], 'notes.txt', { type: 'text/plain' })])
     expect(screen.getByText('places.importFileUnsupported')).toBeInTheDocument()
-    expect(screen.getByText('places.importFileDropHere')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'files.attach' })).toBeInTheDocument()
     expect(submit()).toBeDisabled()
   })
 
@@ -78,7 +78,8 @@ describe('ImpFileStep', () => {
     renderStep()
     pick([new File(['x'], 'notes.txt'), gpxFile('a.gpx'), kmlFile('b.kml')])
     expect(screen.getByText('places.importFileUnsupported')).toBeInTheDocument()
-    expect(screen.getByText('a.gpx, b.kml')).toBeInTheDocument()
+    expect(screen.getByText('a.gpx')).toBeInTheDocument()
+    expect(screen.getByText('b.kml')).toBeInTheDocument()
     expect(submit()).toBeEnabled()
   })
 

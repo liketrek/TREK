@@ -24,7 +24,7 @@ interface KategorieGruppeProps {
   onRename: (oldName: string, newName: string) => Promise<void>
   onDeleteAll: (items: PackingItem[]) => Promise<void>
   onDeleteItem: (item: PackingItem) => Promise<void>
-  onAddItem: (category: string, name: string) => Promise<void>
+  onAddItem: (category: string, name: string) => Promise<unknown>
   assignees: CategoryAssignee[]
   tripMembers: TripMember[]
   onSetAssignees: (category: string, userIds: number[]) => Promise<void>

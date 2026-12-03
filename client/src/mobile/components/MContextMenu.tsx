@@ -1,10 +1,11 @@
+import { X, type LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { useTranslation } from '../../i18n';
+import MIconBtn from './MIconBtn';
 import MSheet from './MSheet';
 
 /**
- * The menu a long press on a card opens (useLongPress): what it is about on
- * top, then its actions, the destructive one in red. The same actions the
- * card's own buttons offer, so this is a second way, never the only one.
+ * A labelled list of context actions for cards and page controls.
  */
 
 interface ContextAction {
@@ -12,41 +13,63 @@ interface ContextAction {
   label: string;
   icon: ReactElement;
   onClick: () => void;
+  pressed?: boolean;
 }
 
 interface MContextMenuProps {
   open: boolean;
   title: string;
+  icon?: LucideIcon;
   actions: ContextAction[];
   onClose: () => void;
 }
 
-export default function MContextMenu({ open, title, actions, onClose }: MContextMenuProps) {
+export default function MContextMenu({ open, title, icon: Icon, actions, onClose }: MContextMenuProps) {
+  const { t } = useTranslation();
   return (
-    <MSheet open={open} onClose={onClose} variant="bottom" wideWidth="compact" ariaLabel={title}>
-      <div className="min-h-0 overflow-y-auto overscroll-contain p-[10px]">
-        <div dir="auto" className="truncate px-[10px] pb-2 pt-1 text-caption font-semibold text-m-muted">
+    <MSheet open={open} covered={!open} onClose={onClose} variant="bottom" wideWidth="compact" ariaLabel={title}>
+      <header className="flex flex-none items-center gap-3 px-[18px] pb-3 pt-4">
+        {Icon && (
+          <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-m-ic" aria-hidden>
+            <Icon size={19} strokeWidth={1.8} />
+          </span>
+        )}
+        <h2 dir="auto" className="line-clamp-2 min-w-0 flex-1 break-words text-subtitle font-bold">
           {title}
+        </h2>
+        <MIconBtn ariaLabel={t('common.close')} onClick={onClose} variant="neutral" size={36}>
+          <X size={16} aria-hidden />
+        </MIconBtn>
+      </header>
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-[18px] pb-4">
+        <div className="divide-y divide-m-rowbr overflow-hidden rounded-2xl bg-m-ic">
+          {actions.map((action) => {
+            const danger = action.key === 'delete';
+            return (
+              <button
+                key={action.key}
+                type="button"
+                disabled={!open}
+                aria-pressed={action.pressed}
+                onClick={() => {
+                  onClose();
+                  action.onClick();
+                }}
+                className={`flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start text-control font-semibold active:bg-m-rowbr ${
+                  danger ? 'text-[color:var(--m-st-danger)]' : 'text-m-ink'
+                }`}
+              >
+                <span
+                  className={`grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop ${danger ? '' : 'text-m-muted'}`}
+                  aria-hidden
+                >
+                  {action.icon}
+                </span>
+                <span className="min-w-0 flex-1 break-words">{action.label}</span>
+              </button>
+            );
+          })}
         </div>
-        {actions.map((action) => {
-          const danger = action.key === 'delete';
-          return (
-            <button
-              key={action.key}
-              type="button"
-              onClick={() => {
-                onClose();
-                action.onClick();
-              }}
-              className={`flex w-full items-center gap-[11px] rounded-xl px-[10px] py-[11px] text-start text-body font-semibold active:bg-[color:var(--m-ic)] ${
-                danger ? 'text-[color:var(--m-st-danger)]' : 'text-m-ink'
-              }`}
-            >
-              <span className={`flex flex-none ${danger ? '' : 'text-m-muted'}`}>{action.icon}</span>
-              <span className="min-w-0 flex-1 truncate">{action.label}</span>
-            </button>
-          );
-        })}
       </div>
     </MSheet>
   );

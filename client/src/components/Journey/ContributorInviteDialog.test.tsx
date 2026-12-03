@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor, act } from '../../../tests/helpers/render'
 import { server } from '../../../tests/helpers/msw/server'
 import ContributorInviteDialog from './ContributorInviteDialog'
+import MJourneyInviteFrame from '../../mobile/screens/journey/MJourneyInviteFrame'
 
 type ToastKind = 'success' | 'error' | 'warning' | 'info'
 
@@ -198,29 +199,22 @@ describe('ContributorInviteDialog on a phone', () => {
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true, writable: true })
   })
 
-  it('FE-JRN-INVITE-013: keeps the panel it had, with the filled role button and the header close', async () => {
+  it('FE-JRN-INVITE-013: uses the mobile sheet with a labelled role selector and close action', async () => {
     const user = userEvent.setup()
-    const { onClose, onInvited } = mountDialog()
+    const { onClose, onInvited } = mountDialog({ Frame: MJourneyInviteFrame })
     await screen.findByText('maurice')
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Invite Contributor' })).toBeInTheDocument()
     const viewerBtn = screen.getByRole('button', { name: 'Viewer' })
     const editorBtn = screen.getByRole('button', { name: 'Editor' })
-    expect(viewerBtn.className).toContain('bg-zinc-900')
-    expect(editorBtn.className).not.toContain('bg-zinc-900')
+    expect(viewerBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(editorBtn).toHaveAttribute('aria-pressed', 'false')
 
     await user.click(editorBtn)
-    expect(editorBtn.className).toContain('bg-zinc-900')
-    expect(viewerBtn.className).not.toContain('bg-zinc-900')
+    expect(editorBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(viewerBtn).toHaveAttribute('aria-pressed', 'false')
 
-    // The header close button carries only an icon, so it is addressed by position.
-    const headerClose = screen.getByRole('heading', { name: 'Invite Contributor' })
-      .parentElement!.querySelector('button')!
-    act(() => { headerClose.click() })
-    expect(onClose).toHaveBeenCalledTimes(1)
-
-    // Escape is the desktop's: the phone panel never had it.
-    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(onInvited).not.toHaveBeenCalled()
   })
@@ -232,7 +226,7 @@ describe('ContributorInviteDialog on a phone', () => {
       return HttpResponse.json({ ok: true })
     }))
     const user = userEvent.setup()
-    const { onInvited } = mountDialog({ existingUserIds: [1] })
+    const { onInvited } = mountDialog({ existingUserIds: [1], Frame: MJourneyInviteFrame })
     await screen.findByText('julien')
 
     await user.type(screen.getByPlaceholderText('Username or email...'), 'zzz')

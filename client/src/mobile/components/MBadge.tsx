@@ -6,7 +6,7 @@ interface MBadgeProps {
    * look, for the single figure a surface is about, and never inside something tappable:
    * a filled pill in a button reads as a second control sitting in the first.
    */
-  tone?: 'neutral' | 'strong'
+  tone?: 'neutral' | 'strong' | 'glass'
   /** `xs` is 18px, for a second line under a title. `sm` is 22px, for a 34px pill. */
   size?: 'xs' | 'sm'
   /**
@@ -55,7 +55,9 @@ export default function MBadge({
       } ${caps ? 'uppercase tracking-[.07em]' : ''} ${
         tone === 'strong'
           ? 'bg-m-act text-m-actfg'
-          : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-ink'
+          : tone === 'glass'
+            ? 'm-glass-badge border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] text-m-ink'
+            : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-ink'
       } ${className}`}
     >
       {/* The icon only repeats what the label says, so it stays out of the name. */}

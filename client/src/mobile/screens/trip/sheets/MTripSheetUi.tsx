@@ -7,6 +7,7 @@ import { formatTime } from '../../../../utils/formatters'
 
 /** Inner row/card surface used inside glass sheets. */
 export const INNER_CLS = 'border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)]'
+export const DETAIL_SECTION_TITLE = 'text-body font-semibold text-m-ink'
 
 /** Eyebrow section label: Geist 10px/700 letter-spacing .09em, faint. */
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {

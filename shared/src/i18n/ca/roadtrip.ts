@@ -119,6 +119,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} des de l’última càrrega',
   'roadtrip.limit.none': 'Cap definit',
   'roadtrip.line.section': 'Línia de la ruta',
+  'roadtrip.line.hotelBookendsShort': 'Sortida i arribada a l’allotjament',
   'roadtrip.line.connect': 'Connecta els dies',
   'roadtrip.line.dayColors': 'Un color per dia',
   'roadtrip.line.hint': 'També calcula el tram entre dos dies i el compta al dia d’arribada.',
@@ -263,6 +264,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Plega',
   'roadtrip.day.folded': 'Plegat',
   'roadtrip.stop.stayShort': 'Parada',
+  'roadtrip.stop.dwellDuration': '{duration} al lloc',
   'roadtrip.stop.fillTitle': 'Omple al',
   'roadtrip.stop.fillGives': 'uns {distance} des d’aquí',
   'roadtrip.stop.fillNoRange': 'Indica una autonomia per veure què dona.',
@@ -315,6 +317,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     'La reserva {title} no és a cap dia d’aquest viatge, així que el trajecte no la té en compte.',
   'roadtrip.bookings.loose': 'També reservat aquest dia',
+  'roadtrip.bookings.additional': 'Altres reserves',
   'roadtrip.ride.departureFlight': 'Sortida {time}',
   'roadtrip.ride.checkIn': 'Check-in', // same-as-en
   'roadtrip.ride.boarding': 'Embarcament',

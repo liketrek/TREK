@@ -51,6 +51,9 @@ export function useCollabChatData({
 }: CollabChatDataOptions) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const retryLoad = useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [text, setText] = useState('');
@@ -96,6 +99,7 @@ export function useCollabChatData({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(false);
     collabApi
       .getMessages(tripId)
       .then((data: MessagesResponse) => {
@@ -107,12 +111,14 @@ export function useCollabChatData({
         setTimeout(() => scrollToBottom(), 30);
       })
       .catch(() => {
-        if (!cancelled) setLoading(false);
+        if (cancelled) return;
+        setLoadError(true);
+        setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [tripId, scrollToBottom]);
+  }, [tripId, loadAttempt, scrollToBottom]);
 
   useEffect(() => {
     const handler = (event: Record<string, unknown>) => {
@@ -259,6 +265,8 @@ export function useCollabChatData({
     messages,
     setMessages,
     loading,
+    loadError,
+    retryLoad,
     setLoading,
     hasMore,
     setHasMore,

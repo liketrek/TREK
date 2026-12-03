@@ -1,12 +1,11 @@
-import { CalendarClock, MapPinned, Plane, Puzzle, X } from 'lucide-react';
+import { CalendarClock, ChevronRight, Clock3, Layers, MapPinned, Plane, Puzzle } from 'lucide-react';
 import React from 'react';
 import type { GlobeColorMode } from '../../../pages/atlas/atlasGlobePaint';
 import type { AtlasGlobeState } from '../../../pages/atlas/useAtlasGlobe';
-import MIconBtn from '../../components/MIconBtn';
 import MSegmented from '../../components/MSegmented';
 import MSheet from '../../components/MSheet';
 import MToggle from '../../components/MToggle';
-import { M_CARD } from './hub/mHubKit';
+import { FormSheetBody, FormSheetHeader, FormSheetSection } from '../trip/sheets/PlSheetChrome';
 
 /**
  * What the globe shows, on the phone: the switches as rows of one card and
@@ -69,36 +68,54 @@ export default function MAtlasLayersSheet({
     { value: 'status', label: s.t('atlas.globe.colorStatus') },
     { value: 'year', label: s.t('atlas.globe.colorYear') },
   ];
+  const title = s.t('atlas.globe.layers');
+  const openTimeline = () => {
+    s.setTimelineOpen(true);
+    onClose();
+  };
   return (
-    <MSheet open={open} onClose={onClose} variant="bottom" ariaLabel={s.t('atlas.globe.layers')}>
-      <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pb-6 pt-5">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1 text-title font-bold text-m-ink">{s.t('atlas.globe.layers')}</div>
-          <MIconBtn variant="neutral" size={34} ariaLabel={s.t('common.close')} onClick={onClose}>
-            <X size={17} />
-          </MIconBtn>
-        </div>
-        <div className={`${M_CARD} flex flex-col p-1.5`}>
-          {rows.map(({ key, Icon, label, on, toggle }, i) => (
-            <div
-              key={key}
-              className={`flex items-center gap-3 px-3 py-3 ${i > 0 ? 'border-t border-[color:var(--m-rowbr)]' : ''}`}
-            >
-              <span className="grid size-9 flex-none place-items-center rounded-full bg-[color:var(--m-ic)] text-m-muted">
+    <MSheet open={open} onClose={onClose} variant="bottom" ariaLabel={title} form>
+      <FormSheetHeader icon={Layers} title={title} onClose={onClose} closeLabel={s.t('common.close')} />
+      <FormSheetBody className="space-y-4">
+        <div className="divide-y divide-m-rowbr overflow-hidden rounded-[14px] bg-m-ic px-3">
+          {rows.map(({ key, Icon, label, on, toggle }) => (
+            <div key={key} className="flex min-h-12 items-center gap-3 py-2">
+              <span
+                className="grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted"
+                aria-hidden
+              >
                 <Icon size={16} />
               </span>
-              <span className="min-w-0 flex-1 truncate text-body font-semibold text-m-ink">{label}</span>
+              <span className="min-w-0 flex-1 break-words text-control font-medium text-m-ink">{label}</span>
               <MToggle checked={on} onChange={toggle} ariaLabel={label} />
             </div>
           ))}
+          {s.totals.firstYear && (
+            <button
+              type="button"
+              onClick={openTimeline}
+              className="flex min-h-12 w-full items-center gap-3 py-2 text-start"
+            >
+              <span
+                className="grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted"
+                aria-hidden
+              >
+                <Clock3 size={16} />
+              </span>
+              <span className="min-w-0 flex-1 text-control font-medium">{s.t('atlas.years')}</span>
+              <ChevronRight size={16} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />
+            </button>
+          )}
         </div>
-        <div className="flex flex-col gap-2">
-          <div className="px-1 text-caption font-bold uppercase tracking-wide text-m-muted">
-            {s.t('atlas.globe.colorBy')}
-          </div>
-          <MSegmented<GlobeColorMode> value={s.colorMode} onChange={s.setColorMode} options={modes} />
-        </div>
-      </div>
+        <FormSheetSection title={s.t('atlas.globe.colorBy')}>
+          <MSegmented<GlobeColorMode>
+            value={s.colorMode}
+            onChange={s.setColorMode}
+            options={modes}
+            className="!bg-m-sheetop [&>button]:min-h-10"
+          />
+        </FormSheetSection>
+      </FormSheetBody>
     </MSheet>
   );
 }

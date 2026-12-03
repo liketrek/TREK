@@ -265,12 +265,14 @@ describe('MRoadtripTab', () => {
     })
 
     it('FE-MOB-RTTAB-008: shows the empty stage without a summary card full of zeroes', () => {
-      renderTab(planner({ roadtripRoutes: routes({ days: [] }) }))
+      const { planner: p } = renderTab(planner({ roadtripRoutes: routes({ days: [] }) }))
 
       expect(screen.getByText('roadtrip.empty.title')).toBeInTheDocument()
       expect(screen.getByText('mobileTrip.rtDriveOnTwoPlaces')).toBeInTheDocument()
       expect(screen.queryByText('mobileTrip.rtStart')).toBeNull()
       expect(screen.queryByText(/roadtrip\.day\.stopCount/)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'dayplan.addPlaceHere' }))
+      expect(p.openNewPlaceForDay).toHaveBeenCalledWith(2)
     })
 
     it('FE-MOB-RTTAB-009: shows the partial hint instead of the empty state while the round is still running', () => {
@@ -314,9 +316,8 @@ describe('MRoadtripTab', () => {
       renderTab()
 
       const card = screen.getByText('mobileTrip.rtStart').closest('section') as HTMLElement
-      // The dot was the card's only inline paint (this stage carries no day warning).
-      expect(card.querySelectorAll('[style]')).toHaveLength(0)
-      expect(card.querySelector('[aria-hidden="true"]')).toBeNull()
+      // The stage has no colour swatch (its action buttons use inline sizes).
+      expect(card.querySelectorAll('span[style]')).toHaveLength(0)
       // The date is text and nothing else, with no swatch leading or trailing it.
       expect(screen.getByText(/May 2/).children).toHaveLength(0)
     })
@@ -335,10 +336,10 @@ describe('MRoadtripTab', () => {
       expect(screen.getByText('Kyoto Station')).toBeInTheDocument()
     })
 
-    it('FE-MOB-RTTAB-012: says the day total is still partial while the distance is zero', () => {
+    it('FE-MOB-RTTAB-012: hides the moving distance badge until there is a distance', () => {
       renderTab(planner({ roadtripRoutes: routes({ days: [stage({ distance: 0 })] }) }))
 
-      expect(screen.getByText('roadtrip.summary.partial')).toBeInTheDocument()
+      expect(screen.queryByText('roadtrip.summary.partial')).not.toBeInTheDocument()
       expect(screen.queryByText(/roadtrip\.leg\.driveText:412/)).toBeNull()
     })
 
@@ -387,49 +388,27 @@ describe('MRoadtripTab', () => {
       expect(within(firstRow).getByText('10:00')).toBeInTheDocument()
     })
 
-    it('FE-MOB-RTTAB-042: carries the day\'s facts on the date line as badges, above the clocks', () => {
+    it('FE-MOB-RTTAB-042: groups the stage badges beside the date and leaves the clocks underneath', () => {
       renderTab()
 
-      const date = screen.getByText(/May 2/)
-      const line = date.parentElement as HTMLElement
-      // The date takes the start and the badges pack to the end, and the line may wrap.
-      expect(date.className).toContain('me-auto')
-      expect(line.className).toContain('flex-wrap')
-      const drive = within(line).getByText('roadtrip.leg.driveText:412 km,5 h').closest('.rounded-full') as HTMLElement
-      const stops = within(line).getByText('roadtrip.day.stopCount:2').closest('.rounded-full') as HTMLElement
-      expect(drive).not.toBeNull()
-      expect(stops).not.toBeNull()
-      expect(drive).not.toBe(stops)
-      // The two share one wrapper beside the date, so they wrap under it as a pair and a long
-      // drive never leaves the count alone on the next line, away from the drive.
-      const pair = drive.parentElement as HTMLElement
-      expect(stops.parentElement).toBe(pair)
-      expect(pair.parentElement).toBe(line)
-      expect(pair.className).toContain('flex-wrap')
-      expect(pair.className).toContain('max-w-full')
-      // The distance keeps its unit's case; the count is a word, in caps like the stage bar's.
-      expect(drive.className).not.toContain('uppercase')
-      expect(stops.className).toContain('uppercase')
-      // The clocks are the band under the line, not part of it.
-      expect(within(line).queryByText('mobileTrip.rtStart')).toBeNull()
-      const clocks = screen.getByText('mobileTrip.rtStart')
-      expect(line.compareDocumentPosition(clocks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const date = screen.getByRole('heading', { name: /May 2/ })
+      const card = date.closest('section') as HTMLElement
+      const clock = within(card).getByText('roadtrip.stay.arrive')
+      const drive = within(card).getByText('roadtrip.leg.driveText:412 km,5 h')
+      const stops = within(card).getByText('roadtrip.day.stopCount:2')
+      expect(drive.compareDocumentPosition(clock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(drive.parentElement).toBe(stops.parentElement)
+      expect(drive.parentElement?.parentElement).toBe(date.parentElement)
+      expect(within(card).queryByRole('button', { name: 'dayplan.addPlaceHere' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Import Google Maps route/i })).not.toBeInTheDocument()
     })
 
-    it('FE-MOB-RTTAB-043: puts the partial total on the date line in a badge that may wrap', () => {
+    it('FE-MOB-RTTAB-043: keeps the stop count when the distance badge is hidden', () => {
       renderTab(planner({ roadtripRoutes: routes({ days: [stage({ distance: 0 })] }) }))
 
-      const line = screen.getByText(/May 2/).parentElement as HTMLElement
-      const badge = within(line).getByText('roadtrip.summary.partial')
-      // The sentence breaks inside its badge rather than pushing past the card, and the
-      // badge stops at the line's width and grows with the text instead of clipping it.
-      expect(badge.className).toContain('rounded-full')
-      expect(badge.className).toContain('whitespace-normal')
-      expect(badge.className).toContain('max-w-full')
-      expect(badge.className).not.toMatch(/(^|\s)h-\[18px\]/)
-      expect(badge.className).not.toContain('uppercase')
-      // The stop count beside it is a figure, and stays on one line.
-      expect(within(line).getByText('roadtrip.day.stopCount:2').className).toContain('whitespace-nowrap')
+      const card = screen.getByRole('heading', { name: /May 2/ }).closest('section') as HTMLElement
+      expect(within(card).queryByText('roadtrip.summary.partial')).not.toBeInTheDocument()
+      expect(within(card).getByText('roadtrip.day.stopCount:2')).toHaveClass('whitespace-nowrap')
     })
 
     it('FE-MOB-RTTAB-044: sets the clocks smaller and draws no divider band, so the card stays a header', () => {
@@ -848,9 +827,8 @@ describe('MRoadtripTab', () => {
       const { shell } = renderTab(planner({ roadtripRoutes: routes({ days: [flightStage()] }) }))
 
       expect(screen.getByText('LH 2020')).toBeInTheDocument()
-      expect(screen.getByText('1 h 10 min')).toBeInTheDocument()
-      expect(screen.getByText('roadtrip.ride.departureFlight:13:20')).toBeInTheDocument()
-      expect(screen.getByText('roadtrip.ride.arrival:14:30')).toBeInTheDocument()
+      expect(screen.queryByText('1 h 10 min')).toBeNull()
+      expect(screen.getByText('13:20 – 14:30')).toBeInTheDocument()
       // Kyoto is 1 and Munich is 2: the terminals between them take no number.
       expect(screen.getByText('1')).toBeInTheDocument()
       expect(screen.getByText('2')).toBeInTheDocument()
@@ -858,7 +836,9 @@ describe('MRoadtripTab', () => {
 
       fireEvent.click(screen.getByText('Munich Airport'))
 
-      expect(shell.openSheet).toHaveBeenCalledWith('transport', { reservationId: 70 })
+      expect(shell.openSheet).toHaveBeenCalledWith('transport', {
+        reservationId: 70, rideDetails: { checkIn: null, duration: '1 h 10 min' },
+      })
       expect(shell.openSheet).toHaveBeenCalledTimes(1)
     })
 
@@ -879,7 +859,7 @@ describe('MRoadtripTab', () => {
 
     it('FE-MOB-RTTAB-056: a table hangs under its stop as a chip, one booked for no stop is listed under the day, and the night is neither', () => {
       const reservations = [
-        booking({ id: 11, title: 'Tisch Bullerei', reservation_time: '2026-05-02T19:30', assignment_id: 503 }),
+        booking({ id: 11, title: 'Tisch Bullerei', reservation_time: '2026-05-02T09:30', assignment_id: 503 }),
         booking({ id: 13, title: 'Elbphilharmonie', type: 'event', reservation_time: '2026-05-02T20:00', place_id: 999 }),
         booking({ id: 14, title: 'Tomorrow', type: 'event', day_id: 1, place_id: 105 }),
         booking({ id: 15, title: 'Hotel Hafen', type: 'hotel', place_id: 105 }),
@@ -890,9 +870,10 @@ describe('MRoadtripTab', () => {
       const kyoto = screen.getByText('Kyoto Station').closest('[role="button"]') as HTMLElement
       // The chip sits in the block right after its stop's row.
       expect(within(kyoto.nextElementSibling as HTMLElement).getByText('Tisch Bullerei')).toBeInTheDocument()
-      expect(screen.getByText('19:30')).toBeInTheDocument()
-      expect(screen.getByText('roadtrip.bookings.loose')).toBeInTheDocument()
-      expect(screen.getByText('Elbphilharmonie')).toBeInTheDocument()
+      expect(screen.getByText('09:30')).toBeInTheDocument()
+      const additional = screen.getByRole('heading', { name: 'roadtrip.bookings.additional' }).closest('section') as HTMLElement
+      expect(additional).not.toContainElement(screen.getByText('LH 2020'))
+      expect(within(additional).getByText('Elbphilharmonie')).toBeInTheDocument()
       // Another day's booking is not this day's, and the night is the stay, not a chip.
       expect(screen.queryByText('Tomorrow')).toBeNull()
       expect(screen.queryByText('Hotel Hafen')).toBeNull()
@@ -903,6 +884,46 @@ describe('MRoadtripTab', () => {
       fireEvent.click(screen.getByText('Tisch Bullerei'))
       expect(shell.openSheet).toHaveBeenCalledWith('transport', { reservationId: reservations[0].id })
       expect(p.setShowReservationModal).not.toHaveBeenCalled()
+    })
+
+    it('places a timed dinner after the afternoon stops and routes from the previous stop to its venue', async () => {
+      const afternoon = stage({
+        stops: [
+          real(503, 103, 'Shibuya Sky'),
+          real(504, 104, 'White Glass Coffee'),
+          real(505, 105, 'Hachiko Statue'),
+        ],
+        legs: [seg('686 m', '1 min'), seg('880 m', '1 min')],
+        schedule: { entries: [entry('14:00', '15:00'), entry('15:30', '16:30'), entry('16:32', '17:32')], warnings: [] },
+        legVias: [[], []], driveWarnings: [], spills: [], dryPoints: [],
+      })
+      const reservations = [
+        booking({ id: 11, title: 'Dinner booking', reservation_time: '2026-05-02T19:00', assignment_id: 503, place_id: 104 }),
+        booking({ id: 12, title: 'Lunch booking', reservation_time: '2026-05-02T12:00', assignment_id: 504, place_id: 104 }),
+      ]
+      const cafe = { ...PLACES[0]!, id: 104, lat: 53.56, lng: 9.99 }
+      const route = vi.fn(async () => ({ coordinates: [], distance: 925, duration: 120 }))
+      const legRouter = vi.fn(() => ({ mode: 'car', engine: 'osrm' as const, avoid: [], standIn: false, route }))
+      const { shell } = renderTab(planner({
+        roadtripRoutes: { ...routes({ days: [afternoon] }), legRouter },
+        places: [cafe],
+        reservations,
+      }))
+
+      const titles = screen.getAllByText(/^(Lunch booking|Shibuya Sky|White Glass Coffee|Hachiko Statue|Dinner booking)$/)
+      expect(titles.map(element => element.textContent)).toEqual([
+        'Lunch booking', 'Shibuya Sky', 'White Glass Coffee', 'Hachiko Statue', 'Dinner booking',
+      ])
+      const approach = await screen.findByText('roadtrip.leg.driveText:925 m,2 min')
+      expect(titles[3]!.compareDocumentPosition(approach) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(approach.compareDocumentPosition(titles[4]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(legRouter).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Hachiko Statue' }),
+        expect.objectContaining({ placeId: 104, lat: cafe.lat, lng: cafe.lng }),
+        2,
+      )
+      fireEvent.click(screen.getByText('Dinner booking'))
+      expect(shell.openSheet).toHaveBeenCalledWith('transport', { reservationId: 11 })
     })
 
     it('FE-MOB-RTTAB-057: a transport chip goes to the transport sheet, and a table is not even a button for a member who may not edit bookings', () => {

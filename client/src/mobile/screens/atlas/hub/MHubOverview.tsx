@@ -5,9 +5,13 @@ import { fs } from '../../../../components/shared/DialogShell';
 import { continentCounts, overviewFigures, WORLD_COUNTRIES } from '../../../../pages/atlas/atlasHubModel';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
 import MProgress from '../../../components/MProgress';
-import { M_CARD, MHubDawarichEntry, MHubHero, MHubSection, MHubTiles } from './mHubKit';
+import { M_CARD, MHubDawarichEntry, MHubHero, MHubSection } from './mHubKit';
 
-/** The numbers on the phone: countries large, continents as rows of bars, the rest as tiles, the next trip at the foot. */
+const STATS_CARD = `${M_CARD} flex flex-col gap-3 px-4 py-4`;
+const STAT_LABEL = 'text-caption font-semibold text-m-ink';
+const STAT_VALUE = 'text-end text-caption font-bold tabular-nums text-m-ink';
+
+/** Country progress, the next trip, and the atlas figures in reading order. */
 export default function MHubOverview({ s }: { s: AtlasGlobeState }): React.ReactElement {
   const navigate = useNavigate();
   const d = s.data;
@@ -56,17 +60,17 @@ export default function MHubOverview({ s }: { s: AtlasGlobeState }): React.React
       )}
 
       <MHubSection title={s.t('atlas.globe.continents')} meta={`${s.totals.continents} / ${continents.length}`}>
-        <div className={`${M_CARD} flex flex-col gap-3 px-4 py-4`}>
+        <div className={STATS_CARD}>
           {continents.map((c) => (
             <div key={c.name} className="flex items-center gap-3">
-              <span className="w-[38%] truncate text-caption font-semibold text-m-ink">{s.t(c.key)}</span>
+              <span className={`w-[38%] truncate ${STAT_LABEL}`}>{s.t(c.key)}</span>
               <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--m-ic)]">
                 <div
                   className="h-full rounded-full bg-m-act transition-[width] duration-700"
                   style={{ width: `${c.n ? Math.max(6, (c.n / maxC) * 100) : 0}%` }}
                 />
               </div>
-              <span className="w-6 text-end text-caption font-bold tabular-nums text-m-ink">{c.n}</span>
+              <span className={`w-6 ${STAT_VALUE}`}>{c.n}</span>
             </div>
           ))}
         </div>
@@ -80,7 +84,14 @@ export default function MHubOverview({ s }: { s: AtlasGlobeState }): React.React
         />
       )}
 
-      <MHubTiles tiles={overviewFigures(s.t, s.totals.regions, d)} />
+      <dl className={`m-0 ${STATS_CARD}`}>
+        {overviewFigures(s.t, s.totals.regions, d).map(({ label, value }) => (
+          <div key={label} className="flex items-center justify-between gap-3">
+            <dt className={`min-w-0 break-words ${STAT_LABEL}`}>{label}</dt>
+            <dd className={`m-0 shrink-0 ${STAT_VALUE}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

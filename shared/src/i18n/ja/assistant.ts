@@ -249,7 +249,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays': '{count} 日',
   'assistant.admin.retentionForever': '無期限',
   'assistant.mobile.tile': 'TREK に質問',
-  'assistant.mobile.tileHint': 'アシスタントと一緒に計画',
   'assistant.mobile.backToChat': 'チャットに戻る',
   'assistant.step.nearbyAt': '{place}の近くを検索中',
   'assistant.step.searchingFor': '{query}を検索中',

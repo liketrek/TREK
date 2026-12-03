@@ -26,6 +26,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Képek, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Max 50 MB',
   'files.uploading': 'Feltöltés...',
   'files.filterAll': 'Összes',
+  'files.search': 'Fájlok keresése',
+  'files.noMatches': 'Nincs megfelelő fájl',
   'files.filterPdf': 'PDF-ek',
   'files.filterImages': 'Képek',
   'files.filterDocs': 'Dokumentumok',

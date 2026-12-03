@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, Loader2, MapPin, Plus, Search, WifiOff, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CalendarDays, Loader2, MapPin, Plus, Search, WifiOff } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
-import MChip from '../../../components/MChip'
 import MIconBtn from '../../../components/MIconBtn'
-import { Eyebrow } from '../sheets/MTripSheetUi'
+import { DETAIL_SECTION_TITLE, TileHeader } from '../sheets/MTripSheetUi'
+import MRtChoice from './MRtChoice'
 import { useMRtCorridor, type MRtCorridorController } from './useMRtCorridor'
 import { corridorHitLabel } from '../../../../components/Roadtrip/corridorSearchModel'
 import { CORRIDOR_CATEGORIES, CORRIDOR_CATEGORY_BY_KEY } from '../../../../components/Roadtrip/stopKinds'
@@ -74,68 +74,56 @@ export default function MRtCorridorSheet({ planner, shell }: MTripSheetsProps) {
       open={open}
       onClose={shell.closeSheet}
       variant="bottom"
-      material="glass"
+      className="m-roadtrip-sheet"
       ariaLabel={t('roadtrip.poi.title')}
     >
       <div className="flex-none px-[18px] pt-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-[13px] bg-[color:var(--m-ic)]">
-            <Search size={17} strokeWidth={2} className="text-m-ink" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[1.0625rem] font-bold leading-tight text-m-ink">{t('roadtrip.poi.title')}</div>
-            <div className="font-geist text-[0.71875rem] leading-snug text-m-muted">
-              {corridor.reach === 'stage'
-                ? t('roadtrip.poi.wholeDay')
-                : corridor.anchored
-                  ? t('mobileTrip.rtFromNext')
-                  : t('mobileTrip.rtFromStart')}
-            </div>
-          </div>
-          <MIconBtn variant="neutral" size={34} onClick={shell.closeSheet} ariaLabel={t('common.close')}>
-            <X size={15} strokeWidth={2.2} />
-          </MIconBtn>
-        </div>
+        <TileHeader
+          icon={<Search size={18} strokeWidth={2} aria-hidden="true" />}
+          title={t('roadtrip.poi.title')}
+          sub={corridor.reach === 'ahead' && (corridor.anchored ? t('mobileTrip.rtFromNext') : t('mobileTrip.rtFromStart'))}
+          subWrap
+          onClose={shell.closeSheet}
+          closeLabel={t('common.close')}
+        />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-2 pt-1">
-        <Eyebrow className="mb-[7px] mt-3">{t('roadtrip.poi.looking')}</Eyebrow>
-        <div className="flex flex-wrap gap-[6px]">
+        <h3 className={`mb-2 mt-3 ${DETAIL_SECTION_TITLE}`}>{t('roadtrip.poi.looking')}</h3>
+        <div className="grid grid-cols-2 gap-1.5 wide:grid-cols-3" role="group" aria-label={t('roadtrip.poi.looking')}>
           {CORRIDOR_CATEGORIES.map(({ key, labelKey, Icon }) => (
-            <MChip
+            <MRtChoice
               key={key}
-              size="tap"
               active={corridor.categories.includes(key)}
               onClick={() => corridor.toggleCategory(key)}
+              icon={Icon}
             >
-              <Icon size={14} strokeWidth={2} />
               {t(labelKey)}
-            </MChip>
+            </MRtChoice>
           ))}
         </div>
 
-        <Eyebrow className="mb-[7px] mt-3.5">{t('mobileTrip.rtReach')}</Eyebrow>
-        <div className="flex flex-wrap gap-[6px]">
-          <MChip size="tap" active={corridor.reach === 'ahead'} onClick={() => corridor.setReach('ahead')}>
+        <h3 className={`mb-2 mt-4 ${DETAIL_SECTION_TITLE}`}>{t('mobileTrip.rtReach')}</h3>
+        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('mobileTrip.rtReach')}>
+          <MRtChoice icon={ArrowRight} active={corridor.reach === 'ahead'} onClick={() => corridor.setReach('ahead')}>
             {reachLabel}
-          </MChip>
-          <MChip size="tap" active={corridor.reach === 'stage'} onClick={() => corridor.setReach('stage')}>
+          </MRtChoice>
+          <MRtChoice icon={CalendarDays} active={corridor.reach === 'stage'} onClick={() => corridor.setReach('stage')}>
             {t('roadtrip.poi.wholeDay')}
-          </MChip>
+          </MRtChoice>
         </div>
 
         <StatusBand corridor={corridor} t={t} />
 
         {corridor.hits.length > 0 && (
           <>
-            <ul className="mt-3 overflow-hidden rounded-[18px] border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)]">
-              {corridor.hits.slice(0, MAX_ROWS).map((poi, i) => (
+            <ul className="mt-3 divide-y divide-m-rowbr overflow-hidden rounded-[16px] border border-m-rowbr bg-[color:var(--m-glass)]">
+              {corridor.hits.slice(0, MAX_ROWS).map(poi => (
                 <HitRow
                   key={poi.osm_id}
                   poi={poi}
                   unit={unit}
                   t={t}
-                  first={i === 0}
                   onShow={() => show(poi)}
                   onAdd={canAdd ? () => add(poi) : undefined}
                 />
@@ -153,12 +141,12 @@ export default function MRtCorridorSheet({ planner, shell }: MTripSheetsProps) {
         )}
       </div>
 
-      <div className="flex-none border-t border-[color:var(--m-rowbr)] px-[18px] pb-4 pt-3">
+      <div className="flex flex-none justify-end px-[18px] pb-4 pt-2">
         <button
           type="button"
           onClick={corridor.run}
           disabled={!corridor.canSearch || corridor.loading}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-m-act text-[0.875rem] font-semibold text-m-actfg disabled:opacity-40"
+          className="flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full bg-m-act px-5 py-2 text-body font-semibold text-m-actfg disabled:opacity-40"
         >
           {corridor.loading
             ? <Loader2 size={16} strokeWidth={2.2} className="animate-spin" aria-hidden="true" />
@@ -232,18 +220,17 @@ function Note({ tone, icon, children }: { tone: 'warn' | 'calm'; icon?: ReactNod
  * opening hours) belongs to the stop once it exists, where the stop sheet already
  * prints it. Adding it twice would be the same duplication the corridor line avoids.
  */
-function HitRow({ poi, unit, t, first, onShow, onAdd }: {
+function HitRow({ poi, unit, t, onShow, onAdd }: {
   poi: CorridorPoi
   unit: DistanceUnit
   t: TranslationFn
-  first: boolean
   onShow: () => void
   onAdd?: () => void
 }) {
   const Icon = CORRIDOR_CATEGORY_BY_KEY[poi.category]?.Icon ?? MapPin
   const color = serviceColor(poi.category)
   return (
-    <li className={`flex items-center gap-2.5 px-3 py-2 ${first ? '' : 'border-t border-[color:var(--m-rowbr)]'}`}>
+    <li className="flex items-center gap-2.5 px-3 py-2">
       <button type="button" onClick={onShow} className="flex min-w-0 flex-1 items-center gap-2.5 py-1 text-start">
         <span
           className="grid h-[30px] w-[30px] flex-none place-items-center rounded-[10px]"

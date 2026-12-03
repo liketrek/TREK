@@ -1,10 +1,11 @@
 import type { TourFileLeftOut, TourGpxImportFields } from '@trek/shared';
 import { AlertTriangle, Ban, Clock, FileDown, Layers, MapPin, Shapes } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { OFM_POSITRON } from '../../constants/mapDefaults';
 import { useTileUrl } from '../../hooks/useTileUrl';
 import { useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
+import { computeMapViewport, TILE_SIZE_GL } from '../../utils/mapViewport';
 import { formatDistance, formatElevation } from '../../utils/units';
 import { MapViewAuto } from '../Map/MapViewAuto';
 import { SoftPill } from '../Planner/planParts';
@@ -22,13 +23,31 @@ import {
 } from '../shared/DialogShell';
 import { recordedDay, recordedMinutes } from './activity/tourActivityModel';
 import { importFields, importMissing, useGpxImportChoices } from './gpxImportChoices';
-import { GpxImportTypeSection } from './GpxImportTypeSection';
+import {
+  GpxImportTypeSection,
+  type GpxImportTypeFieldProps,
+  type GpxPreviewSectionProps,
+} from './GpxImportTypeSection';
 import { InfoDot, TourNotice } from './tourParts';
 import { formatPlannedTourDuration } from './tourPresentation';
 import type { GpxPreviewFile, TourGpxImport } from './useTourGpxImport';
 
+export interface GpxPreviewFrameProps {
+  fileNames: readonly string[];
+  busy: boolean;
+  canImport: boolean;
+  confirmLabel: string;
+  onCancel: () => void;
+  onImport: () => void;
+  map: ReactNode;
+  tracks: ReactNode;
+  options: ReactNode;
+}
+
 const BADGE =
   'inline-flex flex-none items-center rounded-full bg-surface-secondary px-2 font-geist tabular-nums leading-[20px] text-content-secondary';
+// Clear the map tools along the top of the compact card.
+const COMPACT_MAP_PADDING = { top: 64, right: 24, bottom: 16, left: 24 }; // rtl-lint-disable: physical map viewport
 
 /** ACT-01: when a track was recorded and how long it took, where every point carried a time. */
 function RecordedBadge({ track }: { track: GpxPreviewFile['tracks'][number] }) {
@@ -191,14 +210,30 @@ export default function TourGpxPreviewDialog({
   gpxImport,
   initial,
   offerPoints = false,
+  frame,
+  typeField,
+  section,
 }: {
   gpxImport: TourGpxImport;
   initial?: TourGpxImportFields;
   offerPoints?: boolean;
+  frame?: ComponentType<GpxPreviewFrameProps>;
+  typeField?: ComponentType<GpxImportTypeFieldProps>;
+  section?: ComponentType<GpxPreviewSectionProps>;
 }) {
   const { preview } = gpxImport;
   if (!preview) return null;
-  return <PreviewDialog gpxImport={gpxImport} files={preview} initial={initial ?? HIKE} offerPoints={offerPoints} />;
+  return (
+    <PreviewDialog
+      gpxImport={gpxImport}
+      files={preview}
+      initial={initial ?? HIKE}
+      offerPoints={offerPoints}
+      frame={frame}
+      typeField={typeField}
+      section={section}
+    />
+  );
 }
 
 const HIKE: TourGpxImportFields = { tour_type: 'hike' };
@@ -235,11 +270,17 @@ function PreviewDialog({
   files,
   initial,
   offerPoints,
+  frame: Frame,
+  typeField,
+  section: Section = DialogSection,
 }: {
   gpxImport: TourGpxImport;
   files: GpxPreviewFile[];
   initial: TourGpxImportFields;
   offerPoints: boolean;
+  frame?: ComponentType<GpxPreviewFrameProps>;
+  typeField?: ComponentType<GpxImportTypeFieldProps>;
+  section?: ComponentType<GpxPreviewSectionProps>;
 }) {
   const { t } = useTranslation();
   const labelId = useId();
@@ -260,10 +301,84 @@ function PreviewDialog({
     [files]
   );
   const focusPoints = useMemo(() => lines.flat(), [lines]);
+  // The GL map can spend its first paint waiting for its style. Give the
+  // compact preview an opening camera as well as a fit for the live map.
+  const openingCamera = useMemo(() => {
+    if (!Frame) return null;
+    return computeMapViewport(
+      focusPoints.map(([lat, lng]) => ({ lat, lng })),
+      {
+        tileSize: TILE_SIZE_GL,
+        width: 280,
+        height: 160,
+        padding: COMPACT_MAP_PADDING,
+      }
+    );
+  }, [Frame, focusPoints]);
   const canImport = canConfirm(fresh, addsPoints, importMissing(choices.chosen) === null) && !gpxImport.importing;
   const confirmLabel = fresh > 0 ? t('tours.import.previewConfirm', { count: fresh }) : t('tours.import.pointsConfirm');
   const fields = importFields(choices.chosen);
   const title = files.length === 1 ? files[0].file.name : t('tours.import.previewFiles', { count: files.length });
+
+  const onImport = () => {
+    void gpxImport.confirm(fields, { points: addsPoints });
+  };
+  const map = (
+    <div
+      data-testid="gpx-preview-map"
+      className={`relative flex-none overflow-hidden rounded-[14px] border border-edge-faint ${Frame ? 'h-40' : 'h-[280px]'}`}
+    >
+      <MapViewAuto
+        places={[]}
+        route={lines}
+        tileUrl={tileUrl}
+        focusPoints={focusPoints}
+        focusKey={files.map(({ file }) => file.name).join('|')}
+        fitPadding={Frame ? COMPACT_MAP_PADDING : undefined}
+        center={openingCamera?.center}
+        zoom={openingCamera?.zoom}
+        followSelection={false}
+      />
+    </div>
+  );
+  const trackList = (
+    <Section label={t('tours.import.previewTracks', { count: tracks.length })}>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {tracks.map(({ file, track }, index) => (
+          <PreviewTrackRow key={`${file.name}-${index}`} name={file.name} number={index + 1} track={track} />
+        ))}
+      </ul>
+      <PreviewExtras
+        leftOut={leftOut}
+        offerPoints={offerPoints}
+        withPoints={withPoints}
+        onTogglePoints={() => setWithPoints((on) => !on)}
+      />
+      {fresh === 0 && !addsPoints && (
+        <div className="mt-2">
+          <TourNotice tone="warning" icon={<AlertTriangle size={13} strokeWidth={2} />}>
+            {t('tours.import.previewAllDuplicates')}
+          </TourNotice>
+        </div>
+      )}
+    </Section>
+  );
+  const options = <GpxImportTypeSection choices={choices} TypeField={typeField} Section={Section} />;
+  if (Frame) {
+    return (
+      <Frame
+        fileNames={files.map(({ file }) => file.name)}
+        busy={gpxImport.importing}
+        canImport={canImport}
+        confirmLabel={confirmLabel}
+        onImport={onImport}
+        onCancel={gpxImport.cancel}
+        map={map}
+        tracks={trackList}
+        options={options}
+      />
+    );
+  }
 
   return (
     <DialogShell
@@ -298,49 +413,16 @@ function PreviewDialog({
             data-testid="gpx-preview-import"
             icon={<FileDown size={14} strokeWidth={2} />}
             disabled={!canImport}
-            onClick={() => void gpxImport.confirm(fields, { points: addsPoints })}
+            onClick={onImport}
           >
             {confirmLabel}
           </DialogButton>
         </DialogFooter>
       }
     >
-      <div
-        data-testid="gpx-preview-map"
-        className="relative h-[280px] flex-none overflow-hidden rounded-[14px] border border-edge-faint"
-      >
-        <MapViewAuto
-          places={[]}
-          route={lines}
-          tileUrl={tileUrl}
-          focusPoints={focusPoints}
-          focusKey={files.map(({ file }) => file.name).join('|')}
-          followSelection={false}
-        />
-      </div>
-
-      <DialogSection label={t('tours.import.previewTracks', { count: tracks.length })}>
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-          {tracks.map(({ file, track }, index) => (
-            <PreviewTrackRow key={`${file.name}-${index}`} name={file.name} number={index + 1} track={track} />
-          ))}
-        </ul>
-        <PreviewExtras
-          leftOut={leftOut}
-          offerPoints={offerPoints}
-          withPoints={withPoints}
-          onTogglePoints={() => setWithPoints((on) => !on)}
-        />
-        {fresh === 0 && !addsPoints && (
-          <div className="mt-2">
-            <TourNotice tone="warning" icon={<AlertTriangle size={13} strokeWidth={2} />}>
-              {t('tours.import.previewAllDuplicates')}
-            </TourNotice>
-          </div>
-        )}
-      </DialogSection>
-
-      <GpxImportTypeSection choices={choices} />
+      {map}
+      {trackList}
+      {options}
     </DialogShell>
   );
 }

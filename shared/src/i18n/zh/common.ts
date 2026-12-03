@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': '创建',
   'common.save': '保存',
   'common.showMore': '显示更多',
   'common.showLess': '收起',

@@ -34,7 +34,7 @@ const WS_RELOAD_SETTLE_MS = 400
  * (/places/:id) in sync with the active list. CollectionsPage stays a pure
  * wiring container around the rail + toolbar + view JSX.
  */
-export function useCollections() {
+export function useCollections({ placeLinkState }: { placeLinkState?: unknown } = {}) {
   const { t, language } = useTranslation()
   const navigate = useNavigate()
   const { id: routeId } = useParams<{ id: string }>()
@@ -178,8 +178,8 @@ export function useCollections() {
       const next = new URLSearchParams(prev)
       next.delete('place')
       return next
-    }, { replace: true })
-  }, [linkedPlaceId, placesLoading, activeId, routeId, places, setSelectedPlaceId, setSearchParams])
+    }, { replace: true, ...(placeLinkState == null ? {} : { state: placeLinkState }) })
+  }, [linkedPlaceId, placesLoading, activeId, routeId, places, setSelectedPlaceId, setSearchParams, placeLinkState])
 
   // Live sync via WebSocket. collections:deleted / :removed must bounce a member
   // off a list that was removed (or that they were kicked from) under them.

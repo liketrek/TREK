@@ -29,6 +29,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Obrázky, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Max 50 MB',
   'files.uploading': 'Nahrávání...',
   'files.filterAll': 'Vše',
+  'files.search': 'Hledat soubory',
+  'files.noMatches': 'Nebyly nalezeny žádné soubory',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'Obrázky',
   'files.filterDocs': 'Dokumenty',

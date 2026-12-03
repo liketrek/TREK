@@ -7,9 +7,8 @@ import { generateUUID } from '../../sync/mutationQueue';
 import { getApiErrorMessage } from '../../types';
 
 /**
- * A route shared from Google Maps, read and appended to a day of the trip: the logic
- * behind the desktop's import dialog (GoogleRouteImport) and the large screens' sheet
- * (MRtRouteImportSheet), so the two cannot drift.
+ * A route shared from Google Maps, read and appended to a day of the trip through
+ * the desktop import dialog.
  *
  * A link is previewed first, the stops it names in order, and only the ones that resolved
  * to a place are appended, at least two of them. One request id per opening and per day

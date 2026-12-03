@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ReservationTraveler } from '@trek/shared'
 import {
-  CountPill, Field, SectionHeader, StatusDot, TabScroller, TravelerAvatars, TravelerFilterRow,
+  CountPill, Field, SectionHeader, TabScroller, TravelerAvatars, TravelerFilterRow,
 } from '../../../../src/mobile/screens/trip/tabs/tabChrome'
 import { fireEvent, render, screen } from '../../../helpers/render'
 
@@ -67,11 +67,6 @@ describe('tabChrome', () => {
     expect(screen.getByText('12,50 €')).toHaveClass('tabular-nums')
   })
 
-  it('FE-MOB-TABCHR-008: StatusDot paints the passed token', () => {
-    const { container } = render(<StatusDot color="var(--m-st-confirmed)" />)
-    expect(container.firstElementChild).toHaveStyle({ background: 'var(--m-st-confirmed)' })
-  })
-
   it('FE-MOB-TABCHR-009: TravelerAvatars renders nothing when nobody is assigned', () => {
     const { container } = render(<TravelerAvatars travelers={[]} label="Travelers" />)
     expect(container).toBeEmptyDOMElement()
@@ -115,7 +110,7 @@ describe('tabChrome', () => {
     expect(screen.getByText('Guest')).toBeInTheDocument()
   })
 
-  it('FE-MOB-TABCHR-013: TravelerFilterRow toggles a member and dims the inactive ones', () => {
+  it('FE-MOB-TABCHR-013: TravelerFilterRow labels everyone and toggles a member in the picker', () => {
     const onToggle = vi.fn()
     render(
       <TravelerFilterRow
@@ -125,18 +120,18 @@ describe('tabChrome', () => {
         label="Filter by traveler"
       />,
     )
-    expect(screen.getByLabelText('Filter by traveler')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by traveler' }))
     const ada = screen.getByTitle('Ada')
     const bob = screen.getByTitle('Bob')
-    expect(ada.className).toContain('opacity-100')
-    expect(bob.className).toContain('opacity-40')
+    expect(ada).toHaveAttribute('aria-pressed', 'true')
+    expect(bob).toHaveAttribute('aria-pressed', 'false')
     expect(bob.querySelector('img')).toHaveAttribute('src', '/uploads/avatars/bob.png')
 
     fireEvent.click(bob)
     expect(onToggle).toHaveBeenCalledWith(2)
   })
 
-  it('FE-MOB-TABCHR-014: TravelerFilterRow keeps everyone at full opacity while no filter is set', () => {
+  it('FE-MOB-TABCHR-014: TravelerFilterRow starts without a selected traveler', () => {
     render(
       <TravelerFilterRow
         members={[{ id: 1, username: 'Ada' }, { id: 2, username: 'Bob' }]}
@@ -145,8 +140,9 @@ describe('tabChrome', () => {
         label="Filter by traveler"
       />,
     )
-    expect(screen.getByTitle('Ada').className).toContain('opacity-100')
-    expect(screen.getByTitle('Bob').className).toContain('opacity-100')
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by traveler' }))
+    expect(screen.getByRole('button', { name: 'Ada' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Bob' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('FE-MOB-TABCHR-015: TravelerFilterRow names itself, so the avatars are not left unexplained', () => {
@@ -158,7 +154,8 @@ describe('tabChrome', () => {
         label="Travelers"
       />,
     )
-    expect(screen.getByRole('group', { name: 'Travelers' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Travelers' }))
+    expect(screen.getByRole('dialog', { name: 'Travelers' })).toBeInTheDocument()
     expect(screen.getByText('Travelers')).toBeInTheDocument()
   })
 
@@ -174,6 +171,7 @@ describe('tabChrome', () => {
         allLabel="All"
       />,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Travelers' }))
     expect(screen.queryByRole('button', { name: 'All' })).not.toBeInTheDocument()
 
     rerender(

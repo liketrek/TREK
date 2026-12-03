@@ -85,6 +85,35 @@ describe('parseEntryKey and entryHasPosition', () => {
 });
 
 describe('usePlacesLibrary: the first page', () => {
+  it('uses the restored filters on its first request and opens the previous place', async () => {
+    const restoredDetail = libraryDetail(libraryEntry(), []);
+    list.mockResolvedValue(libraryPage([]));
+    detail.mockResolvedValue(restoredDetail);
+    const { result } = renderHook(() =>
+      usePlacesLibrary({
+        t,
+        active: true,
+        initialKey: 'trip:42',
+        initialFilters: {
+          search: 'Coffee',
+          kind: 'trip',
+          categoryId: 3,
+          sort: 'rating',
+          status: 'all',
+          minRating: 4,
+          tagNames: ['Morning'],
+        },
+      })
+    );
+    await waitFor(() => expect(result.current.detail).toBe(restoredDetail));
+    expect(list).toHaveBeenCalledWith(
+      { q: 'Coffee', kind: 'trip', category_id: 3, sort: 'rating', min_rating: 4, tags: ['Morning'], limit: 60 },
+      expect.any(AbortSignal)
+    );
+    expect(detail).toHaveBeenCalledWith('trip', 42, expect.any(AbortSignal));
+    expect(result.current.search).toBe('Coffee');
+  });
+
   it('FE-COMP-PLACESLIBHOOK-003: asks nothing while inactive and loads once it becomes active', async () => {
     list.mockResolvedValue(libraryPage([]));
     const { rerender, result } = mount(false);

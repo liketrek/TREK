@@ -82,6 +82,7 @@ interface PlaceRatingProps {
   size?: number
   /** Hide the voter avatar strip (compact mobile rows). */
   compact?: boolean
+  hideEmptyLabel?: boolean
 }
 
 /**
@@ -90,7 +91,7 @@ interface PlaceRatingProps {
  * voter avatars. Hovering reveals a custom tooltip listing every voter with
  * their stars.
  */
-export default function PlaceRating({ ratings, ratingAvg, onRate, size = 16, compact = false }: PlaceRatingProps) {
+export default function PlaceRating({ ratings, ratingAvg, onRate, size = 16, compact = false, hideEmptyLabel = false }: PlaceRatingProps) {
   const { t } = useTranslation()
   const currentUserId = useAuthStore(s => s.user?.id)
   const [tip, setTip] = useState<{ top: number; left: number } | null>(null)
@@ -114,7 +115,7 @@ export default function PlaceRating({ ratings, ratingAvg, onRate, size = 16, com
         <span style={{ fontSize: 'calc(12px * var(--fs-scale-body, 1))', fontWeight: 600, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
           {(Math.round(avg * 10) / 10).toLocaleString()} <span style={{ fontWeight: 400, color: 'var(--text-faint)' }}>({ratings.length})</span>
         </span>
-      ) : (
+      ) : !hideEmptyLabel && (
         <span style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))', color: 'var(--text-faint)' }}>{t('places.notRated')}</span>
       )}
 

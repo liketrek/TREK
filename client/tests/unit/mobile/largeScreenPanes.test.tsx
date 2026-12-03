@@ -172,6 +172,7 @@ describe('section lists beside the page', () => {
       />
     );
     const tokyo = screen.getByRole('button', { name: /Tokyo next time/ });
+    expect(screen.getAllByRole('separator')).toHaveLength(2);
     expect(tokyo).toHaveAttribute('aria-current', 'page');
     expect(tokyo).toHaveTextContent('5');
     fireEvent.click(screen.getByRole('button', { name: /collections.allSaved/ }));
@@ -198,6 +199,7 @@ describe('section lists beside the page', () => {
       />
     );
     const all = screen.getByRole('button', { name: /collections.library.title/ });
+    expect(screen.getAllByRole('separator')).toHaveLength(1);
     expect(all).toHaveAttribute('aria-current', 'page');
     expect(all).toHaveTextContent('7');
     fireEvent.click(all);

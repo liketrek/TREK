@@ -131,6 +131,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} с последней заправки',
   'roadtrip.limit.none': 'Не заданы',
   'roadtrip.line.section': 'Линия маршрута',
+  'roadtrip.line.hotelBookendsShort': 'Начало и конец у места проживания',
   'roadtrip.line.connect': 'Соединить дни',
   'roadtrip.line.dayColors': 'Цвет на день',
   'roadtrip.line.hint': 'Также считает участок между двумя днями и относит его ко дню прибытия.',
@@ -295,6 +296,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Свернуть',
   'roadtrip.day.folded': 'Свёрнут',
   'roadtrip.stop.stayShort': 'Стоянка',
+  'roadtrip.stop.dwellDuration': '{duration} на месте',
   'roadtrip.stop.fillTitle': 'Заправка до',
   'roadtrip.stop.fillGives': 'примерно {distance} отсюда',
   'roadtrip.stop.fillNoRange': 'Укажите запас хода, чтобы увидеть, сколько это даёт.',
@@ -350,6 +352,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     'Бронирование {title} не относится ни к одному дню этой поездки, поэтому маршрут его не учитывает.',
   'roadtrip.bookings.loose': 'Также забронировано в этот день',
+  'roadtrip.bookings.additional': 'Другие бронирования',
   'roadtrip.ride.departureFlight': 'Вылет {time}',
   'roadtrip.ride.checkIn': 'Регистрация',
   'roadtrip.ride.boarding': 'Посадка',

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { hasOpenOverlay } from '../hooks/overlayStack';
 import { tickHaptic } from '../native/haptics';
-import { hasOpenOverlay } from './overlayStack';
 
 /** How far the finger must pull (after resistance) before letting go refreshes. */
 export const PULL_THRESHOLD = 64;

@@ -1,6 +1,8 @@
-import { useEffect, useMemo } from 'react'
-import { CalendarDays, Compass, Eraser, Hotel, MapPin, Pencil, Plus, RotateCcw, Route as RouteIcon, TramFront } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CalendarDays, Check, Eraser, Hotel, MapPin, MoreHorizontal, Navigation, Pencil, Plus, RotateCcw, Route as RouteIcon, TramFront } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
+import MIconBtn from '../../../components/MIconBtn'
+import MContextMenu from '../../../components/MContextMenu'
 import type { MTripSheetsProps } from '../MTripShell'
 import { useTranslation } from '../../../../i18n'
 import { useSettingsStore } from '../../../../store/settingsStore'
@@ -12,20 +14,26 @@ import { useDayForecast, useDayRename } from '../../../../components/Planner/use
 import { dayBookings, stayDayLabel, toDisplayTemp } from '../../../../components/Planner/dayDetailModel'
 import { RES_ICONS, getNoteIcon } from '../../../../components/Planner/DayPlanSidebar.constants'
 import { getDayBookendHotels, isDayInAccommodationRange } from '../../../../utils/dayOrder'
-import { getTransportForDay, hasCarrierEndpointOnDay, pinnedAwayIn, stopDayIds } from '../../../../utils/dayMerge'
+import { getTransportForDay, hasCarrierEndpointOnDay, isCarrierTransport, pinnedAwayIn, stopDayIds } from '../../../../utils/dayMerge'
 import { splitReservationDateTime } from '../../../../utils/formatters'
-import { dayCoMapsUrl, dayGoogleMapsUrl, optimizeDayOrder } from '../../../../components/Planner/dayRoute'
-import GoogleMapsIcon from '../../../../components/shared/GoogleMapsIcon'
+import { canOptimizeDay, dayExportStops, optimizeDayOrder } from '../../../../components/Planner/dayRoute'
+import { dayRouteTargets } from '../../../../components/Planner/dayRouteApps'
 import { BlurredCode } from '../../../../components/shared/BookingCode'
-import { splitNoteTime } from '../lib/dayNotes'
+import { splitNoteTime } from '../../../../utils/dayNoteTime'
 import { weatherIconFor } from '../../../../components/Weather/weatherIcons'
 import { dayWeatherAnchor } from '../../../../utils/dayWeather'
 import type { Assignment, DayNote, Reservation } from '../../../../types'
-import { Eyebrow, INNER_CLS, StatBox, TileHeader, displayTime } from './MTripSheetUi'
+import { ActionCircle, DETAIL_SECTION_TITLE, StatBox, TileHeader, displayTime } from './MTripSheetUi'
+import { FormSheetBody } from './PlSheetChrome'
+import MRouteAppsSheet from '../plan/MRouteAppsSheet'
+import { openRouteTarget } from '../plan/openRouteTarget'
+import MItineraryBookingCard, { ITINERARY_TIME_CHIP } from '../MItineraryBookingCard'
 
 interface DaySheetPayload {
   dayId?: number
 }
+
+const ADD_DAY_ITEM = 'flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-m-ic px-3 py-2 text-start text-control font-semibold text-m-ink'
 
 /**
  * Day-detail sheet ('day', glass card): 16-day weather (Open-Meteo via the
@@ -51,7 +59,9 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
   const timeFormat = useSettingsStore(s => s.settings.time_format) || '24h'
   const blurCodes = useSettingsStore(s => s.settings.blur_booking_codes)
   const optimizeFromAccommodation = useSettingsStore(s => s.settings.optimize_from_accommodation)
+  const preferredNavApp = useSettingsStore(s => s.settings.preferred_nav_app)
   const dateFirst = useSettingsStore(s => s.settings.day_date_first === true)
+  const [detailMenu, setDetailMenu] = useState<{ dayId: number; kind: 'more' | 'maps' } | null>(null)
 
   const dayAssignments = useMemo<Assignment[]>(() => {
     if (!day) return []
@@ -75,7 +85,12 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
   const { editingTitle, setEditingTitle, titleDraft, setTitleDraft, titleInputRef, startRename, commitRename } = useDayRename(title => {
     if (day) planner.handleUpdateDayTitle(day.id, title)
   })
-  useEffect(() => { if (!open) setEditingTitle(false) }, [open, setEditingTitle])
+  useEffect(() => {
+    if (!open) {
+      setEditingTitle(false)
+      setDetailMenu(null)
+    }
+  }, [open, setEditingTitle])
 
   const notes = useDayNotes(planner.tripId)
   const dayNotes: DayNote[] = day
@@ -112,10 +127,9 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
   }
 
   // A booking opens its detail sheet, as on the desktop; its pencil edits it there.
+  const canOpenReservation = (r: Reservation) => planner.TRANSPORT_TYPES.has(r.type) ? canEditDays : canEditReservations
   const openReservation = (r: Reservation) => {
-    const isTransport = planner.TRANSPORT_TYPES.has(r.type)
-    if (isTransport ? !canEditDays : !canEditReservations) return
-    shell.openSheet('transport', { reservationId: r.id })
+    if (canOpenReservation(r)) shell.openSheet('transport', { reservationId: r.id })
   }
 
   const planTransit = () => {
@@ -131,9 +145,9 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
   // Same optimizer as the desktop day plan: timed places stay anchored, the
   // rest is rerouted (optionally hotel-bookended); handleReorder owns the undo.
   const optimizeDay = () => {
-    if (!day || dayAssignments.length < 3) return
+    if (!day || !canEditDays) return
     const result = optimizeDayOrder(
-      day, planner.days, dayAssignments, planner.tripAccommodations, optimizeFromAccommodation !== false, dayHasCarrier,
+      day, planner.days, dayAssignments, planner.tripAccommodations, optimizeFromAccommodation !== false, dayCarrier.located,
     )
     if (!result) return
     planner.handleReorder(day.id, result.order.map(a => a.id))
@@ -145,35 +159,30 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
   // Carrier evidence for the export bookends (#2157) — via the span-aware transport
   // filter the timeline uses, not dayReservations above, which matches on day_id
   // only and would miss an overnight carrier that merely arrives today.
-  const dayHasCarrier = useMemo(() => {
-    if (!day) return false
-    return getTransportForDay({
+  const dayCarrier = useMemo(() => {
+    if (!day) return { located: false, booked: false }
+    const transports = getTransportForDay({
       reservations: planner.reservations,
       dayId: day.id,
       dayAssignmentIds: dayAssignments.map(a => a.id),
       days: planner.days,
       stopDays: stopDayIds(planner.assignments),
-    }).some(r => hasCarrierEndpointOnDay(r, day.id))
+    })
+    return {
+      located: transports.some(r => hasCarrierEndpointOnDay(r, day.id)),
+      booked: transports.some(isCarrierTransport),
+    }
   }, [day, planner.reservations, planner.days, dayAssignments, planner.assignments])
 
-  // Google-Maps export of the day's stops, hotel-bookended like the drawn route (#1372/#1465).
-  const openInGoogleMaps = () => {
+  const routeTargets = day ? dayRouteTargets(
+    dayExportStops(day, planner.days, dayAssignments, planner.tripAccommodations, optimizeFromAccommodation !== false, dayCarrier),
+    day.default_transport_mode ?? planner.routeProfile,
+  ) : []
+  const openMaps = () => {
     if (!day) return
-    const url = dayGoogleMapsUrl(
-      day, planner.days, dayAssignments, planner.tripAccommodations, optimizeFromAccommodation !== false,
-      { located: dayHasCarrier },
-    )
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
-  }
-
-  // The same day in CoMaps, for navigating it offline (#1904).
-  const openInCoMaps = () => {
-    if (!day) return
-    const url = dayCoMapsUrl(
-      day, planner.days, dayAssignments, planner.tripAccommodations, optimizeFromAccommodation !== false,
-      day.default_transport_mode ?? planner.routeProfile, { located: dayHasCarrier },
-    )
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
+    const preferred = routeTargets.find(target => target.id === preferredNavApp)
+    if (preferred) openRouteTarget(preferred)
+    else setDetailMenu({ dayId: day.id, kind: 'maps' })
   }
 
   const addAccommodation = () => {
@@ -233,11 +242,31 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
     return { label: t('mobileTrip.stay'), cls: 'border-[color:var(--m-faint)] text-m-muted' }
   }
 
+  const canAddRoadtripPlace = shell.trTab === 'roadtrip' && canEditDays && planner.can('place_edit', planner.trip)
+  const menuOpen = open && detailMenu !== null && detailMenu.dayId === day?.id
+  const moreActions = day ? [
+    ...(routable ? routeProfileOptions.map(profile => {
+      const active = planner.routeProfile === profile.key
+      const Icon = active ? Check : routeModeIcon(profile.key)
+      return { key: profile.key, label: profile.label, icon: <Icon size={16} />, pressed: active, onClick: () => planner.setRouteProfile(profile.key) }
+    }) : []),
+    ...(canEditDays && canOptimizeDay(dayAssignments) ? [{
+      key: 'optimize', label: t('dayplan.optimize'), icon: <RotateCcw size={16} />, onClick: optimizeDay,
+    }] : []),
+    ...(canEditDays && tripHasDates ? [{
+      key: 'transit', label: t('transit.title'), icon: <TramFront size={16} />, onClick: planTransit,
+    }] : []),
+    ...(canEditDays && dayAssignments.length > 0 ? [{
+      key: 'delete', label: t('dayplan.clearDay'), icon: <Eraser size={16} />, onClick: () => planner.handleClearDay(day.id),
+    }] : []),
+  ] : []
+
   return (
-    <MSheet open={open && !!day} onClose={shell.closeSheet} variant="card" material="glass" ariaLabel={dayLabel}>
+    <>
+    <MSheet open={open && !!day} onClose={shell.closeSheet} variant="card" form covered={menuOpen} ariaLabel={dayLabel}>
       {day && (
         <>
-          <div className="flex-none px-[18px] pt-4">
+          <div className="m-fs-head flex-none px-[18px] pb-2 pt-4">
             {/* The pencil and the input go with the name: under the date when it leads (#2921). */}
             <TileHeader
               icon={<CalendarDays size={19} strokeWidth={1.8} />}
@@ -262,130 +291,38 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
             />
           </div>
 
-          <div className="m-scroll-fade mt-2 min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
-            {/* ── Weather (16-day forecast, climate fallback) ── */}
+          <FormSheetBody>
             {day.date && lat != null && lng != null && (
-              weatherLoading ? (
-                <div className="mt-[14px] flex items-center gap-3">
-                  <div className="h-8 w-8 animate-pulse rounded-[10px] bg-[color:var(--m-ic)]" />
-                  <div className="h-6 w-24 animate-pulse rounded-[8px] bg-[color:var(--m-ic)]" />
-                </div>
-              ) : weather ? (
-                <div className="mt-[14px]">
-                  <div className="flex items-center gap-3">
-                    <WeatherIcon size={32} strokeWidth={1.6} />
-                    <span className="text-[2rem] font-bold leading-none">
-                      {weather.type === 'climate' ? 'Ø ' : ''}{cTemp(weather.temp)}°
-                    </span>
-                    <span className="min-w-0 font-geist text-[0.75rem] text-m-muted">
-                      {weather.temp_max != null && weather.temp_min != null && (
-                        <>{cTemp(weather.temp_max)}° / {cTemp(weather.temp_min)}° · </>
-                      )}
-                      <span className="capitalize">{weather.description}</span>
-                    </span>
+              <div className="rounded-[14px] bg-m-ic px-3 py-2.5">
+                {weatherLoading ? (
+                  <div className="flex min-h-10 items-center gap-3">
+                    <div className="size-8 animate-pulse rounded-xl bg-m-ic" />
+                    <div className="h-6 w-24 animate-pulse rounded-lg bg-m-ic" />
                   </div>
-                  {/* Which place the forecast is for — on a roadtrip "the day's
-                      weather" is ambiguous without it (#2167). */}
-                  {weatherPlaceName && (
-                    <div className="mt-[6px] font-geist text-[0.625rem] text-m-faint">
-                      {t('day.weatherFor', { name: weatherPlaceName })}
+                ) : weather ? (
+                  <>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex shrink-0 items-center gap-2">
+                        <WeatherIcon size={23} strokeWidth={1.7} className="text-m-muted" aria-hidden />
+                        <span className="whitespace-nowrap text-title font-bold leading-none tabular-nums">
+                          {weather.type === 'climate' ? 'Ø ' : ''}{cTemp(weather.temp)}°
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 text-end text-caption text-m-muted">
+                        <span className="font-semibold capitalize text-m-ink">{weather.description}</span>
+                        {weather.temp_max != null && weather.temp_min != null && (
+                          <span className="whitespace-nowrap tabular-nums">{cTemp(weather.temp_max)}° / {cTemp(weather.temp_min)}°</span>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  {weather.type === 'climate' && (
-                    <div className="mt-[6px] font-geist text-[0.625rem] italic text-m-faint">{t('day.climateHint')}</div>
-                  )}
-                </div>
-              ) : (
-                <div className="mt-[14px] font-geist text-[0.75rem] text-m-faint">{t('day.noWeather')}</div>
-              )
-            )}
-
-            {/* ── Day actions: route / Google Maps / optimize / profile / transit ── */}
-            {(routable || canEditDays) && (
-              <div className="mt-[14px] flex flex-wrap items-center gap-[7px]">
-                {routable && (
-                  <button
-                    type="button"
-                    onClick={toggleRoute}
-                    aria-pressed={routeActive}
-                    className={`flex items-center gap-[5px] rounded-full px-3 py-[7px] text-[0.75rem] font-semibold ${
-                      routeActive ? 'bg-m-act text-m-actfg' : `${INNER_CLS} text-m-ink`
-                    }`}
-                  >
-                    <RouteIcon size={13} strokeWidth={2} />
-                    {t('dayplan.route')}
-                  </button>
-                )}
-                {routable && (
-                  <div className={`flex overflow-hidden rounded-full ${INNER_CLS}`}>
-                    {routeProfileOptions.map(p => {
-                      const ProfileIcon = routeModeIcon(p.key)
-                      const active = planner.routeProfile === p.key
-                      return (
-                        <button
-                          key={p.key}
-                          type="button"
-                          onClick={() => planner.setRouteProfile(p.key)}
-                          aria-label={p.label}
-                          title={p.label}
-                          aria-pressed={active}
-                          className={`flex items-center px-[10px] py-[7px] ${active ? 'bg-m-act text-m-actfg' : 'text-m-muted'}`}
-                        >
-                          <ProfileIcon size={13} strokeWidth={2} />
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-                {routable && (
-                  <button
-                    type="button"
-                    onClick={openInGoogleMaps}
-                    className={`flex items-center gap-[5px] rounded-full px-3 py-[7px] text-[0.75rem] font-semibold text-m-ink ${INNER_CLS}`}
-                  >
-                    <GoogleMapsIcon size={13} />
-                    {t('planner.openGoogleMaps')}
-                  </button>
-                )}
-                {routable && (
-                  <button
-                    type="button"
-                    onClick={openInCoMaps}
-                    className={`flex items-center gap-[5px] rounded-full px-3 py-[7px] text-[0.75rem] font-semibold text-m-ink ${INNER_CLS}`}
-                  >
-                    <Compass size={13} strokeWidth={2} />
-                    {t('planner.openCoMaps')}
-                  </button>
-                )}
-                {canEditDays && dayAssignments.length >= 3 && (
-                  <button
-                    type="button"
-                    onClick={optimizeDay}
-                    className={`flex items-center gap-[5px] rounded-full px-3 py-[7px] text-[0.75rem] font-semibold text-m-ink ${INNER_CLS}`}
-                  >
-                    <RotateCcw size={13} strokeWidth={2} />
-                    {t('dayplan.optimize')}
-                  </button>
-                )}
-                {canEditDays && dayAssignments.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => planner.handleClearDay(day.id)}
-                    className={`flex items-center gap-[5px] rounded-full px-3 py-[7px] text-[0.75rem] font-semibold text-m-ink ${INNER_CLS}`}
-                  >
-                    <Eraser size={13} strokeWidth={2} />
-                    {t('dayplan.clearDay')}
-                  </button>
-                )}
-                {canEditDays && tripHasDates && (
-                  <button
-                    type="button"
-                    onClick={planTransit}
-                    className={`flex items-center gap-[5px] rounded-full px-3 py-[7px] text-[0.75rem] font-semibold text-m-ink ${INNER_CLS}`}
-                  >
-                    <TramFront size={13} strokeWidth={2} />
-                    {t('transit.title')}
-                  </button>
+                    {weatherPlaceName && (
+                      <p className="mt-1.5 text-caption leading-snug text-m-muted">
+                        {weather.type === 'climate' ? weatherPlaceName : t('day.weatherFor', { name: weatherPlaceName })}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-caption text-m-muted">{t('day.noWeather')}</p>
                 )}
               </div>
             )}
@@ -393,28 +330,26 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
             {/* ── Bookings of the day ── */}
             {dayReservations.length > 0 && (
               <>
-                <Eyebrow className="mb-[6px] mt-[14px]">{t('day.reservations')}</Eyebrow>
+                <h3 className={`mb-2 mt-4 ${DETAIL_SECTION_TITLE}`}>{t('day.reservations')}</h3>
                 <div className="flex flex-col gap-[6px]">
                   {dayReservations.map(r => {
                     const ResIcon = RES_ICONS[r.type as keyof typeof RES_ICONS] || RES_ICONS.other
                     const { time: startTime } = splitReservationDateTime(r.reservation_time)
                     const { time: endTime } = splitReservationDateTime(r.reservation_end_time)
-                    return (
+                    const time = [startTime, endTime].filter(Boolean).map(value => displayTime(value, locale, timeFormat)).join(' – ')
+                    const booking = <MItineraryBookingCard type={r.type} icon={ResIcon} title={r.title} time={time} />
+                    const rowClass = 'flex min-h-11 w-full items-center gap-2.5 text-start'
+                    return canOpenReservation(r) ? (
                       <button
                         key={r.id}
                         type="button"
                         onClick={() => openReservation(r)}
-                        className={`flex w-full items-center gap-[10px] rounded-[13px] px-[11px] py-[9px] text-start ${INNER_CLS}`}
+                        className={rowClass}
                       >
-                        <ResIcon size={15} strokeWidth={2} className="flex-none text-m-muted" />
-                        <span dir="auto" className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{r.title}</span>
-                        {(startTime || endTime) && (
-                          <span className="flex-none font-geist text-[0.6875rem] tabular-nums text-m-muted">
-                            {startTime ? displayTime(startTime, locale, timeFormat) : ''}
-                            {endTime ? ` – ${displayTime(endTime, locale, timeFormat)}` : ''}
-                          </span>
-                        )}
+                        {booking}
                       </button>
+                    ) : (
+                      <div key={r.id} className={rowClass}>{booking}</div>
                     )
                   })}
                 </div>
@@ -424,19 +359,25 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
             {/* ── Day notes ── */}
             {(dayNotes.length > 0 || canEditDays) && (
               <>
-                <div className="mb-[6px] mt-[14px] flex items-center">
-                  <Eyebrow>{t('mobileTrip.notes')}</Eyebrow>
-                  {canEditDays && (
-                    <button
-                      type="button"
+                <div className="mb-2 mt-4 flex items-center justify-between gap-2">
+                  <h3 className={DETAIL_SECTION_TITLE}>{t('mobileTrip.notes')}</h3>
+                  {canEditDays && dayNotes.length > 0 && (
+                    <MIconBtn
+                      variant="neutral"
+                      size={34}
                       onClick={() => shell.openSheet('note', { dayId: day.id })}
-                      aria-label={t('dayplan.addNote')}
-                      className="ms-auto flex h-6 w-6 items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-muted"
+                      ariaLabel={t('dayplan.addNote')}
                     >
-                      <Plus size={12} strokeWidth={2.2} />
-                    </button>
+                      <Plus size={16} strokeWidth={2} aria-hidden />
+                    </MIconBtn>
                   )}
                 </div>
+                {canEditDays && dayNotes.length === 0 && (
+                  <button type="button" onClick={() => shell.openSheet('note', { dayId: day.id })} className={ADD_DAY_ITEM}>
+                    <Plus size={16} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+                    {t('dayplan.addNote')}
+                  </button>
+                )}
                 {dayNotes.length > 0 && (
                   <div className="flex flex-col gap-[6px]">
                     {dayNotes.map(note => {
@@ -448,18 +389,19 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
                         <button
                           key={note.id}
                           type="button"
-                          onClick={() => { if (canEditDays) shell.openSheet('note', { dayId: day.id, note }) }}
-                          className={`flex w-full items-center gap-[10px] rounded-[13px] px-[11px] py-[9px] text-start ${INNER_CLS}`}
+                          disabled={!canEditDays}
+                          onClick={() => shell.openSheet('note', { dayId: day.id, note })}
+                          className="flex min-h-11 w-full items-center gap-2.5 rounded-[14px] bg-m-ic px-3 py-2 text-start"
                         >
                           <NoteIcon size={15} strokeWidth={1.8} className="flex-none text-m-muted" />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[0.8125rem] font-semibold">{note.text}</span>
+                            <span className="line-clamp-2 block text-control font-semibold">{note.text}</span>
                             {detail && (
-                              <span className="block truncate font-geist text-[0.65625rem] text-m-muted">{detail}</span>
+                              <span className="block truncate text-caption text-m-muted">{detail}</span>
                             )}
                           </span>
                           {noteTime && (
-                            <span className="flex-none font-geist text-[0.6875rem] tabular-nums text-m-muted">
+                            <span className={`${ITINERARY_TIME_CHIP} tabular-nums`}>
                               {displayTime(noteTime, locale, timeFormat)}
                             </span>
                           )}
@@ -472,7 +414,9 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
             )}
 
             {/* ── Accommodation ── */}
-            <Eyebrow className="mb-[6px] mt-[14px]">{t('day.accommodation')}</Eyebrow>
+            {(dayAccommodations.length > 0 || canEditDays) && (
+              <h3 className={`mb-2 mt-4 ${DETAIL_SECTION_TITLE}`}>{t('day.accommodation')}</h3>
+            )}
             {dayAccommodations.length > 0 && (
               <div className="flex flex-col gap-2">
                 {dayAccommodations.map(acc => {
@@ -483,7 +427,7 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
                   const badgeAtTime = times.checkIn || times.checkOut
                   const linked = planner.reservations.find(r => String(r.accommodation_id ?? '') === String(acc.id))
                   return (
-                    <div key={acc.id} className={`rounded-[16px] px-3 py-[11px] ${INNER_CLS}`}>
+                    <div key={acc.id} className="rounded-[14px] bg-m-ic px-3 py-[11px]">
                       <div className="flex items-center gap-[10px]">
                         <button
                           type="button"
@@ -571,15 +515,57 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
               <button
                 type="button"
                 onClick={addAccommodation}
-                className="mt-[10px] flex w-full items-center justify-center gap-[6px] rounded-[13px] border-[1.5px] border-dashed border-[color:var(--m-faint)] py-[9px] text-[0.75rem] font-semibold text-m-muted"
+                className={`${ADD_DAY_ITEM} ${dayAccommodations.length > 0 ? 'mt-2' : ''}`}
               >
-                <Plus size={13} strokeWidth={2.2} />
+                <Plus size={16} strokeWidth={2} className="shrink-0" aria-hidden />
                 {t('day.addAccommodation')}
               </button>
             )}
-          </div>
+          </FormSheetBody>
+          {(routable || routeTargets.length > 0 || canAddRoadtripPlace || moreActions.length > 0) && (
+            <div className="m-inspector-actions flex flex-none items-center gap-2 border-t border-m-rowbr px-[18px] pb-3 pt-2.5">
+              {routeTargets.length > 0 && (
+                <button
+                  type="button"
+                  onClick={openMaps}
+                  className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-m-act px-3 py-1.5 text-body font-semibold text-m-actfg"
+                >
+                  <Navigation size={16} strokeWidth={2} className="shrink-0" aria-hidden />
+                  <span className="min-w-0 break-words">{t('mobileTrip.maps')}</span>
+                </button>
+              )}
+              {canAddRoadtripPlace && (
+                <MIconBtn variant="neutral" size={44} ariaLabel={t('dayplan.addPlaceHere')} onClick={() => {
+                  shell.closeSheet()
+                  planner.openNewPlaceForDay(day.id)
+                }}>
+                  <Plus size={18} strokeWidth={2} aria-hidden />
+                </MIconBtn>
+              )}
+              {routable && (
+                <ActionCircle onClick={toggleRoute} label={t('dayplan.route')} pressed={routeActive} className="!size-11">
+                  <RouteIcon size={16} strokeWidth={2} aria-hidden />
+                </ActionCircle>
+              )}
+              {moreActions.length > 0 && (
+                <MIconBtn
+                  variant="neutral"
+                  size={44}
+                  className="ms-auto"
+                  ariaLabel={t('mobileNav.more')}
+                  ariaHaspopup="dialog"
+                  onClick={() => setDetailMenu({ dayId: day.id, kind: 'more' })}
+                >
+                  <MoreHorizontal size={18} strokeWidth={2} aria-hidden />
+                </MIconBtn>
+              )}
+            </div>
+          )}
         </>
       )}
     </MSheet>
+    <MContextMenu open={menuOpen && detailMenu?.kind === 'more'} title={t('mobileNav.more')} actions={moreActions} onClose={() => setDetailMenu(null)} />
+    <MRouteAppsSheet open={menuOpen && detailMenu?.kind === 'maps'} onClose={() => setDetailMenu(null)} targets={routeTargets} t={t} />
+    </>
   )
 }

@@ -72,7 +72,7 @@ function MTagPicker({ tags, group, t }: { tags: PlaceTagsState; group: TagGroup;
 
 /**
  * The tags of a place on the phone, the desktop card's twin: per list and trip the
- * chips in their colours and a dashed "+ Tag" chip in the same row; the picker
+ * chips in their colours and an add action in the same row; the picker
  * opens below the row. The source is named only when there is more than one.
  */
 export default function MPlaceTagsCard({ tags, t }: { tags: PlaceTagsState; t: TranslationFn }) {
@@ -121,11 +121,7 @@ export default function MPlaceTagsCard({ tags, t }: { tags: PlaceTagsState; t: T
                   type="button"
                   onClick={() => tags.openPicker(open ? null : group.key)}
                   aria-expanded={open}
-                  className={
-                    open
-                      ? 'inline-flex h-[30px] items-center gap-[5px] rounded-full border border-m-act bg-m-ic px-[11px] text-caption font-semibold text-m-ink'
-                      : 'inline-flex h-[30px] items-center gap-[5px] rounded-full border border-dashed border-m-rowbr px-[11px] text-caption font-semibold text-m-muted'
-                  }
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-caption font-semibold ${open ? 'border-m-act bg-m-sheetop text-m-ink' : 'border-transparent bg-m-sheetop text-m-muted'}`}
                 >
                   <Plus size={12} strokeWidth={2.6} /> {t('placeTags.add')}
                 </button>

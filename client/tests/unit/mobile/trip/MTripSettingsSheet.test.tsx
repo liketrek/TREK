@@ -5,6 +5,7 @@ import MTripSettingsSheet from '../../../../src/mobile/screens/trip/sheets/MTrip
 import { useAuthStore } from '../../../../src/store/authStore';
 import { usePermissionsStore } from '../../../../src/store/permissionsStore';
 import { useTripStore } from '../../../../src/store/tripStore';
+import { tripSyncManager } from '../../../../src/sync/tripSyncManager';
 import { buildTrip, buildUser } from '../../../helpers/factories';
 import { server } from '../../../helpers/msw/server';
 import { fireEvent, render, screen, waitFor, within } from '../../../helpers/render';
@@ -74,14 +75,48 @@ afterEach(() => {
 });
 
 describe('MTripSettingsSheet', () => {
+  it('groups editing, offline status and export in the trip settings', async () => {
+    const onEdit = vi.fn();
+    const onExport = vi.fn();
+    const trip = buildTrip({ id: 1 });
+    const prepare = vi.spyOn(tripSyncManager, 'prepareForOffline').mockResolvedValue({ status: 'done', trips: 1 });
+    const { onClose } = renderSheet({ trip, onEdit, onExport });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(onEdit).toHaveBeenCalledOnce();
+    expect(onExport).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Offline' }));
+    const offline = screen.getByRole('dialog', { name: 'Offline' });
+    expect(await within(offline).findByRole('status')).toBeVisible();
+    fireEvent.click(within(offline).getByRole('button', { name: 'Download for offline use' }));
+    await waitFor(() => expect(prepare).toHaveBeenCalledWith(expect.any(Function), trip));
+    fireEvent.keyDown(offline, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('navigation', { name: 'Trip settings' })).toBeVisible();
+  });
+
   it('FE-MOB-TSET-001: names the trip in its header and the owner with their badges', async () => {
     renderSheet();
     await openArea('People');
-    const sheet = screen.getByRole('dialog', { name: 'Trip settings' });
+    const sheet = screen.getByRole('dialog', { name: 'People' });
     expect(within(sheet).getByText('Japan 2026')).toBeInTheDocument();
     expect(await within(sheet).findByText('owner')).toBeInTheDocument();
     expect(within(sheet).getByText('you')).toBeInTheDocument();
     expect(within(sheet).getByText('Owner')).toBeInTheDocument();
+  });
+
+  it('manages splitting in the Costs area of the trip settings', async () => {
+    const trip = buildTrip({ id: 1, costs_mode: 'totals' });
+    const updateTrip = vi.fn(async () => trip);
+    seedStore(useTripStore, { updateTrip });
+    renderSheet({ trip, costsMemberCount: 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'Costs' }));
+    const pane = within(screen.getByRole('dialog', { name: 'Costs' }));
+    const toggle = pane.getByRole('switch', { name: 'Split costs between travelers' });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(updateTrip).toHaveBeenCalledWith(1, { costs_mode: 'split' }));
   });
 
   it('FE-MOB-TSET-002: asks in a sheet of its own before a member goes, and only then removes', async () => {

@@ -260,7 +260,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.one': '{count} giorno',
   'assistant.admin.retentionForever': 'Per sempre',
   'assistant.mobile.tile': 'Chiedi a TREK',
-  'assistant.mobile.tileHint': 'Pianifica con l’assistente',
   'assistant.mobile.backToChat': 'Torna alla chat',
   'assistant.step.nearbyAt': 'Cerco vicino a {place}',
   'assistant.step.searchingFor': 'Cerco {query}',

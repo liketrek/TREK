@@ -26,6 +26,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Foton, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Högst 50 MB',
   'files.uploading': 'Laddar upp...',
   'files.filterAll': 'Alla',
+  'files.search': 'Sök filer',
+  'files.noMatches': 'Inga matchande filer',
   'files.filterPdf': 'PDFs',
   'files.filterImages': 'Bilder',
   'files.filterDocs': 'Dokument',

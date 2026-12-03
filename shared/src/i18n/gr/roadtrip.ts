@@ -121,6 +121,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} από τον τελευταίο ανεφοδιασμό',
   'roadtrip.limit.none': 'Δεν έχουν οριστεί',
   'roadtrip.line.section': 'Γραμμή διαδρομής',
+  'roadtrip.line.hotelBookendsShort': 'Εκκίνηση και τερματισμός στο κατάλυμα',
   'roadtrip.line.connect': 'Σύνδεση των ημερών',
   'roadtrip.line.dayColors': 'Ένα χρώμα ανά ημέρα',
   'roadtrip.line.hint': 'Υπολογίζει και το τμήμα ανάμεσα σε δύο ημέρες, στην ημέρα άφιξης.',
@@ -264,6 +265,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Σύμπτυξη',
   'roadtrip.day.folded': 'Συμπτυγμένη',
   'roadtrip.stop.stayShort': 'Στάση',
+  'roadtrip.stop.dwellDuration': '{duration} στη στάση',
   'roadtrip.stop.fillTitle': 'Γεμίζει στο',
   'roadtrip.stop.fillGives': 'περίπου {distance} από εδώ',
   'roadtrip.stop.fillNoRange': 'Δώσε μια αυτονομία για να φανεί τι αποδίδει.',
@@ -316,6 +318,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     'Η κράτηση {title} δεν βρίσκεται σε καμία μέρα αυτού του ταξιδιού, οπότε η διαδρομή δεν τη λαμβάνει υπόψη.',
   'roadtrip.bookings.loose': 'Επίσης κρατημένο αυτή τη μέρα',
+  'roadtrip.bookings.additional': 'Άλλες κρατήσεις',
   'roadtrip.ride.departureFlight': 'Αναχώρηση {time}',
   'roadtrip.ride.checkIn': 'Check-in',
   'roadtrip.ride.boarding': 'Επιβίβαση',

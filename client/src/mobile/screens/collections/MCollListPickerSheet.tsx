@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Loader2, ListPlus } from 'lucide-react'
+import { Bookmark, ChevronRight, Loader2, ListPlus } from 'lucide-react'
 import type { Collection } from '@trek/shared'
 import type { TranslationFn } from '../../../types'
 import MSheet from '../../components/MSheet'
-import { SheetHeader } from './MCollSheetKit'
+import { FormSheetBody, FormSheetHeader } from '../trip/sheets/PlSheetChrome'
 
 export type MCollListPickerMode = 'move' | 'copy'
 
@@ -40,30 +40,35 @@ export default function MCollListPickerSheet({ mode, lists, count, onPick, onClo
   }
 
   return (
-    <MSheet open={mode != null} onClose={onClose} material="glass" ariaLabel={title}>
-      <SheetHeader
-        icon={<ListPlus size={19} strokeWidth={1.8} />} title={title} onClose={onClose} closeLabel={t('common.close')} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
+    <MSheet open={mode != null} onClose={onClose} ariaLabel={title}>
+      <FormSheetHeader icon={ListPlus} title={title} onClose={onClose} closeLabel={t('common.close')} />
+      <FormSheetBody>
         {lists.length === 0 ? (
-          <div className="py-8 text-center font-geist text-[0.78125rem] text-m-faint">{t('collections.noOtherLists')}</div>
+          <p className="m-0 rounded-[14px] bg-m-ic p-4 text-center text-control text-m-muted">{t('collections.noOtherLists')}</p>
         ) : (
-          lists.map(list => (
-            <button
-              key={list.id}
-              type="button"
-              onClick={() => pick(list.id)}
-              disabled={busyId != null}
-              className="mb-1 flex w-full items-center gap-[10px] rounded-[13px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-3 py-[11px] text-start disabled:opacity-60"
-            >
-              <span className="h-[9px] w-[9px] flex-none rounded-full" style={{ background: list.color || '#6366F1' }} />
-              <span dir="auto" className="min-w-0 flex-1 truncate text-[0.84375rem] font-semibold text-m-ink">{list.name}</span>
-              {busyId === list.id
-                ? <Loader2 size={13} className="flex-none animate-spin text-m-faint" />
-                : <span className="font-geist text-[0.6875rem] font-bold text-m-faint">{list.place_count ?? 0}</span>}
-            </button>
-          ))
+          <ul className="divide-y divide-m-rowbr overflow-hidden rounded-[14px] border border-m-rowbr bg-m-sheetop">
+            {lists.map(list => (
+              <li key={list.id}>
+                <button
+                  type="button"
+                  onClick={() => void pick(list.id)}
+                  disabled={busyId != null}
+                  className="flex min-h-12 w-full items-center gap-2.5 px-3 py-2 text-start active:bg-m-ic disabled:opacity-60"
+                >
+                  <span className="grid size-8 flex-none place-items-center rounded-lg bg-m-ic text-m-muted" style={{ color: list.color || undefined }}>
+                    <Bookmark size={15} aria-hidden />
+                  </span>
+                  <span dir="auto" className="min-w-0 flex-1 truncate text-control font-medium text-m-ink">{list.name}</span>
+                  <span className="tabular-nums text-caption text-m-muted">{list.place_count ?? 0}</span>
+                  {busyId === list.id
+                    ? <Loader2 size={15} className="flex-none animate-spin text-m-muted" aria-hidden />
+                    : <ChevronRight size={15} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />}
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
+      </FormSheetBody>
     </MSheet>
   )
 }

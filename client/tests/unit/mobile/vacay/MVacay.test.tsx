@@ -49,7 +49,7 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // The paging itself is MDayPager's, tested there. This draws only the current
-// page, so the year grid and the month editor under test are the ones on screen.
+// month under test.
 vi.mock('../../../../src/mobile/components/MDayPager', () => ({
   default: (props: { selectedDayId: number | null; renderDay: (id: number | null, active: boolean) => unknown }) =>
     props.renderDay(props.selectedDayId, true),
@@ -67,9 +67,6 @@ function buildV(over: Record<string, unknown> = {}): Record<string, unknown> {
     loading: false,
     plan: { id: 1, holiday_calendars: [] },
     selectedYear: 2026,
-    years: [2026],
-    selectYear: vi.fn((_year: number) => undefined),
-    monthsFor: (_year: number) => Array.from({ length: 12 }, (_, m) => ({ year: 2026, month: m })),
     monthNameLongFor: (slot: number) => MONTHS_LONG[slot],
     users: [
       { id: 1, username: 'alice', color: '#3b82f6' },
@@ -82,7 +79,6 @@ function buildV(over: Record<string, unknown> = {}): Record<string, unknown> {
     declineInvite: vi.fn((_planId: number) => undefined),
     incomingShares: [],
     toggleShareHidden: vi.fn((_id: number, _hidden: boolean) => undefined),
-    view: 'grid',
     months: Array.from({ length: 12 }, (_, m) => ({ year: 2026, month: m })),
     monthSlot: 5,
     activeMonth: { year: 2026, month: 5 },
@@ -112,14 +108,13 @@ function buildV(over: Record<string, unknown> = {}): Record<string, unknown> {
     selectedUserId: 1,
     selectPerson: vi.fn((_id: number) => undefined),
     handleDayTap: vi.fn(async (_date: string) => {}),
-    openMonthSlot: vi.fn((_slot: number) => undefined),
     allowInc: vi.fn(() => undefined),
     allowDec: vi.fn(() => undefined),
     prevYear: vi.fn(async () => {}),
     nextYear: vi.fn(async () => {}),
     prevMonth: vi.fn(() => undefined),
     nextMonth: vi.fn(() => undefined),
-    toggleView: vi.fn(() => undefined),
+    goToToday: vi.fn(() => undefined),
     goBack: vi.fn(() => undefined),
     ...over,
   };
@@ -184,9 +179,7 @@ describe('MVacay', () => {
     render(<MVacay />);
 
     expect(screen.getByText('alice', { selector: 'div' })).toBeInTheDocument();
-    const badge = screen.getByText('left');
-    expect(badge).toHaveTextContent('26');
-    expect(badge.style.color).toBe('rgb(59, 130, 246)');
+    expect(screen.getByText('left')).toHaveTextContent('26 / 30 left');
     expect(screen.getByText('Days').previousElementSibling).toHaveTextContent('30');
 
     fireEvent.click(screen.getByRole('button', { name: 'Increase allowance' }));
@@ -204,24 +197,22 @@ describe('MVacay', () => {
     expect(screen.getByText('25.5')).toBeInTheDocument();
   });
 
-  it('FE-MOB-MVACSCR-007: colors an overdrawn balance as a danger badge', () => {
+  it('FE-MOB-MVACSCR-007: highlights a negative balance', () => {
     mocks.v = buildV({
       selectedStat: { user_id: 1, vacation_days: 30, used: 32, total_available: 30, remaining: -2, carried_over: 0 },
     });
     render(<MVacay />);
 
-    const badge = screen.getByText('-2').parentElement as HTMLElement;
-    expect(badge.style.color).toBe('var(--m-st-danger)');
+    expect(screen.getByText('-2')).toHaveClass('text-danger');
   });
 
-  it('FE-MOB-MVACSCR-008: an exhausted balance switches to the pending color', () => {
+  it('FE-MOB-MVACSCR-008: reports a zero balance clearly', () => {
     mocks.v = buildV({
       selectedStat: { user_id: 1, vacation_days: 30, used: 30, total_available: 30, remaining: 0, carried_over: 0 },
     });
     render(<MVacay />);
 
-    const badge = screen.getByText('0').parentElement as HTMLElement;
-    expect(badge.style.color).toBe('var(--m-st-pending)');
+    expect(screen.getByText('left')).toHaveTextContent('0 / 30 left');
   });
 
   it('FE-MOB-MVACSCR-009: hides the person card when no stat row exists', () => {
@@ -307,25 +298,16 @@ describe('MVacay', () => {
     expect(within(sheet).getByText('NL')).toBeInTheDocument();
   });
 
-  it('FE-MOB-MVACSCR-013: the year grid shows twelve month cards and reports day taps', () => {
+  it('FE-MOB-MVACSCR-013: opens the month directly and reports day taps', () => {
     render(<MVacay />);
 
     MONTHS_SHORT.forEach(name => expect(screen.getByText(name)).toBeInTheDocument());
+    expect(screen.getByText('June')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '2026-06-15' }));
     expect(mocks.v.handleDayTap).toHaveBeenCalledWith('2026-06-15');
   });
 
-  it('FE-MOB-MVACSCR-013b: the month chip in the year grid opens that month (#1811)', () => {
-    render(<MVacay />);
-
-    const chip = screen.getByRole('button', { name: 'Mar' });
-    fireEvent.click(chip);
-
-    expect(mocks.v.openMonthSlot).toHaveBeenCalledWith(2);
-  });
-
-  it('FE-MOB-MVACSCR-014: edit view swaps in the month nav, weekday row and mode switch', () => {
-    mocks.v = buildV({ view: 'edit' });
+  it('FE-MOB-MVACSCR-014: shows the month navigation, weekday row and entry modes', () => {
     render(<MVacay />);
 
     expect(screen.getByText('June')).toBeInTheDocument();
@@ -344,7 +326,7 @@ describe('MVacay', () => {
   });
 
   it('FE-MOB-MVACSCR-015: a Sunday week start moves Sunday to the front of the weekday row', () => {
-    mocks.v = buildV({ view: 'edit', weekStart: 0 });
+    mocks.v = buildV({ weekStart: 0 });
     render(<MVacay />);
 
     const headers = screen.getAllByText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/);
@@ -352,7 +334,6 @@ describe('MVacay', () => {
   });
 
   it('FE-MOB-MVACSCR-016: the mode switch drives person, company, comp and half-day logging', () => {
-    mocks.v = buildV({ view: 'edit' });
     render(<MVacay />);
 
     // The mode switch carries the selected person's name.
@@ -375,21 +356,18 @@ describe('MVacay', () => {
   });
 
   it('FE-MOB-MVACSCR-017: the company mode button disappears when company days are off', () => {
-    mocks.v = buildV({ view: 'edit', companyHolidaysEnabled: false });
+    mocks.v = buildV({ companyHolidaysEnabled: false });
     render(<MVacay />);
 
     expect(screen.queryByRole('button', { name: 'Company' })).not.toBeInTheDocument();
     expect(screen.queryByText('Company days')).not.toBeInTheDocument();
   });
 
-  it('FE-MOB-MVACSCR-018: the FAB flips between the year overview and the editor', () => {
+  it('FE-MOB-MVACSCR-018: the centre action jumps to today without opening another view', () => {
     render(<MVacay />);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit calendar' }));
-    expect(mocks.v.toggleView).toHaveBeenCalledTimes(1);
-
-    mocks.v = buildV({ view: 'edit' });
-    render(<MVacay />);
-    expect(screen.getAllByRole('button', { name: 'View year' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    expect(mocks.v.goToToday).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'View year' })).not.toBeInTheDocument();
   });
 
   it('FE-MOB-MVACSCR-019: an incoming fusion request lists what fusing grants and both actions', () => {
@@ -429,7 +407,7 @@ describe('MVacay', () => {
     expect(container.firstElementChild).toHaveClass('h-dvh');
   });
 
-  it('FE-MOB-MVACSCR-022: on a wide window the switch stands at the head of the rail, not over the calendar', () => {
+  it('FE-MOB-MVACSCR-022: on a wide window Today stands at the head of the rail, not over the calendar', () => {
     setSizeClass('wide');
     render(
       <>
@@ -439,19 +417,16 @@ describe('MVacay', () => {
       { initialEntries: ['/vacay'] }
     );
     const rail = screen.getByRole('navigation', { name: 'Navigation' });
-    // One switch, and it is the rail's first button.
-    expect(screen.getAllByRole('button', { name: 'Edit calendar' })).toHaveLength(1);
+    // One Today action, and it is the rail's first button.
+    expect(screen.getAllByRole('button', { name: 'Today' })).toHaveLength(1);
     const head = within(rail).getAllByRole('button')[0];
-    expect(head).toHaveAccessibleName('Edit calendar');
+    expect(head).toHaveAccessibleName('Today');
     fireEvent.click(head);
-    expect(mocks.v.toggleView).toHaveBeenCalledTimes(1);
+    expect(mocks.v.goToToday).toHaveBeenCalledTimes(1);
   });
 
-  it('FE-MOB-MVACSCR-023: each month of the year grid names its weekday columns, from the first day of the week', () => {
-    mocks.v = buildV({ weekStart: 0 });
+  it('FE-MOB-MVACSCR-023: the weekday row uses the calendar caption in capitals', () => {
     render(<MVacay />);
-    const grid = screen.getAllByRole('button', { name: 'Jan' })[0].parentElement as HTMLElement;
-    const letters = Array.from(grid.querySelectorAll('[aria-hidden="true"] > span')).map((el) => el.textContent);
-    expect(letters).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+    expect(screen.getByText('Mon')).toHaveClass('text-caption', 'uppercase');
   });
 });

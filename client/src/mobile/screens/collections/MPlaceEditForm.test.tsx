@@ -56,7 +56,7 @@ describe('MPlaceEditForm', () => {
     expect(screen.queryByRole('button', { name: 'Rome 2026' })).toBeNull();
   });
 
-  it('FE-MOB-PLACEEDITFORM-004: the category tile beside the name picks the category of the draft', () => {
+  it('FE-MOB-PLACEEDITFORM-004: the category field updates the category of the draft', () => {
     const edit = editing();
     render(<MPlaceEditForm edit={edit} categories={CATEGORIES} t={t} />);
     fireEvent.click(screen.getByRole('button', { name: 'collections.category: collections.noCategory' }));

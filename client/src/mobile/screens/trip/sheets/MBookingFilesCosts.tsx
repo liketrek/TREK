@@ -36,6 +36,7 @@ export default function MBookingFilesCosts({
     <>
       {showFiles && (
         <PlFileAttach
+          grouped
           planner={planner}
           files={pendingFiles}
           onAdd={files => setPendingFiles(prev => [...prev, ...files])}

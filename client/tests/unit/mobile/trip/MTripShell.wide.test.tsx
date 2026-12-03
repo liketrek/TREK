@@ -216,12 +216,19 @@ describe('MTripShell on a wide window', () => {
   it('FE-MOB-SHELLW-008: beside the plan there is no all-days switch to empty it, on the bare map and beside the places there is', () => {
     setSizeClass('split');
     renderShell();
+    const openCalendar = () => fireEvent.click(screen.getByRole('button', { name: 'planner.days' }));
+    const closeCalendar = () => fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+    openCalendar();
     expect(screen.queryByRole('button', { name: 'mobileTrip.allDays' })).not.toBeInTheDocument();
+    closeCalendar();
 
     fireEvent.click(screen.getByRole('button', { name: 'trip.mobilePlaces' }));
+    openCalendar();
     expect(screen.getByRole('button', { name: 'mobileTrip.allDays' })).toBeInTheDocument();
+    closeCalendar();
 
     fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.hidePane' }));
+    openCalendar();
     expect(screen.getByRole('button', { name: 'mobileTrip.allDays' })).toBeInTheDocument();
   });
 

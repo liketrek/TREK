@@ -1,8 +1,8 @@
-import { Loader2, MapPin, MapPinCheck, MapPinOff, Search } from 'lucide-react';
+import { ArrowRight, Loader2, MapPin, MapPinCheck, MapPinOff, Search } from 'lucide-react';
 import { useLocationSearch } from '../../../components/shared/useLocationSearch';
 import type { MapMatch } from '../../../repo/mapMatchRepo';
 import type { TranslationFn } from '../../../types';
-import { Eyebrow, INPUT_CLS } from './MCollSheetKit';
+import { AMOUNT_FIELD_CLS } from '../trip/sheets/PlSheetChrome';
 
 interface MCollLocationSearchProps {
   picked: boolean;
@@ -19,7 +19,6 @@ export default function MCollLocationSearch({ picked, onPick, t }: MCollLocation
   const { query, setQuery, results, searching, noResults, search, pick } = useLocationSearch(onPick);
   return (
     <>
-      <Eyebrow className="mb-[6px] mt-[14px]">{t('collections.findPosition').toUpperCase()}</Eyebrow>
       {!picked && (
         <p className="mb-2 flex items-start gap-1.5 text-caption text-m-muted">
           <MapPinOff size={13} strokeWidth={2} aria-hidden="true" className="mt-px flex-none text-warning" />
@@ -34,33 +33,38 @@ export default function MCollLocationSearch({ picked, onPick, t }: MCollLocation
       )}
       <form
         role="search"
-        className="flex items-center gap-2"
+        className={`${AMOUNT_FIELD_CLS} pe-1`}
         onSubmit={(e) => {
           e.preventDefault();
           void search();
         }}
       >
+        <Search size={15} strokeWidth={2} className="flex-none text-m-muted" aria-hidden />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('collections.findPositionPlaceholder')}
           aria-label={t('collections.findPosition')}
           enterKeyHint="search"
-          className={INPUT_CLS}
+          className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-m-muted"
         />
         <button
           type="submit"
           disabled={!query.trim() || searching}
           aria-label={t('common.search')}
-          className="grid h-10 w-10 flex-none place-items-center rounded-full border border-m-rowbr bg-m-ic text-m-ink disabled:opacity-40"
+          className="grid size-9 flex-none place-items-center rounded-lg bg-m-ic text-m-ink disabled:opacity-40"
         >
-          {searching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
+          {searching ? (
+            <Loader2 size={16} className="animate-spin" aria-hidden />
+          ) : (
+            <ArrowRight size={16} className="rtl:rotate-180" aria-hidden />
+          )}
         </button>
       </form>
       {noResults && <p className="mt-2 text-caption text-m-faint">{t('planner.noPlacesFound')}</p>}
       {results.length > 0 && (
         <ul
-          className="mt-2 overflow-hidden rounded-xl border border-m-rowbr"
+          className="mt-2 overflow-hidden rounded-xl border border-m-rowbr bg-m-sheetop"
           aria-label={t('collections.findPosition')}
         >
           {results.map((spot, i) => (

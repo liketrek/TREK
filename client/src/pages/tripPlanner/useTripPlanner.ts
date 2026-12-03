@@ -108,7 +108,7 @@ function loadedOnOpenInstead(): void {}
  * called where its code used to sit, so React still runs every effect in the
  * order it always did.
  */
-export function useTripPlanner() {
+export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } = {}) {
   const { id } = useParams<{ id: string }>()
   // The route param is a string; convert once here so every downstream component
   // prop and store call gets a real number. An absent/invalid id becomes NaN,
@@ -377,7 +377,7 @@ export function useTripPlanner() {
     () => allPlaces.filter(place => place.trip_id === tripId).map(place => place.id),
     [allPlaces, tripId],
   )
-  usePlaceDeepLink({ searchParams, setSearchParams, placeIds: allPlaceIds, selectPlace: setSelectedPlaceId })
+  usePlaceDeepLink({ searchParams, setSearchParams, placeIds: allPlaceIds, selectPlace: setSelectedPlaceId, navigationState: placeLinkState })
   // The dialog state this hook reads further down as well as returning it.
   const {
     setShowPlaceForm, editingPlace, setEditingPlace, setPrefillCoords, editingAssignmentId, setEditingAssignmentId,
@@ -636,7 +636,7 @@ export function useTripPlanner() {
   })
 
   const {
-    openPlaceEditor, stopDraftToForm, stopDraftDuplicate, openManualRoadtripStop, serviceStopMode,
+    openPlaceEditor, stopDraftToForm, stopDraftDuplicate, openManualRoadtripStop, openNewPlaceForDay, serviceStopMode,
     handleMapContextMenu, openAddPlaceFromPoi, handlePoiClick,
   } = usePlaceFormOpeners({
     trip, can, placeLang, isMobile, days, places, assignments, tripAccommodations, handlePlaceClick,
@@ -806,7 +806,7 @@ export function useTripPlanner() {
     roadtripSettingsLoading: !roadtripPreferencesState.ready && !roadtripPreferencesState.failed,
     saveRoadtripLimit: roadtripPreferencesState.ready && can('day_edit', trip) ? saveRoadtripLimit : undefined,
     roadtripVias, addRoadtripVia, moveRoadtripVia, removeRoadtripVia, dayBoundaryControls, resetDayBoundaries,
-    manualStopTargetFor, openManualRoadtripStop, serviceStopMode, setServiceStopForm,
+    manualStopTargetFor, openManualRoadtripStop, openNewPlaceForDay, serviceStopMode, setServiceStopForm,
     refuel, askRefuel, acceptRefuel,
     routeAlternatives, askRouteAlternatives, chooseRouteAlternative, alternativeOverlays, alternativeFocusPoints, mapFocusPoints, roadtripMapVias, focusRoadtripPoint,
     stayDraft, setStayDraft, editRoadtripStay, setRoadtripStay, roadtripEndDay, roadtripStay,

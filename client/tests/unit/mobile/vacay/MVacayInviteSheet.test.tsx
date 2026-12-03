@@ -138,8 +138,8 @@ describe('MVacayInviteSheet', () => {
     });
     renderSheet();
 
-    const row = (await screen.findByText('dan')).closest('div') as HTMLElement;
-    expect(within(row).getByText('(pending)')).toBeInTheDocument();
+    const row = (await screen.findByText('dan')).closest('li') as HTMLElement;
+    expect(screen.getByRole('heading', { name: 'pending' })).toBeInTheDocument();
 
     fireEvent.click(within(row).getByRole('button', { name: 'Cancel' }));
     expect(cancelInvite).toHaveBeenCalledWith(9);

@@ -42,12 +42,12 @@ describe('MPackingImportSheet', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('FE-MOB-PACKIMP-002: renders the hint, textarea and a disabled zero-count submit', () => {
+  it('FE-MOB-PACKIMP-002: keeps the format help collapsed and the empty import button disabled', () => {
     setup()
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'packing.importTitle')
-    expect(screen.getByText('packing.importHint')).toBeInTheDocument()
+    expect(screen.getByText('packing.importHint')).not.toBeVisible()
     expect(screen.getByPlaceholderText('packing.importPlaceholder')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'packing.importAction:0' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'packing.import' })).toBeDisabled()
   })
 
   it('FE-MOB-PACKIMP-003: counts the parsed lines in the submit label', () => {
@@ -58,7 +58,7 @@ describe('MPackingImportSheet', () => {
   it('FE-MOB-PACKIMP-004: warns when text parses to nothing', () => {
     setup(',')
     expect(screen.getByText('packing.importEmpty')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'packing.importAction:0' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'packing.import' })).toBeDisabled()
   })
 
   it('FE-MOB-PACKIMP-005: keeps the warning hidden for blank input', () => {
@@ -144,7 +144,8 @@ describe('MPackingImportSheet', () => {
 
   it('FE-MOB-PACKIMP-013: explains the Markdown form and lets the file picker take .md (#875)', () => {
     setup()
-    expect(screen.getByText('packing.importHintMarkdown')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('nav.help'))
+    expect(screen.getByText('packing.importHintMarkdown')).toBeVisible()
     expect(document.querySelector('input[type="file"]')).toHaveAttribute('accept', '.csv,.txt,.md,.markdown,text/markdown')
   })
 

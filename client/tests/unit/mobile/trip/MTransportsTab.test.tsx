@@ -113,6 +113,11 @@ function cardOf(title: string): HTMLElement {
   return el
 }
 
+function chooseCardAction(title: string, label: string) {
+  fireEvent.click(within(cardOf(title)).getByRole('button', { name: 'mobileNav.more' }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: title })).getByRole('button', { name: label }))
+}
+
 describe('MTransportsTab', () => {
   beforeEach(() => {
     vi.mocked(openFile).mockClear()
@@ -241,33 +246,34 @@ describe('MTransportsTab', () => {
     expect(shell.openSheet).toHaveBeenCalledWith('transport', { reservationId: 101 })
   })
 
-  it('FE-MOB-TRTAB-016: toggles the reservation status from the dot', async () => {
+  it('FE-MOB-TRTAB-016: toggles the reservation status from the overflow menu', async () => {
     const p = planner()
     renderTab(p)
-    fireEvent.click(within(cardOf('HND to ITM')).getByRole('button', { name: 'reservations.pending' }))
+    chooseCardAction('HND to ITM', 'reservations.bookingStatus: reservations.pending')
     await waitFor(() => expect(p.tripActions.toggleReservationStatus).toHaveBeenCalledWith(7, 101))
   })
 
-  it('FE-MOB-TRTAB-029: the dot inside the status button is laid out as a box, so it shows', () => {
+  it('FE-MOB-TRTAB-029: the header has one menu and a decorative category icon', () => {
     renderTab(planner())
-    const toggle = within(cardOf('HND to ITM')).getByRole('button', { name: 'reservations.pending' })
-    // The dot is a bare span sized by width and height: only a flex (or block) parent gives it its box.
-    expect(toggle).toHaveClass('flex')
-    expect(toggle.querySelector('span')).toHaveClass('h-[7px]', 'w-[7px]')
+    const header = within(cardOf('HND to ITM'))
+    expect(header.getByRole('button', { name: 'mobileNav.more' })).toBeVisible()
+    expect(header.queryByRole('button', { name: 'reservations.pending' })).not.toBeInTheDocument()
+    expect(cardOf('HND to ITM').querySelector('.lucide-plane')).toBeInTheDocument()
+    expect(header.getByText('reservations.type.flight')).toHaveClass('sr-only')
   })
 
   it('FE-MOB-TRTAB-017: toasts when the status toggle fails', async () => {
     const p = planner()
     vi.mocked(p.tripActions.toggleReservationStatus).mockRejectedValueOnce(new Error('offline'))
     renderTab(p)
-    fireEvent.click(within(cardOf('HND to ITM')).getByRole('button', { name: 'reservations.pending' }))
+    chooseCardAction('HND to ITM', 'reservations.bookingStatus: reservations.pending')
     await waitFor(() => expect(p.toast.error).toHaveBeenCalledWith('reservations.toast.updateError'))
   })
 
   it('FE-MOB-TRTAB-018: opens the transport editor with the row and its day', () => {
     const p = planner()
     renderTab(p)
-    fireEvent.click(within(cardOf('Shinkansen Nozomi')).getByRole('button', { name: 'common.edit' }))
+    chooseCardAction('Shinkansen Nozomi', 'common.edit')
     expect(p.setEditingTransport).toHaveBeenCalledWith(expect.objectContaining({ id: 102 }))
     expect(p.setTransportModalDayId).toHaveBeenCalledWith(1)
     expect(p.setShowTransportModal).toHaveBeenCalledWith(true)
@@ -276,7 +282,7 @@ describe('MTransportsTab', () => {
   it('FE-MOB-TRTAB-019: deletes after confirming and toasts on failure', async () => {
     const p = planner({ handleDeleteReservation: vi.fn(() => Promise.reject(new Error('boom'))) as unknown as TripPlanner['handleDeleteReservation'] })
     renderTab(p)
-    fireEvent.click(within(cardOf('HND to ITM')).getByRole('button', { name: 'common.delete' }))
+    chooseCardAction('HND to ITM', 'common.delete')
     const dialog = screen.getByRole('dialog', { name: 'reservations.confirm.deleteTitle' })
     expect(within(dialog).getByText('reservations.confirm.deleteBody:HND to ITM')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByText('common.delete'))
@@ -302,6 +308,7 @@ describe('MTransportsTab', () => {
   it('FE-MOB-TRTAB-022: filters by assigned traveler and shows the avatars on the card', () => {
     renderTab()
     expect(within(cardOf('HND to ITM')).getByText('reservations.travelers.label')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'reservations.travelers.label' }))
     const ada = screen.getByTitle('Ada')
     fireEvent.click(ada)
     expect(screen.getByText('HND to ITM')).toBeInTheDocument()
@@ -319,7 +326,7 @@ describe('MTransportsTab', () => {
   it('FE-MOB-TRTAB-024: cancelling the confirm keeps the transport', () => {
     const p = planner()
     renderTab(p)
-    fireEvent.click(within(cardOf('HND to ITM')).getByRole('button', { name: 'common.delete' }))
+    chooseCardAction('HND to ITM', 'common.delete')
     fireEvent.click(within(screen.getByRole('dialog')).getByText('common.cancel'))
     expect(p.handleDeleteReservation).not.toHaveBeenCalled()
     expect(screen.getByText('HND to ITM')).toBeInTheDocument()
@@ -328,7 +335,7 @@ describe('MTransportsTab', () => {
   it('FE-MOB-TRTAB-025: opens the editor without a day for an unassigned transport', () => {
     const p = planner()
     renderTab(p)
-    fireEvent.click(within(cardOf('Airport shuttle')).getByRole('button', { name: 'common.edit' }))
+    chooseCardAction('Airport shuttle', 'common.edit')
     expect(p.setTransportModalDayId).toHaveBeenCalledWith(null)
   })
 
@@ -381,5 +388,15 @@ describe('MTransportsTab', () => {
     renderTab(planner(), buildShell({ transportsCompact: true }))
     expect(screen.getByText('HND to ITM')).toBeInTheDocument()
     expect(screen.queryByTestId('plugin-frame')).not.toBeInTheDocument()
+  })
+
+  it('finds flight numbers but excludes protected booking codes from search', () => {
+    renderTab(planner({ settings: buildSettings({ time_format: '24h', blur_booking_codes: true }) }))
+    const search = screen.getByRole('searchbox', { name: 'reservations.searchPlaceholder' })
+    fireEvent.change(search, { target: { value: 'abc123' } })
+    expect(screen.getByRole('status')).toHaveTextContent('reservations.noMatches')
+    fireEvent.change(search, { target: { value: 'nh203' } })
+    expect(screen.getByText('HND to ITM')).toBeInTheDocument()
+    expect(screen.queryByText('Airport shuttle')).not.toBeInTheDocument()
   })
 })

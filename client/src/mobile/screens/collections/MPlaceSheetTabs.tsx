@@ -14,8 +14,8 @@ import { MPlaceMediaView } from './MPlaceMediaSection';
 import { MVisitsView } from './MVisitsSection';
 
 /**
- * The tabs of the one place view on the phone, the desktop's twin: a row of
- * pills that stays at the top while the cards scroll, each counting what it holds.
+ * Place sections stay in reach while the detail cards scroll. Wrapping keeps
+ * the options visible without a sideways gesture on narrow screens.
  */
 export default function MPlaceSheetTabs({
   sheet,
@@ -35,7 +35,7 @@ export default function MPlaceSheetTabs({
       <div
         role="tablist"
         aria-label={t('placeSheet.tabs')}
-        className="sticky top-0 z-[2] -mx-4 flex gap-[6px] overflow-x-auto bg-m-sheetop px-4 py-[10px] [scrollbar-width:none]"
+        className="sticky top-0 z-[2] -mx-1 flex flex-wrap gap-1 bg-m-sheetop px-1 py-2.5"
       >
         {PLACE_TABS.map((key) => {
           const on = tab === key;
@@ -50,8 +50,8 @@ export default function MPlaceSheetTabs({
               onClick={() => sheet.setTab(key)}
               className={
                 on
-                  ? 'inline-flex flex-none items-center gap-[6px] rounded-full bg-m-act px-[13px] py-[7px] text-caption font-bold text-m-actfg'
-                  : 'inline-flex flex-none items-center gap-[6px] rounded-full border border-m-rowbr bg-m-ic px-[13px] py-[7px] text-caption font-semibold text-m-muted'
+                  ? 'inline-flex min-h-10 max-w-full items-center gap-1 rounded-xl bg-m-act px-2.5 py-1 text-start text-caption font-semibold text-m-actfg'
+                  : 'inline-flex min-h-10 max-w-full items-center gap-1 rounded-xl bg-m-ic px-2.5 py-1 text-start text-caption font-semibold text-m-muted'
               }
             >
               {t(PLACE_TAB_LABEL[key])}

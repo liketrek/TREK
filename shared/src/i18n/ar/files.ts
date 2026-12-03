@@ -38,6 +38,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'صور، PDF، DOC، DOCX، XLS، XLSX، TXT، CSV · حد أقصى 50 ميغابايت',
   'files.uploading': 'جارٍ الرفع...',
   'files.filterAll': 'الكل',
+  'files.search': 'ابحث في الملفات',
+  'files.noMatches': 'لم يتم العثور على ملفات',
   'files.filterPdf': 'ملفات PDF',
   'files.filterImages': 'الصور',
   'files.filterDocs': 'المستندات',

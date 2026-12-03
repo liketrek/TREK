@@ -23,6 +23,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Gambar, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Maks 50 MB',
   'files.uploading': 'Mengunggah...',
   'files.filterAll': 'Semua',
+  'files.search': 'Cari berkas',
+  'files.noMatches': 'Tidak ada berkas yang cocok',
   'files.filterPdf': 'PDFs',
   'files.filterImages': 'Gambar',
   'files.filterDocs': 'Dokumen',

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Check } from 'lucide-react'
 import { scrollAnchorIntoView } from '../../hooks/useAnchoredPosition'
+import { useOverlay } from '../../hooks/overlayStack'
 import { useTranslation } from '../../i18n'
 import { selectionHaptic } from '../../native/haptics'
 import { useAnchoredPopover } from './useAnchoredPopover'
@@ -99,6 +100,9 @@ export default function CustomSelect({
   // resizes the viewport, instead of freezing at the rect measured on open (#1999).
   const { open, bounded, box: anchored, setOpen } = useAnchoredPopover(ref, { disabled })
   const menuOpen = open && (!bounded || !!anchored)
+  const formRect = menuOpen && !bounded ? ref.current?.closest('.m-form-sheet .m-fs-body')?.getBoundingClientRect() : undefined
+  const expandedWidth = formRect && anchored ? Math.min(MENU_MAX_WIDTH, formRect.width - 36) : 0
+  const expandMenu = Boolean(formRect && anchored && expandedWidth > anchored.width + 12)
 
   useEffect(() => {
     if (!menuOpen || !searchable || !searchRef.current) return
@@ -161,14 +165,11 @@ export default function CustomSelect({
     setSearch('')
     triggerRef.current?.focus()
   }
+  useOverlay(open, closeMenu, true)
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (disabled) return
-    if (event.key === 'Escape' && open) {
-      event.preventDefault()
-      event.stopPropagation()
-      closeMenu()
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       const backwards = event.key === 'ArrowUp'
       if (!open) {
@@ -191,6 +192,7 @@ export default function CustomSelect({
         ref={triggerRef}
         id={id}
         data-field-trigger=""
+        data-select-has-badge={selected?.badge && !selected.icon ? '' : undefined}
         type="button"
         aria-label={ariaLabel}
         aria-expanded={open}
@@ -212,11 +214,11 @@ export default function CustomSelect({
         onMouseLeave={e => { if (!open) e.currentTarget.style.borderColor = 'var(--border-primary)' }}
       >
         {selected?.icon && <span style={{ display: 'flex', flexShrink: 0 }}>{selected.icon}</span>}
-        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selected ? 'var(--text-primary)' : 'var(--text-faint)' }}>
+        <span data-select-label="" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selected ? 'var(--text-primary)' : 'var(--text-faint)' }}>
           {selected ? selected.label : placeholder}
         </span>
         {selected?.badge && (
-          <span style={{
+          <span data-select-badge="" style={{
             flexShrink: 0, fontSize: 'calc(10px * var(--fs-scale-caption, 1))', fontWeight: 600, color: 'var(--text-muted)',
             background: 'var(--bg-tertiary)', padding: '2px 7px', borderRadius: 999,
             letterSpacing: '0.01em',
@@ -227,16 +229,17 @@ export default function CustomSelect({
 
       {/* Dropdown */}
       {menuOpen && createPortal(
-        <div ref={dropRef} id={menuId} role="group" aria-label={ariaLabel || selected?.label || placeholder || undefined} onKeyDown={handleKeyDown} style={{
+        <div ref={dropRef} id={menuId} role="group" aria-label={ariaLabel || selected?.label || placeholder || undefined}
+          className={formRect ? 'm-root m-form-select-menu' : undefined} onKeyDown={handleKeyDown} style={{
           position: 'fixed',
           ...(anchored
             ? {
                 ...(anchored.flipped ? { bottom: anchored.bottom } : { top: anchored.top }),
-                left: anchored.left,
+                left: expandMenu && formRect ? Math.max(8, formRect.left + 18) : anchored.left,
                 // Never narrower than the trigger, and never past the right-hand edge of
                 // the window. The cap is read at render time rather than measured, and
                 // that is enough: every reason the anchor moved already re-renders this.
-                ...(!bounded && menuFit === 'content'
+                ...(expandMenu ? { width: expandedWidth } : !bounded && menuFit === 'content'
                   ? {
                       minWidth: anchored.width,
                       width: 'max-content',
@@ -310,6 +313,8 @@ export default function CustomSelect({
                   <button
                     key={option.value}
                     type="button"
+                    data-select-option=""
+                    aria-pressed={isSelected}
                     onClick={() => { if (!isSelected) selectionHaptic(); onChange(option.value); closeMenu() }}
                     style={{
                       width: '100%', display: 'flex', alignItems: 'center', gap: 8,
@@ -322,9 +327,9 @@ export default function CustomSelect({
                     onMouseLeave={e => e.currentTarget.style.background = isSelected ? 'var(--bg-hover)' : 'transparent'}
                   >
                     {option.icon && <span style={{ display: 'flex', flexShrink: 0 }}>{option.icon}</span>}
-                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{option.label}</span>
+                    <span data-select-label="" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{option.label}</span>
                     {option.badge && (
-                      <span style={{
+                      <span data-select-badge="" style={{
                         flexShrink: 0, fontSize: 'calc(10px * var(--fs-scale-caption, 1))', fontWeight: 600, color: 'var(--text-muted)',
                         background: 'var(--bg-tertiary)', padding: '2px 7px', borderRadius: 999,
                         letterSpacing: '0.01em',

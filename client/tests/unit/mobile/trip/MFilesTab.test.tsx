@@ -96,8 +96,15 @@ function renderTab(plannerOverrides: Partial<TripPlanner> = {}, shellOverrides: 
   return { ...view, planner, shell, rerenderWith }
 }
 
-function tile(labelKey: string): HTMLButtonElement {
-  return screen.getByText(labelKey).closest('button') as HTMLButtonElement
+function openFilters() {
+  const open = screen.queryByRole('dialog', { name: 'places.filters' })
+  if (open) return within(open)
+  fireEvent.click(screen.getByRole('button', { name: /^places\.filters/ }))
+  return within(screen.getByRole('dialog', { name: 'places.filters' }))
+}
+
+function chooseFilter(labelKey: string) {
+  fireEvent.click(openFilters().getByRole('button', { name: new RegExp(`^${labelKey} `) }))
 }
 
 function rowNames(): string[] {
@@ -129,26 +136,32 @@ describe('MFilesTab', () => {
     vi.restoreAllMocks()
   })
 
-  it('FE-MOB-FTAB-001: shows the mascot empty state and no filter grid without files', () => {
-    renderTab({ files: [] } as unknown as Partial<TripPlanner>)
+  it('FE-MOB-FTAB-001: offers the upload at the empty state, without search or filters', () => {
+    const { container } = renderTab({ files: [] } as unknown as Partial<TripPlanner>)
     expect(screen.getByText('mobileTrip.filesEmpty')).toBeInTheDocument()
-    expect(screen.queryByText('files.filterAll')).not.toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'places.filters' })).not.toBeInTheDocument()
+    const picker = vi.spyOn(hiddenInput(container), 'click')
+    fireEvent.click(screen.getByRole('button', { name: 'common.upload' }))
+    expect(picker).toHaveBeenCalledOnce()
   })
 
-  it('FE-MOB-FTAB-002: counts every filter tile over the whole file list', () => {
+  it('FE-MOB-FTAB-002: lists all filter counts in the filter sheet', () => {
     renderTab()
-    expect(tile('files.filterAll').textContent).toBe('files.filterAll5')
-    expect(tile('files.filterPdf').textContent).toBe('files.filterPdf1')
-    expect(tile('files.filterImages').textContent).toBe('files.filterImages2')
-    expect(tile('files.filterDocs').textContent).toBe('files.filterDocs2')
-    expect(tile('files.filterStarred').textContent).toBe('files.filterStarred1')
-    expect(tile('files.filterCollab').textContent).toBe('files.filterCollab1')
+    const filters = openFilters()
+    expect(filters.getByRole('button', { name: 'files.filterAll 5' })).toHaveAttribute('aria-pressed', 'true')
+    expect(filters.getByRole('button', { name: 'files.filterPdf 1' })).toBeInTheDocument()
+    expect(filters.getByRole('button', { name: 'files.filterImages 2' })).toBeInTheDocument()
+    expect(filters.getByRole('button', { name: 'files.filterDocs 2' })).toBeInTheDocument()
+    expect(filters.getByRole('button', { name: 'files.filterStarred 1' })).toBeInTheDocument()
+    expect(filters.getByRole('button', { name: 'files.filterCollab 1' })).toBeInTheDocument()
   })
 
-  it('FE-MOB-FTAB-003: drops the collab tile when no file came from a note', () => {
+  it('FE-MOB-FTAB-003: omits the notes filter when no file came from a note', () => {
     renderTab({ files: [GUIDE, BEACH] } as unknown as Partial<TripPlanner>)
-    expect(screen.queryByText('files.filterCollab')).not.toBeInTheDocument()
-    expect(screen.getByText('files.filterAll')).toBeInTheDocument()
+    const filters = openFilters()
+    expect(filters.queryByText('files.filterCollab')).not.toBeInTheDocument()
+    expect(filters.getByText('files.filterAll')).toBeInTheDocument()
   })
 
   it('FE-MOB-FTAB-004: sorts starred files to the top', () => {
@@ -158,44 +171,58 @@ describe('MFilesTab', () => {
 
   it('FE-MOB-FTAB-005: a filter narrows the list to its bucket', () => {
     renderTab()
-    fireEvent.click(tile('files.filterDocs'))
+    chooseFilter('files.filterDocs')
     expect(rowNames()).toEqual(['notes.txt', 'board.pkpass'])
 
-    fireEvent.click(tile('files.filterImages'))
+    chooseFilter('files.filterImages')
     expect(rowNames()).toEqual(['beach.jpg', 'idea.png'])
 
-    fireEvent.click(tile('files.filterStarred'))
+    chooseFilter('files.filterStarred')
     expect(rowNames()).toEqual(['beach.jpg'])
 
-    fireEvent.click(tile('files.filterCollab'))
+    chooseFilter('files.filterCollab')
     expect(rowNames()).toEqual(['idea.png'])
   })
 
-  it('FE-MOB-FTAB-006: an empty filter result keeps the grid and shows the hint', () => {
+  it('FE-MOB-FTAB-006: shows that there are no matches and offers to reset the filter', () => {
     renderTab({ files: [BEACH] } as unknown as Partial<TripPlanner>)
-    fireEvent.click(tile('files.filterPdf'))
+    chooseFilter('files.filterPdf')
     expect(rowNames()).toEqual([])
-    expect(screen.getByText('mobileTrip.filesEmpty')).toBeInTheDocument()
-    expect(screen.getByText('files.filterPdf')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('files.noMatches')
+    expect(screen.getByRole('button', { name: 'places.filters, files.filterPdf' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'collections.library.resetFilters' }))
+    expect(rowNames()).toEqual(['beach.jpg'])
   })
 
-  it('FE-MOB-FTAB-007: a row carries size, date, uploader and its link labels', () => {
+  it('searches accent-insensitively and combines matching files with the active type', () => {
+    const file = { ...GUIDE, description: 'Réservation du train' }
+    renderTab({ files: [file, BEACH] } as unknown as Partial<TripPlanner>)
+    const search = screen.getByRole('searchbox', { name: 'files.search' })
+    fireEvent.change(search, { target: { value: 'reservation' } })
+    expect(rowNames()).toEqual(['guide.pdf'])
+    fireEvent.change(search, { target: { value: 'Fushimi Inari' } })
+    expect(rowNames()).toEqual(['guide.pdf'])
+    chooseFilter('files.filterImages')
+    expect(rowNames()).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'collections.library.resetFilters' }))
+    expect(search).toHaveValue('')
+    expect(rowNames()).toEqual(['beach.jpg', 'guide.pdf'])
+  })
+
+  it('FE-MOB-FTAB-007: a linked row shows its source, and an unlinked row shows its date', () => {
     renderTab()
-    expect(screen.getByText('2.0 KB')).toBeInTheDocument()
+    expect(screen.queryByText('2.0 KB')).not.toBeInTheDocument()
     expect(screen.getAllByText('May 1').length).toBeGreaterThan(0)
-    expect(screen.getByText('ada')).toBeInTheDocument()
-    expect(screen.getByText('A')).toBeInTheDocument()
-    // Each link is a badge of its own, the kind beside the name, with no dot between.
+    expect(screen.queryByText('ada')).not.toBeInTheDocument()
+    // Each link shows the kind beside the name in the row's metadata.
     const place = screen.getByText('Fushimi Inari')
     expect(place.parentElement?.textContent).toBe('files.sourcePlanFushimi Inari')
     expect(screen.getByText('files.sourceCollab')).toBeInTheDocument()
     expect(place.closest('div')?.textContent).not.toContain('·')
   })
 
-  it('FE-MOB-FTAB-028: in Arabic a size reads "2.0 KB", and names keep their own direction', () => {
+  it('FE-MOB-FTAB-028: filenames keep their own direction', () => {
     renderTab()
-    expect(screen.getByText('2.0 KB')).toHaveAttribute('dir', 'ltr')
-    expect(screen.getByText('ada')).toHaveAttribute('dir', 'auto')
     for (const node of screen.queryAllByText(NAME_RE)) expect(node).toHaveAttribute('dir', 'auto')
   })
 
@@ -235,6 +262,17 @@ describe('MFilesTab', () => {
     // Past the end the panel clamps instead of unmounting the viewer.
     fireEvent.click(screen.getByText('lb-next'))
     expect(screen.getByTestId('lightbox')).toHaveAttribute('data-index', '1')
+  })
+
+  it('keeps the open image visible when a background update changes the file order', () => {
+    const { planner, shell, rerender } = renderTab()
+    fireEvent.click(screen.getByText('idea.png'))
+    const files = [{ ...IDEA, starred: 1 }, ...FILES.filter(file => file.id !== IDEA.id)]
+    rerender(<MFilesTab planner={{ ...planner, files }} shell={shell} />)
+
+    const preview = screen.getByTestId('lightbox')
+    expect(preview).toHaveAttribute('data-index', '0')
+    expect(preview).toHaveTextContent('idea.png')
   })
 
   it('FE-MOB-FTAB-012: a non-media row opens through the browser-native helper', () => {
@@ -429,6 +467,17 @@ describe('MFilesTab', () => {
     expect(openFile).toHaveBeenCalledWith('/api/trips/1/files/1/download', 'guide.pdf')
     fireEvent.click(within(pane).getByRole('button', { name: /files\.link/ }))
     expect(screen.getByTestId('link-sheet')).toHaveAttribute('data-file', '1')
+  })
+
+  it('keeps focus in the search when the split preview goes away', () => {
+    setSizeClass('split')
+    vi.spyOn(fileRepo, 'previewUrl').mockResolvedValue('/signed')
+    renderTab()
+    const search = screen.getByRole('searchbox')
+    search.focus()
+    fireEvent.change(search, { target: { value: 'missing' } })
+    expect(search).toHaveFocus()
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
 
   it('FE-MOB-FTAB-025: the header trash signal opens the trash sheet', () => {

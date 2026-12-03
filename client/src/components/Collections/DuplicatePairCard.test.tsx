@@ -122,7 +122,7 @@ describe('DuplicatePairCard', () => {
     const user = userEvent.setup();
     const { props, container } = setup({ variant: 'sheet' });
     const card = within(container).getByRole('article');
-    expect(card.className).toContain('bg-m-sheet');
+    expect(card).toHaveClass('bg-m-ic');
     expect(screen.getByText('The same name at the same spot')).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: /Keep this one/ })[1]);
     expect(props.onMerge).toHaveBeenCalledWith('b');

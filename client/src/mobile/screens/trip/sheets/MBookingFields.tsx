@@ -1,4 +1,4 @@
-import { Check, Trash2 } from 'lucide-react';
+import { Check, Trash2, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { SPLIT_COLORS } from '../../../../components/Budget/BudgetPanel.constants';
@@ -7,7 +7,7 @@ import CustomSelect from '../../../../components/shared/CustomSelect';
 import CustomTimePicker from '../../../../components/shared/CustomTimePicker';
 import GuestBadge from '../../../../components/shared/GuestBadge';
 import type { TripMember } from '../../../../types';
-import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS } from './PlSheetChrome';
+import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FORM_LABEL_CLS, FormSheetSection } from './PlSheetChrome';
 
 /**
  * The fields the booking and transport sheets share: booking code with the
@@ -24,6 +24,34 @@ type BookingStatus = 'pending' | 'confirmed';
 /** The sheet's own translate function, so these fields read the same strings as the rest of it. */
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
+export function MBookingTypeOptions<T extends string>({
+  t,
+  options,
+  value,
+  onChange,
+}: {
+  t: Translate;
+  options: ReadonlyArray<{ value: T; labelKey: string; Icon: LucideIcon }>;
+  value: string;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <CustomSelect
+      ariaLabel={t('reservations.bookingType')}
+      value={value}
+      options={options.map(({ value, labelKey, Icon }) => ({
+        value,
+        label: t(labelKey),
+        icon: <Icon size={16} aria-hidden />,
+      }))}
+      onChange={(next) => {
+        const option = options.find((item) => item.value === next);
+        if (option) onChange(option.value);
+      }}
+    />
+  );
+}
+
 interface MBookingCodeStatusProps {
   t: Translate;
   code: string;
@@ -39,46 +67,48 @@ interface MBookingCodeStatusProps {
  */
 export function MBookingCodeStatus({ t, code, onCodeChange, status, onStatusChange }: MBookingCodeStatusProps) {
   return (
-    <div className="mt-3 flex flex-col gap-3">
-      <div className="min-w-0">
-        <Eyebrow className="mb-[5px] uppercase">{t('reservations.confirmationCode')}</Eyebrow>
-        <BookingCodeInput
-          value={code}
-          onChange={(e) => onCodeChange(e.target.value)}
-          placeholder={t('reservations.confirmationPlaceholder')}
-          className={FIELD_CLS}
-        />
-      </div>
-      <div className="min-w-0">
-        <Eyebrow className="mb-[5px] uppercase">{t('reservations.status')}</Eyebrow>
-        {/* As tall as the code field beside it, the status colour in each option's dot. */}
-        <div
-          role="radiogroup"
-          aria-label={t('reservations.status')}
-          className="flex h-[42px] rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-[3px]"
-        >
-          {(['pending', 'confirmed'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={status === s}
-              onClick={() => onStatusChange(s)}
-              className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-[length:calc(12px*var(--fs-scale-body,1))] font-semibold transition-colors ${
-                status === s ? 'bg-m-act text-m-actfg' : 'text-m-muted'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className="h-[7px] w-[7px] flex-none rounded-full"
-                style={{ background: s === 'confirmed' ? 'var(--m-st-confirmed)' : 'var(--m-st-pending)' }}
-              />
-              <span className="truncate">{t(`reservations.${s}`)}</span>
-            </button>
-          ))}
+    <FormSheetSection className="mt-4">
+      <div className="flex flex-col gap-3">
+        <div className="min-w-0">
+          <Eyebrow className="mb-[5px] uppercase">{t('reservations.confirmationCode')}</Eyebrow>
+          <BookingCodeInput
+            value={code}
+            onChange={(e) => onCodeChange(e.target.value)}
+            placeholder={t('reservations.confirmationPlaceholder')}
+            className={FIELD_CLS}
+          />
+        </div>
+        <div className="min-w-0">
+          <Eyebrow className="mb-[5px] uppercase">{t('reservations.status')}</Eyebrow>
+          {/* As tall as the code field beside it, the status colour in each option's dot. */}
+          <div
+            role="radiogroup"
+            aria-label={t('reservations.status')}
+            className="flex min-h-11 rounded-full border border-m-rowbr bg-m-sheetop p-1"
+          >
+            {(['pending', 'confirmed'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={status === s}
+                onClick={() => onStatusChange(s)}
+                className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-caption font-semibold transition-colors ${
+                  status === s ? 'bg-m-act text-m-actfg' : 'text-m-muted'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-[7px] w-[7px] flex-none rounded-full"
+                  style={{ background: s === 'confirmed' ? 'var(--m-st-confirmed)' : 'var(--m-st-pending)' }}
+                />
+                <span className="truncate">{t(`reservations.${s}`)}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </FormSheetSection>
   );
 }
 
@@ -214,11 +244,9 @@ export function MRouteStopCard({
   children,
 }: MRouteStopCardProps) {
   return (
-    <div className="rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-[11px]">
+    <div className="rounded-[14px] bg-m-ic p-3">
       <div className="mb-[8px] flex items-center gap-2">
-        <span className="flex-none font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">
-          {roleLabel}
-        </span>
+        <span className={`shrink-0 ${FORM_LABEL_CLS}`}>{roleLabel}</span>
         <div className="min-w-0 flex-1">{picker}</div>
         {!isFirst && !isLast && (
           <button type="button" onClick={onRemove} aria-label={t('common.delete')} className="flex-none text-m-faint">

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
-  AlertTriangle, Clock, Footprints, Fuel, Hourglass, MapPin, Moon, Navigation, Pencil, X,
+  AlertTriangle, ChevronRight, Clock, Footprints, Fuel, Hourglass, MapPin, Moon, Navigation, Pencil, X,
 } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import MIconBtn from '../../../components/MIconBtn'
-import MListRow from '../../../components/MListRow'
 import MToggle from '../../../components/MToggle'
 import type { MTripSheetsProps } from '../MTripShell'
 import { useTranslation } from '../../../../i18n'
@@ -19,7 +18,8 @@ import { STOP_KIND_BY_KEY } from '../../../../components/Roadtrip/stopKinds'
 import { navigationTargetLabel, getNavigationTargets, openNavigationTarget } from '../../../../components/Planner/placeNavigation'
 import { NavigationMenu } from '../../../../components/shared/NavigationMenu'
 import { formatDistance } from '../../../../utils/units'
-import { Eyebrow, displayTime } from '../sheets/MTripSheetUi'
+import { displayTime } from '../sheets/MTripSheetUi'
+import { ITINERARY_TIME_CHIP } from '../MItineraryBookingCard'
 import { showStopOnMap } from './useMRoadtrip'
 import type { DistanceUnit } from '../../../../types'
 import type { RoadtripDay, ScheduleWarning } from '@trek/shared/roadtrip'
@@ -84,53 +84,55 @@ function locate(days: readonly RoadtripDay[], dayId: number | null, assignmentId
   return null
 }
 
-/** One finding: an icon, a sentence, and the figure it is about when that reads better apart. */
-function Finding({ icon, label, value, warn = false }: {
+const DETAIL_GROUP = 'divide-y divide-m-rowbr overflow-hidden rounded-[14px] bg-m-ic'
+const DETAIL_ROW = 'flex min-h-11 w-full min-w-0 items-center gap-2.5 px-3 py-2 text-start'
+const DETAIL_ICON = 'grid size-7 shrink-0 place-items-center rounded-lg bg-m-ic'
+
+/** One finding: an icon and the observation about this stop. */
+function Finding({ icon, label, warn = false }: {
   icon: ReactNode
   label: string
-  value?: string
   warn?: boolean
 }) {
   return (
-    <div
-      className="flex min-h-[44px] items-center gap-2.5 rounded-[13px] bg-[color:var(--m-ic)] px-3 py-2.5"
-      style={warn ? { color: 'var(--m-st-pending)' } : undefined}
-    >
-      <span className={`flex-none ${warn ? '' : 'text-m-muted'}`} aria-hidden="true">{icon}</span>
-      <span className={`min-w-0 flex-1 text-[0.75rem] font-medium leading-snug ${warn ? '' : 'text-m-muted'}`}>
-        {label}
+    <div className={DETAIL_ROW}>
+      <span
+        className={`${DETAIL_ICON} ${warn ? 'text-[color:var(--m-st-pending)]' : 'text-m-muted'}`}
+        aria-hidden="true"
+      >
+        {icon}
       </span>
-      {value && (
-        <span className={`flex-none text-[0.8125rem] font-semibold tabular-nums ${warn ? '' : 'text-m-ink'}`}>
-          {value}
-        </span>
-      )}
+      <span className="min-w-0 flex-1 text-control text-m-ink">{label}</span>
     </div>
   )
 }
 
-/** One 56px action tile. Without a handler it stays a plain box instead of a dead button. */
-function ActionTile({ icon, label, value, onClick, tileRef }: {
+/** Without a handler, the row shows the value without a disclosure arrow. */
+function DetailAction({ icon, label, value, onClick, buttonRef }: {
   icon: ReactNode
   label: string
   value?: string
   onClick?: () => void
-  tileRef?: Ref<HTMLButtonElement>
+  buttonRef?: Ref<HTMLButtonElement>
 }) {
   const inner = (
     <>
-      <span className="flex-none text-m-muted" aria-hidden="true">{icon}</span>
+      <span className={`${DETAIL_ICON} text-m-muted`} aria-hidden="true">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.8125rem] font-semibold text-m-ink">{label}</span>
+        <span className="block break-words text-control font-semibold text-m-ink">{label}</span>
         {value && (
-          <span className="mt-px block truncate font-geist text-[0.65625rem] tabular-nums text-m-faint">{value}</span>
+          <span className="mt-0.5 block break-words text-caption tabular-nums text-m-muted">{value}</span>
         )}
       </span>
     </>
   )
-  const box = 'flex h-14 min-w-0 items-center gap-2.5 rounded-[14px] bg-[color:var(--m-ic)] px-3 text-start'
-  if (!onClick) return <div className={box}>{inner}</div>
-  return <button ref={tileRef} type="button" onClick={onClick} className={`${box} border-0`}>{inner}</button>
+  if (!onClick) return <div className={DETAIL_ROW}>{inner}</div>
+  return (
+    <button ref={buttonRef} type="button" onClick={onClick} aria-label={value ? `${label}, ${value}` : label} className={`${DETAIL_ROW} active:bg-m-ic`}>
+      {inner}
+      <ChevronRight className="shrink-0 text-m-muted rtl:rotate-180" size={16} aria-hidden="true" />
+    </button>
+  )
 }
 
 /**
@@ -238,6 +240,7 @@ export default function MRtStopSheet({ planner, shell }: MTripSheetsProps) {
   const until = stay.until ? t('roadtrip.stay.until', { time: displayTime(stay.until, locale, timeFormat) }) : null
   const stayText = [shown === null ? null : formatDurationShort(shown * 60), until].filter(Boolean).join(' ')
   const canEditPlace = planner.can('place_edit', planner.trip)
+  const canEditStay = stop.assignmentId > 0 ? planner.can('day_edit', planner.trip) : canEditPlace
   const editStay = () => {
     // The row this sheet is on rides along, because the stay sheet comes back here when it
     // saves and 'rtstop' is located by day and assignment. Without them it reopened on a
@@ -288,10 +291,8 @@ export default function MRtStopSheet({ planner, shell }: MTripSheetsProps) {
     shell.closeSheet()
   }
 
-  const tiles = (navTargets.length > 0 ? 1 : 0) + 1
-
   return (
-    <MSheet open={open && !!live} onClose={shell.closeSheet} variant="bottom" material="glass" ariaLabel={stop.name}>
+    <MSheet open={open && !!live} onClose={shell.closeSheet} variant="bottom" className="m-roadtrip-sheet" ariaLabel={stop.name}>
       {/* ── Header: the disc the chain draws, the name, the way to the editor and the way out ── */}
       <div className="flex-none px-[18px] pt-4">
         {/* Centred, not top-aligned: one line of the name is shorter than the 34px disc, so
@@ -342,55 +343,49 @@ export default function MRtStopSheet({ planner, shell }: MTripSheetsProps) {
             first; a tap opens the rest of its photos. Absent when the place has none. ── */}
         <StopPhoto place={place} className="mt-[14px] h-[140px] w-full rounded-[16px] bg-[color:var(--m-ic)]" />
 
-        {/* ── The two clock readings, and where they come from ── */}
-        {(arrive || leave) && (
-          <div className="mt-[14px] rounded-[16px] bg-[color:var(--m-inner)] px-3.5 py-3">
-            <div className="flex items-start justify-between gap-3">
-              {arrive && (
-                <div className="min-w-0">
-                  <Eyebrow>{t('roadtrip.stay.arrive')}</Eyebrow>
-                  {/* dir=ltr so a clock reads the same way round in an RTL locale. */}
-                  <div dir="ltr" className="mt-1 text-[1.375rem] font-extrabold leading-none tabular-nums text-m-ink">
-                    {arrive}
+        {/* ── The two clock readings ── */}
+        <div className={`mt-3 ${DETAIL_GROUP}`}>
+          {(arrive || leave) && (
+            <section className="px-3 py-2.5">
+              <div className="flex items-start justify-between gap-3">
+                {arrive && (
+                  <div className="min-w-0">
+                    <p className="text-caption text-m-muted">{t('roadtrip.stay.arrive')}</p>
+                    <span dir="ltr" className={`mt-1 inline-block tabular-nums text-m-ink ${ITINERARY_TIME_CHIP}`}>
+                      {arrive}
+                    </span>
                   </div>
-                </div>
-              )}
-              {leave && (
-                <div className="min-w-0 ms-auto text-end">
-                  <Eyebrow>{t('roadtrip.stay.leave')}</Eyebrow>
-                  <div dir="ltr" className="mt-1 text-[1.375rem] font-extrabold leading-none tabular-nums text-m-ink">
-                    {leave}
+                )}
+                {leave && (
+                  <div className="min-w-0 ms-auto text-end">
+                    <p className="text-caption text-m-muted">{t('roadtrip.stay.leave')}</p>
+                    <span dir="ltr" className={`mt-1 inline-block tabular-nums text-m-ink ${ITINERARY_TIME_CHIP}`}>
+                      {leave}
+                    </span>
                   </div>
-                </div>
-              )}
-            </div>
-            {/* The desktop says this in a tooltip, which a phone has nowhere to put. */}
-            <div className="mt-2 font-geist text-[0.65625rem] leading-snug text-m-faint">
-              {entry?.anchored ? t('roadtrip.stop.pinned') : t('roadtrip.stop.computed')}
-            </div>
-            {/* Only where it is true. Reached too late the stop is left on arrival, which
-                the finding below says; with the travel hours over first the drive goes on
-                in the morning, not at the time or at the Leave shown above. */}
-            {stay.until && !missed && (
-              <div className="mt-1 font-geist text-[0.65625rem] leading-snug text-m-faint">
-                {t(stay.dayEndsFirst ? 'roadtrip.stay.dayEndsFirst' : 'roadtrip.stay.leavesAt', {
-                  time: displayTime(stay.until, locale, timeFormat),
-                })}
+                )}
               </div>
-            )}
-          </div>
-        )}
+              {entry?.anchored && <p className="mt-2 text-caption text-m-muted">{t('roadtrip.stop.pinned')}</p>}
+              {stay.until && !missed && (
+                <p className="mt-1 text-caption text-m-muted">
+                  {t(stay.dayEndsFirst ? 'roadtrip.stay.dayEndsFirst' : 'roadtrip.stay.leavesAt', {
+                    time: displayTime(stay.until, locale, timeFormat),
+                  })}
+                </p>
+              )}
+            </section>
+          )}
+          <DetailAction
+            icon={<Clock size={15} strokeWidth={2} />}
+            label={t('roadtrip.stop.stayShort')}
+            value={stayText || t('roadtrip.stay.none')}
+            onClick={canEditStay ? editStay : undefined}
+          />
+        </div>
 
         {/* ── What this stop costs, and what the drive to it went past ── */}
-        {(!!stayText || !!row.offRoadMeters || warnings.length > 0) && (
-          <div className="mt-2.5 flex flex-col gap-2">
-            {!!stayText && (
-              <Finding
-                icon={<Hourglass size={15} strokeWidth={2} />}
-                label={t('roadtrip.stop.stayShort')}
-                value={stayText}
-              />
-            )}
+        {(!!row.offRoadMeters || warnings.length > 0) && (
+          <div className={`mt-2.5 ${DETAIL_GROUP}`}>
             {!!row.offRoadMeters && (
               <Finding
                 icon={<Footprints size={15} strokeWidth={2} />}
@@ -410,23 +405,35 @@ export default function MRtStopSheet({ planner, shell }: MTripSheetsProps) {
           </div>
         )}
 
-        {/* ── The two decisions a passenger makes on the road ── */}
-        <div className={`mt-2.5 grid gap-2 ${tiles > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <div className={`mt-2.5 ${DETAIL_GROUP}`}>
           {navTargets.length > 0 && (
-            <ActionTile
-              tileRef={navBtnRef}
-              icon={<Navigation size={16} strokeWidth={2} />}
+            <DetailAction
+              buttonRef={navBtnRef}
+              icon={<Navigation size={15} strokeWidth={2} />}
               label={t('inspector.navigation')}
               value={navTargets.length === 1 ? navigationTargetLabel(navTargets[0], t) : undefined}
               onClick={openDirections}
             />
           )}
-          <ActionTile
-            icon={<Clock size={16} strokeWidth={2} />}
-            label={t('roadtrip.stop.stayShort')}
-            value={stayText || t('roadtrip.stay.none')}
-            onClick={canEditPlace ? editStay : undefined}
+          <DetailAction
+            icon={<MapPin size={15} strokeWidth={2} />}
+            label={t('mobileTrip.showOnMap')}
+            onClick={showOnMap}
           />
+          {canEndDay && (
+            <div className={DETAIL_ROW}>
+              <span className={`${DETAIL_ICON} text-m-muted`} aria-hidden="true">
+                <Moon size={15} strokeWidth={2} />
+              </span>
+              <span className="min-w-0 flex-1 text-control font-semibold text-m-ink">{t('roadtrip.window.endHere')}</span>
+              <MToggle
+                checked={endDayActive}
+                onChange={next => { void toggleEndDay(next) }}
+                ariaLabel={t('roadtrip.window.endHere')}
+                disabled={saving}
+              />
+            </div>
+          )}
         </div>
         {navOpen && (
           <NavigationMenu
@@ -437,36 +444,6 @@ export default function MRtStopSheet({ planner, shell }: MTripSheetsProps) {
           />
         )}
 
-        {/* ── Stopping here for the night. Offline too: it is a plan, not a lookup. ── */}
-        {canEndDay && (
-          <div className="mt-2.5 flex min-h-[44px] items-center gap-2.5 rounded-[13px] bg-[color:var(--m-ic)] px-3 py-2">
-            <Moon
-              size={16}
-              strokeWidth={2}
-              className={`flex-none ${endDayActive ? 'text-m-ink' : 'text-m-muted'}`}
-              aria-hidden="true"
-            />
-            <span className="min-w-0 flex-1 text-[0.8125rem] font-semibold text-m-ink">
-              {t('roadtrip.window.endHere')}
-            </span>
-            <MToggle
-              checked={endDayActive}
-              onChange={next => { void toggleEndDay(next) }}
-              ariaLabel={t('roadtrip.window.endHere')}
-              disabled={saving}
-            />
-          </div>
-        )}
-
-        {/* ── Out to the map, with the stop marked on it ── */}
-        <div className="mt-2 border-t border-[color:var(--m-rowbr)] pt-2">
-          <MListRow
-            icon={MapPin}
-            label={t('mobileTrip.showOnMap')}
-            onClick={showOnMap}
-            className="min-h-[44px]"
-          />
-        </div>
       </div>
     </MSheet>
   )

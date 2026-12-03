@@ -15,6 +15,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Mostra els fitxers',
   'reservations.editTitle': 'Edita la reserva',
   'reservations.status': 'Estat',
+  'reservations.bookingStatus': 'Estat de la reserva',
   'reservations.datetime': 'Data i hora',
   'reservations.startTime': "Hora d'inici",
   'reservations.endTime': 'Hora de fi',

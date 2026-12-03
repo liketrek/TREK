@@ -7,6 +7,7 @@ import GlobePins, { type GlobePinsHandle } from '../../../components/AtlasGlobe/
 import GlobeSky, { type GlobeSkyHandle } from '../../../components/AtlasGlobe/GlobeSky';
 import '../../../components/AtlasGlobe/atlasGlobe.css';
 import { segmentStyle } from '../../../components/Map/mapControlShadow';
+import { useIsWide } from '../../../hooks/sizeClass';
 import AtlasBadgeUnlock from '../../../pages/atlas/AtlasBadgeUnlock';
 import AtlasGlobeSearch from '../../../pages/atlas/AtlasGlobeSearch';
 import AtlasGlobeStatus from '../../../pages/atlas/AtlasGlobeStatus';
@@ -18,19 +19,20 @@ import { useAtlasGlobe } from '../../../pages/atlas/useAtlasGlobe';
 import { useGlobeStats } from '../../../pages/atlas/useGlobeStats';
 import MAtlasCountrySheets from './MAtlasCountrySheets';
 import MAtlasLayersSheet from './MAtlasLayersSheet';
-import MAtlasStatsCard from './MAtlasStatsCard';
+import MAtlasStatsCard, { MAtlasProgressCard } from './MAtlasStatsCard';
 import MAtlasHub from './hub/MAtlasHub';
 
 /**
  * The globe Atlas on the phone: the globe fills the screen under the shell,
- * search on top, the numbers as a row of cards above the bottom nav, and the
- * same dialogs as the desktop. State and data come from useAtlasGlobe.
+ * search on top and the Atlas progress above the bottom nav.
+ * State and data come from useAtlasGlobe.
  */
 export default function MAtlasGlobe(): React.ReactElement {
   const globeRef = React.useRef<AtlasGlobeHandle>(null);
   const skyRef = React.useRef<GlobeSkyHandle>(null);
   const s = useAtlasGlobe({ globeRef, skyRef });
   const stats = useGlobeStats(s);
+  const wide = useIsWide();
   const [layersOpen, setLayersOpen] = React.useState(false);
   const pinsRef = React.useRef<GlobePinsHandle>(null);
   // The dock's search button hands over with ?search=1, as on every screen: take
@@ -66,7 +68,7 @@ export default function MAtlasGlobe(): React.ReactElement {
         onReady={s.onReady}
         onFrame={onFrame}
         onError={(err) => s.setError(err instanceof Error ? err.message : String(err))}
-        insetBottom={170}
+        insetBottom={wide ? 170 : 144}
       />
       <div className="pointer-events-none absolute inset-0">
         <GlobeSky ref={skyRef} dark />
@@ -79,43 +81,42 @@ export default function MAtlasGlobe(): React.ReactElement {
       <AtlasGlobeSearch
         s={s}
         focusSignal={focusSearch}
-        className={`end-[102px] start-3 top-[var(--m-safe-top,12px)]`}
+        className={`${wide ? 'end-[102px]' : 'end-[64px]'} start-3 top-[var(--m-safe-top,12px)]`}
       />
-      <div
-        className="ag-liquid pointer-events-auto absolute end-3 top-[var(--m-safe-top,12px)] flex h-11 items-center rounded-full p-1"
-        style={{ gap: 2 }}
-      >
-        {/* The hub on the phone: one button for statistics, badges, wishes, tours
-            and travellers; a new badge flies into it. */}
+      <div className="ag-liquid pointer-events-auto absolute end-3 top-[var(--m-safe-top,12px)] z-30 flex h-11 items-center gap-0.5 rounded-full">
+        {wide && (
+          <button
+            type="button"
+            className={s.passportOpen ? 'ms-1 bg-accent text-accent-text' : 'ms-1 text-content-secondary'}
+            style={segmentStyle(s.passportOpen)}
+            onClick={() => s.openPassport(s.passportTab)}
+            aria-label={s.t('atlas.globe.hub')}
+            aria-haspopup="dialog"
+            data-atlas-badges-btn
+          >
+            <Globe2 size={16} aria-hidden />
+          </button>
+        )}
         <button
           type="button"
-          className={s.passportOpen ? 'bg-accent text-accent-text' : 'text-content-secondary'}
-          style={segmentStyle(s.passportOpen)}
-          onClick={() => s.openPassport(s.passportTab)}
-          aria-label={s.t('atlas.globe.hub')}
-          data-atlas-badges-btn
-        >
-          <Globe2 size={16} />
-        </button>
-        <button
-          type="button"
-          className={layersOpen ? 'bg-accent text-accent-text' : 'text-content-secondary'}
-          style={segmentStyle(layersOpen)}
+          className={`grid size-11 place-items-center rounded-full ${layersOpen ? 'bg-accent text-accent-text' : 'text-content-secondary'}`}
           onClick={() => setLayersOpen(true)}
           aria-label={s.t('atlas.globe.layers')}
+          aria-haspopup="dialog"
+          aria-expanded={layersOpen}
         >
-          <Layers size={16} />
+          <Layers size={18} aria-hidden />
         </button>
       </div>
 
-      <MAtlasStatsCard stats={stats} />
+      {wide ? <MAtlasStatsCard stats={stats} /> : <MAtlasProgressCard s={s} />}
 
       <AtlasGlobeTimeline s={s} className="end-3 start-3 top-[calc(var(--m-safe-top,12px)+56px)]" />
       <AtlasBadgeUnlock s={s} />
       <MAtlasLayersSheet s={s} open={layersOpen} onClose={() => setLayersOpen(false)} />
       <MAtlasCountrySheets s={s} />
       <MAtlasHub s={s} />
-      <MCompareBar s={s} />
+      <MCompareBar s={s} wide={wide} />
     </div>
   );
 }
@@ -124,7 +125,7 @@ export default function MAtlasGlobe(): React.ReactElement {
  * The overlay with another traveller on the phone: who, the three counts with
  * their colours, the gaps switch and the way out, as one card above the numbers.
  */
-function MCompareBar({ s }: { s: AtlasGlobeState }): React.ReactElement | null {
+function MCompareBar({ s, wide }: { s: AtlasGlobeState; wide: boolean }): React.ReactElement | null {
   const p = s.compareWith;
   if (!p) return null;
   const mine = (s.data?.countries ?? []).filter((c) => countryStatus(c) === 'visited').map((c) => c.code);
@@ -135,7 +136,11 @@ function MCompareBar({ s }: { s: AtlasGlobeState }): React.ReactElement | null {
     [COMPARE_COLORS.mine, c.mineOnly, s.t('atlas.globe.onlyYou')],
   ];
   return (
-    <div className="ag-liquid pointer-events-auto absolute inset-x-3 bottom-[calc(var(--bottom-nav-h,84px)+92px)] z-30 flex flex-col gap-2 rounded-[20px] px-3.5 py-3">
+    <div
+      className={`ag-liquid pointer-events-auto absolute inset-x-3 z-30 flex flex-col gap-2 rounded-[20px] px-3.5 py-3 ${
+        wide ? 'bottom-[calc(var(--bottom-nav-h,84px)+92px)]' : 'bottom-[calc(var(--bottom-nav-h,84px)+76px)]'
+      }`}
+    >
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-semibold">
           {s.t('atlas.globe.compareWith', { name: p.username })}

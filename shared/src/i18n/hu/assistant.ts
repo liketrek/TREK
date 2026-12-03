@@ -260,7 +260,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.one': '{count} nap',
   'assistant.admin.retentionForever': 'Örökre',
   'assistant.mobile.tile': 'Kérdezd a TREK-et',
-  'assistant.mobile.tileHint': 'Tervezz az asszisztenssel',
   'assistant.mobile.backToChat': 'Vissza a csevegéshez',
   'assistant.step.nearbyAt': 'Keresés itt: {place} környéke',
   'assistant.step.searchingFor': 'Keresés: {query}',

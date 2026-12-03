@@ -57,7 +57,8 @@ describe('MFileTrashSheet', () => {
     await settled()
     expect(screen.getByRole('dialog', { name: 'files.trash' })).toBeInTheDocument()
     expect(screen.getByText('old.pdf')).toBeInTheDocument()
-    expect(screen.getByText('1.0 KB · May 1')).toBeInTheDocument()
+    expect(screen.getByText('1.0 KB')).toBeInTheDocument()
+    expect(screen.getByText('May 1')).toBeInTheDocument()
     // No file_size → only the date remains.
     expect(screen.getByText('May 2')).toBeInTheDocument()
   })

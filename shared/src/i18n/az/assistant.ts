@@ -257,7 +257,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.one': '{count} gün',
   'assistant.admin.retentionForever': 'Həmişəlik',
   'assistant.mobile.tile': 'TREK-dən soruş',
-  'assistant.mobile.tileHint': 'Köməkçi ilə planlaşdırın',
   'assistant.mobile.backToChat': 'Söhbətə qayıt',
   'assistant.step.nearbyAt': '{place} yaxınlığında axtarır',
   'assistant.step.searchingFor': '{query} axtarır',

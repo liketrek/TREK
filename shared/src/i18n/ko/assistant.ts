@@ -247,7 +247,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays': '{count}일',
   'assistant.admin.retentionForever': '영구',
   'assistant.mobile.tile': 'TREK에 질문',
-  'assistant.mobile.tileHint': '어시스턴트와 함께 계획',
   'assistant.mobile.backToChat': '채팅으로 돌아가기',
   'assistant.step.nearbyAt': '{place} 근처를 찾는 중',
   'assistant.step.searchingFor': '{query} 찾는 중',

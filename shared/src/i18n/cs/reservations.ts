@@ -14,6 +14,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Zobrazit soubory',
   'reservations.editTitle': 'Upravit rezervaci',
   'reservations.status': 'Stav',
+  'reservations.bookingStatus': 'Stav rezervace',
   'reservations.datetime': 'Datum a čas',
   'reservations.startTime': 'Čas začátku',
   'reservations.endTime': 'Čas konce',

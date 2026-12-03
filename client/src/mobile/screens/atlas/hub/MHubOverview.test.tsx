@@ -97,10 +97,13 @@ describe('MHubOverview', () => {
     expect(s.openDawarich).toHaveBeenCalledWith('countries');
   });
 
-  it('FE-ATLAS2-MOBILE-027: without Dawarich there is no entry, and the tiles carry the figures', () => {
+  it('FE-ATLAS2-MOBILE-027: without Dawarich there is no entry, and the rows pair the labels and figures', () => {
     show(buildGlobeState({ totals: { countries: 1, continents: 1, regions: 5 } }));
     expect(screen.queryByText('atlas.globe.dawarichCountries')).toBeNull();
-    expect(screen.getByText('atlas.regions:5')).toBeInTheDocument();
+    const regions = screen.getByText('atlas.regions:5');
+    expect(regions.tagName).toBe('DT');
+    expect(regions.nextElementSibling?.tagName).toBe('DD');
+    expect(regions.nextElementSibling).toHaveTextContent('5');
     expect(screen.getByText('atlas.trips:3')).toBeInTheDocument();
     expect(screen.getByText('atlas.days:14')).toBeInTheDocument();
   });

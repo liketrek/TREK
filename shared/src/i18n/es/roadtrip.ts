@@ -118,6 +118,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} desde el último repostaje',
   'roadtrip.limit.none': 'Ninguno definido',
   'roadtrip.line.section': 'Línea de la ruta',
+  'roadtrip.line.hotelBookendsShort': 'Salida y llegada en los alojamientos',
   'roadtrip.line.connect': 'Conectar los días',
   'roadtrip.line.dayColors': 'Un color por día',
   'roadtrip.line.hint': 'También calcula el tramo entre dos días y lo cuenta en el día de llegada.',
@@ -260,6 +261,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Plegar',
   'roadtrip.day.folded': 'Plegado',
   'roadtrip.stop.stayShort': 'Parada',
+  'roadtrip.stop.dwellDuration': '{duration} en el lugar',
   'roadtrip.stop.fillTitle': 'Reposta al',
   'roadtrip.stop.fillGives': 'unos {distance} desde aquí',
   'roadtrip.stop.fillNoRange': 'Indica una autonomía para ver lo que da.',
@@ -312,6 +314,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     'La reserva {title} no está en ningún día de este viaje, así que el trayecto no la tiene en cuenta.',
   'roadtrip.bookings.loose': 'También reservado este día',
+  'roadtrip.bookings.additional': 'Otras reservas',
   'roadtrip.ride.departureFlight': 'Salida {time}',
   'roadtrip.ride.checkIn': 'Check-in', // same-as-en
   'roadtrip.ride.boarding': 'Embarque',

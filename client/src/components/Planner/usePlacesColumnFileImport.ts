@@ -14,7 +14,7 @@ export interface PlacesColumnFileImportOptions {
   canEdit: boolean;
   /** The imported tours' place ids, so the places pool leaves them out at once. */
   onToursChanged?: (placeIds?: number[]) => void | Promise<void>;
-  /** The new tours are in, after the trip's places were read again. */
+  /** The tours finished importing and no point-only files are waiting in the places step. */
   onImported?: (tours: TourListItem[]) => void;
 }
 
@@ -47,7 +47,9 @@ export function usePlacesColumnFileImport({
     tripId,
     canEdit: canEdit && toursEnabled,
     onToursChanged,
-    onImported,
+    onImported: (tours) => {
+      if (!placesFiles?.length) onImported?.(tours);
+    },
     onNoTrack: setPlacesFiles,
   });
 

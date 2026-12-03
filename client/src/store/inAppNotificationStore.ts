@@ -47,6 +47,7 @@ interface NotificationState {
   unreadCount: number
   total: number
   isLoading: boolean
+  loadError: 'reset' | 'page' | null
   hasMore: boolean
   /** The filter the loaded pages were fetched with, so the next page continues the same list. */
   unreadOnly: boolean
@@ -96,6 +97,7 @@ export const useInAppNotificationStore = create<NotificationState>((set, get) =>
   unreadCount: 0,
   total: 0,
   isLoading: false,
+  loadError: null,
   hasMore: false,
   unreadOnly: false,
 
@@ -105,7 +107,7 @@ export const useInAppNotificationStore = create<NotificationState>((set, get) =>
 
     const filter = reset ? (unreadOnly ?? false) : get().unreadOnly
     const seq = ++fetchSeq
-    set({ isLoading: true })
+    set({ isLoading: true, loadError: null })
     try {
       // The server pages the filtered list. Rows marked read since they were loaded are still held
       // here but have left that list, so an unread-only page continues after the rows still unread.
@@ -125,7 +127,7 @@ export const useInAppNotificationStore = create<NotificationState>((set, get) =>
         isLoading: false,
       })
     } catch {
-      if (seq === fetchSeq) set({ isLoading: false })
+      if (seq === fetchSeq) set({ isLoading: false, loadError: reset ? 'reset' : 'page' })
     }
   },
 

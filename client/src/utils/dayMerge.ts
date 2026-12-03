@@ -6,6 +6,7 @@ import { nightVisits, rideSeatAfter, sameDayRide, type CarrierBooking, type Seat
 import { orderedEndpoints, parseReservationMetadata } from './flightLegs'
 import { haversineKm, MAX_DAY_TRIP_KM } from './geo'
 import { zonedInstant } from './zonedTime'
+import { splitNoteTime } from './dayNoteTime'
 
 export const TRANSPORT_TYPES = new Set(['flight', 'train', 'bus', 'car', 'taxi', 'bicycle', 'cruise', 'ferry', 'cable_car', 'transit', 'transport_other'])
 
@@ -392,7 +393,7 @@ export function chronoKeyOf(
 ): (it: MergedItem) => number | null {
   const clockOf = (it: MergedItem): number | null => {
     if (it.type === 'place') return parseTimeToMinutes(it.data?.place?.place_time)
-    if (it.type === 'note') return parseTimeToMinutes(it.data?.time)
+    if (it.type === 'note') return parseTimeToMinutes(splitNoteTime(it.data?.time).time)
     return parseTimeToMinutes(getDisplayTime(it.data, dayId))
   }
   const zoned = zonedClockSlots([...items], dayId, getDisplayTime, clockOf)
@@ -557,7 +558,7 @@ export function seatTimedDrop(
   const moved = order[index]
   if (!moved || moved.type === 'place') return [...order]
   const minutes = moved.type === 'note'
-    ? parseTimeToMinutes(moved.data?.time)
+    ? parseTimeToMinutes(splitNoteTime(moved.data?.time).time)
     : parseTimeToMinutes(getDisplayTime(moved.data, dayId))
   if (minutes === null) return [...order]
   if (drawnAsIs(order, dayId, getDisplayTime)) return [...order]

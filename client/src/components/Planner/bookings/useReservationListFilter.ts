@@ -26,13 +26,18 @@ export function listSections(groups: StatusGroups, t: (key: string) => string) {
  * filters in useBookingsView, remembered for the session, and shares the
  * predicates with the phone through bookingsModel.
  */
-export function useReservationListFilter(all: Reservation[], days: Day[], memberCount: number) {
+export function useReservationListFilter(
+  all: Reservation[],
+  days: Day[],
+  memberCount: number,
+  matches?: (reservation: Reservation) => boolean
+) {
   const [travelerFilter, setTravelerFilter] = useState<Set<number>>(new Set());
   // The moment the tab opened: what was over by then moves into the folded Past
   // section (#3156). Taken once, so a list does not reshuffle while it is read.
   const [now] = useState(() => new Date());
   const groups = groupTransports(
-    all.filter((r) => onTravelers(r, travelerFilter)),
+    all.filter((r) => onTravelers(r, travelerFilter) && (!matches || matches(r))),
     days,
     now
   );

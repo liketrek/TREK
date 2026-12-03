@@ -26,6 +26,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Pildid, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Kuni 50 MB',
   'files.uploading': 'Üleslaadimine...',
   'files.filterAll': 'Kõik',
+  'files.search': 'Otsi faile',
+  'files.noMatches': 'Sobivaid faile ei leitud',
   'files.filterPdf': 'PDF-id',
   'files.filterImages': 'Pildid',
   'files.filterDocs': 'Dokumendid',

@@ -6,14 +6,13 @@ import { TagColorPopover } from '../../../../components/Planner/TagColorPopover'
 import type { PlaceTagsField } from '../../../../components/Planner/usePlaceTags';
 import type { Place } from '../../../../types';
 import { tagChoices } from '../../../../utils/placeTags';
-import { Eyebrow } from './PlSheetChrome';
+import { AMOUNT_FIELD_CLS, Eyebrow } from './PlSheetChrome';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 const LABEL = 'mb-[5px] mt-3 uppercase';
 /** The one field the tags live in: their chips, then where a new one is typed. */
-const FIELD =
-  'flex min-h-[42px] w-full flex-wrap items-center gap-[5px] rounded-[21px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-[5px]';
+const FIELD = `${AMOUNT_FIELD_CLS} flex-wrap gap-1.5 py-1`;
 /** One tag: its colour dot and its name, two buttons in one chip. */
 const CHIP =
   'inline-flex h-[30px] min-w-0 max-w-full items-center rounded-full border transition-[background-color,border-color] duration-150';
@@ -25,10 +24,10 @@ const NAME_BUTTON = 'inline-flex h-full min-w-0 items-center gap-[5px] text-capt
 const TICK =
   'me-[3px] grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-[color:var(--m-card)] shadow-sm';
 /** Where a new tag is typed: the rest of the field's line, at least wide enough for a short name. */
-const NEW_TAG = 'flex h-[30px] min-w-[9rem] flex-1 items-center gap-[6px]';
+const NEW_TAG = 'flex min-h-9 min-w-[min(100%,9rem)] flex-1 items-center gap-1.5';
 const NEW_INPUT =
-  'min-w-0 flex-1 bg-transparent font-[inherit] text-caption font-semibold text-m-ink outline-none placeholder:font-medium placeholder:text-m-faint';
-const ADD_BUTTON = 'grid h-[30px] w-[30px] flex-none place-items-center rounded-full';
+  'min-w-0 flex-1 bg-transparent text-control font-medium text-m-ink outline-none placeholder:text-m-muted';
+const ADD_BUTTON = 'm-round-control grid size-8 flex-none place-items-center rounded-full';
 /** The palette laid into the sheet under the field, in the sheet's own surface. */
 const PALETTE =
   'mt-2 flex w-full flex-col gap-2.5 rounded-[18px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-3';
@@ -97,7 +96,7 @@ export function PlTagPicker({ tags, t }: { tags: PlaceTagsField; t: Translate })
               </span>
             );
           })}
-          <span className={`${NEW_TAG} ${tags.options.length ? 'ps-[4px]' : 'ps-[8px]'}`}>
+          <span className={NEW_TAG}>
             <button
               type="button"
               aria-label={t('places.newTagColor')}

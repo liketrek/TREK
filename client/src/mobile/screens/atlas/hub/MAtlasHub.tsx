@@ -1,11 +1,11 @@
-import { X } from 'lucide-react';
+import { Globe2 } from 'lucide-react';
 import React from 'react';
 import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
 import { useHubTabs } from '../../../../pages/atlas/useHubTabs';
 import MChip from '../../../components/MChip';
 import MChipStrip from '../../../components/MChipStrip';
-import MIconBtn from '../../../components/MIconBtn';
 import MSheet from '../../../components/MSheet';
+import { FormSheetBody, FormSheetHeader } from '../../trip/sheets/PlSheetChrome';
 import MHubBadges from './MHubBadges';
 import MHubDawarich from './MHubDawarich';
 import MHubOverview from './MHubOverview';
@@ -30,51 +30,47 @@ export default function MAtlasHub({ s }: { s: AtlasGlobeState }): React.ReactEle
       onClose={close}
       variant="bottom"
       ariaLabel={s.t('atlas.globe.hub')}
+      form
       className="h-full"
     >
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex items-start gap-3 px-5 pb-3 pt-5">
-          <div className="min-w-0 flex-1">
-            <div className="text-title font-bold leading-tight text-m-ink">{s.t('atlas.globe.hub')}</div>
-            <div className="text-caption text-m-muted">
-              {s.t('atlas.globe.collected', { earned, total: s.badges.length })}
-            </div>
-          </div>
-          <MIconBtn variant="neutral" size={34} ariaLabel={s.t('common.close')} onClick={close}>
-            <X size={17} />
-          </MIconBtn>
-        </div>
-        <MChipStrip label={s.t('atlas.globe.hub')} className="gap-2 px-5 pb-3">
-          {tabs.map(({ tab: k, label, Icon }) => (
-            <MChip
-              key={k}
-              pressable
-              active={tab === k}
-              onClick={() => {
-                s.setPassportTab(k);
-                s.setProfileId(null);
-              }}
-            >
-              <Icon size={13} strokeWidth={2.2} /> {label}
-            </MChip>
-          ))}
-        </MChipStrip>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-1">
-          {tab === 'overview' ? (
-            <MHubOverview s={s} />
-          ) : tab === 'badges' ? (
-            <MHubBadges s={s} />
-          ) : tab === 'wishlist' ? (
-            <MHubWishlist s={s} />
-          ) : tab === 'dawarich' ? (
-            <MHubDawarich s={s} />
-          ) : tab === 'tours' ? (
-            <MHubTours s={s} />
-          ) : (
-            <MHubTravellers s={s} />
-          )}
-        </div>
-      </div>
+      <FormSheetHeader
+        icon={Globe2}
+        title={s.t('atlas.globe.hub')}
+        subtitle={tab === 'badges' ? s.t('atlas.globe.collected', { earned, total: s.badges.length }) : undefined}
+        onClose={close}
+        closeLabel={s.t('common.close')}
+      />
+      <MChipStrip label={s.t('atlas.globe.hub')} className="flex-none gap-2 px-[18px] pb-2">
+        {tabs.map(({ tab: k, label, Icon }) => (
+          <MChip
+            key={k}
+            pressable
+            active={tab === k}
+            className="min-h-11"
+            onClick={() => {
+              s.setPassportTab(k);
+              s.setProfileId(null);
+            }}
+          >
+            <Icon size={15} strokeWidth={2} aria-hidden /> {label}
+          </MChip>
+        ))}
+      </MChipStrip>
+      <FormSheetBody>
+        {tab === 'overview' ? (
+          <MHubOverview s={s} />
+        ) : tab === 'badges' ? (
+          <MHubBadges s={s} />
+        ) : tab === 'wishlist' ? (
+          <MHubWishlist s={s} />
+        ) : tab === 'dawarich' ? (
+          <MHubDawarich s={s} />
+        ) : tab === 'tours' ? (
+          <MHubTours s={s} />
+        ) : (
+          <MHubTravellers s={s} />
+        )}
+      </FormSheetBody>
     </MSheet>
   );
 }

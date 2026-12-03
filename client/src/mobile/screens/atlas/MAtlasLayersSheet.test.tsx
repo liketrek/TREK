@@ -73,4 +73,14 @@ describe('MAtlasLayersSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('shows the years on the globe when there is a visit history', () => {
+    const setTimelineOpen = vi.fn();
+    const onClose = vi.fn();
+    const s = buildGlobeState({ totals: { firstYear: 2020 }, timelineOpen: false, setTimelineOpen });
+    render(<MAtlasLayersSheet s={s} open onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'atlas.years' }));
+    expect(setTimelineOpen).toHaveBeenCalledWith(true);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

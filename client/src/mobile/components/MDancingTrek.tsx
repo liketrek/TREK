@@ -17,7 +17,7 @@ import { findClip, mascot3dEnabled } from './trek3d/mascotClips';
  *
  * Body motion (`.trek-bounce--<scene>`) and each prop animate independently, so
  * the mascot can react to a prop without the prop moving with it. Choreography
- * lives in mobile.css (.trek-*). Poking (tap) remounts the svg to replay the
+ * lives in mobileMascot.css (.trek-*). Poking (tap) remounts the svg to replay the
  * entrance pop-in as a bounce.
  */
 export type TrekScene =

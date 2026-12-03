@@ -1,9 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AlertCircle, ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, Check, ChevronDown, ChevronUp,
-  Layers, Pencil, Plus, RotateCcw, StickyNote, Trash2, Receipt,
+  Pencil, Plus, RotateCcw, Search, SlidersHorizontal, Trash2, Receipt,
 } from 'lucide-react'
 import MDancingTrek from '../../../components/MDancingTrek'
+import MIconBtn from '../../../components/MIconBtn'
+import MSheet from '../../../components/MSheet'
+import CustomSelect from '../../../../components/shared/CustomSelect'
+import { FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, formOptionClass } from '../sheets/PlSheetChrome'
+import { useIsSplit } from '../../../../hooks/sizeClass'
 import { useTranslation } from '../../../../i18n'
 import { formatMoney } from '../../../../utils/formatters'
 import { flowText } from '../../../../utils/flowText'
@@ -13,13 +18,11 @@ import { ReceiptPreviewModal } from '../../../../components/Budget/ReceiptPrevie
 import { useCostsLedger } from '../../../../components/Budget/useCostsLedger'
 import { UNKNOWN_AMOUNT } from '../../../../components/Budget/CostsSummaryCard'
 import { useExpenseLinks } from '../../../../components/Budget/useExpenseLinks'
-import { useCostsMode } from '../../../../components/Budget/useCostsMode'
-import { CostsCurrencyPicker } from '../../../../components/Budget/CostsCurrencyPicker'
-import ToggleSwitch from '../../../../components/Settings/ToggleSwitch'
+import MCurrencyPicker from '../sheets/MCurrencyPicker'
 import { finalBudgetFor, finalBudgetSources, formerParticipantRows, paidByUser, readUserNote } from '../../../../components/Budget/CostsPanel.helpers'
 import { catMeta, COST_CAT_META } from '../../../../components/Budget/costsCategories'
 import MConfirmSheet from '../../settings/MConfirmSheet'
-import { CountPill, TabPanes } from './tabChrome'
+import { CountPill, GROUP_HEADER_SURFACE, TabPanes } from './tabChrome'
 import { AddPaymentSheet, MemberAvatar } from './MCostsPayment'
 import { STATUS_COLOR, type MTabScreenProps } from './tabModel'
 import {
@@ -30,6 +33,11 @@ import type { BudgetParticipantFinal } from '@trek/shared'
 import type { BudgetItem, BudgetItemReceipt } from '../../../../types'
 
 type TFn = (key: string, params?: Record<string, string | number>) => string
+const BUDGET_SURFACE = { background: '#15151A', color: '#F5F5F7' }
+const ROW_ACTIONS = 'flex w-11 flex-none flex-col rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] p-1'
+const ROW_ACTION = 'm-round-control grid min-h-8 flex-1 place-items-center rounded-full text-m-muted active:bg-[color:var(--m-ic)]'
+const SUMMARY_PANEL = 'mt-2 rounded-2xl border border-m-rowbr bg-m-sheetop px-3 py-2.5'
+const SUMMARY_HEADING = 'text-control font-semibold text-m-ink'
 
 /**
  * Tab 3 — Kosten (`finanzplan`). Real `planner.budgetItems` + a server-computed
@@ -44,6 +52,7 @@ type TFn = (key: string, params?: Record<string, string | number>) => string
 export default function MCostsTab({ planner, shell }: MTabScreenProps) {
   const { t, tripId, trip, tripMembers, budgetItems, days, toast } = planner
   const { locale } = useTranslation()
+  const split = useIsSplit()
   const canEdit = planner.can('budget_edit', trip)
 
   // The display and trip currencies, the server-computed settlement, totals,
@@ -55,12 +64,11 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
     deleteExpense, undoSettlement: handleUndoSettlement, setBase, baseOptions,
   } = useCostsLedger({ tripId, trip, budgetItems, memberCount: tripMembers.length, actions: planner.tripActions, canEdit, t, toast })
 
-  // Split between the travellers or totals only (#1714), switched at the foot of the summary.
-  const costsMode = useCostsMode(trip, tripMembers.length, canEdit)
-  const modeHintId = useId()
-  const [catOpen, setCatOpen] = useState(false)
-  const [dayOpen, setDayOpen] = useState(false)
-  const [settleOpen, setSettleOpen] = useState(true)
+  const hasExpenses = budgetItems.length > 0
+  const hasLedger = hasExpenses || (settlement?.settlements?.length ?? 0) > 0
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const activeFilters = Number(splitting && segment !== 'all') + Number(Boolean(catFilter)) + Number(Boolean(dayFilter))
   // One traveler's final-budget breakdown open at a time; the list stays scannable.
   const [expandedFinalId, setExpandedFinalId] = useState<number | null>(null)
   const [addPaymentOpen, setAddPaymentOpen] = useState(false)
@@ -107,12 +115,12 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
   // counters the shell owns; pattern mirrors useTodoList.ts's addItemSignal.
   const lastAddSignal = useRef(shell.addExpenseSignal)
   useEffect(() => {
-    if (shell.addExpenseSignal !== lastAddSignal.current && shell.addExpenseSignal > 0) {
+    if (canEdit && shell.addExpenseSignal !== lastAddSignal.current && shell.addExpenseSignal > 0) {
       setEditingExpense(null)
       setExpenseModalOpen(true)
     }
     lastAddSignal.current = shell.addExpenseSignal
-  }, [shell.addExpenseSignal])
+  }, [canEdit, shell.addExpenseSignal])
 
   const lastCsvSignal = useRef(shell.exportCostsCsvSignal)
   useEffect(() => {
@@ -132,51 +140,37 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
     }
   }
 
+  const spend = formatMoney(totals.totalSpend, base, locale)
+  const outstanding = formatMoney(totals.outstanding, base, locale)
+  const shares = hasExpenses && splitting && (
+    <dl className="flex flex-wrap gap-x-6 gap-y-2">
+      <div>
+        <dt className="text-caption opacity-75">{t('costs.yourShare')}</dt>
+        <dd dir="ltr" className="m-0 text-body font-semibold tabular-nums">{formatMoney(totals.myShare, base, locale)}</dd>
+      </div>
+      <div>
+        <dt className="text-caption opacity-75">{t('costs.youPaid')}</dt>
+        <dd dir="ltr" className="m-0 text-body font-semibold tabular-nums">{formatMoney(totals.myPaid, base, locale)}</dd>
+      </div>
+    </dl>
+  )
+
   // The summary: what the trip costs and who owes whom. Beside the expenses on
   // a window with room for two panes, above them everywhere else.
-  const hasExpenses = budgetItems.length > 0;
   const summary = (
     <>
       {/* Hero — "Total Trip Spend" (spec §3.1). Fixed dark card, both themes. */}
-      {hasExpenses && (
-        <div
-          className="rounded-[20px] p-4 shadow-[0_18px_44px_-18px_rgba(0,0,0,.5)]"
-          style={{ background: '#15151A', color: '#F5F5F7' }}
-        >
-          <div
-            className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em]"
-            style={{ color: 'rgba(245,245,247,.55)' }}
-          >
-            {t('costs.totalSpend')}
-          </div>
-          <div className="mt-1 font-geist text-[1.875rem] font-extrabold tabular-nums tracking-[-0.02em]">
-            {formatMoney(totals.totalSpend, base, locale)}
-          </div>
-          {/* Categories left out below (#2819) leave this total too, which it says. */}
-          {leftOutLabel && <div className="mt-[2px] text-caption opacity-70">{leftOutLabel}</div>}
-          {/* Each figure under its own label, so the two pairs never read as one run.
-            Only with something to split (#2689), like everything owed below. */}
-          {splitting && (
-            <div
-              className="mt-[8px] flex flex-wrap gap-x-[22px] gap-y-[6px] text-[0.6875rem]"
-              style={{ color: 'rgba(245,245,247,.7)' }}
-            >
-              <span className="flex flex-col">
-                {t('costs.yourShare')}
-                <b className="tabular-nums" style={{ color: '#F5F5F7' }}>
-                  {formatMoney(totals.myShare, base, locale)}
-                </b>
-              </span>
-              <span className="flex flex-col">
-                {t('costs.youPaid')}
-                <b className="tabular-nums" style={{ color: '#F5F5F7' }}>
-                  {formatMoney(totals.myPaid, base, locale)}
-                </b>
-              </span>
-            </div>
-          )}
+      {split && hasExpenses && <div className="rounded-[20px] p-4 shadow-[0_18px_44px_-18px_rgba(0,0,0,.5)]" style={BUDGET_SURFACE}>
+        <div className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em]" style={{ color: 'rgba(245,245,247,.55)' }}>
+          {t('costs.totalSpend')}
         </div>
-      )}
+        <div className="mt-1 font-geist text-[1.875rem] font-extrabold tabular-nums tracking-[-0.02em]">
+          {spend}
+        </div>
+        {/* Categories left out below (#2819) leave this total too, which it says. */}
+        {leftOutLabel && <div className="mt-[2px] text-caption opacity-70">{leftOutLabel}</div>}
+        {shares && <div className="mt-2">{shares}</div>}
+      </div>}
 
       {splitting && <>
       {/* You owe / You're owed (spec §3.2). The two tiles stand level and each
@@ -206,7 +200,7 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
       </div>
 
       {/* Outstanding amount (spec §3.3) — only when unpaid expenses exist */}
-      {totals.outstandingCount > 0 && (
+      {split && totals.outstandingCount > 0 && (
         <div className="mt-2 flex items-center gap-[10px] rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card px-[13px] py-[11px]">
           <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[11px]" style={{ background: 'rgba(232,161,58,.14)', color: STATUS_COLOR.pending }}>
             <AlertCircle size={16} strokeWidth={2.2} />
@@ -216,107 +210,94 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
             <div className="font-geist text-[0.59375rem] text-m-faint"><b>{totals.outstandingCount}</b> {t('costs.outstandingItems', { count: totals.outstandingCount })}</div>
           </div>
           <div className="flex-none font-geist text-[0.9375rem] font-extrabold tabular-nums" style={{ color: STATUS_COLOR.pending }}>
-            {formatMoney(totals.outstanding, base, locale)}
+            {outstanding}
           </div>
         </div>
       )}
 
       {/* Settle up (spec §3.4) */}
-      <div className="mt-2 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card p-[13px]">
-        {/* Toggle and "Add payment" are siblings, not nested: a control inside a
-            control reads as one element to a screen reader. Where the title, the
-            count, the chevron and the button do not fit on one line (a long
-            language in a narrow pane), the button moves to a line of its own
-            under them instead of lying over the count and the chevron. */}
-        <div className="flex w-full flex-wrap items-center gap-x-[10px] gap-y-2">
-          <button
-            type="button"
-            aria-expanded={settleOpen}
-            onClick={() => setSettleOpen(v => !v)}
-            className="flex min-w-0 flex-[1_1_auto] items-center gap-[7px] text-start"
-          >
-            <span className="min-w-0 text-[0.875rem] font-extrabold text-m-ink">{t('costs.settleUp')}</span>
-            <CountPill>{flows.length}</CountPill>
-            {settleOpen ? (
-              <ChevronUp size={14} strokeWidth={2} className="ms-auto flex-none text-m-faint" />
-            ) : (
-              <ChevronDown size={14} strokeWidth={2} className="ms-auto flex-none text-m-faint" />
-            )}
-          </button>
+      <div className={SUMMARY_PANEL}>
+        <div className="flex min-h-9 w-full items-center gap-2">
+          <h3 className={`flex min-w-0 flex-1 items-center gap-2 ${SUMMARY_HEADING}`}>
+            <span className="min-w-0">{t('costs.settleUp')}</span>
+            {flows.length > 0 && <CountPill>{flows.length}</CountPill>}
+          </h3>
           {canEdit && (
             <button
               type="button"
               onClick={() => setAddPaymentOpen(true)}
-              className="ms-auto flex flex-none items-center gap-[5px] whitespace-nowrap rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[11px] py-[6px] font-[inherit] text-[0.71875rem] font-semibold text-m-muted"
+              aria-label={t('costs.addPayment')}
+              aria-haspopup="dialog"
+              className="-my-1 grid size-11 flex-none place-items-center rounded-full text-m-ink"
             >
-              <Plus size={11} strokeWidth={2.2} />
-              {t('costs.addPayment')}
+              <span className="m-round-control grid size-8 place-items-center rounded-full bg-m-ic" aria-hidden>
+                <Plus size={16} strokeWidth={2} />
+              </span>
             </button>
           )}
         </div>
 
-        {settleOpen && (
-          <>
-            {flows.length === 0 ? (
-              <div className="py-[14px] text-center">
-                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full" style={{ background: 'rgba(47,163,122,.14)', color: STATUS_COLOR.confirmed }}>
-                  <Check size={19} strokeWidth={2.5} />
-                </span>
-                <div className="mt-[7px] text-[0.84375rem] font-bold text-m-ink">{t('costs.everyoneSquare')}</div>
-                <div className="mt-[2px] font-geist text-[0.65625rem] text-m-faint">{t('costs.nothingOutstanding')}</div>
+        {flows.length === 0 ? (balancesKnown && totals.outstandingCount === 0 && (
+          <div className="py-[14px] text-center">
+            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full" style={{ background: 'rgba(47,163,122,.14)', color: STATUS_COLOR.confirmed }}>
+              <Check size={19} strokeWidth={2.5} />
+            </span>
+            <div className="mt-[7px] text-[0.84375rem] font-bold text-m-ink">{t('costs.everyoneSquare')}</div>
+            <div className="mt-[2px] font-geist text-[0.65625rem] text-m-faint">{t('costs.nothingOutstanding')}</div>
+          </div>
+        )) : (
+          <div className="mt-[6px]">
+            {flows.map((f, i) => (
+              <div key={i} className="flex items-center gap-2 border-b border-[color:var(--m-rowbr)] py-2 last:border-b-0">
+                <span dir="auto" className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold text-m-ink">{personName(f.from.user_id)}</span>
+                <ArrowRight size={12} strokeWidth={2.2} className="flex-none text-m-faint" />
+                <span dir="auto" className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold text-m-ink">{personName(f.to.user_id)}</span>
+                <span dir="ltr" className="ms-auto flex-none font-geist text-[0.78125rem] font-extrabold tabular-nums text-m-ink">{formatMoney(f.amount, base, locale)}</span>
               </div>
-            ) : (
-              <div className="mt-[6px]">
-                {flows.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 border-b border-[color:var(--m-rowbr)] py-2 last:border-b-0">
-                    <span dir="auto" className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold text-m-ink">{personName(f.from.user_id)}</span>
-                    <ArrowRight size={12} strokeWidth={2.2} className="flex-none text-m-faint" />
-                    <span dir="auto" className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold text-m-ink">{personName(f.to.user_id)}</span>
-                    <span dir="ltr" className="ms-auto flex-none font-geist text-[0.78125rem] font-extrabold tabular-nums text-m-ink">{formatMoney(f.amount, base, locale)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="mb-[2px] mt-3 font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">{t('costs.balances')}</div>
-            {balancePeople.map(p => {
-              const balance = settlement?.balances.find(b => b.user_id === p.id)?.balance ?? 0
-              const pos = balance > 0.01
-              const neg = balance < -0.01
-              return (
-                <div key={p.id} className="flex items-center gap-[9px] border-b border-[color:var(--m-rowbr)] py-[7px] last:border-b-0">
-                  <MemberAvatar name={p.username} avatarUrl={p.avatar_url} variant="neutral" size={24} />
-                  <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold text-m-ink">{p.id === me ? t('costs.you') : p.username}</span>
-                  <span dir="ltr" className="ms-auto flex-none font-geist text-[0.75rem] font-extrabold tabular-nums" style={{ color: pos ? STATUS_COLOR.confirmed : neg ? STATUS_COLOR.danger : 'var(--m-faint)' }}>
-                    {pos ? '+' : neg ? '−' : ''}
-                    {formatMoney(Math.abs(balance), base, locale)}
-                  </span>
-                </div>
-              )
-            })}
-          </>
+            ))}
+          </div>
         )}
+
+        <h3 className="mb-1 mt-2 text-caption font-semibold text-m-muted">{t('costs.balances')}</h3>
+        <div className="divide-y divide-m-rowbr rounded-xl bg-m-ic px-2.5">
+        {balancePeople.map(p => {
+          const balance = settlement?.balances.find(b => b.user_id === p.id)?.balance ?? 0
+          const pos = balance > 0.01
+          const neg = balance < -0.01
+          return (
+            <div key={p.id} className="flex min-h-11 items-center gap-2 py-1.5">
+              <MemberAvatar name={p.username} avatarUrl={p.avatar_url} variant="accent" size={24} />
+              <span className="min-w-0 flex-1 truncate text-control font-medium text-m-ink">{p.id === me ? t('costs.you') : p.username}</span>
+              <span dir="ltr" className="ms-auto flex-none text-control font-semibold tabular-nums" style={{ color: pos ? STATUS_COLOR.confirmed : neg ? STATUS_COLOR.danger : 'var(--m-muted)' }}>
+                {pos ? '+' : neg ? '−' : ''}
+                {formatMoney(Math.abs(balance), base, locale)}
+              </span>
+            </div>
+          )
+        })}
+        </div>
       </div>
 
       {/* Final budget — what the trip costs each traveler; the arithmetic opens on tap */}
-      <div className="mt-2 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card p-[13px]">
-        <div className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">{t('costs.finalBudget')}</div>
+      <div className={SUMMARY_PANEL}>
+        <h3 className={`mb-1 flex min-h-9 items-center ${SUMMARY_HEADING}`}>{t('costs.finalBudget')}</h3>
+        <div className="divide-y divide-m-rowbr rounded-xl bg-m-ic px-2.5">
         {settlementError ? (
           <p className="py-[14px] text-center font-geist text-[0.71875rem] text-m-muted">{t('common.unknownError')}</p>
         ) : finalPeople.map(p => {
           const row = finalBudgetFor(settlement?.finalBudgets || [], p)
           const open = expandedFinalId === p.id
           return (
-            <div key={p.id} className="border-b border-[color:var(--m-rowbr)] last:border-b-0">
+            <div key={p.id}>
               <button
                 type="button"
                 aria-expanded={open}
                 onClick={() => setExpandedFinalId(open ? null : p.id)}
-                className="flex w-full items-center gap-[9px] py-[7px] text-start font-[inherit]"
+                className="flex min-h-11 w-full items-center gap-2 py-1.5 text-start"
               >
-                <MemberAvatar name={p.username} avatarUrl={p.avatar_url} variant="neutral" size={24} />
-                <span dir="auto" className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold text-m-ink">{personName(p.id)}</span>
-                <span dir="ltr" className="ms-auto flex-none font-geist text-[0.75rem] font-extrabold tabular-nums text-m-ink">{formatMoney(row.final, base, locale)}</span>
+                <MemberAvatar name={p.username} avatarUrl={p.avatar_url} variant="accent" size={24} />
+                <span dir="auto" className="min-w-0 flex-1 truncate text-control font-medium text-m-ink">{personName(p.id)}</span>
+                <span dir="ltr" className="ms-auto flex-none text-control font-semibold tabular-nums text-m-ink">{formatMoney(row.final, base, locale)}</span>
                 {open
                   ? <ChevronUp size={13} strokeWidth={2.2} className="flex-none text-m-faint" />
                   : <ChevronDown size={13} strokeWidth={2.2} className="flex-none text-m-faint" />}
@@ -327,230 +308,175 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
             </div>
           )
         })}
+        </div>
       </div>
 
       </>}
 
       {/* By category (spec §3.5). A tap leaves a category out of the totals
           for a look without it (#2819); the row stays, dimmed. */}
-      {hasExpenses && (
-        <div className="mt-2 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card p-[13px]">
-          <div className="flex items-center gap-2">
-            <div className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">
-              {t('costs.byCategory')}
-            </div>
-            {leftOutLabel && (
+      {hasExpenses && <div className={SUMMARY_PANEL}>
+        <div className="flex items-center gap-2">
+          <h3 className={SUMMARY_HEADING}>{t('costs.byCategory')}</h3>
+          {leftOutLabel && (
+            <button
+              type="button"
+              onClick={countAllCats}
+              className="ms-auto flex flex-none items-center gap-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[9px] py-[3px] text-caption font-semibold text-m-muted"
+            >
+              <RotateCcw size={11} strokeWidth={2.2} />
+              {t('costs.breakdown.countAll')}
+            </button>
+          )}
+        </div>
+        {/* What is left out is said once, under the total above. */}
+        {!leftOutLabel && catBreakdown.length > 1 && <p className="mt-1 text-caption text-m-faint">{t('costs.breakdown.hint')}</p>}
+        {catBreakdown.length === 0 ? (
+          <p className="mt-2 font-geist text-[0.71875rem] text-m-faint">{t('costs.noCategories')}</p>
+        ) : (
+          catBreakdown.map(c => {
+            const meta = COST_CAT_META[c.key]
+            const name = t(meta.labelKey)
+            const action = c.leftOut ? t('costs.breakdown.countIn', { category: name }) : t('costs.breakdown.leaveOut', { category: name })
+            return (
               <button
+                key={c.key}
                 type="button"
-                onClick={countAllCats}
-                className="ms-auto flex flex-none items-center gap-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[9px] py-[3px] text-caption font-semibold text-m-muted"
+                aria-label={action}
+                onClick={() => toggleLeftOutCat(c.key)}
+                aria-pressed={!c.leftOut}
+                className={`mt-2 block min-h-11 w-full rounded-xl bg-m-ic px-2.5 py-2 text-start ${c.leftOut ? 'opacity-60' : ''}`}
               >
-                <RotateCcw size={11} strokeWidth={2.2} />
-                {t('costs.breakdown.countAll')}
+                <span className="flex items-center gap-[7px]">
+                  <span className="h-2 w-2 flex-none rounded-full" style={{ background: meta.color }} />
+                  <span className="min-w-0 flex-1 truncate text-control font-medium text-m-ink">{name}</span>
+                  <span dir="ltr" className={`ms-auto flex-none text-control font-semibold tabular-nums text-m-ink ${c.leftOut ? 'line-through' : ''}`}>{formatMoney(c.amount, base, locale)}</span>
+                </span>
+                <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-m-rowbr">
+                  <span className="block h-full rounded-full" style={{ width: `${c.widthPct}%`, background: meta.color }} />
+                </span>
               </button>
-            )}
-          </div>
-          {/* What is left out is said once, under the total above. */}
-          {!leftOutLabel && catBreakdown.length > 1 && (
-            <p className="mt-1 text-caption text-m-faint">{t('costs.breakdown.hint')}</p>
-          )}
-          {catBreakdown.length === 0 ? (
-            <p className="mt-2 font-geist text-[0.71875rem] text-m-faint">{t('costs.noCategories')}</p>
-          ) : (
-            catBreakdown.map((c) => {
-              const meta = COST_CAT_META[c.key];
-              const name = t(meta.labelKey);
-              const action = c.leftOut
-                ? t('costs.breakdown.countIn', { category: name })
-                : t('costs.breakdown.leaveOut', { category: name });
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  aria-label={action}
-                  onClick={() => toggleLeftOutCat(c.key)}
-                  className={`block w-full pb-[2px] pt-[6px] text-start ${c.leftOut ? 'opacity-45' : ''}`}
-                >
-                  <span className="flex items-center gap-[7px]">
-                    <span className="h-2 w-2 flex-none rounded-full" style={{ background: meta.color }} />
-                    <span className="min-w-0 flex-1 truncate font-geist text-[0.65625rem] font-semibold text-m-muted">
-                      {name}
-                    </span>
-                    <span
-                      dir="ltr"
-                      className={`ms-auto flex-none font-geist text-[0.65625rem] font-bold tabular-nums text-m-ink ${c.leftOut ? 'line-through' : ''}`}
-                    >
-                      {formatMoney(c.amount, base, locale)}
-                    </span>
-                  </span>
-                  <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[color:var(--m-ic)]">
-                    <span
-                      className="block h-full rounded-full"
-                      style={{ width: `${c.widthPct}%`, background: meta.color }}
-                    />
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
-      )}
+            )
+          })
+        )}
+      </div>}
 
-      {costsMode.offered && (
-        <div className="mt-2 flex items-start gap-3 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card p-[13px]">
-          <div className="min-w-0 flex-1">
-            <div className="text-body font-bold text-m-ink">{t('costs.mode.label')}</div>
-            <p id={modeHintId} className="m-0 mt-[2px] text-caption text-m-faint">
-              {costsMode.splitting ? t('costs.mode.hintSplit') : t('costs.mode.hintTotals')}
-            </p>
-          </div>
-          <ToggleSwitch
-            on={costsMode.splitting}
-            onToggle={() => void costsMode.setSplitting(!costsMode.splitting)}
-            label={t('costs.mode.label')}
-            describedBy={modeHintId}
-            disabled={costsMode.saving}
-          />
-        </div>
-      )}
     </>
+  )
+  const summaryPane = split ? summary : (
+    <details open={summaryOpen} onToggle={event => setSummaryOpen(event.currentTarget.open)} className="group">
+      <summary
+        className={`flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[22px] px-4 py-3 text-start shadow-[0_12px_30px_-24px_var(--m-dim)] [&::-webkit-details-marker]:hidden ${shares ? 'group-open:rounded-b-none group-open:shadow-none' : ''}`}
+        style={BUDGET_SURFACE}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-caption font-semibold opacity-75">{t('budget.title')}</span>
+          {hasExpenses && <strong dir="ltr" className="mt-0.5 block text-[1.5rem] font-semibold leading-tight tracking-tight tabular-nums">{spend}</strong>}
+          {leftOutLabel && <span className="mt-1 block text-caption opacity-75">{leftOutLabel}</span>}
+          {totals.outstandingCount > 0 && splitting && (
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-caption opacity-75">
+              <span>{totals.outstandingCount} {t('costs.outstandingItems', { count: totals.outstandingCount })}</span>
+              {outstanding !== spend && <span dir="ltr" className="font-semibold tabular-nums">{outstanding}</span>}
+            </span>
+          )}
+        </span>
+        <span className="grid size-9 flex-none place-items-center rounded-full" style={{ background: 'rgba(245,245,247,.12)' }}>
+          <ChevronDown size={18} className="group-open:rotate-180" aria-hidden />
+        </span>
+      </summary>
+      {shares && <div className="rounded-b-[22px] border border-t-0 border-[color:var(--m-rowbr)] bg-m-card px-4 py-3 text-m-ink">{shares}</div>}
+      <div className="mt-2">{summary}</div>
+    </details>
   )
 
   return (
     <>
-      <TabPanes aside={hasExpenses || splitting ? summary : null} asideLabel={t('budget.title')}>
-        {/* Expenses — header, search, filters (spec §3.6). One block, so on a wide
-          window the search field keeps to the column like the heading above it. */}
+    <TabPanes aside={hasLedger ? summaryPane : null} asideLabel={t('budget.title')}>
+      {!hasLedger ? (
+        <section aria-label={t('costs.expenses')} className="flex min-h-[clamp(280px,48dvh,520px)] flex-col items-center justify-center py-8 text-center">
+          <MDancingTrek scene="costs" className="mb-2" />
+          <p className="max-w-[32ch] text-body font-medium text-m-muted">{t('costs.emptyText')}</p>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => { setEditingExpense(null); setExpenseModalOpen(true) }}
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 py-2 text-body font-semibold text-m-actfg"
+            >
+              <Plus size={17} aria-hidden />
+              {t('costs.addExpense')}
+            </button>
+          )}
+        </section>
+      ) : (
       <section aria-label={t('costs.expenses')}>
       {/* The currency the tab reads the trip in (#1683) sits by the heading, as on the desktop. */}
-      <div className="mt-4 flex items-center gap-2 split:mt-0">
-        <h2 className="min-w-0 flex-1 text-[1.0625rem] font-extrabold text-m-ink">{t('costs.expenses')}</h2>
-        <CostsCurrencyPicker value={base} options={baseOptions} onChange={setBase} />
+      <div className={`${GROUP_HEADER_SURFACE} mt-4 flex items-center gap-2 !py-0 pe-1 split:mt-0`}>
+        <h2 className={`min-w-0 flex-1 ${SUMMARY_HEADING}`}>{t('costs.expenses')}</h2>
+        <MCurrencyPicker value={base} options={baseOptions} onChange={setBase} />
       </div>
-      <input
-        type="text"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-        enterKeyHint="search" placeholder={t('costs.searchPlaceholder')}
-        aria-label={t('costs.searchPlaceholder')}
-        className="mt-2 block w-full rounded-full border border-[color:var(--m-rowbr)] bg-m-card px-[13px] py-[10px] font-[inherit] text-[0.8125rem] font-medium text-m-ink outline-none placeholder:text-m-faint"
-      />
-      {splitting && <div className="mt-2 flex rounded-full bg-m-card p-[3px]">
-        {(['all', 'mine', 'owed'] as const).map(seg => (
-          <button
-            key={seg}
-            type="button"
-            aria-pressed={segment === seg}
-            onClick={() => setSegment(seg)}
-            className={`flex-1 rounded-full py-[7px] text-center text-[0.71875rem] font-semibold ${segment === seg ? 'bg-m-act text-m-actfg' : 'text-m-ink'}`}
-          >
-            {t('costs.filter.' + seg)}
-          </button>
-        ))}
-      </div>}
-
-      <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          aria-expanded={catOpen}
-          onClick={() => {
-            setCatOpen(v => !v)
-            setDayOpen(false)
-          }}
-          className="flex flex-1 items-center justify-between gap-2 overflow-hidden rounded-xl border border-[color:var(--m-rowbr)] bg-m-card px-[13px] py-[9px] text-start"
-        >
-          <span className="min-w-0 flex-1 truncate text-[0.75rem] font-semibold text-m-ink">
-            {catFilter ? t(catMeta(catFilter).labelKey) : t('costs.filter.allCategories')}
-          </span>
-          <ChevronDown size={13} strokeWidth={2} className="flex-none text-m-faint" />
-        </button>
-        <button
-          type="button"
-          aria-expanded={dayOpen}
-          onClick={() => {
-            setDayOpen(v => !v)
-            setCatOpen(false)
-          }}
-          className="flex flex-1 items-center justify-between gap-2 overflow-hidden rounded-xl border border-[color:var(--m-rowbr)] bg-m-card px-[13px] py-[9px] text-start"
-        >
-          <span className="min-w-0 flex-1 truncate text-[0.75rem] font-semibold text-m-ink">
-            {dayFilter ? dayOptionLabel(dayFilter) : t('costs.filter.allDays')}
-          </span>
-          <ChevronDown size={13} strokeWidth={2} className="flex-none text-m-faint" />
-        </button>
+      <div className="mt-2 flex items-center gap-2">
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop px-3 focus-within:ring-1 focus-within:ring-m-act">
+          <Search size={16} className="shrink-0 text-m-muted" aria-hidden />
+          <input type="search" value={search} onChange={event => setSearch(event.target.value)} enterKeyHint="search"
+            placeholder={t('costs.searchPlaceholder')} aria-label={t('costs.searchPlaceholder')}
+            className="min-w-0 flex-1 bg-transparent text-control text-m-ink outline-none placeholder:text-m-muted" />
+        </label>
+        <MIconBtn ariaLabel={t('places.filters')} ariaHaspopup="dialog" ariaExpanded={filtersOpen}
+          size={44} onClick={() => setFiltersOpen(true)}>
+          <SlidersHorizontal size={17} aria-hidden />
+          {activeFilters > 0 && (
+            <span className="absolute -end-0.5 -top-0.5 rounded-full bg-m-act px-1.5 text-caption font-semibold text-m-actfg">
+              {activeFilters}
+            </span>
+          )}
+        </MIconBtn>
       </div>
-
-      {catOpen && (
-        <div className="mt-[6px] overflow-hidden rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-glass)]">
-          <button
-            type="button"
-            onClick={() => {
-              setCatFilter('')
-              setCatOpen(false)
-            }}
-            className="flex w-full items-center gap-[10px] border-b border-[color:var(--m-rowbr)] px-[13px] py-[10px] text-start"
-          >
-            <Layers size={14} strokeWidth={2} className="flex-none text-m-muted" />
-            <span className="text-[0.78125rem] font-medium text-m-ink">{t('costs.filter.allCategories')}</span>
-          </button>
-          {catKeys.map(k => {
-            const meta = COST_CAT_META[k]
-            const Icon = meta.Icon
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={() => {
-                  setCatFilter(k)
-                  setCatOpen(false)
-                }}
-                className="flex w-full items-center gap-[10px] border-b border-[color:var(--m-rowbr)] px-[13px] py-[10px] text-start last:border-b-0"
-              >
-                <Icon size={14} strokeWidth={2} style={{ color: meta.color }} className="flex-none" />
-                <span className="text-[0.78125rem] font-medium text-m-ink">{t(meta.labelKey)}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      {dayOpen && (
-        <div className="mt-[6px] overflow-hidden rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-glass)]">
-          <button
-            type="button"
-            onClick={() => {
-              setDayFilter('')
-              setDayOpen(false)
-            }}
-            className="w-full border-b border-[color:var(--m-rowbr)] px-[13px] py-[10px] text-start text-[0.78125rem] font-medium text-m-ink"
-          >
-            {t('costs.filter.allDays')}
-          </button>
-          {dayKeys.map(d => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => {
-                setDayFilter(d)
-                setDayOpen(false)
-              }}
-              className="w-full border-b border-[color:var(--m-rowbr)] px-[13px] py-[10px] text-start text-[0.78125rem] font-medium text-m-ink last:border-b-0"
-            >
-              {dayOptionLabel(d)}
-            </button>
-          ))}
-        </div>
-      )}
+      <MSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} ariaLabel={t('places.filters')} wideWidth="compact" form>
+        <FormSheetHeader icon={SlidersHorizontal} title={t('places.filters')} onClose={() => setFiltersOpen(false)} closeLabel={t('common.close')} />
+        <FormSheetBody className="space-y-3">
+          {splitting && (
+            <FormSheetSection>
+              <div role="group" aria-label={t('costs.expenses')} className="flex flex-wrap gap-1.5">
+                {(['all', 'mine', 'owed'] as const).map(value => (
+                  <button type="button" key={value} aria-pressed={segment === value}
+                    className={formOptionClass(segment === value)} onClick={() => setSegment(value)}>
+                    {t('costs.filter.' + value)}
+                  </button>
+                ))}
+              </div>
+            </FormSheetSection>
+          )}
+          <FormSheetSection>
+            <div className="space-y-2">
+              <CustomSelect ariaLabel={t('costs.category')} value={catFilter} onChange={value => setCatFilter(String(value))}
+                options={[
+                  { value: '', label: t('costs.filter.allCategories') },
+                  ...catKeys.map(value => {
+                    const { Icon, labelKey, color } = COST_CAT_META[value]
+                    return { value, label: t(labelKey), icon: <Icon size={16} style={{ color }} aria-hidden /> }
+                  }),
+                ]} />
+              <CustomSelect ariaLabel={t('costs.day')} value={dayFilter} onChange={value => setDayFilter(String(value))}
+                searchable={dayKeys.length > 7}
+                options={[{ value: '', label: t('costs.filter.allDays') }, ...dayKeys.map(value => ({ value, label: dayOptionLabel(value) }))]} />
+            </div>
+          </FormSheetSection>
+        </FormSheetBody>
+        <FormSheetFooter onCancel={() => { setSegment('all'); setCatFilter(''); setDayFilter('') }}
+          cancelLabel={t('reservations.resetFilters')} cancelDisabled={activeFilters === 0} />
+      </MSheet>
 
       {/* Expense groups (spec §3.7) — expenses and recorded settle-up payments, day-merged */}
       {groups.map(g => {
         const groupTotal = g.entries.reduce((a, en) => en.kind === 'expense' ? a + baseTotal(en.item, ctx) : a, 0)
+        const total = formatMoney(groupTotal, base, locale)
         return (
           <div key={g.dateKey || 'no-date'}>
-            <div className="mt-[14px] flex items-baseline gap-2 px-[2px]">
-              <span className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">{groupLabel(g.dateKey)}</span>
-              <span className="ms-auto flex-none font-geist text-[0.59375rem] font-bold tabular-nums text-m-muted">
-                {t('costs.spent', { amount: formatMoney(groupTotal, base, locale) })}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1">
+              <h3 className="min-w-0 text-control font-semibold text-m-ink">{groupLabel(g.dateKey)}</h3>
+              <span className="ms-auto rounded-lg bg-m-sheetop px-2.5 py-1 text-caption font-semibold tabular-nums text-m-ink">
+                <span aria-hidden>{total}</span>
+                <span className="sr-only">{t('costs.spent', { amount: total })}</span>
               </span>
             </div>
             {g.entries.map(en => en.kind === 'expense' ? (
@@ -589,19 +515,11 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
         )
       })}
 
-      {groups.length === 0 && (
-        budgetItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <MDancingTrek scene="costs" className="mb-2" />
-            <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('costs.emptyText')}</p>
-          </div>
-        ) : (
-          <p className="py-6 text-center font-geist text-[0.6875rem] text-m-faint">{t('costs.noMatch')}</p>
-        )
-      )}
+      {groups.length === 0 && <p className="py-6 text-center text-caption text-m-muted">{t('costs.noMatch')}</p>}
       </section>
-        {!hasExpenses && !splitting && costsMode.offered && summary}
-      </TabPanes>
+      )}
+      {!hasLedger && splitting && summaryPane}
+    </TabPanes>
 
       {/* Add / edit expense — the shared desktop modal (spec §3.9); not rebuilt here. */}
       {expenseModalOpen && (
@@ -632,6 +550,7 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
         tripCurrency={tripCurrency}
         people={tripMembers}
         me={me}
+        nameOf={personName}
         toast={toast}
         t={t}
         onSaved={() => {
@@ -667,7 +586,7 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
   )
 }
 
-/** One expense card (spec 03 §3.7): category ribbon, optional unfinished ribbon, member chips, total pill, edit/delete stack. */
+/** Expense details, total and editing actions in one ledger row. */
 function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, onDelete, onTogglePaid, onPreviewReceipts }: {
   item: BudgetItem
   ctx: CostsCtx
@@ -675,7 +594,7 @@ function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, on
   locale: string
   t: TFn
   canEdit: boolean
-  /** False with nothing to split (#2689): no unfinished ribbon, no shares to tick paid. */
+  /** False with nothing to split (#2689): hide the open status and member shares. */
   splitting: boolean
   onEdit: () => void
   onDelete: () => void
@@ -687,35 +606,21 @@ function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, on
   const total = baseTotal(item, ctx)
   const line = lineOf(item.total_price || 0, item, ctx, total)
   const unfinished = splitting && isUnfinished(item, ctx)
-  const borderColor = tint(meta.color, 0.55)
   const members = splitting ? item.members || [] : []
   const note = readUserNote(item)
 
   // No swipe here: edit and delete stand beside the card already, and a swipe
   // put a second, larger pair of the same buttons next to them.
   return (
-    <div className="mt-2 flex items-center gap-[6px]">
-      <div className="relative min-w-0 flex-1 rounded-2xl bg-m-card px-3 pb-[10px] pt-[22px]" style={{ border: `1.5px solid ${borderColor}` }}>
-        <span
-          className="absolute -start-[1.5px] -top-[1.5px] flex items-center gap-1 rounded-es-none rounded-ee-[12px] rounded-ss-[15px] rounded-se-none px-[11px] pb-[4px] pt-[3px] font-geist text-[0.5625rem] font-extrabold uppercase tracking-[.05em] text-white"
-          style={{ background: meta.color }}
-        >
-          <Icon size={10} strokeWidth={2.4} />
-          {t(meta.labelKey)}
-        </span>
-        {unfinished && (
-          <span
-            className="absolute -end-[1.5px] -top-[1.5px] rounded-es-[12px] rounded-ee-none rounded-ss-none rounded-se-[15px] px-[11px] pb-[4px] pt-[3px] font-geist text-[0.53125rem] font-extrabold uppercase tracking-[.03em] text-white"
-            style={{ background: 'var(--m-st-pending)' }}
-          >
-            {t('costs.unfinished')}
-          </span>
-        )}
-
+    <div className="mt-2 flex items-stretch gap-1.5">
+      <div className="min-w-0 flex-1 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card px-3 py-3">
         <div className="flex items-center gap-[10px]">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span dir="auto" className="truncate text-[0.8125rem] font-bold text-m-ink">{item.name}</span>
+          <span aria-hidden className="grid size-9 flex-none place-items-center rounded-full" style={{ background: tint(meta.color, 0.14), color: meta.color }}>
+            <Icon size={16} strokeWidth={2} />
+          </span>
+          <div className="min-w-0 flex-1 self-start">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span dir="auto" className="truncate text-body font-semibold leading-6 text-m-ink">{item.name}</span>
               {(item.receipts || []).length > 0 && (
                 <button
                   type="button"
@@ -731,6 +636,7 @@ function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, on
                 </button>
               )}
             </div>
+            <div className="text-caption text-m-muted">{t(meta.labelKey)}</div>
             {line && (
               <div dir="auto" className="mt-[1px] truncate font-geist text-[0.59375rem] text-m-faint">
                 {formatMoney(line.entered.amount, line.entered.currency, locale)} {'→'} {formatMoney(line.into.amount, line.into.currency, locale)}
@@ -758,20 +664,21 @@ function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, on
               </div>
             )}
           </div>
-          <span dir="ltr" className="flex-none rounded-full bg-[color:var(--m-ic)] px-[11px] py-1 font-geist text-[0.75rem] font-extrabold tabular-nums text-m-ink">
-            {formatMoney(total, base, locale)}
-          </span>
+          <div className="flex-none self-start text-end">
+            <span dir="ltr" className="block text-body font-semibold leading-6 tabular-nums text-m-ink">{formatMoney(total, base, locale)}</span>
+            {unfinished && <span className="block text-caption text-m-muted">{t('costs.unfinished')}</span>}
+          </div>
         </div>
 
         {note && <RowNote note={note} />}
       </div>
 
       {canEdit && (
-        <div className="flex flex-none flex-col gap-1 rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] p-[5px]">
-          <button type="button" onClick={onEdit} aria-label={`${t('common.edit')}: ${item.name}`} className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-m-muted">
+        <div className={ROW_ACTIONS}>
+          <button type="button" onClick={onEdit} aria-label={`${t('common.edit')}: ${item.name}`} className={ROW_ACTION}>
             <Pencil size={12} strokeWidth={2} />
           </button>
-          <button type="button" onClick={onDelete} aria-label={`${t('common.delete')}: ${item.name}`} className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-m-muted">
+          <button type="button" onClick={onDelete} aria-label={`${t('common.delete')}: ${item.name}`} className={ROW_ACTION}>
             <Trash2 size={12} strokeWidth={2} />
           </button>
         </div>
@@ -793,7 +700,6 @@ function RowNote({ note }: { note: string }) {
       onClick={() => setOpen(v => !v)}
       className="mt-[7px] flex w-full items-center gap-[7px] rounded-xl bg-[color:var(--m-ic)] px-[9px] py-[6px] text-start"
     >
-      <StickyNote size={11} strokeWidth={2} className="flex-none text-m-faint" />
       <span className={`min-w-0 flex-1 text-[0.6875rem] leading-[1.5] text-m-muted ${open ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'}`}>
         {note}
       </span>
@@ -801,6 +707,7 @@ function RowNote({ note }: { note: string }) {
         size={12}
         strokeWidth={2}
         className={`flex-none text-m-faint transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        aria-hidden
       />
     </button>
   )
@@ -830,14 +737,14 @@ function PaymentRow({ settlement, ctx, base, locale, t, personName, canEdit, onE
   const line = paymentLineOf(settlement, ctx, amount)
   const who = flowText([personName(settlement.from_user_id), personName(settlement.to_user_id)])
   return (
-    <div className="mt-2 flex items-center gap-[6px]">
+    <div className="mt-2 flex items-stretch gap-1.5">
       <div className="relative min-w-0 flex-1 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-card px-3 py-[12px]">
         <div className="flex items-center gap-[10px]">
-          <span className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[12px]" style={{ background: 'rgba(47,163,122,.12)', color: STATUS_COLOR.confirmed }}>
+          <span className="grid size-9 flex-none place-items-center rounded-full" style={{ background: 'rgba(47,163,122,.12)', color: STATUS_COLOR.confirmed }}>
             <ArrowLeftRight size={17} strokeWidth={2.2} />
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[0.8125rem] font-bold text-m-ink">{t('costs.payment')}</div>
+          <div className="min-w-0 flex-1 self-start">
+            <div className="truncate text-body font-semibold leading-6 text-m-ink">{t('costs.payment')}</div>
             <div className="truncate font-geist text-[0.65625rem] text-m-faint">{who}</div>
             {line && (
               <div dir="auto" className="mt-[1px] truncate font-geist text-[0.59375rem] text-m-faint">
@@ -845,7 +752,7 @@ function PaymentRow({ settlement, ctx, base, locale, t, personName, canEdit, onE
               </div>
             )}
           </div>
-          <span dir="ltr" className="flex-none rounded-full bg-[color:var(--m-ic)] px-[11px] py-1 font-geist text-[0.75rem] font-extrabold tabular-nums text-m-ink">
+          <span dir="ltr" className="flex-none self-start text-body font-semibold leading-6 tabular-nums text-m-ink">
             {formatMoney(amount, base, locale)}
           </span>
         </div>
@@ -853,11 +760,11 @@ function PaymentRow({ settlement, ctx, base, locale, t, personName, canEdit, onE
       </div>
 
       {canEdit && (
-        <div className="flex flex-none flex-col gap-1 rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] p-[5px]">
-          <button type="button" onClick={onEdit} aria-label={`${t('common.edit')}: ${who}`} className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-m-muted">
+        <div className={ROW_ACTIONS}>
+          <button type="button" onClick={onEdit} aria-label={`${t('common.edit')}: ${who}`} className={ROW_ACTION}>
             <Pencil size={12} strokeWidth={2} />
           </button>
-          <button type="button" onClick={onUndo} aria-label={`${t('costs.undo')}: ${who}`} className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-m-muted">
+          <button type="button" onClick={onUndo} aria-label={`${t('costs.undo')}: ${who}`} className={ROW_ACTION}>
             <RotateCcw size={12} strokeWidth={2} />
           </button>
         </div>

@@ -268,7 +268,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.many': '{count} днів',
   'assistant.admin.retentionForever': 'Назавжди',
   'assistant.mobile.tile': 'Запитати TREK',
-  'assistant.mobile.tileHint': 'Плануйте з асистентом',
   'assistant.mobile.backToChat': 'Назад до чату',
   'assistant.step.nearbyAt': 'Шукає поруч: {place}',
   'assistant.step.searchingFor': 'Шукає: {query}',

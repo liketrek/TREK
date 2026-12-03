@@ -23,6 +23,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': '画像、PDF、DOC、DOCX、XLS、XLSX、TXT、CSV · 最大50MB',
   'files.uploading': 'アップロード中...',
   'files.filterAll': 'すべて',
+  'files.search': 'ファイルを検索',
+  'files.noMatches': '該当するファイルがありません',
   'files.filterPdf': 'PDF',
   'files.filterImages': '画像',
   'files.filterDocs': 'ドキュメント',

@@ -29,6 +29,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'תמונות, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · מקסימום 50 MB',
   'files.uploading': 'מעלה...',
   'files.filterAll': 'הכל',
+  'files.search': 'חיפוש קבצים',
+  'files.noMatches': 'לא נמצאו קבצים מתאימים',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'תמונות',
   'files.filterDocs': 'מסמכים',

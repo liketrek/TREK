@@ -1,18 +1,21 @@
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
-import { BookmarkPlus, Check, Copy, Loader2, Navigation, Pencil } from 'lucide-react';
+import { BookmarkPlus, Copy, Loader2, Navigation, Pencil } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { originPairs, type TripDetail, type TripOrigin } from '../../../components/Collections/libraryPairs';
 import PlaceRatingRow from '../../../components/Collections/PlaceRatingRow';
-import { usePlaceEdit, type PlaceEditState } from '../../../components/Collections/usePlaceEdit';
+import { usePlaceEdit } from '../../../components/Collections/usePlaceEdit';
 import { usePlaceRating } from '../../../components/Collections/usePlaceRating';
 import { usePlaceSheet } from '../../../components/Collections/usePlaceSheet';
 import { usePlaceTags } from '../../../components/Collections/usePlaceTags';
 import { getNavigationTargets, openNavigationTarget } from '../../../components/Planner/placeNavigation';
 import { NavigationMenu } from '../../../components/shared/NavigationMenu';
 import type { Category, TranslationFn } from '../../../types';
+import MIconBtn from '../../components/MIconBtn';
+import { SHEET_PRIMARY, SHEET_ROUND } from '../trip/sheets/MTripSheetUi';
+import { FormSheetFooter } from '../trip/sheets/PlSheetChrome';
 import MPlaceEditForm from './MPlaceEditForm';
 import MPlaceOrigins from './MPlaceOrigins';
-import MPlaceSheetShell, { SHEET_ACTION } from './MPlaceSheetShell';
+import MPlaceSheetShell from './MPlaceSheetShell';
 import MPlaceSheetTabs from './MPlaceSheetTabs';
 import MPlaceTagsCard from './MPlaceTagsCard';
 
@@ -35,18 +38,16 @@ interface MLibraryPlaceSheetProps {
 
 type Entry = NonNullable<PlacesLibraryDetailResponse['entry']>;
 
-/** The bottom row: edit, get there, save the trip's place to a list, copy the list's place to a trip. */
+/** Navigation and the available trip/list action. */
 function Actions({
   entry,
   data,
-  edit,
   onSaveToList,
   onCopyToTrip,
   t,
 }: {
   entry: Entry;
   data: PlacesLibraryDetailResponse | null;
-  edit: PlaceEditState;
   onSaveToList: (origin: TripOrigin, detail: TripDetail) => void;
   onCopyToTrip: (collectionPlaceId: number) => void;
   t: TranslationFn;
@@ -58,45 +59,19 @@ function Actions({
   const list = lists[0];
   const targets = getNavigationTargets({ name: entry.name, address: entry.address, lat: entry.lat, lng: entry.lng });
   const single = targets.length === 1 ? targets[0] : null;
-  if (edit.editing) {
-    return (
-      <>
-        <button type="button" onClick={edit.cancel} className={SHEET_ACTION}>
-          {t('common.cancel')}
-        </button>
-        <button
-          type="button"
-          onClick={() => void edit.save()}
-          disabled={edit.saving}
-          className="flex flex-1 items-center justify-center gap-[6px] rounded-[13px] bg-m-act px-2 py-[11px] text-caption font-bold text-m-actfg"
-        >
-          <Check size={14} /> {t('common.save')}
-        </button>
-      </>
-    );
-  }
   return (
     <>
-      {edit.canEdit && (
-        <button
-          type="button"
-          onClick={edit.start}
-          aria-label={t('common.edit')}
-          className={`${SHEET_ACTION} !flex-none px-4`}
-        >
-          <Pencil size={14} />
-        </button>
-      )}
       {targets.length > 0 && (
         <>
           <button
             ref={navRef}
             type="button"
             aria-label={t('inspector.navigation')}
-            className={`${SHEET_ACTION} !flex-none px-4`}
+            className={`${SHEET_PRIMARY} min-w-0 !flex-1 justify-center`}
             onClick={() => (single ? openNavigationTarget(single) : setNavOpen((o) => !o))}
           >
-            <Navigation size={14} />
+            <Navigation size={16} aria-hidden />
+            <span className="truncate">{t('inspector.navigation')}</span>
           </button>
           {navOpen && (
             <NavigationMenu
@@ -109,13 +84,23 @@ function Actions({
         </>
       )}
       {trip && !list && (
-        <button type="button" className={SHEET_ACTION} onClick={() => onSaveToList(trip.origin, trip.detail)}>
-          <BookmarkPlus size={14} /> {t('inspector.saveToCollection')}
+        <button
+          type="button"
+          aria-label={t('inspector.saveToCollection')}
+          className={targets.length ? SHEET_ROUND : SHEET_PRIMARY}
+          onClick={() => onSaveToList(trip.origin, trip.detail)}
+        >
+          <BookmarkPlus size={16} aria-hidden /> {targets.length === 0 && t('inspector.saveToCollection')}
         </button>
       )}
       {list && (
-        <button type="button" className={SHEET_ACTION} onClick={() => onCopyToTrip(list.origin.collection_place_id)}>
-          <Copy size={14} /> {t('collections.copyToTrip')}
+        <button
+          type="button"
+          aria-label={t('collections.copyToTrip')}
+          className={targets.length ? SHEET_ROUND : SHEET_PRIMARY}
+          onClick={() => onCopyToTrip(list.origin.collection_place_id)}
+        >
+          <Copy size={16} aria-hidden /> {targets.length === 0 && t('collections.copyToTrip')}
         </button>
       )}
     </>
@@ -154,22 +139,36 @@ export default function MLibraryPlaceSheet({
       name={entry?.name ?? null}
       category={entry?.category}
       cover={cover}
-      seed={entry ? entry.name.length + entry.key.length : 0}
       address={entry?.address}
       lat={entry?.lat}
       lng={entry?.lng}
-      onClose={onClose}
+      onClose={edit.editing ? edit.cancel : onClose}
       t={t}
-      footer={
-        entry && (
-          <Actions
-            entry={entry}
-            data={data}
-            edit={edit}
-            onSaveToList={onSaveToList}
-            onCopyToTrip={onCopyToTrip}
-            t={t}
+      controls={
+        entry &&
+        edit.canEdit &&
+        !edit.editing && (
+          <MIconBtn variant="neutral" size={36} ariaLabel={t('common.edit')} onClick={edit.start}>
+            <Pencil size={16} aria-hidden />
+          </MIconBtn>
+        )
+      }
+      editFooter={
+        entry &&
+        edit.editing && (
+          <FormSheetFooter
+            onCancel={edit.cancel}
+            cancelLabel={t('common.cancel')}
+            onSubmit={() => void edit.save()}
+            submitLabel={t('common.save')}
+            submitDisabled={edit.saving}
           />
+        )
+      }
+      footer={
+        entry &&
+        !edit.editing && (
+          <Actions entry={entry} data={data} onSaveToList={onSaveToList} onCopyToTrip={onCopyToTrip} t={t} />
         )
       }
     >
@@ -181,11 +180,14 @@ export default function MLibraryPlaceSheet({
       {entry && edit.editing && <MPlaceEditForm edit={edit} categories={categories} t={t} />}
       {entry && !edit.editing && (
         <>
-          <div className="mt-3 flex min-h-[46px] items-center rounded-[14px] border border-m-rowbr bg-m-sheet px-3 py-2">
+          <div className="mt-3 flex min-h-11 items-center rounded-xl bg-m-ic px-3 py-2">
             <PlaceRatingRow rating={rating} />
           </div>
           {description && (
-            <p dir="auto" className="m-0 mt-3 whitespace-pre-wrap text-body text-m-ink">
+            <p
+              dir="auto"
+              className="m-0 mt-3 whitespace-pre-wrap rounded-xl bg-m-ic px-3 py-2.5 text-control leading-snug text-m-ink"
+            >
               {description}
             </p>
           )}

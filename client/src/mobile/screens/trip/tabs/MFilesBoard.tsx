@@ -122,10 +122,10 @@ export function FileTile({ file, selected, canStar, onPick, onStar, onMenu, t }:
             <TypeArt file={file} />
           )}
         </span>
-        <span className="flex flex-1 flex-col gap-[6px] px-3 pb-[10px] pt-2">
+        <span className="flex w-full min-w-0 flex-1 flex-col gap-[6px] px-3 pb-[10px] pt-2">
           <span
             dir="auto"
-            className="line-clamp-2 break-words text-[length:calc(12.5px*var(--fs-scale-body,1))] font-bold leading-[1.3] text-m-ink"
+            className="truncate text-[length:calc(12.5px*var(--fs-scale-body,1))] font-bold leading-[1.3] text-m-ink"
           >
             {file.original_name}
           </span>

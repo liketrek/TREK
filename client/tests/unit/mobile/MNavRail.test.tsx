@@ -243,7 +243,7 @@ describe('MobileShell on a wide window', () => {
     fireEvent.change(field, { target: { value: 'typed before the fold' } });
 
     setSizeClass('compact');
-    expect(screen.queryByRole('navigation', { name: 'Navigation' })).not.toBeInTheDocument();
+    expect(rail()).toHaveClass('m-labelled-dock');
     expect(screen.getByRole('button', { name: 'My Trips' })).toBeInTheDocument();
     expect((screen.getByLabelText('note') as HTMLInputElement).value).toBe('typed before the fold');
     expect(screen.getByLabelText('note')).toBe(field);

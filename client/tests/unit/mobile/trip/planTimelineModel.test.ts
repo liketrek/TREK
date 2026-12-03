@@ -72,6 +72,28 @@ function tourRows(assignments: Assignment[], routeSegments: RouteSegment[], tour
 const connectors = (rows: ReturnType<typeof buildPlanRows>) =>
   rows.flatMap(row => row.kind === 'conn' ? [row.seg] : [])
 
+it('routes from the last stop back to the place of a separate timed booking', () => {
+  const cafe = place(11, 'White Glass Coffee', 35.6573, 139.7002)
+  const statue = place(12, 'Hachiko Statue', 35.6591, 139.7006)
+  const stops = [assignment(21, 0, cafe), assignment(22, 1, statue)]
+  const dinner = buildReservation({
+    id: 31, type: 'restaurant', title: 'Dinner booking', day_id: DAY2.id, place_id: cafe.id,
+    reservation_time: '19:00', assignment_id: null,
+  })
+  const places = [cafe, statue]
+  const merged = getMergedItems({ dayAssignments: stops, dayNotes: [], dayTransports: [dinner], dayId: DAY2.id })
+  const routeSegments = segmentsOf(buildDayRouteRuns(DAY2.id, {
+    days: DAYS, assignments: { [DAY2.id]: stops }, reservations: [dinner], places,
+    accommodations: [], optimizeFromAccommodation: false, includeLocatedBookings: true,
+  }))
+  const rows = buildPlanRows({ merged, reservations: [dinner], routeSegments, dayId: DAY2.id, places })
+  expect(rows.map(row => row.key)).toEqual(['pl-21', 'conn-pl-21', 'pl-22', 'conn-pl-22', 'tr-31'])
+  expect(rows[3]).toMatchObject({
+    assignmentId: 22,
+    seg: { from: [statue.lat, statue.lng], to: [cafe.lat, cafe.lng] },
+  })
+})
+
 function accommodation(overrides: Partial<Accommodation>): Accommodation {
   return {
     id: 1,

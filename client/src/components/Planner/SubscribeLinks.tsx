@@ -8,11 +8,9 @@ interface SubscribeLinksProps {
 }
 
 /**
- * Shared presentation for calendar subscription URLs. Renders one-click
- * subscribe actions (Google deep link + webcal handoff) plus a copy fallback.
- * Used by both the per-trip and all-trips subscribe modals.
+ * The provider links and clipboard behavior shared by both subscription dialogs.
  */
-export function SubscribeLinks({ httpsUrl, webcalUrl }: SubscribeLinksProps) {
+export function useSubscribeLinks(httpsUrl: string, webcalUrl: string) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState<'https' | 'webcal' | null>(null)
 
@@ -40,6 +38,17 @@ export function SubscribeLinks({ httpsUrl, webcalUrl }: SubscribeLinksProps) {
       setTimeout(() => setCopied(null), 2000)
     } catch { /* ignore */ }
   }
+
+  const manualLinks = [
+    { label: 'Google Calendar', hint: t('dashboard.ics.pasteFromUrl'), url: httpsUrl, copied: copied === 'https', onCopy: () => void copy(httpsUrl, 'https') },
+    { label: 'Apple Calendar / Outlook', hint: 'webcal://', url: webcalUrl, copied: copied === 'webcal', onCopy: () => void copy(webcalUrl, 'webcal') },
+  ]
+  return { googleUrl, manualLinks }
+}
+
+export function SubscribeLinks({ httpsUrl, webcalUrl }: SubscribeLinksProps) {
+  const { t } = useTranslation()
+  const { googleUrl, manualLinks } = useSubscribeLinks(httpsUrl, webcalUrl)
 
   return (
     <div>
@@ -78,22 +87,7 @@ export function SubscribeLinks({ httpsUrl, webcalUrl }: SubscribeLinksProps) {
         <summary style={{ cursor: 'pointer', userSelect: 'none', marginBottom: 8 }}>
           {t('dashboard.ics.copyManually')}
         </summary>
-        <UrlRow
-          label="Google Calendar"
-          copyLabel={t('common.copy')}
-          hint={t('dashboard.ics.pasteFromUrl')}
-          url={httpsUrl}
-          copied={copied === 'https'}
-          onCopy={() => copy(httpsUrl, 'https')}
-        />
-        <UrlRow
-          label="Apple Calendar / Outlook"
-          copyLabel={t('common.copy')}
-          hint="webcal://"
-          url={webcalUrl}
-          copied={copied === 'webcal'}
-          onCopy={() => copy(webcalUrl, 'webcal')}
-        />
+        {manualLinks.map(link => <UrlRow key={link.label} {...link} copyLabel={t('common.copy')} />)}
       </details>
     </div>
   )

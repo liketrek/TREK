@@ -46,8 +46,7 @@ describe('MAtlasCountryPopup', () => {
   it('FE-MOB-ATLASPOP-002: a country choice shows the flag image and both option rows', () => {
     renderPopup({ confirmAction: chooseAction() });
 
-    const flag = document.querySelector('img') as HTMLImageElement | null;
-    expect(flag?.src).toContain('flagcdn.com/w80/de.png');
+    expect(screen.getByAltText('DE')).toBeInTheDocument();
     expect(screen.getByText('Germany')).toBeInTheDocument();
     expect(screen.getByText('atlas.markVisited')).toBeInTheDocument();
     expect(screen.getByText('atlas.markVisitedHint')).toBeInTheDocument();

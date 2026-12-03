@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** A row inside a card on the phone: one step lower than the card's own ground. */
-export const M_ROW =
-  'flex w-full items-center gap-[10px] rounded-[14px] border border-m-inbr bg-m-inner p-[10px] text-start';
+export const M_ROW = 'flex w-full items-center gap-2.5 rounded-xl bg-m-sheetop p-2.5 text-start';
 export const M_ICO = 'flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[10px] bg-m-ic text-m-muted';
 
 /**
@@ -24,20 +23,17 @@ export default function MPlaceCard({
   children?: ReactNode;
 }) {
   return (
-    <section
-      aria-label={title}
-      className="flex flex-col gap-[10px] rounded-[20px] border border-m-rowbr bg-m-sheet p-3"
-    >
+    <section aria-label={title} className="flex flex-col gap-2.5 rounded-[14px] bg-m-ic p-3">
       <header className="flex min-h-[28px] items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-7 w-7 flex-none items-center justify-center rounded-[9px] bg-m-ic text-m-muted"
+          className="flex size-8 flex-none items-center justify-center rounded-lg bg-m-sheetop text-m-muted"
         >
           {icon}
         </span>
-        <span className="text-body font-bold text-m-ink">{title}</span>
+        <span className="text-body font-semibold text-m-ink">{title}</span>
         {!!count && (
-          <span className="rounded-full bg-m-ic px-[7px] py-px text-caption font-bold text-m-muted">{count}</span>
+          <span className="rounded-md bg-m-sheetop px-1.5 py-0.5 text-caption font-medium text-m-muted">{count}</span>
         )}
         {action && <span className="ms-auto flex items-center gap-1">{action}</span>}
       </header>

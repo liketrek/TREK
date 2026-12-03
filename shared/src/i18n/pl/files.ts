@@ -32,6 +32,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Obrazki, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Maks 50 MB',
   'files.uploading': 'Przesyłanie...',
   'files.filterAll': 'Wszystkie',
+  'files.search': 'Szukaj plików',
+  'files.noMatches': 'Nie znaleziono pasujących plików',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'Obrazki',
   'files.filterDocs': 'Dokumenty',

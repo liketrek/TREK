@@ -44,12 +44,12 @@ describe('MCollCategoryPicker', () => {
     expect(trigger).toHaveTextContent('No category')
   })
 
-  it('FE-MOB-CCATP-004: opening lists "No category" plus every category and flips the chevron', () => {
+  it('FE-MOB-CCATP-004: opening exposes the list and marks the control expanded', () => {
     const { trigger } = setup(null)
     fireEvent.click(trigger)
     const options = screen.getAllByRole('button').slice(1)
     expect(options.map(o => o.textContent?.trim())).toEqual(['No category', 'Restaurant', 'Winery'])
-    expect(trigger.querySelector('.lucide-chevron-up')).not.toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('FE-MOB-CCATP-005: picking a category reports its id and closes the list', () => {
@@ -102,18 +102,14 @@ describe('MCollCategoryPicker', () => {
     expect(options[0]).toHaveTextContent('No category')
   })
 
-  it('FE-MOB-CCATP-011: as a tile it sits in front of the name field and opens the same list', () => {
-    const onChange = vi.fn<(id: number | null) => void>()
-    render(
-      <Harness variant="tile" categories={CATEGORIES} value={2} onChange={onChange}>
-        <input aria-label="Name" />
-      </Harness>,
-    )
-    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument()
-    const tile = screen.getByRole('button', { name: /Winery/ })
-    expect(tile).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(tile)
-    fireEvent.click(screen.getByRole('button', { name: 'Restaurant' }))
-    expect(onChange).toHaveBeenCalledWith(1)
+  it('FE-MOB-CCATP-011: Escape closes the list and restores focus without changing the category', () => {
+    const { trigger, onChange } = setup(2)
+    fireEvent.click(trigger)
+    const restaurant = screen.getByRole('button', { name: 'Restaurant' })
+    restaurant.focus()
+    fireEvent.keyDown(restaurant, { key: 'Escape' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

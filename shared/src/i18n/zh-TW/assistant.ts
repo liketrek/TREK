@@ -243,7 +243,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays': '{count} 天',
   'assistant.admin.retentionForever': '永久',
   'assistant.mobile.tile': '問問 TREK',
-  'assistant.mobile.tileHint': '和助理一起規劃',
   'assistant.mobile.backToChat': '返回對話',
   'assistant.step.nearbyAt': '正在{place}附近搜尋',
   'assistant.step.searchingFor': '正在搜尋{query}',

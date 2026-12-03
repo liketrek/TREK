@@ -15,6 +15,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Tampilkan File',
   'reservations.editTitle': 'Edit Reservasi',
   'reservations.status': 'Status', // same-as-en
+  'reservations.bookingStatus': 'Status pemesanan',
   'reservations.datetime': 'Tanggal & Waktu',
   'reservations.startTime': 'Waktu mulai',
   'reservations.endTime': 'Waktu selesai',

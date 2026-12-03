@@ -8,7 +8,7 @@ import { useInAppNotificationStore } from '../../store/inAppNotificationStore.ts
  * the previous in-component logic.
  */
 export function useInAppNotifications() {
-  const { notifications, unreadCount, total, isLoading, hasMore, fetchNotifications, markAllRead, deleteAll } = useInAppNotificationStore()
+  const { notifications, unreadCount, total, isLoading, loadError, hasMore, fetchNotifications, markAllRead, deleteAll } = useInAppNotificationStore()
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [confirmingDeleteAll, setConfirmingDeleteAll] = useState(false)
   const loaderRef = useRef<HTMLDivElement>(null)
@@ -20,7 +20,7 @@ export function useInAppNotifications() {
 
   // Infinite scroll
   useEffect(() => {
-    if (!loaderRef.current) return
+    if (!loaderRef.current || loadError) return
     const observer = new IntersectionObserver(entries => {
       if (entries[0].isIntersecting && hasMore && !isLoading) {
         fetchNotifications(false)
@@ -28,7 +28,7 @@ export function useInAppNotifications() {
     }, { threshold: 0.1 })
     observer.observe(loaderRef.current)
     return () => observer.disconnect()
-  }, [hasMore, isLoading])
+  }, [hasMore, isLoading, loadError])
 
   // Rows marked read while the Unread filter is on stay out of sight at once, before any reload.
   const displayed = unreadOnly ? notifications.filter(n => !n.is_read) : notifications
@@ -41,10 +41,11 @@ export function useInAppNotifications() {
   }
 
   return {
-    notifications, unreadCount, total: shownTotal, isLoading, hasMore,
+    notifications, unreadCount, total: shownTotal, isLoading, loadError, hasMore,
     unreadOnly, setUnreadOnly, loaderRef, displayed,
     // Pull-to-refresh on mobile: the first page again, with the current filter.
     refresh: () => fetchNotifications(true, unreadOnly),
+    retryLoad: () => fetchNotifications(loadError !== 'page', unreadOnly),
     markAllRead,
     confirmingDeleteAll,
     requestDeleteAll: () => setConfirmingDeleteAll(true),

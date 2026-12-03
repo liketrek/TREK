@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Buat',
   'common.save': 'Simpan',
   'common.showMore': 'Tampilkan lebih banyak',
   'common.showLess': 'Tampilkan lebih sedikit',

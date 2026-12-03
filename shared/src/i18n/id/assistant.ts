@@ -251,7 +251,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays': '{count} hari',
   'assistant.admin.retentionForever': 'Selamanya',
   'assistant.mobile.tile': 'Tanya TREK',
-  'assistant.mobile.tileHint': 'Rencanakan bersama asisten',
   'assistant.mobile.backToChat': 'Kembali ke obrolan',
   'assistant.step.nearbyAt': 'Mencari di sekitar {place}',
   'assistant.step.searchingFor': 'Mencari {query}',

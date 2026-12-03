@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': '作成',
   'common.save': '保存',
   'common.showMore': 'もっと見る',
   'common.showLess': '閉じる',

@@ -8,7 +8,7 @@ import { getDayBookendHotels } from '../../../../utils/dayOrder'
 import { dayWeatherAnchor } from '../../../../utils/dayWeather'
 import { metadataWithLegPositions, planMergedOrder, withTransportPositions } from '../../../../utils/mergedOrder'
 import { getDisplayTimeForDay, getMergedItems, getTransportForDay, hasCarrierEndpointOnDay, isCarrierTransport, stopDayIds, yieldTimedBookings } from '../../../../utils/dayMerge'
-import { dayCoMapsUrl, dayExportStops, dayGoogleMapsUrl, optimizeDayOrder, type DayCarrier } from '../../../../components/Planner/dayRoute'
+import { canOptimizeDay, dayCoMapsUrl, dayExportStops, dayGoogleMapsUrl, optimizeDayOrder, type DayCarrier } from '../../../../components/Planner/dayRoute'
 import { dayRouteTargets } from '../../../../components/Planner/dayRouteApps'
 import type { PlannedTransitLeg, TransitLeg } from '../../../../components/Planner/transitLeg'
 import { useTransitLegPlanner } from '../../../../components/Planner/useTransitLegPlanner'
@@ -92,7 +92,7 @@ export function useMPlanTimeline(planner: TripPlanner, forDayId?: number | null)
   // use only its segments — the polyline it produces is ignored here.
   // The road trip's vias bend these connectors the way the road was picked (#2580).
   const { routeSegments: connSegments } = useRouteCalculation(
-    { assignments, roadtripVias: planner.roadtripVias.byDay },
+    { assignments, roadtripVias: planner.roadtripVias.byDay, includeLocatedBookings: true },
     selectedDayId,
     true,
     routeProfile,
@@ -250,11 +250,7 @@ export function useMPlanTimeline(planner: TripPlanner, forDayId?: number | null)
   // Both of these sit inside a day's toolbar, so the day is the context — the
   // place gets assigned to it on save and the booking opens pre-dated (#1998).
   const addPlace = useCallback(() => {
-    planner.setEditingPlace(null)
-    planner.setEditingAssignmentId(null)
-    planner.setPrefillCoords(null)
-    planner.setPlaceFormDayId(day?.id ?? null)
-    planner.setShowPlaceForm(true)
+    planner.openNewPlaceForDay(day?.id ?? null)
   }, [planner, day])
 
   const addBooking = useCallback(() => {
@@ -426,7 +422,7 @@ export function useMPlanTimeline(planner: TripPlanner, forDayId?: number | null)
     moveRow, removeAssignment, editAssignment, editTransport, openTransitJourney,
     moveRowTo,
     addPlace, addBooking, addTransport,
-    optimize, canExportRoute, routeTargets, exportGoogleMaps, exportCoMaps, renameDay, fullPlaceOf,
+    optimize, canOptimizeRoute: canOptimizeDay(dayAssignments), canExportRoute, routeTargets, exportGoogleMaps, exportCoMaps, renameDay, fullPlaceOf,
     routeModeOptions, setLegMode, setIncomingLegMode, transitLegFor, planTransitLeg, journeyLate, tourOverrun,
   }
 }

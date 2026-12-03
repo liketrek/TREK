@@ -81,7 +81,7 @@ export default function MRtKindSheet({ planner, shell }: MTripSheetsProps) {
       open={open && !!stop}
       onClose={shell.closeSheet}
       variant="bottom"
-      material="glass"
+      className="m-roadtrip-sheet"
       ariaLabel={t('roadtrip.stop.kind')}
     >
       {stop && (
@@ -92,14 +92,12 @@ export default function MRtKindSheet({ planner, shell }: MTripSheetsProps) {
             closeLabel={t('common.close')}
           />
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-1">
+          <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-4">
             {stop.name && (
-              <div className="truncate text-[0.875rem] font-semibold text-m-ink">{stop.name}</div>
+              <div className="break-words text-body font-semibold text-m-ink">{stop.name}</div>
             )}
 
-            {/* Wrapped rather than scrolled sideways: seven discs do not fit one phone row,
-                and a row that scrolls hides the kinds past its edge behind a gesture. */}
-            <div className="mt-[18px] flex flex-wrap justify-center gap-[10px]">
+            <div className="mt-3 grid grid-cols-2 gap-1.5">
               {STOP_KINDS.map(({ key, labelKey, Icon, color }) => {
                 const on = current === key
                 return (
@@ -107,22 +105,24 @@ export default function MRtKindSheet({ planner, shell }: MTripSheetsProps) {
                     key={key}
                     type="button"
                     aria-pressed={on}
-                    aria-label={t(labelKey)}
                     disabled={!canEdit || saving}
                     // Tapping the kind a stop already is takes it back to a destination,
                     // the same second tap the desktop palette answers to.
                     onClick={() => { void pick(on ? null : key) }}
-                    className="grid h-[54px] w-[54px] place-items-center rounded-[18px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] disabled:opacity-35"
+                    className={`flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-start disabled:opacity-35 ${on
+                      ? 'border-m-act bg-m-sheetop'
+                      : 'border-m-rowbr bg-[color:var(--m-glass)]'}`}
                   >
                     <span
-                      className="grid h-[34px] w-[34px] place-items-center rounded-full text-white"
+                      className="grid size-7 shrink-0 place-items-center rounded-full text-white"
                       // theme-lint-disable: the road-signage palette from roadtripModel, the
                       // same one the chain disc and the map marker use, so the choice looks
                       // like what it will become.
-                      style={{ background: color, ...(on ? { boxShadow: `0 0 0 3px color-mix(in srgb, ${color} 45%, transparent)` } : {}) }}
+                      style={{ background: color }}
                     >
-                      <Icon size={17} strokeWidth={2.1} aria-hidden="true" />
+                      <Icon size={14} strokeWidth={2.1} aria-hidden="true" />
                     </span>
+                    <span className="min-w-0 break-words text-caption font-semibold [overflow-wrap:anywhere]">{t(labelKey)}</span>
                   </button>
                 )
               })}

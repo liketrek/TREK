@@ -2,7 +2,8 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import MSheet from '../../../src/mobile/components/MSheet';
-import { closeTopOverlay } from '../../../src/mobile/overlayStack';
+import { closeTopOverlay } from '../../../src/hooks/overlayStack';
+import { CustomDatePicker } from '../../../src/components/shared/CustomDateTimePicker';
 
 // FE-MOB-SHEET-001 onwards
 
@@ -20,6 +21,28 @@ describe('MSheet', () => {
     );
     expect(screen.getByRole('dialog', { name: 'Test sheet' })).toBeInTheDocument();
     expect(screen.getByText('Sheet content')).toBeInTheDocument();
+  });
+
+  it('lets back and Escape close the date picker independently of the sheet', () => {
+    const onClose = vi.fn();
+    render(
+      <MSheet open onClose={onClose} ariaLabel="Booking">
+        <input aria-label="Title" defaultValue="Dinner" />
+        <CustomDatePicker value="" onChange={vi.fn()} ariaLabel="Booking date" />
+      </MSheet>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Booking date' });
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    act(() => { expect(closeTopOverlay()).toBe(true); });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Dinner');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('FE-MOB-SHEET-002: renders nothing while closed', () => {
@@ -340,6 +363,19 @@ describe('MSheet', () => {
       // Thrown from where the finger let go, not replayed from the rest position.
       expect(dialog.style.transform).toMatch(/translateY\(\d+px\)/);
       expect(dialog.className).not.toContain('m-sheet-down');
+    });
+
+    it('returns to its resting position when the system cancels a drag past the dismissal threshold', () => {
+      const { dialog, onClose } = renderBottom();
+      const content = screen.getByText('Sheet content');
+
+      fireEvent.touchStart(content, touch(100));
+      fireEvent.touchMove(content, touch(140));
+      fireEvent.touchMove(content, touch(300));
+      fireEvent.touchCancel(content, touch(300));
+
+      expect(dialog.style.transform).toBe('translateY(0px)');
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it('FE-MOB-SHEET-023: content scrolled down keeps its own scroll, and a sideways pan is let go', () => {

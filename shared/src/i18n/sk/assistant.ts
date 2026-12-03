@@ -261,7 +261,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.few': '{count} dni',
   'assistant.admin.retentionForever': 'Navždy',
   'assistant.mobile.tile': 'Opýtaj sa TREK',
-  'assistant.mobile.tileHint': 'Plánuj s asistentom',
   'assistant.mobile.backToChat': 'Späť do chatu',
   'assistant.step.nearbyAt': 'Hľadá v blízkosti {place}',
   'assistant.step.searchingFor': 'Hľadá {query}',

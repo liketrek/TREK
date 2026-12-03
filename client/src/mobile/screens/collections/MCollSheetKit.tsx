@@ -3,12 +3,6 @@ import { X } from 'lucide-react'
 
 /** Shared sheet scaffolding of the collections sheets (opaque floating cards). */
 
-export const INPUT_CLS =
-  'w-full box-border rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px] py-[10px] font-[inherit] text-[0.8125rem] text-m-ink outline-none placeholder:text-m-faint'
-
-export const TEXTAREA_CLS =
-  'w-full box-border resize-none rounded-[18px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px] py-[10px] font-geist text-[0.78125rem] leading-[1.5] text-m-ink outline-none placeholder:text-m-faint'
-
 interface SheetHeaderProps {
   title: ReactNode
   /** The icon tile in front of the title, as every phone sheet has. */

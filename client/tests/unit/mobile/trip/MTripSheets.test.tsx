@@ -159,7 +159,7 @@ vi.mock('../../../../src/mobile/screens/trip/sheets/MTripSettingsSheet', () => (
   ),
 }))
 
-vi.mock('../../../../src/components/Planner/TransitJourneyModal', () => ({
+vi.mock('../../../../src/mobile/screens/trip/sheets/MTransitJourneySheet', () => ({
   default: ({ reservation, canEdit, onClose, onSave, onDelete, onChangeRoute, onEditDetails }: {
     reservation: Reservation
     canEdit: boolean

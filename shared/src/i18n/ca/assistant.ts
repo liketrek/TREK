@@ -259,7 +259,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.one': '{count} dia',
   'assistant.admin.retentionForever': 'Per sempre',
   'assistant.mobile.tile': 'Pregunta a TREK',
-  'assistant.mobile.tileHint': 'Planifica amb l’assistent',
   'assistant.mobile.backToChat': 'Torna al xat',
   'assistant.step.nearbyAt': 'Cercant a prop de {place}',
   'assistant.step.searchingFor': 'Cercant {query}',

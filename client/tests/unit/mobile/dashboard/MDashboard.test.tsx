@@ -55,6 +55,7 @@ function buildDash(over: Record<string, unknown> = {}): Record<string, unknown> 
     spotlight: null,
     upcoming: [],
     gridTrips: [],
+    hasTrips: false,
     isLoading: false,
     loadError: false,
     retryLoad: vi.fn(),
@@ -79,6 +80,17 @@ function buildDash(over: Record<string, unknown> = {}): Record<string, unknown> 
     confirmCopy: vi.fn(),
     ...over,
   };
+}
+
+function openTripOptions() {
+  fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more' }));
+  return within(screen.getByRole('dialog', { name: 'nav.myTrips' }));
+}
+
+function openTripActions(title: string) {
+  const card = screen.getAllByText(title).map(text => text.closest('[role="button"]')).find(Boolean) as HTMLElement;
+  fireEvent.click(within(card).getByRole('button', { name: 'More' }));
+  return within(screen.getByRole('dialog', { name: title }));
 }
 
 describe('MDashboard', () => {
@@ -130,10 +142,11 @@ describe('MDashboard', () => {
     });
     render(<MDashboard />);
 
-    expect(screen.queryByRole('button', { name: 'common.edit' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'dashboard.restore' }));
+    const actions = openTripActions('Iceland');
+    expect(actions.queryByRole('button', { name: 'common.edit' })).not.toBeInTheDocument();
+    expect(actions.getByRole('button', { name: 'common.delete' })).toBeInTheDocument();
+    fireEvent.click(actions.getByRole('button', { name: 'dashboard.restore' }));
     expect(handleUnarchive).toHaveBeenCalledWith(3);
-    expect(screen.getByRole('button', { name: 'common.delete' })).toBeInTheDocument();
   });
 
   it('FE-MOB-DASH-003: the view toggle persists through the shared hook action', () => {
@@ -141,7 +154,7 @@ describe('MDashboard', () => {
     mocks.dash = buildDash({ toggleViewMode, gridTrips: [buildTrip()] });
     render(<MDashboard />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'dashboard.aria.toggleView' }));
+    fireEvent.click(openTripOptions().getByRole('button', { name: 'dashboard.listView' }));
     expect(toggleViewMode).toHaveBeenCalled();
   });
 
@@ -228,9 +241,10 @@ describe('MDashboard', () => {
   });
 
   it('FE-MOB-DASH-012: the calendar action opens the all-trips subscribe dialog', () => {
+    mocks.dash = buildDash({ hasTrips: true });
     render(<MDashboard />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'dashboard.subscribeAllTrips' }));
+    fireEvent.click(openTripOptions().getByRole('button', { name: 'dashboard.subscribeAllTrips' }));
 
     expect(screen.getByText('dashboard.subscribeAllTripsDesc')).toBeInTheDocument();
   });
@@ -277,7 +291,7 @@ describe('MDashboard', () => {
     expect(screen.getByText('30')).toBeInTheDocument();
     expect(screen.getByText('dashboard.card.buddies')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'dashboard.archive' }));
+    fireEvent.click(openTripActions('Lisbon').getByRole('button', { name: 'dashboard.archive' }));
     expect(handleArchive).toHaveBeenCalledWith(4);
   });
 
@@ -287,7 +301,7 @@ describe('MDashboard', () => {
 
     const card = screen.getByText('Japan 2026').closest('[role="button"]') as HTMLElement;
     expect(within(card).getAllByText('—')).toHaveLength(2);
-    expect(within(card).getByText('dashboard.card.idea')).toBeInTheDocument();
+    expect(within(card).queryByText('dashboard.card.idea')).not.toBeInTheDocument();
   });
 
   it.each([
@@ -298,14 +312,15 @@ describe('MDashboard', () => {
     [{ start_date: iso(200), end_date: null }, 'dashboard.mobile.inMonths'],
     [{ start_date: iso(-20), end_date: iso(-10) }, 'dashboard.mobile.completed'],
   ] as Array<[Partial<DashboardTrip>, string]>)(
-    'FE-MOB-DASH-017: the card badge follows the trip state (%#)',
+    'FE-MOB-DASH-017: the trip card shows its actions with a clean cover (%#)',
     (over, label) => {
       mocks.dash = buildDash({ gridTrips: [buildTrip({ id: 6, ...over })] });
       render(<MDashboard />);
 
       // The filter segments reuse some of these labels, so assert on the card itself.
       const card = screen.getByText('Japan 2026').closest('[role="button"]') as HTMLElement;
-      expect(within(card).getByText(label)).toBeInTheDocument();
+      expect(within(card).queryByText(label)).not.toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: 'More' })).toBeInTheDocument();
     },
   );
 
@@ -348,7 +363,7 @@ describe('MDashboard', () => {
     mocks.dash = buildDash({ navigate, setCopyTrip, gridTrips: [buildTrip({ id: 9, title: 'Oslo' })] });
     render(<MDashboard />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'dashboard.aria.duplicate' }));
+    fireEvent.click(openTripActions('Oslo').getByRole('button', { name: 'dashboard.aria.duplicate' }));
 
     expect(setCopyTrip).toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
@@ -400,7 +415,7 @@ describe('MDashboard', () => {
     mocks.dash = buildDash({ setEditingTrip, setShowForm, gridTrips: [trip] });
     render(<MDashboard />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'common.edit' }));
+    fireEvent.click(openTripActions('Oslo').getByRole('button', { name: 'common.edit' }));
 
     expect(setEditingTrip).toHaveBeenCalledWith(trip);
     expect(setShowForm).toHaveBeenCalledWith(true);
@@ -456,8 +471,8 @@ describe('MDashboard', () => {
     mocks.dash = buildDash({ tripFilter: 'archive', setCopyTrip, setDeleteTrip, gridTrips: [trip] });
     render(<MDashboard />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'dashboard.aria.duplicate' }));
-    fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
+    fireEvent.click(openTripActions('Iceland').getByRole('button', { name: 'dashboard.aria.duplicate' }));
+    fireEvent.click(openTripActions('Iceland').getByRole('button', { name: 'common.delete' }));
 
     expect(setCopyTrip).toHaveBeenCalledWith(trip);
     expect(setDeleteTrip).toHaveBeenCalledWith(trip);
@@ -469,7 +484,7 @@ describe('MDashboard', () => {
     mocks.dash = buildDash({ setDeleteTrip, gridTrips: [trip] });
     render(<MDashboard />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
+    fireEvent.click(openTripActions('Oslo').getByRole('button', { name: 'common.delete' }));
 
     expect(setDeleteTrip).toHaveBeenCalledWith(trip);
   });
@@ -568,20 +583,21 @@ describe('MDashboard', () => {
   });
 
   it('FE-MOB-DASH-037: the subscribe dialog can be closed again', async () => {
+    mocks.dash = buildDash({ hasTrips: true });
     render(<MDashboard />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'dashboard.subscribeAllTrips' }));
+    fireEvent.click(openTripOptions().getByRole('button', { name: 'dashboard.subscribeAllTrips' }));
     expect(screen.getByText('dashboard.subscribeAllTripsDesc')).toBeInTheDocument();
 
-    // The dialog's close control is icon-only; it is the first button of the card.
-    const card = screen.getByText('dashboard.subscribeAllTripsDesc').parentElement as HTMLElement;
-    fireEvent.click(card.querySelector('button') as HTMLElement);
+    const dialog = screen.getByRole('dialog', { name: 'dashboard.subscribeAllTrips' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     await waitFor(() =>
       expect(screen.queryByText('dashboard.subscribeAllTripsDesc')).not.toBeInTheDocument());
   });
 
   it('FE-MOB-DASH-038: the filter row cannot widen the document on narrow phones (#discord S26)', async () => {
+    mocks.dash = buildDash({ hasTrips: true });
     render(<MDashboard />);
 
     // The chip track scrolls inside its own flexible box; without this the row
@@ -595,15 +611,15 @@ describe('MDashboard', () => {
     expect(wrapper.className).toContain('min-w-0');
   });
 
-  it('FE-MOB-DASH-039: the filter pill hugs its chips instead of filling the row', async () => {
+  it('FE-MOB-DASH-039: the filter strip stays mounted when the options open', async () => {
+    mocks.dash = buildDash({ hasTrips: true });
     render(<MDashboard />);
 
-    // flex-1 on the scroll box stretched the grey pill track all the way to the
-    // calendar icon on phones from ~400px up; the icons ride on ms-auto instead.
     const chip = await screen.findByText('dashboard.filter.planned');
     const wrapper = chip.closest('button')!.parentElement!.parentElement as HTMLElement;
     expect(wrapper.className).not.toContain('flex-1');
-    expect(screen.getByRole('button', { name: 'dashboard.subscribeAllTrips' }).className)
-      .toContain('ms-auto');
+    expect(screen.queryByRole('button', { name: 'dashboard.subscribeAllTrips' })).not.toBeInTheDocument();
+    expect(openTripOptions().getByRole('button', { name: 'dashboard.subscribeAllTrips' })).toBeInTheDocument();
+    expect(screen.getByText('dashboard.filter.planned')).toBe(chip);
   });
 });

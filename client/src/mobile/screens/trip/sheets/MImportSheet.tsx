@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Download, FileDown, MapPin } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
@@ -6,6 +6,7 @@ import MIconBtn from '../../../components/MIconBtn'
 import { FormSheetHeader } from './PlSheetChrome'
 import ImpFileStep from './ImpFileStep'
 import ImpListStep from './ImpListStep'
+import MGpxPreviewFrame, { MGpxImportTypeField, MGpxPreviewSection } from './MGpxPreviewFrame'
 import { usePlacesColumnFileImport } from '../../../../components/Planner/usePlacesColumnFileImport'
 import TourGpxPreviewDialog from '../../../../components/Tours/TourGpxPreviewDialog'
 import { useTripAddonEnabled } from '../../../../store/tripAddonsStore'
@@ -31,7 +32,10 @@ type ImportStep = 'menu' | 'file' | 'list'
  */
 export default function MImportSheet({ planner, open, onClose }: MImportSheetProps) {
   const { t, tripId, trip, can } = planner
-  const [step, setStep] = useState<ImportStep>('menu')
+  const [view, setView] = useState<{ open: boolean; step: ImportStep }>({ open, step: 'menu' })
+  if (view.open !== open) setView({ open, step: open ? 'menu' : view.step })
+  const step = view.step
+  const setStep = (next: ImportStep) => setView({ open, step: next })
   const toursEnabled = useTripAddonEnabled(tripId, 'tours')
   const fileImport = usePlacesColumnFileImport({
     tripId,
@@ -42,30 +46,32 @@ export default function MImportSheet({ planner, open, onClose }: MImportSheetPro
   })
   // A file the Tours preview had no line in opens the file step with it chosen.
   const fileStep = step === 'file' || fileImport.placesImportOpen
+  const menuOpen = step === 'menu' && !fileStep
   const backToMenu = () => {
     fileImport.closePlacesImport()
     setStep('menu')
   }
   const closeSheet = () => {
+    if (fileImport.tourImport.importing) return
+    if (fileStep) setStep('file')
     fileImport.closePlacesImport()
     onClose()
   }
 
-  useEffect(() => {
-    if (open) setStep('menu')
-  }, [open])
-
+  const previewOpen = open && fileImport.tourImport.preview !== null
   let title = t('mobileTrip.importPlaces')
   if (fileStep) title = t('places.importFile')
   else if (step === 'list') title = t('places.importList')
 
   return (
     <>
-      <MSheet open={open} onClose={closeSheet} ariaLabel={t('mobileTrip.importPlaces')}>
+      <MSheet open={open} covered={!open || previewOpen}
+        onClose={menuOpen ? closeSheet : backToMenu} ariaLabel={title}
+        form={!menuOpen}>
         <FormSheetHeader
           icon={Download}
           leading={
-            step !== 'menu' || fileStep ? (
+            !menuOpen ? (
               <MIconBtn ariaLabel={t('common.back')} onClick={backToMenu} variant="neutral" size={34}>
                 <ChevronLeft size={17} strokeWidth={2.2} />
               </MIconBtn>
@@ -74,24 +80,29 @@ export default function MImportSheet({ planner, open, onClose }: MImportSheetPro
           title={title}
           onClose={closeSheet}
           closeLabel={t('common.close')}
+          closeDisabled={fileImport.tourImport.importing}
         />
 
-        {step === 'menu' && !fileStep && (
-          <div className="px-[14px] pb-[14px] pt-1">
+        {menuOpen && (
+          <div className="mx-[18px] mb-4 divide-y divide-m-rowbr overflow-hidden rounded-[14px] bg-m-ic">
             <ImpMenuRow
               icon={FileDown}
               title={t('places.importFile')}
-              sub="GPX · KML · KMZ"
+              sub="GPX, KML, KMZ"
               onClick={toursEnabled ? fileImport.pickFile : () => setStep('file')}
+              disabled={fileImport.tourImport.importing}
             />
             <ImpMenuRow
               icon={MapPin}
               title={t('places.importList')}
               sub={t('mobileTrip.importListSub')}
               onClick={() => setStep('list')}
-              className="mt-2"
+              disabled={fileImport.tourImport.importing}
             />
           </div>
+        )}
+        {fileImport.tourImport.importing && !previewOpen && (
+          <div role="status" className="px-[18px] pb-4 text-caption text-m-muted">{t('common.loading')}</div>
         )}
         {fileStep && (
           <ImpFileStep
@@ -103,7 +114,8 @@ export default function MImportSheet({ planner, open, onClose }: MImportSheetPro
         )}
         {step === 'list' && !fileStep && <ImpListStep planner={planner} onBack={() => setStep('menu')} onDone={onClose} />}
       </MSheet>
-      <TourGpxPreviewDialog gpxImport={fileImport.tourImport} offerPoints />
+      {previewOpen && <TourGpxPreviewDialog gpxImport={fileImport.tourImport} offerPoints
+        frame={MGpxPreviewFrame} typeField={MGpxImportTypeField} section={MGpxPreviewSection} />}
     </>
   )
 }
@@ -113,25 +125,26 @@ interface ImpMenuRowProps {
   title: ReactNode
   sub: ReactNode
   onClick: () => void
-  className?: string
+  disabled?: boolean
 }
 
 /** Option row of the import menu: 38px glass tile, title + sub, chevron. */
-function ImpMenuRow({ icon: Icon, title, sub, onClick, className = '' }: ImpMenuRowProps) {
+function ImpMenuRow({ icon: Icon, title, sub, onClick, disabled }: ImpMenuRowProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[13px] text-start ${className}`}
+      disabled={disabled}
+      className="flex min-h-12 w-full items-center gap-3 px-3 py-3 text-start active:bg-m-rowbr disabled:opacity-50"
     >
-      <span className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[12px] bg-[color:var(--m-glass)]">
-        <Icon size={17} strokeWidth={1.9} />
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-m-sheetop">
+        <Icon size={17} strokeWidth={1.9} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.84375rem] font-bold text-m-ink">{title}</span>
-        <span className="block truncate font-geist text-[0.65625rem] text-m-muted">{sub}</span>
+        <span className="block text-body font-semibold text-m-ink">{title}</span>
+        <span className="block text-caption leading-snug text-m-muted">{sub}</span>
       </span>
-      <ChevronRight size={15} strokeWidth={2} className="flex-none text-m-faint" />
+      <ChevronRight size={15} strokeWidth={2} className="shrink-0 text-m-muted rtl:rotate-180" aria-hidden />
     </button>
   )
 }

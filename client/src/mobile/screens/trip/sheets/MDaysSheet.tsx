@@ -61,13 +61,19 @@ export default function MDaysSheet({ planner, shell }: MTripSheetsProps) {
       </div>
 
       <div className="m-scroll-fade mt-2 min-h-0 flex-1 overflow-y-auto px-[18px] pb-[14px] pt-[14px]">
-        <div className="flex flex-col gap-[6px]">
-          {ordered.map((day, i) => (
-            <div key={day.id} className={`flex items-center gap-[10px] rounded-[13px] px-[11px] py-[7px] ${INNER_CLS}`}>
-              <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[color:var(--m-ic)] font-geist text-[0.65625rem] font-bold text-m-muted">
+        <div className={`divide-y divide-[color:var(--m-rowbr)] overflow-hidden rounded-[18px] ${INNER_CLS}`}>
+          {ordered.map((day, i) => {
+            const title = dayLabel(day, i, t, locale)
+            const secondary = day.title && day.date ? dayDate(day.date, locale) : null
+            return (
+            <div key={day.id} className="flex min-h-[52px] items-center gap-2.5 px-3 py-2">
+              <span className="grid size-8 flex-none place-items-center rounded-full bg-[color:var(--m-ic)] text-caption font-semibold tabular-nums text-m-muted">
                 {i + 1}
               </span>
-              <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{dayLabel(day, i, t, locale)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body font-medium">{title}</span>
+                {secondary && secondary !== title && <span className="block truncate text-caption text-m-muted">{secondary}</span>}
+              </span>
               {canEditDays && (
                 <ReorderStack
                   onUp={() => move(i, i - 1)}
@@ -91,7 +97,8 @@ export default function MDaysSheet({ planner, shell }: MTripSheetsProps) {
                 </button>
               )}
             </div>
-          ))}
+            )
+          })}
         </div>
       </div>
 

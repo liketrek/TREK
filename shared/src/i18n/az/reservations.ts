@@ -17,6 +17,7 @@ const reservations: TranslationStrings = {
 
   'reservations.editTitle': 'Rezervasiyanı redaktə et',
   'reservations.status': 'Status', // same-as-en
+  'reservations.bookingStatus': 'Rezervasiya statusu',
   'reservations.datetime': 'Tarix və vaxt',
   'reservations.startTime': 'Başlanğıc vaxtı',
   'reservations.endTime': 'Bitmə vaxtı',

@@ -79,7 +79,7 @@ export default function MCollListNav({
         <Layers size={15} strokeWidth={2} className="flex-none" />
         <span className="min-w-0 flex-1 truncate">{t('collections.allSaved')}</span>
       </button>
-      <div className="my-[2px] h-px bg-[color:var(--m-rowbr)]" />
+      {lists.length > 0 && <hr className="my-[2px] flex-none border-0 border-t border-m-rowbr" />}
       {lists.map((l) => {
         const active = activeId === l.id;
         return (
@@ -101,7 +101,7 @@ export default function MCollListNav({
           </button>
         );
       })}
-      <div className="my-[2px] h-px bg-[color:var(--m-rowbr)]" />
+      <hr className="my-[2px] flex-none border-0 border-t border-m-rowbr" />
       <button
         type="button"
         onClick={onNewList}

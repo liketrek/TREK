@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Skapa',
   'common.datepicker.prevMonth': 'Föregående månad',
   'common.datepicker.nextMonth': 'Nästa månad',
   'common.datepicker.prevYear': 'Föregående år',

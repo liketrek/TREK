@@ -261,7 +261,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.one': '{count} ημέρα',
   'assistant.admin.retentionForever': 'Για πάντα',
   'assistant.mobile.tile': 'Ρωτήστε το TREK',
-  'assistant.mobile.tileHint': 'Σχεδιάστε με τον βοηθό',
   'assistant.mobile.backToChat': 'Πίσω στη συνομιλία',
   'assistant.step.nearbyAt': 'Αναζήτηση κοντά σε {place}',
   'assistant.step.searchingFor': 'Αναζήτηση για {query}',

@@ -1,5 +1,5 @@
 import { BADGE_CATEGORIES, type Badge } from '@trek/shared';
-import { CalendarCheck, CheckCircle2, Hourglass, Target, Users, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 import React from 'react';
 import BadgeMedal from '../../../../components/AtlasGlobe/BadgeMedal';
 import { TIERS } from '../../../../components/AtlasGlobe/badgeTiers';
@@ -10,7 +10,7 @@ import type { AtlasGlobeState } from '../../../../pages/atlas/useAtlasGlobe';
 import MIconBtn from '../../../components/MIconBtn';
 import MProgress from '../../../components/MProgress';
 import MSheet from '../../../components/MSheet';
-import { M_CARD, M_INNER, MHubSection, MHubTiles, type MHubTileData } from './mHubKit';
+import { M_CARD, M_INNER, MHubSection } from './mHubKit';
 
 function titleOf(s: AtlasGlobeState, b: Badge): string {
   const params: Record<string, string | number> = { ...(b.params ?? {}) };
@@ -88,14 +88,13 @@ function BadgeSheet({
   }, [compareEnabled, loadPeople]);
   const ladder = badgeLadder(s.badges, b);
   const holders = compareEnabled ? badgeHolders(s.people, b) : null;
-  const tiles: MHubTileData[] = [
-    { Icon: Target, value: `${formatNum(b.current)} / ${formatNum(b.target)}`, label: s.t('atlas.globe.progress') },
+  const metrics = [
+    { value: `${formatNum(b.current)} / ${formatNum(b.target)}`, label: s.t('atlas.globe.progress') },
     b.earned
-      ? { Icon: CalendarCheck, value: b.year ?? '✓', label: s.t('atlas.globe.reached') }
-      : { Icon: Hourglass, value: formatNum(Math.max(0, b.target - b.current)), label: s.t('atlas.globe.toGo') },
+      ? { value: b.year ?? '✓', label: s.t('atlas.globe.reached') }
+      : { value: formatNum(Math.max(0, b.target - b.current)), label: s.t('atlas.globe.toGo') },
   ];
-  if (holders)
-    tiles.push({ Icon: Users, value: `${holders.holders} / ${holders.of}`, label: s.t('atlas.globe.holders') });
+  if (holders) metrics.push({ value: `${holders.holders} / ${holders.of}`, label: s.t('atlas.globe.travellers') });
   return (
     <div className="flex min-h-0 flex-col overflow-y-auto px-5 pb-8 pt-4">
       <div className="flex justify-end">
@@ -155,9 +154,14 @@ function BadgeSheet({
         {!b.earned && <MProgress value={share * 100} height={6} color={metal} className="mt-1" />}
       </div>
 
-      <div className="mt-3">
-        <MHubTiles tiles={tiles} cols={tiles.length === 3 ? 3 : 2} />
-      </div>
+      <dl className={`m-0 mt-3 grid gap-2 ${metrics.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {metrics.map(({ label, value }) => (
+          <div key={label} className="flex min-w-0 flex-col gap-1 rounded-xl bg-m-ic px-2.5 py-2.5">
+            <dt className="break-words text-caption leading-snug text-m-muted">{label}</dt>
+            <dd className="order-first m-0 text-body font-semibold tabular-nums leading-tight text-m-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
       {b.earned && b.country && (
         <div className={`${M_CARD} mt-3 flex items-center gap-3 px-4 py-3`}>

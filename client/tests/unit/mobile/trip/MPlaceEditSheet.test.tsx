@@ -3,6 +3,7 @@ import { HttpResponse, http } from 'msw'
 import MPlaceEditSheet from '../../../../src/mobile/screens/trip/sheets/MPlaceEditSheet'
 import type { TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
 import type { Assignment, Category, Place } from '../../../../src/types'
+import { buildAssignment, buildDay } from '../../../helpers/factories'
 import { buildPlanner } from '../../../helpers/mobileTrip'
 import { useAddonStore } from '../../../../src/store/addonStore'
 import { useAuthStore } from '../../../../src/store/authStore'
@@ -38,6 +39,8 @@ function setup(overrides: Partial<TripPlanner> = {}) {
 
 const nameField = () => screen.getByPlaceholderText('places.formNamePlaceholder')
 const submit = () => screen.getByRole('button', { name: /^(common\.add|common\.save|common\.saving|places\.addAnyway)$/ })
+const details = () => screen.getByText('roadtrip.stop.moreDetails')
+const expandDetails = () => fireEvent.click(details())
 
 describe('MPlaceEditSheet', () => {
   beforeEach(() => {
@@ -58,13 +61,57 @@ describe('MPlaceEditSheet', () => {
 
   it('FE-MOB-PLEDIT-002: opens blank in add mode', () => {
     setup()
-    expect(screen.getByRole('dialog', { name: 'places.addPlace' })).toBeInTheDocument()
-    expect(screen.getAllByText('places.addPlace').length).toBeGreaterThan(0)
+    expect(screen.getByRole('dialog', { name: 'collections.addPlace' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'collections.addPlace' })).toBeInTheDocument()
     expect(nameField()).toHaveValue('')
+    expect(nameField()).toHaveAccessibleName('places.formName *')
+    expect(details().closest('details')).not.toHaveAttribute('open')
     expect(submit()).toHaveTextContent('common.add')
     // No place in context — no delete affordance and no time fields.
     expect(screen.queryByRole('button', { name: 'common.delete' })).not.toBeInTheDocument()
     expect(screen.queryByText('places.startTime')).not.toBeInTheDocument()
+    expandDetails()
+    expect(screen.getByRole('textbox', { name: 'places.formLatLabel' })).toBeVisible()
+  })
+
+  it('finds an existing trip place and assigns it to the day shown in the header', async () => {
+    const saved = { ...EXISTING, name: 'Café Ueno' }
+    const onDay = { ...EDITED, name: 'Café Senso-ji' }
+    const day = buildDay({ id: 8, day_number: 3, title: 'Asakusa' })
+    const assignment = buildAssignment({ id: 51, day_id: day.id, place_id: onDay.id, place: onDay })
+    const handleAssignToDay = vi.fn().mockResolvedValue(true)
+    const { planner } = setup({
+      days: [day],
+      placeFormDayId: day.id,
+      places: [saved, onDay],
+      storedAssignments: { [day.id]: [assignment] },
+      handleAssignToDay,
+    })
+    expect(screen.getByText(/^Asakusa/)).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'places.mapsSearchPlaceholder' }), { target: { value: 'cafe' } })
+    expect(screen.queryByRole('button', { name: /Café Senso-ji/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Café Ueno/ }))
+    expect(screen.getByRole('button', { name: 'common.change' })).toHaveFocus()
+    expect(handleAssignToDay).not.toHaveBeenCalled()
+
+    fireEvent.click(submit())
+    await waitFor(() => expect(planner.setShowPlaceForm).toHaveBeenCalledWith(false))
+    expect(handleAssignToDay).toHaveBeenCalledWith(saved.id, day.id)
+    expect(planner.handleSavePlace).not.toHaveBeenCalled()
+  })
+
+  it('keeps the existing-place selection when assigning it fails', async () => {
+    const day = buildDay({ id: 8, day_number: 3 })
+    const handleAssignToDay = vi.fn().mockResolvedValue(false)
+    const { planner } = setup({ days: [day], placeFormDayId: day.id, places: [EXISTING], handleAssignToDay })
+    fireEvent.change(screen.getByRole('textbox', { name: 'places.mapsSearchPlaceholder' }), { target: { value: 'ueno' } })
+    fireEvent.click(screen.getByRole('button', { name: /Ueno Park/ }))
+    fireEvent.click(submit())
+
+    await waitFor(() => expect(handleAssignToDay).toHaveBeenCalledWith(EXISTING.id, day.id))
+    expect(planner.setShowPlaceForm).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'common.change' }))
+    expect(screen.getByRole('textbox', { name: 'places.mapsSearchPlaceholder' })).toHaveValue('ueno')
   })
 
   it('FE-MOB-PLEDIT-003: prefills every field from the place under edit', () => {
@@ -133,6 +180,7 @@ describe('MPlaceEditSheet', () => {
   it('FE-MOB-PLEDIT-009: saves the parsed form and clears every editor flag', async () => {
     const { planner } = setup()
     fireEvent.change(nameField(), { target: { value: 'Nakamise' } })
+    expandDetails()
     fireEvent.change(screen.getByPlaceholderText('places.formLatLabel'), { target: { value: '35.71' } })
     fireEvent.change(screen.getByPlaceholderText('places.formLngLabel'), { target: { value: '139.79' } })
     fireEvent.click(screen.getByRole('button', { name: /^places.formCategory:/ }))
@@ -152,6 +200,7 @@ describe('MPlaceEditSheet', () => {
   it('FE-MOB-PLEDIT-009b: carries the free-text fields into the save payload', async () => {
     const { planner } = setup()
     fireEvent.change(nameField(), { target: { value: 'Nakamise' } })
+    expandDetails()
     fireEvent.change(screen.getByLabelText('places.formDescription'), { target: { value: 'Shopping street' } })
     fireEvent.change(screen.getByLabelText('places.formNotes'), { target: { value: 'Cash only' } })
     fireEvent.change(screen.getByPlaceholderText('places.formAddressPlaceholder'), { target: { value: '1-36-3 Asakusa' } })
@@ -177,6 +226,7 @@ describe('MPlaceEditSheet', () => {
 
   it('FE-MOB-PLEDIT-011: strips non-numeric characters from the coordinate fields', () => {
     setup()
+    expandDetails()
     const lat = screen.getByPlaceholderText('places.formLatLabel')
     fireEvent.change(lat, { target: { value: '3a5.7N' } })
     expect(lat).toHaveValue('35.7')
@@ -184,6 +234,7 @@ describe('MPlaceEditSheet', () => {
 
   it('FE-MOB-PLEDIT-012: a pasted "lat, lng" pair fills both coordinate fields', () => {
     setup()
+    expandDetails()
     const lat = screen.getByPlaceholderText('places.formLatLabel')
     fireEvent.paste(lat, { clipboardData: { getData: () => ' 35.6895, 139.6917 ' } })
     expect(lat).toHaveValue('35.6895')
@@ -206,6 +257,7 @@ describe('MPlaceEditSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.search' }))
     fireEvent.click(await screen.findByText('Ueno Koen'))
 
+    expandDetails()
     const lat = screen.getByPlaceholderText('places.formLatLabel')
     fireEvent.paste(lat, { clipboardData: { getData: () => '35.7101, 139.7745' } })
 
@@ -220,6 +272,7 @@ describe('MPlaceEditSheet', () => {
 
   it('FE-MOB-PLEDIT-013: an unparseable paste is left to the browser', () => {
     setup()
+    expandDetails()
     const lat = screen.getByPlaceholderText('places.formLatLabel')
     fireEvent.paste(lat, { clipboardData: { getData: () => 'Tokyo Tower' } })
     expect(lat).toHaveValue('')
@@ -520,11 +573,13 @@ describe('MPlaceEditSheet', () => {
 
     it('FE-MOB-PLEDIT-033: the button only appears while the Budget addon is on', () => {
       const { unmount } = setup()
+      expandDetails()
       expect(screen.queryByRole('button', { name: 'Create expense' })).not.toBeInTheDocument()
       unmount()
 
       withBudget()
       setup()
+      expandDetails()
       expect(screen.getByRole('button', { name: 'Create expense' })).toBeInTheDocument()
     })
 
@@ -534,6 +589,7 @@ describe('MPlaceEditSheet', () => {
       const { onOpenExpense } = setup({ handleSavePlace })
 
       fireEvent.change(nameField(), { target: { value: 'Louvre' } })
+      expandDetails()
       fireEvent.click(screen.getByRole('button', { name: 'Create expense' }))
 
       await waitFor(() => expect(onOpenExpense).toHaveBeenCalled())
@@ -549,6 +605,7 @@ describe('MPlaceEditSheet', () => {
       const { onOpenExpense } = setup({ handleSavePlace })
 
       fireEvent.change(nameField(), { target: { value: 'Louvre' } })
+      expandDetails()
       fireEvent.click(screen.getByRole('button', { name: 'Create expense' }))
 
       await waitFor(() => expect(handleSavePlace).toHaveBeenCalled())
@@ -727,6 +784,7 @@ describe('MPlaceEditSheet', () => {
     fireEvent.change(screen.getByPlaceholderText('places.formAddressPlaceholder'), { target: { value: '1-36-3 Asakusa' } })
     expect(screen.getByText('places.noCoordinatesFormHint')).toBeInTheDocument()
 
+    expandDetails()
     fireEvent.change(screen.getByPlaceholderText('places.formLatLabel'), { target: { value: '35.71' } })
     fireEvent.change(screen.getByPlaceholderText('places.formLngLabel'), { target: { value: '139.79' } })
     expect(screen.queryByText('places.noCoordinatesFormHint')).not.toBeInTheDocument()

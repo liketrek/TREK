@@ -61,7 +61,7 @@ describe('MDuplicatesSheet', () => {
     setup();
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(2);
-    expect(cards[0].className).toContain('bg-m-sheet');
+    expect(cards[0]).toHaveClass('bg-m-ic');
     expect(screen.getByText('Pantheon Rome')).toBeInTheDocument();
   });
 

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Check, Pencil, Plus, Tag, Trash2 } from 'lucide-react'
+import { Check, Pencil, Tag, Trash2 } from 'lucide-react'
 import type { CollectionLabelUpdateRequest } from '@trek/shared'
 import type { TranslationFn } from '../../../types'
 import type { LabelOption } from '../../../pages/collections/collectionsModel'
 import MSheet from '../../components/MSheet'
 import { SWATCH_COLORS } from './collectionsMobileModel'
-import { Eyebrow, INPUT_CLS, PrimaryPill, SheetFooter, SheetHeader } from './MCollSheetKit'
+import MIconBtn from '../../components/MIconBtn'
+import { FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection } from '../trip/sheets/PlSheetChrome'
+import MCollColorSwatches from './MCollColorSwatches'
 
 export type MCollLabelsMode = 'manage' | 'assign'
 
@@ -91,120 +93,95 @@ export default function MCollLabelsSheet({
 
   const title = mode === 'assign' ? t('collections.labels.assignN', { count: selectedCount }) : t('collections.labels.manage')
 
-  return (
-    <MSheet open={open} onClose={onClose} material="glass" ariaLabel={title}>
-      <SheetHeader
-        icon={<Tag size={19} strokeWidth={1.8} />} title={title} onClose={onClose} closeLabel={t('common.close')} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-4">
-        {mode === 'manage' && (
-          <>
-            <Eyebrow className="mb-2">{t('collections.labels.add').toUpperCase()}</Eyebrow>
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') void submit() }}
-              placeholder={t('collections.labels.namePlaceholder')}
-              className={INPUT_CLS}
-            />
-            <div className="mt-[11px] flex flex-wrap gap-[9px]">
-              {SWATCH_COLORS.map(col => (
-                <button
-                  key={col}
-                  type="button"
-                  onClick={() => setColor(col)}
-                  aria-label={col}
-                  aria-pressed={color === col}
-                  className={`h-7 w-7 rounded-full ${color === col ? 'outline outline-2 outline-offset-2 outline-[color:var(--m-act)]' : ''}`}
-                  style={{ background: col }}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!name.trim() || busy}
-              className="mt-[14px] flex w-full items-center justify-center gap-[6px] rounded-[12px] bg-m-act p-[11px] text-[0.78125rem] font-bold text-m-actfg disabled:opacity-40"
-            >
-              {editingId != null ? <Check size={14} strokeWidth={2.4} /> : <Plus size={14} strokeWidth={2.4} />}
-              {editingId != null ? t('common.save') : t('collections.labels.add')}
-            </button>
-            <div className="mt-4 h-px bg-[color:var(--m-rowbr)]" />
-          </>
-        )}
+  const managing = mode === 'manage'
+  const colorLabel = t('collections.listColor')
+  const manageCancel = () => {
+    if (editingId == null) {
+      onClose()
+      return
+    }
+    setEditingId(null)
+    setName('')
+    setColor(SWATCH_COLORS[0])
+  }
 
+  return (
+    <MSheet open={open} onClose={onClose} ariaLabel={title} form>
+      <FormSheetHeader icon={Tag} title={title} onClose={onClose} closeLabel={t('common.close')} />
+      <FormSheetBody className="space-y-4">
+        {managing && (
+          <FormSheetSection>
+            <label className="block space-y-1.5">
+              <span className={`block ${FORM_LABEL_CLS}`}>{t('collections.labels.name')}</span>
+              <input
+                value={name}
+                onChange={e => setName(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') void submit() }}
+                placeholder={t('collections.labels.namePlaceholder')}
+                className={FIELD_CLS}
+              />
+            </label>
+            <div className={`mt-3 ${FORM_LABEL_CLS}`}>{colorLabel}</div>
+            <MCollColorSwatches color={color} onPick={setColor} label={colorLabel} />
+          </FormSheetSection>
+        )}
         {labels.length === 0 ? (
-          <div className="flex flex-col items-center gap-[6px] px-0 pb-1 pt-5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--m-ic)] text-m-faint">
-              <Tag size={19} strokeWidth={1.8} />
-            </span>
-            <div className="font-geist text-[0.71875rem] text-m-faint">{t('collections.labels.empty')}</div>
-            {mode === 'assign' && (
-              <div className="text-center font-geist text-[0.6875rem] text-m-faint">{t('collections.labels.emptyHint')}</div>
-            )}
+          <div className="flex flex-col items-center gap-1.5 rounded-[14px] bg-m-ic px-3 py-4 text-center">
+            <Tag size={18} className="text-m-muted" aria-hidden />
+            <p className="m-0 text-control font-medium text-m-ink">{t('collections.labels.empty')}</p>
+            {!managing && <p className="m-0 text-caption text-m-muted">{t('collections.labels.emptyHint')}</p>}
           </div>
         ) : (
-          <div className={mode === 'manage' ? 'mt-2' : ''}>
+          <ul className="divide-y divide-m-rowbr overflow-hidden rounded-[14px] border border-m-rowbr bg-m-sheetop">
             {labels.map(label => {
-              const col = label.color || SWATCH_COLORS[0]
-              const on = mode === 'assign' && checked.includes(label.id)
+              const swatch = label.color || SWATCH_COLORS[0]
+              const on = checked.includes(label.id)
+              const rowContent = (
+                <>
+                  <span className="size-2.5 flex-none rounded-full" style={{ background: swatch }} aria-hidden />
+                  <span dir="auto" className="min-w-0 flex-1 truncate text-control font-medium text-m-ink">{label.name}</span>
+                  <span className="tabular-nums text-caption text-m-muted">{label.count}</span>
+                </>
+              )
               return (
-                <div
-                  key={label.id}
-                  className={`mb-1 flex items-center gap-[10px] rounded-[13px] px-3 py-[10px] ${editingId === label.id || on ? 'bg-[color:var(--m-ic)]' : ''}`}
-                  style={on ? { boxShadow: `inset 0 0 0 1.5px ${col}` } : undefined}
-                  onClick={mode === 'assign' ? () => toggleChecked(label.id) : undefined}
-                  onKeyDown={mode === 'assign'
-                    ? (e) => {
-                      if (e.target !== e.currentTarget) return
-                      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleChecked(label.id) }
-                    }
-                    : undefined}
-                  role={mode === 'assign' ? 'checkbox' : undefined}
-                  tabIndex={mode === 'assign' ? 0 : undefined}
-                  aria-checked={mode === 'assign' ? on : undefined}
-                >
-                  <span className="h-[9px] w-[9px] flex-none rounded-full" style={{ background: col }} />
-                  <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-m-ink">{label.name}</span>
-                  <span className="font-geist text-[0.6875rem] font-bold text-m-faint">{label.count}</span>
-                  {mode === 'manage' ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => startEdit(label)}
-                        aria-label={t('common.edit')}
-                        className="flex h-7 w-7 flex-none items-center justify-center rounded-full text-m-muted active:bg-[color:var(--m-ic)]"
-                      >
-                        <Pencil size={13} strokeWidth={2.2} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => remove(label.id)}
-                        disabled={busy}
-                        aria-label={t('common.delete')}
-                        className="flex h-7 w-7 flex-none items-center justify-center rounded-full text-[color:var(--m-st-danger)] active:bg-[color:var(--m-ic)] disabled:opacity-40"
-                      >
-                        <Trash2 size={13} strokeWidth={2.2} />
-                      </button>
-                    </>
+                <li key={label.id} className={managing && editingId === label.id ? 'bg-m-ic' : undefined}>
+                  {managing ? (
+                    <div className="flex min-h-12 items-center gap-2 px-3 py-1">
+                      {rowContent}
+                      <MIconBtn variant="neutral" size={40} ariaLabel={t('common.edit')} disabled={busy} onClick={() => startEdit(label)}>
+                        <Pencil size={15} aria-hidden />
+                      </MIconBtn>
+                      <MIconBtn variant="neutral" size={40} ariaLabel={t('common.delete')} disabled={busy} onClick={() => void remove(label.id)}>
+                        <Trash2 size={15} className="text-danger" aria-hidden />
+                      </MIconBtn>
+                    </div>
                   ) : (
-                    on && <Check size={15} strokeWidth={2.6} style={{ color: col }} />
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => toggleChecked(label.id)}
+                      className={`flex min-h-12 w-full items-center gap-2 px-3 py-2 text-start ${on ? 'bg-m-ic' : ''}`}
+                    >
+                      {rowContent}
+                      <span className="grid size-5 flex-none place-items-center rounded-md border border-m-rowbr" aria-hidden>
+                        {on && <Check size={14} strokeWidth={2.5} />}
+                      </span>
+                    </button>
                   )}
-                </div>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
-      </div>
-      {mode === 'assign' && (
-        <SheetFooter>
-          <button type="button" onClick={onSwitchToManage} className="text-[0.75rem] font-bold text-m-muted">
-            {t('collections.labels.manage')}
-          </button>
-          <PrimaryPill className="ms-auto" onClick={assign} disabled={checked.length === 0 || busy}>
-            <Tag size={13} strokeWidth={2.4} /> {t('collections.labels.assign')}
-          </PrimaryPill>
-        </SheetFooter>
-      )}
+      </FormSheetBody>
+      <FormSheetFooter
+        onCancel={managing ? manageCancel : onSwitchToManage}
+        cancelLabel={t(managing ? 'common.cancel' : 'collections.labels.manage')}
+        onSubmit={managing ? () => void submit() : () => void assign()}
+        submitLabel={t(!managing ? 'collections.labels.assign' : editingId == null ? 'collections.labels.add' : 'common.save')}
+        submitDisabled={busy || (managing ? !name.trim() : checked.length === 0)}
+      />
     </MSheet>
   )
 }

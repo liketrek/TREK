@@ -2,7 +2,7 @@ import { App } from '@capacitor/app';
 import { Keyboard } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { closeTopOverlay } from '../mobile/overlayStack';
+import { closeTopOverlay } from '../hooks/overlayStack';
 import { useSettingsStore } from '../store/settingsStore';
 import { isEffectivelyOffline } from '../sync/networkMode';
 import { checkAppUpdate, hasNativeFeature, loadNativeCapabilities } from './capabilities';

@@ -32,6 +32,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Зображення, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Макс. 50 МБ',
   'files.uploading': 'Завантаження...',
   'files.filterAll': 'Усі',
+  'files.search': 'Пошук файлів',
+  'files.noMatches': 'Відповідних файлів не знайдено',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'Зображення',
   'files.filterDocs': 'Документи',

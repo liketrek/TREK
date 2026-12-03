@@ -29,6 +29,8 @@ const files: TranslationStrings = {
   'files.uploading': 'Yüklənir...',
 
   'files.filterAll': 'Hamısı',
+  'files.search': 'Fayllarda axtar',
+  'files.noMatches': 'Heç bir fayl tapılmadı',
   'files.filterPdf': 'PDF-lər',
   'files.filterImages': 'Şəkillər',
   'files.filterDocs': 'Sənədlər',

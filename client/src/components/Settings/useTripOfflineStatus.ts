@@ -27,7 +27,11 @@ export function tripOfflineState(
  * The offline state of one trip, read again each time `active` turns on (the
  * menu opening), so it shows the last sync rather than the one before it.
  */
-export function useTripOfflineStatus(trip: Trip | null | undefined, active: boolean): TripOfflineState | null {
+export function useTripOfflineStatus(
+  trip: Trip | null | undefined,
+  active: boolean,
+  revision = 0
+): TripOfflineState | null {
   const [state, setState] = useState<TripOfflineState | null>(null);
   useEffect(() => {
     if (!active || !trip) return;
@@ -46,6 +50,6 @@ export function useTripOfflineStatus(trip: Trip | null | undefined, active: bool
     return () => {
       cancelled = true;
     };
-  }, [trip, active]);
+  }, [trip, active, revision]);
   return state;
 }

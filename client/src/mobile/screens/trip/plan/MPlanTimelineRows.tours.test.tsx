@@ -29,10 +29,8 @@ const props = {
   fullPlace: place,
   linkedReservations: [],
   chrome: { editing: false, t: (key: string) => en[key] ?? key, language: 'en', timeFormat: '24h' },
-  reorder: null,
   onOpen: vi.fn(),
-  onEdit: vi.fn(),
-  onRemove: vi.fn(),
+  onActions: vi.fn(),
 };
 
 describe('RC-01 mobile PLAN Tour rows', () => {

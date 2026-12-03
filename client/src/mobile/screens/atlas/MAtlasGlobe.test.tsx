@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAtlasData } from '../../../../tests/helpers/atlas';
 import { buildGlobeState } from '../../../../tests/helpers/atlasGlobeState';
 import { act, fireEvent, render, screen } from '../../../../tests/helpers/render';
+import { setSizeClass } from '../../../../tests/helpers/sizeClass';
 import type { GlobeEngine } from '../../../components/AtlasGlobe/GlobeEngine';
 import type { AtlasGlobeState } from '../../../pages/atlas/useAtlasGlobe';
 import MAtlasGlobe from './MAtlasGlobe';
@@ -37,7 +38,7 @@ vi.mock('../../../pages/atlas/useAtlasGlobe', () => ({
 vi.mock('../../../pages/atlas/useGlobeStats', () => ({
   useGlobeStats: (s: unknown) => {
     fake.statsArg = s;
-    return [{ key: 'countries' }];
+    return [{ key: 'countries', value: 1, label: 'Countries' }];
   },
 }));
 vi.mock('../../../components/AtlasGlobe/AtlasGlobe', () => ({
@@ -75,9 +76,6 @@ vi.mock('../../../pages/atlas/AtlasGlobeTimeline', () => ({ default: () => null 
 vi.mock('../../../pages/atlas/AtlasBadgeUnlock', () => ({ default: () => null }));
 vi.mock('./MAtlasCountrySheets', () => ({ default: () => null }));
 vi.mock('./hub/MAtlasHub', () => ({ default: () => null }));
-vi.mock('./MAtlasStatsCard', () => ({
-  default: ({ stats }: { stats: unknown[] }) => <p>stats:{stats.length}</p>,
-}));
 vi.mock('./MAtlasLayersSheet', () => ({
   default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
     open ? (
@@ -112,7 +110,7 @@ beforeEach(() => {
 });
 
 describe('MAtlasGlobe', () => {
-  it('FE-ATLAS2-MOBILE-200: the globe gets the state, dark and room for the cards at the foot', () => {
+  it('FE-ATLAS2-MOBILE-200: the phone globe reserves room for the Atlas progress card', () => {
     const s = buildGlobeState();
     show(s);
     expect(screen.getByTestId('globe')).toBeInTheDocument();
@@ -120,10 +118,21 @@ describe('MAtlasGlobe', () => {
     expect(globe.fetchJson).toBe(s.fetchJson);
     expect(globe.paintKey).toBe('k');
     expect(globe.dark).toBe(true);
-    expect(globe.insetBottom).toBe(170);
+    expect(globe.insetBottom).toBe(144);
     expect(Object.keys(fake.hookArgs[0] ?? {}).sort()).toEqual(['globeRef', 'skyRef']);
     expect(fake.statsArg).toBe(s);
-    expect(screen.getByText('stats:1')).toBeInTheDocument();
+    expect(screen.getByText('1 / 195')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'atlas.globe.hub' })).toHaveAccessibleDescription(
+      /atlas.visitedCountries/
+    );
+  });
+
+  it('keeps the statistics strip at wide widths', () => {
+    setSizeClass('wide');
+    show(buildGlobeState());
+    expect(fake.globe?.insetBottom).toBe(170);
+    expect(screen.getByRole('button', { name: '1 Countries' })).toBeVisible();
+    expect(screen.queryByText('1 / 195')).not.toBeInTheDocument();
   });
 
   it('FE-ATLAS2-MOBILE-201: every frame lays out the sky and the pins on the engine', () => {
@@ -144,16 +153,16 @@ describe('MAtlasGlobe', () => {
     expect(s.setError).toHaveBeenLastCalledWith('lost context');
   });
 
-  it('FE-ATLAS2-MOBILE-203: the hub button opens the hub on its last tab and lights up while it is open', () => {
+  it('FE-ATLAS2-MOBILE-203: the Atlas progress opens the hub on its last tab', () => {
     const s = buildGlobeState({ passportTab: 'badges' });
     const { unmount } = show(s);
     const hub = screen.getByRole('button', { name: 'atlas.globe.hub' });
-    expect(hub.className).toContain('text-content-secondary');
+    expect(hub).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(hub);
     expect(s.openPassport).toHaveBeenCalledWith('badges');
     unmount();
     show(buildGlobeState({ passportOpen: true }));
-    expect(screen.getByRole('button', { name: 'atlas.globe.hub' }).className).toContain('bg-accent');
+    expect(screen.getByRole('button', { name: 'atlas.globe.hub' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('FE-ATLAS2-MOBILE-204: the layers button opens the layers sheet, which closes again', () => {

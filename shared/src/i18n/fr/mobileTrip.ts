@@ -3,8 +3,6 @@ import type { TranslationStrings } from '../types';
 const mobileTrip: TranslationStrings = {
   'mobileTrip.addBookingShort': 'Réservation',
   'mobileTrip.addNoteShort': 'Note', // same-as-en
-  'mobileTrip.addPlaceShort': 'Lieu',
-  'mobileTrip.addToDayQuestion': 'Ajouter à un jour ?',
   'mobileTrip.addTransportShort': 'Transport', // same-as-en
   'mobileTrip.allDays': 'Tous les jours',
   'mobileTrip.today': "Aujourd'hui",
@@ -42,21 +40,13 @@ const mobileTrip: TranslationStrings = {
   'mobileTrip.renameDay': 'Renommer le jour',
   'mobileTrip.resBadge': 'Réservation',
   'mobileTrip.showOnMap': 'Afficher sur la carte',
-  'mobileTrip.statDocuments': '{count} fichiers',
-  'mobileTrip.statDocuments.one': '{count} fichier',
-  'mobileTrip.statPeople': '{count} personnes',
-  'mobileTrip.statPeople.one': '{count} personne',
   'mobileTrip.stay': 'Séjour',
   'mobileTrip.tapAgainToDelete': 'Appuyez à nouveau pour supprimer',
-  'mobileTrip.todoOpenCount': '{count} en cours',
-  'mobileTrip.todoOpenCount.one': '{count} en cours',
   'mobileTrip.travel': 'Voyage',
   'mobileTrip.upNext': 'À suivre',
   'mobileTrip.viewDetails': 'Voir les détails',
   'mobileTrip.transportsEmpty': 'Aucun transport',
   'mobileTrip.rtInfoTitle': 'Chiffres du trajet',
-  'mobileTrip.rtDesktopNote':
-    'Ces chiffres se règlent sur ordinateur, où vous pouvez aussi comparer d’autres itinéraires et faire suivre à un jour une trace importée.',
   'mobileTrip.planOnDesktop': 'Planifié sur ordinateur',
   'mobileTrip.rtDriveOnTwoPlaces': 'TREK calcule le trajet dès qu’un jour compte deux lieux.',
   'mobileTrip.toursEmptyBody': 'Les sorties enregistrées apparaissent ici, prêtes à être ajoutées à un jour.',

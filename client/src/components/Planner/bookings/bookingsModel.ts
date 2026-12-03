@@ -181,14 +181,14 @@ export interface BookingFilters {
 }
 
 /** Everything a person could look a booking up by: its title, type, route, codes, carrier, place and people. */
-export function searchText(r: Reservation, typeLabel: string): string {
+export function searchText(r: Reservation, typeLabel: string, includeCodes = true): string {
   const meta = parseMeta(r)
   const legs = Array.isArray(meta.legs) ? meta.legs : []
   return [
-    r.title, typeLabel, r.location, r.place_name, r.accommodation_name, r.notes, r.confirmation_number,
+    r.title, typeLabel, r.location, r.place_name, r.accommodation_name, r.notes, includeCodes ? r.confirmation_number : null,
     meta.airline, meta.flight_number, meta.train_number, meta.departure_airport, meta.arrival_airport,
     ...(r.endpoints || []).flatMap(e => [e.name, e.code]),
-    ...legs.flatMap((l: Record<string, unknown>) => [l.confirmation_number, l.flight_number, l.airline, l.train_number]),
+    ...legs.flatMap((l: Record<string, unknown> | null) => [includeCodes ? l?.confirmation_number : null, l?.flight_number, l?.airline, l?.train_number]),
     ...(r.travelers || []).map(tv => tv.username),
   ].filter(v => typeof v === 'string' && v).join(' ').toLowerCase()
 }

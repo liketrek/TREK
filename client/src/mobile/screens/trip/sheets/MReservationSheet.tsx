@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link2, Ticket } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import MWalletButton from '../../../components/MWalletButton'
-import { MBookingCodeStatus, MBookingNotes, MBookingTravelers } from './MBookingFields'
+import { MBookingCodeStatus, MBookingNotes, MBookingTravelers, MBookingTypeOptions } from './MBookingFields'
 import { useTripAddonEnabled } from '../../../../store/tripAddonsStore'
 import { useTranslation } from '../../../../i18n'
 import CustomSelect from '../../../../components/shared/CustomSelect'
 import CustomTimePicker from '../../../../components/shared/CustomTimePicker'
-import { Eyebrow, FIELD_CLS, FORM_PAIR_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, SheetDateField } from './PlSheetChrome'
+import { Eyebrow, FIELD_CLS, FORM_PAIR_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SheetDateField } from './PlSheetChrome'
 import MBookingFilesCosts from './MBookingFilesCosts'
 import { expenseRequestAfterSave, travelerIdsOf, filesNeedConnection } from '../../../../components/Planner/bookingFormModel'
 import { useBookingFollowUp } from '../../../../components/Planner/useBookingFollowUp'
@@ -184,7 +184,7 @@ export default function MReservationSheet({ planner, onOpenExpense }: MReservati
     >
       <FormSheetHeader
         icon={Ticket}
-        title={res ? t('reservations.editTitle') : t('reservations.newTitle')}
+        title={res ? t('common.edit') : t('reservations.newTitle')}
         // A saved booking goes into the phone's wallet (in the iOS and Android apps).
         trailing={<MWalletButton tripId={tripId} reservationId={savedId(res)} onError={toast.error} compact />}
         onClose={handleClose}
@@ -192,166 +192,152 @@ export default function MReservationSheet({ planner, onOpenExpense }: MReservati
       />
 
       <FormSheetBody>
+        <FormSheetSection>
+          {/* TITLE */}
+          <Eyebrow className="mb-1.5">{t('reservations.titleLabel')} *</Eyebrow>
+          <input
+            type="text"
+            dir="auto"
+            value={form.title}
+            onChange={e => set('title', e.target.value)}
+            placeholder={t('reservations.titlePlaceholder')}
+            className={FIELD_CLS}
+          />
 
-        {/* BOOKING TYPE */}
-        <Eyebrow className="mb-[6px] mt-2 uppercase">{t('reservations.bookingType')}</Eyebrow>
-        <div className="flex flex-wrap gap-[6px]">
-          {TYPE_OPTIONS.map(({ value, labelKey, Icon }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => set('type', value)}
-              aria-pressed={form.type === value}
-              className={`flex items-center gap-[5px] rounded-full px-[11px] py-[6px] text-[0.71875rem] font-semibold ${
-                form.type === value
-                  ? 'bg-m-act text-m-actfg'
-                  : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-muted'
-              }`}
-            >
-              <Icon size={12} strokeWidth={2} />
-              {t(labelKey)}
-            </button>
-          ))}
-        </div>
+          {/* BOOKING TYPE */}
+          <Eyebrow className="mb-[6px] mt-3 uppercase">{t('reservations.bookingType')}</Eyebrow>
+          <MBookingTypeOptions t={t} options={TYPE_OPTIONS} value={form.type} onChange={value => set('type', value)} />
+        </FormSheetSection>
 
-        {/* TITLE */}
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.titleLabel')} *</Eyebrow>
-        <input
-          type="text"
-          dir="auto"
-          value={form.title}
-          onChange={e => set('title', e.target.value)}
-          placeholder={t('reservations.titlePlaceholder')}
-          className={FIELD_CLS}
-        />
+        <FormSheetSection className="mt-4">
+          {!isHotel && (
+            <>
+              <div className="mt-3 flex gap-2">
+                <div className="min-w-0 flex-[1.2]">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.date')}</Eyebrow>
+                  <SheetDateField
+                    value={startDate}
+                    onChange={setStartDate}
+                    min={tripMinDate}
+                    max={tripMaxDate}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.startTime')}</Eyebrow>
+                  <CustomTimePicker
+                    value={startTime}
+                    onChange={tm => setStartTime(tm, selectedDayDate(days, selectedDayId))}
+                  />
+                </div>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <div className="min-w-0 flex-[1.2]">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.endDate')}</Eyebrow>
+                  <SheetDateField value={form.end_date} onChange={d => set('end_date', d || '')} min={tripMinDate} max={tripMaxDate} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.endTime')}</Eyebrow>
+                  <CustomTimePicker value={form.reservation_end_time} onChange={v => set('reservation_end_time', v)} />
+                </div>
+              </div>
+              {isEndBeforeStart && (
+                <div className="mt-[6px] text-[0.6875rem] text-[color:var(--m-st-danger)]">
+                  {t('reservations.validation.endBeforeStart')}
+                </div>
+              )}
+              {endTimeBeforeStartTime && (
+                <div className="mt-[6px] text-caption text-[color:var(--m-st-pending)]">
+                  {t('reservations.validation.endTimeBeforeStartTime')}
+                </div>
+              )}
 
-        {!isHotel && (
-          <>
-            <div className="mt-3 flex gap-2">
-              <div className="min-w-0 flex-[1.2]">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.date')}</Eyebrow>
-                <SheetDateField
-                  value={startDate}
-                  onChange={setStartDate}
-                  min={tripMinDate}
-                  max={tripMaxDate}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.startTime')}</Eyebrow>
-                <CustomTimePicker
-                  value={startTime}
-                  onChange={tm => setStartTime(tm, selectedDayDate(days, selectedDayId))}
-                />
-              </div>
-            </div>
-            <div className="mt-2 flex gap-2">
-              <div className="min-w-0 flex-[1.2]">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.endDate')}</Eyebrow>
-                <SheetDateField value={form.end_date} onChange={d => set('end_date', d || '')} min={tripMinDate} max={tripMaxDate} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.endTime')}</Eyebrow>
-                <CustomTimePicker value={form.reservation_end_time} onChange={v => set('reservation_end_time', v)} />
-              </div>
-            </div>
-            {isEndBeforeStart && (
-              <div className="mt-[6px] text-[0.6875rem] text-[color:var(--m-st-danger)]">
-                {t('reservations.validation.endBeforeStart')}
-              </div>
-            )}
-            {endTimeBeforeStartTime && (
-              <div className="mt-[6px] text-caption text-[color:var(--m-st-pending)]">
-                {t('reservations.validation.endTimeBeforeStartTime')}
-              </div>
-            )}
-
-            {/* PLACE / ACTIVITY */}
-            <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.meta.linkPlace')}</Eyebrow>
-            <CustomSelect
-              value={form.place_id}
-              onChange={pickPlace}
-              options={placeOptions}
-              placeholder={t('reservations.meta.pickPlace')}
-              searchable
-              size="sm"
-            />
-
-            {/* LOCATION / ADDRESS */}
-            <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.locationAddress')}</Eyebrow>
-            <input
-              type="text"
-              value={form.location}
-              onChange={e => set('location', e.target.value)}
-              placeholder={t('reservations.locationPlaceholder')}
-              className={FIELD_CLS}
-            />
-          </>
-        )}
-
-        {isHotel && (
-          <>
-            <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.meta.hotelPlace')}</Eyebrow>
-            <CustomSelect
-              value={form.hotel_place_id}
-              onChange={pickHotelPlace}
-              options={hotelPlaceOptions}
-              placeholder={t('reservations.meta.pickHotel')}
-              searchable
-              size="sm"
-            />
-
-            <div className={`mt-3 ${FORM_PAIR_CLS}`}>
-              <div className="min-w-0">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.fromDay')}</Eyebrow>
-                <CustomSelect
-                  value={form.hotel_start_day}
-                  onChange={pickHotelStart}
-                  options={dayOptions}
-                  placeholder={t('reservations.meta.selectDay')}
-                  size="sm"
-                />
-              </div>
-              <div className="min-w-0">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.toDay')}</Eyebrow>
-                <CustomSelect
-                  value={form.hotel_end_day}
-                  onChange={pickHotelEnd}
-                  options={dayOptions}
-                  placeholder={t('reservations.meta.selectDay')}
-                  size="sm"
-                />
-              </div>
-            </div>
-
-            <div className="mt-2 flex gap-2">
-              <div className="min-w-0 flex-1">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.checkIn')}</Eyebrow>
-                <CustomTimePicker value={form.meta_check_in_time} onChange={v => set('meta_check_in_time', v)} placeholder="15:00" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.checkOut')}</Eyebrow>
-                <CustomTimePicker value={form.meta_check_out_time} onChange={v => set('meta_check_out_time', v)} placeholder="11:00" />
-              </div>
-            </div>
-
-            <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.locationAddress')}</Eyebrow>
-            <input
-              type="text"
-              value={form.hotel_address}
-              onChange={e => set('hotel_address', e.target.value)}
-              placeholder={t('reservations.locationPlaceholder')}
-              className={FIELD_CLS}
-            />
-            <div className="mt-2 empty:hidden">
-              <StayPinStatus
-                pin={stayPin.pin}
-                hidden={!!form.hotel_place_id}
-                onRetry={() => stayPin.lookUp(form.title, form.hotel_address)}
+              {/* PLACE / ACTIVITY */}
+              <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.meta.linkPlace')}</Eyebrow>
+              <CustomSelect
+                value={form.place_id}
+                onChange={pickPlace}
+                options={placeOptions}
+                placeholder={t('reservations.meta.pickPlace')}
+                searchable
+                size="sm"
               />
-            </div>
-          </>
-        )}
+
+              {/* LOCATION / ADDRESS */}
+              <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.locationAddress')}</Eyebrow>
+              <input
+                type="text"
+                value={form.location}
+                onChange={e => set('location', e.target.value)}
+                placeholder={t('reservations.locationPlaceholder')}
+                className={FIELD_CLS}
+              />
+            </>
+          )}
+
+          {isHotel && (
+            <>
+              <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.meta.hotelPlace')}</Eyebrow>
+              <CustomSelect
+                value={form.hotel_place_id}
+                onChange={pickHotelPlace}
+                options={hotelPlaceOptions}
+                placeholder={t('reservations.meta.pickHotel')}
+                searchable
+                size="sm"
+              />
+
+              <div className={`mt-3 ${FORM_PAIR_CLS}`}>
+                <div className="min-w-0">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.fromDay')}</Eyebrow>
+                  <CustomSelect
+                    value={form.hotel_start_day}
+                    onChange={pickHotelStart}
+                    options={dayOptions}
+                    placeholder={t('reservations.meta.selectDay')}
+                    size="sm"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.toDay')}</Eyebrow>
+                  <CustomSelect
+                    value={form.hotel_end_day}
+                    onChange={pickHotelEnd}
+                    options={dayOptions}
+                    placeholder={t('reservations.meta.selectDay')}
+                    size="sm"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-2 flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.checkIn')}</Eyebrow>
+                  <CustomTimePicker value={form.meta_check_in_time} onChange={v => set('meta_check_in_time', v)} placeholder="15:00" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Eyebrow className="mb-[5px] uppercase">{t('reservations.meta.checkOut')}</Eyebrow>
+                  <CustomTimePicker value={form.meta_check_out_time} onChange={v => set('meta_check_out_time', v)} placeholder="11:00" />
+                </div>
+              </div>
+
+              <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.locationAddress')}</Eyebrow>
+              <input
+                type="text"
+                value={form.hotel_address}
+                onChange={e => set('hotel_address', e.target.value)}
+                placeholder={t('reservations.locationPlaceholder')}
+                className={FIELD_CLS}
+              />
+              <div className="mt-2 empty:hidden">
+                <StayPinStatus
+                  pin={stayPin.pin}
+                  hidden={!!form.hotel_place_id}
+                  onRetry={() => stayPin.lookUp(form.title, form.hotel_address)}
+                />
+              </div>
+            </>
+          )}
+        </FormSheetSection>
 
         {/* BOOKING CODE + STATUS */}
         <MBookingCodeStatus
@@ -361,47 +347,6 @@ export default function MReservationSheet({ planner, onOpenExpense }: MReservati
           status={form.status}
           onStatusChange={value => set('status', value)}
         />
-
-        {/* LINK */}
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.urlLabel')}</Eyebrow>
-        {/* An address reads left to right in every language, icon and all. */}
-        <div className="relative" dir="ltr">
-          <Link2 size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-m-faint" />
-          <input
-            type="url"
-            value={form.url}
-            onChange={e => set('url', e.target.value)}
-            placeholder={t('reservations.urlPlaceholder')}
-            className={`${FIELD_CLS} ps-[34px]`}
-          />
-        </div>
-
-        {/* NOTES */}
-        <MBookingNotes t={t} value={form.notes} onChange={value => set('notes', value)} />
-
-        {/* TRAVELERS */}
-        <MBookingTravelers t={t} tripMembers={tripMembers} selectedIds={travelerIds} onToggle={toggleTraveler} />
-
-        {/* LINK TO A STOP IN THE PLAN (#2216) */}
-        {!isHotel && assignmentOptions.length > 0 && (
-          <>
-            <Eyebrow className="mb-[6px] mt-3 uppercase">{t('reservations.linkAssignment')}</Eyebrow>
-            <CustomSelect
-              value={assignmentId}
-              onChange={value => {
-                setAssignmentId(value === '' ? '' : Number(value))
-                const opt = assignmentOptions.find(o => o.value === value)
-                // Same courtesy as the desktop dialog: an undated booking takes
-                // the day of the stop it was just linked to.
-                if (opt?.dayDate) takeStopDay(opt.dayDate)
-              }}
-              placeholder={t('reservations.pickAssignment')}
-              options={[{ value: '', label: t('reservations.noAssignment') }, ...assignmentOptions]}
-              searchable
-              size="sm"
-            />
-          </>
-        )}
 
         {/* FILES + COSTS */}
         <MBookingFilesCosts
@@ -415,6 +360,49 @@ export default function MReservationSheet({ planner, onOpenExpense }: MReservati
           onCreate={expense.create}
           onEdit={item => onOpenExpense({ editItem: item })}
         />
+
+        <FormSheetSection className="mt-4">
+          {/* LINK */}
+          <Eyebrow className="mb-1.5">{t('reservations.urlLabel')}</Eyebrow>
+          {/* An address reads left to right in every language, icon and all. */}
+          <div className="relative" dir="ltr">
+            <Link2 size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-m-faint" />
+            <input
+              type="url"
+              value={form.url}
+              onChange={e => set('url', e.target.value)}
+              placeholder={t('reservations.urlPlaceholder')}
+              className={`${FIELD_CLS} ps-[34px]`}
+            />
+          </div>
+
+          {/* NOTES */}
+          <MBookingNotes t={t} value={form.notes} onChange={value => set('notes', value)} />
+
+          {/* TRAVELERS */}
+          <MBookingTravelers t={t} tripMembers={tripMembers} selectedIds={travelerIds} onToggle={toggleTraveler} />
+
+          {/* LINK TO A STOP IN THE PLAN (#2216) */}
+          {!isHotel && assignmentOptions.length > 0 && (
+            <>
+              <Eyebrow className="mb-[6px] mt-3 uppercase">{t('reservations.linkAssignment')}</Eyebrow>
+              <CustomSelect
+                value={assignmentId}
+                onChange={value => {
+                  setAssignmentId(value === '' ? '' : Number(value))
+                  const opt = assignmentOptions.find(o => o.value === value)
+                  // Same courtesy as the desktop dialog: an undated booking takes
+                  // the day of the stop it was just linked to.
+                  if (opt?.dayDate) takeStopDay(opt.dayDate)
+                }}
+                placeholder={t('reservations.pickAssignment')}
+                options={[{ value: '', label: t('reservations.noAssignment') }, ...assignmentOptions]}
+                searchable
+                size="sm"
+              />
+            </>
+          )}
+        </FormSheetSection>
       </FormSheetBody>
 
       <FormSheetFooter

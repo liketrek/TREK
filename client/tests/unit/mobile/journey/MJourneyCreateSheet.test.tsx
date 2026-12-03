@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '../../../helpers/render';
+import { act, render, screen, fireEvent } from '../../../helpers/render';
 import MJourneyCreateSheet from '../../../../src/mobile/screens/journey/MJourneyCreateSheet';
 
 // FE-MOB-JRN-001 onwards
@@ -40,11 +40,25 @@ describe('MJourneyCreateSheet', () => {
     expect(props.onToggleTrip).toHaveBeenCalledWith(1);
   });
 
-  it('FE-MOB-JRN-003: Create fires once a name is set', () => {
+  it('FE-MOB-JRN-003: Create fires once a name is set', async () => {
     const props = setup({ title: 'Japan 2026' });
     const create = screen.getByRole('button', { name: 'Create' });
     expect(create).toBeEnabled();
-    fireEvent.click(create);
+    await act(async () => fireEvent.click(create));
     expect(props.onCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows only one submission while the journal is being created', async () => {
+    let finish = () => {};
+    const onCreate = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
+    setup({ title: 'Japan 2026', onCreate });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    const busy = screen.getByRole('button', { name: 'Saving...' });
+    expect(busy).toBeDisabled();
+    fireEvent.click(busy);
+    expect(onCreate).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish());
+    expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();
   });
 });

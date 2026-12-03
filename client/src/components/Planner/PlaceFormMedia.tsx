@@ -66,13 +66,23 @@ export function PendingFiles({
 export function PlaceImageSection({
   image,
   onPickUrl,
+  mobile = false,
   t,
 }: {
   image: { own: PlaceImageOwn; chosen: ChosenImage };
   onPickUrl: (url: string | null) => void;
+  mobile?: boolean;
   t: TranslationFn;
 }) {
   if (!offersPictures([], image.own)) return null;
+  if (mobile) {
+    return (
+      <section>
+        <h3 className="mb-2 text-control font-medium text-m-ink">{t('places.details.pickImage')}</h3>
+        <PlaceImagePicker photos={[]} chosen={image.chosen} onPickUrl={onPickUrl} own={image.own} mobile t={t} />
+      </section>
+    );
+  }
   return (
     <div className="min-w-0">
       <div className={LABEL}>{t('places.details.pickImage')}</div>

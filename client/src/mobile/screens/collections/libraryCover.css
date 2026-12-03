@@ -1,17 +1,3 @@
-/* The cover of a place of "All places" on the phone sits on a photo or a gradient,
-   so its scrim, close button and name keep the same dark glass and white in every
-   theme, as the desktop sheet's cover does in collections.css. */
-.m-libcover-scrim {
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.6));
-}
-.m-libcover-btn {
-  background: rgba(0, 0, 0, 0.3);
-  color: #fff;
-}
-.m-libcover-name {
-  color: #fff;
-}
-
 /* The average vote on a place's tile in All places, as the lists show it on theirs. */
 .m-ratebadge {
   position: absolute;
@@ -43,4 +29,23 @@
   color: #fff;
   background: rgb(0 0 0 / 0.55);
   backdrop-filter: blur(6px);
+}
+/* Keep the title legible on a photo in every theme. The image remains a separate button. */
+.m-libcover-scrim {
+  background: linear-gradient(180deg, transparent 30%, rgb(0 0 0 / 0.82));
+}
+
+.m-libcover-name {
+  color: #fff;
+}
+
+.m-libcover-photo:focus-visible {
+  z-index: 2;
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.m-libcover-actions > button {
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
 }

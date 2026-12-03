@@ -2,37 +2,42 @@ import type { CollectionPlace, CollectionStatus, PlacesLibraryEntry, PlacesLibra
 import {
   ArrowDownUp,
   Bookmark,
-  ChevronDown,
   CopyCheck,
   Globe2,
   Layers,
-  List,
   Loader2,
   Luggage,
   Map as MapIcon,
   MapPin,
-  Search,
   Shapes,
   Star,
   Tag,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, type NavigateOptions } from 'react-router';
 import CollectionMap from '../../../components/Collections/CollectionMap';
 import EntryTagDots from '../../../components/Collections/EntryTagDots';
 import { libraryCarryOptions, saveDraftOf } from '../../../components/Collections/libraryPairs';
 import { originName } from '../../../components/Collections/originName';
 import { ratingBadge } from '../../../components/Collections/ratingLabel';
 import { usePlaceDuplicates } from '../../../components/Collections/usePlaceDuplicates';
-import { usePlacesLibrary, type LibraryKindFilter } from '../../../components/Collections/usePlacesLibrary';
+import {
+  usePlacesLibrary,
+  type LibraryKindFilter,
+  type PlacesLibraryFilters,
+} from '../../../components/Collections/usePlacesLibrary';
 import VisitedMark from '../../../components/Collections/VisitedMark';
 import { STATUS_ORDER } from '../../../pages/collections/collectionsModel';
+import { useAuthStore } from '../../../store/authStore';
 import { useCollectionStore } from '../../../store/collectionStore';
 import { useSaveToCollectionStore } from '../../../store/saveToCollectionStore';
 import type { Category, TranslationFn } from '../../../types';
-import { placesPath } from '../../../utils/placesRoutes';
+import { MOBILE_PLACES_ORIGIN, placesPath } from '../../../utils/placesRoutes';
+import MListRow from '../../components/MListRow';
 import { categoryMeta, STATUS_SPEC, tint, UNCATEGORIZED_META } from './collectionsMobileModel';
 import './libraryCover.css';
-import { CHIP_IDLE, CHIP_ON, DROP_PANEL, DropRow, EmptyNote, FILTER_CHIP } from './MCollFilterKit';
+import { CollFilterSection, CollFiltersSheet, DropRow, EmptyNote } from './MCollFilterKit';
+import MCollToolbar from './MCollToolbar';
 import MCollTripPickerSheet from './MCollTripPickerSheet';
 import MDuplicatesSheet from './MDuplicatesSheet';
 import MLibraryPlaceSheet from './MLibraryPlaceSheet';
@@ -44,11 +49,20 @@ interface MPlacesLibraryProps {
   /** The screen's list or map, shared with the lists so the screen lays itself out for it. */
   view: 'list' | 'map';
   onView: (view: 'list' | 'map') => void;
-  navigate: (to: string) => void;
+  navigate: (to: string, options?: NavigateOptions) => void;
   t: TranslationFn;
 }
 
 type Drop = 'kind' | 'status' | 'category' | 'tags' | 'rating' | 'sort';
+
+/** Restore only the library entry that opened a place's origin, in this account. */
+let pendingLibraryReturn: {
+  routeKey: string;
+  userId: number;
+  selectedKey: string;
+  view: MPlacesLibraryProps['view'];
+  filters: PlacesLibraryFilters;
+} | null = null;
 
 /** The orders of All places and their names. */
 const SORT_LABELS: Record<PlacesLibrarySort, string> = {
@@ -305,17 +319,21 @@ function Results({
       title={t(lib.filtered ? 'collections.empty.noMatchTitle' : 'collections.library.emptyTitle')}
     />
   ) : view === 'map' ? (
-    <div className="mt-3 min-h-0 flex-1 overflow-hidden rounded-2xl border border-m-rowbr">
-      <CollectionMap
-        places={map.places}
-        selectedPlaceId={null}
-        onOpenPlace={(id) => {
-          const key = map.keyOf.get(id);
-          if (key) lib.show(key);
-        }}
-        dark={dark}
-      />
-    </div>
+    map.places.length === 0 ? (
+      <EmptyNote icon={<MapIcon size={19} strokeWidth={1.8} />} title={t('planner.noGeoPlaces')} />
+    ) : (
+      <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-2xl border border-m-rowbr">
+        <CollectionMap
+          places={map.places}
+          selectedPlaceId={null}
+          onOpenPlace={(id) => {
+            const key = map.keyOf.get(id);
+            if (key) lib.show(key);
+          }}
+          dark={dark}
+        />
+      </div>
+    )
   ) : (
     <div className="wide:grid wide:grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] wide:gap-x-3">
       {lib.entries.map((entry) => (
@@ -338,19 +356,47 @@ function Results({
 
 /**
  * "All places" on the phone (PLC-07): every place of the user's trips and lists as
- * cards, with the same filter chips as a list (where from, status, category, order),
- * a search and the map. A card or a pin opens the place sheet (PLC-08).
+ * cards, with search, a map and a sheet for filters and sort order.
  */
 export default function MPlacesLibrary({ categories, language, dark, view, onView, navigate, t }: MPlacesLibraryProps) {
-  const lib = usePlacesLibrary({ active: true, t });
+  const { key: routeKey } = useLocation();
+  const userId = useAuthStore((state) => state.user?.id);
+  const [restored] = useState(() => {
+    const pending = pendingLibraryReturn;
+    return pending?.routeKey === routeKey && pending.userId === userId ? pending : null;
+  });
+  const lib = usePlacesLibrary({
+    active: true,
+    t,
+    initialFilters: restored?.filters,
+    initialKey: restored?.selectedKey,
+  });
+  useEffect(() => {
+    if (!restored || pendingLibraryReturn !== restored) return;
+    pendingLibraryReturn = null;
+    onView(restored.view);
+  }, [restored, onView]);
   const dup = usePlaceDuplicates({ active: true, onChanged: lib.reload, t });
   const [showDup, setShowDup] = useState(false);
   const openSave = useSaveToCollectionStore((s) => s.open);
   const copyToTrip = useCollectionStore((s) => s.copyToTrip);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [drop, setDrop] = useState<Drop | null>(null);
   const [copyId, setCopyId] = useState<number | null>(null);
   const [copyCarry, setCopyCarry] = useState<ReturnType<typeof libraryCarryOptions>>(undefined);
   const map = useMemo(() => toMapPlaces(lib.entries), [lib.entries]);
+
+  const rememberPlace = (selectedKey: string) => {
+    if (userId == null) return;
+    const { search, kind, categoryId, sort, status, minRating, tagNames } = lib;
+    pendingLibraryReturn = {
+      routeKey,
+      userId,
+      selectedKey,
+      view,
+      filters: { search, kind, categoryId, sort, status, minRating, tagNames },
+    };
+  };
 
   const kindLabel = (k: LibraryKindFilter) =>
     t(
@@ -361,151 +407,116 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
           : 'collections.library.kindLists'
     );
   const category = lib.categoryId === 'all' ? null : (categories.find((c) => c.id === lib.categoryId) ?? null);
+  const closeFilters = () => {
+    setDrop(null);
+    setFiltersOpen(false);
+  };
   const pick = (fn: () => void) => {
     fn();
     setDrop(null);
   };
-  const chip = (on: boolean) => `${FILTER_CHIP} ${on ? CHIP_ON : CHIP_IDLE}`;
+  const filterCount = [
+    lib.kind !== 'all',
+    lib.status !== 'all',
+    lib.categoryId !== 'all',
+    lib.tagNames.length > 0,
+    lib.minRating !== 'all',
+  ].filter(Boolean).length;
+  const all = t('collections.status.filterAll');
+  const filters = [
+    { id: 'kind', icon: Globe2, title: t('collections.library.eyebrow'), value: kindLabel(lib.kind) },
+    {
+      id: 'status',
+      icon: Layers,
+      title: t('mobileCollections.status'),
+      value: lib.status === 'all' ? all : t(STATUS_SPEC[lib.status].labelKey),
+    },
+    {
+      id: 'category',
+      icon: Shapes,
+      title: t('collections.category'),
+      value: category?.name ?? all,
+      hidden: categories.length === 0,
+    },
+    {
+      id: 'tags',
+      icon: Tag,
+      title: t('placeTags.title'),
+      value: lib.tagNames.join(', ') || all,
+      hidden: lib.tagOptions.length === 0,
+    },
+    {
+      id: 'rating',
+      icon: Star,
+      title: t('places.filterByRating'),
+      value: lib.minRating === 'all' ? all : `${lib.minRating}+`,
+    },
+    { id: 'sort', icon: ArrowDownUp, title: t('collections.library.sortLabel'), value: t(SORT_LABELS[lib.sort]) },
+  ] as const;
 
   return (
     <div className={view === 'map' ? 'flex min-h-0 flex-1 flex-col' : ''}>
-      <div className="flex items-center gap-2">
-        <span className="flex flex-none rounded-xl border border-m-rowbr bg-m-sheetop p-[3px]">
-          {(['list', 'map'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => onView(v)}
-              aria-label={t(v === 'list' ? 'collections.view.list' : 'collections.view.map')}
-              aria-pressed={view === v}
-              className={`flex h-[30px] w-[38px] items-center justify-center rounded-[9px] ${view === v ? 'bg-m-act text-m-actfg' : 'text-m-muted'}`}
+      <MCollToolbar
+        view={view}
+        onView={onView}
+        search={lib.search}
+        searchLabel={t('collections.library.search')}
+        onSearch={lib.setSearch}
+        filtersOpen={filtersOpen}
+        filterCount={filterCount}
+        onOpenFilters={() => setFiltersOpen(true)}
+        t={t}
+      />
+
+      <CollFiltersSheet open={filtersOpen} onClose={closeFilters} t={t}>
+        {filters
+          .filter((entry) => !('hidden' in entry && entry.hidden))
+          .map(({ id, icon, title, value }) => (
+            <CollFilterSection
+              key={id}
+              icon={icon}
+              label={title}
+              value={value}
+              expanded={drop === id}
+              onToggle={() => setDrop((current) => (current === id ? null : id))}
             >
-              {v === 'list' ? <List size={15} strokeWidth={2} /> : <MapIcon size={15} strokeWidth={2} />}
-            </button>
+              <FilterDrop
+                drop={id}
+                lib={lib}
+                categories={categories}
+                tagOptions={lib.tagOptions}
+                kindLabel={kindLabel}
+                pick={pick}
+                t={t}
+              />
+            </CollFilterSection>
           ))}
-        </span>
-        <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border border-m-rowbr bg-m-sheetop px-[13px]">
-          <Search size={15} strokeWidth={2.2} className="flex-none text-m-muted" />
-          <input
-            value={lib.search}
-            onChange={(e) => lib.setSearch(e.target.value)}
-            enterKeyHint="search"
-            placeholder={t('collections.library.search')}
-            aria-label={t('collections.library.search')}
-            className="min-w-0 flex-1 bg-transparent text-body text-m-ink outline-none placeholder:text-m-faint"
+        {lib.filtered && (
+          <MListRow
+            label={t('collections.library.resetFilters')}
+            onClick={() => {
+              lib.resetFilters();
+              setDrop(null);
+            }}
           />
-        </div>
-      </div>
-
-      <div className="relative mt-2 flex items-center gap-[6px]">
-        <button
-          type="button"
-          onClick={() => setDrop((d) => (d === 'kind' ? null : 'kind'))}
-          aria-expanded={drop === 'kind'}
-          className={chip(lib.kind !== 'all')}
-        >
-          <Globe2 size={13} strokeWidth={2} className="flex-none" />
-          <span className="truncate">{kindLabel(lib.kind)}</span>
-          <ChevronDown size={12} strokeWidth={2} className="flex-none" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setDrop((d) => (d === 'status' ? null : 'status'))}
-          aria-expanded={drop === 'status'}
-          className={chip(lib.status !== 'all')}
-        >
-          <Layers size={13} strokeWidth={2} className="flex-none" />
-          <span className="truncate">
-            {lib.status === 'all' ? t('collections.status.filterAll') : t(STATUS_SPEC[lib.status].labelKey)}
-          </span>
-          <ChevronDown size={12} strokeWidth={2} className="flex-none" />
-        </button>
-        {categories.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setDrop((d) => (d === 'category' ? null : 'category'))}
-            aria-expanded={drop === 'category'}
-            aria-label={`${t('collections.category')}: ${category?.name ?? t('collections.status.filterAll')}`}
-            className={chip(category != null)}
-          >
-            <Shapes size={13} strokeWidth={2} className="flex-none" />
-            <span dir="auto" className="truncate">
-              {category?.name ?? t('collections.status.filterAll')}
-            </span>
-            <ChevronDown size={12} strokeWidth={2} className="flex-none" />
-          </button>
         )}
-        {lib.tagOptions.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setDrop((d) => (d === 'tags' ? null : 'tags'))}
-            aria-expanded={drop === 'tags'}
-            aria-label={t('placeTags.title')}
-            className={`${chip(lib.tagNames.length > 0)} !flex-none px-3`}
-          >
-            <Tag size={13} strokeWidth={2} className="flex-none" />
-            {lib.tagNames.length > 0 && <span>{lib.tagNames.length}</span>}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setDrop((d) => (d === 'rating' ? null : 'rating'))}
-          aria-expanded={drop === 'rating'}
-          aria-label={t('places.filterByRating')}
-          className={`${chip(lib.minRating !== 'all')} !flex-none px-3`}
-        >
-          <Star size={13} strokeWidth={2} className="flex-none" />
-          {lib.minRating !== 'all' && <span>{lib.minRating}+</span>}
-        </button>
-        <button
-          type="button"
-          onClick={() => setDrop((d) => (d === 'sort' ? null : 'sort'))}
-          aria-expanded={drop === 'sort'}
-          aria-label={t('collections.library.sortLabel')}
-          className={`${chip(lib.sort !== 'name')} !flex-none px-3`}
-        >
-          <ArrowDownUp size={13} strokeWidth={2} className="flex-none" />
-        </button>
-
         {dup.pairs.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowDup(true)}
-            aria-label={t('collections.duplicates.title')}
-            className={`${chip(true)} !flex-none px-3`}
-          >
-            <CopyCheck size={13} strokeWidth={2} className="flex-none" />
-            <span>
-              {dup.pairs.length}
-              {dup.hasMore ? '+' : ''}
-            </span>
-          </button>
-        )}
-
-        {drop && (
-          <button
-            type="button"
-            aria-label={t('common.close')}
-            className="fixed inset-0 z-10 cursor-default"
-            onClick={() => setDrop(null)}
+          <MListRow
+            icon={CopyCheck}
+            label={t('collections.duplicates.title')}
+            trailing={
+              <span className="text-caption text-m-muted">
+                {dup.pairs.length}
+                {dup.hasMore ? '+' : ''}
+              </span>
+            }
+            onClick={() => {
+              closeFilters();
+              setShowDup(true);
+            }}
           />
         )}
-        {drop && (
-          <div
-            className={`absolute inset-x-0 top-[calc(100%+6px)] z-20 max-h-[300px] overflow-y-auto p-[6px] ${DROP_PANEL}`}
-          >
-            <FilterDrop
-              drop={drop}
-              lib={lib}
-              categories={categories}
-              tagOptions={lib.tagOptions}
-              kindLabel={kindLabel}
-              pick={pick}
-              t={t}
-            />
-          </div>
-        )}
-      </div>
+      </CollFiltersSheet>
 
       <Results lib={lib} view={view} map={map} dark={dark} t={t} />
 
@@ -518,8 +529,14 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
         cover={lib.cover}
         language={language}
         onClose={lib.close}
-        onOpenList={(collectionId, placeId) => navigate(`${placesPath(collectionId)}?place=${placeId}`)}
-        onOpenTrip={(tripId, placeId) => navigate(`/trips/${tripId}?place=${placeId}`)}
+        onOpenList={(collectionId, placeId) => {
+          rememberPlace(`list:${placeId}`);
+          navigate(`${placesPath(collectionId)}?place=${placeId}`, { state: MOBILE_PLACES_ORIGIN });
+        }}
+        onOpenTrip={(tripId, placeId) => {
+          rememberPlace(`trip:${placeId}`);
+          navigate(`/trips/${tripId}?place=${placeId}`, { state: MOBILE_PLACES_ORIGIN });
+        }}
         onSaveToList={(origin, d) => openSave(saveDraftOf(origin, d, lib.detail?.entry.category?.id))}
         onCopyToTrip={(id) => {
           // Read now: the sheet closes, and its place with it.

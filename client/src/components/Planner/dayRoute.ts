@@ -26,6 +26,14 @@ export interface OptimizedDay {
   usedHotel: boolean;
 }
 
+function optimizableStops(assignments: Assignment[]): Assignment[] {
+  return assignments.filter((a) => !a.place?.place_time && a.place?.lat != null && a.place?.lng != null);
+}
+
+export function canOptimizeDay(assignments: Assignment[]): boolean {
+  return optimizableStops(assignments).length >= 2;
+}
+
 /**
  * Optimized order for a day's assignments: timed places keep their slot, the
  * remaining located stops are rerouted (optionally anchored to the day's
@@ -46,7 +54,7 @@ export function optimizeDayOrder(
     if (a.place?.place_time) locked.set(idx, a);
     else movable.push(a);
   });
-  const withCoords = movable.filter((a) => a.place?.lat != null && a.place?.lng != null);
+  const withCoords = optimizableStops(dayAssignments);
   if (withCoords.length < 2) return null;
   const noCoords = movable.filter((a) => a.place?.lat == null || a.place?.lng == null);
   const anchors = fromAccommodation

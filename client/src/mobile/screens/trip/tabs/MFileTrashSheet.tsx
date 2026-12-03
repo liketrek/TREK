@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import MIconBtn from '../../../components/MIconBtn'
 import MSheet from '../../../components/MSheet'
 import MConfirmSheet from '../../settings/MConfirmSheet'
 import type { TripPlanner } from '../MTripShell'
-import { TileHeader } from '../sheets/MTripSheetUi'
+import { SHEET_DANGER } from '../sheets/MTripSheetUi'
+import { FormSheetBody, FormSheetHeader } from '../sheets/PlSheetChrome'
 import { formatFileDate, getFileTypeMeta } from './filesModel'
 import { useTranslation } from '../../../../i18n'
 import { formatSize } from '../../../../components/Files/FileManager.helpers'
@@ -52,71 +54,49 @@ export default function MFileTrashSheet({ planner, open, onClose }: MFileTrashSh
 
   return (
     <>
-      <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={t('files.trash')}>
-        <div className="flex-none px-[18px] pt-4">
-          <TileHeader icon={<Trash2 size={19} strokeWidth={1.8} />} title={t('files.trash')} onClose={onClose} closeLabel={t('common.close')} />
-        </div>
+      <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={t('files.trash')} form
+        covered={confirmEmpty || confirmDeleteId != null}>
+        <FormSheetHeader icon={Trash2} title={t('files.trash')} onClose={onClose} closeLabel={t('common.close')} />
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px]">
-          {files.length > 0 && canDelete && (
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setConfirmEmpty(true)}
-                disabled={emptying}
-                className="font-geist text-[0.6875rem] font-bold text-[color:var(--m-st-danger)] disabled:opacity-50"
-              >
-                {t('files.emptyTrash')}
-              </button>
-            </div>
-          )}
-
+        <FormSheetBody className="space-y-4">
           {loading ? (
             <div className="flex justify-center py-10">
               <Loader2 size={20} className="animate-spin text-m-faint" />
             </div>
           ) : files.length === 0 ? (
-            <div className="py-10 text-center font-geist text-[0.78125rem] text-m-faint">{t('files.trashEmpty')}</div>
+            <div role="status" className="rounded-[14px] bg-m-ic p-4 text-center text-control text-m-muted">{t('files.trashEmpty')}</div>
           ) : (
-            <div className="mt-3 flex flex-col gap-2">
+            <div className="divide-y divide-m-rowbr rounded-[14px] bg-m-ic px-3">
               {files.map(file => {
                 const meta = getFileTypeMeta(file)
                 const TypeIcon = meta.icon
                 const busy = busyId === file.id
+                const size = formatSize(file.file_size)
                 return (
-                  <div key={file.id} className="flex items-center gap-[10px] rounded-2xl border border-[color:var(--m-rowbr)] bg-m-sheetop px-3 py-[9px] opacity-80">
+                  <div key={file.id} className="flex min-h-14 items-center gap-2.5 py-2">
                     <span
-                      className="flex h-9 w-9 flex-none items-center justify-center rounded-[10px]"
+                      className="grid size-8 flex-none place-items-center rounded-lg" aria-hidden
                       style={{ background: `${meta.color}22`, color: meta.color }}
                     >
                       <TypeIcon size={15} strokeWidth={2} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div dir="auto" className="truncate text-[0.78125rem] font-semibold text-m-ink">{file.original_name}</div>
-                      <div className="mt-[2px] font-geist text-[0.625rem] text-m-faint">
-                        {[formatSize(file.file_size), formatFileDate(file.created_at, locale)].filter(Boolean).join(' · ')}
+                      <div dir="auto" className="break-words text-control font-semibold text-m-ink">{file.original_name}</div>
+                      <div className="mt-0.5 flex flex-wrap gap-x-2 text-caption text-m-muted">
+                        {size && <span>{size}</span>}
+                        <span>{formatFileDate(file.created_at, locale)}</span>
                       </div>
                     </div>
                     {canDelete && (
                       <div className="flex flex-none items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={t('files.restore')}
-                          onClick={() => restore(file.id)}
-                          disabled={busy || emptying}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-muted disabled:opacity-50"
-                        >
-                          {busy ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} strokeWidth={2} />}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={t('common.delete')}
-                          onClick={() => setConfirmDeleteId(file.id)}
-                          disabled={busy || emptying}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--m-ic)] text-[color:var(--m-st-danger)] disabled:opacity-50"
-                        >
-                          <Trash2 size={13} strokeWidth={2} />
-                        </button>
+                        <MIconBtn ariaLabel={t('files.restore')} size={40} onClick={() => restore(file.id)}
+                          disabled={busyId != null || emptying} className="!bg-m-sheetop">
+                          {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <RotateCcw size={16} aria-hidden />}
+                        </MIconBtn>
+                        <MIconBtn ariaLabel={t('common.delete')} size={40} onClick={() => setConfirmDeleteId(file.id)}
+                          disabled={busyId != null || emptying} className="!bg-m-sheetop !text-[color:var(--m-st-danger)]">
+                          <Trash2 size={16} aria-hidden />
+                        </MIconBtn>
                       </div>
                     )}
                   </div>
@@ -124,7 +104,13 @@ export default function MFileTrashSheet({ planner, open, onClose }: MFileTrashSh
               })}
             </div>
           )}
-        </div>
+          {files.length > 0 && canDelete && (
+            <button type="button" onClick={() => setConfirmEmpty(true)} disabled={emptying || busyId != null}
+              className={`${SHEET_DANGER} ms-auto !h-auto min-h-11 max-w-full py-2`}>
+              {t('files.emptyTrash')}
+            </button>
+          )}
+        </FormSheetBody>
       </MSheet>
 
       <MConfirmSheet

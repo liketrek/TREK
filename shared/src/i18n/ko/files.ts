@@ -23,6 +23,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': '이미지, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · 최대 50 MB',
   'files.uploading': '업로드 중...',
   'files.filterAll': '전체',
+  'files.search': '파일 검색',
+  'files.noMatches': '일치하는 파일이 없습니다',
   'files.filterPdf': 'PDF',
   'files.filterImages': '이미지',
   'files.filterDocs': '문서',

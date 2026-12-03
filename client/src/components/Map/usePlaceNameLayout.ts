@@ -1,11 +1,30 @@
 import { useCallback, useEffect } from 'react';
 
+import { useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
+import { useToast } from '../shared/Toast';
 import { controlBoxes, layoutPlaceNames, PLACE_NAMES_CONTROLS } from './placeNameLabels';
 
 /** Whether the trip map shows its place names, the reader's own setting (#2796). */
 export function usePlaceNamesSetting(): boolean {
   return useSettingsStore((s) => s.settings.map_place_labels) === true;
+}
+
+/** Flips the reader's label setting at once and restores it if saving fails. */
+export function usePlaceNamesToggle() {
+  const { t } = useTranslation();
+  const on = usePlaceNamesSetting();
+  const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const toast = useToast();
+  const setOn = async (value: boolean) => {
+    try {
+      await updateSetting('map_place_labels', value);
+    } catch (err) {
+      useSettingsStore.setState((s) => ({ settings: { ...s.settings, map_place_labels: on } }));
+      toast.error(err instanceof Error ? err.message : t('common.error'));
+    }
+  };
+  return { on, setOn };
 }
 
 /**

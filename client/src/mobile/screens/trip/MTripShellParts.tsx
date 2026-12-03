@@ -23,7 +23,15 @@ import { collabBoardFor, collabSideBySide } from './tabs/collabPanes';
  * covered the back button, the only way out of the trip. `activeKey` names the
  * segment that is on, which a scrolling control keeps in view.
  */
-export function GlassSegment({ children, activeKey }: { children: ReactNode; activeKey?: string }) {
+export function GlassSegment({
+  children,
+  activeKey,
+  trailingSpace = true,
+}: {
+  children: ReactNode;
+  activeKey?: string;
+  trailingSpace?: boolean;
+}) {
   const [region, setRegion] = useState<HTMLDivElement | null>(null);
   const [track, setTrack] = useState<HTMLDivElement | null>(null);
   // The element is also kept in a ref: the fit below writes to it, and state is not to be written.
@@ -53,9 +61,11 @@ export function GlassSegment({ children, activeKey }: { children: ReactNode; act
   return (
     <div
       ref={setRegion}
-      className="pointer-events-none absolute inset-y-0 end-12 start-12 flex items-center justify-center"
+      className={`pointer-events-none absolute inset-y-0 start-12 flex items-center justify-center ${trailingSpace ? 'end-12' : 'end-0'}`}
     >
-      <div className="pointer-events-auto flex min-w-0 max-w-full rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] p-[3px] backdrop-blur-[24px] backdrop-saturate-[1.7]">
+      <div
+        className={`pointer-events-auto flex min-w-0 max-w-full rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] p-[3px] backdrop-blur-[24px] backdrop-saturate-[1.7] ${trailingSpace ? '' : '[--m-seg-tight-padding:6px]'}`}
+      >
         <div ref={attachTrack} className={`m-seg flex min-w-0 overflow-x-auto rounded-full ${edgeFadeClass(fade)}`}>
           {children}
         </div>
@@ -148,14 +158,14 @@ export function CollabSegment({ active, onPick, features, split, t }: CollabSegm
     { value: 'polls' as const, label: t('collab.tabs.polls') },
   ].filter((seg) => !sideBySide || seg.value !== 'chat');
   const pill = (
-    <GlassSegment activeKey={`${current}:${segments.map((seg) => seg.label).join('|')}`}>
+    <GlassSegment activeKey={`${current}:${segments.map((seg) => seg.label).join('|')}`} trailingSpace={sideBySide}>
       {segments.map((seg) => (
         <button
           key={seg.value}
           type="button"
           onClick={() => onPick(seg.value)}
           aria-pressed={current === seg.value}
-          className={`flex-none whitespace-nowrap rounded-full px-4 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] ${
+          className={`flex-none whitespace-nowrap rounded-full px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] ${
             current === seg.value ? 'bg-m-act font-semibold text-m-actfg' : 'font-medium text-m-ink'
           }`}
         >
@@ -230,11 +240,7 @@ export function CompactToggle({ active, onToggle, label }: { active: boolean; on
   );
 }
 
-/**
- * The phone dock's More. It stands for its sections (chat, notes, files and the
- * rest) while one is on show, and for itself while open: marked as a ring, as
- * the main dock's More is, not filled like a tab it would then read as.
- */
+/** More represents the current destination when it lives outside the dock. */
 export function DockMoreButton({
   open,
   standsFor,
@@ -253,13 +259,13 @@ export function DockMoreButton({
       aria-label={label}
       aria-expanded={open}
       aria-current={!open && standsFor ? 'page' : undefined}
-      className={`flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full ${
+      className={`m-round-control grid size-11 flex-none place-items-center rounded-full ${
         open || standsFor
           ? 'bg-[color:var(--m-ic)] text-m-ink ring-[1.5px] ring-inset ring-[color:var(--m-act)]'
           : 'text-m-muted'
       }`}
     >
-      <MoreHorizontal size={19} strokeWidth={2.2} />
+      <MoreHorizontal size={20} strokeWidth={2.2} aria-hidden />
     </button>
   );
 }

@@ -257,7 +257,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.one': '{count} päev',
   'assistant.admin.retentionForever': 'Igavesti',
   'assistant.mobile.tile': 'Küsi TREKilt',
-  'assistant.mobile.tileHint': 'Planeeri assistendiga',
   'assistant.mobile.backToChat': 'Tagasi vestlusse',
   'assistant.step.nearbyAt': 'Otsin {place} lähedalt',
   'assistant.step.searchingFor': 'Otsin: {query}',

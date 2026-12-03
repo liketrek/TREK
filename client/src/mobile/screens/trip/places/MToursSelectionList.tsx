@@ -1,24 +1,31 @@
-import { createElement } from 'react'
-import { Plus } from 'lucide-react'
+import { createElement, useState, type ReactNode } from 'react'
+import { Mountain, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import type { TourListItem } from '@trek/shared'
 import { hikeSourceBadgeLabel, ORIGIN_LABEL_KEY, tourSource } from '../../../../components/Tours/tourPresentation'
 import { tourDayRowIcon } from '../../../../components/Tours/tourDayRowIcon'
 import { useTourDays } from '../../../../components/Tours/tourDays'
 import { resolveTrackColor } from '../../../../components/Map/trackColors'
 import type { TourListFilters } from '../../../../components/Tours/useTourListFilters'
-import MDancingTrek from '../../../components/MDancingTrek'
+import MSheet from '../../../components/MSheet'
 import TourDayRowFacts from '../../../../components/Tours/TourDayRowFacts'
 import { TourCautionBadge } from '../../../../components/Tours/tourParts'
 import MPlanOnDesktopBadge from '../../../components/MPlanOnDesktopBadge'
 import type { TripPlanner, MTripShellApi } from '../MTripShell'
 import { useTourPermissions, type TourPermissionProps } from '../../../../components/Tours/useTourPermissions'
+import { DETAIL_SECTION_TITLE, TileHeader } from '../sheets/MTripSheetUi'
+import { MPlacesSearch } from './MPlacesFilterControls'
 
 interface MToursSelectionListProps extends TourPermissionProps {
   planner: TripPlanner
   shell: MTripShellApi
-  /** The list's filters (PR1-13): the day status chips sit above, the other dimensions here. */
   filters: TourListFilters
 }
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'places.all' },
+  { value: 'unplanned', label: 'places.unplanned' },
+  { value: 'planned', label: 'places.planned' },
+] as const
 
 /** One value of a dimension as a chip of the row; tapping a chosen one clears it. */
 function FacetChip({ active, label, count, onClick }: { active: boolean; label: string; count: number; onClick: () => void }) {
@@ -27,13 +34,22 @@ function FacetChip({ active, label, count, onClick }: { active: boolean; label: 
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex h-8 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-caption font-semibold ${
+      className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 py-1 text-start text-caption font-semibold ${
         active ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-ink'
       }`}
     >
       {label}
       <span className="font-geist text-caption opacity-60">{count}</span>
     </button>
+  )
+}
+
+function FacetGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className={`mb-2 ${DETAIL_SECTION_TITLE}`}>{label}</h3>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
+    </section>
   )
 }
 
@@ -82,7 +98,7 @@ function TourRow({ tour, planner, shell, canAssign }: {
   return (
     <div
       data-testid="mobile-tour-row"
-      className={`flex items-center gap-[11px] border-b border-[color:var(--m-rowbr)] px-[2px] py-[9px] ${selected ? 'bg-[color:var(--m-ic)]' : ''}`}
+      className={`flex min-h-[60px] items-center gap-2.5 px-3 py-2.5 ${selected ? 'bg-m-ic' : ''}`}
     >
       <button
         type="button"
@@ -115,7 +131,7 @@ function TourRow({ tour, planner, shell, canAssign }: {
           type="button"
           onClick={() => shell.openSheet('bract', { placeId: tour.place_id, dayPicker: true })}
           aria-label={t('tours.addToDay')}
-          className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-m-act text-m-actfg"
+          className="m-round-control grid size-11 shrink-0 place-items-center rounded-full bg-m-ic text-m-ink"
         >
           <Plus size={14} strokeWidth={2.2} />
         </button>
@@ -136,59 +152,92 @@ function TourRow({ tour, planner, shell, canAssign }: {
 export default function MToursSelectionList({ planner, shell, filters, canAssign: assignPermission }: MToursSelectionListProps) {
   const { canAssign } = useTourPermissions({ tripId: planner.tripId, canAssign: assignPermission })
   const { t } = planner
-  const { facets, selection, filtered } = filters
-  const facetRow = filters.hasFacets && (
-    <div className="-mx-4 mt-2 flex gap-[6px] overflow-x-auto px-4 pb-1">
-      {facets.origin.map(option => (
-        <FacetChip key={`o-${option.value}`} active={selection.origin === option.value} label={t(ORIGIN_LABEL_KEY[option.value])}
-          count={option.count} onClick={() => filters.select('origin', option.value)} />
-      ))}
-      {facets.grade.map(option => (
-        <FacetChip key={`g-${option.value}`} active={selection.grade === option.value} label={`T${option.value}`}
-          count={option.count} onClick={() => filters.select('grade', option.value)} />
-      ))}
-      {facets.type.map(option => (
-        <FacetChip key={`t-${option.value}`} active={selection.type === option.value} label={t(`tourTypes.${option.value}`)}
-          count={option.count} onClick={() => filters.select('type', option.value)} />
-      ))}
-    </div>
-  )
+  const { facets, selection } = filters
+  const [query, setQuery] = useState('')
+  const [filterOpen, setFilterOpen] = useState(false)
+  const search = query.trim().toLowerCase()
+  const filtered = search ? filters.filtered.filter(tour => tour.name.toLowerCase().includes(search)) : filters.filtered
+  const showLabel = t('places.filters')
+  const filterCount = filters.activeFacets + Number(filters.status !== 'all')
 
   if (planner.tours.length === 0) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-10 text-center">
-        <MDancingTrek scene="guide" className="mb-2" />
-        <p className="text-[length:calc(15px*var(--fs-scale-body,1))] font-semibold text-m-ink">{t('tours.empty.title')}</p>
-        <p className="mt-1.5 max-w-[27ch] font-geist text-[length:calc(12.5px*var(--fs-scale-body,1))] leading-[1.5] text-m-muted">{t('mobileTrip.toursEmptyBody')}</p>
-        <MPlanOnDesktopBadge className="mt-3" />
+      <div className="mx-auto mt-4 flex max-w-lg flex-col items-center rounded-2xl bg-m-sheetop px-5 py-8 text-center">
+        <span className="mb-3 grid size-11 place-items-center rounded-full bg-m-ic text-m-muted"><Mountain size={20} aria-hidden /></span>
+        <h2 className={DETAIL_SECTION_TITLE}>{t('tours.empty.title')}</h2>
+        <p className="mt-1.5 max-w-[30ch] text-caption leading-snug text-m-muted">{t('mobileTrip.toursEmptyBody')}</p>
+        <MPlanOnDesktopBadge className="mt-4 w-full max-w-[28ch] border-t border-m-rowbr pt-3" />
       </div>
     )
   }
 
   return (
     <>
-      {facetRow}
-      <div className="mb-1 mt-[14px] flex items-center gap-[10px]">
-        <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" />
-        <span className="whitespace-nowrap font-geist text-[length:calc(10px*var(--fs-scale-caption,1))] font-bold uppercase tracking-[.09em] text-m-faint">
-          {t('mobileTrip.toursCount', { count: filtered.length })}
-        </span>
-        <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" />
-      </div>
-      {filters.emptyByFilter ? (
-        <div role="status" className="flex min-h-[40vh] flex-col items-center justify-center px-8 py-10 text-center">
-          <MDancingTrek scene="search" className="mb-2" />
-          <p className="font-geist text-[length:calc(13px*var(--fs-scale-body,1))] font-medium text-m-muted">{t('tours.filter.empty')}</p>
-          <button type="button" onClick={filters.reset} className="mt-3 rounded-full bg-m-act px-4 py-2 text-caption font-semibold text-m-actfg">
+      <MPlacesSearch value={query} label={t('tours.library.search')} filterLabel={showLabel}
+        filterCount={filterCount} filterOpen={filterOpen} onChange={setQuery} onOpenFilters={() => setFilterOpen(true)} />
+      {filtered.length === 0 ? (
+        <div className="mx-auto mt-3 flex max-w-lg flex-col items-center rounded-2xl bg-m-sheetop px-5 py-7 text-center">
+          <span className="mb-3 grid size-11 place-items-center rounded-full bg-m-ic text-m-muted"><Search size={20} aria-hidden /></span>
+          <p role="status" className={DETAIL_SECTION_TITLE}>{t('tours.filter.empty')}</p>
+          <button type="button" onClick={() => { filters.reset(); setQuery('') }} className="mt-3 min-h-11 rounded-full bg-m-ic px-4 text-caption font-semibold">
             {t('tours.filter.reset')}
           </button>
         </div>
       ) : (
-        filtered.map(tour => <TourRow key={tour.place_id} tour={tour} planner={planner} shell={shell} canAssign={canAssign} />)
+        <>
+          <span className="sr-only" aria-live="polite">{t('mobileTrip.toursCount', { count: filtered.length })}</span>
+          <div className="mt-3 divide-y divide-m-rowbr overflow-hidden rounded-2xl bg-m-sheetop">
+            {filtered.map(tour => <TourRow key={tour.place_id} tour={tour} planner={planner} shell={shell} canAssign={canAssign} />)}
+          </div>
+        </>
       )}
       <div className="mt-5 flex justify-center">
         <MPlanOnDesktopBadge />
       </div>
+      <MSheet open={filterOpen} onClose={() => setFilterOpen(false)} variant="card" material="glass" ariaLabel={showLabel}>
+        <div className="flex-none px-4 pt-4">
+          <TileHeader icon={<SlidersHorizontal size={19} aria-hidden />} title={showLabel}
+            closeLabel={t('common.close')} onClose={() => setFilterOpen(false)} />
+        </div>
+        <div className="m-scroll-fade mt-2 min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4 pt-2">
+          <FacetGroup label={t('tours.filter.status')}>
+            {STATUS_OPTIONS.map(({ value, label }) => (
+              <FacetChip key={value} active={filters.status === value} label={t(label)} count={filters.statusCounts[value]} onClick={() => filters.setStatus(value)} />
+            ))}
+          </FacetGroup>
+          {facets.origin.length > 0 && (
+            <FacetGroup label={t('tours.filter.source')}>
+              {facets.origin.map(option => (
+                <FacetChip key={option.value} active={selection.origin === option.value} label={t(ORIGIN_LABEL_KEY[option.value])}
+                  count={option.count} onClick={() => filters.select('origin', option.value)} />
+              ))}
+            </FacetGroup>
+          )}
+          {facets.grade.length > 0 && (
+            <FacetGroup label={t('tours.filter.grade')}>
+              {facets.grade.map(option => (
+                <FacetChip key={option.value} active={selection.grade === option.value} label={`T${option.value}`}
+                  count={option.count} onClick={() => filters.select('grade', option.value)} />
+              ))}
+            </FacetGroup>
+          )}
+          {facets.type.length > 0 && (
+            <FacetGroup label={t('tours.filter.type')}>
+              {facets.type.map(option => (
+                <FacetChip key={option.value} active={selection.type === option.value} label={t(`tourTypes.${option.value}`)}
+                  count={option.count} onClick={() => filters.select('type', option.value)} />
+              ))}
+            </FacetGroup>
+          )}
+        </div>
+        {filterCount > 0 && (
+          <div className="flex justify-end border-t border-m-rowbr px-4 py-3">
+            <button type="button" onClick={filters.reset} className="min-h-11 rounded-full bg-m-ic px-4 text-caption font-semibold">
+              {t('tours.filter.reset')}
+            </button>
+          </div>
+        )}
+      </MSheet>
     </>
   )
 }

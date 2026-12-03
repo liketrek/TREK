@@ -80,6 +80,19 @@ describe('usePackingItemActions', () => {
     expect(phone.acts.addPackingItem).toHaveBeenCalledWith(7, { name: 'Tent', category: 'Camp', visibility: 'common' });
   });
 
+  it('uses the personal placeholder when both scopes have the same category name', async () => {
+    const shared = buildPackingItem({ id: 4, name: PACKING_PLACEHOLDER_NAME, category: 'Camp' });
+    const personal = buildPackingItem({ ...shared, id: 5, is_private: 1, owner_id: 9 });
+    const { result, acts } = setup({ items: [shared, personal], view: 'personal' });
+
+    await act(async () => {
+      await result.current.addItemToCategory('Camp', 'Tent');
+    });
+
+    expect(acts.updatePackingItem).toHaveBeenCalledWith(7, 5, { name: 'Tent' });
+    expect(acts.updatePackingItem).toHaveBeenCalledOnce();
+  });
+
   it('FE-PACK-ITEMACT-003: in my list a new item is shared the way the category already is (#2241)', async () => {
     const own = buildPackingItem({
       id: 5,

@@ -274,7 +274,6 @@ const assistant: TranslationStrings = {
   'assistant.admin.retentionDays.many': '{count} يومًا',
   'assistant.admin.retentionForever': 'للأبد',
   'assistant.mobile.tile': 'اسأل TREK',
-  'assistant.mobile.tileHint': 'خطط مع المساعد',
   'assistant.mobile.backToChat': 'العودة إلى المحادثة',
   'assistant.step.nearbyAt': 'يبحث بالقرب من {place}',
   'assistant.step.searchingFor': 'يبحث عن {query}',

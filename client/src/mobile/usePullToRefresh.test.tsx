@@ -2,10 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../native/haptics', () => ({ tickHaptic: vi.fn() }));
-vi.mock('./overlayStack', () => ({ hasOpenOverlay: vi.fn(() => false) }));
+vi.mock('../hooks/overlayStack', () => ({ hasOpenOverlay: vi.fn(() => false) }));
 
+import { hasOpenOverlay } from '../hooks/overlayStack';
 import { tickHaptic } from '../native/haptics';
-import { hasOpenOverlay } from './overlayStack';
 import { insideScrolledBox, usePullToRefresh } from './usePullToRefresh';
 
 function touch(type: string, x = 0, y = 0) {

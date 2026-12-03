@@ -8,7 +8,7 @@ import { formatMoney } from '../../../../utils/formatters'
 import { catMeta } from '../../../../components/Budget/costsCategories'
 import { useExpenseLinks } from '../../../../components/Planner/useRecordLinks'
 import type { BudgetItem } from '../../../../types'
-import { AddFieldButton, Eyebrow } from './PlSheetChrome'
+import { AddFieldButton, FormSheetSection } from './PlSheetChrome'
 
 const ROW_ICON_BTN_CLS = 'flex h-8 w-8 flex-none items-center justify-center rounded-full text-m-faint active:bg-[color:var(--m-ic)]'
 // Past this many the list gets a search field, a trip can collect a lot of expenses.
@@ -53,9 +53,7 @@ export default function MLinkedCosts({ reservationId = null, placeId = null, hin
   const offered = needle ? unlinked.filter(i => i.name.toLowerCase().includes(needle)) : unlinked
 
   return (
-    <>
-      <Eyebrow className="mb-[6px] mt-3 uppercase">{linked.length > 0 ? t('reservations.linkedExpenses') : t('reservations.costsLabel')}</Eyebrow>
-
+    <FormSheetSection title={t(linked.length > 0 ? 'reservations.linkedExpenses' : 'reservations.costsLabel')} className="mt-4">
       {linked.length > 0 && (
         <div className="mb-2 flex flex-col gap-[6px]">
           {linked.map(item => {
@@ -86,7 +84,7 @@ export default function MLinkedCosts({ reservationId = null, placeId = null, hin
       )}
 
       <div className={`grid gap-2 ${targetId ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        <AddFieldButton icon={Receipt} label={t('reservations.createExpense')} onClick={onCreate} disabled={createDisabled} />
+        <AddFieldButton icon={Receipt} label={t('common.create')} ariaLabel={t('reservations.createExpense')} onClick={onCreate} disabled={createDisabled} />
         {/* Linking needs the record to exist, so it waits for the first save. */}
         {targetId !== null && (
           <AddFieldButton icon={Link2} label={t('files.link')} onClick={() => setPicking(v => !v)} pressed={picking} ariaExpanded={picking} />
@@ -125,7 +123,7 @@ export default function MLinkedCosts({ reservationId = null, placeId = null, hin
         </div>
       )}
 
-      {linked.length === 0 && <p className="m-0 mt-[5px] px-[6px] font-geist text-[0.65625rem] leading-snug text-m-faint">{t(hintKey)}</p>}
-    </>
+      {linked.length === 0 && <p className="mt-2 text-caption leading-snug text-m-muted">{t(hintKey)}</p>}
+    </FormSheetSection>
   )
 }

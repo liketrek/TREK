@@ -25,10 +25,10 @@ describe('MAtlasHub', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('FE-ATLAS2-MOBILE-161: the open hub names itself, counts the badges and shows the three tabs every Atlas has', () => {
+  it('FE-ATLAS2-MOBILE-161: the hub shows its tabs without the badge count in the overview', () => {
     render(<MAtlasHub s={buildGlobeState({ passportOpen: true, badges: BADGES })} />);
     const sheet = screen.getByRole('dialog', { name: 'atlas.globe.hub' });
-    expect(within(sheet).getByText('atlas.globe.collected:1,2')).toBeInTheDocument();
+    expect(within(sheet).queryByText('atlas.globe.collected:1,2')).not.toBeInTheDocument();
     const chips = within(within(sheet).getByRole('group', { name: 'atlas.globe.hub' })).getAllByRole('button');
     expect(chips.map((c) => c.textContent?.trim())).toEqual([
       'atlas.statsTab',
@@ -36,6 +36,11 @@ describe('MAtlasHub', () => {
       'atlas.bucketTab',
     ]);
     expect(within(sheet).getByRole('button', { name: 'atlas.statsTab' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows the badge count on the badges tab', () => {
+    render(<MAtlasHub s={buildGlobeState({ passportOpen: true, passportTab: 'badges', badges: BADGES })} />);
+    expect(screen.getByText('atlas.globe.collected:1,2')).toBeVisible();
   });
 
   it('FE-ATLAS2-MOBILE-162: Dawarich, tours and comparing each add their tab', () => {

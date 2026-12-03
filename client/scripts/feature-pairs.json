@@ -227,7 +227,11 @@
         "src/pages/sharedTrip/SharedBookingsView.tsx",
         "src/pages/sharedTrip/SharedDayCard.tsx"
       ],
-      "mobile": ["src/mobile/screens/trip/tabs/MBookingsTab.tsx", "src/mobile/screens/trip/tabs/MTransportsTab.tsx"]
+      "mobile": [
+        "src/mobile/screens/trip/tabs/MBookingsTab.tsx",
+        "src/mobile/screens/trip/tabs/MTransportsTab.tsx",
+        "src/mobile/screens/trip/MItineraryBookingCard.tsx"
+      ]
     },
     {
       "feature": "Bottom nav context-aware create action",
@@ -266,6 +270,12 @@
       "hooks": ["src/components/Collab/useCollabChatData.ts"],
       "desktop": ["src/components/Collab/useCollabChat.ts"],
       "mobile": ["src/mobile/screens/trip/tabs/MCollabChat.tsx"]
+    },
+    {
+      "feature": "Collab links",
+      "hooks": ["src/components/Collab/useCollabLinks.ts"],
+      "desktop": ["src/components/Collab/CollabLinks.tsx"],
+      "mobile": ["src/mobile/screens/trip/tabs/MCollabLinks.tsx"]
     },
     {
       "feature": "Collab notes",
@@ -398,7 +408,7 @@
         "src/mobile/screens/collections/MCollEditSheet.tsx",
         "src/mobile/screens/collections/MCollPlaceRow.tsx",
         "src/mobile/screens/collections/MCollPlaceSheet.tsx",
-        "src/mobile/screens/collections/MCollections.tsx"
+        "src/mobile/screens/collections/MCollSavedFilters.tsx"
       ]
     },
     {
@@ -438,7 +448,7 @@
       "feature": "Costs/budget splitting or totals only: useCostsMode",
       "hooks": ["src/components/Budget/useCostsMode.ts"],
       "desktop": ["src/components/Budget/CostsModeCard.tsx"],
-      "mobile": ["src/mobile/screens/trip/tabs/MCostsTab.tsx"]
+      "mobile": ["src/mobile/screens/trip/sheets/MTripSettingsSheet.tsx"]
     },
     {
       "feature": "Costs/budget settle-up payment: useSettlementForm",
@@ -600,10 +610,8 @@
         "src/pages/journeyPublic/useJourneyPublic.ts"
       ],
       "mobile": [
-        "src/mobile/screens/journey/MJourneyCreateSheet.tsx",
         "src/mobile/screens/journey/MJourneyDetail.tsx",
         "src/mobile/screens/journey/MJourneyEntrySheet.tsx",
-        "src/mobile/screens/journey/MJourneySettingsSheet.tsx",
         "src/mobile/screens/journey/mobileJourneyMeta.ts"
       ]
     },
@@ -865,12 +873,6 @@
       "mobile": ["src/mobile/screens/trip/roadtrip/MRtDraftSheet.tsx"]
     },
     {
-      "feature": "Road-trip Google Maps route import",
-      "hooks": ["src/components/Roadtrip/useGoogleRouteImport.ts"],
-      "desktop": ["src/components/Roadtrip/GoogleRouteImport.tsx"],
-      "mobile": ["src/mobile/screens/trip/roadtrip/MRtRouteImportSheet.tsx"]
-    },
-    {
       "feature": "Road-trip stay length draft",
       "hooks": ["src/components/Roadtrip/useStayDraft.ts"],
       "desktop": ["src/components/Roadtrip/RoadtripStayModal.tsx"],
@@ -1059,11 +1061,13 @@
         "src/components/Planner/ReservationsPanel.tsx",
         "src/components/Planner/bookings/BookingDetailHost.tsx"
       ],
-      "mobile": [
-        "src/mobile/screens/trip/sheets/MTransportSheet.tsx",
-        "src/mobile/screens/trip/tabs/MBookingsTab.tsx",
-        "src/mobile/screens/trip/tabs/MTransportsTab.tsx"
-      ]
+      "mobile": ["src/mobile/screens/trip/sheets/MTransportSheet.tsx"]
+    },
+    {
+      "feature": "Transit itinerary facts and note formatting",
+      "hooks": ["src/components/Planner/transitJourneyModel.ts"],
+      "desktop": ["src/components/Planner/TransitJourneyModal.tsx"],
+      "mobile": ["src/mobile/screens/trip/sheets/MTransitJourneySheet.tsx"]
     },
     {
       "feature": "Transport booking detail view: transportDetailModel",
@@ -1234,6 +1238,7 @@
     "src/mobile/screens/collections/collectionsMobileModel.ts": "Visual constants only the phone collections screens use (category and status specs, swatches, cover gradient).",
     "src/mobile/screens/dashboard/MUserMenu.tsx": "Phone avatar menu with a three state theme cycle the desktop navbar does not have.",
     "src/mobile/screens/journey/MDawarichDaySheet.tsx": "Markup only; the phone frame the Dawarich day sheets (route and stays) render their shared review in.",
+    "src/mobile/screens/journey/MJourneyCreateSheet.tsx": "The phone form receives the journey and trip selection state from MJourney, which shares useJourney with the desktop list.",
     "src/mobile/screens/journey/MJourneyFeed.tsx": "Markup only; the journey's entries as a feed beside the map on a wide window, with the entries, the active one and the tap handed in through props from useJourneyDetail and useJourneyCarouselSync.",
     "src/mobile/screens/settings/MAppLockCard.tsx": "Phone only: the app lock exists only in the native app, so there is no desktop setting to share with.",
     "src/mobile/screens/settings/MClientCertCard.tsx": "Phone only: the client certificate is kept by the native app, so there is no desktop setting to share with.",
@@ -1252,7 +1257,26 @@
     "src/mobile/screens/trip/MTripShellParts.tsx": "Markup only; small pieces of MTripShell's top controls (segment pill, compact toggle, document sync button), with the state and handlers MTripShell hands in.",
     "src/mobile/screens/trip/dockTabs.ts": "Phone only helper that picks which trip tabs get a seat in the mobile dock.",
     "src/mobile/screens/trip/useTripTabSwitch.ts": "Phone shell only; switches the section the dock and a notification link open, and the collab part a message link means. The desktop switches through useTripPlanner alone.",
-    "src/mobile/screens/trip/lib/dayNotes.ts": "Phone only helper that splits a leading time off a day note for the plan timeline.",
+    "src/mobile/screens/collections/MCollColorSwatches.tsx": "Shared color chooser for the phone list and tag forms.",
+    "src/mobile/screens/collections/MCollPlaceFields.tsx": "Shared layout of the nullable category, address and description fields in phone add and edit forms.",
+    "src/mobile/screens/collections/MCollToolbar.tsx": "Search, view and filter controls shared by the two phone collection lists.",
+    "src/mobile/screens/journey/MJourneyInviteFrame.tsx": "Phone invitation layout over the shared ContributorInviteDialog controller.",
+    "src/mobile/screens/journey/MJourneyEntryRead.tsx": "Phone journal reader over the shared markdown, photo and entry title models.",
+    "src/mobile/screens/journey/MJourneyVerdict.tsx": "Phone verdict layout shared by the reader and the editor; writes use the shared journey entry form.",
+    "src/mobile/screens/trip/map/MMapExplore.tsx": "Phone entry points and panels for the shared map exploration state.",
+    "src/mobile/screens/trip/map/MMapPlaceFilters.tsx": "Phone sheet presenting map and place visibility controls.",
+    "src/mobile/screens/trip/roadtrip/MRtChoice.tsx": "Phone grid option for the Roadtrip corridor sheets.",
+    "src/mobile/screens/trip/roadtrip/stageBookings.ts": "Places bookings and their approaches within the phone stage timeline using the shared Roadtrip router and stop associations.",
+    "src/mobile/screens/trip/sheets/MBookingImportSheet.tsx": "Phone presentation passed to the shared booking import controller.",
+    "src/mobile/screens/trip/sheets/MDayPickerSheet.tsx": "Searchable phone day picker, separate from the desktop day sidebar.",
+    "src/mobile/screens/trip/sheets/MGpxPreviewFrame.tsx": "Phone GPX preview layout over the shared TourGpxPreviewDialog controller.",
+    "src/mobile/screens/trip/sheets/MIcsSubscribeSheet.tsx": "Phone form for the shared calendar subscription hook.",
+    "src/mobile/screens/trip/sheets/MSubscribeLinks.tsx": "Phone provider and link actions for the shared subscription links hook.",
+    "src/mobile/screens/trip/sheets/MTripOfflinePage.tsx": "Trip-specific offline controls in the phone settings.",
+    "src/mobile/screens/trip/useMTripDayResume.ts": "Restores the last day in the phone's single-day planner.",
+    "src/mobile/screens/trip/tabs/MChecklistCheck.tsx": "Phone checkbox controls shared by trip tasks and packing.",
+    "src/mobile/screens/trip/sheets/MCurrencyPicker.tsx": "Searchable mobile currency picker shared by the dashboard and costs ledger.",
+    "src/mobile/screens/trip/tabs/MReservationList.tsx": "Shared phone shell for the bookings and transport tabs.",
     "src/mobile/screens/trip/map/MMapArea.tsx": "Phone map stage framing; already shares usePoiExplore and useMergedMapPois with the desktop trip planner.",
     "src/mobile/screens/trip/places/MPlacesBulkCategorySheet.tsx": "Markup only; categories and the pick handler come through props from MPlacesBrowser.",
     "src/mobile/screens/trip/places/MPlacesToursModeSwitch.tsx": "Markup only places or tours toggle; value and onChange come through props from MPlacesBrowser.",
@@ -1288,7 +1312,7 @@
     "src/mobile/screens/trip/sheets/PlTags.tsx": "Markup only; the tag picker's state comes through props from MPlaceEditSheet, which runs usePlaceTags, and the chips of the place sheet draw the tags the place carries.",
     "src/mobile/screens/trip/sheets/PlTimeFields.tsx": "Phone time fields that already share timeCollisions with the desktop PlaceFormModal.",
     "src/mobile/screens/trip/sheets/tourSheetOpen.ts": "Phone only context for MTourDetailShell: whether the tour sheet is open and the name it carries.",
-    "src/mobile/screens/trip/tabs/MCollabTab.tsx": "Phone collab sub tab router that reuses the desktop CollabLinks component.",
+    "src/mobile/screens/trip/tabs/MCollabTab.tsx": "Phone collab sub-tab router for the chat and boards.",
     "src/mobile/screens/trip/tabs/MFilesBoard.tsx": "Markup only; the trip's files as tiles and the picked file's preview on a wide window, with the files and their actions handed in through props from MFilesTab.",
     "src/mobile/screens/trip/tabs/MListsTab.tsx": "Phone router between the packing and to-do bodies, with no logic of its own.",
     "src/mobile/screens/trip/tabs/MPackingCategorySharingSheet.tsx": "Markup only; the sheet that shares a whole list, with its state from usePackingCategorySharing handed in through props by MPackingListTab.",

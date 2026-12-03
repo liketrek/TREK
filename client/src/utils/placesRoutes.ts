@@ -7,6 +7,9 @@
 export const PLACES_ROOT = '/places';
 export const PLACES_SAVED = '/places/saved';
 
+/** Router state for a trip or list opened from a place's origins on mobile. */
+export const MOBILE_PLACES_ORIGIN = 'mobile-places';
+
 /** The path of one list, of the saved union (`'saved'`) or of the overview (`'library'`). */
 export function placesPath(target: number | 'saved' | 'library' | null | undefined): string {
   if (typeof target === 'number') return `${PLACES_ROOT}/${target}`;

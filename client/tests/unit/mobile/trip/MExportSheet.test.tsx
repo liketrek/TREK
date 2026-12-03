@@ -7,20 +7,12 @@ import type { Day, DayNote } from '../../../../src/types'
 import { buildPlanner, buildShell } from '../../../helpers/mobileTrip'
 import { server } from '../../../helpers/msw/server'
 import { resetAllStores, seedStore } from '../../../helpers/store'
-import { act, fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { act, fireEvent, render, screen, waitFor, within } from '../../../helpers/render'
 
 // FE-MOB-EXPSH-001 to FE-MOB-EXPSH-017
 // This sheet reads its copy from useTranslation(), so the assertions are English.
 
 vi.mock('../../../../src/components/PDF/TripPDF', () => ({ downloadTripPDF: vi.fn() }))
-
-vi.mock('../../../../src/components/Planner/IcsSubscribeModal', () => ({
-  IcsSubscribeModal: ({ endpoint, onClose }: { endpoint: string; onClose: () => void }) => (
-    <div data-testid="ics-subscribe" data-endpoint={endpoint}>
-      <button type="button" onClick={onClose}>dismiss subscribe</button>
-    </div>
-  ),
-}))
 
 const DAYS = [{ id: 2, trip_id: 1, day_number: 1, date: '2026-05-01', title: null }] as unknown as Day[]
 
@@ -164,6 +156,8 @@ describe('MExportSheet', () => {
   it('FE-MOB-EXPSH-017: the places go out as KML for Google My Maps, named after the trip (#1866)', async () => {
     server.use(http.get('/api/trips/1/places/export.kml', () => HttpResponse.text('<kml/>')))
     const { shell } = renderSheet()
+    expect(screen.getByText('Places for Google My Maps')).not.toBeVisible()
+    fireEvent.click(screen.getByText('Show more'))
     expect(screen.getByText('A KML file to import as a layer in My Maps')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Places for Google My Maps'))
 
@@ -216,15 +210,21 @@ describe('MExportSheet', () => {
     await waitFor(() => expect(planner.toast.error).toHaveBeenCalledWith('ICS export failed'))
   })
 
-  it('FE-MOB-EXPSH-012: opens the subscribe dialog on the trip feed endpoint and dismisses it again', () => {
+  it('FE-MOB-EXPSH-012: opens the subscribe dialog on the trip feed endpoint and dismisses it again', async () => {
+    const readToken = vi.fn(() => HttpResponse.json({ feed_url: null }))
+    server.use(http.get('/api/trips/1/feed/token', readToken))
     renderSheet()
-    expect(screen.queryByTestId('ics-subscribe')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Subscribe to calendar' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByText('Subscribe to calendar'))
-    expect(screen.getByTestId('ics-subscribe')).toHaveAttribute('data-endpoint', '/api/trips/1/feed')
+    const dialog = screen.getByRole('dialog', { name: 'Subscribe to calendar' })
+    expect(await within(dialog).findByRole('button', { name: /Enable calendar subscription/i })).toBeEnabled()
+    expect(readToken).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'Export' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'dismiss subscribe' }))
-    expect(screen.queryByTestId('ics-subscribe')).not.toBeInTheDocument()
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Subscribe to calendar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Export' })).toBeInTheDocument()
   })
 
   it('FE-MOB-EXPSH-013: the header close hands the dismissal back to the shell', () => {

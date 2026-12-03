@@ -1,15 +1,20 @@
-import { AlertTriangle, Bike, CarFront, Clock, Footprints, Fuel, Hourglass, Moon, Pin, Plus, RotateCcw, Shuffle, Sunrise, X, Zap } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { AlertTriangle, Bike, CarFront, Footprints, Fuel, Hourglass, Moon, Pin, Plus, RotateCcw, Shuffle, Sunrise, X, Zap } from 'lucide-react'
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import MDancingTrek from '../../../components/MDancingTrek'
 import MIconBtn from '../../../components/MIconBtn'
 import { formatDurationShort, serviceColor } from '../../../../components/Roadtrip/roadtripModel'
-import { bookingOpens, carrierIcon, rideReading, terminalReading, type CheckInReading, type RideEnd } from '../../../../components/Roadtrip/carrierRide'
+import { bookingOpens, carrierIcon, rideReading, terminalReading, type CheckInReading, type RideEnd, type RideReading } from '../../../../components/Roadtrip/carrierRide'
 import { BOOKEND_DISC, BOOKEND_ICON, bookendBadge } from '../../../../components/Roadtrip/nightBookend'
-import { bookingClock, bookingIcon } from '../../../../components/Roadtrip/stopBookings'
+import { bookingIcon } from '../../../../components/Roadtrip/stopBookings'
 import { STOP_KIND_BY_KEY } from '../../../../components/Roadtrip/stopKinds'
 import { formatDistance } from '../../../../utils/units'
-import { formatClockTime } from '../../../../utils/formatters'
+import { formatClockTime, formatTime, splitReservationDateTime } from '../../../../utils/formatters'
+import { getDisplayTimeForDay, getSpanPhase } from '../../../../utils/dayMerge'
+import { useTranslation } from '../../../../i18n'
+import MItineraryBookingCard, { ITINERARY_TIME_CHIP, MItineraryBookingMarker } from '../MItineraryBookingCard'
+import { parseReservationMeta, transportSubtitle } from '../plan/planTimelineModel'
 import type { BookendReading, RoadtripRow, StopRow } from '../../../../components/Roadtrip/roadtripRowModel'
+import type { RailLegRoute, RailLegRouter } from '../../../../components/Roadtrip/useRoadtripRoutes'
 import type { RefuelSearch } from '../../../../components/Roadtrip/useRefuelSearch'
 import { REFUEL_EMPTY_KEY, REFUEL_WORDS, refuelBandState, type RefuelCandidate } from '../../../../components/Roadtrip/refuelSuggestion'
 import type { DistanceUnit, RouteSegment, ScheduleWarning } from '@trek/shared/roadtrip'
@@ -44,6 +49,8 @@ export interface RowChrome {
   is12h: boolean
 }
 
+const ROUTE_STOP_TIME = `mt-2 inline-flex items-center gap-[3px] self-start tabular-nums ${ITINERARY_TIME_CHIP}`
+
 /**
  * 30px disc: a number for a destination, the kind's colour for a service stop.
  *
@@ -59,11 +66,7 @@ function Disc({ row, t, onPickKind }: { row: StopRow; t: TranslationFn; onPickKi
   // into a petrol station.
   if (row.stop.carrier) {
     const Icon = carrierIcon(row.stop.carrier.type)
-    return (
-      <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-[color:var(--m-ic)] text-m-ink">
-        <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
-      </span>
-    )
+    return <MItineraryBookingMarker type={row.stop.carrier.type} icon={Icon} />
   }
   const face = row.service && kind
     ? (
@@ -79,7 +82,7 @@ function Disc({ row, t, onPickKind }: { row: StopRow; t: TranslationFn; onPickKi
     : (
       // Deliberately not font-geist: `.m-root .font-geist` caps the tier at Medium,
       // which would quietly undo the bold on a number that has to read at 12px.
-      <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-[color:var(--m-ic)] text-[0.75rem] font-bold tabular-nums text-m-ink">
+      <span className="m-roadtrip-stop-number grid size-[30px] shrink-0 place-items-center rounded-full border border-[color:var(--m-gbr)] bg-m-ic text-[0.75rem] font-bold tabular-nums text-m-ink">
         {row.number}
       </span>
     )
@@ -91,7 +94,7 @@ function Disc({ row, t, onPickKind }: { row: StopRow; t: TranslationFn; onPickKi
       aria-label={row.service ? t('roadtrip.stop.kind') : t('roadtrip.stop.makeService')}
       onClick={e => { e.stopPropagation(); onPickKind() }}
       onKeyDown={e => { e.stopPropagation() }}
-      className="grid place-items-center rounded-full"
+      className="m-round-control grid place-items-center rounded-full"
     >
       {face}
     </button>
@@ -162,28 +165,26 @@ function TapRow({ onOpen, children }: { onOpen: () => void; children: ReactNode 
 }
 
 /** A stop of the stage; see `TapRow`. */
-export function RtStopRow({ row, chrome, onOpen, onPickKind }: {
+export function RtStopRow({ row, chrome, onOpen, onPickKind, connectBefore, connectAfter }: {
   row: StopRow
   chrome: RowChrome
   onOpen: () => void
   /** Absent for a traveller who may not edit places: the disc is then not a control. */
   onPickKind?: () => void
+  connectBefore?: boolean
+  connectAfter?: boolean
 }) {
   const { t, unit } = chrome
   if (row.stop.carrier) return <RtTerminalRow row={row} chrome={chrome} onOpen={onOpen} />
+  const stay = row.dwellMinutes ? formatDurationShort(row.dwellMinutes * 60) : null
   const marks: ReactNode[] = []
   if (row.stop.night && row.stop.checkInTime) {
     marks.push(
       <Mark key="checkin" icon={null} value={formatClockTime(row.stop.checkInTime, chrome.is12h)}>{t('roadtrip.bookend.checkIn')}</Mark>,
     )
   }
-  if (row.dwellMinutes) {
-    marks.push(
-      <Mark key="dwell" icon={<Hourglass size={10} strokeWidth={2} />}>{formatDurationShort(row.dwellMinutes * 60)}</Mark>,
-    )
-  }
   if (row.warning) marks.push(<span key="warn">{warningMark(row.warning, chrome)}</span>)
-  if (!marks.length && row.offRoadMeters) {
+  if (!marks.length && !stay && row.offRoadMeters) {
     marks.push(
       <Mark key="off" icon={<Footprints size={10} strokeWidth={2} />}>
         {formatDistance(row.offRoadMeters / 1000, unit)}
@@ -193,16 +194,31 @@ export function RtStopRow({ row, chrome, onOpen, onPickKind }: {
 
   return (
     <TapRow onOpen={onOpen}>
-      <span className="flex justify-center"><Disc row={row} t={t} onPickKind={onPickKind} /></span>
+      <span className="relative flex items-center justify-center self-stretch">
+        <Disc row={row} t={t} onPickKind={onPickKind} />
+        {connectBefore && (
+          <span className="absolute inset-x-0 -top-1 bottom-[calc(50%+19px)] mx-auto w-px bg-[color:var(--m-conn)]" aria-hidden />
+        )}
+        {connectAfter && (
+          <span className="absolute inset-x-0 -bottom-1 top-[calc(50%+19px)] mx-auto w-px bg-[color:var(--m-conn)]" aria-hidden />
+        )}
+      </span>
       <span className="min-w-0 py-2">
-        <span className={`block text-[0.875rem] leading-[1.25] ${row.service ? 'truncate font-medium text-m-muted' : 'line-clamp-2 font-semibold text-m-ink'}`}>
-          {row.stop.name}
+        <span className="flex items-start gap-1.5">
+          <span className={`min-w-0 text-body leading-5 ${row.service ? 'truncate font-medium text-m-muted' : 'line-clamp-2 font-semibold text-m-ink'}`}>
+            {row.stop.name}
+          </span>
+          {stay && (
+            <span className={`${ITINERARY_TIME_CHIP} text-m-muted`}>
+              <span aria-hidden>{stay}</span>
+              <span className="sr-only">{t('roadtrip.stop.dwellDuration', { duration: stay })}</span>
+            </span>
+          )}
         </span>
         {marks.length > 0 && <span className="mt-[4px] flex flex-wrap items-center gap-[5px]">{marks}</span>}
       </span>
       {row.time && (
-        // dir=ltr so a clock reads the same way round in an RTL locale.
-        <span dir="ltr" className={`flex items-center gap-[3px] whitespace-nowrap text-[0.8125rem] tabular-nums ${row.pinned ? 'font-semibold text-m-ink' : 'font-medium text-m-faint'}`}>
+        <span dir="ltr" className={`${ROUTE_STOP_TIME} ${row.pinned ? 'text-m-ink' : 'text-m-faint'}`}>
           {row.pinned && <Pin size={9} strokeWidth={2.4} className="flex-none text-m-faint" aria-label={t('roadtrip.stop.pinned')} />}
           {formatClockTime(row.time, chrome.is12h)}
         </span>
@@ -233,7 +249,7 @@ export function RtBookendRow({ row, bookend, chrome, onOpen }: {
         </span>
       </span>
       <span className="min-w-0 py-2">
-        <span className="line-clamp-2 block text-[0.875rem] font-semibold leading-[1.25] text-m-ink">{bookend.name}</span>
+        <span className="line-clamp-2 block text-body font-semibold leading-5 text-m-ink">{bookend.name}</span>
         <span className="mt-[4px] flex flex-wrap items-center gap-[5px]">
           <Mark
             tone={badge.warning ? 'warn' : undefined}
@@ -247,7 +263,7 @@ export function RtBookendRow({ row, bookend, chrome, onOpen }: {
         </span>
       </span>
       {row.time && (
-        <span dir="ltr" className="whitespace-nowrap text-[0.8125rem] font-medium tabular-nums text-m-faint">
+        <span dir="ltr" className={`${ROUTE_STOP_TIME} text-m-faint`}>
           {formatClockTime(row.time, chrome.is12h)}
         </span>
       )}
@@ -260,15 +276,10 @@ const LEG_ICONS: Record<string, typeof CarFront> = {
   cycling: Bike,
 }
 
-/** The ride between two terminals, drawn in the dash the chain's legs wear, laid on its side. */
-const RIDE_CONN: CSSProperties = {
-  backgroundImage: 'repeating-linear-gradient(90deg, var(--m-conn) 0 4px, transparent 4px 8px)',
-}
-
 /** A terminal's code, or the name of one without it. On the card it takes the chain's own ground. */
 function RtChip({ text, onCard }: { text: string; onCard?: boolean }) {
   return (
-    <span className={`block max-w-[7.5rem] flex-none truncate rounded-full px-[7px] py-px font-geist text-[0.6875rem] font-semibold text-m-ink ${
+    <span title={text} className={`block min-w-0 max-w-[min(100%,7.5rem)] flex-none truncate rounded-lg px-[7px] py-px text-caption font-semibold text-m-ink ${
       onCard ? 'bg-[color:var(--m-ic)]' : 'bg-[color:var(--m-card)]'
     }`}
     >
@@ -281,7 +292,7 @@ function RtChip({ text, onCard }: { text: string; onCard?: boolean }) {
 function RtClock({ end, t }: { end: RideEnd; t: TranslationFn }) {
   if (!end.clock) return null
   return (
-    <span dir="ltr" className="flex-none whitespace-nowrap text-[0.8125rem] font-semibold tabular-nums text-m-ink">
+    <span dir="ltr" className={`${ROUTE_STOP_TIME} text-m-ink`}>
       <span aria-hidden="true">
         {end.clock}
         {end.dayOffset > 0 && <span className="ms-px text-[0.6875rem]">{`+${end.dayOffset}`}</span>}
@@ -322,7 +333,7 @@ function RtTerminalRow({ row, chrome, onOpen }: { row: StopRow; chrome: RowChrom
       <span className="min-w-0 py-2">
         <span className="flex min-w-0 items-center gap-[6px]">
           {end.code && <RtChip text={end.code} onCard />}
-          <span className="line-clamp-2 min-w-0 text-[0.875rem] font-semibold leading-[1.25] text-m-ink">{end.place}</span>
+          <span className="line-clamp-2 min-w-0 text-body font-semibold leading-5 text-m-ink">{end.place}</span>
         </span>
         {(desk || checkIn || warning) && (
           <span className="mt-[4px] flex flex-wrap items-center gap-[5px]">
@@ -333,7 +344,7 @@ function RtTerminalRow({ row, chrome, onOpen }: { row: StopRow; chrome: RowChrom
         )}
       </span>
       {end.clock ? <RtClock end={end} t={t} /> : row.time && (
-        <span dir="ltr" className="whitespace-nowrap text-[0.8125rem] font-medium tabular-nums text-m-faint">
+        <span dir="ltr" className={`${ROUTE_STOP_TIME} text-m-faint`}>
           {formatClockTime(row.time, is12h)}
         </span>
       )}
@@ -342,19 +353,16 @@ function RtTerminalRow({ row, chrome, onOpen }: { row: StopRow; chrome: RowChrom
 }
 
 /**
- * A ride that leaves and lands on the day, as one block in the chain (#2428), in the same
- * four lines the rail draws: the booking with its minutes, the two codes with their
- * timetable clocks and the ride between them, the places, and the check-in carrying
- * whatever the drive makes of it. One block on one disc, because it is one thing, and
- * three rows read as three places the day went to. A ride the drive cannot catch is
- * edged in the warning colour. The block is the tap target and opens the booking, the
- * same sheet the map's endpoint badge opens.
+ * A same-day ride uses the itinerary's compact booking row. Schedule warnings stay
+ * visible, while routine boarding and duration are available in the booking details.
  */
-export function RtRideRow({ row, chrome, onOpen }: {
+export function RtRideRow({ row, reservation, chrome, onOpen }: {
   row: Extract<RoadtripRow, { kind: 'ride' }>
+  reservation?: Reservation
   chrome: RowChrome
-  onOpen?: () => void
+  onOpen?: (details: Pick<RideReading, 'checkIn' | 'duration'>) => void
 }) {
+  const { language } = useTranslation()
   const Icon = carrierIcon(row.carrier.type)
   const ride = rideReading({
     departure: row.departure.stop,
@@ -363,91 +371,130 @@ export function RtRideRow({ row, chrome, onOpen }: {
     warnings: row.departure.warning ? [row.departure.warning] : [],
     seg: row.seg,
   }, chrome.t, chrome.is12h)
-  const body = (
-    <>
-      <span className="min-w-0 truncate text-[0.75rem] font-semibold text-m-ink">{ride.title}</span>
-      <span className="flex min-w-0 items-center gap-[6px]">
-        <RtChip text={ride.from.chip} />
-        <RtClock end={ride.from} t={chrome.t} />
-        <span className="h-[2px] min-w-[12px] flex-1" style={RIDE_CONN} aria-hidden="true" />
-        <RtClock end={ride.to} t={chrome.t} />
-        <RtChip text={ride.to.chip} />
+  const format = chrome.is12h ? '12h' : '24h'
+  const from = formatTime(row.departure.stop.carrier?.at, language, format)
+  const to = formatTime(row.arrival.stop.carrier?.at, language, format)
+  const time = [from, to && `${to}${ride.to.dayOffset > 0 ? `+${ride.to.dayOffset}` : ''}`].filter(Boolean).join(' – ')
+  const meta = reservation && parseReservationMeta(reservation)
+  const service = row.carrier.type === 'flight'
+    ? [meta?.airline, meta?.flight_number].filter(value => typeof value === 'string' || typeof value === 'number').join(', ')
+    : ''
+  const subtitle = (
+    <span className="flex min-w-0 items-baseline gap-1">
+      {service && <span className="max-w-[45%] shrink-0 truncate" title={service}>{service},</span>}
+      <span dir="auto" className="min-w-0 truncate" title={ride.from.place}>
+        {ride.from.chip}{ride.from.placeLine && <span className="sr-only"> {ride.from.placeLine}</span>}
       </span>
-      {(ride.from.placeLine || ride.to.placeLine) && (
-        <span className="flex min-w-0 justify-between gap-2 font-geist text-[0.65625rem] text-m-muted">
-          <span className="min-w-0 truncate">{ride.from.placeLine}</span>
-          <span className="min-w-0 truncate text-end">{ride.to.placeLine}</span>
-        </span>
-      )}
-      {(ride.checkIn || ride.duration) && (
-        <span className="flex flex-wrap items-center gap-[5px]">
-          {ride.checkIn && <CheckInMark checkIn={ride.checkIn} />}
-          {ride.duration && <Mark icon={<Clock size={10} strokeWidth={2} />}>{ride.duration}</Mark>}
-        </span>
-      )}
-    </>
+      <span className="shrink-0 rtl:rotate-180">→</span>
+      <span dir="auto" className="min-w-0 truncate" title={ride.to.place}>
+        {ride.to.chip}{ride.to.placeLine && <span className="sr-only"> {ride.to.placeLine}</span>}
+      </span>
+    </span>
   )
-  const cls = `my-1 flex min-w-0 flex-col gap-[7px] rounded-[16px] border bg-[color:var(--m-ic)] px-[11px] py-[8px] text-start ${
-    ride.checkIn?.state === 'missed' ? 'border-[color:var(--m-st-pending)]' : 'border-transparent'
-  }`
-  return (
-    <div className="grid items-center gap-x-[10px] py-1" style={{ gridTemplateColumns: '34px 1fr' }}>
-      <span className="flex justify-center">
-        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-[color:var(--m-ic)] text-m-ink">
-          <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
+  const body = (
+    <MItineraryBookingCard
+      type={row.carrier.type}
+      title={ride.title}
+      time={time}
+      subtitle={subtitle}
+      plain
+      singleLineTitle
+      marker={<span className="grid w-[34px] flex-none place-items-center"><MItineraryBookingMarker type={row.carrier.type} icon={Icon} /></span>}
+    >
+      {ride.checkIn && ride.checkIn.state !== 'ok' && (
+        <span className="mt-1 flex flex-wrap">
+          <CheckInMark checkIn={ride.checkIn} />
         </span>
-      </span>
-      {onOpen ? (
-        <button type="button" onClick={onOpen} className={cls}>{body}</button>
-      ) : (
-        <span className={cls}>{body}</span>
       )}
-    </div>
+    </MItineraryBookingCard>
+  )
+  const cls = `flex min-h-11 w-full min-w-0 items-start gap-2.5 rounded-lg py-1.5 text-start ${ride.checkIn?.state === 'missed' ? 'ring-1 ring-inset ring-[color:var(--m-st-pending)]' : ''}`
+  return onOpen ? (
+    <button type="button" onClick={() => onOpen({ checkIn: ride.checkIn, duration: ride.duration })} className={cls}>{body}</button>
+  ) : (
+    <div className={cls}>{body}</div>
   )
 }
 
-/**
- * The bookings a stop carries, under its row (#2428): the table, the tickets, the tour,
- * each a chip with the booking panel's icon, its name and the clock it starts at. Chips
- * because a booking is a fact about the stop and not a stop of its own. A chip that
- * opens is a button; one this reader may not open stays a plain chip, the rule the rail
- * follows too (`bookingOpens`).
- */
-export function RtBookingChips({ bookings, chrome, canEdit, onOpen }: {
+/** Bookings use the same presentation as in the day plan. */
+export function RtBookingRows({ bookings, dayId, chrome, canEdit, onOpen, linked = true, connectAfter = false, approaches }: {
   bookings: Reservation[]
+  dayId?: number
   chrome: RowChrome
-  /** Whether a table's or a ticket's editor opens for this reader; see `bookingOpens`. */
   canEdit: boolean
   onOpen?: (reservation: Reservation) => void
+  linked?: boolean
+  connectAfter?: boolean
+  approaches?: ReadonlyMap<number, RailLegRouter>
 }) {
+  const { language } = useTranslation()
+  const rowClass = 'flex min-h-11 w-full items-center gap-2.5 py-0.5 text-start'
   return (
-    <div className="grid gap-x-[10px] pb-2" style={{ gridTemplateColumns: '34px 1fr' }}>
-      <span aria-hidden="true" />
-      <span className="flex flex-wrap gap-[6px]">
-        {bookings.map(r => {
-          const Icon = bookingIcon(r.type)
-          const clock = bookingClock(r)
-          const body = (
-            <>
-              <Icon size={11} strokeWidth={2} className="flex-none text-m-muted" aria-hidden="true" />
-              <span className="min-w-0 truncate text-[0.75rem] font-medium text-m-ink">{r.title}</span>
-              {clock && <span className="flex-none font-geist text-[0.65625rem] tabular-nums text-m-faint">{formatClockTime(clock, chrome.is12h)}</span>}
-            </>
-          )
-          const cls = 'inline-flex h-[28px] max-w-full items-center gap-[5px] rounded-full border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)] px-[10px]'
-          return onOpen && bookingOpens(r, canEdit) ? (
-            <button key={r.id} type="button" onClick={() => onOpen(r)} className={`${cls} text-start`}>{body}</button>
-          ) : (
-            <span key={r.id} className={cls}>{body}</span>
-          )
-        })}
-      </span>
+    <div className={connectAfter ? 'pb-2.5' : 'pb-2'}>
+      {bookings.map((booking, index) => {
+        const displayedDay = dayId ?? booking.day_id ?? 0
+        const clock = splitReservationDateTime(getDisplayTimeForDay(booking, displayedDay)).time
+        const end = getSpanPhase(booking, displayedDay) === 'single' ? splitReservationDateTime(booking.reservation_end_time).time : ''
+        const format = chrome.is12h ? '12h' : '24h'
+        const time = [clock, clock && end].filter(Boolean).map(value => formatTime(value, language, format)).join(' – ')
+        const Icon = bookingIcon(booking.type)
+        const last = index === bookings.length - 1
+        const approach = approaches?.get(booking.id)
+        const card = (
+          <MItineraryBookingCard
+            type={booking.type}
+            plain
+            marker={
+              <span className="relative grid w-[34px] flex-none place-items-center self-stretch" aria-hidden>
+                {(linked || approach) && (
+                  <span className="absolute inset-x-0 -top-0.5 bottom-[calc(50%+19px)] mx-auto w-px bg-[color:var(--m-conn)]" />
+                )}
+                <MItineraryBookingMarker type={booking.type} icon={Icon} />
+                {linked && (!last || connectAfter) && (
+                  <span className={`absolute inset-x-0 top-[calc(50%+19px)] mx-auto w-px bg-[color:var(--m-conn)] ${last ? '-bottom-3' : '-bottom-0.5'}`} />
+                )}
+              </span>
+            }
+            title={booking.title}
+            time={time}
+            subtitle={transportSubtitle(booking, chrome.t)}
+          />
+        )
+        return (
+          <Fragment key={booking.id}>
+            {approach && <RtBookingApproach router={approach} chrome={chrome} />}
+            {onOpen && bookingOpens(booking, canEdit) ? (
+              <button type="button" onClick={() => onOpen(booking)} className={rowClass}>{card}</button>
+            ) : (
+              <div className={rowClass}>{card}</div>
+            )}
+          </Fragment>
+        )
+      })}
     </div>
   )
 }
 
+function RtBookingApproach({ router, chrome }: { router: RailLegRouter; chrome: RowChrome }) {
+  const [leg, setLeg] = useState<{ router: RailLegRouter; route: RailLegRoute | null }>()
+  useEffect(() => {
+    const controller = new AbortController()
+    void router.route([], controller.signal).then(
+      route => { if (!controller.signal.aborted) setLeg({ router, route }) },
+      () => { if (!controller.signal.aborted) setLeg({ router, route: null }) },
+    )
+    return () => controller.abort()
+  }, [router])
+  const route = leg?.router === router ? leg.route : undefined
+  if (route === null) return null
+  return <RtLegRow seg={route} mode={router.mode} chrome={chrome} />
+}
+
+type LegSummary = Pick<RouteSegment, 'distance' | 'duration'> &
+  Partial<Pick<RouteSegment, 'distanceText' | 'durationText' | 'drivingText'>>
+
 /**
- * What a leg pill says: how far and how long, or that it is not routed yet.
+ * The distance and duration of a leg, or a pending state while routing.
  *
  * A segment carries both a pre-formatted text and the raw metres and seconds, and the two
  * do not always arrive together: a segment that reaches the chain before its routing round
@@ -460,7 +507,7 @@ export function RtBookingChips({ bookings, chrome, canEdit, onOpen }: {
  * which is what the desktop rail does with the same segment. With neither, the leg says
  * it is pending, the honest answer and the one the missing-segment case already gave.
  */
-function legText(seg: RouteSegment | undefined, { t, unit }: RowChrome): string {
+function legText(seg: LegSummary | undefined, { t, unit }: RowChrome): string {
   if (!seg) return t('roadtrip.leg.pending')
   const metres = Number.isFinite(seg.distance) ? seg.distance : 0
   const seconds = Number.isFinite(seg.duration) ? seg.duration : 0
@@ -471,28 +518,11 @@ function legText(seg: RouteSegment | undefined, { t, unit }: RowChrome): string 
 }
 
 /**
- * The drive between two stops. 12px rather than the desktop's 10: a four-hour leg
- * deserves the space it takes.
- *
- * Other ways of driving it are asked for with one 40px round button at the end of the
- * row, never with the whole band as on the desktop rail. The chain scrolls under a thumb,
- * and with a band-wide target the tap that only meant to stop that scroll, landing on a
- * leg, would cost up to five routing requests and a jump to the map. So the pill stays a
- * line of text, and the button is the one thing on the row that acts: a small, separate
- * target that keeps that cost behind a gesture nobody makes by accident.
- *
- * Open, the button takes the inner surface and the full ink rather than filling with the
- * action colour, for the reason the rail gives: a filled chip in a column of quiet rows
- * reads as a button that was pressed and stuck. Offline it keeps its place but dims,
- * because a choice is saved as a via and vias are online only. Without `onAlternatives`
- * (no permission, or a leg that cannot be rerouted) the column stays empty.
- *
- * With `origin` it is the drive in from where the day before ended, at the head of the
- * card. The stop it leaves is not on this card, so its name goes above the pill; without
- * it the chain would open on a drive from nowhere.
+ * A drive connects two destinations. Only the separate route button can start
+ * alternative routing, so touching the line while scrolling is harmless.
  */
 export function RtLegRow({ seg, mode, origin, chrome, onAlternatives, alternativesOpen = false, alternativesDisabled = false }: {
-  seg: RouteSegment | undefined
+  seg: LegSummary | undefined
   mode: string | null
   /** The place the drive leaves from, named when it is not the stop drawn above it. */
   origin?: string
@@ -506,45 +536,40 @@ export function RtLegRow({ seg, mode, origin, chrome, onAlternatives, alternativ
   const { t } = chrome
   const Icon = mode && LEG_ICONS[mode] ? LEG_ICONS[mode] : mode?.startsWith('plugin:') ? Zap : CarFront
   const text = legText(seg, chrome)
-  const pill = (
-    <span className="my-1.5 flex min-w-0 items-center gap-[7px] rounded-[13px] bg-[color:var(--m-ic)] px-[11px] py-[7px]">
+  const summary = (
+    <span className="m-glass-elevated flex min-h-8 w-full min-w-0 items-center gap-2 rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-3 py-1 backdrop-blur-md backdrop-saturate-150">
       <Icon size={14} strokeWidth={2} className="flex-none text-m-muted" aria-hidden="true" />
-      <span className="truncate text-[0.75rem] font-semibold tabular-nums text-m-ink">{text}</span>
+      <span className="min-w-0 break-words text-caption font-medium tabular-nums text-m-ink">{text}</span>
     </span>
   )
   return (
-    <div className="grid items-center gap-x-[10px]" style={{ gridTemplateColumns: '34px 1fr auto' }}>
-      {/* flex-col, not flex: in a row the dashes would stretch sideways and read as
-          a barcode. --m-conn rather than --m-rowbr, because the row hairline is 4.5%
-          alpha and disappears in sunlight, and this line is what says "you drive here". */}
-      <span className="flex min-h-[40px] flex-col items-center" aria-hidden="true">
-        <span className="w-[2px] flex-1" style={{ backgroundImage: 'repeating-linear-gradient(var(--m-conn) 0 4px, transparent 4px 8px)' }} />
+    <div className={`grid min-h-10 items-center gap-x-[10px] ${onAlternatives ? 'grid-cols-[34px_minmax(0,1fr)_auto]' : 'grid-cols-[34px_minmax(0,1fr)]'}`}>
+      <span className="flex justify-center self-stretch" aria-hidden="true">
+        <span className="w-px bg-[color:var(--m-conn)]" />
       </span>
       {origin ? (
         <span className="min-w-0">
           <span className="mt-1.5 block truncate font-geist text-[0.65625rem] font-semibold text-m-muted">
             {t('roadtrip.leg.arrivingFrom', { name: origin })}
           </span>
-          {pill}
+          {summary}
         </span>
-      ) : pill}
-      {onAlternatives ? (
+      ) : summary}
+      {onAlternatives && (
         <button
           type="button"
           onClick={onAlternatives}
           disabled={alternativesDisabled}
           aria-pressed={alternativesOpen}
           aria-label={t('roadtrip.alt.ask')}
-          className={`grid h-10 w-10 flex-none place-items-center rounded-full border disabled:opacity-35 ${
-            alternativesOpen
-              ? 'border-[color:var(--m-inbr)] bg-[color:var(--m-inner)] text-m-ink'
-              : 'border-transparent bg-[color:var(--m-ic)] text-m-muted'
-          }`}
+          className={`m-round-control grid size-10 flex-none place-items-center rounded-full disabled:opacity-35 ${alternativesOpen ? 'text-m-ink' : 'text-m-muted'}`}
         >
-          <Shuffle size={16} strokeWidth={2} aria-hidden="true" />
+          <span className={`m-glass-elevated grid size-8 place-items-center rounded-full border backdrop-blur-md backdrop-saturate-150 ${
+            alternativesOpen ? 'border-[color:var(--m-inbr)] bg-[color:var(--m-inner)]' : 'border-[color:var(--m-gbr)] bg-[color:var(--m-glass)]'
+          }`}>
+            <Shuffle size={15} strokeWidth={2} aria-hidden="true" />
+          </span>
         </button>
-      ) : (
-        <span />
       )}
     </div>
   )

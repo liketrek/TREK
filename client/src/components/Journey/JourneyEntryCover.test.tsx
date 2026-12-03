@@ -134,14 +134,13 @@ describe('JourneyEntryCover', () => {
     expect(container.querySelector('svg.lucide-play')).toBeNull()
   })
 
-  it('FE-JRN-COVER-011: only the phone draws a card without a photo in the deep day colour, opaque even as a suggestion', () => {
+  it('FE-JRN-COVER-011: the phone shows a neutral surface for suggestions without photos', () => {
     const entry = buildEntry({ photos: [], type: 'skeleton' })
     const phone = render(<JourneyEntryCover entry={entry} dayColor="#6366f1" isActive={false} onClick={() => {}} tone="mobile" />)
     const phoneCard = phone.getByRole('button')
-    // d9, the deep wash (jsdom spells the colour out as rgba)
-    expect(phoneCard.style.backgroundImage).toMatch(/rgba\(99, 102, 241, 0\.85/)
-    expect(phoneCard.className).not.toContain('opacity-90')
-    expect(phone.container.querySelector('svg.lucide-map-pin')?.getAttribute('class')).toContain('-mt-6')
+    expect(phoneCard.style.backgroundImage).toBe('')
+    expect(phoneCard).toHaveClass('bg-m-sheetop', 'text-m-ink')
+    expect(phone.container.querySelector('svg.lucide-map-pin')).not.toBeInTheDocument()
     phone.unmount()
 
     // The desktop and shared timelines keep their faint wash and the day-coloured pin.
@@ -153,5 +152,13 @@ describe('JourneyEntryCover', () => {
     const pin = desk.container.querySelector('svg.lucide-map-pin') as SVGElement
     expect(pin.getAttribute('class')).not.toContain('-mt-6')
     expect(pin.style.color).not.toBe('')
+  })
+
+  it('fills a mobile card with its photo and draws the text in white', () => {
+    const { container } = render(<JourneyEntryCover entry={buildEntry()} dayColor="#6366f1" isActive onClick={() => {}} tone="mobile" />)
+
+    expect(container.querySelector('button')).toHaveClass('text-[color:var(--m-viewer-ink)]')
+    expect(container.querySelector('img[src*="/api/photos/"]')).toHaveClass('absolute', 'inset-0', 'size-full', 'object-cover')
+    expect(container.querySelector('.bg-gradient-to-t')).toBeInTheDocument()
   })
 })

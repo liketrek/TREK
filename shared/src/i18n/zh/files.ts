@@ -23,6 +23,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': '图片、PDF、DOC、DOCX、XLS、XLSX、TXT、CSV · 最大 50 MB',
   'files.uploading': '上传中...',
   'files.filterAll': '全部',
+  'files.search': '搜索文件',
+  'files.noMatches': '没有匹配的文件',
   'files.filterPdf': 'PDF',
   'files.filterImages': '图片',
   'files.filterDocs': '文档',

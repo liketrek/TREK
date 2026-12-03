@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
+import { hasOpenOverlay, useHasOpenOverlay } from '../../hooks/overlayStack';
 import { useNativeCapabilities } from '../../native/capabilities';
 import { isNativeApp, isNativeIos } from '../../native/platform';
 import { reportNativeFailure } from '../../native/reportFailure';
 import { TrekShell } from '../../native/trekShell';
-import { hasOpenOverlay, useHasOpenOverlay } from '../overlayStack';
 import { findShortcut, toNativeCommand, useShortcutRegistry } from './shortcuts';
 
 /**

@@ -9,7 +9,7 @@ import type { TranslationFn } from '../../../types';
 import { STATUS_SPEC, tint } from './collectionsMobileModel';
 import MPlaceCard, { M_ICO } from './MPlaceCard';
 
-const ROW = 'flex w-full flex-col gap-[9px] rounded-[14px] border border-m-inbr bg-m-inner p-[10px] text-start';
+const ROW = 'flex w-full flex-col gap-2 rounded-xl bg-m-sheetop p-2.5 text-start active:bg-m-rowbr';
 const CHIP =
   'inline-flex items-center gap-1 rounded-full border border-m-rowbr bg-m-ic px-[9px] py-[3px] text-caption font-semibold text-m-muted';
 

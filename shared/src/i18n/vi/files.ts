@@ -23,6 +23,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Hình ảnh, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Tối đa 50 MB',
   'files.uploading': 'Đang tải lên...',
   'files.filterAll': 'Tất cả',
+  'files.search': 'Tìm tệp',
+  'files.noMatches': 'Không tìm thấy tệp phù hợp',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'Hình ảnh',
   'files.filterDocs': 'Tài liệu',

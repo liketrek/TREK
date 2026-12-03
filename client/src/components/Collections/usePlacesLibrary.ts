@@ -17,6 +17,16 @@ import { getApiErrorMessage } from '../../utils/apiError';
 /** Which origins the overview shows: all, only trip places, only saved ones. */
 export type LibraryKindFilter = 'all' | PlacesLibraryKind;
 
+export interface PlacesLibraryFilters {
+  search: string;
+  kind: LibraryKindFilter;
+  categoryId: number | 'all';
+  sort: PlacesLibrarySort;
+  status: CollectionStatus | 'all';
+  minRating: number | 'all';
+  tagNames: string[];
+}
+
 const PAGE = 60;
 /** How long typing settles before the search asks the server. */
 const SEARCH_SETTLE_MS = 250;
@@ -77,17 +87,17 @@ function failureOf(err: unknown, t: TranslationFn): { error: string | null; offl
 }
 
 /** The filters of "All places". */
-function useLibraryFilters() {
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<LibraryKindFilter>('all');
-  const [categoryId, setCategoryId] = useState<number | 'all'>('all');
-  const [sort, setSort] = useState<PlacesLibrarySort>('name');
-  const [status, setStatus] = useState<CollectionStatus | 'all'>('all');
+function useLibraryFilters(initial?: PlacesLibraryFilters) {
+  const [search, setSearch] = useState(initial?.search ?? '');
+  const [query, setQuery] = useState(initial?.search.trim() ?? '');
+  const [kind, setKind] = useState<LibraryKindFilter>(initial?.kind ?? 'all');
+  const [categoryId, setCategoryId] = useState<number | 'all'>(initial?.categoryId ?? 'all');
+  const [sort, setSort] = useState<PlacesLibrarySort>(initial?.sort ?? 'name');
+  const [status, setStatus] = useState<CollectionStatus | 'all'>(initial?.status ?? 'all');
   // At least this many stars on the average of the votes, as the lists filter; unrated places drop out.
-  const [minRating, setMinRating] = useState<number | 'all'>('all');
+  const [minRating, setMinRating] = useState<number | 'all'>(initial?.minRating ?? 'all');
   // PLC-21: tag names of the lists and trips, any of which an entry must carry, whatever their case.
-  const [tagNames, setTagNames] = useState<string[]>([]);
+  const [tagNames, setTagNames] = useState<string[]>(initial?.tagNames ?? []);
   const toggleTagName = useCallback(
     (name: string) =>
       setTagNames((names) => {
@@ -158,8 +168,8 @@ function useLibraryFilters() {
 }
 
 /** The first page for the filters and the pages "more" appends. */
-function useLibraryPages(active: boolean, reloadSeq: number, t: TranslationFn) {
-  const { filters, controls } = useLibraryFilters();
+function useLibraryPages(active: boolean, reloadSeq: number, t: TranslationFn, initial?: PlacesLibraryFilters) {
+  const { filters, controls } = useLibraryFilters(initial);
   const [page, setPage] = useState<PageState>(EMPTY_PAGE);
   // The request "more" is loading for; another key means the button is free again.
   const [moreFor, setMoreFor] = useState<string | null>(null);
@@ -231,8 +241,13 @@ function useLibraryPages(active: boolean, reloadSeq: number, t: TranslationFn) {
 }
 
 /** The entry that is open and what its origins keep. */
-function useLibraryDetail(entries: readonly PlacesLibraryEntry[], reloadSeq: number, onError: (err: unknown) => void) {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+function useLibraryDetail(
+  entries: readonly PlacesLibraryEntry[],
+  reloadSeq: number,
+  onError: (err: unknown) => void,
+  initialKey?: string
+) {
+  const [selectedKey, setSelectedKey] = useState<string | null>(initialKey ?? null);
   const [loaded, setLoaded] = useState<{ key: string; detail: PlacesLibraryDetailResponse } | null>(null);
   const [settled, setSettled] = useState<string | null>(null);
   // Where the open entry is read from, as text so a page arriving later does not ask again.
@@ -348,15 +363,25 @@ export function useTagOptions(entries: readonly PlacesLibraryEntry[], picked: re
  * fresh first page, "more" appends the next one, and opening an entry loads what
  * each of its origins keeps.
  */
-export function usePlacesLibrary({ active, t }: { active: boolean; t: TranslationFn }) {
+export function usePlacesLibrary({
+  active,
+  t,
+  initialFilters,
+  initialKey,
+}: {
+  active: boolean;
+  t: TranslationFn;
+  initialFilters?: PlacesLibraryFilters;
+  initialKey?: string;
+}) {
   const [ownSeq, setReloadSeq] = useState(0);
   // A place saved to a list from here or anywhere else adds an origin: read again then too.
   const savedVersion = useSaveToCollectionStore((st) => st.version);
   const reloadSeq = ownSeq + savedVersion;
   const [detailError, setDetailError] = useState<{ error: string | null; offline: boolean } | null>(null);
-  const pages = useLibraryPages(active, reloadSeq, t);
+  const pages = useLibraryPages(active, reloadSeq, t, initialFilters);
   const onDetailError = useCallback((err: unknown) => setDetailError(failureOf(err, t)), [t]);
-  const sel = useLibraryDetail(pages.page.entries, reloadSeq, onDetailError);
+  const sel = useLibraryDetail(pages.page.entries, reloadSeq, onDetailError, initialKey);
   const cover = useLibraryCover(sel.detail);
   const reload = useCallback(() => {
     setDetailError(null);

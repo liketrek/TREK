@@ -3,7 +3,7 @@ import { Keyboard } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closeTopOverlay } from '../mobile/overlayStack';
+import { closeTopOverlay } from '../hooks/overlayStack';
 import { isEffectivelyOffline } from '../sync/networkMode';
 import { checkAppUpdate, hasNativeFeature } from './capabilities';
 import { installNativeGeolocation } from './geolocation';
@@ -33,7 +33,7 @@ vi.mock('./capabilities', () => ({
 vi.mock('./geolocation', () => ({ installNativeGeolocation: vi.fn() }));
 vi.mock('./sharedFiles', () => ({ startSharedFiles: vi.fn(async () => {}) }));
 vi.mock('./push', () => ({ startNativePush: vi.fn(async () => {}), openPushTarget: vi.fn() }));
-vi.mock('../mobile/overlayStack', () => ({ closeTopOverlay: vi.fn(() => false) }));
+vi.mock('../hooks/overlayStack', () => ({ closeTopOverlay: vi.fn(() => false) }));
 vi.mock('./touchInput', () => ({ trackTouchInput: vi.fn() }));
 vi.mock('./quickActions', () => ({ startQuickActions: vi.fn() }));
 vi.mock('./imageFade', () => ({ fadeInImages: vi.fn() }));

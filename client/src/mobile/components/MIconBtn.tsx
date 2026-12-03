@@ -37,7 +37,7 @@ export default function MIconBtn({
       aria-expanded={ariaExpanded}
       aria-haspopup={ariaHaspopup}
       disabled={disabled}
-      className={`relative flex flex-none items-center justify-center rounded-full text-m-ink disabled:opacity-35 ${
+      className={`m-round-control relative flex flex-none items-center justify-center rounded-full text-m-ink disabled:opacity-35 ${
         variant === 'glass'
           ? 'border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)]'
           : 'bg-[color:var(--m-ic)]'

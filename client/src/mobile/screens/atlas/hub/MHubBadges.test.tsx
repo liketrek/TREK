@@ -95,7 +95,7 @@ describe('MHubBadges', () => {
     expect(within(sheet).getByText('atlas.globe.toGo')).toBeInTheDocument();
     expect(within(sheet).getByText('3')).toBeInTheDocument();
     expect(within(sheet).queryByText('atlas.globe.reached')).toBeNull();
-    expect(within(sheet).queryByText('atlas.globe.holders')).toBeNull();
+    expect(within(sheet).queryByText('atlas.globe.travellers')).toBeNull();
     const stages = within(sheet).getByRole('heading', { name: 'atlas.globe.stages' }).closest('section') as HTMLElement;
     expect(within(stages).getByText('1 / 2')).toBeInTheDocument();
     const current = within(stages)
@@ -139,8 +139,10 @@ describe('MHubBadges', () => {
     expect(s.loadPeople).not.toHaveBeenCalled();
     openBadge('badge.c10:');
     expect(s.loadPeople).toHaveBeenCalledOnce();
-    expect(within(dialog()).getByText('atlas.globe.holders')).toBeInTheDocument();
-    expect(within(dialog()).getByText('1 / 3')).toBeInTheDocument();
+    const holders = within(dialog()).getByText('atlas.globe.travellers');
+    expect(holders.parentElement).toHaveClass('bg-m-ic');
+    expect(holders.nextElementSibling).toHaveTextContent('1 / 3');
+    expect(holders.parentElement?.parentElement?.children).toHaveLength(3);
   });
 
   it('FE-ATLAS2-MOBILE-086: with comparing off, no travellers are loaded', () => {

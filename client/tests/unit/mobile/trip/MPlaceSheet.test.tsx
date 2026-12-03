@@ -11,7 +11,7 @@ import { __clearEnrichmentCacheForTests } from '../../../../src/components/Plann
 import { openFile } from '../../../../src/utils/fileDownload'
 import type { Assignment, Category, Day, Place, TripFile, TripMember } from '../../../../src/types'
 import { resetAllStores, seedStore } from '../../../helpers/store'
-import { act, fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { act, fireEvent, render, screen, waitFor, within } from '../../../helpers/render'
 
 // FE-MOB-PLSH-001 to FE-MOB-PLSH-037
 
@@ -184,9 +184,11 @@ describe('MPlaceSheet', () => {
     expect(pill.parentElement).toContainElement(screen.getByText('Kunsthistorisches Museum'))
   })
 
-  it('FE-MOB-PLSH-034: the section labels are the small capitals every sheet uses', () => {
+  it('FE-MOB-PLSH-034: the place sheet groups the visit controls, files and rating under headings', () => {
     renderSheet()
-    expect(screen.getByText('Assigned Days')).toHaveClass('uppercase')
+    for (const name of ['Assigned Days', 'Participants', 'Files', 'Rating']) {
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+    }
   })
 
   it('FE-MOB-PLSH-003: clears the place selection when closed', () => {
@@ -197,7 +199,7 @@ describe('MPlaceSheet', () => {
 
   it('FE-MOB-PLSH-004: casts a star rating through the trip actions', async () => {
     const { planner } = renderSheet()
-    expect(screen.getByText('Not rated yet')).toBeInTheDocument()
+    expect(screen.queryByText('Not rated yet')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: '4' }))
     await waitFor(() => expect(planner.tripActions.ratePlace).toHaveBeenCalledWith(5, 101, 4))
   })
@@ -450,6 +452,7 @@ describe('MPlaceSheet', () => {
 
   it('FE-MOB-PLSH-022: hands the place to the save-to-collection picker', () => {
     renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save to Collection' }))
     expect(useSaveToCollectionStore.getState().target).toMatchObject({
       name: PLACE.name,
@@ -474,6 +477,7 @@ describe('MPlaceSheet', () => {
       'https://www.google.com/maps/search/?api=1&query=Kunsthistorisches%20Museum%2C%20Maria-Theresien-Platz', '_blank', 'noopener,noreferrer',
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     fireEvent.click(screen.getByRole('button', { name: 'Open Website' }))
     expect(window.open).toHaveBeenCalledWith('https://khm.at', '_blank', 'noopener,noreferrer')
 
@@ -490,6 +494,7 @@ describe('MPlaceSheet', () => {
     expect(planner.openPlaceEditor).toHaveBeenCalledWith(PLACE, 11)
     expect(planner.setSelectedPlaceId).toHaveBeenCalledWith(null)
 
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(planner.handleDeletePlace).toHaveBeenCalledWith(101)
     expect(planner.setSelectedPlaceId).toHaveBeenCalledTimes(2)
@@ -602,6 +607,26 @@ describe('MPlaceSheet', () => {
     expect(screen.getByRole('heading', { name: 'Kunsthistorisches' })).toBeInTheDocument()
     expect(screen.getByText('Habsburg').tagName).toBe('STRONG')
     expect(screen.getByText('skip-the-line').tagName).toBe('EM')
+  })
+
+  it('shows the selected visit near the top and keeps notes from other visits below', () => {
+    const first = { ...dayAssignment(10, 2), notes: 'An earlier visit' }
+    const selected = dayAssignment(11, 2)
+    renderSheet(makePlanner({
+      selectedAssignmentId: selected.id,
+      assignments: {
+        '2': [first, { ...selected, place: { ...selected.place, place_time: '14:00', end_time: '15:30' }, notes: 'Take the **side entrance**' }],
+        '3': [{ ...dayAssignment(12, 3), notes: 'Bring the printed ticket' }],
+      },
+    }))
+
+    const visit = within(screen.getByRole('region', { name: 'Old Town' }))
+    expect(visit.getByText('14:00')).toBeInTheDocument()
+    expect(visit.getByText('15:30')).toBeInTheDocument()
+    expect(visit.getByText('side entrance').tagName).toBe('STRONG')
+    expect(screen.getAllByText('side entrance')).toHaveLength(1)
+    expect(visit.queryByText('Bring the printed ticket')).not.toBeInTheDocument()
+    expect(screen.getByText('Bring the printed ticket')).toBeInTheDocument()
   })
 
   it('FE-MOB-PLSH-031: a booking on another assignment is not shown here', () => {

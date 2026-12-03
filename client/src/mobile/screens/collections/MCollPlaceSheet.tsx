@@ -1,5 +1,5 @@
 import type { CollectionLabel, CollectionLink, CollectionPlace, CollectionStatus } from '@trek/shared';
-import { Camera, Check, Copy, ExternalLink, Loader2, Navigation, Pencil, Trash2 } from 'lucide-react';
+import { Camera, Copy, ExternalLink, Loader2, Navigation, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import { useNavigate } from 'react-router';
@@ -17,11 +17,11 @@ import { useTranslation } from '../../../i18n';
 import { normalizeLinkUrl, STATUS_ORDER } from '../../../pages/collections/collectionsModel';
 import type { Category, TranslationFn } from '../../../types';
 import { placesPath } from '../../../utils/placesRoutes';
+import { FormSheetFooter, FormSheetSection } from '../trip/sheets/PlSheetChrome';
 import { STATUS_SPEC } from './collectionsMobileModel';
-import MCollCategoryPicker from './MCollCategoryPicker';
 import MCollLinksEditor from './MCollLinksEditor';
 import MCollLocationSearch from './MCollLocationSearch';
-import { Eyebrow, INPUT_CLS, TEXTAREA_CLS } from './MCollSheetKit';
+import MCollPlaceFields, { MCollPlaceDescription } from './MCollPlaceFields';
 import MPlaceOrigins from './MPlaceOrigins';
 import MPlaceSheetShell, { COVER_BTN, SHEET_ACTION } from './MPlaceSheetShell';
 import MPlaceSheetTabs from './MPlaceSheetTabs';
@@ -110,43 +110,34 @@ function StatusGrid({
 /** The edit form: name with category, address (and a lookup without a position), description, links. */
 function EditForm({ form, categories, t }: { form: Form; categories: Category[]; t: TranslationFn }) {
   return (
-    <div className="flex flex-col pt-3">
-      <Eyebrow className="mb-[6px]">{t('common.name').toUpperCase()}</Eyebrow>
-      <MCollCategoryPicker
-        variant="tile"
+    <>
+      <MCollPlaceFields
+        name={form.name}
+        onName={form.setName}
+        address={form.address}
+        onAddress={form.setAddress}
         categories={categories}
-        value={form.categoryId}
-        onChange={form.setCategoryId}
+        categoryId={form.categoryId}
+        onCategory={form.setCategoryId}
         t={t}
-      >
-        <input value={form.name} onChange={(e) => form.setName(e.target.value)} className={INPUT_CLS} />
-      </MCollCategoryPicker>
-      <Eyebrow className="mb-[6px] mt-[14px]">{t('places.formAddress').toUpperCase()}</Eyebrow>
-      <input
-        value={form.address}
-        onChange={(e) => form.setAddress(e.target.value)}
-        placeholder={t('places.formAddressPlaceholder')}
-        className={INPUT_CLS}
       />
-      {form.needsPosition && <MCollLocationSearch picked={form.positionPicked} onPick={form.pickPosition} t={t} />}
-      <Eyebrow className="mb-[6px] mt-[14px]">{t('collections.description').toUpperCase()}</Eyebrow>
-      <textarea
-        rows={5}
-        value={form.description}
-        onChange={(e) => form.setDescription(e.target.value)}
-        placeholder={t('collections.descriptionPlaceholder')}
-        className={TEXTAREA_CLS}
-      />
-      <Eyebrow className="mb-[6px] mt-[14px]">{t('collections.links').toUpperCase()}</Eyebrow>
-      <MCollLinksEditor links={form.links} onChange={form.setLinks} t={t} />
-    </div>
+      {form.needsPosition && (
+        <FormSheetSection title={t('collections.findPosition')}>
+          <MCollLocationSearch picked={form.positionPicked} onPick={form.pickPosition} t={t} />
+        </FormSheetSection>
+      )}
+      <MCollPlaceDescription value={form.description} onChange={form.setDescription} t={t} />
+      <FormSheetSection title={t('collections.links')}>
+        <MCollLinksEditor links={form.links} onChange={form.setLinks} t={t} />
+      </FormSheetSection>
+    </>
   );
 }
 
 /** The bottom row: edit, get there, copy into a trip, take it off the list. */
 function Actions({
   place,
-  form,
+  onEdit,
   canEdit,
   canDelete,
   onCopyToTrip,
@@ -154,7 +145,7 @@ function Actions({
   t,
 }: {
   place: CollectionPlace;
-  form: Form;
+  onEdit: () => void;
   canEdit: boolean;
   canDelete: boolean;
   onCopyToTrip: () => void;
@@ -164,29 +155,12 @@ function Actions({
   const [navOpen, setNavOpen] = useState(false);
   const navRef = useRef<HTMLButtonElement | null>(null);
   const targets = getNavigationTargets(place);
-  if (form.editing) {
-    return (
-      <>
-        <button type="button" onClick={form.cancelEdit} className={SHEET_ACTION}>
-          {t('common.cancel')}
-        </button>
-        <button
-          type="button"
-          onClick={() => void form.save()}
-          disabled={form.saving}
-          className="flex flex-1 items-center justify-center gap-[6px] rounded-[13px] bg-m-act px-2 py-[11px] text-caption font-bold text-m-actfg"
-        >
-          <Check size={14} /> {t('common.save')}
-        </button>
-      </>
-    );
-  }
   return (
     <>
       {canEdit && (
         <button
           type="button"
-          onClick={() => form.setEditing(true)}
+          onClick={onEdit}
           aria-label={t('common.edit')}
           className={`${SHEET_ACTION} !flex-none px-4`}
         >
@@ -277,6 +251,9 @@ export default function MCollPlaceSheet({
   const held = form.shown;
   const entry = library.data?.entry ?? null;
   const { trips, lists } = originPairs(library.data);
+  const imageAction = form.editing
+    ? 'm-round-control grid size-9 place-items-center rounded-full bg-m-ic text-m-ink'
+    : COVER_BTN;
 
   return (
     <MPlaceSheetShell
@@ -284,13 +261,23 @@ export default function MCollPlaceSheet({
       name={held?.name ?? null}
       category={held?.category?.name ? { ...held.category, name: held.category.name } : null}
       cover={form.cover}
-      seed={held?.id ?? 0}
-      // While editing, the form's address and position fields stand for them (#1870).
-      address={form.editing ? null : held?.address}
-      lat={form.editing ? null : held?.lat}
-      lng={form.editing ? null : held?.lng}
-      onClose={onClose}
+      address={held?.address}
+      lat={held?.lat}
+      lng={held?.lng}
+      onClose={form.editing ? form.cancelEdit : onClose}
       t={t}
+      editFooter={
+        held &&
+        form.editing && (
+          <FormSheetFooter
+            onCancel={form.cancelEdit}
+            cancelLabel={t('common.cancel')}
+            onSubmit={() => void form.save()}
+            submitLabel={t('common.save')}
+            submitDisabled={form.saving}
+          />
+        )
+      }
       controls={
         held &&
         canEdit &&
@@ -308,7 +295,7 @@ export default function MCollPlaceSheet({
                 type="button"
                 onClick={form.handleImageRemove}
                 aria-label={t('places.removeImage')}
-                className={COVER_BTN}
+                className={imageAction}
               >
                 <Trash2 size={15} />
               </button>
@@ -319,7 +306,7 @@ export default function MCollPlaceSheet({
                 if (!form.imgBusy) imageInputRef.current?.click();
               }}
               aria-label={held.image_url ? t('places.changeImage') : t('places.uploadImage')}
-              className={COVER_BTN}
+              className={imageAction}
             >
               {form.imgBusy ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}
             </button>
@@ -327,10 +314,11 @@ export default function MCollPlaceSheet({
         )
       }
       footer={
-        held && (
+        held &&
+        !form.editing && (
           <Actions
             place={held}
-            form={form}
+            onEdit={() => form.setEditing(true)}
             canEdit={canEdit}
             canDelete={canDelete}
             onCopyToTrip={onCopyToTrip}

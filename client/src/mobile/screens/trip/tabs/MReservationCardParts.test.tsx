@@ -1,6 +1,6 @@
 // FE-COMP-MRESCARD-001 to FE-COMP-MRESCARD-010
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Hotel, Plane } from 'lucide-react';
+import { Plane } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { useReservationCard } from '../../../../components/Planner/bookings/useReservationCard';
@@ -11,6 +11,7 @@ import {
   CardFiles,
   CardNotes,
   CardTitleButton,
+  CardTypeMarker,
   CardWhenAndCode,
 } from './MReservationCardParts';
 
@@ -36,21 +37,26 @@ function cardState(overrides: Partial<ReturnType<typeof useReservationCard>> = {
 }
 
 describe('MReservationCardParts', () => {
-  it('FE-COMP-MRESCARD-001: the title button shows the type pill and title, and opens the card (transport variant)', () => {
+  it('FE-COMP-MRESCARD-001: the title button names the type for assistive technology and opens the card', () => {
     const onOpen = vi.fn();
-    render(<CardTitleButton res={reservation()} TypeIcon={Plane} typeColor="#123456" onOpen={onOpen} t={t} />);
+    render(<CardTitleButton res={reservation()} onOpen={onOpen} t={t} />);
 
     const button = screen.getByRole('button');
     expect(button).toHaveTextContent('reservations.type.flight');
     expect(button).toHaveTextContent('LH 400');
     expect(screen.queryByText('reservations.needsReview')).toBeNull();
-    expect(button.querySelector('.lucide-plane')).toHaveStyle({ color: '#123456' });
+    expect(screen.getByText('reservations.type.flight')).toHaveClass('sr-only');
     fireEvent.click(button);
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
+  it('renders the category icon separately from the title', () => {
+    const { container } = render(<CardTypeMarker icon={Plane} color="#123456" />);
+    expect(container.querySelector('.lucide-plane')?.parentElement).toHaveStyle({ color: '#123456' });
+  });
+
   it('FE-COMP-MRESCARD-011: the title leads and may take two lines; the pills follow it and wrap under it', () => {
-    render(<CardTitleButton res={reservation()} TypeIcon={Plane} typeColor="#123456" onOpen={vi.fn()} t={t} />);
+    render(<CardTitleButton res={reservation()} onOpen={vi.fn()} t={t} />);
     const title = screen.getByText('LH 400');
     expect(title).toHaveClass('line-clamp-2', 'flex-[1_1_auto]', 'wide:basis-full');
     expect(title).not.toHaveClass('truncate');
@@ -79,8 +85,6 @@ describe('MReservationCardParts', () => {
     render(
       <CardTitleButton
         res={reservation({ type: 'hotel', title: 'Ryokan', needs_review: 1 } as Partial<Reservation>)}
-        TypeIcon={Hotel}
-        typeColor="#654321"
         onOpen={vi.fn()}
         t={t}
       />
@@ -93,9 +97,12 @@ describe('MReservationCardParts', () => {
   it('FE-COMP-MRESCARD-003: the actions call edit and delete', () => {
     const onEdit = vi.fn();
     const onDelete = vi.fn();
-    render(<CardActions onEdit={onEdit} onDelete={onDelete} t={t} />);
+    render(<CardActions title="LH 400" onEdit={onEdit} onDelete={onDelete} t={t} />);
 
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more' }));
     fireEvent.click(screen.getByRole('button', { name: 'common.edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more' }));
     fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
     expect(onEdit).toHaveBeenCalledOnce();
     expect(onDelete).toHaveBeenCalledOnce();
@@ -191,7 +198,7 @@ describe('MReservationCardParts', () => {
     const title = screen.getByText('Germany Departure Flight – Korea Arrival');
     const date = screen.getByText('Oct 21 – Oct 22');
     expect(title).toHaveClass('truncate');
-    expect(date).toHaveClass('flex-none');
+    expect(date).toHaveClass('flex-none', 'm-glass-badge');
     expect(title.contains(date)).toBe(false);
     expect(container.querySelector('button > div')).toHaveClass('flex-col');
   });

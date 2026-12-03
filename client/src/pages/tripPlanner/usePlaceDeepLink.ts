@@ -7,6 +7,7 @@ interface PlaceDeepLinkOptions {
   /** The places of this trip, empty until they are loaded. */
   placeIds: readonly number[];
   selectPlace: (placeId: number) => void;
+  navigationState?: unknown;
 }
 
 /**
@@ -15,7 +16,13 @@ interface PlaceDeepLinkOptions {
  * places are there, then leaves the URL, so a reload or the way back does not
  * open it again. An id the trip does not hold is dropped without a word.
  */
-export function usePlaceDeepLink({ searchParams, setSearchParams, placeIds, selectPlace }: PlaceDeepLinkOptions): void {
+export function usePlaceDeepLink({
+  searchParams,
+  setSearchParams,
+  placeIds,
+  selectPlace,
+  navigationState,
+}: PlaceDeepLinkOptions): void {
   const requested = searchParams.get('place');
   const known = requested !== null && placeIds.includes(Number(requested));
   const loaded = placeIds.length > 0;
@@ -28,7 +35,7 @@ export function usePlaceDeepLink({ searchParams, setSearchParams, placeIds, sele
         params.delete('place');
         return params;
       },
-      { replace: true }
+      { replace: true, ...(navigationState == null ? {} : { state: navigationState }) }
     );
-  }, [requested, known, loaded, selectPlace, setSearchParams]);
+  }, [requested, known, loaded, selectPlace, setSearchParams, navigationState]);
 }

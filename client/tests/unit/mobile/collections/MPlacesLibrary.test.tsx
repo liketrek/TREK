@@ -8,9 +8,11 @@ import { useTranslation } from '../../../../src/i18n';
 import type MCollTripPickerSheet from '../../../../src/mobile/screens/collections/MCollTripPickerSheet';
 import type MLibraryPlaceSheet from '../../../../src/mobile/screens/collections/MLibraryPlaceSheet';
 import MPlacesLibrary from '../../../../src/mobile/screens/collections/MPlacesLibrary';
+import { useAuthStore } from '../../../../src/store/authStore';
 import { useCollectionStore } from '../../../../src/store/collectionStore';
 import { useSaveToCollectionStore } from '../../../../src/store/saveToCollectionStore';
 import type { Category } from '../../../../src/types';
+import { buildUser } from '../../../helpers/factories';
 import {
   libraryDetail,
   libraryEntry,
@@ -21,8 +23,8 @@ import {
   tripDetail,
   tripOrigin,
 } from '../../../helpers/placesLibrary';
-import { act, fireEvent, render, screen } from '../../../helpers/render';
-import { resetAllStores } from '../../../helpers/store';
+import { act, fireEvent, render, screen, within } from '../../../helpers/render';
+import { resetAllStores, seedStore } from '../../../helpers/store';
 
 type MapProps = ComponentProps<typeof CollectionMap>;
 type SheetProps = ComponentProps<typeof MLibraryPlaceSheet>;
@@ -33,10 +35,14 @@ const seen = vi.hoisted(() => ({
   map: null as MapProps | null,
   sheet: null as SheetProps | null,
   picker: null as PickerProps | null,
+  options: null as Record<string, unknown> | null,
 }));
 
 vi.mock('../../../../src/components/Collections/usePlacesLibrary', () => ({
-  usePlacesLibrary: () => seen.lib,
+  usePlacesLibrary: (options: Record<string, unknown>) => {
+    seen.options = options;
+    return seen.lib;
+  },
 }));
 
 // Keep the map stack out of jsdom; what the screen hands it is the contract.
@@ -111,6 +117,11 @@ function setup(lib: Partial<PlacesLibraryState> = {}, over: Partial<Props> = {})
   return { ...view, props, lib: captured(seen.lib) };
 }
 
+function openFilters() {
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  return within(screen.getByRole('dialog', { name: 'Filters' }));
+}
+
 beforeEach(() => {
   resetAllStores();
   seen.lib = null;
@@ -145,7 +156,8 @@ describe('MPlacesLibrary: the head', () => {
   it('FE-MOB-PLACESLIB-003: where from opens with its counts and picks a kind', async () => {
     const user = userEvent.setup();
     const { lib } = setup({ counts: { all: 9, trip: 6, list: 4 } });
-    const [kindChip] = screen.getAllByRole('button', { name: 'All' });
+    const filters = openFilters();
+    const kindChip = filters.getByRole('button', { name: 'Places, All' });
     await user.click(kindChip);
     expect(kindChip).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: /^Trips/ })).toHaveTextContent('Trips6');
@@ -155,15 +167,15 @@ describe('MPlacesLibrary: the head', () => {
     expect(screen.queryByRole('button', { name: /^Lists/ })).not.toBeInTheDocument();
   });
 
-  it('FE-MOB-PLACESLIB-004: a chosen kind names itself on its chip', () => {
+  it('FE-MOB-PLACESLIB-004: a chosen kind is shown in the filter sheet', () => {
     setup({ kind: 'list' });
-    expect(screen.getByRole('button', { name: 'Lists' })).toHaveAttribute('aria-expanded', 'false');
+    expect(openFilters().getByRole('button', { name: 'Places, Lists' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('FE-MOB-PLACESLIB-005: status lists every status and picks one or all', async () => {
     const user = userEvent.setup();
     const { lib } = setup({ status: 'visited' });
-    const statusChip = screen.getByRole('button', { name: 'Visited' });
+    const statusChip = openFilters().getByRole('button', { name: 'Status, Visited' });
     await user.click(statusChip);
     await user.click(screen.getByRole('button', { name: 'Want to go' }));
     expect(lib.setStatus).toHaveBeenLastCalledWith('want');
@@ -182,7 +194,7 @@ describe('MPlacesLibrary: the head', () => {
   it('FE-MOB-PLACESLIB-006: category names the current one and picks another or all', async () => {
     const user = userEvent.setup();
     const { lib } = setup({ categoryId: 3 });
-    const chip = screen.getByRole('button', { name: 'Category: Restaurant' });
+    const chip = openFilters().getByRole('button', { name: 'Category, Restaurant' });
     await user.click(chip);
     await user.click(screen.getByRole('button', { name: 'Museum' }));
     expect(lib.setCategoryId).toHaveBeenLastCalledWith(5);
@@ -195,30 +207,28 @@ describe('MPlacesLibrary: the head', () => {
 
   it('FE-MOB-PLACESLIB-007: without categories there is no category chip', () => {
     setup({}, { categories: [] });
-    expect(screen.queryByRole('button', { name: /^Category:/ })).not.toBeInTheDocument();
+    expect(openFilters().queryByRole('button', { name: /^Category\b/ })).not.toBeInTheDocument();
   });
 
   it('FE-MOB-PLACESLIB-008: the order chip picks name or last changed', async () => {
     const user = userEvent.setup();
     const { lib } = setup();
-    await user.click(screen.getByRole('button', { name: 'Sort' }));
+    await user.click(openFilters().getByRole('button', { name: /^Sort\b/ }));
     expect(screen.getByRole('button', { name: 'Name (A–Z)' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Last changed' }));
     expect(lib.setSort).toHaveBeenCalledWith('updated');
   });
 
-  it('FE-MOB-PLACESLIB-009: a tap beside the open dropdown or on its chip again closes it', async () => {
+  it('FE-MOB-PLACESLIB-009: the filter sheet closes and resets its section', async () => {
     const user = userEvent.setup();
     setup();
-    const sortChip = screen.getByRole('button', { name: 'Sort' });
+    const panel = openFilters();
+    const sortChip = panel.getByRole('button', { name: /^Sort\b/ });
     await user.click(sortChip);
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(panel.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('button', { name: 'Last changed' })).not.toBeInTheDocument();
 
-    await user.click(sortChip);
-    expect(sortChip).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(sortChip);
-    expect(screen.queryByRole('button', { name: 'Last changed' })).not.toBeInTheDocument();
+    expect(openFilters().getByRole('button', { name: /^Sort\b/ })).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
@@ -307,9 +317,32 @@ describe('MPlacesLibrary: the place sheet', () => {
     const { props } = setup({ selectedKey: 'trip:42' });
     const sheet = captured(seen.sheet);
     act(() => sheet.onOpenList(3, 30));
-    expect(props.navigate).toHaveBeenLastCalledWith('/places/3?place=30');
+    expect(props.navigate).toHaveBeenLastCalledWith('/places/3?place=30', { state: 'mobile-places' });
     act(() => sheet.onOpenTrip(5, 42));
-    expect(props.navigate).toHaveBeenLastCalledWith('/trips/5?place=42');
+    expect(props.navigate).toHaveBeenLastCalledWith('/trips/5?place=42', { state: 'mobile-places' });
+  });
+
+  it('restores the selected entry, filters and map view on the return to All places', () => {
+    seedStore(useAuthStore, { user: buildUser({ id: 7 }) });
+    const first = setup(
+      { selectedKey: 'trip:42', search: 'Coffee', kind: 'trip', categoryId: 3, minRating: 4, tagNames: ['Morning'] },
+      { view: 'map' }
+    );
+    act(() => captured(seen.sheet).onOpenTrip(5, 42));
+    first.unmount();
+
+    const { props } = setup();
+    expect(seen.options).toMatchObject({
+      initialKey: 'trip:42',
+      initialFilters: {
+        search: 'Coffee',
+        kind: 'trip',
+        categoryId: 3,
+        minRating: 4,
+        tagNames: ['Morning'],
+      },
+    });
+    expect(props.onView).toHaveBeenCalledWith('map');
   });
 
   it('FE-MOB-PLACESLIB-017: keeping a trip place in a list hands over what the trip knows of it', () => {

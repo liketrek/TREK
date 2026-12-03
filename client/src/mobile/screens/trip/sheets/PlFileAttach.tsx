@@ -4,7 +4,7 @@ import { openFile } from '../../../../utils/fileDownload'
 import { isWalletPass } from '../../../../components/Files/FileManager.helpers'
 import type { TripFile } from '../../../../types'
 import type { TripPlanner } from '../MTripShell'
-import { AddFieldButton, Eyebrow } from './PlSheetChrome'
+import { AddFieldButton, Eyebrow, FormSheetSection } from './PlSheetChrome'
 
 interface PlFileAttachProps {
   planner: TripPlanner
@@ -19,9 +19,11 @@ interface PlFileAttachProps {
   linkable?: TripFile[]
   /** Links one; resolves true when it worked, which folds the list away. */
   onLink?: (file: TripFile) => Promise<boolean>
+  grouped?: boolean
 }
 
-const ITEM_CLS = 'flex w-full items-center gap-2 rounded-[10px] bg-[color:var(--m-ic)] px-2 py-[6px] text-start'
+const ITEM_CLS = 'flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-start'
+const ITEM_NAME = 'min-w-0 flex-1 break-words text-control font-medium text-m-ink'
 
 /**
  * Files row of the place and booking forms: picker pill plus the pending
@@ -30,15 +32,14 @@ const ITEM_CLS = 'flex w-full items-center gap-2 rounded-[10px] bg-[color:var(--
  * Clipboard paste is handled by the sheet's onPaste so it works from any
  * focused field.
  */
-export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttach = true, attached = [], linkable = [], onLink }: PlFileAttachProps) {
+export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttach = true, attached = [], linkable = [], onLink, grouped = false }: PlFileAttachProps) {
   const { t } = planner
   const inputRef = useRef<HTMLInputElement>(null)
   const [picking, setPicking] = useState(false)
   const canLink = !!onLink && linkable.length > 0
 
-  return (
-    <div>
-      <Eyebrow className="mb-[5px] mt-3 uppercase">{t('files.title')}</Eyebrow>
+  const contents = (
+    <>
       {(canAttach || canLink) && (
         <div className={`grid gap-2 ${canAttach && canLink ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {canLink && (
@@ -66,9 +67,9 @@ export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttac
               onClick={async () => { if (await onLink!(file)) setPicking(false) }}
               className={ITEM_CLS}
             >
-              <FileText size={11} strokeWidth={2} className="flex-none text-m-faint" />
-              <span dir="auto" className="min-w-0 flex-1 truncate font-geist text-[0.6875rem] text-m-ink">{file.original_name}</span>
-              <Link2 size={12} strokeWidth={2.2} className="flex-none text-m-faint" />
+              <FileText size={16} className="shrink-0 text-m-muted" aria-hidden />
+              <span dir="auto" className={ITEM_NAME}>{file.original_name}</span>
+              <Link2 size={16} className="shrink-0 text-m-muted" aria-hidden />
             </button>
           ))}
         </div>
@@ -78,28 +79,36 @@ export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttac
           {attached.map(file => (
             <button key={file.id} type="button" onClick={() => { void openFile(file.url, file.original_name) }} className={ITEM_CLS}>
               {isWalletPass(file.mime_type, file.original_name)
-                ? <Wallet size={11} strokeWidth={2} className="flex-none text-m-ink" />
-                : <FileText size={11} strokeWidth={2} className="flex-none text-m-faint" />}
-              <span dir="auto" className="min-w-0 flex-1 truncate font-geist text-[0.6875rem] font-medium text-m-ink">{file.original_name}</span>
-              <ExternalLink size={11} strokeWidth={2} className="flex-none text-m-faint" />
+                ? <Wallet size={16} className="shrink-0 text-m-ink" aria-hidden />
+                : <FileText size={16} className="shrink-0 text-m-muted" aria-hidden />}
+              <span dir="auto" className={ITEM_NAME}>{file.original_name}</span>
+              <ExternalLink size={16} className="shrink-0 text-m-muted" aria-hidden />
             </button>
           ))}
           {files.map((file, idx) => (
             <div key={`${file.name}-${idx}`} className={ITEM_CLS}>
-              <Paperclip size={11} strokeWidth={2} className="flex-none text-m-faint" />
-              <span dir="auto" className="min-w-0 flex-1 truncate font-geist text-[0.6875rem] text-m-muted">{file.name}</span>
+              <Paperclip size={16} className="shrink-0 text-m-muted" aria-hidden />
+              <span dir="auto" className={ITEM_NAME}>{file.name}</span>
               <button
                 type="button"
                 onClick={() => onRemove(idx)}
                 aria-label={t('common.delete')}
-                className="flex-none text-m-faint"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-m-ic text-m-muted"
               >
-                <X size={13} strokeWidth={2.2} />
+                <X size={16} aria-hidden />
               </button>
             </div>
           ))}
         </div>
       )}
+    </>
+  )
+  return grouped ? (
+    <FormSheetSection title={t('files.title')} className="mt-4">{contents}</FormSheetSection>
+  ) : (
+    <div>
+      <Eyebrow className="mb-1.5 mt-3">{t('files.title')}</Eyebrow>
+      {contents}
     </div>
   )
 }

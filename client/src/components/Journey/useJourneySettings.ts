@@ -168,8 +168,8 @@ export function useJourneySettings({ journey, onSaved, onRefresh, onContentChang
     }
   };
 
-  const handleRemoveContributor = async (c: JourneyContributor) => {
-    if (!window.confirm(t('journey.contributors.removeConfirm', { username: c.username }))) return;
+  const handleRemoveContributor = async (c: JourneyContributor, confirmed = false) => {
+    if (!confirmed && !window.confirm(t('journey.contributors.removeConfirm', { username: c.username }))) return;
     try {
       await journeyApi.removeContributor(journey.id, c.user_id);
       toast.success(t('journey.contributors.removed'));

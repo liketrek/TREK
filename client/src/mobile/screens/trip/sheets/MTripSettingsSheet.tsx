@@ -2,7 +2,9 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CloudDownload,
   Crown,
+  FileDown,
   Link2,
   LogOut,
   Pencil,
@@ -15,8 +17,11 @@ import {
   UserPlus,
   UserRound,
   Users,
+  Wallet,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import { useCostsMode } from '../../../../components/Budget/useCostsMode';
 import CustomSelect from '../../../../components/shared/CustomSelect';
 import { focusRevealedEditor } from '../../../../components/shared/dialogFocus';
 import { LinkedJournalIcon } from '../../../../components/Trips/LinkedJournalIcon';
@@ -32,34 +37,71 @@ import {
   type ListedMember,
 } from '../../../../components/Trips/useTripShare';
 import { useTranslation } from '../../../../i18n';
+import type { Trip } from '../../../../types';
 import MChip from '../../../components/MChip';
+import MIconBtn from '../../../components/MIconBtn';
 import MLinkField from '../../../components/MLinkField';
 import MSheet from '../../../components/MSheet';
 import MToggle from '../../../components/MToggle';
 import MConfirmSheet from '../../settings/MConfirmSheet';
-import {
-  SHEET_FIELD as FIELD,
-  INNER_CLS,
-  SHEET_PILL as PILL,
-  SHEET_PRIMARY as PRIMARY,
-  SHEET_ROUND as ROUND,
-  SHEET_ROUND_PRIMARY as ROUND_PRIMARY,
-  SheetSection as Section,
-  TileHeader,
-} from './MTripSheetUi';
+import MTripOfflinePage from './MTripOfflinePage';
+import { SHEET_PILL as PILL, SHEET_ROUND as ROUND, SHEET_ROUND_PRIMARY as ROUND_PRIMARY } from './MTripSheetUi';
+import { FIELD_CLS, FormSheetBody, FormSheetHeader, FormSheetSection } from './PlSheetChrome';
+
+const PRIMARY_ACTION =
+  'flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-m-act px-3 py-2 text-control font-semibold text-m-actfg disabled:opacity-40';
+const SECONDARY_ACTION =
+  'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-m-rowbr bg-m-sheetop px-2.5 py-2 text-control font-medium disabled:opacity-40';
 
 interface MTripSettingsSheetProps {
   open: boolean;
   onClose: () => void;
   tripId: number;
   tripTitle?: string;
+  trip?: Trip | null;
+  onEdit?: () => void;
+  onExport?: () => void;
   onMembersChanged?: () => void;
+  costsMemberCount?: number;
 }
 
 type Question =
   | { kind: 'transfer'; id: number; name: string }
   | { kind: 'remove'; id: number; self: boolean }
-  | { kind: 'guest'; id: number };
+  | { kind: 'guest'; id: number }
+  | { kind: 'unlinkJournal'; confirm: () => void };
+
+function Section({
+  title,
+  count,
+  hint,
+  children,
+}: {
+  title?: string;
+  count?: number;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <FormSheetSection
+      title={
+        title && (
+          <span className="flex items-center gap-2">
+            {title}
+            {count != null && (
+              <span className="rounded-full bg-m-ic px-2 py-0.5 text-caption text-m-muted">{count}</span>
+            )}
+          </span>
+        )
+      }
+    >
+      <div className="space-y-2.5">
+        {hint && <p className="text-caption leading-snug text-m-muted">{hint}</p>}
+        {children}
+      </div>
+    </FormSheetSection>
+  );
+}
 
 /** A person of the trip: the avatar, the name with its badges, and the round actions. */
 function PersonRow({
@@ -77,9 +119,7 @@ function PersonRow({
     <div className="flex min-h-[44px] items-center gap-[10px]">
       <TripMemberAvatar username={typeof name === 'string' ? name : '?'} avatarUrl={avatarUrl} size={34} />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-        <span className="min-w-0 truncate text-[length:calc(13.5px*var(--fs-scale-body,1))] font-semibold text-m-ink">
-          {name}
-        </span>
+        <span className="min-w-0 truncate text-control font-semibold text-m-ink">{name}</span>
         {badges}
       </div>
       {children}
@@ -102,7 +142,7 @@ function ShareLinkSection({ tripId }: { tripId: number }) {
               key={option.key}
               active={on}
               pressable
-              className={always ? 'opacity-70' : ''}
+              className={`min-h-10 ${always ? 'opacity-70' : ''}`}
               onClick={() => {
                 if (!always) void link.setPerm(option.key, !on);
               }}
@@ -126,13 +166,13 @@ function ShareLinkSection({ tripId }: { tripId: number }) {
           <button
             type="button"
             onClick={() => void link.remove()}
-            className="flex h-[38px] items-center justify-center gap-1.5 rounded-full text-[length:calc(12px*var(--fs-scale-body,1))] font-semibold text-[color:var(--m-st-danger)]"
+            className={`${SECONDARY_ACTION} w-full text-[color:var(--m-st-danger)]`}
           >
             <Trash2 size={13} strokeWidth={2.2} /> {t('share.deleteLink')}
           </button>
         </>
       ) : (
-        <button type="button" onClick={() => void link.create()} className={`${PRIMARY} justify-center`}>
+        <button type="button" onClick={() => void link.create()} className={PRIMARY_ACTION}>
           <Link2 size={14} strokeWidth={2.2} /> {t('share.createLink')}
         </button>
       )}
@@ -161,7 +201,7 @@ function InviteLinkSection({ tripId }: { tripId: number }) {
               type="button"
               onClick={() => void invite.create()}
               disabled={invite.busy}
-              className="flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[color:var(--m-ic)] text-[length:calc(12px*var(--fs-scale-body,1))] font-semibold text-m-ink disabled:opacity-40"
+              className={SECONDARY_ACTION}
             >
               <RefreshCw size={13} strokeWidth={2.2} /> {t('trip.invite.regenerate')}
             </button>
@@ -169,19 +209,14 @@ function InviteLinkSection({ tripId }: { tripId: number }) {
               type="button"
               onClick={() => void invite.remove()}
               disabled={invite.busy}
-              className="flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[color:var(--m-ic)] text-[length:calc(12px*var(--fs-scale-body,1))] font-semibold text-[color:var(--m-st-danger)] disabled:opacity-40"
+              className={`${SECONDARY_ACTION} text-[color:var(--m-st-danger)]`}
             >
               <Trash2 size={13} strokeWidth={2.2} /> {t('trip.invite.disable')}
             </button>
           </div>
         </>
       ) : (
-        <button
-          type="button"
-          onClick={() => void invite.create()}
-          disabled={invite.busy}
-          className={`${PRIMARY} justify-center`}
-        >
+        <button type="button" onClick={() => void invite.create()} disabled={invite.busy} className={PRIMARY_ACTION}>
           <UserPlus size={14} strokeWidth={2.2} /> {t('trip.invite.create')}
         </button>
       )}
@@ -194,8 +229,14 @@ type Translate = ReturnType<typeof useTranslation>['t'];
 type Ask = (question: Question) => void;
 
 /** What a question says and what its button does, by the kind of question. */
-function questionWords(question: Question | null, t: Translate): { text: string; action: string } {
+function questionWords(question: Question | null, t: Translate): { text: string; action: string; title?: string } {
   if (!question) return { text: '', action: '' };
+  if (question.kind === 'unlinkJournal')
+    return {
+      title: t('trip.journal.unlinkTitle'),
+      text: t('trip.journal.unlinkMessage'),
+      action: t('trip.journal.unlink'),
+    };
   if (question.kind === 'transfer')
     return { text: t('members.confirmTransfer', { name: question.name }), action: t('members.makeOwner') };
   if (question.kind === 'guest') return { text: t('members.confirmRemoveGuest'), action: t('members.removeAccess') };
@@ -293,16 +334,18 @@ function AccessSection({ m, ask }: { m: Members; ask: Ask }) {
       {m.loading && m.realMembers.length === 0 ? (
         <div className="h-[44px] animate-pulse rounded-full bg-[color:var(--m-ic)]" />
       ) : (
-        m.realMembers.map((member) => (
-          <PersonRow
-            key={member.id}
-            name={member.username}
-            avatarUrl={member.avatar_url ?? null}
-            badges={<MemberBadges member={member} m={m} />}
-          >
-            <MemberActions member={member} m={m} ask={ask} />
-          </PersonRow>
-        ))
+        <div className="divide-y divide-m-rowbr">
+          {m.realMembers.map((member) => (
+            <PersonRow
+              key={member.id}
+              name={member.username}
+              avatarUrl={member.avatar_url ?? null}
+              badges={<MemberBadges member={member} m={m} />}
+            >
+              <MemberActions member={member} m={m} ask={ask} />
+            </PersonRow>
+          ))}
+        </div>
       )}
     </Section>
   );
@@ -324,7 +367,7 @@ function GuestRow({ guest, m, ask }: { guest: Members['guests'][number]; m: Memb
           if (e.key === 'Escape') m.cancelRename();
         }}
         onBlur={() => void m.commitRename(guest.id)}
-        className={FIELD}
+        className={FIELD_CLS}
       />
     );
   }
@@ -369,9 +412,13 @@ function GuestsSection({ m, ask }: { m: Members; ask: Ask }) {
       count={m.guests.length > 0 ? m.guests.length : undefined}
       hint={t('members.guestsHint')}
     >
-      {m.guests.map((guest) => (
-        <GuestRow key={guest.id} guest={guest} m={m} ask={ask} />
-      ))}
+      {m.guests.length > 0 && (
+        <div className="divide-y divide-m-rowbr">
+          {m.guests.map((guest) => (
+            <GuestRow key={guest.id} guest={guest} m={m} ask={ask} />
+          ))}
+        </div>
+      )}
       {m.isCurrentOwner && (
         <div className="flex gap-2">
           <input
@@ -382,7 +429,7 @@ function GuestsSection({ m, ask }: { m: Members; ask: Ask }) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') void m.addGuest();
             }}
-            className={FIELD}
+            className={FIELD_CLS}
           />
           <button
             type="button"
@@ -408,31 +455,31 @@ function AddonsSection({ tripId }: { tripId: number }) {
       {loading ? (
         <div className="h-[44px] animate-pulse rounded-full bg-[color:var(--m-ic)]" />
       ) : (
-        rows.map((row) => (
-          <div key={row.id} className="flex min-h-[44px] items-center gap-[10px]">
-            <span
-              className={`flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-[color:var(--m-ic)] ${row.enabled ? 'text-m-ink' : 'text-m-faint'}`}
-            >
-              <row.Icon size={16} strokeWidth={2} />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-              <span className="min-w-0 truncate text-[length:calc(13.5px*var(--fs-scale-body,1))] font-semibold text-m-ink">
-                {row.name}
+        <div className="divide-y divide-m-rowbr">
+          {rows.map((row) => (
+            <div key={row.id} className="flex min-h-[44px] items-center gap-[10px]">
+              <span
+                className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-m-sheetop ${row.enabled ? 'text-m-ink' : 'text-m-faint'}`}
+              >
+                <row.Icon size={16} strokeWidth={2} />
               </span>
-              {row.ownChoice && (
-                <span className={`${PILL} bg-[color:var(--m-ic)] text-m-muted`}>{t('trip.addons.thisTripOnly')}</span>
-              )}
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                <span className="min-w-0 truncate text-control font-semibold text-m-ink">{row.name}</span>
+                {row.ownChoice && (
+                  <span className={`${PILL} bg-[color:var(--m-ic)] text-m-muted`}>{t('trip.addons.thisTripOnly')}</span>
+                )}
+              </div>
+              <MToggle checked={row.enabled} onChange={row.toggle} ariaLabel={row.name} disabled={row.busy} />
             </div>
-            <MToggle checked={row.enabled} onChange={row.toggle} ariaLabel={row.name} disabled={row.busy} />
-          </div>
-        ))
+          ))}
+        </div>
       )}
     </Section>
   );
 }
 
 /** The areas the sheet opens into, each a page of its own. */
-type Page = 'people' | 'sharing' | 'journal' | 'addons';
+type Page = 'people' | 'sharing' | 'journal' | 'addons' | 'offline' | 'costs';
 
 /** One row of the sheet's first page: an icon tile, the area's name, what it holds, a chevron. */
 function AreaRow({
@@ -447,13 +494,13 @@ function AreaRow({
   onOpen: () => void;
 }) {
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-2.5 py-[11px] text-start">
-      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-[color:var(--m-ic)] text-m-ink">
+    <button type="button" onClick={onOpen} className="flex min-h-12 w-full items-center gap-3 px-2.5 py-2 text-start">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-m-sheetop text-m-ink" aria-hidden>
         {icon}
       </span>
       <span className="min-w-0 flex-1 truncate text-body font-semibold text-m-ink">{label}</span>
-      {value && <span className="flex-none font-geist text-caption font-semibold text-m-muted">{value}</span>}
-      <ChevronRight size={16} strokeWidth={2} className="flex-none text-m-faint rtl:rotate-180" />
+      {value && <span className="flex-none text-caption font-semibold text-m-muted">{value}</span>}
+      <ChevronRight size={16} strokeWidth={2} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />
     </button>
   );
 }
@@ -472,11 +519,17 @@ export default function MTripSettingsSheet({
   onClose,
   tripId,
   tripTitle,
+  trip,
+  onEdit,
+  onExport,
   onMembersChanged,
+  costsMemberCount,
 }: MTripSettingsSheetProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const m = useTripMembers({ isOpen: open, tripId, onClose, onMembersChanged });
   const journalVisible = useTripJournalSectionVisible(tripId);
+  const costsMode = useCostsMode(trip, costsMemberCount ?? 0, Boolean(costsMemberCount));
   const [question, setQuestion] = useState<Question | null>(null);
   const [page, setPage] = useState<Page | null>(null);
   // Opened again, the sheet starts on its list.
@@ -491,7 +544,8 @@ export default function MTripSettingsSheet({
     if (!question) return;
     if (question.kind === 'transfer') void m.transfer(question.id);
     else if (question.kind === 'remove') void m.remove(question.id, question.self);
-    else void m.removeGuest(question.id);
+    else if (question.kind === 'guest') void m.removeGuest(question.id);
+    else question.confirm();
     setQuestion(null);
   };
 
@@ -500,41 +554,45 @@ export default function MTripSettingsSheet({
     sharing: t('trip.settings.sharing'),
     journal: t('trip.journal.title'),
     addons: t('trip.settings.addons'),
+    offline: t('settings.tabs.offline'),
+    costs: t('trip.tabs.budget'),
   };
   const people = m.realMembers.length + m.guests.length;
 
   return (
     <>
-      <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={t('trip.settings.title')}>
-        <div className="flex-none px-[18px] pt-4">
-          <TileHeader
-            icon={
-              page ? (
-                <button
-                  type="button"
-                  onClick={() => setPage(null)}
-                  aria-label={t('common.back')}
-                  className="flex h-full w-full items-center justify-center"
-                >
-                  <ChevronLeft size={19} strokeWidth={2} className="rtl:rotate-180" />
-                </button>
-              ) : (
-                <Settings2 size={19} strokeWidth={1.8} />
-              )
-            }
-            title={page ? pageTitle[page] : t('trip.settings.title')}
-            sub={tripTitle}
-            onClose={onClose}
-            closeLabel={t('common.close')}
-          />
-        </div>
-
-        <div className="m-scroll-fade mt-2 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
+      <MSheet
+        open={open}
+        covered={!open}
+        onClose={page ? () => setPage(null) : onClose}
+        variant="card"
+        material="glass"
+        form
+        ariaLabel={page ? pageTitle[page] : t('trip.settings.title')}
+      >
+        <FormSheetHeader
+          icon={Settings2}
+          leading={
+            page && (
+              <MIconBtn ariaLabel={t('common.back')} onClick={() => setPage(null)} variant="neutral" size={40}>
+                <ChevronLeft size={19} className="rtl:rotate-180" aria-hidden />
+              </MIconBtn>
+            )
+          }
+          title={page ? pageTitle[page] : t('trip.settings.title')}
+          subtitle={tripTitle}
+          onClose={onClose}
+          closeLabel={t('common.close')}
+        />
+        <FormSheetBody className="space-y-4">
           {page === null && (
             <nav
               aria-label={t('trip.settings.title')}
-              className={`flex flex-col divide-y divide-[color:var(--m-rowbr)] rounded-[18px] px-1.5 ${INNER_CLS}`}
+              className="flex flex-col divide-y divide-m-rowbr rounded-[14px] bg-m-ic px-1.5"
             >
+              {onEdit && (
+                <AreaRow icon={<Pencil size={16} strokeWidth={2} />} label={t('dashboard.editTrip')} onOpen={onEdit} />
+              )}
               <AreaRow
                 icon={<Users size={16} strokeWidth={2} />}
                 label={pageTitle.people}
@@ -562,6 +620,25 @@ export default function MTripSettingsSheet({
                   onOpen={() => setPage('addons')}
                 />
               )}
+              {costsMode.offered && (
+                <AreaRow
+                  icon={<Wallet size={16} strokeWidth={2} />}
+                  label={pageTitle.costs}
+                  onOpen={() => setPage('costs')}
+                />
+              )}
+              <AreaRow
+                icon={<CloudDownload size={16} strokeWidth={2} />}
+                label={pageTitle.offline}
+                onOpen={() => setPage('offline')}
+              />
+              {onExport && (
+                <AreaRow
+                  icon={<FileDown size={16} strokeWidth={2} />}
+                  label={t('mobileTrip.export')}
+                  onOpen={onExport}
+                />
+              )}
             </nav>
           )}
           {page === 'people' && (
@@ -576,15 +653,45 @@ export default function MTripSettingsSheet({
               <InviteLinkSection tripId={tripId} />
             </>
           )}
-          {page === 'journal' && <TripJournalLinkSection tripId={tripId} />}
+          {page === 'journal' && (
+            <TripJournalLinkSection
+              tripId={tripId}
+              requestUnlink={(confirm) => setQuestion({ kind: 'unlinkJournal', confirm })}
+            />
+          )}
           {page === 'addons' && m.isCurrentOwner && <AddonsSection tripId={tripId} />}
-        </div>
+          {page === 'costs' && costsMode.offered && (
+            <div className="space-y-2 rounded-[14px] bg-m-ic p-3">
+              <div className="flex min-h-11 items-center gap-3">
+                <span className="min-w-0 flex-1 text-control font-semibold">{t('costs.mode.label')}</span>
+                <MToggle
+                  checked={costsMode.splitting}
+                  onChange={(value) => void costsMode.setSplitting(value)}
+                  ariaLabel={t('costs.mode.label')}
+                  disabled={costsMode.saving}
+                />
+              </div>
+              <p className="text-caption text-m-muted">
+                {costsMode.splitting ? t('costs.mode.hintSplit') : t('costs.mode.hintTotals')}
+              </p>
+            </div>
+          )}
+          <MTripOfflinePage
+            key={tripId}
+            trip={trip}
+            open={open && page === 'offline'}
+            onOpenSettings={() => {
+              onClose();
+              void navigate('/settings?tab=offline');
+            }}
+          />
+        </FormSheetBody>
       </MSheet>
 
       <MConfirmSheet
         open={question != null}
         onClose={() => setQuestion(null)}
-        title={words.action}
+        title={words.title ?? words.action}
         message={words.text}
         confirmLabel={words.action}
         cancelLabel={t('common.cancel')}

@@ -15,6 +15,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Dosyaları Göster',
   'reservations.editTitle': 'Rezervasyonu Düzenle',
   'reservations.status': 'Durum',
+  'reservations.bookingStatus': 'Rezervasyon durumu',
   'reservations.datetime': 'Tarih ve Saat',
   'reservations.startTime': 'Başlangıç ​​zamanı',
   'reservations.endTime': 'Bitiş zamanı',

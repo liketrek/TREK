@@ -1,6 +1,7 @@
 // FE-MOB-PLACESHEETSHELL-001 to FE-MOB-PLACESHEETSHELL-005: the frame of the one place view
 // on the phone, the same from All places and from a list.
-import { fireEvent, render, screen } from '../../../../tests/helpers/render';
+import { act, fireEvent, render, screen } from '../../../../tests/helpers/render';
+import { closeTopOverlay } from '../../../hooks/overlayStack';
 import MPlaceSheetShell from './MPlaceSheetShell';
 
 const t = (k: string) => k;
@@ -15,7 +16,6 @@ function setup(over: Partial<Props> = {}) {
       name="Colosseum"
       category={{ name: 'Sights', color: '#123456', icon: 'landmark' }}
       cover={null}
-      seed={3}
       address="Piazza del Colosseo"
       lat={41.89}
       lng={12.49}
@@ -40,7 +40,7 @@ describe('MPlaceSheetShell', () => {
     expect(document.querySelector('[role="dialog"] img')).toBeNull();
   });
 
-  it('FE-MOB-PLACESHEETSHELL-002: a picture covers the band, the controls sit before close, which closes', () => {
+  it('FE-MOB-PLACESHEETSHELL-002: the header photo opens larger and returns to the details on close', () => {
     const { onClose } = setup({
       cover: '/uploads/c.jpg',
       controls: (
@@ -50,9 +50,24 @@ describe('MPlaceSheetShell', () => {
       ),
     });
     expect(document.querySelector('[role="dialog"] img')).toHaveAttribute('src', '/uploads/c.jpg');
+    const cover = screen.getByRole('button', { name: 'collections.coverImage' });
+    expect(cover.parentElement).toContainElement(screen.getByRole('heading', { name: 'Colosseum' }));
     const close = screen.getByRole('button', { name: 'common.close' });
     const control = screen.getByRole('button', { name: 'change picture' });
     expect(control.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(cover);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('img', { name: 'Colosseum' })).toHaveAttribute('src', '/uploads/c.jpg');
+    fireEvent.click(screen.getByRole('button', { name: 'Close image' }));
+    fireEvent.click(screen.getByRole('button', { name: 'collections.coverImage' }));
+    fireEvent.keyDown(screen.getByRole('img', { name: 'Colosseum' }), { key: 'Escape' });
+    expect(screen.queryByRole('img', { name: 'Colosseum' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'collections.coverImage' }));
+    act(() => {
+      expect(closeTopOverlay()).toBe(true);
+    });
+    expect(close).toBeVisible();
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);
   });

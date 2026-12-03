@@ -26,6 +26,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'Εικόνες, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Μέγ. 50 MB',
   'files.uploading': 'Μεταφόρτωση...',
   'files.filterAll': 'Όλα',
+  'files.search': 'Αναζήτηση αρχείων',
+  'files.noMatches': 'Δεν βρέθηκαν αρχεία',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'Εικόνες',
   'files.filterDocs': 'Έγγραφα',

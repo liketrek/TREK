@@ -83,7 +83,7 @@ export default function MNavRail() {
 
   const path = location.pathname;
   const nothingToCreate = path.startsWith('/settings') || path.startsWith('/admin');
-  // /vacay draws its own action (the year/editor switch) into the head, as it
+  // /vacay draws its own action (jump to today) into the head, as it
   // does into the dock's centre on the phone; until it has, the slot stays empty.
   const screenOwnsHead = path.startsWith('/vacay');
   const searchFab = path.startsWith('/atlas');

@@ -248,6 +248,7 @@ export function useDashboard() {
     // data + derived
     spotlight, heroBundle, stats, upcoming, gridTrips, isLoading,
     showFirstTripPrompt,
+    hasTrips: trips.length > 0 || archivedTrips.length > 0,
     loadError: loadError || authCheckFailed, retryLoad,
     // Pull-to-refresh on mobile: the same quiet read, no loading state.
     refreshQuietly,

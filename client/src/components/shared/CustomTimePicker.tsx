@@ -4,6 +4,7 @@ import { Clock } from 'lucide-react'
 import { useSettingsStore } from '../../store/settingsStore'
 import { formatClockTime, parseMeridiemTime } from '../../utils/formatters'
 import { useAnchoredPosition } from '../../hooks/useAnchoredPosition'
+import { useOverlay } from '../../hooks/overlayStack'
 import { TimeSpinnerColumn } from './TimeSpinnerColumn'
 import { spinnerButtonStyle } from './timeSpinnerStyle'
 
@@ -26,6 +27,7 @@ interface CustomTimePickerProps {
 export default function CustomTimePicker({ value, onChange, placeholder = '00:00', style = {}, disabled = false, ...aria }: CustomTimePickerProps) {
   const is12h = useSettingsStore(s => s.settings.time_format) === '12h'
   const [open, setOpen] = useState(false)
+  useOverlay(open, () => setOpen(false), true)
   const [inputFocused, setInputFocused] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const dropRef = useRef<HTMLDivElement>(null)
@@ -142,7 +144,7 @@ export default function CustomTimePicker({ value, onChange, placeholder = '00:00
           onChange={handleInput}
           onFocus={() => setInputFocused(true)}
           onBlur={() => { setInputFocused(false); handleBlur() }}
-          placeholder={is12h ? '2:30 PM' : placeholder}
+          placeholder={is12h && placeholder ? '2:30 PM' : placeholder}
           disabled={disabled}
           style={{
             flex: 1, border: 'none', outline: 'none', background: 'transparent',

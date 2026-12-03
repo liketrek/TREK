@@ -86,10 +86,8 @@ describe('PlaceRow', () => {
     fullPlace: undefined,
     linkedReservations: [],
     chrome: chrome(),
-    reorder: REORDER,
     onOpen: vi.fn(),
-    onEdit: vi.fn(),
-    onRemove: vi.fn(),
+    onActions: vi.fn(),
   }
 
   it('FE-MOB-PLROW-004: shows name, formatted time and the address subtitle', () => {
@@ -159,22 +157,15 @@ describe('PlaceRow', () => {
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
-  it('FE-MOB-PLROW-012: edit mode swaps the avatar for edit/remove circles plus the reorder slot', () => {
-    const onEdit = vi.fn()
-    const onRemove = vi.fn()
+  it('FE-MOB-PLROW-012: the edit-mode menu trigger keeps place inspection separate', () => {
+    const onActions = vi.fn()
     const onOpen = vi.fn()
     render(
-      <PlaceRow {...props} chrome={chrome(true)} onEdit={onEdit} onRemove={onRemove} onOpen={onOpen} />,
+      <PlaceRow {...props} chrome={chrome(true)} onActions={onActions} onOpen={onOpen} />,
     )
 
-    expect(screen.getByTestId('reorder')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByLabelText('common.edit'))
-    fireEvent.click(screen.getByLabelText('planner.removeFromDay'))
-
-    expect(onEdit).toHaveBeenCalledTimes(1)
-    expect(onRemove).toHaveBeenCalledTimes(1)
-    // the circles stop propagation so the row does not also open
+    fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more: Museum' }))
+    expect(onActions).toHaveBeenCalledTimes(1)
     expect(onOpen).not.toHaveBeenCalled()
   })
 })
@@ -186,7 +177,7 @@ describe('TransportRow', () => {
     metadata: { airline: 'Lufthansa', flight_number: 'LH714', departure_airport: 'MUC', arrival_airport: 'HND' },
   } as unknown as TransportEntry
 
-  const base = { dayId: 2, chrome: chrome(), reorder: REORDER, onOpen: vi.fn() }
+  const base = { dayId: 2, chrome: chrome(), onOpen: vi.fn() }
 
   it('FE-MOB-PLROW-013: shows a single-day booking as a start–end range with the flight subtitle', () => {
     const { container } = render(<TransportRow {...base} res={FLIGHT} />)
@@ -254,10 +245,14 @@ describe('TransportRow', () => {
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
-  it('FE-MOB-PLROW-020: edit mode shows the reorder slot instead of the avatar', () => {
-    render(<TransportRow {...base} res={FLIGHT} chrome={chrome(true)} />)
+  it('FE-MOB-PLROW-020: edit mode opens the booking actions from a separate button', () => {
+    const onActions = vi.fn()
+    const onOpen = vi.fn()
+    render(<TransportRow {...base} res={FLIGHT} chrome={chrome(true)} onActions={onActions} onOpen={onOpen} />)
 
-    expect(screen.getByTestId('reorder')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more: LH 714 to Tokyo' }))
+    expect(onActions).toHaveBeenCalledOnce()
+    expect(onOpen).not.toHaveBeenCalled()
   })
 })
 
@@ -383,7 +378,7 @@ describe('TransitRow', () => {
     render(<TransitRow {...base} open={false} chrome={chrome(true)} onOpenJourney={onOpenJourney} />)
 
     expect(screen.getByTestId('reorder')).toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('common.edit'))
+    fireEvent.click(screen.getByRole('button', { name: 'transit.journey' }))
 
     expect(onOpenJourney).toHaveBeenCalledTimes(1)
   })
@@ -592,10 +587,8 @@ describe('PlaceRow blur booking codes (#2457)', () => {
     assignment: assignment(),
     fullPlace: undefined,
     chrome: chrome(),
-    reorder: REORDER,
     onOpen: vi.fn(),
-    onEdit: vi.fn(),
-    onRemove: vi.fn(),
+    onActions: vi.fn(),
   }
   const blurOn = (on: boolean) =>
     useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, blur_booking_codes: on } })

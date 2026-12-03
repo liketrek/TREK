@@ -1,7 +1,14 @@
 import type { RefObject } from 'react';
 import { useEffect } from 'react';
+import { closeTopOverlay, hasOpenOverlay } from '../../hooks/overlayStack';
 import { tickHaptic } from '../../native/haptics';
-import { closeTopOverlay, hasOpenOverlay } from '../overlayStack';
+import {
+  currentTranslation,
+  isMotionReduced,
+  releaseVelocity,
+  sampleMotion,
+  type MotionSample,
+} from '../gestureMotion';
 import { skipNextRouteTransition } from '../routeTransition';
 
 /**
@@ -33,10 +40,13 @@ function canGoBack(): boolean {
 export default function MEdgeBack({ target, enabled }: { target: RefObject<HTMLElement | null>; enabled: boolean }) {
   useEffect(() => {
     if (!enabled) return;
-    let start: { x: number; y: number; t: number } | null = null;
+    let start: { x: number; y: number } | null = null;
     let claimed = false;
     let overlay = false;
-    let last = { x: 0, t: 0 };
+    let samples: MotionSample[] = [];
+    let grabOffset = 0;
+    let navigationTimer: number | undefined;
+    let frame = 0;
 
     const move = (x: number, transition: string) => {
       const el = target.current;
@@ -45,17 +55,25 @@ export default function MEdgeBack({ target, enabled }: { target: RefObject<HTMLE
       el.style.transform = x ? `translateX(${x}px)` : '';
       el.style.boxShadow = x ? '-16px 0 40px -12px rgba(0,0,0,.35)' : '';
     };
+    const settle = () => move(0, 'transform 260ms var(--ease-drawer), box-shadow 260ms');
+
+    const onCancel = () => {
+      if (claimed && !overlay) settle();
+      start = null;
+      claimed = false;
+      grabOffset = 0;
+    };
 
     const onStart = (e: TouchEvent) => {
-      claimed = false;
-      start = null;
+      onCancel();
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
       if (t.clientX > EDGE_PX) return;
+      if (navigationTimer !== undefined) return;
       overlay = hasOpenOverlay();
       if (!overlay && !canGoBack()) return;
-      start = { x: t.clientX, y: t.clientY, t: e.timeStamp };
-      last = { x: t.clientX, t: e.timeStamp };
+      start = { x: t.clientX, y: t.clientY };
+      samples = [{ position: t.clientX, time: e.timeStamp }];
     };
 
     const onMove = (e: TouchEvent) => {
@@ -70,24 +88,26 @@ export default function MEdgeBack({ target, enabled }: { target: RefObject<HTMLE
         }
         if (dx < CLAIM_PX || dx < Math.abs(dy) * AXIS_BIAS) return;
         claimed = true;
+        if (!overlay) grabOffset = currentTranslation(target.current, 'x');
       }
       if (e.cancelable) e.preventDefault();
-      last = { x: t.clientX, t: e.timeStamp };
+      sampleMotion(samples, t.clientX, e.timeStamp);
       // An open sheet closes on release; the page itself stays put under it.
-      if (!overlay) move(Math.max(0, dx), 'none');
+      if (!overlay && !isMotionReduced()) move(Math.max(0, grabOffset + dx), 'none');
     };
 
     const onEnd = (e: TouchEvent) => {
       const s = start;
       start = null;
       if (!s || !claimed) return;
-      const x = e.changedTouches[0]?.clientX ?? last.x;
-      const dx = Math.max(0, x - s.x);
-      const v = (x - last.x) / Math.max(1, e.timeStamp - last.t) || dx / Math.max(1, e.timeStamp - s.t);
+      claimed = false;
+      const x = e.changedTouches[0]?.clientX ?? samples[samples.length - 1].position;
+      const dx = Math.max(0, grabOffset + x - s.x);
+      const v = releaseVelocity(samples, x, e.timeStamp);
       const width = window.innerWidth;
-      const commit = dx > width * COMMIT_SHARE || v > FLICK_V;
+      const commit = dx > 0 && (dx > width * COMMIT_SHARE || v > FLICK_V);
       if (!commit) {
-        move(0, 'transform 260ms var(--ease-drawer), box-shadow 260ms');
+        if (!overlay) settle();
         return;
       }
       tickHaptic();
@@ -95,24 +115,34 @@ export default function MEdgeBack({ target, enabled }: { target: RefObject<HTMLE
         closeTopOverlay();
         return;
       }
-      move(width, 'transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)');
-      window.setTimeout(() => {
+      if (isMotionReduced()) {
+        skipNextRouteTransition();
+        window.history.back();
+        move(0, 'none');
+        return;
+      }
+      const duration = Math.round(Math.min(240, Math.max(120, (width - dx) / Math.max(v, 1.2))));
+      move(width, `transform ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1)`);
+      navigationTimer = window.setTimeout(() => {
+        navigationTimer = undefined;
         skipNextRouteTransition();
         window.history.back();
         // The page that comes back takes the place without a slide of its own.
-        requestAnimationFrame(() => move(0, 'none'));
-      }, 190);
+        frame = requestAnimationFrame(() => move(0, 'none'));
+      }, duration);
     };
 
     document.addEventListener('touchstart', onStart, { passive: true });
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onEnd, { passive: true });
-    document.addEventListener('touchcancel', onEnd, { passive: true });
+    document.addEventListener('touchcancel', onCancel, { passive: true });
     return () => {
       document.removeEventListener('touchstart', onStart);
       document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchend', onEnd);
-      document.removeEventListener('touchcancel', onEnd);
+      document.removeEventListener('touchcancel', onCancel);
+      window.clearTimeout(navigationTimer);
+      cancelAnimationFrame(frame);
       move(0, 'none');
     };
   }, [enabled, target]);

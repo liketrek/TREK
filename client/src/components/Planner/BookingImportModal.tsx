@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useSharedImportStore } from '../../native/sharedFiles'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type ReactNode, type DragEventHandler } from 'react'
 import { Upload, X } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { reservationsApi, healthApi } from '../../api/client'
@@ -11,13 +11,34 @@ import { saveImportFiles } from '../../db/offlineDb'
 import { isEffectivelyOffline } from '../../sync/networkMode'
 import TripMailForward from '../MailIngest/TripMailForward'
 
-interface BookingImportModalProps {
+export interface BookingImportModalProps {
   isOpen: boolean
   onClose: () => void
   tripId: number
   /** The tab this import was started from, carried into the job so the review
    *  can pick the right form for an item whose type had to be guessed (#2076). */
   kind?: 'transports' | 'bookings'
+  renderContent?: (view: BookingImportView) => ReactNode
+}
+
+export interface BookingImportView {
+  tripId: number
+  files: File[]
+  fileInput: ReactNode
+  pickFiles: () => void
+  removeFile: (index: number) => void
+  dragHandlers: {
+    onDragOver: DragEventHandler
+    onDragLeave: DragEventHandler
+    onDrop: DragEventHandler
+  }
+  isDragOver: boolean
+  loading: boolean
+  error: string
+  available: boolean | null
+  readsPhotos: boolean
+  handleClose: () => void
+  handleParse: () => Promise<void>
 }
 
 const ACCEPTED_EXTS = ['.eml', '.pdf', '.pkpass', '.html', '.htm', '.txt']
@@ -30,7 +51,7 @@ const MAX_FILES = 5
  * (progress over the WebSocket). When it finishes, the trip page opens the per-item
  * review flow — so the user can navigate and keep editing while it works.
  */
-export default function BookingImportModal({ isOpen, onClose, tripId, kind }: BookingImportModalProps) {
+export default function BookingImportModal({ isOpen, onClose, tripId, kind, renderContent }: BookingImportModalProps) {
   const { t } = useTranslation()
   const addTask = useBackgroundTasksStore((s) => s.addTask)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -44,6 +65,7 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind }: Bo
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [aiParsing, setAiParsing] = useState(false)
+  const [uploadAvailable, setUploadAvailable] = useState<boolean | null>(null)
   const [readsPhotos, setReadsPhotos] = useState(false)
   // Only a model that reads images can do anything with a photo, so photos are offered only then.
   const acceptedExts: readonly string[] = readsPhotos ? [...ACCEPTED_EXTS, ...LLM_PHOTO_EXTENSIONS] : ACCEPTED_EXTS
@@ -60,6 +82,7 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind }: Bo
       setIsDragOver(false)
       setLoading(false)
       setError('')
+      setUploadAvailable(null)
     }
   }
 
@@ -72,8 +95,22 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind }: Bo
 
   useEffect(() => {
     if (!isOpen) return
-    healthApi.features().then((f) => setAiParsing(!!f.aiParsing)).catch(() => setAiParsing(false))
-    llmRepo.readsPhotos().then(setReadsPhotos).catch(() => setReadsPhotos(false))
+    let active = true
+    healthApi.features().then((f) => {
+      if (!active) return
+      setAiParsing(!!f.aiParsing)
+      setUploadAvailable(!!(f.bookingImport || f.aiParsing))
+    }).catch(() => {
+      if (!active) return
+      setAiParsing(false)
+      // Let the import endpoint report a connection or capability error if the feature check fails.
+      setUploadAvailable(true)
+    })
+    llmRepo.readsPhotos().then(
+      (supported) => { if (active) setReadsPhotos(supported) },
+      () => { if (active) setReadsPhotos(false) }
+    )
+    return () => { active = false }
   }, [isOpen])
 
   const handleClose = () => { reset(); onClose() }
@@ -115,7 +152,7 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind }: Bo
 
   // Start the parse in the background and close — the widget takes it from here.
   const handleParse = async () => {
-    if (files.length === 0 || loading) return
+    if (files.length === 0 || loading || (renderContent && !uploadAvailable)) return
     // Reading a booking runs on the server: offline there is nothing to send it to.
     if (isEffectivelyOffline()) { setError(t('reservations.needsConnection')); return }
     setLoading(true)
@@ -135,6 +172,27 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind }: Bo
   }
 
   if (!isOpen) return null
+
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept={acceptedExts.join(',')}
+      multiple
+      hidden
+      onChange={handleInputChange}
+    />
+  )
+
+  if (renderContent) {
+    return renderContent({
+      tripId, files, fileInput, isDragOver, loading, error, available: uploadAvailable, readsPhotos,
+      pickFiles: () => fileInputRef.current?.click(),
+      removeFile: index => setFiles(current => current.filter((_, i) => i !== index)),
+      dragHandlers: { onDragOver: handleDragOver, onDragLeave: handleDragLeave, onDrop: handleDrop },
+      handleClose, handleParse,
+    })
+  }
 
   return createPortal(
     <div
@@ -169,14 +227,7 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind }: Bo
             {readsPhotos && <> {t('reservations.import.acceptedPhotos')}</>}
           </div>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={acceptedExts.join(',')}
-            multiple
-            style={{ display: 'none' }}
-            onChange={handleInputChange}
-          />
+          {fileInput}
 
           <button
             type="button"
@@ -224,7 +275,7 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind }: Bo
             {t('common.cancel')}
           </button>
           <button type="button"
-            onClick={handleParse}
+            onClick={() => void handleParse()}
             disabled={files.length === 0 || loading}
             className={files.length > 0 && !loading ? 'bg-accent text-accent-text' : 'bg-surface-tertiary text-content-faint'}
             style={{ padding: '8px 16px', borderRadius: 10, border: 'none', fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 500, cursor: files.length > 0 && !loading ? 'pointer' : 'default', fontFamily: 'inherit' }}

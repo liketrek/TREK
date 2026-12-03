@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Download, Link2, Trash2 } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { CalendarDays, ChevronRight, Download, FileText, Link2, Trash2, UserRound } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import MListRow from '../../../components/MListRow'
 import MConfirmSheet from '../../settings/MConfirmSheet'
@@ -7,7 +7,7 @@ import { downloadFile } from '../../../../utils/fileDownload'
 import { PHONE_FILE_UPDATE_RULES, trashFileWithToast, updateFileFields } from '../../../../components/Files/fileActions'
 import type { TripFile } from '../../../../types'
 import type { TripPlanner } from '../MTripShell'
-import { Eyebrow, TileHeader } from '../sheets/MTripSheetUi'
+import { FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetHeader, FormSheetSection } from '../sheets/PlSheetChrome'
 import { formatFileDate, getFileTypeMeta } from './filesModel'
 import { useTranslation } from '../../../../i18n'
 import { formatSize } from '../../../../components/Files/FileManager.helpers'
@@ -29,6 +29,7 @@ interface MFileMenuSheetProps {
 export default function MFileMenuSheet({ planner, file, onClose, onOpenLinks }: MFileMenuSheetProps) {
   const { t, tripId, can, trip, tripActions, toast } = planner
   const { locale } = useTranslation()
+  const noteId = useId()
   const open = file != null
 
   // Hold the last file so the sheet content survives the 280ms exit animation.
@@ -54,6 +55,8 @@ export default function MFileMenuSheet({ planner, file, onClose, onOpenLinks }: 
   const canDelete = can('file_delete', trip)
   const meta = getFileTypeMeta(shown)
   const TypeIcon = meta.icon
+  const size = formatSize(shown.file_size)
+  const date = formatFileDate(shown.created_at, locale)
 
   const commitNote = () => {
     const value = noteDraft.trim()
@@ -63,7 +66,9 @@ export default function MFileMenuSheet({ planner, file, onClose, onOpenLinks }: 
       .finally(() => setSaving(false))
   }
 
-  const download = () => { downloadFile(shown.url, shown.original_name).catch(() => {}) }
+  const download = () => {
+    void downloadFile(shown.url, shown.original_name).catch(() => toast.error(t('files.downloadError')))
+  }
 
   const remove = () => {
     setConfirmDelete(false)
@@ -74,43 +79,63 @@ export default function MFileMenuSheet({ planner, file, onClose, onOpenLinks }: 
 
   return (
     <>
-      <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={shown.original_name}>
-        <div className="flex-none px-[18px] pt-4">
-          <TileHeader
-            icon={<TypeIcon size={19} strokeWidth={1.8} style={{ color: meta.color }} />}
-            title={<span dir="auto" className="truncate">{shown.original_name}</span>}
-            sub={[formatSize(shown.file_size), formatFileDate(shown.created_at, locale)].filter(Boolean).join(' · ')}
-            onClose={onClose}
-            closeLabel={t('common.close')}
-          />
-        </div>
+      <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={shown.original_name} covered={confirmDelete} form>
+        <FormSheetHeader
+          leading={
+            <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-m-ic" style={{ color: meta.color }} aria-hidden>
+              <TypeIcon size={19} strokeWidth={1.8} />
+            </span>
+          }
+          title={<bdi>{shown.original_name}</bdi>}
+          onClose={onClose}
+          closeLabel={t('common.close')}
+        />
 
-        <div className="m-scroll-fade mt-2 min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
-          {canEdit && (
-            <div className="mt-3">
-              <Eyebrow className="mb-[6px]">{t('files.noteLabel')}</Eyebrow>
+        <FormSheetBody className="space-y-4">
+          {(size || date || shown.uploaded_by_name) && (
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { value: size, Icon: FileText },
+                { value: date, Icon: CalendarDays },
+                { value: shown.uploaded_by_name, Icon: UserRound },
+              ].map(({ value, Icon }, index) => value && (
+                <span key={index} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-m-ic px-2.5 py-1 text-caption text-m-muted">
+                  <Icon size={14} className="shrink-0" aria-hidden /><bdi className="min-w-0 truncate">{value}</bdi>
+                </span>
+              ))}
+            </div>
+          )}
+          {canEdit ? (
+            <FormSheetSection>
+              <label htmlFor={noteId} className={`mb-2 block ${FORM_LABEL_CLS}`}>{t('files.noteLabel')}</label>
               <input
+                id={noteId}
                 value={noteDraft}
                 onChange={e => setNoteDraft(e.target.value)}
                 onBlur={commitNote}
                 onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
                 placeholder={t('files.notePlaceholder')}
                 disabled={saving}
-                className="w-full rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[9px] text-[0.8125rem] font-medium text-m-ink outline-none disabled:opacity-60"
+                className={`${FIELD_CLS} disabled:opacity-60`}
               />
-            </div>
+            </FormSheetSection>
+          ) : shown.description && (
+            <FormSheetSection title={t('files.noteLabel')}>
+              <p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere] text-body">{shown.description}</p>
+            </FormSheetSection>
           )}
 
-          <div className="mt-3 flex flex-col gap-[2px]">
-            <MListRow icon={Download} label={t('files.download')} onClick={download} />
+          <div className="divide-y divide-m-rowbr overflow-hidden rounded-[14px] bg-m-ic px-2">
+            <MListRow icon={Download} label={t('files.download')} onClick={download} className="min-h-11 !rounded-none" />
             {canEdit && (
-              <MListRow icon={Link2} label={t('files.link')} onClick={() => onOpenLinks(shown)} />
+              <MListRow icon={Link2} label={t('files.link')} onClick={() => onOpenLinks(shown)} className="min-h-11 !rounded-none"
+                trailing={<ChevronRight size={16} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />} />
             )}
             {canDelete && (
-              <MListRow icon={Trash2} label={t('common.delete')} danger onClick={() => setConfirmDelete(true)} />
+              <MListRow icon={Trash2} label={t('common.delete')} danger onClick={() => setConfirmDelete(true)} className="min-h-11 !rounded-none" />
             )}
           </div>
-        </div>
+        </FormSheetBody>
       </MSheet>
 
       <MConfirmSheet

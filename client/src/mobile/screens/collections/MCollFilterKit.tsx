@@ -1,18 +1,69 @@
+import { Check, ChevronRight, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { TranslationFn } from '../../../types';
 import MDancingTrek, { type TrekScene } from '../../components/MDancingTrek';
+import MSheet from '../../components/MSheet';
+import { FormSheetBody, FormSheetHeader } from '../trip/sheets/PlSheetChrome';
 
-/*
- * The filter chips, their dropdown panel and the empty note of the phone's places
- * screens: the lists and "All places" (PLC-07) wear the same ones.
- */
+export function CollFiltersSheet({
+  open,
+  onClose,
+  t,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  t: TranslationFn;
+  children: ReactNode;
+}) {
+  const title = t('places.filters');
+  return (
+    <MSheet open={open} onClose={onClose} variant="bottom" ariaLabel={title}>
+      <FormSheetHeader icon={SlidersHorizontal} title={title} onClose={onClose} closeLabel={t('common.close')} />
+      <FormSheetBody>{children}</FormSheetBody>
+    </MSheet>
+  );
+}
 
-export const FILTER_CHIP =
-  'flex min-w-0 flex-1 items-center justify-center gap-[5px] rounded-full py-2 text-caption font-semibold';
-
-export const CHIP_IDLE = 'border border-m-rowbr bg-m-sheetop text-m-ink';
-export const CHIP_ON = 'border border-transparent bg-m-act text-m-actfg';
-
-export const DROP_PANEL = 'rounded-[14px] border border-m-rowbr bg-m-sheetop shadow-xl';
+export function CollFilterSection({
+  icon: Icon,
+  label,
+  value,
+  expanded,
+  onToggle,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="border-b border-m-rowbr last:border-b-0">
+      <button
+        type="button"
+        aria-label={`${label}, ${value}`}
+        aria-expanded={expanded}
+        onClick={onToggle}
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-2 text-start active:bg-m-ic"
+      >
+        <Icon size={16} className="flex-none text-m-muted" aria-hidden />
+        <span className="min-w-0 flex-1 text-body font-semibold text-m-ink">{label}</span>
+        <span dir="auto" className="max-w-[42%] truncate text-caption text-m-muted">
+          {value}
+        </span>
+        <ChevronRight
+          size={15}
+          className={`flex-none text-m-muted ${expanded ? 'rotate-90' : 'rtl:rotate-180'}`}
+          aria-hidden
+        />
+      </button>
+      {expanded && <div className="mb-2 rounded-xl bg-m-card p-1">{children}</div>}
+    </div>
+  );
+}
 
 /** One row of the status or category dropdown: icon, name, count. */
 export function DropRow({
@@ -32,22 +83,27 @@ export function DropRow({
     <button
       type="button"
       onClick={onPick}
-      className={`flex w-full items-center gap-[9px] rounded-[11px] p-[10px] text-control font-semibold text-m-ink ${on ? 'bg-m-ic' : ''}`}
+      aria-pressed={on}
+      className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-control font-medium text-m-ink ${on ? 'bg-m-ic' : ''}`}
     >
       {icon}
       <span dir="auto" className="min-w-0 flex-1 truncate text-start">
         {label}
       </span>
       {count != null && <span className="font-geist text-caption font-bold text-m-faint">{count}</span>}
+      {on && <Check size={15} strokeWidth={2.2} className="flex-none text-m-muted" aria-hidden />}
     </button>
   );
 }
 
 export function EmptyNote({ icon, scene, title }: { icon?: ReactNode; scene?: TrekScene; title: string }) {
+  const compact = Boolean(icon) || scene === 'search';
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-[6px] px-6 text-center">
+    <div
+      className={`flex flex-col items-center justify-center gap-2 px-6 text-center ${compact ? 'mt-2 rounded-2xl bg-m-sheetop py-6' : 'min-h-[60vh]'}`}
+    >
       {scene ? (
-        <MDancingTrek scene={scene} className="mb-2" />
+        <MDancingTrek scene={scene} size={compact ? 64 : undefined} className="mb-2" />
       ) : (
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-m-ic text-m-faint">{icon}</span>
       )}

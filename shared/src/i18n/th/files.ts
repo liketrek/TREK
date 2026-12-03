@@ -23,6 +23,8 @@ const files: TranslationStrings = {
   'files.allowedTypes': 'รูปภาพ, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · สูงสุด 50 MB',
   'files.uploading': 'กำลังอัปโหลด...',
   'files.filterAll': 'ทั้งหมด',
+  'files.search': 'ค้นหาไฟล์',
+  'files.noMatches': 'ไม่พบไฟล์ที่ตรงกัน',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'รูปภาพ',
   'files.filterDocs': 'เอกสาร',

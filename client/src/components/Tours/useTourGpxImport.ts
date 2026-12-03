@@ -1,6 +1,7 @@
 import type { TourFileLeftOut, TourGpxImportFields, TourGpxPreviewTrack, TourListItem } from '@trek/shared';
 import { useCallback, useState } from 'react';
 import { useTranslation } from '../../i18n';
+import { documentPickerAccept } from '../../native/platform';
 import { tourRepo } from '../../repo/tourRepo';
 import { useTripStore } from '../../store/tripStore';
 import { getApiErrorCode, getApiErrorMessage } from '../../utils/apiError';
@@ -238,7 +239,7 @@ export function useTourGpxImport({ tripId, canEdit, onToursChanged, onImported, 
     if (!canEdit || importing || preview) return;
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = TOUR_FILE_EXTENSIONS.join(',');
+    input.accept = documentPickerAccept(TOUR_FILE_EXTENSIONS.join(','));
     input.multiple = true;
     input.addEventListener('change', () => void importFiles(Array.from(input.files ?? [])), { once: true });
     input.click();

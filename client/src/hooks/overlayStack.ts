@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 /**
  * The overlays open on screen, newest last, so a way back closes the one on
@@ -38,22 +38,35 @@ export function useHasOpenOverlay(): boolean {
 }
 
 /** Registers an overlay while `open`, with the way it closes. */
-export function useOverlay(open: boolean, close: Close): void {
+export function useOverlay(open: boolean, close: Close, dismissOnEscape = false): () => boolean {
   const closeRef = useRef(close);
+  const entryId = useRef<number | null>(null);
+  const isTop = useCallback(() => stack[stack.length - 1]?.id === entryId.current, []);
   useLayoutEffect(() => {
     closeRef.current = close;
   });
   useEffect(() => {
     if (!open) return;
     const entry = { id: nextId++, close: () => closeRef.current() };
+    entryId.current = entry.id;
     stack.push(entry);
     changed();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !isTop()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      entry.close();
+    };
+    if (dismissOnEscape) document.addEventListener('keydown', onKey, true);
     return () => {
+      if (dismissOnEscape) document.removeEventListener('keydown', onKey, true);
       const i = stack.findIndex((e) => e.id === entry.id);
       if (i >= 0) stack.splice(i, 1);
+      entryId.current = null;
       changed();
     };
-  }, [open]);
+  }, [open, dismissOnEscape, isTop]);
+  return isTop;
 }
 
 /** Test helper. */

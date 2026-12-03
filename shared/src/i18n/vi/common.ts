@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Tạo nên',
   'common.datepicker.prevMonth': 'Tháng trước',
   'common.datepicker.nextMonth': 'Tháng sau',
   'common.datepicker.prevYear': 'Năm trước',

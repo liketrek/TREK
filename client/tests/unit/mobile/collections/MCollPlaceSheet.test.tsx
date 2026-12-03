@@ -258,11 +258,13 @@ describe('MCollPlaceSheet', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument())
   })
 
-  it('FE-MOB-CPLSH-018: cancel throws the edits away and returns to the read view', () => {
+  it('FE-MOB-CPLSH-018: Escape dismisses the focused editor and returns to the read view', () => {
     const { onSave } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const editor = screen.getByRole('dialog', { name: 'Edit Place' })
+    expect(editor).toHaveFocus()
     fireEvent.change(screen.getByDisplayValue('Narisawa'), { target: { value: 'Something else' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.keyDown(editor, { key: 'Escape' })
     expect(onSave).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
@@ -432,16 +434,15 @@ describe('MCollPlaceSheet', () => {
 
   // ── Cover controls beside the close button ─────────────────────────────────
 
-  it('FE-MOB-CPLSH-038: the camera sits in the top right row, just left of close, and looks like it', () => {
+  it('FE-MOB-CPLSH-038: the camera sits beside the close control in the detail header', () => {
     setup({ onUploadImage: vi.fn() })
     const camera = screen.getByRole('button', { name: 'Upload image' })
     const close = screen.getByRole('button', { name: 'Close' })
 
     const row = close.parentElement as HTMLElement
-    expect(camera.parentElement).toBe(row)
-    expect(camera.nextElementSibling).toBe(close)
-    expect(camera.className).toBe(close.className)
-    // The category chip has the top left corner to itself again.
+    expect(row).toContainElement(camera)
+    expect(camera.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(camera).toHaveClass('rounded-full', 'bg-m-ic')
     expect(row.contains(screen.getByText('Restaurant'))).toBe(false)
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
@@ -457,35 +458,30 @@ describe('MCollPlaceSheet', () => {
     const change = screen.getByRole('button', { name: 'Change image' })
     const close = screen.getByRole('button', { name: 'Close' })
 
-    expect(Array.from((close.parentElement as HTMLElement).querySelectorAll('button'))).toEqual([remove, change, close])
-    expect(remove.className).toBe(close.className)
+    const buttons = Array.from((close.parentElement as HTMLElement).querySelectorAll('button'))
+    expect(buttons.slice(-3)).toEqual([remove, change, close])
+    expect(remove.className).toBe(change.className)
   })
 
-  it('FE-MOB-CPLSH-040: without a category chip the controls still hold the end of the top row, the name sits below', () => {
+  it('FE-MOB-CPLSH-040: the title and cover are in the same header when there is no category', () => {
     setup({ onUploadImage: vi.fn(), place: place({ category: undefined, category_id: null, image_url: '/uploads/places/n.jpg' }) })
-    const controls = screen.getByRole('button', { name: 'Close' }).parentElement as HTMLElement
-    const top = controls.parentElement as HTMLElement
-
-    expect(controls.querySelectorAll('button')).toHaveLength(3)
-    expect(controls).toHaveClass('ms-auto', 'flex-none')
-    expect(Array.from(top.children)).toEqual([controls])
-    // The name is on the cover's lower edge, apart from the control row.
-    expect(top.contains(screen.getByRole('heading', { name: 'Narisawa' }))).toBe(false)
+    const header = screen.getByRole('button', { name: 'Close' }).closest('header')
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Cover image' }))
+    expect(header).toContainElement(screen.getByRole('heading', { name: 'Narisawa' }))
   })
 
-  it('FE-MOB-CPLSH-041: a long category ellipsizes against the controls instead of running under them', () => {
+  it('FE-MOB-CPLSH-041: a long category gets its own line below the header', () => {
     const long = 'Restaurants, cafes and late night bars'
     setup({
       onUploadImage: vi.fn(),
       place: place({ category: { id: 3, name: long, color: '#E8843D', icon: 'Utensils' }, image_url: '/uploads/places/n.jpg' }),
     })
-    const controls = screen.getByRole('button', { name: 'Close' }).parentElement as HTMLElement
+    const header = screen.getByRole('button', { name: 'Close' }).parentElement as HTMLElement
     const text = screen.getByText(long)
     const chip = text.parentElement as HTMLElement
 
-    expect(Array.from((controls.parentElement as HTMLElement).children)).toEqual([chip, controls])
-    expect(controls).toHaveClass('ms-auto', 'flex-none')
-    expect(chip).toHaveClass('min-w-0')
+    expect(header).not.toContainElement(chip)
+    expect(chip).toHaveClass('max-w-full')
     expect(text).toHaveClass('truncate')
   })
 })

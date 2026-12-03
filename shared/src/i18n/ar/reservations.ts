@@ -14,6 +14,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'عرض الملفات',
   'reservations.editTitle': 'تعديل الحجز',
   'reservations.status': 'الحالة',
+  'reservations.bookingStatus': 'حالة الحجز',
   'reservations.datetime': 'التاريخ والوقت',
   'reservations.startTime': 'وقت البداية',
   'reservations.endTime': 'وقت النهاية',

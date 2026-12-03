@@ -5,7 +5,7 @@ import { useTranslation } from '../../i18n'
 import { useDiscardGuard } from '../../components/shared/useDiscardGuard'
 import { keepTabInside, useModalFocus } from './modalFocus'
 import { useSheetDrag } from './useSheetDrag'
-import { useOverlay } from '../overlayStack'
+import { useOverlay } from '../../hooks/overlayStack'
 import { tickHaptic } from '../../native/haptics'
 import { useNativeQuestion } from '../../native/useNativeQuestion'
 
@@ -249,31 +249,24 @@ export default function MSheet({
     return () => clearTimeout(t)
   }, [open, reset])
 
-  // Escape belongs to the sheet on top only: a question opened over another
-  // sheet closes alone, and the sheet under it stays open with whatever was
-  // typed into it. Sheets portal in the order they open, so the top one is the
-  // last open panel in the document.
+  // The keyboard and native back gesture share the same order, including
+  // popovers rendered by fields inside the sheet.
+  const isTop = useOverlay(open && rendered, requestClose)
   useEffect(() => {
-    if (!open) return
+    if (!open || covered) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      const openPanels = document.querySelectorAll('[data-m-sheet="open"]')
-      if (openPanels[openPanels.length - 1] !== panelRef.current) return
+      if (e.key !== 'Escape' || e.defaultPrevented || !isTop()) return
       if (asking) keepEditing()
       else requestClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, asking, keepEditing, requestClose])
+  }, [open, covered, asking, keepEditing, requestClose, isTop])
 
   useEffect(() => {
     if (!open) return
     return lockBodyScroll()
   }, [open])
-
-  // A way back (the edge swipe, Android's back gesture) closes the sheet on top
-  // first, through the same path as the scrim, so unsaved changes still ask.
-  useOverlay(open && rendered, requestClose)
 
   // Move focus into the dialog on open, hand it back on close.
   useModalFocus(panelRef, open && rendered)

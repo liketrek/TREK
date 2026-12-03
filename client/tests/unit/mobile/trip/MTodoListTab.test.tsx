@@ -90,8 +90,10 @@ describe('MTodoListTab', () => {
     setup([])
 
     expect(screen.getByText('todo.empty')).toBeInTheDocument()
-    expect(screen.getByText('todo.progressCount:0,0')).toBeInTheDocument()
+    expect(screen.queryByText('todo.progressCount:0,0')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /todo.filter.all/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'todo.newItem' }))
+    expect(sheet()).toBeInTheDocument()
   })
 
   it('FE-MOB-TODO-002: reports done/total and the completion percentage', () => {
@@ -109,6 +111,7 @@ describe('MTodoListTab', () => {
     setup([todo()], { can: vi.fn(() => false) as unknown as TripPlanner['can'] })
 
     expect(screen.queryByRole('button', { name: /todo.newItem/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Book flights', pressed: false })).toBeDisabled()
     expect(screen.getByText('Book flights')).toBeInTheDocument()
   })
 

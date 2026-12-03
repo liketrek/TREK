@@ -1,5 +1,5 @@
 import { withHotelBookends } from './RouteCalculator'
-import { getTransportRouteEndpoints, getTransportForDay, getMergedItems, isCarrierTransport, hasCarrierEndpointOnDay } from '../../utils/dayMerge'
+import { getSpanPhase, getTransportRouteEndpoints, getTransportForDay, getMergedItems, isCarrierTransport, hasCarrierEndpointOnDay, stopDayIds } from '../../utils/dayMerge'
 import { getDayBookendHotels, shouldDrawMorningLeg, shouldDrawEveningLeg, type CarrierEdge } from '../../utils/dayOrder'
 import { withinDriveRange } from '@trek/shared/roadtrip'
 import type { Accommodation, AssignmentsMap, Day, Place, Reservation } from '../../types'
@@ -43,6 +43,15 @@ export interface DayRouteInputs {
   places?: Place[]
   /** MDT-02: where the stages of the trip's multi-day tours run, so a day holding one routes to it. */
   tourStageStops?: TourStageStops
+  includeLocatedBookings?: boolean
+}
+
+/** A reservation linked to a place can be a stop in the itinerary without being a transport leg. */
+export function locatedBookingWaypoint(reservation: Reservation, dayId: number, places?: readonly Place[]) {
+  if (reservation.place_id == null || reservation.type === 'hotel' || TRANSPORT_TYPES.includes(reservation.type)
+    || getSpanPhase(reservation, dayId) === 'middle') return null
+  const place = places?.find(candidate => candidate.id === reservation.place_id)
+  return place && place.lat != null && place.lng != null ? { lat: place.lat, lng: place.lng } : null
 }
 
 /**
@@ -79,16 +88,18 @@ export function buildDayRouteRuns(dayId: number, input: DayRouteInputs): DayRout
   // it; getMergedItems places each leg by its own saved position, falling back to its
   // time. Notes carry no coordinates, so none are passed.
   const dayTransports = thisOrder == null ? [] : getTransportForDay({
-    reservations: allReservations.filter(r => TRANSPORT_TYPES.includes(r.type)),
+    reservations: allReservations.filter(r => TRANSPORT_TYPES.includes(r.type)
+      || (input.includeLocatedBookings && !!locatedBookingWaypoint(r, dayId, input.places))),
     dayId,
     dayAssignmentIds: da.map(a => a.id),
     days: allDays,
+    stopDays: input.includeLocatedBookings ? stopDayIds(assignments) : undefined,
   })
   const merged = getMergedItems({ dayAssignments: da, dayNotes: [], dayTransports, dayId })
   const projected = projectedById(da, input.toursEnabled ?? false, input.places, input.tourStageStops)
 
   type Entry =
-    | { kind: 'place'; id: number; lat: number; lng: number; pos: number; time: string | null; mode: string | null; incoming: string | null }
+    | { kind: 'place'; id?: number; lat: number; lng: number; pos: number; time: string | null; mode: string | null; incoming: string | null }
     | { kind: 'tour'; start: { lat: number; lng: number } | null; end: { lat: number; lng: number } | null; pos: number; time: string | null; mode: string | null; incoming: string | null }
     | { kind: 'transport'; from: { lat: number; lng: number } | null; to: { lat: number; lng: number } | null; pos: number; carrier: boolean }
   const entries: Entry[] = merged.flatMap((item): Entry[] => {
@@ -111,6 +122,8 @@ export function buildDayRouteRuns(dayId: number, input: DayRouteInputs): DayRout
       }]
     }
     if (item.type !== 'transport') return []
+    const booking = input.includeLocatedBookings ? locatedBookingWaypoint(item.data, dayId, input.places) : null
+    if (booking) return [{ kind: 'place', ...booking, pos: item.sortKey, time: null, mode: null, incoming: null }]
     const { from, to } = getTransportRouteEndpoints(item.data, dayId)
     return [{ kind: 'transport', from, to, pos: item.sortKey, carrier: isCarrierTransport(item.data) }]
   })

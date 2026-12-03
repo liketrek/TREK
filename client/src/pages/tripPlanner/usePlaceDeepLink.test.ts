@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { usePlaceDeepLink } from './usePlaceDeepLink';
 
-function setup(query: string, placeIds: number[]) {
+function setup(query: string, placeIds: number[], navigationState?: unknown) {
   const searchParams = new URLSearchParams(query);
   const setSearchParams = vi.fn((update: (params: URLSearchParams) => URLSearchParams) => update(searchParams));
   const selectPlace = vi.fn();
@@ -13,6 +13,7 @@ function setup(query: string, placeIds: number[]) {
         setSearchParams: setSearchParams as never,
         placeIds: ids,
         selectPlace,
+        navigationState,
       }),
     { initialProps: { ids: placeIds } }
   );
@@ -34,6 +35,11 @@ describe('usePlaceDeepLink (WAN-02)', () => {
     hook.rerender({ ids: [3, 7] });
     expect(selectPlace).not.toHaveBeenCalled();
     expect(searchParams.has('place')).toBe(false);
+  });
+
+  it('keeps the navigation origin when removing the place parameter', () => {
+    const { setSearchParams } = setup('place=7', [7], 'mobile-places');
+    expect(setSearchParams).toHaveBeenCalledWith(expect.any(Function), { replace: true, state: 'mobile-places' });
   });
 
   it('does nothing without a link', () => {

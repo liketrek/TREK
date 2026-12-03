@@ -385,13 +385,13 @@ describe('getMergedItems', () => {
   // Where the server's sort and this one part: the server sorts the stops alone, so
   // for it place 2 follows the 09:00 place and stays in front of the 10:00 one. Here it
   // follows the 12:00 note and is drawn behind both.
-  it('lets an untimed place take the time of a timed note in front of it', () => {
+  it.each(['12:00', '12:00 Lunch', '12:00\n- Lunch'])('lets an untimed place take the time of a note with %j', time => {
     const dayAssignments = [
       { id: 1, order_index: 0, place: { place_time: '09:00' } },
       { id: 2, order_index: 1, place: { place_time: null } },
       { id: 3, order_index: 2, place: { place_time: '10:00' } },
     ]
-    const dayNotes = [{ id: 10, sort_order: 0.5, time: '12:00' }]
+    const dayNotes = [{ id: 10, sort_order: 0.5, time }]
     const result = getMergedItems({ dayAssignments, dayNotes, dayTransports: [], dayId: 5 })
     expect(result.map(i => i.data.id)).toEqual([1, 3, 10, 2])
   })
