@@ -111,7 +111,7 @@ const zh: NotificationLocale = {
     }),
     mail_booking_pending: (p) => ({
       title: '待查看的转发预订',
-      body: `TREK 中等待你处理的转发预订：${p.count}。每一条都说明了为什么没有自动添加。`,
+      body: `TREK 中共有 ${p.count} 条等待你处理的转发预订。每一条都说明了为什么没有自动添加。`,
     }),
     mail_ingest_paused: () => ({
       title: '邮件导入已暂停',
