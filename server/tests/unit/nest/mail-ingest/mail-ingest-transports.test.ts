@@ -87,6 +87,7 @@ const session = {
   open: vi.fn(),
   listAfter: vi.fn(),
   source: vi.fn(),
+  findFolder: vi.fn(async (parts: readonly string[]): Promise<string | null> => parts.join('.')),
   ensureFolder: vi.fn(async (parts: readonly string[]) => parts.join('.')),
   move: vi.fn(async () => undefined),
   close: vi.fn(async () => undefined),
@@ -268,7 +269,11 @@ describe('the IMAP run', () => {
   });
 
   it('moves nothing with an empty box, and touches nothing unless IMAP is the transport', async () => {
+    session.findFolder.mockResolvedValueOnce(null);
     expect(await job().tick(NOW)).toBe(0);
+    expect(session.findFolder).toHaveBeenCalledWith(['TREK', 'deferred']);
+    expect(session.open).toHaveBeenCalledExactlyOnceWith('INBOX');
+    expect(session.ensureFolder).not.toHaveBeenCalled();
     expect(session.move).not.toHaveBeenCalled();
     expect(intake.receive).not.toHaveBeenCalled();
     expect(processing.runSoon).not.toHaveBeenCalled();
@@ -281,6 +286,26 @@ describe('the IMAP run', () => {
     cursor.acquireLease.mockResolvedValue(false);
     expect(await job().tick(NOW)).toBe(0);
     expect(imap.connect).not.toHaveBeenCalled();
+  });
+
+  it('leaves mail and the cursor in place when folder creation fails, and retries on the next tick', async () => {
+    cursor.findCursor.mockResolvedValue({ uid_validity: 9, last_uid: 40 });
+    session.listAfter.mockResolvedValueOnce([ref(41)]);
+    session.ensureFolder.mockRejectedValueOnce(
+      Object.assign(new Error('Command failed'), { responseText: 'CREATE failed' }),
+    );
+    expect(await job().tick(NOW)).toBe(0);
+    expect(cursor.recordError).toHaveBeenCalledWith('imap', 'INBOX', 'The IMAP server answered: CREATE failed');
+    expect(cursor.recordOk).not.toHaveBeenCalled();
+    expect(session.move).not.toHaveBeenCalled();
+    expect(cursor.releaseLease).toHaveBeenCalled();
+
+    boxes([ref(41)]);
+    intake.receive.mockResolvedValueOnce({ status: 'duplicate' });
+    expect(await job().tick(NOW)).toBe(0);
+    expect(session.listAfter).toHaveBeenNthCalledWith(2, 40);
+    expect(session.move).toHaveBeenCalledExactlyOnceWith([41], 'TREK.processed');
+    expect(cursor.recordOk).toHaveBeenCalledWith('imap', 'INBOX', expect.any(String), { uidValidity: 9, lastUid: 41 });
   });
 
   it('records why a run failed for the status card, and keeps the cursor where it was', async () => {
