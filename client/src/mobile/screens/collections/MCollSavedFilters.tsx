@@ -5,6 +5,7 @@ import type { useCollections } from '../../../pages/collections/useCollections';
 import MListRow from '../../components/MListRow';
 import { CollFilterSection, CollFiltersSheet, DropRow } from './MCollFilterKit';
 import { categoryMeta, STATUS_SPEC } from './collectionsMobileModel';
+import { savedListFilterCount } from './savedListFilterCount';
 
 type Collections = ReturnType<typeof useCollections>;
 type Group = 'status' | 'category' | 'tags' | 'rating' | 'sort';

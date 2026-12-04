@@ -360,7 +360,9 @@ describe('MPackingListTab', () => {
 
     const input = screen.getByPlaceholderText('packing.newCategoryPlaceholder')
     fireEvent.change(input, { target: { value: 'Documents' } })
-    await act(async () => { fireEvent.submit((input as HTMLInputElement).form!) })
+    const form = input.closest('form')
+    if (!form) throw new Error('Expected the new list form')
+    await act(async () => { fireEvent.submit(form) })
 
     expect(planner.tripActions.addPackingItem).toHaveBeenCalledWith(3, { name: '...', category: `Documents${ZERO_WIDTH}`, visibility: 'common' })
   })
@@ -383,7 +385,9 @@ describe('MPackingListTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'packing.addCategory' }))
     const field = screen.getByPlaceholderText('packing.newCategoryPlaceholder')
     fireEvent.change(field, { target: { value: 'Gear' } })
-    await act(async () => { fireEvent.submit((field as HTMLInputElement).form!) })
+    const form = field.closest('form')
+    if (!form) throw new Error('Expected the new list form')
+    await act(async () => { fireEvent.submit(form) })
     expect(planner.toast.error).toHaveBeenCalledWith('packing.toast.addError')
 
     fireEvent.keyDown(screen.getByPlaceholderText('packing.newCategoryPlaceholder'), { key: 'Escape' })

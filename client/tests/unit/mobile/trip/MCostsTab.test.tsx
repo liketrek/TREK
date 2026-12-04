@@ -958,7 +958,9 @@ describe('MCostsTab', () => {
     expect(screen.getByText('costs.byCategory')).not.toBeVisible()
     fireEvent.click(budgetSummary())
     expect(screen.getByText('costs.byCategory')).toBeVisible()
-    expect(within(budgetSummary().parentElement!).getAllByText('$185.00')).toHaveLength(1)
+    const summary = budgetSummary().parentElement
+    if (!summary) throw new Error('Expected the budget summary')
+    expect(within(summary).getAllByText('$185.00')).toHaveLength(1)
   })
 
   it('FE-MOB-COSTT-055: in Arabic a signed balance and an amount read as one left-to-right run, and a payment names who paid whom in reading order', async () => {

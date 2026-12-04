@@ -178,7 +178,8 @@ describe('IcsSubscribeModal on the phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    const backdrop = document.querySelector('[data-m-scrim]')!.parentElement!;
+    const backdrop = screen.getByRole('dialog', { name: defaultProps.title }).closest('[role="presentation"]');
+    if (!backdrop) throw new Error('Expected the sheet backdrop');
     fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(2);
 

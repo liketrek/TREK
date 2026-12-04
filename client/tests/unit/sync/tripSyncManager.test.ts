@@ -135,7 +135,9 @@ describe('prepareForOffline — selected trip', () => {
     expect(list).not.toHaveBeenCalled();
     expect(await offlineDb.trips.get(other.id)).toBeDefined();
     expect(await offlineDb.trips.get(trip.id)).toBeDefined();
-    expect(await offlineDb.blobCache.get(bundle.files[0]!.url!)).toBeDefined();
+    const fileUrl = bundle.files[0]?.url;
+    if (!fileUrl) throw new Error('Expected a file URL in the trip bundle');
+    expect(await offlineDb.blobCache.get(fileUrl)).toBeDefined();
     expect(getOfflinePrefs().pinnedTripIds).toEqual([trip.id]);
     expect(getOfflinePrefs().disabledTripIds).not.toContain(trip.id);
   });

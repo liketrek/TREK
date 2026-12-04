@@ -19,14 +19,15 @@ import { useSettingsStore } from '../../../store/settingsStore';
 import MSheet from '../../components/MSheet';
 import MSkeleton from '../../components/MSkeleton';
 import MConfirmSheet from '../settings/MConfirmSheet';
+import { formOptionClass } from '../trip/sheets/formOptionClass';
 import {
   FIELD_CLS,
   FORM_LABEL_CLS,
   FormSheetBody,
   FormSheetFooter,
   FormSheetHeader,
-  FormSheetSection } from '../trip/sheets/PlSheetChrome';
-import { formOptionClass } from '../trip/sheets/formOptionClass';
+  FormSheetSection,
+} from '../trip/sheets/PlSheetChrome';
 
 /** A kept tour's measures as the small pills of the phone's rows. */
 function MeasurePills({ tour }: { tour: CollectionTourItem }) {

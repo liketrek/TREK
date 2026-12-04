@@ -7,7 +7,7 @@
     "@typescript-eslint/no-explicit-any": 113,
     "trek/no-swallowed-catch": 124,
     "max-params": 31,
-    "trek/store-without-selector": 65,
+    "trek/store-without-selector": 64,
     "react-hooks/refs": 380,
     "react-hooks/set-state-in-effect": 188,
     "@typescript-eslint/no-floating-promises": 156,
