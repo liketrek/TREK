@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CalendarPlus, ChevronRight, FileDown, MapPinned, Share2, UserRound } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import MIcsSubscribeSheet from './MIcsSubscribeSheet'
@@ -22,12 +22,10 @@ export default function MExportSheet({ planner, shell }: MTripSheetsProps) {
   const dayNotes = useTripStore(s => s.dayNotes)
   const [subscribeOpen, setSubscribeOpen] = useState(false)
   const [formatsOpen, setFormatsOpen] = useState(false)
-  useEffect(() => {
-    if (!open) {
-      setSubscribeOpen(false)
-      setFormatsOpen(false)
-    }
-  }, [open])
+  if (!open && (subscribeOpen || formatsOpen)) {
+    setSubscribeOpen(false)
+    setFormatsOpen(false)
+  }
   // The iOS Home Screen app hands the PDF to Safari, which lands here with ?export=pdf.
   useExportDeepLink(() => shell.openSheet('export'))
   // Fed the way the desktop dialog feeds it: the store's assignments, and the export

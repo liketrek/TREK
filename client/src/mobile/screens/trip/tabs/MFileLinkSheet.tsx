@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, ChevronLeft, Link2, Loader2, MapPin, Search, Ticket, TrainFront } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import MIconBtn from '../../../components/MIconBtn'
@@ -37,7 +37,12 @@ export default function MFileLinkSheet({ planner, file, onClose, onBack }: MFile
 
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  useEffect(() => { if (open) setQuery('') }, [open, file?.id])
+  const fileId = file?.id ?? null
+  const [previousFileId, setPreviousFileId] = useState(fileId)
+  if (fileId !== previousFileId) {
+    setPreviousFileId(fileId)
+    if (fileId !== null) setQuery('')
+  }
 
   if (!shown) return <MSheet open={false} onClose={onClose} variant="card" material="glass" />
 

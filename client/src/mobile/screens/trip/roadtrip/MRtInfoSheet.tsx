@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Car, ChevronLeft, Fuel, Route, Settings2, Zap } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import MToggle from '../../../components/MToggle'
@@ -52,7 +52,7 @@ export default function MRtInfoSheet({ planner, shell }: MTripSheetsProps) {
   const open = shell.sheet?.id === 'rtinfo'
   const tripId = planner.tripId
   const [editing, setEditing] = useState(false)
-  useEffect(() => { if (!open) setEditing(false) }, [open])
+  if (!open && editing) setEditing(false)
 
   const unitSetting = useSettingsStore(s => s.settings.distance_unit)
   const unit: DistanceUnit = unitSetting === 'imperial' ? 'imperial' : 'metric'

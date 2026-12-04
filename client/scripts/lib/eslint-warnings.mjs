@@ -155,72 +155,37 @@ function gitIn(root, args) {
   }
 }
 
-/** The messages of one rule in one area of a single file's lint result. */
-function ofRule(results, rule, area) {
-  const result = results[0];
-  if (!result) return [];
-  const pool =
-    area === 'suppressed' ? (result.suppressedMessages ?? []) : result.messages.filter((m) => m.severity === 1);
-  return pool.filter((m) => ruleOf(m) === rule);
-}
-
 /**
- * Where a grown rule's new warnings sit: every file among `keys` (the files
- * holding the rule now) that differs from `ref` and holds more of the rule
- * than it did there, each of its warnings of the rule as `file:line  message`.
- * The count alone names no file, and the files holding the most are old ones;
- * this names the file that tipped it. Null when `ref` is not at hand (a clone
- * without it), and the report then keeps to the files holding the most.
+ * Locate warnings in changed files using the completed lint pass. Linting
+ * alternate file versions needs extra TypeScript programs and can exhaust
+ * the runner's heap before it reports the existing warnings.
  */
-export async function newWarningsOf({ root, rule, area, keys, lintText, current = null, ref = baseRef(), git = gitIn }) {
-  const changed = git(root, ['diff', '--name-only', '--relative', ref, '--', '.']);
-  if (changed === null) return null;
-  const differs = new Set(changed.split('\n').filter(Boolean));
+export function changedWarnings(results, root, changed, area, rule) {
   const found = [];
-  // Run typed linting for base versions in sequence. Linting many alternate
-  // versions in parallel can exhaust the CI runner's heap.
-  for (const key of keys.filter((key) => differs.has(key))) {
-    const path = join(root, key);
-    const lint = async (text) => {
-      try {
-        return ofRule(await lintText(text, path), rule, area);
-      } catch {
-        return null;
-      }
-    };
-    const now = current ? ofRule([current.get(key)], rule, area) : await lint(readText(path));
-    if (!now?.length) continue;
-    const before = git(root, ['show', `${ref}:./${key}`]);
-    const was = before === null ? [] : await lint(before);
-    if (was && now.length <= was.length) continue;
-    const note = was ? '' : '  (the base version could not be linted)';
-    for (const message of now) found.push(`${key}:${message.line ?? 0}  ${message.message}${note}`);
+  for (const result of results) {
+    const key = toKey(root, result.filePath);
+    if (!changed.has(key) || (area !== 'suppressed' && area !== areaOf(key))) continue;
+    const messages =
+      area === 'suppressed' ? (result.suppressedMessages ?? []) : result.messages.filter((m) => m.severity === 1);
+    for (const message of messages) {
+      if (ruleOf(message) === rule) found.push(`${key}:${message.line ?? 0}  ${message.message}`);
+    }
   }
   return found;
 }
 
-/** Prints, under the grown counts, the files and lines behind each one (see newWarningsOf). */
-async function reportNew(grown, { root, files, lintText, error, results }) {
-  if (!grown.length || !lintText) return;
-  const current = new Map(results.map((result) => [toKey(root, result.filePath), result]));
-  const previous = new Map();
-  const lintOnce = (text, path) => {
-    if (!previous.has(path)) previous.set(path, lintText(text, path));
-    return previous.get(path);
-  };
+function reportChanged(grown, { root, error, results }) {
+  if (!grown.length) return;
+  const ref = baseRef();
+  const paths = gitIn(root, ['diff', '--name-only', '--relative', '-z', ref, '--', '.']);
+  if (paths === null) return;
+  const changed = new Set(paths.split('\0').filter(Boolean));
   for (const { area, rule } of grown) {
-    const keys = Object.keys(files[area][rule]);
-    const lines = await newWarningsOf({ root, rule, area, keys, lintText: lintOnce, current });
-    if (!lines?.length) continue;
-    error(`New ${rule} warning(s) in ${area}, against ${baseRef()}:`);
+    const lines = changedWarnings(results, root, changed, area, rule);
+    if (!lines.length) continue;
+    error(`${rule} warning(s) in changed ${area} files, against ${ref}:`);
     for (const line of lines) error(`  ${line}`);
   }
-}
-
-/** Lints one file's text with the client's own config, for newWarningsOf. */
-function lintTextClient(root) {
-  const eslint = new ESLint({ cwd: root });
-  return (text, filePath) => eslint.lintText(text, { filePath });
 }
 
 const sum = (map) => Object.values(map).reduce((a, b) => a + b, 0);
@@ -234,7 +199,6 @@ export async function check({
   baselinePath = join(root, 'scripts/eslint-baseline.json'),
   update = false,
   lint = lintClient,
-  lintText = lint === lintClient ? lintTextClient : null,
   log = console.log,
   error = console.error,
 }) {
@@ -270,7 +234,7 @@ export async function check({
     });
     stale += fallen.length;
   }
-  await reportNew(grown, { root, files, lintText: lintText && lintText(root), error, results });
+  if (lint === lintClient) reportChanged(grown, { root, error, results });
   if (grown.length) {
     error(
       'Fix the new warning rather than silencing it: an eslint-disable comment is counted under "suppressed". ' +
