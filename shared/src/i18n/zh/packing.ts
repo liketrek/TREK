@@ -102,6 +102,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': '重量限制',
   'packing.setBagLimit': '设置限制',
   'packing.hideDone': '隐藏已打包',
+  'packing.showDone': '显示已打包',
   'packing.detail.list': '清单',
   'packing.detail.bag': '包',
   'packing.detail.visibility': '可见范围',

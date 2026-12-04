@@ -120,6 +120,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Hmotnostný limit',
   'packing.setBagLimit': 'Nastaviť limit',
   'packing.hideDone': 'Skryť zbalené',
+  'packing.showDone': 'Zobraziť zbalené',
   'packing.detail.list': 'Zoznam',
   'packing.detail.bag': 'Taška',
   'packing.detail.visibility': 'Viditeľné pre',

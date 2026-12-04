@@ -298,18 +298,23 @@ describe('MPackingListTab', () => {
     expect(screen.getByText('packing.personalEmptyHint')).toBeInTheDocument()
   })
 
-  it('FE-MOB-PACKTAB-019: the visible filter hides packed items and restores them on a second tap', async () => {
+  it('FE-MOB-PACKTAB-019: the actions menu hides packed items and offers to show them again', async () => {
     await setup()
+    expect(screen.queryByRole('button', { name: 'packing.hideDone' })).not.toBeInTheDocument()
+    openActions()
     fireEvent.click(screen.getByRole('button', { name: 'packing.hideDone' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'packing.actions' })).not.toBeInTheDocument())
     expect(screen.queryByText('Passport')).toBeNull()
     expect(screen.getByText('Visa')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'packing.hideDone' }))
+    openActions()
+    fireEvent.click(screen.getByRole('button', { name: 'packing.showDone' }))
     expect(screen.getByText('Passport')).toBeInTheDocument()
   })
 
   it('FE-MOB-PACKTAB-020: hiding everything shows the filtered-empty hint', async () => {
     await setup({ items: [packItem({ id: 1, name: 'Visa', checked: 1 })] })
+    openActions()
     fireEvent.click(screen.getByRole('button', { name: 'packing.hideDone' }))
     expect(screen.getByText('packing.emptyFiltered')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'packing.filterAll' }))

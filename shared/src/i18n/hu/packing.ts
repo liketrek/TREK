@@ -114,6 +114,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Súlykorlát',
   'packing.setBagLimit': 'Korlát beállítása',
   'packing.hideDone': 'Becsomagoltak elrejtése',
+  'packing.showDone': 'Becsomagoltak megjelenítése',
   'packing.detail.list': 'Lista',
   'packing.detail.bag': 'Táska',
   'packing.detail.visibility': 'Látható',

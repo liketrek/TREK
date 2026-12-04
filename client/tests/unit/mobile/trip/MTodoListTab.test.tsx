@@ -123,10 +123,10 @@ describe('MTodoListTab', () => {
       todo({ id: 4, name: 'Done', checked: 1 }),
     ])
 
-    expect(screen.getByRole('button', { name: 'todo.filter.all3' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'todo.filter.myShort1' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'todo.filter.overdue1' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'todo.filter.done1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.all 3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.myShort 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.overdue 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.done 1' })).toBeInTheDocument()
   })
 
   it('FE-MOB-TODO-005: defaults to the open items and hides done ones', () => {
@@ -161,7 +161,7 @@ describe('MTodoListTab', () => {
     seedStore(useAuthStore, { user: null })
     setup([todo({ id: 1, name: 'Mine', assigned_user_id: ME })])
 
-    expect(screen.getByRole('button', { name: 'todo.filter.myShort0' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.myShort' })).not.toHaveTextContent('0')
 
     fireEvent.click(screen.getByRole('button', { name: /todo.filter.my/ }))
 

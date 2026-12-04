@@ -111,6 +111,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Weight limit',
   'packing.setBagLimit': 'Set limit',
   'packing.hideDone': 'Hide packed',
+  'packing.showDone': 'Show packed',
   'packing.detail.list': 'List',
   'packing.detail.bag': 'Bag',
   'packing.detail.visibility': 'Visible to',

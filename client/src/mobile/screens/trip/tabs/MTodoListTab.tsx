@@ -19,7 +19,7 @@ import { PRIORITY_COLOR, PRIORITY_LABEL } from './listsModel'
 import { TODO_SMART_FILTERS, isTodoOverdue, type TodoSmartFilter } from '../../../../components/Todo/todoListModel'
 import { useTodoView } from '../../../../components/Todo/useTodoList'
 import MTaskSheet from './MTaskSheet'
-import MChecklistCheck from './MChecklistCheck'
+import MChecklistCheck, { MChecklistProgress } from './MChecklistCheck'
 import MarkdownText from '../../../../components/shared/MarkdownText'
 
 /**
@@ -44,7 +44,6 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
   // With room for two panes the filters become a pane of their own (MTodoSidebar).
   const split = useIsSplit()
 
-  const pct = items.length > 0 ? Math.round((counts.done / items.length) * 100) : 0
   const defaultCategoryForNew = active.kind === 'category' ? active.name : null
 
   const openCreate = () => { setEditingItemId(null); setCreatingTask(true) }
@@ -65,7 +64,7 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
     }`
   // The switch above the list: segments in one track, like Shared | My list.
   const segment = (on: boolean) =>
-    `flex flex-none items-center gap-[5px] whitespace-nowrap rounded-full px-[12px] py-[6px] text-caption font-semibold ${
+    `flex min-h-9 min-w-max flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold ${
       on ? 'bg-m-act text-m-actfg' : 'text-m-ink'
     }`
 
@@ -114,14 +113,7 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
   const progressCard = items.length > 0 && (
     // The packing list's card: how far along, a slim bar, the rest and the add.
     <div className="flex items-center gap-[10px] rounded-2xl border border-m-rowbr bg-m-sheetop px-[14px] py-[12px]">
-      <div className="min-w-0 flex-1">
-        <div className="text-caption font-semibold tabular-nums text-m-ink">
-          {progressLabel(t, counts.done, items.length)}
-        </div>
-        <div className="mt-[7px] h-[5px] overflow-hidden rounded-full bg-m-ic">
-          <div className="h-full rounded-full bg-m-act" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
+      <MChecklistProgress label={progressLabel(t, counts.done, items.length)} done={counts.done} total={items.length} />
       {items.length > 0 && !split && (
         <button
           type="button"
@@ -181,18 +173,28 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
       {/* ── Which tasks: one track, like the packing list's switch ── */}
       {!split && items.length > 0 && (
         <MChipStrip className="mt-[10px] gap-[2px] whitespace-nowrap rounded-full bg-m-ic p-[3px]">
-          {TODO_SMART_FILTERS.map(f => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={active.kind === 'smart' && active.id === f}
-              onClick={() => setActive({ kind: 'smart', id: f })}
-              className={segment(active.kind === 'smart' && active.id === f)}
-            >
-              {f === 'my' ? t('todo.filter.myShort') : filterLabel(f)}
-              <span className="text-caption tabular-nums opacity-60">{filterCount(f)}</span>
-            </button>
-          ))}
+          {TODO_SMART_FILTERS.map(f => {
+            const isActive = active.kind === 'smart' && active.id === f
+            const count = filterCount(f)
+            const label = f === 'my' ? t('todo.filter.myShort') : filterLabel(f)
+            return (
+              <button
+                key={f}
+                type="button"
+                aria-label={count ? `${label} ${count}` : label}
+                aria-pressed={isActive}
+                onClick={() => setActive({ kind: 'smart', id: f })}
+                className={segment(isActive)}
+              >
+                {label}
+                {count > 0 && (
+                  <span className="grid h-4 min-w-4 flex-none place-items-center rounded-full bg-m-sheetop px-1 text-caption leading-none tabular-nums text-m-ink">
+                    {count}
+                  </span>
+                )}
+              </button>
+            )
+          })}
           {active.kind === 'category' && (
             <button type="button" aria-pressed onClick={() => setOptionsOpen(true)} className={segment(true)}>{active.name}</button>
           )}

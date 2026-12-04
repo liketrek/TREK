@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { selectionHaptic } from '../../../../native/haptics'
 import type { LucideIcon } from 'lucide-react'
 import {
-  Briefcase, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronUp, EyeOff, HandHelping,
+  Briefcase, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronUp, Eye, EyeOff, HandHelping,
   Download, FileSpreadsheet, FileText, LayoutTemplate, ListPlus, MoreHorizontal, Package, Pencil, Plus, Printer, RotateCcw,
   Save as SaveIcon, Share2, Trash2, UserRound,
 } from 'lucide-react'
@@ -31,7 +31,7 @@ import { usePackingItemActions } from '../../../../components/Packing/usePacking
 import { usePackingCategorySharing } from '../../../../components/Packing/usePackingCategorySharing'
 import MBagsSheet from './MBagsSheet'
 import MPackItemSheet from './MPackItemSheet'
-import MChecklistCheck from './MChecklistCheck'
+import MChecklistCheck, { MChecklistProgress } from './MChecklistCheck'
 import MPackingImportSheet from './MPackingImportSheet'
 import MPackingCategorySharingSheet from './MPackingCategorySharingSheet'
 import PackingPrintPreview from '../../../../components/Packing/PackingPrintPreview'
@@ -160,24 +160,13 @@ export default function MPackingListTab({ planner }: { planner: TripPlanner }) {
           </button>
         </div>
         {progress.total > 0 && (
-        <div className="mx-1.5 mt-3 pb-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-caption font-semibold tabular-nums text-m-ink">
-              {progress.pct === 100
-                ? t('packing.allPacked')
-                : t('packing.packedCount', { packed: progress.checked, total: progress.total })}
-            </span>
-            {(checkedCount > 0 || hideDone) && (
-              <button type="button" onClick={() => setHideDone(value => !value)} aria-pressed={hideDone}
-                className={`flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-caption font-medium ${hideDone ? 'bg-m-act text-m-actfg' : 'bg-m-ic text-m-muted'}`}>
-                <EyeOff size={13} aria-hidden />{t('packing.hideDone')}
-              </button>
-            )}
+          <div className="mx-1.5 mt-3 border-t border-m-rowbr pb-1 pt-3">
+            <MChecklistProgress
+              label={progress.pct === 100 ? t('packing.allPacked') : t('packing.packedCount', { packed: progress.checked, total: progress.total })}
+              done={progress.checked}
+              total={progress.total}
+            />
           </div>
-          <div className="mt-[7px] h-[5px] overflow-hidden rounded-full bg-m-ic">
-            <div className="h-full rounded-full bg-m-act" style={{ width: `${progress.pct}%` }} />
-          </div>
-        </div>
         )}
       </div>
       )}
@@ -288,6 +277,13 @@ export default function MPackingListTab({ planner }: { planner: TripPlanner }) {
                 {canEdit && templates.length > 0 && <ActionRow icon={LayoutTemplate} label={t('packing.applyTemplate')} onClick={() => setActionView('apply')} />}
                 {canEdit && isAdmin && items.length > 0 && <ActionRow icon={SaveIcon} label={t('packing.saveAsTemplate')} onClick={() => setActionView('save')} />}
                 {canEdit && <ActionRow icon={Download} label={t('packing.import')} onClick={run(() => setShowImportSheet(true))} />}
+              </ActionGroup>
+              <ActionGroup>
+                {(checkedCount > 0 || hideDone) && (
+                  <ActionRow icon={hideDone ? Eye : EyeOff}
+                    label={t(hideDone ? 'packing.showDone' : 'packing.hideDone')}
+                    onClick={run(() => setHideDone(value => !value))} />
+                )}
               </ActionGroup>
               <ActionGroup>
                 {bagTrackingEnabled && <ActionRow icon={Briefcase} label={t('packing.bags')} onClick={run(() => setShowBagsSheet(true))} />}

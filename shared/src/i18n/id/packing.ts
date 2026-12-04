@@ -106,6 +106,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Batas berat',
   'packing.setBagLimit': 'Atur batas',
   'packing.hideDone': 'Sembunyikan yang sudah dikemas',
+  'packing.showDone': 'Tampilkan yang sudah dikemas',
   'packing.detail.list': 'Daftar',
   'packing.detail.bag': 'Tas',
   'packing.detail.visibility': 'Terlihat oleh',

@@ -112,6 +112,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Kaalupiirang',
   'packing.setBagLimit': 'Määra piirang',
   'packing.hideDone': 'Peida pakitud',
+  'packing.showDone': 'Näita pakitud asju',
   'packing.detail.list': 'Nimekiri',
   'packing.detail.bag': 'Kott',
   'packing.detail.visibility': 'Nähtav',
