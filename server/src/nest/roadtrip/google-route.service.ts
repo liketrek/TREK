@@ -109,7 +109,7 @@ export class GoogleRouteService {
       }[] = [];
       for (const stop of input.stops) {
         const place = await this.places.create(String(tripId), { ...stop, transport_mode: 'car', duration_minutes: 0 });
-        const assignment = await this.assignments.createAssignment(input.dayId, place.id);
+        const assignment = await this.assignments.createAssignment(input.dayId, place.id, undefined, { onRoute: true });
         rows.push({ place, assignment });
       }
       return rows;

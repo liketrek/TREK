@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'dní pred odchodom',
   'trips.reminderDisabledHint':
     'Pripomienky výletov sú vypnuté. Zapnite ich v Administrácia > Oznámenia > Pripomienky ciest.',
+  'trips.routeExcludedByDefault': 'Predvolene vynechávať miesta z trasy',
+  'trips.routeExcludedByDefaultHint':
+    'Miesto pridané ku dňu odteraz začína mimo trasy; pri miestach, cez ktoré jazda vedie, použite Vrátiť do trasy. Už naplánované miesta si ponechajú svoje nastavenie.',
 };
 export default trips;

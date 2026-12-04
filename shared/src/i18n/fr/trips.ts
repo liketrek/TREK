@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'jours avant le départ',
   'trips.reminderDisabledHint':
     'Les rappels de voyage sont désactivés. Activez-les dans Admin > Notifications > Rappels de voyage.',
+  'trips.routeExcludedByDefault': 'Laisser les lieux hors de l’itinéraire par défaut',
+  'trips.routeExcludedByDefaultHint':
+    'Désormais, un lieu ajouté à un jour commence hors de l’itinéraire ; utilisez « Remettre dans l’itinéraire » pour ceux par lesquels passe le trajet. Les lieux déjà planifiés gardent leur réglage.',
 };
 export default trips;

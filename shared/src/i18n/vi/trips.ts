@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'ngày trước khi khởi hành',
   'trips.reminderDisabledHint':
     'Lời nhắc chuyến đi bị tắt. Kích hoạt chúng trong Quản trị > Thông báo > Lời nhắc chuyến đi.',
+  'trips.routeExcludedByDefault': 'Mặc định bỏ địa điểm khỏi lộ trình',
+  'trips.routeExcludedByDefaultHint':
+    'Từ nay, địa điểm thêm vào một ngày sẽ bắt đầu ở ngoài lộ trình; dùng Thêm lại vào lộ trình cho những nơi chuyến đi đi qua. Các địa điểm đã lên kế hoạch giữ nguyên cài đặt.',
 };
 export default trips;

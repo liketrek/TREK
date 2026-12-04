@@ -173,8 +173,9 @@ export function usePlaceEdits(options: PlaceEditsOptions) {
           : null
         try {
           // With a position the stop lands where it will be driven past, not at the end
-          // of the day. The slice has taken one all along; nothing ever passed it.
-          await tripActions.assignPlaceToDay(tripId, dayId, place.id, position)
+          // of the day. The slice has taken one all along; nothing ever passed it. Only the
+          // road trip gives one, so a stop with a position is on the route by what added it.
+          await tripActions.assignPlaceToDay(tripId, dayId, place.id, position, { onRoute: position != null })
           // Awaited before the day re-routes: the routing effect reads the anchors against
           // the new stop list, so a correction landing after it would draw the wrong road
           // first and the right one a moment later.

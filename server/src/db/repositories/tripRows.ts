@@ -27,6 +27,7 @@ export interface TripDatabaseRow {
   updated_at: string | null;
   reminder_sent_for: string | null;
   costs_mode: TTripsCostsMode;
+  route_excluded_by_default: number;
 }
 
 const _tripRawRowKeys: AssertRowKeys<TripDatabaseRow, Trips> = true;

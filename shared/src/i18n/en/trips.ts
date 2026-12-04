@@ -12,5 +12,8 @@ const trips: TranslationStrings = {
   'trips.reminderCustom': 'Custom',
   'trips.reminderDaysBefore': 'days before departure',
   'trips.reminderDisabledHint': 'Trip reminders are disabled. Enable them in Admin > Notifications > Trip Reminders.',
+  'trips.routeExcludedByDefault': 'Leave places out of route by default',
+  'trips.routeExcludedByDefaultHint':
+    'From now on a place added to a day starts out of the route; use Add back to route for the places the drive goes to. Places already planned keep their setting.',
 };
 export default trips;

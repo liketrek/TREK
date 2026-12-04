@@ -150,7 +150,7 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
           position,
           viaLiesBefore(dayId, { lat: poi.lat, lng: poi.lng }),
         )
-        await tripActions.assignPlaceToDay(tripId, dayId, place.id, position)
+        await tripActions.assignPlaceToDay(tripId, dayId, place.id, position, { onRoute: true })
         // Awaited before the day re-routes: the routing effect reads the anchors against
         // the new stop list, so a correction landing after it would draw the wrong road
         // first and the right one a moment later.
@@ -206,7 +206,7 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
       }
       if (!stopDraft.editing && !write.attached) {
         write.vias = reanchorAfterInsert(roadtripVias.byDay[dayId] ?? [], position, viaLiesBefore(dayId, poi))
-        const assignment = await tripActions.assignPlaceToDay(tripId, dayId, placeId, position)
+        const assignment = await tripActions.assignPlaceToDay(tripId, dayId, placeId, position, { onRoute: true })
         if (!assignment) throw new Error(t('common.unknownError'))
         write.attached = true
       }

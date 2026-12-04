@@ -135,7 +135,7 @@ async function runStep(tripId: number, placeId: number, step: SpreadStep, road: 
       );
   }
   if (step.kind === 'create') {
-    const created = await store.assignPlaceToDay(tripId, step.dayId, placeId, null, step.key);
+    const created = await store.assignPlaceToDay(tripId, step.dayId, placeId, null, { tourStageKey: step.key });
     return async (back) => {
       const id = created?.id;
       if (!id) return;
@@ -153,7 +153,7 @@ async function runStep(tripId: number, placeId: number, step: SpreadStep, road: 
     const actions = useTripStore.getState();
     const key = item.tour_stage_key ?? undefined;
     const restored = await back.putOn(step.dayId, visit.orderIndex, item.place, () =>
-      actions.assignPlaceToDay(tripId, step.dayId, placeId, visit.orderIndex, key)
+      actions.assignPlaceToDay(tripId, step.dayId, placeId, visit.orderIndex, { tourStageKey: key })
     );
     if (restored?.id) await restoreVisit(tripId, actions, visit, restored.id);
   };

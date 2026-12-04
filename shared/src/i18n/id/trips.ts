@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'hari sebelum keberangkatan',
   'trips.reminderDisabledHint':
     'Pengingat perjalanan dinonaktifkan. Aktifkan di Admin > Notifikasi > Pengingat Perjalanan.',
+  'trips.routeExcludedByDefault': 'Keluarkan tempat dari rute secara default',
+  'trips.routeExcludedByDefaultHint':
+    'Mulai sekarang, tempat yang ditambahkan ke suatu hari dimulai di luar rute; gunakan Masukkan kembali ke rute untuk tempat yang dilewati perjalanan. Tempat yang sudah direncanakan mempertahankan pengaturannya.',
 };
 export default trips;

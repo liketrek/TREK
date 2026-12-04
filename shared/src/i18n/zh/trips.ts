@@ -12,5 +12,8 @@ const trips: TranslationStrings = {
   'trips.reminderCustom': '自定义',
   'trips.reminderDaysBefore': '天前提醒',
   'trips.reminderDisabledHint': '旅行提醒已禁用。请在管理 > 通知 > 行程提醒中启用。',
+  'trips.routeExcludedByDefault': '默认将地点排除在路线之外',
+  'trips.routeExcludedByDefaultHint':
+    '从现在起，添加到某天的地点一开始不在路线内；对行程经过的地点使用“重新加入路线”。已安排的地点保留原有设置。',
 };
 export default trips;

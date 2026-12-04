@@ -43,6 +43,7 @@ interface NewAssignment {
   tourStageKey?: string;
   startTime?: string;
   endTime?: string;
+  onRoute?: boolean;
 }
 
 /**
@@ -279,6 +280,8 @@ export class AssignmentsService {
    * from a place the traveller added, so it draws the hotel a second time.
    * @param opts.tourStageKey MDT-02: one stage of a multi-day tour instead of
    * the whole tour, by the key of the stop it starts at.
+   * @param opts.onRoute A stop that is part of a drive by what put it there (an
+   * imported route, the road trip), routed whatever the trip's default. A booking's stop is too.
    */
   async createAssignment(dayId: string | number, placeId: unknown, notes?: string | null, opts: NewAssignment = {}) {
     const { dayIdNum, placeIdNum } = this.newVisitIds(dayId, placeId);
@@ -342,8 +345,10 @@ export class AssignmentsService {
     if (orderIndex < end) {
       await this.dayAssignmentsRepo.shiftOrderFrom(dayIdNum, orderIndex); // AS7
     }
+    const offRoute = opts.accommodationId === undefined && !opts.onRoute && (await this.newStopsOffRoute(dayIdNum));
 
     return await this.dayAssignmentsRepo.insertAssignment({
+      ...(offRoute ? { route_excluded: 1 } : {}),
       // AS8
       day_id: dayIdNum,
       place_id: placeIdNum,
@@ -354,6 +359,12 @@ export class AssignmentsService {
       assignment_end_time: opts.endTime,
       tour_stage_key: opts.tourStageKey ?? null,
     });
+  }
+
+  /** Whether a place put on this day starts out of the day's route: the trip's "Leave places out of route by default". */
+  private async newStopsOffRoute(dayId: number): Promise<boolean> {
+    const tripId = await this.daysRepo.findTripId(dayId);
+    return tripId !== undefined && (await this.trips.leavesNewStopsOffRoute(tripId));
   }
 
   /**

@@ -91,9 +91,14 @@ export const assignmentRepo = {
    * temporary id at the end, and the create waits in the queue; a place created
    * offline is named by its real id once that one has synced. `tourStageKey`
    * puts one stage of a multi-day tour on the day instead of the whole tour (MDT-02).
+   * `routeExcluded` is the trip's default for a new visit, which the server applies on its own;
+   * `onRoute` puts a stop on the drive whatever that default.
    */
-  async create(tripId: number | string, dayId: number, place: Place, tourStageKey?: string): Promise<Assignment> {
-    const body = { place_id: place.id, ...(tourStageKey ? { tour_stage_key: tourStageKey } : {}) }
+  async create(
+    tripId: number | string, dayId: number, place: Place, tourStageKey?: string,
+    { routeExcluded = false, onRoute = false }: { routeExcluded?: boolean; onRoute?: boolean } = {},
+  ): Promise<Assignment> {
+    const body = { place_id: place.id, ...(tourStageKey ? { tour_stage_key: tourStageKey } : {}), ...(onRoute ? { on_route: true } : {}) }
     if (!isEffectivelyOffline() && place.id > 0) {
       const { assignment } = await assignmentsApi.create(tripId, dayId, body)
       const saved = { ...assignment, place: assignment.place || place } as Assignment
@@ -103,7 +108,7 @@ export const assignmentRepo = {
       return saved
     }
     const tempId = nextTempId()
-    let visit = { id: tempId, day_id: dayId, place_id: place.id, order_index: 0, notes: null, tour_stage_key: tourStageKey ?? null, place } as Assignment
+    let visit = { id: tempId, day_id: dayId, place_id: place.id, order_index: 0, notes: null, tour_stage_key: tourStageKey ?? null, route_excluded: routeExcluded && !onRoute, place } as Assignment
     await offlineDb.transaction('rw', offlineDb.days, offlineDb.mutationQueue, async () => {
       await offlineDb.days.where('id').equals(dayId).modify(day => {
         const items = day.assignments ?? []

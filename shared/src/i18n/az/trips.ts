@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'gün əvvəl xatırlat',
   'trips.reminderDisabledHint':
     'Səyahət xatırlatmaları deaktiv edilib. Onları Admin > Bildirişlər > Səyahət xatırlatmaları bölməsində aktivləşdirin.',
+  'trips.routeExcludedByDefault': 'Yerləri standart olaraq marşruta daxil etmə',
+  'trips.routeExcludedByDefaultHint':
+    'Bundan sonra günə əlavə edilən hər yer marşrutdan kənar başlayır; sürüşün keçdiyi yerlər üçün «Yenidən marşruta əlavə et» seçin. Artıq planlaşdırılmış yerlər öz ayarını saxlayır.',
 };
 export default trips;

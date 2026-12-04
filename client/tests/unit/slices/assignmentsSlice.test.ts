@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { useTripStore } from '../../../src/store/tripStore';
 import { resetAllStores, seedStore } from '../../helpers/store';
-import { buildPlace, buildAssignment } from '../../helpers/factories';
+import { buildPlace, buildAssignment, buildTrip } from '../../helpers/factories';
 import { server } from '../../helpers/msw/server';
 import { clearAll, offlineDb } from '../../../src/db/offlineDb';
 
@@ -86,11 +86,50 @@ describe('assignmentsSlice', () => {
         })
       );
 
-      await useTripStore.getState().assignPlaceToDay(1, 1, 10, null, 'stop-hut');
+      await useTripStore.getState().assignPlaceToDay(1, 1, 10, null, { tourStageKey: 'stop-hut' });
 
       expect(sent).toEqual({ place_id: 10, tour_stage_key: 'stop-hut' });
       expect(optimistic).toBe('stop-hut');
       expect(useTripStore.getState().assignments['1'][0]).toMatchObject({ id: 998, tour_stage_key: 'stop-hut' });
+    });
+
+    it('FE-ASSIGN-034: a new visit is off the route at once on a trip that leaves places out of it by default', async () => {
+      const place = buildPlace({ id: 10, trip_id: 1 });
+      const optimistic: unknown[] = [];
+      server.use(
+        http.post('/api/trips/1/days/1/assignments', async () => {
+          optimistic.push(useTripStore.getState().assignments['1'][0]?.route_excluded);
+          return HttpResponse.json({ assignment: buildAssignment({ id: 997, day_id: 1, place_id: 10, place }) });
+        })
+      );
+
+      for (const route_excluded_by_default of [1, 0]) {
+        const trip = buildTrip({ id: 1, route_excluded_by_default });
+        seedStore(useTripStore, { trip, places: [place], assignments: { '1': [] } });
+        await useTripStore.getState().assignPlaceToDay(1, 1, 10);
+      }
+
+      expect(optimistic).toEqual([true, false]);
+    });
+
+    it('FE-ASSIGN-035: a stop put on the drive is on the route whatever the default of the trip, at once and in the request', async () => {
+      const place = buildPlace({ id: 10, trip_id: 1 });
+      let sent: unknown = null;
+      let optimistic: unknown = null;
+      server.use(
+        http.post('/api/trips/1/days/1/assignments', async ({ request }) => {
+          sent = await request.json();
+          optimistic = useTripStore.getState().assignments['1'][0]?.route_excluded;
+          return HttpResponse.json({ assignment: buildAssignment({ id: 996, day_id: 1, place_id: 10, place }) });
+        })
+      );
+      const trip = buildTrip({ id: 1, route_excluded_by_default: 1 });
+      seedStore(useTripStore, { trip, places: [place], assignments: { '1': [] } });
+
+      await useTripStore.getState().assignPlaceToDay(1, 1, 10, null, { onRoute: true });
+
+      expect(sent).toEqual({ place_id: 10, on_route: true });
+      expect(optimistic).toBe(false);
     });
 
     it('FE-ASSIGN-003: on API failure, temp assignment is removed (rollback)', async () => {

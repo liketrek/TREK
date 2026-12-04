@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'dagen voor vertrek',
   'trips.reminderDisabledHint':
     'Reisherinneringen zijn uitgeschakeld. Schakel ze in via Admin > Meldingen > Reisherinneringen.',
+  'trips.routeExcludedByDefault': 'Plaatsen standaard uit de route halen',
+  'trips.routeExcludedByDefaultHint':
+    'Een plaats die je vanaf nu aan een dag toevoegt, begint buiten de route; gebruik Weer aan de route toevoegen voor de plaatsen waar de rit langs gaat. Al geplande plaatsen houden hun instelling.',
 };
 export default trips;

@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'hareketten önce gün',
   'trips.reminderDisabledHint':
     'Seyahat hatırlatıcıları kapalı. Yönetici > Bildirimler > Seyahat Hatırlatıcıları bölümünden açın.',
+  'trips.routeExcludedByDefault': 'Yerleri varsayılan olarak rotanın dışında bırak',
+  'trips.routeExcludedByDefaultHint':
+    'Bundan sonra bir güne eklenen yer rotanın dışında başlar; yolculuğun geçtiği yerler için Rotaya geri ekle’yi kullan. Önceden planlanmış yerler ayarlarını korur.',
 };
 export default trips;

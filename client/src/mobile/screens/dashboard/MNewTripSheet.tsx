@@ -9,6 +9,7 @@ import { currenciesWith, SYMBOLS } from '../../../components/Budget/BudgetPanel.
 import type { DashboardTrip } from '../../../pages/dashboard/dashboardModel'
 import { MAX_TRIP_DAYS, type Trip, type TripCreateRequest } from '@trek/shared'
 import MSheet from '../../components/MSheet'
+import MToggle from '../../components/MToggle'
 import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS, SheetDateField } from '../trip/sheets/PlSheetChrome'
 import { SHEET_ROUND_PRIMARY, SHEET_SECONDARY } from '../trip/sheets/MTripSheetUi'
 import MDayImpactList from '../../components/MDayImpactList'
@@ -20,12 +21,14 @@ import { TripTagField } from '../../../components/Trips/TripTagField'
 import { tripTagsToSave } from '../../../components/Trips/tripTags'
 import { endDateForNewStart, REMINDER_PRESETS, tripFormError, tripReminderOptions } from '../../../components/Trips/tripFormModel'
 
+type TripPayload = TripCreateRequest & { route_excluded_by_default?: boolean }
+
 interface MNewTripSheetProps {
   open: boolean
   /** null or undefined = create, otherwise edit (the planner may not have its trip yet) */
   trip: DashboardTrip | null | undefined
   onClose: () => void
-  onSave: (data: TripCreateRequest) => Promise<{ trip?: Trip } | void> | void
+  onSave: (data: TripPayload) => Promise<{ trip?: Trip } | void> | void
   onCoverUpdate?: (tripId: number, coverUrl: string | null) => void
   /** Edit mode only: archives (or restores) the trip — the grid cards have no archive button. */
   onArchive?: () => void
@@ -63,12 +66,13 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
   const [dayCount, setDayCount] = useState<number | ''>(7)
   const [reminderDays, setReminderDays] = useState(0)
   const [customReminder, setCustomReminder] = useState(false)
+  const [routeExcludedByDefault, setRouteExcludedByDefault] = useState(false)
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const cover = useTripCoverPicker({ trip, title, onCoverUpdate, releasePreviewOnChange: true })
   // A save whose new dates remove days with something on them, held until the
   // traveller confirms. The phone has no shift step, so bookings keep their dates.
-  const [pendingRemoval, setPendingRemoval] = useState<{ payload: TripCreateRequest; removal: RangeRemoval | 'unknown' } | null>(null)
+  const [pendingRemoval, setPendingRemoval] = useState<{ payload: TripPayload; removal: RangeRemoval | 'unknown' } | null>(null)
   const rangeGuard = useTripRangeGuard()
   const busy = isSaving || rangeGuard.checking
 
@@ -85,6 +89,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
     const reminder = trip ? (trip.reminder_days ?? 3) : (remindersEnabled ? 3 : 0)
     setReminderDays(reminder)
     setCustomReminder(!REMINDER_PRESETS.includes(reminder))
+    setRouteExcludedByDefault(!!trip?.route_excluded_by_default)
     cover.resetCover(trip?.cover_image || null)
     setError('')
     setPendingRemoval(null)
@@ -99,7 +104,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
   }
 
   /** The payload the form stands for, or null after putting the reason on screen. */
-  const validPayload = (): TripCreateRequest | null => {
+  const validPayload = (): TripPayload | null => {
     setError('')
     const formError = tripFormError({ title, startDate, endDate }, trip, t)
     if (formError) { setError(formError); return null }
@@ -119,6 +124,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
       currency,
       ...(showReminder ? { reminder_days: reminderDays } : {}),
       ...(sendDayCount ? { day_count: Number(dayCount) } : {}),
+      ...(isEditing ? { route_excluded_by_default: routeExcludedByDefault } : {}),
     }
   }
 
@@ -132,7 +138,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
     await save(payload)
   }
 
-  const save = async (payload: TripCreateRequest) => {
+  const save = async (payload: TripPayload) => {
     setIsSaving(true)
     try {
       const result = await onSave(payload)
@@ -267,6 +273,21 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
             options={currenciesWith(currency).map(c => ({ value: c, label: `${c} (${SYMBOLS[c] || c})` }))}
             style={{ width: '100%' }}
           />
+
+          {isEditing && (
+            <div className="mt-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className={FORM_LABEL_CLS}>{t('trips.routeExcludedByDefault')}</span>
+                <p className="mt-1 font-geist text-[length:calc(11px*var(--fs-scale-caption,1))] leading-snug text-m-muted">{t('trips.routeExcludedByDefaultHint')}</p>
+              </div>
+              <MToggle
+                checked={routeExcludedByDefault}
+                onChange={v => { setError(''); setRouteExcludedByDefault(v) }}
+                ariaLabel={t('trips.routeExcludedByDefault')}
+                disabled={!canEditTrip}
+              />
+            </div>
+          )}
 
           {showReminder && (
             <div className="mt-3">
