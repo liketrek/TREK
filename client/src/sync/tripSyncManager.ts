@@ -403,13 +403,7 @@ export const tripSyncManager = {
     if (skipped) return skipped
     _syncing = true
     try {
-      let candidates: Trip[]
-      if (selectedTrip) {
-        candidates = [selectedTrip]
-      } else {
-        const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
-        candidates = await reconcileTrips(trips, archived)
-      }
+      const candidates = await offlineTripCandidates(selectedTrip)
       const total = candidates.length
       const prepared: Trip[] = []
 
@@ -419,12 +413,7 @@ export const tripSyncManager = {
         if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
         onProgress?.({ phase: 'trips', current: ++i, total, label: trip.title })
         try {
-          await syncTrip(trip.id)
-          if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
-          if (selectedTrip) {
-            setTripOfflineEnabled(trip.id, true)
-            setTripPinned(trip.id, true)
-          }
+          if (!(await syncTripForOffline(trip, Boolean(selectedTrip)))) return { status: 'skipped', reason: 'signed-out' }
           prepared.push(trip)
         } catch (err) {
           if (selectedTrip) throw err
@@ -482,4 +471,20 @@ export const tripSyncManager = {
   _resetSyncing(): void {
     _syncing = false
   },
+}
+
+async function offlineTripCandidates(selectedTrip?: Trip) {
+  if (selectedTrip) return [selectedTrip]
+  const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
+  return reconcileTrips(trips, archived)
+}
+
+async function syncTripForOffline(trip: Trip, pin: boolean) {
+  await syncTrip(trip.id)
+  if (!isAuthed()) return false
+  if (pin) {
+    setTripOfflineEnabled(trip.id, true)
+    setTripPinned(trip.id, true)
+  }
+  return true
 }

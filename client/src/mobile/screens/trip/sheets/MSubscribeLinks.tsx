@@ -1,5 +1,5 @@
 import { Calendar, CalendarPlus, Check, ChevronDown, ChevronRight, Copy } from 'lucide-react';
-import { useSubscribeLinks } from '../../../../components/Planner/SubscribeLinks';
+import { useSubscribeLinks } from '../../../../components/Planner/useSubscribeLinks';
 import { useTranslation } from '../../../../i18n';
 import MIconBtn from '../../../components/MIconBtn';
 import { FormSheetSection, SELECT_FIELD_CLS } from './PlSheetChrome';

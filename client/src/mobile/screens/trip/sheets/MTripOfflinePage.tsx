@@ -66,56 +66,57 @@ export default function MTripOfflinePage({
       ? t('settings.offline.notice.offline')
       : undefined;
 
+  const renderDownload = () => (
+    <FormSheetSection>
+      <div className="space-y-3">
+        {subtitle && (
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted" aria-hidden>
+              {saved ? <CloudCheck size={18} /> : <CloudDownload size={18} />}
+            </span>
+            <p className="min-w-0 text-control font-medium text-m-ink" role="status">
+              {subtitle}
+            </p>
+          </div>
+        )}
+        {canDownload && (
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-m-act px-3 py-2 text-control font-semibold text-m-actfg disabled:opacity-40"
+            disabled={busy || offline}
+            onClick={() => void save()}
+          >
+            {busy || saved ? (
+              <RefreshCw size={16} className={busy ? 'animate-spin' : undefined} aria-hidden />
+            ) : (
+              <Download size={16} aria-hidden />
+            )}
+            {t(
+              busy
+                ? 'settings.offline.prepare.running'
+                : saved
+                  ? 'settings.offline.resync'
+                  : 'settings.offline.prepare.button'
+            )}
+          </button>
+        )}
+        {busy && phase !== 'done' && (
+          <p role="status" className="text-caption text-m-muted">
+            {t(`settings.offline.prepare.phase.${phase}`)}
+          </p>
+        )}
+        {message && (
+          <p role="status" className="text-caption text-m-muted">
+            {message}
+          </p>
+        )}
+      </div>
+    </FormSheetSection>
+  );
+
   return (
     <>
-      <FormSheetSection>
-        <div className="space-y-3">
-          {subtitle && (
-            <div className="flex items-center gap-3">
-              <span
-                className="grid size-9 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted"
-                aria-hidden
-              >
-                {saved ? <CloudCheck size={18} /> : <CloudDownload size={18} />}
-              </span>
-              <p className="min-w-0 text-control font-medium text-m-ink" role="status">
-                {subtitle}
-              </p>
-            </div>
-          )}
-          {canDownload && (
-            <button
-              type="button"
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-m-act px-3 py-2 text-control font-semibold text-m-actfg disabled:opacity-40"
-              disabled={busy || offline}
-              onClick={() => void save()}
-            >
-              {busy || saved ? (
-                <RefreshCw size={16} className={busy ? 'animate-spin' : undefined} aria-hidden />
-              ) : (
-                <Download size={16} aria-hidden />
-              )}
-              {t(
-                busy
-                  ? 'settings.offline.prepare.running'
-                  : saved
-                    ? 'settings.offline.resync'
-                    : 'settings.offline.prepare.button'
-              )}
-            </button>
-          )}
-          {busy && phase !== 'done' && (
-            <p role="status" className="text-caption text-m-muted">
-              {t(`settings.offline.prepare.phase.${phase}`)}
-            </p>
-          )}
-          {message && (
-            <p role="status" className="text-caption text-m-muted">
-              {message}
-            </p>
-          )}
-        </div>
-      </FormSheetSection>
+      {renderDownload()}
       <div className="overflow-hidden rounded-[14px] border border-m-rowbr bg-m-sheetop">
         <MMenuRow icon={Settings2} label={t('settings.title')} onClick={onOpenSettings} />
       </div>

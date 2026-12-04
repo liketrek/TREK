@@ -347,52 +347,7 @@ export default function MTransportSheet({ planner, shell }: MTripSheetsProps) {
           </div>
         )}
 
-        {/* ── Transit itinerary (#1065): one row per leg ── */}
-        {transitLegs.length > 0 && (
-          <div className="mt-4 flex flex-col gap-2 rounded-[14px] bg-m-ic px-3 py-2.5">
-            {transitLegs.map((leg, i) => {
-              const isWalk = leg.mode === 'WALK'
-              const mins = leg.duration ? Math.round(leg.duration / 60) : null
-              return (
-                <div key={i} className="flex items-start gap-2">
-                  {isWalk ? (
-                    <Footprints size={12} strokeWidth={2} className="mt-[2px] flex-none text-m-faint" />
-                  ) : (
-                    <TransitLineBadge
-                      label={leg.line || leg.mode}
-                      besideText
-                      className="flex-none rounded-[5px] px-[6px] py-px text-[0.625rem] font-bold"
-                      style={{
-                        background: leg.line_color || 'var(--m-ic)',
-                        color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--m-ink)',
-                      }}
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1 text-[0.71875rem] font-medium">
-                      {isWalk ? (
-                        <span className="text-m-muted">{t('transit.walkTo', { name: leg.to?.name || '' })}</span>
-                      ) : (
-                        <>
-                          <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">{leg.from?.name}</span>
-                          <ArrowRight size={10} strokeWidth={2} className="flex-none text-m-faint" />
-                          <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">{leg.to?.name}</span>
-                        </>
-                      )}
-                    </div>
-                    <div className="mt-px font-geist text-[0.625rem] text-m-faint">
-                      {[
-                        leg.from?.time && !isWalk ? `${leg.from.time}${leg.to?.time ? ` – ${leg.to.time}` : ''}` : null,
-                        mins ? t('transit.min', { count: mins }) : null,
-                        !isWalk && leg.stops ? t('transit.stops', { count: leg.stops }) : null,
-                      ].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
+        {transitLegs.length > 0 && <TransportItinerary transitLegs={transitLegs} t={t} />}
 
         {/* ── Per-segment booking codes ── */}
         {legCodes.length > 0 && (
@@ -476,6 +431,57 @@ export default function MTransportSheet({ planner, shell }: MTripSheetsProps) {
         )}
       </div>
     </MSheet>
+  )
+}
+
+function TransportItinerary({ transitLegs, t }: {
+  transitLegs: TransitLeg[]
+  t: ReturnType<typeof useTranslation>['t']
+}) {
+  return (
+    <div className="mt-4 flex flex-col gap-2 rounded-[14px] bg-m-ic px-3 py-2.5">
+      {transitLegs.map((leg, i) => {
+        const isWalk = leg.mode === 'WALK'
+        const mins = leg.duration ? Math.round(leg.duration / 60) : null
+        return (
+          <div key={i} className="flex items-start gap-2">
+            {isWalk ? (
+              <Footprints size={12} strokeWidth={2} className="mt-[2px] flex-none text-m-faint" />
+            ) : (
+              <TransitLineBadge
+                label={leg.line || leg.mode}
+                besideText
+                className="flex-none rounded-[5px] px-[6px] py-px text-[0.625rem] font-bold"
+                style={{
+                  background: leg.line_color || 'var(--m-ic)',
+                  color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--m-ink)',
+                }}
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1 text-[0.71875rem] font-medium">
+                {isWalk ? (
+                  <span className="text-m-muted">{t('transit.walkTo', { name: leg.to?.name || '' })}</span>
+                ) : (
+                  <>
+                    <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">{leg.from?.name}</span>
+                    <ArrowRight size={10} strokeWidth={2} className="flex-none text-m-faint" />
+                    <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">{leg.to?.name}</span>
+                  </>
+                )}
+              </div>
+              <div className="mt-px font-geist text-[0.625rem] text-m-faint">
+                {[
+                  leg.from?.time && !isWalk ? `${leg.from.time}${leg.to?.time ? ` – ${leg.to.time}` : ''}` : null,
+                  mins ? t('transit.min', { count: mins }) : null,
+                  !isWalk && leg.stops ? t('transit.stops', { count: leg.stops }) : null,
+                ].filter(Boolean).join(' · ')}
+              </div>
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

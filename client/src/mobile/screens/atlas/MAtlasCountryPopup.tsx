@@ -61,6 +61,48 @@ export default function MAtlasCountryPopup({ atlas }: MAtlasCountryPopupProps) {
   const unmarking = a?.type === 'unmark' || unmarkingRegion
   const confirming = a?.type === 'mark' || unmarking
 
+  const renderActions = (action: NonNullable<typeof a>) => (
+    <FormSheetBody>
+      {(action.type === 'choose' || choosingRegion) && (
+        <div className="divide-y divide-m-rowbr overflow-hidden rounded-[14px] bg-m-ic">
+          <OptionRow
+            icon={MapPin} tint={markTint}
+            title={t('atlas.markVisited')}
+            hint={t(choosingRegion ? 'atlas.markRegionVisitedHint' : 'atlas.markVisitedHint')}
+            onClick={choosingRegion ? () => void markRegion(true) : () => void markCountry()}
+          />
+          <OptionRow
+            icon={Star} tint={bucketTint}
+            title={t('atlas.addToBucket')} hint={t('atlas.addToBucketHint')}
+            onClick={() => setConfirmAction({ ...action, type: 'bucket' })}
+          />
+          {!choosingRegion && onWishlist && (
+            <OptionRow
+              icon={Trash2} tint={removeTint}
+              title={t('atlas.removeFromBucket')} hint={t('atlas.removeFromBucketHint')}
+              onClick={() => void removeBucket()}
+            />
+          )}
+        </div>
+      )}
+      {confirming && (
+        <FormSheetSection>
+          <p className="text-control text-m-muted">
+            {t(unmarkingRegion ? 'atlas.confirmUnmarkRegion' : unmarking ? 'atlas.confirmUnmark' : 'atlas.confirmMark')}
+          </p>
+        </FormSheetSection>
+      )}
+      {action.type === 'bucket' && (
+        <FormSheetSection>
+          <label className="block space-y-1.5">
+            <span className={FORM_LABEL_CLS}>{t('atlas.bucketWhen')}</span>
+            <input type="month" value={bucketDate} onChange={(e) => setBucketDate(e.target.value)} className={FIELD_CLS} />
+          </label>
+        </FormSheetSection>
+      )}
+    </FormSheetBody>
+  )
+
   return (
     <MSheet open={!!a} onClose={close} variant="card" form ariaLabel={a?.name}>
       {a && (
@@ -76,45 +118,7 @@ export default function MAtlasCountryPopup({ atlas }: MAtlasCountryPopupProps) {
             onClose={close}
             closeLabel={t('common.close')}
           />
-          <FormSheetBody>
-            {(a.type === 'choose' || choosingRegion) && (
-              <div className="divide-y divide-m-rowbr overflow-hidden rounded-[14px] bg-m-ic">
-                <OptionRow
-                  icon={MapPin} tint={markTint}
-                  title={t('atlas.markVisited')}
-                  hint={t(choosingRegion ? 'atlas.markRegionVisitedHint' : 'atlas.markVisitedHint')}
-                  onClick={choosingRegion ? () => void markRegion(true) : () => void markCountry()}
-                />
-                <OptionRow
-                  icon={Star} tint={bucketTint}
-                  title={t('atlas.addToBucket')} hint={t('atlas.addToBucketHint')}
-                  onClick={() => setConfirmAction({ ...a, type: 'bucket' })}
-                />
-                {!choosingRegion && onWishlist && (
-                  <OptionRow
-                    icon={Trash2} tint={removeTint}
-                    title={t('atlas.removeFromBucket')} hint={t('atlas.removeFromBucketHint')}
-                    onClick={() => void removeBucket()}
-                  />
-                )}
-              </div>
-            )}
-            {confirming && (
-              <FormSheetSection>
-                <p className="text-control text-m-muted">
-                  {t(unmarkingRegion ? 'atlas.confirmUnmarkRegion' : unmarking ? 'atlas.confirmUnmark' : 'atlas.confirmMark')}
-                </p>
-              </FormSheetSection>
-            )}
-            {a.type === 'bucket' && (
-              <FormSheetSection>
-                <label className="block space-y-1.5">
-                  <span className={FORM_LABEL_CLS}>{t('atlas.bucketWhen')}</span>
-                  <input type="month" value={bucketDate} onChange={(e) => setBucketDate(e.target.value)} className={FIELD_CLS} />
-                </label>
-              </FormSheetSection>
-            )}
-          </FormSheetBody>
+          {renderActions(a)}
           {a.type === 'mark' && (
             <FormSheetFooter onCancel={close} cancelLabel={t('common.cancel')}
               onSubmit={() => void executeConfirmAction()} submitLabel={t('atlas.markVisited')} />

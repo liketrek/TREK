@@ -97,6 +97,20 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
     </>
   )
 
+  const renderEmptyTasks = () => (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-10 text-center">
+      <MDancingTrek scene="tasks" className="mb-2" />
+      <p className="text-body font-medium text-m-muted">{t('todo.empty')}</p>
+      {canEdit && (
+        <button type="button" onClick={openCreate}
+          className="mt-4 flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 text-body font-semibold text-m-actfg">
+          <Plus size={17} aria-hidden />
+          {t('todo.newItem')}
+        </button>
+      )}
+    </div>
+  )
+
   const progressCard = items.length > 0 && (
     // The packing list's card: how far along, a slim bar, the rest and the add.
     <div className="flex items-center gap-[10px] rounded-2xl border border-m-rowbr bg-m-sheetop px-[14px] py-[12px]">
@@ -187,17 +201,7 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
 
       {/* ── Task cards (spec §4.7) ── */}
       {items.length === 0 ? (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-10 text-center">
-          <MDancingTrek scene="tasks" className="mb-2" />
-          <p className="text-body font-medium text-m-muted">{t('todo.empty')}</p>
-          {canEdit && (
-            <button type="button" onClick={openCreate}
-              className="mt-4 flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 text-body font-semibold text-m-actfg">
-              <Plus size={17} aria-hidden />
-              {t('todo.newItem')}
-            </button>
-          )}
-        </div>
+        renderEmptyTasks()
       ) : rows.length === 0 ? (
         <div className="px-[30px] py-[26px] text-center font-geist text-[0.6875rem] leading-relaxed text-m-faint">
           {t('todo.emptyFiltered')}

@@ -214,11 +214,16 @@ describe('MSheet', () => {
         <span>Sheet content</span>
       </MSheet>,
     );
-    const strip = screen.getByRole('dialog').querySelector('.cursor-grab') as HTMLElement;
+    const dialog = screen.getByRole('dialog');
+    Object.defineProperty(dialog, 'offsetHeight', { configurable: true, value: 400 });
+    const strip = dialog.querySelector('.cursor-grab') as HTMLElement;
 
-    fireEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
-    fireEvent.pointerMove(strip, { pointerId: 1, clientY: 130 });
-    fireEvent.pointerUp(strip, { pointerId: 1, clientY: 130 });
+    const down = createEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
+    const move = createEvent.pointerMove(strip, { pointerId: 1, clientY: 130 });
+    const up = createEvent.pointerUp(strip, { pointerId: 1, clientY: 130 });
+    fireEvent(strip, Object.defineProperty(down, 'timeStamp', { value: 100 }));
+    fireEvent(strip, Object.defineProperty(move, 'timeStamp', { value: 120 }));
+    fireEvent(strip, Object.defineProperty(up, 'timeStamp', { value: 130 }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

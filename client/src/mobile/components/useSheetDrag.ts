@@ -178,7 +178,7 @@ export function useSheetDrag({ enabled, panelRef, scrimRef, onDismiss }: SheetDr
   useEffect(() => {
     const panel = panelRef.current;
     if (!enabled || !panel) return;
-    return attachContentDrag(panel, drag, frame, follow, release, cancelDrag);
+    return attachContentDrag({ panel, drag, frame, follow, release, cancelDrag });
   }, [enabled, panelRef, follow, release, cancelDrag]);
 
   return {
@@ -197,14 +197,21 @@ export function useSheetDrag({ enabled, panelRef, scrimRef, onDismiss }: SheetDr
  * The content's half of the drag: a finger (touch events) or a mouse or pen
  * (pointer events), claimed on the first move or let go. Returns the detach.
  */
-function attachContentDrag(
-  panel: HTMLElement,
-  drag: MutableRefObject<Drag | null>,
-  frame: MutableRefObject<number>,
-  follow: (dy: number) => void,
-  release: (d: Drag, lastY: number, time: number) => void,
-  cancelDrag: () => void
-): () => void {
+function attachContentDrag({
+  panel,
+  drag,
+  frame,
+  follow,
+  release,
+  cancelDrag,
+}: {
+  panel: HTMLElement;
+  drag: MutableRefObject<Drag | null>;
+  frame: MutableRefObject<number>;
+  follow: (dy: number) => void;
+  release: (d: Drag, lastY: number, time: number) => void;
+  cancelDrag: () => void;
+}): () => void {
   /** Set by a claimed drag: the click the browser sends after it is not a tap. */
   let swallowClick = false;
 

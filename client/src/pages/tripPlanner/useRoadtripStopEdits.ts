@@ -108,9 +108,7 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
     // reservation and the expense the server keeps against it. The popup stays open
     // behind the question, so a no leaves the traveller exactly where they were.
     if (accommodationId && !releaseStay) {
-      const stay = tripAccommodations.find(s => s.id === accommodationId)
-      const booking = reservations.find(r => r.accommodation_id != null && Number(r.accommodation_id) === accommodationId)?.title
-        ?? stay?.reservation_title ?? null
+      const booking = stayBookingTitle(tripAccommodations, reservations, accommodationId)
       setStayRelease({ stop: { stopType, dwellMinutes }, name: poi.name, booking })
       return
     }
@@ -494,3 +492,9 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
 }
 
 export type RoadtripStopEdits = ReturnType<typeof useRoadtripStopEdits>
+
+function stayBookingTitle(stays: RoadtripStopEditsOptions['tripAccommodations'], reservations: RoadtripStopEditsOptions['reservations'], accommodationId: number) {
+  const stay = stays.find(s => s.id === accommodationId)
+  const booking = reservations.find(r => r.accommodation_id != null && Number(r.accommodation_id) === accommodationId)
+  return booking?.title ?? stay?.reservation_title ?? null
+}

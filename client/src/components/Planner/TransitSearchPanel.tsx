@@ -483,6 +483,36 @@ function ItineraryCard({ it, tzFrom, tzTo, is12h, expanded, onToggle, onAdd, add
 // the TransportModal (and could embed anywhere else). The host owns the modal
 // chrome and closes itself once onAdd resolves.
 
+function TransitStopFields({ mobile, isMobile, from, to, setFrom, setTo, quickPicks, near }: {
+  mobile: boolean
+  isMobile: boolean
+  from: PickedPlace | null
+  to: PickedPlace | null
+  setFrom: (place: PickedPlace | null) => void
+  setTo: (place: PickedPlace | null) => void
+  quickPicks: PickedPlace[]
+  near: string | null
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className={mobile ? 'flex flex-col gap-2.5 rounded-[14px] bg-m-ic p-3' : `flex gap-2 ${isMobile ? 'flex-col' : 'items-end'}`}>
+      <StopPicker mobile={mobile} label={t('transit.from')} value={from} onPick={setFrom} quickPicks={quickPicks} near={near} placeholder={t('transit.searchStop')} />
+      {!mobile && !isMobile && (
+        <button type="button"
+          onClick={() => { const f = from; setFrom(to); setTo(f) }}
+          aria-label={t('transit.swap')}
+          title={t('transit.swap')}
+          className="bg-surface-secondary text-content-muted"
+          style={{ border: 'none', borderRadius: 10, width: 38, height: 38, display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}
+        >
+          <ArrowLeftRight size={15} />
+        </button>
+      )}
+      <StopPicker mobile={mobile} label={t('transit.to')} value={to} onPick={setTo} quickPicks={quickPicks} near={near} placeholder={t('transit.searchStop')} />
+    </div>
+  )
+}
+
 interface TransitSearchPanelProps {
   day: Day
   days: Day[]
@@ -688,22 +718,8 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
   return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-system)' }}>
         <WalkTransitNote walk={walkHere} />
-        {/* from / to — stacked tight on mobile, swap button on desktop only */}
-        <div className={mobile ? 'flex flex-col gap-2.5 rounded-[14px] bg-m-ic p-3' : `flex gap-2 ${isMobile ? 'flex-col' : 'items-end'}`}>
-          <StopPicker mobile={mobile} label={t('transit.from')} value={from} onPick={setFrom} quickPicks={quickPicks} near={near} placeholder={t('transit.searchStop')} />
-          {!mobile && !isMobile && (
-            <button type="button"
-              onClick={() => { const f = from; setFrom(to); setTo(f) }}
-              aria-label={t('transit.swap')}
-              title={t('transit.swap')}
-              className="bg-surface-secondary text-content-muted"
-              style={{ border: 'none', borderRadius: 10, width: 38, height: 38, display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}
-            >
-              <ArrowLeftRight size={15} />
-            </button>
-          )}
-          <StopPicker mobile={mobile} label={t('transit.to')} value={to} onPick={setTo} quickPicks={quickPicks} near={near} placeholder={t('transit.searchStop')} />
-        </div>
+        <TransitStopFields mobile={mobile} isMobile={isMobile} from={from} to={to}
+          setFrom={setFrom} setTo={setTo} quickPicks={quickPicks} near={near} />
 
         {mobile ? (
           <>

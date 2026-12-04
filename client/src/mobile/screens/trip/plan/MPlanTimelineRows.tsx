@@ -1,4 +1,4 @@
-import { BedDouble, ChevronDown, ChevronRight, ChevronUp, Footprints, MoreHorizontal, Pencil, StickyNote, Ticket, TramFront, Zap } from 'lucide-react'
+import { BedDouble, ChevronDown, ChevronRight, ChevronUp, Footprints, MoreHorizontal, Ticket, TramFront, Zap } from 'lucide-react'
 import { routeModeIcon } from '../../../../components/Planner/routeModes'
 import type { ReactNode, MouseEvent, CSSProperties } from 'react'
 import PlaceAvatar from '../../../../components/shared/PlaceAvatar'

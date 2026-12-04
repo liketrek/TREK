@@ -559,6 +559,103 @@ export default function MTripSettingsSheet({
   };
   const people = m.realMembers.length + m.guests.length;
 
+  const renderSettingsMenu = () => (
+    <>
+      {page === null && (
+        <nav
+          aria-label={t('trip.settings.title')}
+          className="flex flex-col divide-y divide-m-rowbr rounded-[14px] bg-m-ic px-1.5"
+        >
+          {onEdit && (
+            <AreaRow icon={<Pencil size={16} strokeWidth={2} />} label={t('dashboard.editTrip')} onOpen={onEdit} />
+          )}
+          <AreaRow
+            icon={<Users size={16} strokeWidth={2} />}
+            label={pageTitle.people}
+            value={m.loading ? undefined : String(people)}
+            onOpen={() => setPage('people')}
+          />
+          {m.canManageShare && (
+            <AreaRow
+              icon={<Link2 size={16} strokeWidth={2} />}
+              label={pageTitle.sharing}
+              onOpen={() => setPage('sharing')}
+            />
+          )}
+          {journalVisible && (
+            <AreaRow
+              icon={<LinkedJournalIcon size={16} />}
+              label={pageTitle.journal}
+              onOpen={() => setPage('journal')}
+            />
+          )}
+          {m.isCurrentOwner && (
+            <AreaRow
+              icon={<Puzzle size={16} strokeWidth={2} />}
+              label={pageTitle.addons}
+              onOpen={() => setPage('addons')}
+            />
+          )}
+          {costsMode.offered && (
+            <AreaRow
+              icon={<Wallet size={16} strokeWidth={2} />}
+              label={pageTitle.costs}
+              onOpen={() => setPage('costs')}
+            />
+          )}
+          <AreaRow
+            icon={<CloudDownload size={16} strokeWidth={2} />}
+            label={pageTitle.offline}
+            onOpen={() => setPage('offline')}
+          />
+          {onExport && (
+            <AreaRow icon={<FileDown size={16} strokeWidth={2} />} label={t('mobileTrip.export')} onOpen={onExport} />
+          )}
+        </nav>
+      )}
+    </>
+  );
+
+  const renderSettingsPage = () => (
+    <>
+      {page === 'people' && (
+        <>
+          <AccessSection m={m} ask={setQuestion} />
+          <GuestsSection m={m} ask={setQuestion} />
+        </>
+      )}
+      {page === 'sharing' && m.canManageShare && (
+        <>
+          <ShareLinkSection tripId={tripId} />
+          <InviteLinkSection tripId={tripId} />
+        </>
+      )}
+      {page === 'journal' && (
+        <TripJournalLinkSection
+          tripId={tripId}
+          requestUnlink={(confirm) => setQuestion({ kind: 'unlinkJournal', confirm })}
+        />
+      )}
+      {page === 'addons' && m.isCurrentOwner && <AddonsSection tripId={tripId} />}
+      {page === 'costs' && costsMode.offered && (
+        <div className="space-y-2 rounded-[14px] bg-m-ic p-3">
+          <div className="flex min-h-11 items-center gap-3">
+            <span className="min-w-0 flex-1 text-control font-semibold">{t('costs.mode.label')}</span>
+            <MToggle
+              checked={costsMode.splitting}
+              onChange={(value) => void costsMode.setSplitting(value)}
+              ariaLabel={t('costs.mode.label')}
+              disabled={costsMode.saving}
+            />
+          </div>
+          <p className="text-caption text-m-muted">
+            {costsMode.splitting ? t('costs.mode.hintSplit') : t('costs.mode.hintTotals')}
+          </p>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
       <MSheet
@@ -585,97 +682,8 @@ export default function MTripSettingsSheet({
           closeLabel={t('common.close')}
         />
         <FormSheetBody className="space-y-4">
-          {page === null && (
-            <nav
-              aria-label={t('trip.settings.title')}
-              className="flex flex-col divide-y divide-m-rowbr rounded-[14px] bg-m-ic px-1.5"
-            >
-              {onEdit && (
-                <AreaRow icon={<Pencil size={16} strokeWidth={2} />} label={t('dashboard.editTrip')} onOpen={onEdit} />
-              )}
-              <AreaRow
-                icon={<Users size={16} strokeWidth={2} />}
-                label={pageTitle.people}
-                value={m.loading ? undefined : String(people)}
-                onOpen={() => setPage('people')}
-              />
-              {m.canManageShare && (
-                <AreaRow
-                  icon={<Link2 size={16} strokeWidth={2} />}
-                  label={pageTitle.sharing}
-                  onOpen={() => setPage('sharing')}
-                />
-              )}
-              {journalVisible && (
-                <AreaRow
-                  icon={<LinkedJournalIcon size={16} />}
-                  label={pageTitle.journal}
-                  onOpen={() => setPage('journal')}
-                />
-              )}
-              {m.isCurrentOwner && (
-                <AreaRow
-                  icon={<Puzzle size={16} strokeWidth={2} />}
-                  label={pageTitle.addons}
-                  onOpen={() => setPage('addons')}
-                />
-              )}
-              {costsMode.offered && (
-                <AreaRow
-                  icon={<Wallet size={16} strokeWidth={2} />}
-                  label={pageTitle.costs}
-                  onOpen={() => setPage('costs')}
-                />
-              )}
-              <AreaRow
-                icon={<CloudDownload size={16} strokeWidth={2} />}
-                label={pageTitle.offline}
-                onOpen={() => setPage('offline')}
-              />
-              {onExport && (
-                <AreaRow
-                  icon={<FileDown size={16} strokeWidth={2} />}
-                  label={t('mobileTrip.export')}
-                  onOpen={onExport}
-                />
-              )}
-            </nav>
-          )}
-          {page === 'people' && (
-            <>
-              <AccessSection m={m} ask={setQuestion} />
-              <GuestsSection m={m} ask={setQuestion} />
-            </>
-          )}
-          {page === 'sharing' && m.canManageShare && (
-            <>
-              <ShareLinkSection tripId={tripId} />
-              <InviteLinkSection tripId={tripId} />
-            </>
-          )}
-          {page === 'journal' && (
-            <TripJournalLinkSection
-              tripId={tripId}
-              requestUnlink={(confirm) => setQuestion({ kind: 'unlinkJournal', confirm })}
-            />
-          )}
-          {page === 'addons' && m.isCurrentOwner && <AddonsSection tripId={tripId} />}
-          {page === 'costs' && costsMode.offered && (
-            <div className="space-y-2 rounded-[14px] bg-m-ic p-3">
-              <div className="flex min-h-11 items-center gap-3">
-                <span className="min-w-0 flex-1 text-control font-semibold">{t('costs.mode.label')}</span>
-                <MToggle
-                  checked={costsMode.splitting}
-                  onChange={(value) => void costsMode.setSplitting(value)}
-                  ariaLabel={t('costs.mode.label')}
-                  disabled={costsMode.saving}
-                />
-              </div>
-              <p className="text-caption text-m-muted">
-                {costsMode.splitting ? t('costs.mode.hintSplit') : t('costs.mode.hintTotals')}
-              </p>
-            </div>
-          )}
+          {renderSettingsMenu()}
+          {renderSettingsPage()}
           <MTripOfflinePage
             key={tripId}
             trip={trip}

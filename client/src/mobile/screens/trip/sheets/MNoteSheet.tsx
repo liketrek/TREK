@@ -118,6 +118,96 @@ export default function MNoteSheet({ planner, open, payload, onClose }: MNoteShe
     }
   }
 
+  const renderNoteFields = () => (
+    <FormSheetSection>
+      <label htmlFor={`${id}-title`} className={`mb-1.5 block ${FORM_LABEL_CLS}`}>{t('common.title')}</label>
+      <input id={`${id}-title`} type="text" value={title} onChange={e => setTitle(e.target.value)}
+        required maxLength={500} className={FIELD_CLS} />
+
+      <div className="mt-2 flex min-h-11 items-center justify-between gap-2">
+        <label htmlFor={`${id}-detail`} className={FORM_LABEL_CLS}>{t('dayplan.noteSubtitle')}</label>
+        <button type="button" onMouseDown={e => e.preventDefault()}
+          onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen} aria-controls={`${id}-format`}
+          className="flex min-h-10 items-center gap-1.5 rounded-full border border-m-rowbr bg-m-sheetop px-3 text-caption font-medium text-m-ink">
+          {t('notes.format.toolbar')}
+          <ChevronDown size={14} aria-hidden className={formatOpen ? 'rotate-180' : ''} />
+        </button>
+      </div>
+      <div id={`${id}-format`} hidden={!formatOpen}
+        className="mb-2 [&>div]:grid [&>div]:grid-cols-4 [&_button]:!size-10 [&_button]:justify-self-center [@container(min-width:344px)]:[&>div]:grid-cols-8">
+        <NoteFormatToolbar textareaRef={detailRef} onChange={setDetail} variant="mobile" />
+      </div>
+      <textarea id={`${id}-detail`} ref={detailRef} value={detail} onChange={e => setDetail(e.target.value)}
+        rows={3} maxLength={DAY_NOTE_DETAIL_MAX} placeholder={t('notes.bodyPlaceholder')}
+        aria-invalid={tooLong || undefined} aria-describedby={dayNoteNearLimit(storedDetail.length) ? `${id}-count` : undefined}
+        className={FIELD_AREA_CLS} />
+      {dayNoteNearLimit(storedDetail.length) && (
+        <p id={`${id}-count`} className="mt-1 text-end text-caption tabular-nums text-[color:var(--m-st-pending)]">
+          {storedDetail.length}/{DAY_NOTE_DETAIL_MAX}
+        </p>
+      )}
+
+      <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-m-rowbr pt-3">
+        <label htmlFor={`${id}-time`} className={FORM_LABEL_CLS}>{t('planner.noteTimePlaceholder')}</label>
+        <div className="flex items-center gap-1">
+          <input id={`${id}-time`} type="time" dir="ltr" value={time} onChange={e => setTime(e.target.value)}
+            className={`${FIELD_CLS} !w-auto max-w-full`} />
+          {time && (
+            <MIconBtn ariaLabel={t('common.clear')} onClick={() => setTime('')} variant="neutral" size={44}>
+              <X size={15} aria-hidden />
+            </MIconBtn>
+          )}
+        </div>
+      </div>
+    </FormSheetSection>
+  )
+
+  const renderAppearance = () => (
+    <FormSheetDisclosure label={t('notes.appearance')} open={appearanceOpen} onOpenChange={setAppearanceOpen}>
+      <div className="px-2 py-2">
+        <button type="button" onClick={() => setIconOpen(v => !v)} aria-expanded={iconOpen}
+          className="flex min-h-11 items-center gap-2 rounded-full border px-3 text-caption font-medium"
+          style={{ borderColor: skin.border, background: skin.iconBackground }}>
+          <ChosenIcon size={19} strokeWidth={1.9} style={{ color: skin.iconColor }} aria-hidden />
+          {t('dayplan.noteIcon')}
+          <ChevronDown size={14} aria-hidden className={iconOpen ? 'rotate-180' : ''} />
+        </button>
+      </div>
+
+      {iconOpen && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1.5 px-2 pb-3">
+          {NOTE_ICONS.map(({ id, Icon }) => (
+            <button key={id} type="button" onClick={() => { setIcon(id); setIconOpen(false) }}
+              aria-label={id} aria-pressed={icon === id}
+              className={`flex min-h-11 items-center justify-center rounded-xl border border-[color:var(--m-rowbr)] ${
+                icon === id ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'
+              }`}>
+              <Icon size={17} strokeWidth={1.8} />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="space-y-2 px-2 pb-2" role="group" aria-labelledby={`${id}-color`}>
+        <div id={`${id}-color`} className="text-caption font-medium text-m-muted">{t('notes.color.label')}</div>
+        <div className="[&>div]:grid [&>div]:grid-cols-4 [&_button]:size-10 [&_button]:justify-self-center [@container(min-width:400px)]:[&>div]:grid-cols-8">
+          <NoteColorPicker value={color} onChange={setColor} />
+        </div>
+      </div>
+    </FormSheetDisclosure>
+  )
+
+  const renderNoteFooter = () => (
+    <FormSheetFooter
+      onDelete={note && !isSaving ? () => setConfirmDeleteOpen(true) : undefined}
+      deleteLabel={t('common.delete')}
+      onCancel={onClose}
+      cancelLabel={t('common.cancel')}
+      onSubmit={() => { void handleSubmit() }}
+      submitLabel={note ? t('common.save') : t('common.add')}
+      submitDisabled={!title.trim() || !dayId || isSaving || tooLong}
+    />
+  )
+
   return (
     <>
     <MSheet open={open} onClose={onClose} form ariaLabel={note ? t('dayplan.noteEdit') : t('dayplan.noteAdd')}
@@ -131,90 +221,11 @@ export default function MNoteSheet({ planner, open, payload, onClose }: MNoteShe
       />
 
       <FormSheetBody>
-        <FormSheetSection>
-          <label htmlFor={`${id}-title`} className={`mb-1.5 block ${FORM_LABEL_CLS}`}>{t('common.title')}</label>
-          <input id={`${id}-title`} type="text" value={title} onChange={e => setTitle(e.target.value)}
-            required maxLength={500} className={FIELD_CLS} />
-
-          <div className="mt-2 flex min-h-11 items-center justify-between gap-2">
-            <label htmlFor={`${id}-detail`} className={FORM_LABEL_CLS}>{t('dayplan.noteSubtitle')}</label>
-            <button type="button" onMouseDown={e => e.preventDefault()}
-              onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen} aria-controls={`${id}-format`}
-              className="flex min-h-10 items-center gap-1.5 rounded-full border border-m-rowbr bg-m-sheetop px-3 text-caption font-medium text-m-ink">
-              {t('notes.format.toolbar')}
-              <ChevronDown size={14} aria-hidden className={formatOpen ? 'rotate-180' : ''} />
-            </button>
-          </div>
-          <div id={`${id}-format`} hidden={!formatOpen}
-            className="mb-2 [&>div]:grid [&>div]:grid-cols-4 [&_button]:!size-10 [&_button]:justify-self-center [@container(min-width:344px)]:[&>div]:grid-cols-8">
-            <NoteFormatToolbar textareaRef={detailRef} onChange={setDetail} variant="mobile" />
-          </div>
-          <textarea id={`${id}-detail`} ref={detailRef} value={detail} onChange={e => setDetail(e.target.value)}
-            rows={3} maxLength={DAY_NOTE_DETAIL_MAX} placeholder={t('notes.bodyPlaceholder')}
-            aria-invalid={tooLong || undefined} aria-describedby={dayNoteNearLimit(storedDetail.length) ? `${id}-count` : undefined}
-            className={FIELD_AREA_CLS} />
-          {dayNoteNearLimit(storedDetail.length) && (
-            <p id={`${id}-count`} className="mt-1 text-end text-caption tabular-nums text-[color:var(--m-st-pending)]">
-              {storedDetail.length}/{DAY_NOTE_DETAIL_MAX}
-            </p>
-          )}
-
-          <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-m-rowbr pt-3">
-            <label htmlFor={`${id}-time`} className={FORM_LABEL_CLS}>{t('planner.noteTimePlaceholder')}</label>
-            <div className="flex items-center gap-1">
-              <input id={`${id}-time`} type="time" dir="ltr" value={time} onChange={e => setTime(e.target.value)}
-                className={`${FIELD_CLS} !w-auto max-w-full`} />
-              {time && (
-                <MIconBtn ariaLabel={t('common.clear')} onClick={() => setTime('')} variant="neutral" size={44}>
-                  <X size={15} aria-hidden />
-                </MIconBtn>
-              )}
-            </div>
-          </div>
-        </FormSheetSection>
-
-        <FormSheetDisclosure label={t('notes.appearance')} open={appearanceOpen} onOpenChange={setAppearanceOpen}>
-          <div className="px-2 py-2">
-            <button type="button" onClick={() => setIconOpen(v => !v)} aria-expanded={iconOpen}
-              className="flex min-h-11 items-center gap-2 rounded-full border px-3 text-caption font-medium"
-              style={{ borderColor: skin.border, background: skin.iconBackground }}>
-              <ChosenIcon size={19} strokeWidth={1.9} style={{ color: skin.iconColor }} aria-hidden />
-              {t('dayplan.noteIcon')}
-              <ChevronDown size={14} aria-hidden className={iconOpen ? 'rotate-180' : ''} />
-            </button>
-          </div>
-
-          {iconOpen && (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1.5 px-2 pb-3">
-              {NOTE_ICONS.map(({ id, Icon }) => (
-                <button key={id} type="button" onClick={() => { setIcon(id); setIconOpen(false) }}
-                  aria-label={id} aria-pressed={icon === id}
-                  className={`flex min-h-11 items-center justify-center rounded-xl border border-[color:var(--m-rowbr)] ${
-                    icon === id ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'
-                  }`}>
-                  <Icon size={17} strokeWidth={1.8} />
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="space-y-2 px-2 pb-2" role="group" aria-labelledby={`${id}-color`}>
-            <div id={`${id}-color`} className="text-caption font-medium text-m-muted">{t('notes.color.label')}</div>
-            <div className="[&>div]:grid [&>div]:grid-cols-4 [&_button]:size-10 [&_button]:justify-self-center [@container(min-width:400px)]:[&>div]:grid-cols-8">
-              <NoteColorPicker value={color} onChange={setColor} />
-            </div>
-          </div>
-        </FormSheetDisclosure>
+        {renderNoteFields()}
+        {renderAppearance()}
       </FormSheetBody>
 
-      <FormSheetFooter
-        onDelete={note && !isSaving ? () => setConfirmDeleteOpen(true) : undefined}
-        deleteLabel={t('common.delete')}
-        onCancel={onClose}
-        cancelLabel={t('common.cancel')}
-        onSubmit={() => { void handleSubmit() }}
-        submitLabel={note ? t('common.save') : t('common.add')}
-        submitDisabled={!title.trim() || !dayId || isSaving || tooLong}
-      />
+      {renderNoteFooter()}
     </MSheet>
     <MConfirmSheet open={open && confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)}
       title={t('dayplan.confirmDeleteNoteTitle')} message={t('dayplan.confirmDeleteNoteBody')}

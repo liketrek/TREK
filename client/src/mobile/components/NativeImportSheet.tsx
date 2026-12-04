@@ -256,23 +256,9 @@ export default function NativeImportSheet(): React.ReactElement | null {
   const sourceName = link?.title ?? file?.name;
   const close = () => setFile(null);
   const back = picked && choices.length > 1 && savingTrip == null ? () => setPick(null) : undefined;
-  const loading = tripsStatus === 'loading' || (!asking && !showTrips && !nowhere);
-  return (
-    <MSheet open={open} onClose={back ?? close} variant="bottom" ariaLabel={title} form>
-      <FormSheetHeader
-        icon={link ? Link2 : FileText}
-        leading={
-          back && (
-            <MIconBtn variant="neutral" size={40} ariaLabel={t('common.back')} onClick={back}>
-              <ChevronLeft size={19} className="rtl:rotate-180" aria-hidden />
-            </MIconBtn>
-          )
-        }
-        title={title}
-        subtitle={sourceName && <bdi>{sourceName}</bdi>}
-        onClose={close}
-        closeLabel={t('common.close')}
-      />
+  const renderImportStep = () => {
+    const loading = tripsStatus === 'loading' || (!asking && !showTrips && !nowhere);
+    return (
       <FormSheetBody className="space-y-3">
         {tripsStatus === 'error' ? (
           <div className="space-y-3 rounded-[14px] bg-m-ic p-3">
@@ -303,6 +289,30 @@ export default function NativeImportSheet(): React.ReactElement | null {
           )
         )}
       </FormSheetBody>
+    );
+  };
+
+  const renderImportHeader = () => (
+    <FormSheetHeader
+      icon={link ? Link2 : FileText}
+      leading={
+        back && (
+          <MIconBtn variant="neutral" size={40} ariaLabel={t('common.back')} onClick={back}>
+            <ChevronLeft size={19} className="rtl:rotate-180" aria-hidden />
+          </MIconBtn>
+        )
+      }
+      title={title}
+      subtitle={sourceName && <bdi>{sourceName}</bdi>}
+      onClose={close}
+      closeLabel={t('common.close')}
+    />
+  );
+
+  return (
+    <MSheet open={open} onClose={back ?? close} variant="bottom" ariaLabel={title} form>
+      {renderImportHeader()}
+      {renderImportStep()}
     </MSheet>
   );
 }

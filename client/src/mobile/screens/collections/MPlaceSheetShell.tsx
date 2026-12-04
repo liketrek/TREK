@@ -106,57 +106,63 @@ export default function MPlaceSheetShell({
     </bdi>
   );
   const closeLabel = t('common.close');
+  const renderPlaceHeader = () => (
+    <>
+      {cover ? (
+        <header className="relative isolate h-[clamp(10rem,49vw,13.5rem)] flex-none overflow-hidden short:h-32">
+          <button
+            type="button"
+            aria-label={coverLabel}
+            aria-haspopup="dialog"
+            onClick={() => setViewingSrc(cover)}
+            className="m-libcover-photo absolute inset-0 size-full border-0 bg-m-ic p-0"
+          >
+            <img src={cover} alt="" className="size-full object-cover" />
+          </button>
+          <div className="m-libcover-scrim pointer-events-none absolute inset-0 z-[1]" />
+          <div className="m-libcover-actions absolute end-3 top-3 z-[2] flex items-center gap-2">
+            {controls}
+            <MIconBtn variant="neutral" size={36} onClick={onClose} ariaLabel={closeLabel}>
+              <X size={16} aria-hidden />
+            </MIconBtn>
+          </div>
+          <div className="m-libcover-name pointer-events-none absolute inset-x-4 bottom-3 z-[2]">
+            {head ? (
+              <div className="pointer-events-auto">{head}</div>
+            ) : (
+              placeName && (
+                <>
+                  <h2 className="m-0 line-clamp-2 break-words text-title font-bold leading-tight">{placeName}</h2>
+                  <PlaceLocationBadge address={address} lat={lat} lng={lng} t={t} />
+                </>
+              )
+            )}
+          </div>
+        </header>
+      ) : (
+        <FormSheetHeader
+          icon={meta.icon}
+          title={head ?? placeName}
+          subtitle={
+            location && (
+              <span className="flex min-w-0 items-center gap-1.5">
+                <MapPin size={13} className="flex-none" aria-hidden />
+                <bdi className="truncate">{location}</bdi>
+              </span>
+            )
+          }
+          trailing={controls && <div className="flex flex-none gap-1">{controls}</div>}
+          onClose={onClose}
+          closeLabel={closeLabel}
+        />
+      )}
+    </>
+  );
+
   return (
     <>
       <MSheet open={open} onClose={onClose} ariaLabel={name ?? undefined} covered={viewingCover}>
-        {cover ? (
-          <header className="relative isolate h-[clamp(10rem,49vw,13.5rem)] flex-none overflow-hidden short:h-32">
-            <button
-              type="button"
-              aria-label={coverLabel}
-              aria-haspopup="dialog"
-              onClick={() => setViewingSrc(cover)}
-              className="m-libcover-photo absolute inset-0 size-full border-0 bg-m-ic p-0"
-            >
-              <img src={cover} alt="" className="size-full object-cover" />
-            </button>
-            <div className="m-libcover-scrim pointer-events-none absolute inset-0 z-[1]" />
-            <div className="m-libcover-actions absolute end-3 top-3 z-[2] flex items-center gap-2">
-              {controls}
-              <MIconBtn variant="neutral" size={36} onClick={onClose} ariaLabel={closeLabel}>
-                <X size={16} aria-hidden />
-              </MIconBtn>
-            </div>
-            <div className="m-libcover-name pointer-events-none absolute inset-x-4 bottom-3 z-[2]">
-              {head ? (
-                <div className="pointer-events-auto">{head}</div>
-              ) : (
-                placeName && (
-                  <>
-                    <h2 className="m-0 line-clamp-2 break-words text-title font-bold leading-tight">{placeName}</h2>
-                    <PlaceLocationBadge address={address} lat={lat} lng={lng} t={t} />
-                  </>
-                )
-              )}
-            </div>
-          </header>
-        ) : (
-          <FormSheetHeader
-            icon={meta.icon}
-            title={head ?? placeName}
-            subtitle={
-              location && (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <MapPin size={13} className="flex-none" aria-hidden />
-                  <bdi className="truncate">{location}</bdi>
-                </span>
-              )
-            }
-            trailing={controls && <div className="flex flex-none gap-1">{controls}</div>}
-            onClose={onClose}
-            closeLabel={closeLabel}
-          />
-        )}
+        {renderPlaceHeader()}
         <FormSheetBody>
           {category && (
             <span

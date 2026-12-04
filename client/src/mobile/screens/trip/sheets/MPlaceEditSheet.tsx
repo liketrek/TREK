@@ -228,20 +228,22 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
   // point opened the sheet.
   const hasTimeError = endsBeforeStart(form.place_time, form.end_time)
 
+  const assignExistingPlace = async (placeId: number, dayId: number) => {
+    if (!canAssignSelected) return
+    setIsSaving(true)
+    try {
+      if (await planner.handleAssignToDay(placeId, dayId) !== false) handleClose()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('places.saveError'))
+    } finally {
+      setIsSaving(false)
+    }
+    return
+  }
+
   const handleSubmit = async () => {
     if (isSaving || resolvingPick) return
-    if (selectedTripPlace && day) {
-      if (!canAssignSelected) return
-      setIsSaving(true)
-      try {
-        if (await planner.handleAssignToDay(selectedTripPlace.id, day.id) !== false) handleClose()
-      } catch (err: unknown) {
-        toast.error(err instanceof Error ? err.message : t('places.saveError'))
-      } finally {
-        setIsSaving(false)
-      }
-      return
-    }
+    if (selectedTripPlace && day) return assignExistingPlace(selectedTripPlace.id, day.id)
 
     if (!form.name.trim()) {
       toast.error(t('places.nameRequired'))
@@ -340,36 +342,8 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
 
         <div hidden={Boolean(selectedTripPlace)}>
         <FormSheetSection className="mt-3">
-          <Eyebrow className="mb-1.5"><label htmlFor={nameId}>{t('places.formName')} *</label></Eyebrow>
-          <input
-            type="text"
-            id={nameId}
-            aria-required="true"
-            value={form.name}
-            onChange={e => handleChange('name', e.target.value)}
-            placeholder={t('places.formNamePlaceholder')}
-            className={`${FIELD_CLS} ${resolvingPick ? 'opacity-60' : ''}`}
-          />
-
-          <Eyebrow className="mb-[5px] mt-3 uppercase"><label htmlFor={addressId}>{t('places.formAddress')}</label></Eyebrow>
-          <input
-            type="text"
-            id={addressId}
-            value={form.address}
-            onChange={e => handleChange('address', e.target.value)}
-            placeholder={t('places.formAddressPlaceholder')}
-            className={FIELD_CLS}
-          />
-          {/* An address typed without coordinates puts nothing on the map (#2837). */}
-          {addressWithoutCoordinates(form) && (
-            <p className="mt-1.5 flex items-start gap-1.5 text-caption text-m-muted">
-              <MapPinOff size={13} strokeWidth={2} aria-hidden="true" className="mt-px flex-none text-[color:var(--m-st-pending)]" />
-              {t('places.noCoordinatesFormHint')}
-            </p>
-          )}
-
-          <Eyebrow className="mb-[5px] mt-3 uppercase">{t('places.formCategory')}</Eyebrow>
-          <PlCategoryPicker planner={planner} value={form.category_id} onChange={id => handleChange('category_id', id)} />
+          <PlaceIdentityFields planner={planner} form={form} onChange={handleChange}
+            nameId={nameId} addressId={addressId} resolvingPick={resolvingPick} />
 
           {/* Times live per day-assignment, only editable when one is in context (#2163). */}
           {sheetPlace && sheetAssignmentId && (
@@ -407,54 +381,10 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
             t={t}
           />
 
-          <Eyebrow className="mb-[5px] mt-3 uppercase">{t('places.formWebsite')}</Eyebrow>
-          <label className={AMOUNT_FIELD_CLS}>
-            <Globe size={14} strokeWidth={2} aria-hidden="true" className="flex-none text-m-faint" />
-            <input
-              type="url"
-              dir="ltr"
-              value={form.website}
-              onChange={e => handleChange('website', e.target.value)}
-              placeholder="https://"
-              aria-label={t('places.formWebsite')}
-              className="min-w-0 flex-1 bg-transparent font-[inherit] font-medium text-m-ink outline-none placeholder:text-m-faint"
-              style={fs(13.5, 'body')}
-            />
-          </label>
+          <PlaceContactAndCoordinates form={form} onChange={handleChange} onCoordinatePaste={handleCoordPaste}
+            detailsHours={detailsHours} t={t} locale={locale} />
 
-          <PlContactFields
-            phone={form.phone ?? ''}
-            email={form.email ?? ''}
-            openingHours={form.opening_hours ?? ''}
-            suggestedHours={detailsHours}
-            onChange={(field, value, origin) => handleChange(field, value, origin)}
-            locale={locale}
-            t={t}
-          />
-
-          <div className="mt-2 flex gap-2">
-            <input
-              type="text"
-              inputMode="decimal"
-              value={form.lat}
-              onChange={e => handleChange('lat', e.target.value.replace(/[^0-9.-]/g, ''))}
-              onPaste={handleCoordPaste}
-              aria-label={t('places.formLatLabel')}
-              placeholder={t('places.formLatLabel')}
-              className={`${FIELD_CLS} flex-1 tabular-nums`}
-            />
-            <input
-              type="text"
-              inputMode="decimal"
-              value={form.lng}
-              onChange={e => handleChange('lng', e.target.value.replace(/[^0-9.-]/g, ''))}
-              aria-label={t('places.formLngLabel')}
-              placeholder={t('places.formLngLabel')}
-              className={`${FIELD_CLS} flex-1 tabular-nums`}
-            />
-          </div>
-
-          {placesEnrichEnabled && (
+          {placesEnrichEnabled ? (
             <div className="mt-3">
               <PlaceDetailsColumn
                 selection={detailsSelection}
@@ -472,12 +402,7 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
                 t={t}
               />
             </div>
-          )}
-          {!placesEnrichEnabled && (
-            <div className="mt-3">
-              <PlaceImageSection image={image} onPickUrl={pickImage} mobile t={t} />
-            </div>
-          )}
+          ) : <PlaceImageSection image={image} onPickUrl={pickImage} mobile t={t} />}
 
           {/* COSTS — same block, same flow as the booking sheet (#1298) */}
           {isBudgetEnabled && (
@@ -506,5 +431,112 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
         submitDisabled={isSaving || resolvingPick || (selectedTripPlace ? !canAssignSelected : hasTimeError)}
       />
     </MSheet>
+  )
+}
+
+type ChangePlaceField = ReturnType<typeof usePlaceForm>['handleChange']
+
+function PlaceIdentityFields({ planner, form, onChange, nameId, addressId, resolvingPick }: {
+  planner: TripPlanner
+  form: PlaceFormData
+  onChange: ChangePlaceField
+  nameId: string
+  addressId: string
+  resolvingPick: boolean
+}) {
+  const { t } = planner
+  return (
+    <>
+      <Eyebrow className="mb-1.5"><label htmlFor={nameId}>{t('places.formName')} *</label></Eyebrow>
+      <input
+        type="text"
+        id={nameId}
+        aria-required="true"
+        value={form.name}
+        onChange={e => onChange('name', e.target.value)}
+        placeholder={t('places.formNamePlaceholder')}
+        className={`${FIELD_CLS} ${resolvingPick ? 'opacity-60' : ''}`}
+      />
+
+      <Eyebrow className="mb-[5px] mt-3 uppercase"><label htmlFor={addressId}>{t('places.formAddress')}</label></Eyebrow>
+      <input
+        type="text"
+        id={addressId}
+        value={form.address}
+        onChange={e => onChange('address', e.target.value)}
+        placeholder={t('places.formAddressPlaceholder')}
+        className={FIELD_CLS}
+      />
+      {/* An address typed without coordinates puts nothing on the map (#2837). */}
+      {addressWithoutCoordinates(form) && (
+        <p className="mt-1.5 flex items-start gap-1.5 text-caption text-m-muted">
+          <MapPinOff size={13} strokeWidth={2} aria-hidden="true" className="mt-px flex-none text-[color:var(--m-st-pending)]" />
+          {t('places.noCoordinatesFormHint')}
+        </p>
+      )}
+
+      <Eyebrow className="mb-[5px] mt-3 uppercase">{t('places.formCategory')}</Eyebrow>
+      <PlCategoryPicker planner={planner} value={form.category_id} onChange={id => onChange('category_id', id)} />
+    </>
+  )
+}
+
+function PlaceContactAndCoordinates({ form, onChange, onCoordinatePaste, detailsHours, t, locale }: {
+  form: PlaceFormData
+  onChange: ChangePlaceField
+  onCoordinatePaste: (event: ClipboardEvent<HTMLInputElement>) => void
+  detailsHours: PlaceOpeningHours | null
+  t: TripPlanner['t']
+  locale: string
+}) {
+  return (
+    <>
+      <Eyebrow className="mb-[5px] mt-3 uppercase">{t('places.formWebsite')}</Eyebrow>
+      <label className={AMOUNT_FIELD_CLS}>
+        <Globe size={14} strokeWidth={2} aria-hidden="true" className="flex-none text-m-faint" />
+        <input
+          type="url"
+          dir="ltr"
+          value={form.website}
+          onChange={e => onChange('website', e.target.value)}
+          placeholder="https://"
+          aria-label={t('places.formWebsite')}
+          className="min-w-0 flex-1 bg-transparent font-[inherit] font-medium text-m-ink outline-none placeholder:text-m-faint"
+          style={fs(13.5, 'body')}
+        />
+      </label>
+
+      <PlContactFields
+        phone={form.phone ?? ''}
+        email={form.email ?? ''}
+        openingHours={form.opening_hours ?? ''}
+        suggestedHours={detailsHours}
+        onChange={(field, value, origin) => onChange(field, value, origin)}
+        locale={locale}
+        t={t}
+      />
+
+      <div className="mt-2 flex gap-2">
+        <input
+          type="text"
+          inputMode="decimal"
+          value={form.lat}
+          onChange={e => onChange('lat', e.target.value.replace(/[^0-9.-]/g, ''))}
+          onPaste={onCoordinatePaste}
+          aria-label={t('places.formLatLabel')}
+          placeholder={t('places.formLatLabel')}
+          className={`${FIELD_CLS} flex-1 tabular-nums`}
+        />
+        <input
+          type="text"
+          inputMode="decimal"
+          value={form.lng}
+          onChange={e => onChange('lng', e.target.value.replace(/[^0-9.-]/g, ''))}
+          aria-label={t('places.formLngLabel')}
+          placeholder={t('places.formLngLabel')}
+          className={`${FIELD_CLS} flex-1 tabular-nums`}
+        />
+      </div>
+    </>
   )
 }

@@ -53,13 +53,12 @@ interface MJourneySettingsSheetProps {
 export default function MJourneySettingsSheet({
   journey, onClose, onSaved, onOpenInvite, inviteOpen, onRefresh, onRestoreSuggestions, recordingPrep,
 }: MJourneySettingsSheetProps) {
-  const { t, locale } = useTranslation()
+  const { t } = useTranslation()
+  const settings = useJourneySettings({ journey, onSaved, onRefresh, onContentChanged: onRefresh })
   const {
-    title, setTitle, subtitle, setSubtitle, saving, archiving, unlinkTarget, setUnlinkTarget, showDeleteConfirm,
-    setShowDeleteConfirm, savingTracks, savingField, handleSave, handleCoverUpload, handleArchiveToggle,
-    handleTracksToggle, handleFieldToggle, handleDelete, handleRemoveContributor, confirmUnlink,
-    statusChoice, savingStatus, handleStatusChange, savingPhotoLocation, handlePhotoLocationToggle,
-  } = useJourneySettings({ journey, onSaved, onRefresh, onContentChanged: onRefresh })
+    title, setTitle, setSubtitle, saving, unlinkTarget, setUnlinkTarget, showDeleteConfirm,
+    setShowDeleteConfirm, handleSave, handleDelete, handleRemoveContributor, confirmUnlink,
+  } = settings
   const [area, setArea] = useState<SettingsArea | null>(null)
   const [pendingContributor, setPendingContributor] = useState<JourneyDetail['contributors'][number] | null>(null)
   const formId = useId()
@@ -71,8 +70,6 @@ export default function MJourneySettingsSheet({
       onRefresh()
     },
   })
-  const coverRef = useRef<HTMLInputElement>(null)
-
   const coverSrc = journeyCoverSrc(journey.cover_image)
 
   const openAddTrip = async () => {
@@ -107,12 +104,98 @@ export default function MJourneySettingsSheet({
     setSubtitle(journey.subtitle ?? '')
     back()
   }
-  const statusOptions: Array<{ value: JourneyStatusChoice; label: string }> = [
-    { value: 'auto', label: t('journey.settings.statusAuto') },
-    { value: 'draft', label: t('journey.status.draft') },
-    { value: 'live', label: t('journey.frontpage.live') },
-    { value: 'completed', label: t('journey.status.completed') },
-  ]
+
+  const renderArea = () => {
+    switch (area) {
+      case null:
+        return (
+    <nav aria-label={t('journey.settings.title')} className="space-y-4">
+      {groups.map(({ title, ids }) => (
+        <FormSheetSection key={title} title={title}>
+          <div className="divide-y divide-m-rowbr">
+            {ids.map(id => {
+              const { label, Icon, count } = areas[id]
+              return (
+                <button key={id} type="button" onClick={() => setArea(id)} className="flex min-h-11 w-full items-center gap-3 py-1.5 text-start first:pt-0 last:pb-0">
+                  <span className="grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted" aria-hidden><Icon size={16} /></span>
+                  <span className="min-w-0 flex-1 break-words text-control font-semibold">{label}</span>
+                  {count != null && <span className="text-caption tabular-nums text-m-muted">{count}</span>}
+                  <ChevronRight size={16} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />
+                </button>
+              )
+            })}
+          </div>
+        </FormSheetSection>
+      ))}
+    </nav>
+  )
+      case 'profile':
+        return <JourneyProfileFields formId={formId} coverSrc={coverSrc} settings={settings} />
+      case 'trips':
+        return <JourneyLinkedTrips trips={journey.trips} onUnlink={setUnlinkTarget} />
+      case 'linkTrip':
+        return (
+    <FormSheetSection>
+      {loadingTrips || unlinkedTrips.length === 0 ? (
+        <p role="status" className="py-2 text-center text-control text-m-muted">
+          {t(loadingTrips ? 'common.loading' : 'journey.trips.noTripsAvailable')}
+        </p>
+      ) : (
+        <div className="divide-y divide-m-rowbr">
+          {unlinkedTrips.map(trip => (
+            <div key={trip.id} className="flex min-h-12 items-center gap-2.5 py-1.5">
+              <span className={LIST_ICON}><Luggage size={17} aria-hidden /></span>
+              <bdi className="min-w-0 flex-1 break-words text-control font-semibold">{trip.title}</bdi>
+              <button
+                type="button"
+                onClick={() => linkTrip(trip.id)}
+                disabled={linkingTripId != null}
+                className={SHEET_SECONDARY}
+              >
+                {t('journey.trips.link')}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </FormSheetSection>
+  )
+      case 'people':
+        return (
+    <>
+      <div className={LIST_PANEL}>
+        {journey.contributors.map(c => (
+          <div key={c.user_id} className="flex min-h-14 items-center gap-3 py-2.5">
+            <JourneyPersonAvatar username={c.username} avatar={c.avatar} />
+            <div className="min-w-0 flex-1">
+              <bdi className="block break-words text-control font-semibold">{c.username}</bdi>
+              <span className="text-caption text-m-muted">{t(c.role === 'owner' ? 'members.owner' : c.role === 'editor' ? 'journey.invite.editor' : 'journey.invite.viewer')}</span>
+            </div>
+            {c.role !== 'owner' && (
+              <MIconBtn variant="neutral" size={36}
+                onClick={() => setPendingContributor(c)}
+                ariaLabel={t('journey.contributors.remove')}
+              >
+                <UserMinus size={15} strokeWidth={2} aria-hidden />
+              </MIconBtn>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <MTripAccessList access={journey.trip_access} />
+    </>
+  )
+      case 'share':
+        return <MShareSection journeyId={journey.id} />
+      case 'entries':
+        return <JourneyEntryFields journey={journey} onRestoreSuggestions={onRestoreSuggestions} settings={settings} />
+      case 'map':
+        return <JourneyMapSettings journey={journey} recordingPrep={recordingPrep} settings={settings} />
+      case 'status':
+        return <JourneyStatusSettings journey={journey} settings={settings} />
+    }
+  }
 
   return (
     <>
@@ -129,229 +212,7 @@ export default function MJourneySettingsSheet({
         />
 
         <FormSheetBody key={area ?? 'overview'} className="space-y-4">
-          {!area && (
-            <nav aria-label={t('journey.settings.title')} className="space-y-4">
-              {groups.map(({ title, ids }) => (
-                <FormSheetSection key={title} title={title}>
-                  <div className="divide-y divide-m-rowbr">
-                    {ids.map(id => {
-                      const { label, Icon, count } = areas[id]
-                      return (
-                        <button key={id} type="button" onClick={() => setArea(id)} className="flex min-h-11 w-full items-center gap-3 py-1.5 text-start first:pt-0 last:pb-0">
-                          <span className="grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted" aria-hidden><Icon size={16} /></span>
-                          <span className="min-w-0 flex-1 break-words text-control font-semibold">{label}</span>
-                          {count != null && <span className="text-caption tabular-nums text-m-muted">{count}</span>}
-                          <ChevronRight size={16} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />
-                        </button>
-                      )
-                    })}
-                  </div>
-                </FormSheetSection>
-              ))}
-            </nav>
-          )}
-
-          {area === 'profile' && (
-            <>
-              <FormSheetSection>
-                <div className="space-y-3">
-                  <label htmlFor={`${formId}-name`} className="block space-y-2">
-                    <span className={FORM_LABEL_CLS}>{t('journey.settings.name')}</span>
-                    <input id={`${formId}-name`} value={title} onChange={event => setTitle(event.target.value)} className={FIELD_CLS} />
-                  </label>
-                  <label htmlFor={`${formId}-subtitle`} className="block space-y-2">
-                    <span className={FORM_LABEL_CLS}>{t('journey.settings.subtitle')}</span>
-                    <input id={`${formId}-subtitle`} value={subtitle} onChange={event => setSubtitle(event.target.value)}
-                      placeholder={t('journey.settings.subtitlePlaceholder')} className={FIELD_CLS} />
-                  </label>
-                </div>
-              </FormSheetSection>
-
-              <FormSheetSection title={t('journey.settings.coverImage')}>
-                <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
-                <button
-                  type="button"
-                  onClick={() => coverRef.current?.click()}
-                  className={`relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-control font-semibold ${coverSrc ? 'min-h-28' : 'min-h-11'}`}
-                >
-                  {coverSrc && <img src={coverSrc} alt="" className="absolute inset-0 size-full object-cover" />}
-                  <span className={`relative flex items-center justify-center gap-2 ${coverSrc ? 'rounded-full bg-m-sheetop px-3 py-2' : ''}`}>
-                    <Image size={16} className="flex-none" aria-hidden />
-                    {coverSrc ? t('journey.settings.changeCover') : t('journey.settings.addCover')}
-                  </span>
-                </button>
-              </FormSheetSection>
-            </>
-          )}
-
-          {area === 'trips' && (
-            <div className={LIST_PANEL}>
-              {journey.trips.map(trip => (
-                <div key={trip.trip_id} className="flex min-h-14 items-center gap-3 py-2.5">
-                  <span className={LIST_ICON}><Luggage size={17} aria-hidden /></span>
-                  <div className="min-w-0 flex-1">
-                    <bdi className="block break-words text-control font-semibold">{trip.title}</bdi>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {trip.start_date && <span className={META_BADGE}>{formatDate(trip.start_date, locale)}</span>}
-                      <span className={META_BADGE}>{t('mobileJourney.placesCount', { count: trip.place_count ?? 0 })}</span>
-                    </div>
-                  </div>
-                  <MIconBtn variant="neutral" size={36}
-                    onClick={() => setUnlinkTarget({ trip_id: trip.trip_id, title: trip.title })}
-                    ariaLabel={t('journey.trips.unlinkTrip')}
-                  >
-                    <Unlink size={15} strokeWidth={2} aria-hidden />
-                  </MIconBtn>
-                </div>
-              ))}
-              {journey.trips.length === 0 && (
-                <p className="py-3 text-control text-m-muted">{t('journey.trips.noTripsLinkedSettings')}</p>
-              )}
-            </div>
-          )}
-
-          {area === 'linkTrip' && (
-            <FormSheetSection>
-              {loadingTrips || unlinkedTrips.length === 0 ? (
-                <p role="status" className="py-2 text-center text-control text-m-muted">
-                  {t(loadingTrips ? 'common.loading' : 'journey.trips.noTripsAvailable')}
-                </p>
-              ) : (
-                <div className="divide-y divide-m-rowbr">
-                  {unlinkedTrips.map(trip => (
-                    <div key={trip.id} className="flex min-h-12 items-center gap-2.5 py-1.5">
-                      <span className={LIST_ICON}><Luggage size={17} aria-hidden /></span>
-                      <bdi className="min-w-0 flex-1 break-words text-control font-semibold">{trip.title}</bdi>
-                      <button
-                        type="button"
-                        onClick={() => linkTrip(trip.id)}
-                        disabled={linkingTripId != null}
-                        className={SHEET_SECONDARY}
-                      >
-                        {t('journey.trips.link')}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </FormSheetSection>
-          )}
-
-          {area === 'people' && (
-            <>
-              <div className={LIST_PANEL}>
-                {journey.contributors.map(c => (
-                  <div key={c.user_id} className="flex min-h-14 items-center gap-3 py-2.5">
-                    <JourneyPersonAvatar username={c.username} avatar={c.avatar} />
-                    <div className="min-w-0 flex-1">
-                      <bdi className="block break-words text-control font-semibold">{c.username}</bdi>
-                      <span className="text-caption text-m-muted">{t(c.role === 'owner' ? 'members.owner' : c.role === 'editor' ? 'journey.invite.editor' : 'journey.invite.viewer')}</span>
-                    </div>
-                    {c.role !== 'owner' && (
-                      <MIconBtn variant="neutral" size={36}
-                        onClick={() => setPendingContributor(c)}
-                        ariaLabel={t('journey.contributors.remove')}
-                      >
-                        <UserMinus size={15} strokeWidth={2} aria-hidden />
-                      </MIconBtn>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <MTripAccessList access={journey.trip_access} />
-            </>
-          )}
-
-          {area === 'share' && <MShareSection journeyId={journey.id} />}
-
-          {area === 'entries' && (
-            <>
-              <SheetSection hint={t('journey.settings.entryFieldsHint')}>
-                {([
-                  ['show_verdict', t('journey.settings.showVerdict')],
-                  ['show_mood', t('journey.settings.showMood')],
-                  ['show_weather', t('journey.settings.showWeather')],
-                ] as const).map(([field, label]) => (
-                  <ToggleRow
-                    key={field}
-                    label={label}
-                    checked={journey[field] !== 0}
-                    onChange={next => handleFieldToggle(field, next)}
-                    disabled={savingField !== null}
-                  />
-                ))}
-                {/* Only when there is something to bring back */}
-                {onRestoreSuggestions && (journey.dismissed_count ?? 0) > 0 && (
-                  <button type="button" onClick={() => { void onRestoreSuggestions() }} className={SHEET_SECONDARY}>
-                    <Undo2 size={14} strokeWidth={2.2} />
-                    {t('journey.suggestions.restore')}
-                    <span className="text-m-muted">{journey.dismissed_count ?? 0}</span>
-                  </button>
-                )}
-              </SheetSection>
-              <SheetSection title={t('journey.settings.photosSection')}>
-                <ToggleRow
-                  label={t('journey.settings.photoLocation')}
-                  hint={t('journey.settings.photoLocationHint')}
-                  checked={!!journey.photo_location}
-                  onChange={() => { void handlePhotoLocationToggle() }}
-                  disabled={savingPhotoLocation}
-                />
-              </SheetSection>
-            </>
-          )}
-
-          {area === 'map' && (
-            <>
-              <SheetSection title={t('journey.settings.tracks')}>
-                <ToggleRow
-                  label={t('journey.settings.showTripTracks')}
-                  hint={t('journey.settings.showTripTracksHint')}
-                  checked={!!journey.show_trip_tracks}
-                  onChange={handleTracksToggle}
-                  disabled={savingTracks}
-                />
-              </SheetSection>
-
-              {recordingPrep && (
-                <SheetSection title={t('journey.settings.recordings')}>
-                  <MRecordingPrepRow prep={recordingPrep} enabled={!!journey.auto_prepare_recordings} />
-                </SheetSection>
-              )}
-            </>
-          )}
-
-          {area === 'status' && (
-            <>
-              <FormSheetSection>
-                <div className="divide-y divide-m-rowbr">
-                  {statusOptions.map(({ value, label }) => (
-                    <button key={value} type="button" aria-pressed={statusChoice === value} disabled={savingStatus}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 px-1 py-2 text-start text-control font-medium disabled:opacity-60"
-                      onClick={() => { void handleStatusChange(value) }}>
-                      {label}
-                      {statusChoice === value && <Check size={17} className="flex-none" aria-hidden />}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-2 px-1 text-caption text-m-muted">
-                  {t(statusChoice === 'auto' ? 'journey.settings.statusAutoHint' : 'journey.settings.statusManualHint')}
-                </p>
-              </FormSheetSection>
-              <FormSheetSection>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={handleArchiveToggle} disabled={archiving} className={SHEET_SECONDARY}>
-                    {journey.status === 'archived' ? <ArchiveRestore size={16} aria-hidden /> : <Archive size={16} aria-hidden />}
-                    {t(journey.status === 'archived' ? 'journey.settings.reopenJourney' : 'journey.settings.endJourney')}
-                  </button>
-                  <button type="button" onClick={() => setShowDeleteConfirm(true)} className={SHEET_DANGER}>
-                    <Trash2 size={16} aria-hidden /> {t('journey.settings.delete')}
-                  </button>
-                </div>
-              </FormSheetSection>
-            </>
-          )}
+          {renderArea()}
         </FormSheetBody>
 
         {(area === 'trips' || area === 'people') && (
@@ -407,6 +268,199 @@ export default function MJourneySettingsSheet({
         cancelLabel={t('common.cancel')}
         danger
       />
+    </>
+  )
+}
+
+type JourneySettings = ReturnType<typeof useJourneySettings>
+
+function JourneyProfileFields({ formId, coverSrc, settings }: {
+  formId: string
+  coverSrc: string | null
+  settings: JourneySettings
+}) {
+  const { t } = useTranslation()
+  const { title, setTitle, subtitle, setSubtitle, handleCoverUpload } = settings
+  const coverRef = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <FormSheetSection>
+        <div className="space-y-3">
+          <label htmlFor={`${formId}-name`} className="block space-y-2">
+            <span className={FORM_LABEL_CLS}>{t('journey.settings.name')}</span>
+            <input id={`${formId}-name`} value={title} onChange={event => setTitle(event.target.value)} className={FIELD_CLS} />
+          </label>
+          <label htmlFor={`${formId}-subtitle`} className="block space-y-2">
+            <span className={FORM_LABEL_CLS}>{t('journey.settings.subtitle')}</span>
+            <input id={`${formId}-subtitle`} value={subtitle} onChange={event => setSubtitle(event.target.value)}
+              placeholder={t('journey.settings.subtitlePlaceholder')} className={FIELD_CLS} />
+          </label>
+        </div>
+      </FormSheetSection>
+
+      <FormSheetSection title={t('journey.settings.coverImage')}>
+        <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
+        <button
+          type="button"
+          onClick={() => coverRef.current?.click()}
+          className={`relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-control font-semibold ${coverSrc ? 'min-h-28' : 'min-h-11'}`}
+        >
+          {coverSrc && <img src={coverSrc} alt="" className="absolute inset-0 size-full object-cover" />}
+          <span className={`relative flex items-center justify-center gap-2 ${coverSrc ? 'rounded-full bg-m-sheetop px-3 py-2' : ''}`}>
+            <Image size={16} className="flex-none" aria-hidden />
+            {coverSrc ? t('journey.settings.changeCover') : t('journey.settings.addCover')}
+          </span>
+        </button>
+      </FormSheetSection>
+    </>
+  )
+}
+
+function JourneyLinkedTrips({ trips, onUnlink }: {
+  trips: JourneyDetail['trips']
+  onUnlink: JourneySettings['setUnlinkTarget']
+}) {
+  const { t, locale } = useTranslation()
+  return (
+    <div className={LIST_PANEL}>
+      {trips.map(trip => (
+        <div key={trip.trip_id} className="flex min-h-14 items-center gap-3 py-2.5">
+          <span className={LIST_ICON}><Luggage size={17} aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <bdi className="block break-words text-control font-semibold">{trip.title}</bdi>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {trip.start_date && <span className={META_BADGE}>{formatDate(trip.start_date, locale)}</span>}
+              <span className={META_BADGE}>{t('mobileJourney.placesCount', { count: trip.place_count ?? 0 })}</span>
+            </div>
+          </div>
+          <MIconBtn variant="neutral" size={36}
+            onClick={() => onUnlink({ trip_id: trip.trip_id, title: trip.title })}
+            ariaLabel={t('journey.trips.unlinkTrip')}
+          >
+            <Unlink size={15} strokeWidth={2} aria-hidden />
+          </MIconBtn>
+        </div>
+      ))}
+      {trips.length === 0 && (
+        <p className="py-3 text-control text-m-muted">{t('journey.trips.noTripsLinkedSettings')}</p>
+      )}
+    </div>
+  )
+}
+
+function JourneyEntryFields({ journey, onRestoreSuggestions, settings }: {
+  journey: JourneyDetail
+  onRestoreSuggestions: MJourneySettingsSheetProps['onRestoreSuggestions']
+  settings: JourneySettings
+}) {
+  const { t } = useTranslation()
+  const { savingField, handleFieldToggle, savingPhotoLocation, handlePhotoLocationToggle } = settings
+  return (
+    <>
+      <SheetSection hint={t('journey.settings.entryFieldsHint')}>
+        {([
+          ['show_verdict', t('journey.settings.showVerdict')],
+          ['show_mood', t('journey.settings.showMood')],
+          ['show_weather', t('journey.settings.showWeather')],
+        ] as const).map(([field, label]) => (
+          <ToggleRow
+            key={field}
+            label={label}
+            checked={journey[field] !== 0}
+            onChange={next => handleFieldToggle(field, next)}
+            disabled={savingField !== null}
+          />
+        ))}
+        {/* Only when there is something to bring back */}
+        {onRestoreSuggestions && (journey.dismissed_count ?? 0) > 0 && (
+          <button type="button" onClick={() => { void onRestoreSuggestions() }} className={SHEET_SECONDARY}>
+            <Undo2 size={14} strokeWidth={2.2} />
+            {t('journey.suggestions.restore')}
+            <span className="text-m-muted">{journey.dismissed_count ?? 0}</span>
+          </button>
+        )}
+      </SheetSection>
+      <SheetSection title={t('journey.settings.photosSection')}>
+        <ToggleRow
+          label={t('journey.settings.photoLocation')}
+          hint={t('journey.settings.photoLocationHint')}
+          checked={!!journey.photo_location}
+          onChange={() => { void handlePhotoLocationToggle() }}
+          disabled={savingPhotoLocation}
+        />
+      </SheetSection>
+    </>
+  )
+}
+
+function JourneyMapSettings({ journey, recordingPrep, settings }: {
+  journey: JourneyDetail
+  recordingPrep: MJourneySettingsSheetProps['recordingPrep']
+  settings: JourneySettings
+}) {
+  const { t } = useTranslation()
+  const { savingTracks, handleTracksToggle } = settings
+  return (
+    <>
+      <SheetSection title={t('journey.settings.tracks')}>
+        <ToggleRow
+          label={t('journey.settings.showTripTracks')}
+          hint={t('journey.settings.showTripTracksHint')}
+          checked={!!journey.show_trip_tracks}
+          onChange={handleTracksToggle}
+          disabled={savingTracks}
+        />
+      </SheetSection>
+
+      {recordingPrep && (
+        <SheetSection title={t('journey.settings.recordings')}>
+          <MRecordingPrepRow prep={recordingPrep} enabled={!!journey.auto_prepare_recordings} />
+        </SheetSection>
+      )}
+    </>
+  )
+}
+
+function JourneyStatusSettings({ journey, settings }: {
+  journey: JourneyDetail
+  settings: JourneySettings
+}) {
+  const { t } = useTranslation()
+  const { archiving, setShowDeleteConfirm, handleArchiveToggle, statusChoice, savingStatus, handleStatusChange } = settings
+  const statusOptions: Array<{ value: JourneyStatusChoice; label: string }> = [
+    { value: 'auto', label: t('journey.settings.statusAuto') },
+    { value: 'draft', label: t('journey.status.draft') },
+    { value: 'live', label: t('journey.frontpage.live') },
+    { value: 'completed', label: t('journey.status.completed') },
+  ]
+  return (
+    <>
+      <FormSheetSection>
+        <div className="divide-y divide-m-rowbr">
+          {statusOptions.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={statusChoice === value} disabled={savingStatus}
+              className="flex min-h-11 w-full items-center justify-between gap-3 px-1 py-2 text-start text-control font-medium disabled:opacity-60"
+              onClick={() => { void handleStatusChange(value) }}>
+              {label}
+              {statusChoice === value && <Check size={17} className="flex-none" aria-hidden />}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 px-1 text-caption text-m-muted">
+          {t(statusChoice === 'auto' ? 'journey.settings.statusAutoHint' : 'journey.settings.statusManualHint')}
+        </p>
+      </FormSheetSection>
+      <FormSheetSection>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={handleArchiveToggle} disabled={archiving} className={SHEET_SECONDARY}>
+            {journey.status === 'archived' ? <ArchiveRestore size={16} aria-hidden /> : <Archive size={16} aria-hidden />}
+            {t(journey.status === 'archived' ? 'journey.settings.reopenJourney' : 'journey.settings.endJourney')}
+          </button>
+          <button type="button" onClick={() => setShowDeleteConfirm(true)} className={SHEET_DANGER}>
+            <Trash2 size={16} aria-hidden /> {t('journey.settings.delete')}
+          </button>
+        </div>
+      </FormSheetSection>
     </>
   )
 }

@@ -155,7 +155,7 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
   const addStop = canEditStage && stageDayId != null
     ? () => planner.openNewPlaceForDay(stageDayId)
     : undefined
-  const addStopButton = addStop && (
+  const renderAddStop = () => addStop && (
     <button type="button" onClick={addStop}
       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[13px] bg-m-act px-4 py-2 text-body font-semibold text-m-actfg">
       <Plus size={18} aria-hidden />
@@ -210,6 +210,32 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
     else planner.handlePlaceClick(reading.placeId)
   }
 
+  const renderStageStop = (row: StopRow, i: number) => {
+    const group = bookings.atRow?.get(i)
+    const previous = rt.rows[i - 1]?.kind
+    const beforeLeg = previous === 'leg' || previous === 'arriving'
+    const afterLeg = rt.rows[i + 1]?.kind === 'leg'
+    return (
+      <div key={`s${i}`}>
+        <RtStopRow
+          row={row}
+          chrome={chrome}
+          connectBefore={beforeLeg}
+          connectAfter={afterLeg || Boolean(group?.linked || group?.bookings.some(booking => approaches?.has(booking.id)))}
+          onOpen={() => openStop(row)}
+          onPickKind={canEditPlaces && !row.stop.carrier
+            ? () => shell.openSheet('rtkind', {
+                placeId: row.stop.placeId,
+                stopType: row.stop.stopType ?? null,
+                name: row.stop.name,
+              })
+            : undefined}
+        />
+        {bookingRows(i, afterLeg)}
+      </div>
+    )
+  }
+
   // Room for the search bar, which only stands over a stage.
   return (
     <div
@@ -223,7 +249,7 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
         ) : rt.empty || !stage ? (
           <div className="mx-auto max-w-sm">
             <EmptyStage planner={planner} loading={rt.loading} />
-            {!rt.loading && addStopButton}
+            {!rt.loading && renderAddStop()}
           </div>
         ) : (
           <>
@@ -278,31 +304,7 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
                 if (row.kind === 'stop' && row.bookend) {
                   return <RtBookendRow key={`s${i}`} row={row} bookend={row.bookend} chrome={chrome} onOpen={() => openStop(row)} />
                 }
-                if (row.kind === 'stop') {
-                  const group = bookings.atRow?.get(i)
-                  const previous = rt.rows[i - 1]?.kind
-                  const beforeLeg = previous === 'leg' || previous === 'arriving'
-                  const afterLeg = rt.rows[i + 1]?.kind === 'leg'
-                  return (
-                    <div key={`s${i}`}>
-                      <RtStopRow
-                        row={row}
-                        chrome={chrome}
-                        connectBefore={beforeLeg}
-                        connectAfter={afterLeg || Boolean(group?.linked || group?.bookings.some(booking => approaches?.has(booking.id)))}
-                        onOpen={() => openStop(row)}
-                        onPickKind={canEditPlaces && !row.stop.carrier
-                          ? () => shell.openSheet('rtkind', {
-                              placeId: row.stop.placeId,
-                              stopType: row.stop.stopType ?? null,
-                              name: row.stop.name,
-                            })
-                          : undefined}
-                      />
-                      {bookingRows(i, afterLeg)}
-                    </div>
-                  )
-                }
+                if (row.kind === 'stop') return renderStageStop(row, i)
                 if (row.kind === 'leg' || row.kind === 'arriving') {
                   // Only where the desk rail offers it too (legReroutable, arrivingReroutable),
                   // and with the card's day id, the one the desk passes: the planner finds the

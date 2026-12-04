@@ -87,17 +87,27 @@ function failureOf(err: unknown, t: TranslationFn): { error: string | null; offl
 }
 
 /** The filters of "All places". */
-function useLibraryFilters(initial?: PlacesLibraryFilters) {
-  const [search, setSearch] = useState(initial?.search ?? '');
-  const [query, setQuery] = useState(initial?.search.trim() ?? '');
-  const [kind, setKind] = useState<LibraryKindFilter>(initial?.kind ?? 'all');
-  const [categoryId, setCategoryId] = useState<number | 'all'>(initial?.categoryId ?? 'all');
-  const [sort, setSort] = useState<PlacesLibrarySort>(initial?.sort ?? 'name');
-  const [status, setStatus] = useState<CollectionStatus | 'all'>(initial?.status ?? 'all');
+const DEFAULT_LIBRARY_FILTERS: PlacesLibraryFilters = {
+  search: '',
+  kind: 'all',
+  categoryId: 'all',
+  sort: 'name',
+  status: 'all',
+  minRating: 'all',
+  tagNames: [],
+};
+
+function useLibraryFilters(initial = DEFAULT_LIBRARY_FILTERS) {
+  const [search, setSearch] = useState(initial.search);
+  const [query, setQuery] = useState(initial.search.trim());
+  const [kind, setKind] = useState(initial.kind);
+  const [categoryId, setCategoryId] = useState(initial.categoryId);
+  const [sort, setSort] = useState(initial.sort);
+  const [status, setStatus] = useState(initial.status);
   // At least this many stars on the average of the votes, as the lists filter; unrated places drop out.
-  const [minRating, setMinRating] = useState<number | 'all'>(initial?.minRating ?? 'all');
+  const [minRating, setMinRating] = useState(initial.minRating);
   // PLC-21: tag names of the lists and trips, any of which an entry must carry, whatever their case.
-  const [tagNames, setTagNames] = useState<string[]>(initial?.tagNames ?? []);
+  const [tagNames, setTagNames] = useState(initial.tagNames);
   const toggleTagName = useCallback(
     (name: string) =>
       setTagNames((names) => {

@@ -35,6 +35,27 @@ interface Props {
   mobile?: boolean;
 }
 
+const COMMENT_APPEARANCE = {
+  phone: {
+    toggle:
+      'flex min-h-11 w-full items-center gap-2 rounded-xl bg-m-sheetop px-3 text-start text-control font-medium text-m-ink',
+    controls: 'flex flex-none items-center gap-0.5',
+    controlSize: 'size-11',
+    field: 'min-h-11 border-m-rowbr bg-m-sheetop text-m-ink placeholder:text-m-muted',
+    submit: 'size-11 bg-m-act text-m-actfg',
+    hint: 'font-normal text-m-muted',
+  },
+  desktop: {
+    toggle:
+      'inline-flex items-center gap-1.5 self-start text-caption font-medium text-content-faint transition-colors hover:text-content',
+    controls: 'flex flex-none items-center gap-0.5 opacity-40 transition-opacity group-hover:opacity-100',
+    controlSize: 'size-7',
+    field: 'min-h-[38px] border-edge bg-surface text-content placeholder:text-content-faint focus:border-content-faint',
+    submit: 'size-[38px] bg-accent text-accent-text hover:bg-accent-hover',
+    hint: 'text-content-faint',
+  },
+};
+
 const GUEST_NAME_KEY = 'trek.journey.guestName';
 
 function rememberedName(): string {
@@ -80,11 +101,15 @@ export default function JourneyEntryComments({
   const [message, setMessage] = useState<string | null>(null);
 
   if (!canWrite && comments.length === 0) return null;
+  const appearance = COMMENT_APPEARANCE[mobile ? 'phone' : 'desktop'];
   const open = expanded ?? Boolean(defaultOpen || (mobile && comments.length));
+
+  const needsGuestName = guest && !name.trim();
+  const cannotSubmit = busy || !body.trim() || needsGuestName;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy || !body.trim() || (guest && !name.trim())) return;
+    if (cannotSubmit) return;
     // Only a bot fills the field people never see: it is told all went well.
     if (trap) {
       setBody('');
@@ -105,7 +130,10 @@ export default function JourneyEntryComments({
   const dateOf = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleDateString(locale || undefined, { day: 'numeric', month: 'short' }) : '';
 
-  const toggle = (
+  const renderPublicHint = () =>
+    publicHint && !guest && <p className={`text-caption ${appearance.hint}`}>{t('journey.comments.publicHint')}</p>;
+
+  const renderCollapsed = () => (
     <button
       type="button"
       aria-expanded={open}
@@ -113,22 +141,18 @@ export default function JourneyEntryComments({
         e.stopPropagation();
         setExpanded(!open);
       }}
-      className={
-        mobile
-          ? 'flex min-h-11 w-full items-center gap-2 rounded-xl bg-m-sheetop px-3 text-start text-control font-medium text-m-ink'
-          : 'inline-flex items-center gap-1.5 self-start text-caption font-medium text-content-faint transition-colors hover:text-content'
-      }
+      className={appearance.toggle}
     >
       <MessageCircle size={13} />
       {comments.length > 0 ? t('journey.comments.count', { count: comments.length }) : t('journey.comments.write')}
     </button>
   );
-  if (!open) return toggle;
+  if (!open) return renderCollapsed();
 
   return (
     // The thread sits inside clickable cards: a click in it must not open the entry.
     <div className="flex flex-col gap-3" onClick={(e) => e.stopPropagation()} role="presentation">
-      {!defaultOpen && !mobile && toggle}
+      {!defaultOpen && !mobile && renderCollapsed()}
       {comments.length > 0 && (
         <ul className="flex flex-col gap-2.5">
           {comments.map((c) => {
@@ -156,13 +180,7 @@ export default function JourneyEntryComments({
                   <p className="mt-0.5 whitespace-pre-wrap break-words text-body text-content-muted">{c.body}</p>
                 </div>
                 {(mayHide || mayDelete) && (
-                  <div
-                    className={
-                      mobile
-                        ? 'flex flex-none items-center gap-0.5'
-                        : 'flex flex-none items-center gap-0.5 opacity-40 transition-opacity group-hover:opacity-100'
-                    }
-                  >
+                  <div className={appearance.controls}>
                     {mayHide && (
                       <Tooltip
                         label={c.hidden ? t('journey.comments.show') : t('journey.comments.hide')}
@@ -172,7 +190,7 @@ export default function JourneyEntryComments({
                           type="button"
                           aria-label={c.hidden ? t('journey.comments.show') : t('journey.comments.hide')}
                           onClick={() => void onHide?.(c.id, !c.hidden)}
-                          className={`flex ${mobile ? 'size-11' : 'size-7'} items-center justify-center rounded-full text-content-faint hover:bg-surface-secondary hover:text-content`}
+                          className={`flex ${appearance.controlSize} items-center justify-center rounded-full text-content-faint hover:bg-surface-secondary hover:text-content`}
                         >
                           {c.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
                         </button>
@@ -184,7 +202,7 @@ export default function JourneyEntryComments({
                           type="button"
                           aria-label={t('common.delete')}
                           onClick={() => void onDelete?.(c.id)}
-                          className={`flex ${mobile ? 'size-11' : 'size-7'} items-center justify-center rounded-full text-content-faint hover:bg-danger-soft hover:text-danger`}
+                          className={`flex ${appearance.controlSize} items-center justify-center rounded-full text-content-faint hover:bg-danger-soft hover:text-danger`}
                         >
                           <Trash2 size={13} />
                         </button>
@@ -230,20 +248,16 @@ export default function JourneyEntryComments({
               placeholder={t('journey.comments.write')}
               aria-label={t('journey.comments.write')}
               className={`max-h-40 min-w-0 flex-1 resize-none rounded-xl border px-3 py-2 text-body outline-none [field-sizing:content] ${
-                mobile
-                  ? 'min-h-11 border-m-rowbr bg-m-sheetop text-m-ink placeholder:text-m-muted'
-                  : 'min-h-[38px] border-edge bg-surface text-content placeholder:text-content-faint focus:border-content-faint'
+                appearance.field
               }`}
             />
             <Tooltip label={t('journey.comments.send')} placement="top">
               <button
                 type="submit"
                 aria-label={t('journey.comments.send')}
-                disabled={busy || !body.trim() || (guest && !name.trim())}
+                disabled={cannotSubmit}
                 className={`flex flex-none items-center justify-center rounded-full transition-opacity disabled:opacity-40 ${
-                  mobile
-                    ? 'size-11 bg-m-act text-m-actfg'
-                    : 'size-[38px] bg-accent text-accent-text hover:bg-accent-hover'
+                  appearance.submit
                 }`}
               >
                 <SendHorizontal size={15} />
@@ -251,11 +265,7 @@ export default function JourneyEntryComments({
             </Tooltip>
           </div>
           {message && <p className="text-caption text-danger">{message}</p>}
-          {publicHint && !guest && (
-            <p className={`text-caption ${mobile ? 'font-normal text-m-muted' : 'text-content-faint'}`}>
-              {t('journey.comments.publicHint')}
-            </p>
-          )}
+          {renderPublicHint()}
         </form>
       )}
     </div>

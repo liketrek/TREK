@@ -171,7 +171,7 @@ export default function MFilesTab({ planner, shell }: MTabScreenProps) {
   const filtersLabel = t('places.filters')
   const activeFilter = filter === 'all' ? undefined : FILE_FILTERS.find(f => f.id === filter)
 
-  const body = (
+  const renderBody = () => (
       <div onPaste={onPaste} tabIndex={-1} className="flex min-h-full flex-col">
         <input ref={inputRef} type="file" multiple className="hidden" onChange={onPickFiles} />
 
@@ -261,7 +261,7 @@ export default function MFilesTab({ planner, shell }: MTabScreenProps) {
       </div>
   )
 
-  const sheets = (
+  const renderSheets = () => (
     <>
       <MSheet open={filtersOpen && !isEmpty} onClose={() => setFiltersOpen(false)} variant="bottom" ariaLabel={filtersLabel} form>
         <FormSheetHeader icon={SlidersHorizontal} title={filtersLabel} closeLabel={t('common.close')} onClose={() => setFiltersOpen(false)} />
@@ -322,7 +322,7 @@ export default function MFilesTab({ planner, shell }: MTabScreenProps) {
     return (
       <div className="flex h-full">
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-[calc(var(--bottom-nav-h,84px)+22px)] pe-3 ps-6 pt-[calc(var(--m-safe-top,12px)+58px)]">
-          {body}
+          {renderBody()}
         </div>
         {picked && <aside
           aria-label={t('common.preview')}
@@ -337,14 +337,14 @@ export default function MFilesTab({ planner, shell }: MTabScreenProps) {
             onMenu={() => setMenuFileId(picked.id)}
           />
         </aside>}
-        {sheets}
+        {renderSheets()}
       </div>
     )
   }
   return (
     <TabScroller wide={wide ? 'full' : 'readable'}>
-      {body}
-      {sheets}
+      {renderBody()}
+      {renderSheets()}
     </TabScroller>
   )
 }

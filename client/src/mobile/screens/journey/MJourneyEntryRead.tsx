@@ -85,6 +85,36 @@ export default function MJourneyEntryRead({
     </button>
   );
 
+  const renderPhotosAndLocation = () => (
+    <>
+      {lead && (
+        <div className="space-y-2">
+          <figure>
+            {photoTile(lead, 0, 'block aspect-video max-h-[34vh] w-full')}
+            {lead.caption && (
+              <figcaption className="mt-1.5 text-caption text-m-muted">
+                <bdi>{lead.caption}</bdi>
+              </figcaption>
+            )}
+          </figure>
+          {photos.length > 1 && (
+            <div className="m-no-scrollbar flex gap-2 overflow-x-auto pb-1">
+              {photos.slice(1).map((photo, index) => photoTile(photo, index + 1, 'size-16 shrink-0'))}
+            </div>
+          )}
+        </div>
+      )}
+      {entry.location_name && entry.location_name !== title && (
+        <p
+          className={`flex w-full items-center gap-2 rounded-xl bg-m-ic px-3 py-2 text-control text-m-ink ${lead ? '!mt-2' : ''}`}
+        >
+          <MapPin size={14} className="shrink-0 text-m-muted" aria-hidden />
+          <bdi className="min-w-0 [overflow-wrap:anywhere]">{entry.location_name}</bdi>
+        </p>
+      )}
+    </>
+  );
+
   return (
     <>
       <MSheet open onClose={onClose} covered={photoIndex !== null} material="glass" form ariaLabel={title}>
@@ -103,31 +133,7 @@ export default function MJourneyEntryRead({
           }
         />
         <FormSheetBody className="space-y-4">
-          {lead && (
-            <div className="space-y-2">
-              <figure>
-                {photoTile(lead, 0, 'block aspect-video max-h-[34vh] w-full')}
-                {lead.caption && (
-                  <figcaption className="mt-1.5 text-caption text-m-muted">
-                    <bdi>{lead.caption}</bdi>
-                  </figcaption>
-                )}
-              </figure>
-              {photos.length > 1 && (
-                <div className="m-no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                  {photos.slice(1).map((photo, index) => photoTile(photo, index + 1, 'size-16 shrink-0'))}
-                </div>
-              )}
-            </div>
-          )}
-          {entry.location_name && entry.location_name !== title && (
-            <p
-              className={`flex w-full items-center gap-2 rounded-xl bg-m-ic px-3 py-2 text-control text-m-ink ${lead ? '!mt-2' : ''}`}
-            >
-              <MapPin size={14} className="shrink-0 text-m-muted" aria-hidden />
-              <bdi className="min-w-0 [overflow-wrap:anywhere]">{entry.location_name}</bdi>
-            </p>
-          )}
+          {renderPhotosAndLocation()}
           {entry.story?.trim() && (
             <FormSheetSection>
               <div className="min-w-0 overflow-x-auto rounded-xl border border-m-rowbr bg-m-sheetop p-3 text-body font-normal text-m-ink [--journal-accent:var(--m-ink)] [--journal-border:var(--m-rowbr)] [--journal-muted:var(--m-muted)] [overflow-wrap:anywhere]">

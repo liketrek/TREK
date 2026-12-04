@@ -167,9 +167,23 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
     }
   }, [enabled, profile, accommodations, optimizeFromAccommodation, distanceUnit, selectedDayDefaultMode, mirrorServiceStops, toursEnabled, places, viasByDay, tourStageStops, includeLocatedBookings])
 
+  const transportSignature = useTransportSignature(reservationsForSignature, selectedDayId, includeLocatedBookings)
+
+  // Recalculate when assignments or transport positions for the SELECTED day change
+  const selectedDayAssignments = selectedDayId ? tripStore.assignments?.[String(selectedDayId)] : null
+  useEffect(() => {
+    if (!selectedDayId) { setRoute(null); setRouteWalking([]); setRouteSegments([]); setRouteVias([]); return }
+    updateRouteForDay(selectedDayId)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDayId, selectedDayAssignments, transportSignature, enabled, profile, accommodations, optimizeFromAccommodation, distanceUnit, selectedDayDefaultMode, mirrorServiceStops, toursEnabled, places, viaKey, tourStageStops, includeLocatedBookings])
+
+  return { route, routeWalking, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay }
+}
+
+function useTransportSignature(reservationsForSignature: TripStoreState['reservations'], selectedDayId: number | null, includeLocatedBookings?: boolean) {
   // Stable signature for transport reservations on the selected day — changes when a transport
   // is added, removed, or repositioned, ensuring route recalc fires even on transport-only reorders.
-  const transportSignature = useMemo(() => {
+  return useMemo(() => {
     if (!selectedDayId) return ''
     return reservationsForSignature
       .filter(r => TRANSPORT_TYPES.includes(r.type) || (includeLocatedBookings && r.place_id != null))
@@ -182,14 +196,4 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
       .join('|')
   }, [reservationsForSignature, selectedDayId, includeLocatedBookings])
-
-  // Recalculate when assignments or transport positions for the SELECTED day change
-  const selectedDayAssignments = selectedDayId ? tripStore.assignments?.[String(selectedDayId)] : null
-  useEffect(() => {
-    if (!selectedDayId) { setRoute(null); setRouteWalking([]); setRouteSegments([]); setRouteVias([]); return }
-    updateRouteForDay(selectedDayId)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDayId, selectedDayAssignments, transportSignature, enabled, profile, accommodations, optimizeFromAccommodation, distanceUnit, selectedDayDefaultMode, mirrorServiceStops, toursEnabled, places, viaKey, tourStageStops, includeLocatedBookings])
-
-  return { route, routeWalking, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay }
 }

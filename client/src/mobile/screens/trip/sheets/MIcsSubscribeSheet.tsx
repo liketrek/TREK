@@ -1,9 +1,6 @@
 import { Calendar, LockKeyhole, Power, RefreshCw } from 'lucide-react';
-import {
-  DayEventsSwitch,
-  useIcsSubscription,
-  type IcsSubscribeModalProps,
-} from '../../../../components/Planner/IcsSubscribeModal';
+import { DayEventsSwitch, type IcsSubscribeModalProps } from '../../../../components/Planner/IcsSubscribeModal';
+import { useIcsSubscription } from '../../../../components/Planner/useIcsSubscription';
 import { useTranslation } from '../../../../i18n';
 import MSheet from '../../../components/MSheet';
 import MSubscribeLinks from './MSubscribeLinks';

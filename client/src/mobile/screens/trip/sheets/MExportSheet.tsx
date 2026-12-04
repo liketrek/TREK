@@ -20,12 +20,7 @@ export default function MExportSheet({ planner, shell }: MTripSheetsProps) {
   const { t, locale } = useTranslation()
   const open = shell.sheet?.id === 'export'
   const dayNotes = useTripStore(s => s.dayNotes)
-  const [subscribeOpen, setSubscribeOpen] = useState(false)
-  const [formatsOpen, setFormatsOpen] = useState(false)
-  if (!open && (subscribeOpen || formatsOpen)) {
-    setSubscribeOpen(false)
-    setFormatsOpen(false)
-  }
+  const { subscribeOpen, setSubscribeOpen, formatsOpen, setFormatsOpen } = useExportDisclosures(open)
   // The iOS Home Screen app hands the PDF to Safari, which lands here with ?export=pdf.
   useExportDeepLink(() => shell.openSheet('export'))
   // Fed the way the desktop dialog feeds it: the store's assignments, and the export
@@ -158,4 +153,14 @@ function ExportRow({ icon: Icon, title, sub, onClick }: {
       <ChevronRight size={15} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />
     </button>
   )
+}
+
+function useExportDisclosures(open: boolean) {
+  const [subscribeOpen, setSubscribeOpen] = useState(false)
+  const [formatsOpen, setFormatsOpen] = useState(false)
+  if (!open && (subscribeOpen || formatsOpen)) {
+    setSubscribeOpen(false)
+    setFormatsOpen(false)
+  }
+  return { subscribeOpen, setSubscribeOpen, formatsOpen, setFormatsOpen }
 }

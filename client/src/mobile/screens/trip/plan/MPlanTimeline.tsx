@@ -418,45 +418,67 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
         )}
 
         {tl.rows.length === 0 && !editing && (
-          <div className="flex min-h-full flex-1 flex-col items-center justify-center py-8 text-center">
-            <MDancingTrek scene="guide" className="mb-2" />
-            <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('dayplan.emptyDay')}</p>
-            {day && planner.can('place_edit', planner.trip) && planner.can('day_edit', planner.trip) && (
-              <button type="button" onClick={tl.addPlace}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 text-body font-semibold text-m-actfg">
-                <MapPin size={17} aria-hidden />
-                {t('dayplan.addPlaceHere')}
-              </button>
-            )}
-          </div>
+          <EmptyDayGuide allowAdd={Boolean(day && canEditPlaces && canEdit)} onAddPlace={tl.addPlace} t={t} />
         )}
 
       </div>
       {editing && day && (
-        <div className="flex flex-none items-center gap-2 border-t border-m-rowbr px-3 py-2">
-          {canEditPlaces && (
-            <button type="button" onClick={tl.addPlace} className={DAY_PRIMARY}>
-              <MapPin size={16} strokeWidth={2} className="shrink-0" aria-hidden />
-              <span>{t('dayplan.addPlaceHere')}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label={t('common.add')}
-            aria-haspopup="dialog"
-            onClick={() => setDayMenu({ kind: 'add', open: true })}
-            className={canEditPlaces
-              ? 'm-round-control grid size-11 shrink-0 place-items-center rounded-full border border-m-rowbr bg-m-ic text-m-ink'
-              : DAY_PRIMARY}
-          >
-            <Plus size={19} strokeWidth={2} className="shrink-0" aria-hidden />
-            {!canEditPlaces && <span>{t('common.add')}</span>}
-          </button>
-        </div>
+        <DayEditFooter canEditPlaces={canEditPlaces} onAddPlace={tl.addPlace}
+          onOpenMenu={() => setDayMenu({ kind: 'add', open: true })} t={t} />
       )}
       </div>
     </div>
     </>
+  )
+}
+
+function EmptyDayGuide({ allowAdd, onAddPlace, t }: {
+  allowAdd: boolean
+  onAddPlace: () => void
+  t: MPlanTimelineProps['planner']['t']
+}) {
+  return (
+    <div className="flex min-h-full flex-1 flex-col items-center justify-center py-8 text-center">
+      <MDancingTrek scene="guide" className="mb-2" />
+      <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('dayplan.emptyDay')}</p>
+      {allowAdd && (
+        <button type="button" onClick={onAddPlace}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 text-body font-semibold text-m-actfg">
+          <MapPin size={17} aria-hidden />
+          {t('dayplan.addPlaceHere')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function DayEditFooter({ canEditPlaces, onAddPlace, onOpenMenu, t }: {
+  canEditPlaces: boolean
+  onAddPlace: () => void
+  onOpenMenu: () => void
+  t: MPlanTimelineProps['planner']['t']
+}) {
+  return (
+    <div className="flex flex-none items-center gap-2 border-t border-m-rowbr px-3 py-2">
+      {canEditPlaces && (
+        <button type="button" onClick={onAddPlace} className={DAY_PRIMARY}>
+          <MapPin size={16} strokeWidth={2} className="shrink-0" aria-hidden />
+          <span>{t('dayplan.addPlaceHere')}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label={t('common.add')}
+        aria-haspopup="dialog"
+        onClick={onOpenMenu}
+        className={canEditPlaces
+          ? 'm-round-control grid size-11 shrink-0 place-items-center rounded-full border border-m-rowbr bg-m-ic text-m-ink'
+          : DAY_PRIMARY}
+      >
+        <Plus size={19} strokeWidth={2} className="shrink-0" aria-hidden />
+        {!canEditPlaces && <span>{t('common.add')}</span>}
+      </button>
+    </div>
   )
 }
 

@@ -89,51 +89,59 @@ export default function PlaceImagePicker({
     />
   );
   const showUploadRow = mobile && !own?.pendingPreview;
-  const showTiles = Boolean(current || attached.length || photos.length || (upload && !showUploadRow));
+
+  const renderGallery = () => {
+    const showTiles = Boolean(current || attached.length || photos.length || (upload && !showUploadRow));
+    return (
+      <>
+        {showTiles && (
+          <div className={`grid grid-cols-3 gap-1.5 ${showUploadRow && upload ? 'mt-2' : ''}`}>
+            {!showUploadRow && upload}
+            {current && (
+              <button
+                type="button"
+                onClick={() => (chosen.kind === 'current' ? own?.onRemove() : onPickUrl(current))}
+                aria-pressed={chosen.kind === 'current'}
+                aria-label={t('places.image.current')}
+                onMouseEnter={() => setHovered({ kind: 'own', label: t('places.image.current') })}
+                onMouseLeave={() => setHovered(null)}
+                className={`${TILE} ${ring(chosen.kind === 'current', dialog)}`}
+              >
+                <img src={current} alt="" className="h-full w-full object-cover" />
+                {chosen.kind === 'current' && <Picked />}
+              </button>
+            )}
+            {attached.map((file) => (
+              <AttachedTile
+                key={file.id}
+                file={file}
+                selected={chosen.kind === 'attached' && chosen.fileId === file.id}
+                onPick={() => own?.onPickAttached(file)}
+                onHover={(on) => setHovered(on ? { kind: 'own', label: file.original_name } : null)}
+                dialog={dialog}
+              />
+            ))}
+            {photos.map((photo) => (
+              <PhotoTile
+                key={photo.key}
+                photo={photo}
+                selected={chosen.kind === 'url' && chosen.url === photo.url}
+                onPick={onPickUrl}
+                onHover={(on) => setHovered(on ? { kind: 'photo', photo } : null)}
+                dialog={dialog}
+                t={t}
+              />
+            ))}
+          </div>
+        )}
+      </>
+    );
+  };
 
   return (
     <>
       {showUploadRow && upload}
-      {showTiles && (
-        <div className={`grid grid-cols-3 gap-1.5 ${showUploadRow && upload ? 'mt-2' : ''}`}>
-          {!showUploadRow && upload}
-          {current && (
-            <button
-              type="button"
-              onClick={() => (chosen.kind === 'current' ? own?.onRemove() : onPickUrl(current))}
-              aria-pressed={chosen.kind === 'current'}
-              aria-label={t('places.image.current')}
-              onMouseEnter={() => setHovered({ kind: 'own', label: t('places.image.current') })}
-              onMouseLeave={() => setHovered(null)}
-              className={`${TILE} ${ring(chosen.kind === 'current', dialog)}`}
-            >
-              <img src={current} alt="" className="h-full w-full object-cover" />
-              {chosen.kind === 'current' && <Picked />}
-            </button>
-          )}
-          {attached.map((file) => (
-            <AttachedTile
-              key={file.id}
-              file={file}
-              selected={chosen.kind === 'attached' && chosen.fileId === file.id}
-              onPick={() => own?.onPickAttached(file)}
-              onHover={(on) => setHovered(on ? { kind: 'own', label: file.original_name } : null)}
-              dialog={dialog}
-            />
-          ))}
-          {photos.map((photo) => (
-            <PhotoTile
-              key={photo.key}
-              photo={photo}
-              selected={chosen.kind === 'url' && chosen.url === photo.url}
-              onPick={onPickUrl}
-              onHover={(on) => setHovered(on ? { kind: 'photo', photo } : null)}
-              dialog={dialog}
-              t={t}
-            />
-          ))}
-        </div>
-      )}
+      {renderGallery()}
       {(shown || removable) && (
         <CreditLine shown={shown} onRemove={removable ? own?.onRemove : undefined} dialog={dialog} t={t} />
       )}

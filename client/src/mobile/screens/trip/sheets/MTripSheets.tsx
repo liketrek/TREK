@@ -102,6 +102,20 @@ export default function MTripSheets({ planner, shell }: MTripSheetsProps) {
     tripId, tripCurrency: trip?.currency, receiptExpense: planner.receiptExpense, clearReceiptExpense: planner.clearReceiptExpense,
   })
 
+  const renderTripSettings = () => (
+    <MTripSettingsSheet
+      open={sheet?.id === 'members'}
+      onClose={shell.closeSheet}
+      tripId={tripId}
+      tripTitle={trip?.title}
+      trip={trip}
+      costsMemberCount={planner.enabledAddons.budget && planner.can('budget_edit', trip) ? planner.tripMembers.length : undefined}
+      onEdit={planner.can('trip_edit', trip) ? () => shell.openSheet('tripedit', 'trip-settings') : undefined}
+      onExport={() => shell.openSheet('export', 'trip-settings')}
+      onMembersChanged={planner.refreshMembers}
+    />
+  )
+
   return (
     <>
       {/* ── Mobile sheets (shell.sheet routing + the place selection) ── */}
@@ -195,18 +209,7 @@ export default function MTripSheets({ planner, shell }: MTripSheetsProps) {
         }}
         onCoverUpdate={applyTripCoverUpdate}
       />
-      <MTripSettingsSheet
-        open={sheet?.id === 'members'}
-        onClose={shell.closeSheet}
-        tripId={tripId}
-        tripTitle={trip?.title}
-        trip={trip}
-        costsMemberCount={planner.enabledAddons.budget && planner.can('budget_edit', trip) ? planner.tripMembers.length : undefined}
-        onEdit={planner.can('trip_edit', trip) ? () => shell.openSheet('tripedit', 'trip-settings') : undefined}
-        onExport={() => shell.openSheet('export', 'trip-settings')}
-        onMembersChanged={planner.refreshMembers}
-      />
-
+      {renderTripSettings()}
       {/* Delete-place confirm behind handleDeletePlace (the place edit sheet
           arms the same flag for its own two-tap delete — skip it there).
           A night booked at the place goes down with it, and with the night

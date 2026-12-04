@@ -335,6 +335,58 @@ function ChatBubbleRow({ msg, own, showHeader, isLastInGroup, marginTop, is12h, 
   const Bubble = canEdit ? 'button' : 'div'
   const showActions = canEdit && (isLastInGroup || !hasBubble)
 
+  const renderMessageBubble = () => (
+    <>
+      {hasBubble && <Bubble
+        type={canEdit ? 'button' : undefined}
+        aria-label={canEdit ? t('collab.chat.messageOptions') : undefined}
+        aria-describedby={canEdit ? bodyId : undefined}
+        aria-haspopup={canEdit ? 'dialog' : undefined}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onClick={canEdit ? event => {
+          if (event.detail === 0 || (!firedRef.current && !movedRef.current)) onOpenActions()
+        } : undefined}
+        className="max-w-full rounded-2xl text-start"
+      >
+        {bigEmoji ? (
+          <span id={bodyId} className="block py-0.5 text-[2.5rem] leading-tight">{msg.text}</span>
+        ) : (
+          <span
+            className={`block px-3 py-2 text-control leading-snug ${
+              own ? 'bg-m-act text-m-actfg' : 'border border-m-rowbr bg-m-sheetop text-m-ink'
+            }`}
+            style={own ? OWN_BUBBLE_RADIUS : OTHER_BUBBLE_RADIUS}
+          >
+            {hasReply && (
+              <span className={`mb-1 block rounded-lg px-2.5 py-1.5 ${own ? 'bg-[color:color-mix(in_srgb,var(--m-actfg)_15%,transparent)]' : 'bg-m-ic'}`}>
+                <bdi className="block text-caption font-semibold opacity-80">{msg.reply_username}</bdi>
+                <bdi dir="auto" className="line-clamp-2 text-caption opacity-90">{msg.reply_text}</bdi>
+              </span>
+            )}
+            <span id={bodyId} dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.text}</span>
+          </span>
+        )}
+      </Bubble>}
+    </>
+  )
+
+  const renderMessageActions = () => (
+    (isLastInGroup || showActions) && (
+          <div className="flex items-center gap-1 px-1 text-caption text-m-muted">
+            {isLastInGroup && <time dateTime={msg.created_at}>{formatChatClockTime(msg.created_at, is12h)}</time>}
+            {showActions && (
+              <button type="button" aria-label={t('files.menu')} aria-haspopup="dialog" onClick={onOpenActions}
+                className="grid size-8 place-items-center rounded-full text-m-muted active:bg-m-ic">
+                <MoreHorizontal size={16} aria-hidden />
+              </button>
+            )}
+          </div>
+        )
+  )
+
   return (
     <div
       className={`flex gap-2 ${own ? 'flex-row-reverse' : 'flex-row'}`}
@@ -364,40 +416,7 @@ function ChatBubbleRow({ msg, own, showHeader, isLastInGroup, marginTop, is12h, 
           </span>
         )}
 
-        {hasBubble && <Bubble
-          type={canEdit ? 'button' : undefined}
-          aria-label={canEdit ? t('collab.chat.messageOptions') : undefined}
-          aria-describedby={canEdit ? bodyId : undefined}
-          aria-haspopup={canEdit ? 'dialog' : undefined}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onClick={canEdit ? event => {
-            if (event.detail === 0 || (!firedRef.current && !movedRef.current)) onOpenActions()
-          } : undefined}
-          className="max-w-full rounded-2xl text-start"
-        >
-          {bigEmoji ? (
-            <span id={bodyId} className="block py-0.5 text-[2.5rem] leading-tight">{msg.text}</span>
-          ) : (
-            <span
-              className={`block px-3 py-2 text-control leading-snug ${
-                own ? 'bg-m-act text-m-actfg' : 'border border-m-rowbr bg-m-sheetop text-m-ink'
-              }`}
-              style={own ? OWN_BUBBLE_RADIUS : OTHER_BUBBLE_RADIUS}
-            >
-              {hasReply && (
-                <span className={`mb-1 block rounded-lg px-2.5 py-1.5 ${own ? 'bg-[color:color-mix(in_srgb,var(--m-actfg)_15%,transparent)]' : 'bg-m-ic'}`}>
-                  <bdi className="block text-caption font-semibold opacity-80">{msg.reply_username}</bdi>
-                  <bdi dir="auto" className="line-clamp-2 text-caption opacity-90">{msg.reply_text}</bdi>
-                </span>
-              )}
-              <span id={bodyId} dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.text}</span>
-            </span>
-          )}
-        </Bubble>}
-
+        {renderMessageBubble()}
         {/* Below the bubble rather than in it: the bubble is the long-press target,
             and an image is tapped to be seen large (MImageViewer). */}
         <ChatImages
@@ -423,17 +442,7 @@ function ChatBubbleRow({ msg, own, showHeader, isLastInGroup, marginTop, is12h, 
           </div>
         )}
 
-        {(isLastInGroup || showActions) && (
-          <div className="flex items-center gap-1 px-1 text-caption text-m-muted">
-            {isLastInGroup && <time dateTime={msg.created_at}>{formatChatClockTime(msg.created_at, is12h)}</time>}
-            {showActions && (
-              <button type="button" aria-label={t('files.menu')} aria-haspopup="dialog" onClick={onOpenActions}
-                className="grid size-8 place-items-center rounded-full text-m-muted active:bg-m-ic">
-                <MoreHorizontal size={16} aria-hidden />
-              </button>
-            )}
-          </div>
-        )}
+        {renderMessageActions()}
       </div>
     </div>
   )

@@ -2443,7 +2443,7 @@ describe('CostsPanel: a bill entered in the display currency (#2525)', () => {
 
     const card = (await screen.findByRole('region', { name: 'Final budget' })) as HTMLElement
     await user.click(await within(card).findByRole('button', { name: /You/ }))
-    expect(within(card).getAllByText('+$791.55')).toHaveLength(2)
+    await waitFor(() => expect(within(card).getAllByText('+$791.55')).toHaveLength(2))
     expect(within(card).getByText('Aparthotel Silver')).toBeInTheDocument()
     expect(within(card).getByText('$801.76')).toBeInTheDocument()
   })

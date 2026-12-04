@@ -31,15 +31,7 @@ export default function MNotificationRow({ notification }: MNotificationRowProps
 
   const summary = (
     <>
-      {notification.sender_avatar ? (
-        <img src={notification.sender_avatar} alt="" className="size-9 flex-none rounded-full object-cover" />
-      ) : (
-        <span className="grid size-9 flex-none place-items-center rounded-full bg-m-ic text-caption font-semibold text-m-muted">
-          {notification.sender_username
-            ? notification.sender_username.charAt(0).toUpperCase()
-            : <Bell size={16} aria-hidden />}
-        </span>
-      )}
+      <NotificationAvatar notification={notification} />
       <span className="min-w-0 flex-1">
         <span dir="auto" className={`block break-words text-body leading-tight text-m-ink ${read ? 'font-medium' : 'font-semibold'}`}>{title}</span>
         {body && <span dir="auto" className="mt-1 block break-words text-caption text-m-muted">{body}</span>}
@@ -107,5 +99,21 @@ export default function MNotificationRow({ notification }: MNotificationRowProps
         />
       )}
     </li>
+  )
+}
+
+function NotificationAvatar({ notification }: MNotificationRowProps) {
+  return (
+    <>
+      {notification.sender_avatar ? (
+        <img src={notification.sender_avatar} alt="" className="size-9 flex-none rounded-full object-cover" />
+      ) : (
+        <span className="grid size-9 flex-none place-items-center rounded-full bg-m-ic text-caption font-semibold text-m-muted">
+          {notification.sender_username
+            ? notification.sender_username.charAt(0).toUpperCase()
+            : <Bell size={16} aria-hidden />}
+        </span>
+      )}
+    </>
   )
 }

@@ -464,7 +464,9 @@ describe('MCollabChat', () => {
 
     doubleTap(bubble(0))
     expect(screen.queryByRole('button', { name: 'common.delete' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('dialog').closest('[role="presentation"]')!)
+    const backdrop = screen.getByRole('dialog').closest('[role="presentation"]')
+    if (!backdrop) throw new Error('Expected the dialog backdrop')
+    fireEvent.click(backdrop)
 
     doubleTap(bubble(1))
     fireEvent.click(screen.getByRole('button', { name: 'common.delete' }))

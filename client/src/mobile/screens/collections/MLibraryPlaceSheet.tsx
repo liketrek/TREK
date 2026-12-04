@@ -133,6 +133,25 @@ export default function MLibraryPlaceSheet({
   const tags = usePlaceTags({ data, onChanged: onNotesSaved, t });
   const edit = usePlaceEdit({ data, onSaved: onNotesSaved, t });
   const rating = usePlaceRating({ data, onChanged: onNotesSaved, t });
+  const renderControls = () =>
+    entry &&
+    edit.canEdit &&
+    !edit.editing && (
+      <MIconBtn variant="neutral" size={36} ariaLabel={t('common.edit')} onClick={edit.start}>
+        <Pencil size={16} aria-hidden />
+      </MIconBtn>
+    );
+  const renderEditFooter = () =>
+    entry &&
+    edit.editing && (
+      <FormSheetFooter
+        onCancel={edit.cancel}
+        cancelLabel={t('common.cancel')}
+        onSubmit={() => void edit.save()}
+        submitLabel={t('common.save')}
+        submitDisabled={edit.saving}
+      />
+    );
   return (
     <MPlaceSheetShell
       open={open}
@@ -144,27 +163,8 @@ export default function MLibraryPlaceSheet({
       lng={entry?.lng}
       onClose={edit.editing ? edit.cancel : onClose}
       t={t}
-      controls={
-        entry &&
-        edit.canEdit &&
-        !edit.editing && (
-          <MIconBtn variant="neutral" size={36} ariaLabel={t('common.edit')} onClick={edit.start}>
-            <Pencil size={16} aria-hidden />
-          </MIconBtn>
-        )
-      }
-      editFooter={
-        entry &&
-        edit.editing && (
-          <FormSheetFooter
-            onCancel={edit.cancel}
-            cancelLabel={t('common.cancel')}
-            onSubmit={() => void edit.save()}
-            submitLabel={t('common.save')}
-            submitDisabled={edit.saving}
-          />
-        )
-      }
+      controls={renderControls()}
+      editFooter={renderEditFooter()}
       footer={
         entry &&
         !edit.editing && (
