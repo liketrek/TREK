@@ -238,7 +238,6 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
     } finally {
       setIsSaving(false)
     }
-    return
   }
 
   const handleSubmit = async () => {
@@ -384,8 +383,8 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
           <PlaceContactAndCoordinates form={form} onChange={handleChange} onCoordinatePaste={handleCoordPaste}
             detailsHours={detailsHours} t={t} locale={locale} />
 
-          {placesEnrichEnabled ? (
-            <div className="mt-3">
+          <div className="mt-3">
+            {placesEnrichEnabled ? (
               <PlaceDetailsColumn
                 selection={detailsSelection}
                 selectedImageUrl={form.image_url}
@@ -401,8 +400,10 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
                 variant="mobile"
                 t={t}
               />
-            </div>
-          ) : <PlaceImageSection image={image} onPickUrl={pickImage} mobile t={t} />}
+            ) : (
+              <PlaceImageSection image={image} onPickUrl={pickImage} mobile t={t} />
+            )}
+          </div>
 
           {/* COSTS — same block, same flow as the booking sheet (#1298) */}
           {isBudgetEnabled && (

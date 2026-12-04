@@ -109,83 +109,83 @@ export default function MJourneySettingsSheet({
     switch (area) {
       case null:
         return (
-    <nav aria-label={t('journey.settings.title')} className="space-y-4">
-      {groups.map(({ title, ids }) => (
-        <FormSheetSection key={title} title={title}>
-          <div className="divide-y divide-m-rowbr">
-            {ids.map(id => {
-              const { label, Icon, count } = areas[id]
-              return (
-                <button key={id} type="button" onClick={() => setArea(id)} className="flex min-h-11 w-full items-center gap-3 py-1.5 text-start first:pt-0 last:pb-0">
-                  <span className="grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted" aria-hidden><Icon size={16} /></span>
-                  <span className="min-w-0 flex-1 break-words text-control font-semibold">{label}</span>
-                  {count != null && <span className="text-caption tabular-nums text-m-muted">{count}</span>}
-                  <ChevronRight size={16} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />
-                </button>
-              )
-            })}
-          </div>
-        </FormSheetSection>
-      ))}
-    </nav>
-  )
+          <nav aria-label={t('journey.settings.title')} className="space-y-4">
+            {groups.map(({ title, ids }) => (
+              <FormSheetSection key={title} title={title}>
+                <div className="divide-y divide-m-rowbr">
+                  {ids.map(id => {
+                    const { label, Icon, count } = areas[id]
+                    return (
+                      <button key={id} type="button" onClick={() => setArea(id)} className="flex min-h-11 w-full items-center gap-3 py-1.5 text-start first:pt-0 last:pb-0">
+                        <span className="grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted" aria-hidden><Icon size={16} /></span>
+                        <span className="min-w-0 flex-1 break-words text-control font-semibold">{label}</span>
+                        {count != null && <span className="text-caption tabular-nums text-m-muted">{count}</span>}
+                        <ChevronRight size={16} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />
+                      </button>
+                    )
+                  })}
+                </div>
+              </FormSheetSection>
+            ))}
+          </nav>
+        )
       case 'profile':
         return <JourneyProfileFields formId={formId} coverSrc={coverSrc} settings={settings} />
       case 'trips':
         return <JourneyLinkedTrips trips={journey.trips} onUnlink={setUnlinkTarget} />
       case 'linkTrip':
         return (
-    <FormSheetSection>
-      {loadingTrips || unlinkedTrips.length === 0 ? (
-        <p role="status" className="py-2 text-center text-control text-m-muted">
-          {t(loadingTrips ? 'common.loading' : 'journey.trips.noTripsAvailable')}
-        </p>
-      ) : (
-        <div className="divide-y divide-m-rowbr">
-          {unlinkedTrips.map(trip => (
-            <div key={trip.id} className="flex min-h-12 items-center gap-2.5 py-1.5">
-              <span className={LIST_ICON}><Luggage size={17} aria-hidden /></span>
-              <bdi className="min-w-0 flex-1 break-words text-control font-semibold">{trip.title}</bdi>
-              <button
-                type="button"
-                onClick={() => linkTrip(trip.id)}
-                disabled={linkingTripId != null}
-                className={SHEET_SECONDARY}
-              >
-                {t('journey.trips.link')}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </FormSheetSection>
-  )
+          <FormSheetSection>
+            {loadingTrips || unlinkedTrips.length === 0 ? (
+              <p role="status" className="py-2 text-center text-control text-m-muted">
+                {t(loadingTrips ? 'common.loading' : 'journey.trips.noTripsAvailable')}
+              </p>
+            ) : (
+              <div className="divide-y divide-m-rowbr">
+                {unlinkedTrips.map(trip => (
+                  <div key={trip.id} className="flex min-h-12 items-center gap-2.5 py-1.5">
+                    <span className={LIST_ICON}><Luggage size={17} aria-hidden /></span>
+                    <bdi className="min-w-0 flex-1 break-words text-control font-semibold">{trip.title}</bdi>
+                    <button
+                      type="button"
+                      onClick={() => linkTrip(trip.id)}
+                      disabled={linkingTripId != null}
+                      className={SHEET_SECONDARY}
+                    >
+                      {t('journey.trips.link')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </FormSheetSection>
+        )
       case 'people':
         return (
-    <>
-      <div className={LIST_PANEL}>
-        {journey.contributors.map(c => (
-          <div key={c.user_id} className="flex min-h-14 items-center gap-3 py-2.5">
-            <JourneyPersonAvatar username={c.username} avatar={c.avatar} />
-            <div className="min-w-0 flex-1">
-              <bdi className="block break-words text-control font-semibold">{c.username}</bdi>
-              <span className="text-caption text-m-muted">{t(c.role === 'owner' ? 'members.owner' : c.role === 'editor' ? 'journey.invite.editor' : 'journey.invite.viewer')}</span>
+          <>
+            <div className={LIST_PANEL}>
+              {journey.contributors.map(c => (
+                <div key={c.user_id} className="flex min-h-14 items-center gap-3 py-2.5">
+                  <JourneyPersonAvatar username={c.username} avatar={c.avatar} />
+                  <div className="min-w-0 flex-1">
+                    <bdi className="block break-words text-control font-semibold">{c.username}</bdi>
+                    <span className="text-caption text-m-muted">{t(c.role === 'owner' ? 'members.owner' : c.role === 'editor' ? 'journey.invite.editor' : 'journey.invite.viewer')}</span>
+                  </div>
+                  {c.role !== 'owner' && (
+                    <MIconBtn variant="neutral" size={36}
+                      onClick={() => setPendingContributor(c)}
+                      ariaLabel={t('journey.contributors.remove')}
+                    >
+                      <UserMinus size={15} strokeWidth={2} aria-hidden />
+                    </MIconBtn>
+                  )}
+                </div>
+              ))}
             </div>
-            {c.role !== 'owner' && (
-              <MIconBtn variant="neutral" size={36}
-                onClick={() => setPendingContributor(c)}
-                ariaLabel={t('journey.contributors.remove')}
-              >
-                <UserMinus size={15} strokeWidth={2} aria-hidden />
-              </MIconBtn>
-            )}
-          </div>
-        ))}
-      </div>
 
-      <MTripAccessList access={journey.trip_access} />
-    </>
-  )
+            <MTripAccessList access={journey.trip_access} />
+          </>
+        )
       case 'share':
         return <MShareSection journeyId={journey.id} />
       case 'entries':
