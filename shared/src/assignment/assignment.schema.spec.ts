@@ -69,6 +69,14 @@ describe('assignmentCreateRequestSchema', () => {
     expect(assignmentCreateRequestSchema.safeParse({}).success).toBe(false);
   });
 
+  it('takes a stop put on the drive as a plain boolean', () => {
+    expect(assignmentCreateRequestSchema.parse({ place_id: 2, on_route: true })).toEqual({
+      place_id: 2,
+      on_route: true,
+    });
+    expect(assignmentCreateRequestSchema.safeParse({ place_id: 2, on_route: 1 }).success).toBe(false);
+  });
+
   it('MDT-SH-012: takes the stage of a multi-day tour by the key of the stop it starts at', () => {
     expect(assignmentCreateRequestSchema.parse({ place_id: 2, tour_stage_key: 'stop-1xx' })).toEqual({
       place_id: 2,

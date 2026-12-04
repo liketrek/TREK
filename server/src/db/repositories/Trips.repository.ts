@@ -584,7 +584,7 @@ export class TripsRepository extends TrekRepository<Trips> {
    */
   async updateTripRow(
     id: number,
-    data: Partial<Pick<TripRawRow, 'title' | 'description' | 'start_date' | 'end_date' | 'is_archived' | 'cover_image' | 'costs_mode'>
+    data: Partial<Pick<TripRawRow, 'title' | 'description' | 'start_date' | 'end_date' | 'is_archived' | 'cover_image' | 'costs_mode' | 'route_excluded_by_default'>
       & { currency: string; reminder_days: number; tags: string[] }>,
   ): Promise<void> {
     const platform = this.getEntityManager().getPlatform();

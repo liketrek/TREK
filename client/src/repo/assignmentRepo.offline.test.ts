@@ -1,4 +1,4 @@
-// FE-REPO-ASSIGN-OFF-001 to FE-REPO-ASSIGN-OFF-010
+// FE-REPO-ASSIGN-OFF-001 to FE-REPO-ASSIGN-OFF-012
 // Offline writes of a day's visits (#2601): put on a day, taken off, reordered,
 // moved, who joins and how a leg is travelled.
 import 'fake-indexeddb/auto';
@@ -62,6 +62,21 @@ describe('assignmentRepo, offline', () => {
 
     expect(visit.id).toBeLessThan(0);
     expect((await queue())[0]).toMatchObject({ method: 'POST', body: { place_id: -42 } });
+  });
+
+  it('FE-REPO-ASSIGN-OFF-011: a visit that starts off the route is cached off it, and the POST leaves it to the server', async () => {
+    const visit = await assignmentRepo.create(4, 70, place, undefined, { routeExcluded: true });
+
+    expect(visit.route_excluded).toBe(true);
+    expect((await offlineDb.days.get(70))?.assignments?.[1]).toMatchObject({ id: visit.id, route_excluded: true });
+    expect((await queue())[0].body).toEqual({ place_id: 300 });
+  });
+
+  it('FE-REPO-ASSIGN-OFF-012: a stop put on the drive is cached on the route, and the POST says so', async () => {
+    const visit = await assignmentRepo.create(4, 70, place, undefined, { routeExcluded: true, onRoute: true });
+
+    expect(visit.route_excluded).toBe(false);
+    expect((await queue())[0].body).toEqual({ place_id: 300, on_route: true });
   });
 
   it('FE-REPO-ASSIGN-OFF-003: taking an unsynced visit off waits for its real id', async () => {

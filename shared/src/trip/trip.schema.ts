@@ -81,6 +81,9 @@ export const tripSchema = z.object({
   reminder_days: z.number(),
   // Optional: a trip cached before the column existed has none, and reads as `split`.
   costs_mode: tripCostsModeSchema.optional(),
+  // 0/1: whether a place added to a day from now on starts out of the day's route.
+  // Optional: a trip cached before the column existed has none, and reads as 0.
+  route_excluded_by_default: z.number().optional(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
   // computed in TRIP_SELECT (list/get)
@@ -157,6 +160,8 @@ export const tripUpdateRequestSchema = z.object({
   cover_image: z.string().max(2048).nullable().optional(),
   /** Costs as totals only or split between the travellers; needs `budget_edit`, not `trip_edit`. */
   costs_mode: tripCostsModeSchema.optional(),
+  /** Whether a place added to a day from now on starts out of the day's route. */
+  route_excluded_by_default: z.boolean().optional(),
 });
 export type TripUpdateRequest = z.infer<typeof tripUpdateRequestSchema>;
 

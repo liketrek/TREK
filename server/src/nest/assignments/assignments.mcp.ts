@@ -317,7 +317,7 @@ export class AssignmentsMcp {
   @Tool({
     name: 'set_assignment_route_excluded',
     description:
-      'Keep a place on its day but leave it out of that day route, or put it back. An excluded stop still shows in the day plan and on the map, and the route runs from the stop before it straight to the one after. Use it for a place only visited on foot from somewhere nearby, or one that is just a point of interest.',
+      'Keep a place on its day but leave it out of that day route, or put it back. An excluded stop still shows in the day plan and on the map, and the route runs from the stop before it straight to the one after. Use it for a place only visited on foot from somewhere nearby, or one that is just a point of interest. On a trip with route_excluded_by_default on (update_trip), a place put on a day starts out excluded, and false puts it on the route.',
     inputSchema: {
       tripId: idSchema,
       assignmentId: idSchema,

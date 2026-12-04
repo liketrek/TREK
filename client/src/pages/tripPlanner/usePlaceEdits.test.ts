@@ -269,7 +269,7 @@ describe('usePlaceEdits', () => {
     })
 
     expect(saved).toEqual({ id: 900 })
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 11, 900, 2)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 11, 900, 2, { onRoute: true })
     expect(fixed.updateRouteForDay).toHaveBeenCalledWith(11)
     // Tied to the new place, so deleting it drops a step that could only fail.
     expect(fixed.pushUndo).toHaveBeenCalledWith('undo.addPlace', expect.any(Function), undefined, [900])

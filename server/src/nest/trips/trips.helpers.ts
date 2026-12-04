@@ -96,6 +96,7 @@ const TRIP_EDIT_FIELDS = [
   'currency',
   'reminder_days',
   'day_count',
+  'route_excluded_by_default',
 ];
 
 /**

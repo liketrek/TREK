@@ -618,6 +618,7 @@ describe('TripsRepository.insertTrip / updateTripRow / setCoverImage / deleteByI
       cover_image: 'c.png',
       reminder_days: 7,
       costs_mode: 'totals',
+      route_excluded_by_default: 1,
     });
     const row = await tripRow(trip.id);
     expect(row).toMatchObject({
@@ -630,6 +631,7 @@ describe('TripsRepository.insertTrip / updateTripRow / setCoverImage / deleteByI
       cover_image: 'c.png',
       reminder_days: 7,
       costs_mode: 'totals',
+      route_excluded_by_default: 1,
     });
     // CURRENT_TIMESTAMP has one-second resolution — a same-second before/after
     // comparison is flaky, not a real assertion; the column being non-null and

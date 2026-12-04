@@ -9,6 +9,13 @@ import { nextTempId } from '../../sync/mutationQueue'
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
 
+interface NewVisitOptions {
+  /** One stage of a multi-day tour on the day instead of the whole tour (MDT-02). */
+  tourStageKey?: string
+  /** A stop put on the drive: on the route whatever the trip's default for a new place. */
+  onRoute?: boolean
+}
+
 export interface AssignmentsSlice {
   setAssignmentEndDay: (tripId: number | string, dayId: number, assignmentId: number, endDay: boolean) => Promise<void>
   /** The stay of one visit (#3092); null reads the place's duration_minutes again. */
@@ -18,8 +25,7 @@ export interface AssignmentsSlice {
   setAssignmentNotes: (tripId: number | string, dayId: number, assignmentId: number, notes: string | null) => Promise<void>
   setAssignmentParticipants: (tripId: number | string, dayId: number, assignmentId: number, userIds: number[]) => Promise<void>
   setAssignmentLegMode: (tripId: number | string, dayId: number, assignmentId: number, mode: string | null, direction?: 'outgoing' | 'incoming') => Promise<void>
-  /** `tourStageKey` puts one stage of a multi-day tour on the day instead of the whole tour (MDT-02). */
-  assignPlaceToDay: (tripId: number | string, dayId: number | string, placeId: number | string, position?: number | null, tourStageKey?: string) => Promise<Assignment | undefined>
+  assignPlaceToDay: (tripId: number | string, dayId: number | string, placeId: number | string, position?: number | null, options?: NewVisitOptions) => Promise<Assignment | undefined>
   removeAssignment: (tripId: number | string, dayId: number | string, assignmentId: number) => Promise<void>
   clearDayAssignments: (tripId: number | string, dayId: number) => Promise<void>
   reorderAssignments: (tripId: number | string, dayId: number | string, orderedIds: number[]) => Promise<void>
@@ -142,7 +148,7 @@ export const createAssignmentsSlice = (set: SetState, get: GetState): Assignment
       assignments: { ...state.assignments, [String(dayId)]: (state.assignments[String(dayId)] || []).map(a => a.id === assignmentId ? { ...a, [field]: mode } : a) },
     }))
   },
-  assignPlaceToDay: async (tripId, dayId, placeId, position, tourStageKey) => {
+  assignPlaceToDay: async (tripId, dayId, placeId, position, { tourStageKey, onRoute = false } = {}) => {
     const state = get()
     const place = state.places.find(p => p.id === Number.parseInt(String(placeId)))
     if (!place) return
@@ -155,6 +161,7 @@ export const createAssignmentsSlice = (set: SetState, get: GetState): Assignment
     // row behind the wrong neighbour and the reorder that follows wrote that order.
     const current = (state.assignments[String(dayId)] || []).slice().sort((a, b) => a.order_index - b.order_index)
     const insertIdx = position != null ? position : current.length
+    const routeExcluded = !!state.trip?.route_excluded_by_default
     const tempAssignment: Assignment = {
       id: tempId,
       day_id: Number.parseInt(String(dayId)),
@@ -162,6 +169,7 @@ export const createAssignmentsSlice = (set: SetState, get: GetState): Assignment
       order_index: insertIdx,
       notes: null,
       tour_stage_key: tourStageKey ?? null,
+      route_excluded: routeExcluded && !onRoute,
       place,
     }
 
@@ -174,7 +182,7 @@ export const createAssignmentsSlice = (set: SetState, get: GetState): Assignment
     }))
 
     try {
-      const created = await assignmentRepo.create(tripId, Number(dayId), place, tourStageKey)
+      const created = await assignmentRepo.create(tripId, Number(dayId), place, tourStageKey, { routeExcluded, onRoute })
       const newAssignment: Assignment = {
         ...created,
         place: created.place || place,

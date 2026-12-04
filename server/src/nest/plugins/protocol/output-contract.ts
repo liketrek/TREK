@@ -66,6 +66,7 @@ export const PLUGIN_ENTITY_CONTRACT = {
       'updated_at',
       'reminder_sent_for',
       'costs_mode',
+      'route_excluded_by_default',
     ],
     // Keep the calendar credential and internal tag serialization out of the plugin API.
     withheld: ['feed_token', 'tags_json'],

@@ -77,7 +77,7 @@ export function useTourStageDays({ tripId, placeId, canAssign }: StageDaysOption
       if (tripId == null) return;
       if (dayId === null && own) await removeAssignment(tripId, own.dayId, own.assignmentId);
       else if (dayId !== null && own) await moveAssignment(tripId, own.assignmentId, own.dayId, dayId);
-      else if (dayId !== null) await assignPlaceToDay(tripId, dayId, placeId, null, key);
+      else if (dayId !== null) await assignPlaceToDay(tripId, dayId, placeId, null, { tourStageKey: key });
     },
     [assignPlaceToDay, moveAssignment, placeId, removeAssignment, tripId]
   );
