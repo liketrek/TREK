@@ -149,8 +149,8 @@ const collection: TranslationStrings = {
   'placeSheet.tabs': 'Sobre aquest lloc',
   'placeSheet.tab.overview': 'Resum',
   'placeSheet.tab.notes': 'Notes', // same-as-en
-  'placeSheet.tab.activities': 'Excursions i reserves',
-  'placeSheet.tab.media': 'Fotos i fitxers',
+  'placeSheet.tab.activities': 'Reserves',
+  'placeSheet.tab.media': 'Fitxers',
   'placeSheet.tab.history': 'Canvis',
   'placeSheet.empty.notes': 'Encara no hi ha notes. Una nota pertany a una llista o un viatge que pots editar.',
   'placeSheet.empty.activities': 'Cap excursió ni reserva pertany a aquest lloc.',

@@ -13,7 +13,7 @@ import MMenuRow from './MMenuRow'
 import MSheet from './MSheet'
 
 /**
- * Labelled destination dock with a persistent slot for the screen's primary action.
+ * Floating icon dock with a persistent slot for the screen's primary action.
  */
 export default function MBottomNav() {
   const { t } = useTranslation()
@@ -81,10 +81,10 @@ export default function MBottomNav() {
         onClick={() => open(item)}
         aria-label={label}
         aria-current={active ? 'page' : undefined}
+        title={shortLabel}
         className="m-dock-item"
       >
-        <span className="m-dock-symbol"><Icon size={dash ? 18 : 21} strokeWidth={dash ? 2.1 : 1.9} /></span>
-        <span className={`m-dock-label${dash ? ' capitalize' : ''}`}>{shortLabel}</span>
+        <Icon size={dash ? 18 : 21} strokeWidth={dash ? 2.1 : 1.9} aria-hidden />
       </button>
     )
   }
@@ -109,7 +109,7 @@ export default function MBottomNav() {
       )}
 
       {!overMap && <MDockScrim />}
-      <nav aria-label={t('mobileNav.navigation')} className="m-dock-vt m-labelled-dock fixed inset-x-4 z-40 flex h-[62px] items-center rounded-[24px] border border-[color:var(--m-gbr)] bg-[color:var(--m-dock)] px-2 backdrop-blur-[24px] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)]">
+      <nav aria-label={t('mobileNav.navigation')} className="m-dock-vt m-labelled-dock fixed inset-x-4 z-40 flex h-[62px] items-center rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-dock)] px-3 backdrop-blur-[30px] backdrop-saturate-[1.4] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)]">
         <div className="flex min-w-0 flex-1 items-center justify-around">{left.map(renderItem)}</div>
 
         {logoSlot ? (
@@ -141,10 +141,10 @@ export default function MBottomNav() {
               aria-expanded={moreOpen}
               aria-haspopup="dialog"
               aria-current={moreActive ? 'page' : undefined}
-              className="m-dock-item"
+              title={t('mobileNav.more')}
+              className="m-dock-item m-dock-more"
             >
-              <span className="m-dock-symbol"><MoreHorizontal size={21} strokeWidth={1.9} /></span>
-              <span className="m-dock-label">{t('mobileNav.more')}</span>
+              <MoreHorizontal size={21} strokeWidth={1.9} aria-hidden />
             </button>
           )}
         </div>

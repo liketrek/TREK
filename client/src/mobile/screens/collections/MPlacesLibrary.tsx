@@ -144,11 +144,11 @@ function Row({ entry, onOpen, t }: { entry: PlacesLibraryEntry; onOpen: () => vo
         )}
       </span>
       {first && (
-        <span className="flex max-w-[42%] flex-none items-center gap-1 rounded-full border border-m-rowbr bg-m-ic px-2 py-[3px] text-caption font-semibold text-m-muted">
+        <span className="inline-flex max-w-[38%] flex-none items-center gap-1.5 rounded-lg bg-m-ic px-2 py-1 text-caption font-medium text-m-muted">
           {first.kind === 'trip' ? (
-            <Luggage size={11} className="flex-none" />
+            <Luggage size={12} className="flex-none text-m-faint" aria-hidden />
           ) : (
-            <Bookmark size={11} className="flex-none" />
+            <Bookmark size={12} className="flex-none text-m-faint" aria-hidden />
           )}
           <span dir="auto" className="truncate">
             {originName(first)}

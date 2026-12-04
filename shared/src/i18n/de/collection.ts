@@ -160,8 +160,8 @@ const collection: TranslationStrings = {
   'placeSheet.tabs': 'Zu diesem Ort',
   'placeSheet.tab.overview': 'Überblick',
   'placeSheet.tab.notes': 'Notizen',
-  'placeSheet.tab.activities': 'Touren & Buchungen',
-  'placeSheet.tab.media': 'Fotos & Dateien',
+  'placeSheet.tab.activities': 'Buchungen',
+  'placeSheet.tab.media': 'Dateien',
   'placeSheet.tab.history': 'Änderungen',
   'placeSheet.empty.notes':
     'Noch keine Notizen. Eine Notiz gehört in eine Liste oder einen Trip, den du bearbeiten darfst.',

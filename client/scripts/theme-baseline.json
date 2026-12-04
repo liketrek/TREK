@@ -19,7 +19,6 @@
   "components/Collab/CollabNotesFilePreviewPortal.tsx": 2,
   "components/Collab/CollabPolls.tsx": 3,
   "components/Collections/CollectionHero.tsx": 1,
-  "components/Collections/MSaveToCollectionSheet.tsx": 12,
   "components/Collections/StatusBadge.tsx": 4,
   "components/Files/FileManagerAvatarChip.tsx": 1,
   "components/Files/FileManagerImageLightbox.tsx": 8,

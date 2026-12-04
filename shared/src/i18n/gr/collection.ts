@@ -152,8 +152,8 @@ const collection: TranslationStrings = {
   'placeSheet.tabs': 'Σχετικά με αυτό το μέρος',
   'placeSheet.tab.overview': 'Επισκόπηση',
   'placeSheet.tab.notes': 'Σημειώσεις',
-  'placeSheet.tab.activities': 'Εκδρομές και κρατήσεις',
-  'placeSheet.tab.media': 'Φωτογραφίες και αρχεία',
+  'placeSheet.tab.activities': 'Κρατήσεις',
+  'placeSheet.tab.media': 'Αρχεία',
   'placeSheet.tab.history': 'Αλλαγές',
   'placeSheet.empty.notes':
     'Δεν υπάρχουν σημειώσεις ακόμα. Μια σημείωση ανήκει σε μια λίστα ή ένα ταξίδι που μπορείς να επεξεργαστείς.',

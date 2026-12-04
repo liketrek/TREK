@@ -457,14 +457,12 @@ html[dir='rtl']:has(.m-shell[data-size='wide'], .m-shell[data-size='split']) .m-
 
 .m-dock-item {
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
-  flex: 1;
-  min-width: 44px;
-  min-height: 54px;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
   color: var(--m-muted);
-  border-radius: 14px;
+  border-radius: 50%;
 }
 
 .m-root .m-dock-item:focus-visible {
@@ -477,13 +475,6 @@ html[dir='rtl']:has(.m-shell[data-size='wide'], .m-shell[data-size='split']) .m-
   background: var(--m-ic);
 }
 
-.m-dock-symbol {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 26px;
-}
-
 .m-dock-item[aria-current='page'] {
   background: var(--m-act);
   color: var(--m-actfg);
@@ -493,15 +484,14 @@ html[dir='rtl']:has(.m-shell[data-size='wide'], .m-shell[data-size='split']) .m-
   outline-color: var(--m-actfg);
 }
 
-.m-dock-label {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: calc(10px * var(--fs-scale-caption, 1));
-  font-weight: 600;
-  line-height: 1.2;
+.m-dock-more[aria-current='page'] {
+  background: var(--m-ic);
+  color: var(--m-ink);
+  box-shadow: inset 0 0 0 1.5px var(--m-act);
+}
+
+.m-root .m-dock-more[aria-current='page']:focus-visible {
+  outline-color: var(--m-act);
 }
 
 .m-dock-vt {

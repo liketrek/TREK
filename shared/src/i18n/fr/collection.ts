@@ -151,8 +151,8 @@ const collection: TranslationStrings = {
   'placeSheet.tabs': 'À propos de ce lieu',
   'placeSheet.tab.overview': 'Aperçu',
   'placeSheet.tab.notes': 'Notes', // same-as-en
-  'placeSheet.tab.activities': 'Visites et réservations',
-  'placeSheet.tab.media': 'Photos et fichiers',
+  'placeSheet.tab.activities': 'Réservations',
+  'placeSheet.tab.media': 'Fichiers',
   'placeSheet.tab.history': 'Modifications',
   'placeSheet.empty.notes':
     'Aucune note pour l’instant. Une note va dans une liste ou un voyage que vous pouvez modifier.',

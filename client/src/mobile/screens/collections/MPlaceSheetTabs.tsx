@@ -55,7 +55,11 @@ export default function MPlaceSheetTabs({
               }
             >
               {t(PLACE_TAB_LABEL[key])}
-              {sheet.counts[key] > 0 && <span className="opacity-70">{sheet.counts[key]}</span>}
+              {sheet.counts[key] > 0 && (
+                <span className="grid h-4 min-w-4 flex-none place-items-center rounded-full bg-m-sheetop px-1 text-caption tabular-nums leading-none text-m-ink">
+                  {sheet.counts[key]}
+                </span>
+              )}
             </button>
           );
         })}

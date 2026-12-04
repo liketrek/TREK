@@ -19,8 +19,8 @@ export const SHEET_ACTION =
 
 /**
  * The frame of the one place view on the phone, the same from All places and from
- * a list: photo, name and location in the header, then the scrolling body
- * with its category and the footer actions.
+ * a list: category icon, name and location in the header, followed by the
+ * scrolling body and the footer actions.
  */
 export default function MPlaceSheetShell({
   open,
@@ -97,13 +97,21 @@ export default function MPlaceSheetShell({
     name && (address?.trim() || (lat != null && lng != null ? coordsText(lat, lng) : t('places.noCoordinates')));
   const coverLabel = t('collections.coverImage');
   const placeName = name && (
-    <bdi
-      ref={(node) => {
-        titleRef.current = node;
-      }}
-    >
-      {name}
-    </bdi>
+    <>
+      {category &&
+        createElement(meta.icon, {
+          className: 'me-1.5 inline-block size-4 align-[-0.1em]',
+          role: 'img',
+          'aria-label': category.name,
+        })}
+      <bdi
+        ref={(node) => {
+          titleRef.current = node;
+        }}
+      >
+        {name}
+      </bdi>
+    </>
   );
   const closeLabel = t('common.close');
   const renderPlaceHeader = () => (
@@ -141,7 +149,7 @@ export default function MPlaceSheetShell({
         </header>
       ) : (
         <FormSheetHeader
-          icon={meta.icon}
+          icon={category ? undefined : meta.icon}
           title={head ?? placeName}
           subtitle={
             location && (
@@ -163,18 +171,7 @@ export default function MPlaceSheetShell({
     <>
       <MSheet open={open} onClose={onClose} ariaLabel={name ?? undefined} covered={viewingCover}>
         {renderPlaceHeader()}
-        <FormSheetBody>
-          {category && (
-            <span
-              className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-m-ic px-2 py-1 text-caption font-medium"
-              style={{ color: meta.color }}
-            >
-              {createElement(meta.icon, { size: 13, className: 'flex-none', 'aria-hidden': true })}
-              <bdi className="truncate">{category.name}</bdi>
-            </span>
-          )}
-          {children}
-        </FormSheetBody>
+        <FormSheetBody>{children}</FormSheetBody>
         {footer && (
           <div className="flex flex-none items-center gap-2 border-t border-m-rowbr px-[18px] py-3">{footer}</div>
         )}

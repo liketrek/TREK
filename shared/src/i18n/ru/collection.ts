@@ -175,8 +175,8 @@ const collection: TranslationStrings = {
   'placeSheet.tabs': 'Об этом месте',
   'placeSheet.tab.overview': 'Обзор',
   'placeSheet.tab.notes': 'Заметки',
-  'placeSheet.tab.activities': 'Туры и бронирования',
-  'placeSheet.tab.media': 'Фото и файлы',
+  'placeSheet.tab.activities': 'Бронирования',
+  'placeSheet.tab.media': 'Файлы',
   'placeSheet.tab.history': 'Изменения',
   'placeSheet.empty.notes':
     'Заметок пока нет. Заметка относится к списку или поездке, которые вы можете редактировать.',

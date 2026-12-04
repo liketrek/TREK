@@ -150,8 +150,8 @@ const collection: TranslationStrings = {
   'placeSheet.tabs': 'Om den här platsen',
   'placeSheet.tab.overview': 'Översikt',
   'placeSheet.tab.notes': 'Anteckningar',
-  'placeSheet.tab.activities': 'Turer och bokningar',
-  'placeSheet.tab.media': 'Foton och filer',
+  'placeSheet.tab.activities': 'Bokningar',
+  'placeSheet.tab.media': 'Filer',
   'placeSheet.tab.history': 'Ändringar',
   'placeSheet.empty.notes':
     'Inga anteckningar ännu. En anteckning hör hemma i en lista eller resa som du kan redigera.',
