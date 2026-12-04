@@ -103,11 +103,11 @@ describe('MCollPlaceSheet', () => {
     delete window.__addToast
   })
 
-  it('FE-MOB-CPLSH-001: heads the sheet with the place, its category chip and address', () => {
+  it('FE-MOB-CPLSH-001: heads the sheet with the place, its category icon and address', () => {
     setup()
     expect(screen.getByRole('dialog', { name: 'Narisawa' })).toBeInTheDocument()
     expect(screen.getByText('Narisawa')).toBeInTheDocument()
-    expect(screen.getByText('Restaurant')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Restaurant' })).toBeInTheDocument()
     expect(screen.getByText('2-6-15 Minami-Aoyama')).toBeInTheDocument()
   })
 
@@ -443,7 +443,6 @@ describe('MCollPlaceSheet', () => {
     expect(row).toContainElement(camera)
     expect(camera.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(camera).toHaveClass('rounded-full', 'bg-m-ic')
-    expect(row.contains(screen.getByText('Restaurant'))).toBe(false)
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
     const clicked = vi.fn()
@@ -470,19 +469,17 @@ describe('MCollPlaceSheet', () => {
     expect(header).toContainElement(screen.getByRole('heading', { name: 'Narisawa' }))
   })
 
-  it('FE-MOB-CPLSH-041: a long category gets its own line below the header', () => {
+  it('FE-MOB-CPLSH-041: a long category stays an icon alongside the title', () => {
     const long = 'Restaurants, cafes and late night bars'
     setup({
       onUploadImage: vi.fn(),
       place: place({ category: { id: 3, name: long, color: '#E8843D', icon: 'Utensils' }, image_url: '/uploads/places/n.jpg' }),
     })
-    const header = screen.getByRole('button', { name: 'Close' }).parentElement as HTMLElement
-    const text = screen.getByText(long)
-    const chip = text.parentElement as HTMLElement
+    const heading = screen.getByRole('heading', { name: 'Narisawa' })
+    const icon = screen.getByRole('img', { name: long })
 
-    expect(header).not.toContainElement(chip)
-    expect(chip).toHaveClass('max-w-full')
-    expect(text).toHaveClass('truncate')
+    expect(heading.parentElement).toContainElement(icon)
+    expect(screen.queryByText(long)).not.toBeInTheDocument()
   })
 })
 

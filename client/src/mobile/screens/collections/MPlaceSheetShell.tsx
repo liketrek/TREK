@@ -96,22 +96,21 @@ export default function MPlaceSheetShell({
   const location =
     name && (address?.trim() || (lat != null && lng != null ? coordsText(lat, lng) : t('places.noCoordinates')));
   const coverLabel = t('collections.coverImage');
+  const categoryIcon =
+    category &&
+    createElement(meta.icon, {
+      className: 'size-4 flex-none',
+      role: 'img',
+      'aria-label': category.name,
+    });
   const placeName = name && (
-    <>
-      {category &&
-        createElement(meta.icon, {
-          className: 'me-1.5 inline-block size-4 align-[-0.1em]',
-          role: 'img',
-          'aria-label': category.name,
-        })}
-      <bdi
-        ref={(node) => {
-          titleRef.current = node;
-        }}
-      >
-        {name}
-      </bdi>
-    </>
+    <bdi
+      ref={(node) => {
+        titleRef.current = node;
+      }}
+    >
+      {name}
+    </bdi>
   );
   const closeLabel = t('common.close');
   const renderPlaceHeader = () => (
@@ -140,7 +139,12 @@ export default function MPlaceSheetShell({
             ) : (
               placeName && (
                 <>
-                  <h2 className="m-0 line-clamp-2 break-words text-title font-bold leading-tight">{placeName}</h2>
+                  <div className="flex items-start gap-1.5">
+                    {categoryIcon && <span className="mt-1.5 flex flex-none">{categoryIcon}</span>}
+                    <h2 className="m-0 line-clamp-2 min-w-0 break-words text-title font-bold leading-tight">
+                      {placeName}
+                    </h2>
+                  </div>
                   <PlaceLocationBadge address={address} lat={lat} lng={lng} t={t} />
                 </>
               )
@@ -149,7 +153,8 @@ export default function MPlaceSheetShell({
         </header>
       ) : (
         <FormSheetHeader
-          icon={category ? undefined : meta.icon}
+          icon={meta.icon}
+          leading={categoryIcon}
           title={head ?? placeName}
           subtitle={
             location && (

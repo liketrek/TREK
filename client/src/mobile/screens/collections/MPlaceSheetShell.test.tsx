@@ -30,11 +30,16 @@ function setup(over: Partial<Props> = {}) {
 }
 
 describe('MPlaceSheetShell', () => {
-  it('FE-MOB-PLACESHEETSHELL-001: the cover names the place, its category and where it is, the body follows', () => {
+  it('FE-MOB-PLACESHEETSHELL-001: the sheet gives the category icon and heading separate names', () => {
     setup();
     expect(screen.getByRole('dialog', { name: 'Colosseum' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Colosseum' })).toBeInTheDocument();
-    expect(screen.getByText('Sights')).toBeInTheDocument();
+    const icon = screen.getByRole('img', { name: 'Sights' });
+    expect(
+      icon.compareDocumentPosition(screen.getByRole('heading', { name: 'Colosseum' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.queryByText('Sights')).not.toBeInTheDocument();
     expect(screen.getByText('Piazza del Colosseo')).toBeInTheDocument();
     expect(screen.getByText('the body')).toBeInTheDocument();
     expect(document.querySelector('[role="dialog"] img')).toBeNull();
@@ -82,7 +87,7 @@ describe('MPlaceSheetShell', () => {
   it('FE-MOB-PLACESHEETSHELL-004: without a name or a category the cover stays bare', () => {
     setup({ name: null, category: null });
     expect(screen.queryByRole('heading')).toBeNull();
-    expect(screen.queryByText('Sights')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Sights' })).toBeNull();
     expect(screen.queryByText('Piazza del Colosseo')).toBeNull();
   });
 });

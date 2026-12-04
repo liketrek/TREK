@@ -155,7 +155,7 @@ describe('MLibraryPlaceSheet: the place', () => {
     setup({ cover: '/uploads/cover.jpg' });
     expect(screen.getByRole('dialog', { name: 'Colosseum' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Colosseum' })).toBeInTheDocument();
-    expect(screen.getByText('Restaurant')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Restaurant' })).toBeInTheDocument();
     expect(screen.getByText('Piazza del Colosseo')).toBeInTheDocument();
     expect(screen.getByText('Ancient arena')).toBeInTheDocument();
     expect(screen.getByTestId('rating-row')).toBeInTheDocument();

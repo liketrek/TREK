@@ -14,8 +14,8 @@ import { MPlaceMediaView } from './MPlaceMediaSection';
 import { MVisitsView } from './MVisitsSection';
 
 /**
- * Place sections stay in reach while the detail cards scroll. Wrapping keeps
- * the options visible without a sideways gesture on narrow screens.
+ * Place sections stay in reach while the detail cards scroll. The tabs share
+ * the available width and long labels can wrap on narrow screens.
  */
 export default function MPlaceSheetTabs({
   sheet,
@@ -32,37 +32,37 @@ export default function MPlaceSheetTabs({
   const { tab } = sheet;
   return (
     <>
-      <div
-        role="tablist"
-        aria-label={t('placeSheet.tabs')}
-        className="sticky top-0 z-[2] -mx-1 flex flex-wrap gap-1 bg-m-sheetop px-1 py-2.5"
-      >
-        {PLACE_TABS.map((key) => {
-          const on = tab === key;
-          return (
-            <button
-              key={key}
-              id={`${id}-${key}`}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              aria-controls={`${id}-panel`}
-              onClick={() => sheet.setTab(key)}
-              className={
-                on
-                  ? 'inline-flex min-h-10 max-w-full items-center gap-1 rounded-xl bg-m-act px-2.5 py-1 text-start text-caption font-semibold text-m-actfg'
-                  : 'inline-flex min-h-10 max-w-full items-center gap-1 rounded-xl bg-m-ic px-2.5 py-1 text-start text-caption font-semibold text-m-muted'
-              }
-            >
-              {t(PLACE_TAB_LABEL[key])}
-              {sheet.counts[key] > 0 && (
-                <span className="grid h-4 min-w-4 flex-none place-items-center rounded-full bg-m-sheetop px-1 text-caption tabular-nums leading-none text-m-ink">
-                  {sheet.counts[key]}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <div className="sticky top-0 z-[2] bg-m-sheetop py-2.5">
+        <div
+          role="tablist"
+          aria-label={t('placeSheet.tabs')}
+          className="grid grid-cols-5 gap-0.5 rounded-3xl bg-m-ic p-1"
+        >
+          {PLACE_TABS.map((key) => {
+            const on = tab === key;
+            return (
+              <button
+                key={key}
+                id={`${id}-${key}`}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-controls={`${id}-panel`}
+                onClick={() => sheet.setTab(key)}
+                className={`flex min-h-10 min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-0.5 rounded-full px-1 py-1.5 text-center text-caption font-semibold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m-act ${
+                  on ? 'bg-m-act text-m-actfg focus-visible:outline-m-actfg' : 'text-m-muted'
+                }`}
+              >
+                <span className="min-w-0 [overflow-wrap:anywhere]">{t(PLACE_TAB_LABEL[key])}</span>
+                {sheet.counts[key] > 0 && (
+                  <span className="grid h-4 min-w-4 flex-none place-items-center rounded-full bg-m-sheetop px-1 text-caption tabular-nums leading-none text-m-ink">
+                    {sheet.counts[key]}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`} className="flex flex-col gap-3 pt-1">
         {sheet.empty[tab] ? (
