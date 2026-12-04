@@ -72,6 +72,7 @@ describe('walkMail: the envelope and the body', () => {
         'Authentication-Results: relay.example; dkim=fail',
         'Delivered-To: in+token@trek.example',
         'X-Original-To: in+token@trek.example',
+        'x-forwarded-to: Forwarded Recipient <in+token@trek.example>',
         'From: =?utf-8?B?QW5hIE3DvGxsZXI=?= <ana@example.org>',
         'To: in+token@trek.example',
         'Cc: ben@example.org',
@@ -96,6 +97,7 @@ describe('walkMail: the envelope and the body', () => {
       messageId: '<abc@example.org>',
       deliveredTo: 'in+token@trek.example',
       xOriginalTo: 'in+token@trek.example',
+      xForwardedTo: 'Forwarded Recipient <in+token@trek.example>',
       listUnsubscribe: '<https://airline.example/unsubscribe>',
       precedence: 'bulk',
       autoSubmitted: 'auto-generated',
@@ -112,6 +114,7 @@ describe('walkMail: the envelope and the body', () => {
     const walked = walk(mail('From: a@example.org', 'Content-Type: text/plain', '', 'Hotel', ''));
     expect(walked.subject).toBeNull();
     expect(walked.envelope.to).toBeNull();
+    expect(walked.envelope.xForwardedTo).toBeNull();
     expect(walked.envelope.authenticationResults).toBeNull();
   });
 });

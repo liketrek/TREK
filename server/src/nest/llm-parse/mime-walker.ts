@@ -45,6 +45,7 @@ interface MailEnvelope {
   messageId: string | null;
   deliveredTo: string | null;
   xOriginalTo: string | null;
+  xForwardedTo: string | null;
   listUnsubscribe: string | null;
   precedence: string | null;
   autoSubmitted: string | null;
@@ -85,6 +86,7 @@ const ENVELOPE_HEADERS: [keyof MailEnvelope, string][] = [
   ['messageId', 'message-id'],
   ['deliveredTo', 'delivered-to'],
   ['xOriginalTo', 'x-original-to'],
+  ['xForwardedTo', 'x-forwarded-to'],
   ['listUnsubscribe', 'list-unsubscribe'],
   ['precedence', 'precedence'],
   ['autoSubmitted', 'auto-submitted'],

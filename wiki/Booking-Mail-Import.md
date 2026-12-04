@@ -67,7 +67,7 @@ Each person's token is 24 random characters.
 
 TREK reads one mailbox every two minutes. Point a catch-all, or a mailbox with sub-addressing (`trek+anything@`), at it and use the matching address template. Read mails move to the folder `TREK/processed` and are never deleted, so anyone with access to the mailbox can read them. A mail TREK cannot take for now, because its address took its 50 mails of the day or its person has 200 bookings waiting, moves to `TREK/deferred` and is offered again on every run for three days; after that it moves to `TREK/processed` as well.
 
-TREK files a mail under the address in the topmost `Delivered-To` header, else the topmost `X-Original-To`, which the receiving server adds, else `To`. A header that names the mailbox without its `+` part (Stalwart writes `Delivered-To` that way) names no address, so TREK reads on to the next. A mail addressed to several people's addresses reaches each of them.
+TREK checks the topmost `Delivered-To`, then the topmost `X-Original-To`, then `To`, and finally the topmost `X-Forwarded-To`. It uses the first header that names an active TREK address. If `Delivered-To` names the mailbox without its `+` part (as it does on Stalwart), TREK checks the next header. A `To` header that names several active TREK addresses reaches each of them.
 
 | Field | Default |
 |---|---|
