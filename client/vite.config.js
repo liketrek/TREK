@@ -410,8 +410,8 @@ export default defineConfig(({ mode }) => ({
     },
     proxy: {
       '/api': {
+        // Keep the browser's host for the server's cookie write origin check.
         target: API_TARGET,
-        changeOrigin: true,
       },
       '/plugin-frame': {
         target: API_TARGET,

@@ -10,6 +10,7 @@ import {
   runWithCorrelation,
 } from '../nest/common/request-correlation';
 import { isSameHostOrigin } from '../nest/common/same-origin';
+import { requireCookieWriteOrigin } from './cookie-write-origin';
 import type { ConfigType } from '@nestjs/config';
 import { OPENFREEMAP_HOST, RASTER_TILE_HOSTS } from '@trek/shared';
 
@@ -155,7 +156,7 @@ export function applyGlobalMiddleware(
   // too, once, so both halves freeze at the same point.
   const { http = httpConfig(), extraConnectSrc = [] } = opts;
   const liveHttp = readEnv().http;
-  const { nodeEnv, isProduction } = readEnv().app;
+  const { nodeEnv, isProduction, appUrl } = readEnv().app;
   const mapExtraConnectSrc = readEnv().maps.extraConnectHosts.map((host) => `https://${host}`);
 
   // Request correlation comes first, so the whole pipeline and every line the
@@ -376,9 +377,8 @@ export function applyGlobalMiddleware(
   // park a foreign origin in a visitor's cache. Falls back to the request Host for
   // instances that never set APP_URL, which is what it always did.
   const configuredHost = (() => {
-    const url = readEnv().app.appUrl;
     try {
-      return url ? new URL(url).host : null;
+      return appUrl ? new URL(appUrl).host : null;
     } catch {
       return null;
     }
@@ -440,4 +440,6 @@ export function applyGlobalMiddleware(
     );
     next();
   });
+  // CORS can suppress response access without stopping the request itself.
+  app.use('/api', requireCookieWriteOrigin(allowedOrigins ?? [], appUrl));
 }
