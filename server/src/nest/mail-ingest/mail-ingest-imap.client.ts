@@ -122,6 +122,18 @@ class ImapFlowSession implements ImapSession {
     if (existing !== null) return existing;
 
     try {
+      return await this.createFolder(parts);
+    } catch (err) {
+      // Some servers require the parent to be created separately.
+      const parent = parts.slice(0, -1);
+      if (parent.length === 0 || (await this.findFolder(parent)) !== null) throw err;
+      await this.createFolder(parent);
+      return this.createFolder(parts);
+    }
+  }
+
+  private async createFolder(parts: readonly string[]): Promise<string> {
+    try {
       const created = await this.client.mailboxCreate([...parts]);
       return created.path;
     } catch (err) {
