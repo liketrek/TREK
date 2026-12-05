@@ -54,6 +54,7 @@ export class Trips {
   user_id!: number;
   title!: string;
   description?: string | null;
+  tags_json?: string | null;
   start_date?: string | null;
   end_date?: string | null;
   currency?: string | null = 'EUR';
@@ -135,6 +136,7 @@ export const TripsSchema = defineEntity({
     user_id: p.integer().persist(false).index('idx_trips_user_id'),
     title: p.text(),
     description: p.text().nullable(),
+    tags_json: p.text().nullable(),
     start_date: p.text().nullable(),
     end_date: p.text().nullable(),
     currency: p.text().nullable(),

@@ -136,7 +136,7 @@ export class TripsController {
       throw new HttpException({ error: 'No permission to create trips' }, 403);
     }
     // Presence/shape validation happens in the ZodValidationPipe (tripCreateRequestSchema).
-    const { title, description, currency, reminder_days, day_count } = body;
+    const { title, description, tags, currency, reminder_days, day_count } = body;
     const start_date: string | null = body.start_date || null;
     const end_date: string | null = body.end_date || null;
     if (start_date && end_date && new Date(end_date) < new Date(start_date)) {
@@ -145,7 +145,7 @@ export class TripsController {
     const parsedDayCount = day_count ? Math.min(Math.max(Number(day_count) || 7, 1), MAX_TRIP_DAYS) : undefined;
     try {
       const { trip, tripId, reminderDays } = await this.tripWrites.create(
-        { title, description, start_date, end_date, currency, reminder_days, day_count: parsedDayCount },
+        { title, description, tags, start_date, end_date, currency, reminder_days, day_count: parsedDayCount },
         { userId: user.id, role: user.role, socketId },
       );
       await this.audit.writeAudit({

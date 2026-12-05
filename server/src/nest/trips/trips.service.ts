@@ -27,6 +27,7 @@ import { TourWaypoints } from '../../db/entities/TourWaypoints.entity';
 import type { TourWaypointRow } from '../../db/repositories/TourWaypoints.repository';
 import {
   addIsoDays,
+  MAX_TRIP_TAGS,
   planDayGrid,
   resolveDayGridRange,
   type ActiveTrip,
@@ -36,6 +37,8 @@ import {
   type TrekWsPayload,
   type TrekWsTripEventName,
   type TripUpdateRequest,
+  tripTagKey,
+  uniqueTripTags,
 } from '@trek/shared';
 import { RealtimeService } from '../realtime/realtime.service';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -59,6 +62,7 @@ import { assertTripSpan, leaveStartFor } from './trips.helpers';
 interface CreateTripData {
   title: string;
   description?: string | null;
+  tags?: string[];
   start_date?: string | null;
   end_date?: string | null;
   currency?: string;
@@ -68,7 +72,7 @@ interface CreateTripData {
 
 // The wire contract of PUT /api/trips/:id (tripUpdateRequestSchema), which
 // update_trip hands on as well; nullable where it is, as null always arrived.
-type UpdateTripData = TripUpdateRequest;
+type UpdateTripData = TripUpdateRequest & { add_tags?: string[]; remove_tags?: string[] };
 
 export interface UpdateTripResult {
   updatedTrip: any;
@@ -366,6 +370,7 @@ export class TripsService {
         user_id: userId,
         title: data.title,
         description: data.description || null,
+        ...(data.tags === undefined ? {} : { tags: data.tags }),
         start_date: startDate,
         end_date: endDate,
         currency,
@@ -422,7 +427,7 @@ export class TripsService {
   /** TP22 — `TripsRepository.findRaw` (shared with `TripReadModelService.getTripSummary`, TR-B, per the inventory's own note that they are the identical statement). */
   async getRaw(tripId: string | number): Promise<Trip | undefined> {
     const row = await this.tripsRepo.findRaw(tripId);
-    return (row ?? undefined) as Trip | undefined;
+    return row ?? undefined;
   }
 
   async searchCoverImages(query: string, userId: number) {
@@ -442,10 +447,14 @@ export class TripsService {
    * are one transaction, so a failing `generateDays` or booking resync leaves all of them as they were.
    */
   async updateTrip(tripId: string | number, userId: number, data: UpdateTripData, userRole: string, rebase: CurrencyRebase | null = null): Promise<UpdateTripResult> {
-    const trip = await this.tripsRepo.findRaw(tripId) as (Trip & { reminder_days?: number }) | null; // TP24
+    const trip = await this.tripsRepo.findRaw(tripId); // TP24
     if (!trip) throw new NotFoundError('Trip not found');
 
     const { title, description, currency, is_archived, cover_image, reminder_days, costs_mode } = data;
+    const { add_tags, remove_tags, date_shift_mode, ...details } = data;
+    const patchTags = !!(add_tags?.length || remove_tags?.length);
+    const onlyPatchingTags = patchTags && Object.values(details).every(value => value === undefined);
+    let tags = data.tags === undefined ? undefined : uniqueTripTags(data.tags);
     const { newStart, newEnd, dayCount, regenerate } = this.resolveRange(trip, data);
 
     const newTitle = title || trip.title;
@@ -468,11 +477,21 @@ export class TripsService {
     let boundaries: RoadtripDayBoundary[] | null = null; // the road trip day boundaries, when they moved with their days
     let vacayId: number | undefined; // the vacay plan whose leave days moved along (#2604)
     await this.uow.transactional(async () => {
+      if (patchTags) {
+        // Read within the serialized write transaction so concurrent tag edits
+        // merge against the latest tags and keep each other's changes.
+        const current = (await this.tripsRepo.findRaw(tripIdNum))?.tags ?? [];
+        const removed = new Set(remove_tags?.map(tripTagKey));
+        tags = uniqueTripTags([...current.filter(tag => !removed.has(tripTagKey(tag))), ...(add_tags ?? [])]);
+        if (tags.length > MAX_TRIP_TAGS) throw new ValidationError(`A trip can have up to ${MAX_TRIP_TAGS} tags.`);
+      }
+
       // Before the row: the rebase reads the outgoing currency off it (#1543).
       if (rebase) await this.budget.applyCurrencyRebase(tripId, rebase);
-      await this.tripsRepo.updateTripRow(tripIdNum, { // TP25
+      await this.tripsRepo.updateTripRow(tripIdNum, onlyPatchingTags ? { tags } : { // TP25
         title: newTitle,
         description: newDesc ?? null,
+        ...(tags === undefined ? {} : { tags }),
         start_date: newStart || null,
         end_date: newEnd || null,
         currency: newCurrency,
@@ -495,7 +514,7 @@ export class TripsService {
         // Unless everything shifts, a range that still holds every day (one more day
         // before the start or after the end) leaves each day, and all on it, on its
         // date (#3119); only a moved or shorter range re-dates the days by position.
-        const shiftAll = data.date_shift_mode === 'shift_all';
+        const shiftAll = date_shift_mode === 'shift_all';
         const grid = await this.generateDays(tripId, newStart || null, newEnd || null, dayCount, !shiftAll);
         removedDays = grid.removed;
         boundaries = grid.boundaries;
@@ -523,6 +542,7 @@ export class TripsService {
 
     const changes: Record<string, unknown> = {};
     if (title && title !== trip.title) changes.title = title;
+    if (tags && JSON.stringify(tags) !== JSON.stringify(trip.tags)) changes.tags = tags;
     if (newStart !== trip.start_date) changes.start_date = newStart;
     if (newEnd !== trip.end_date) changes.end_date = newEnd;
     if (newReminder !== oldReminder) changes.reminder_days = newReminder === 0 ? 'none' : `${newReminder} days`;
@@ -637,6 +657,7 @@ export class TripsService {
         user_id: newOwnerId,
         title: newTitle,
         description: src.description,
+        ...(src.tags?.length ? { tags: src.tags } : {}),
         start_date: src.start_date,
         end_date: src.end_date,
         currency: src.currency,
