@@ -18,6 +18,8 @@ import type {
   CollectionGpxReadRequest,
   CollectionGpxReadResult,
   CollectionKmlExport,
+  CollectionMapReadResult,
+  CollectionPlacesReorderRequest,
   CollectionPlaceUpdateRequest,
   CollectionCopyToTripRequest,
   CollectionInviteRequest,
@@ -76,6 +78,12 @@ export const collectionsApi = {
     ax.get(`${base}/${id}/export/gpx`).then((r: AxiosResponse) => r.data),
   readGpx: (body: CollectionGpxReadRequest): Promise<CollectionGpxReadResult> =>
     ax.post(`${base}/gpx/read`, body satisfies CollectionGpxReadRequest).then((r: AxiosResponse) => r.data),
+  /** A KML or KMZ map (PLC-22) read by the server into a list file; it writes nothing, importFile(Into) does. */
+  readMap: (file: File): Promise<CollectionMapReadResult> => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return postMultipart(`${base}/map/read`, fd)
+  },
   /** The same list as pins for Google My Maps (#1866). */
   exportKml: (id: number): Promise<CollectionKmlExport> =>
     ax.get(`${base}/${id}/export/kml`).then((r: AxiosResponse) => r.data),
@@ -93,6 +101,10 @@ export const collectionsApi = {
     ax.delete(`${base}/${id}`).then((r: AxiosResponse) => r.data),
   reorder: (orderedIds: number[]): Promise<unknown> =>
     ax.post(`${base}/reorder`, { orderedIds }).then((r: AxiosResponse) => r.data),
+
+  /** A list's places in a new order (PLC-03): every id a place of that list, the ones left out follow. */
+  reorderPlaces: (id: number, orderedIds: number[]): Promise<{ success: true }> =>
+    ax.put(`${base}/${id}/places/reorder`, { orderedIds } satisfies CollectionPlacesReorderRequest).then((r: AxiosResponse) => r.data),
 
   savePlace: (body: CollectionSavePlaceRequest): Promise<CollectionSaveResult> =>
     ax.post(`${base}/places`, body satisfies CollectionSavePlaceRequest).then((r: AxiosResponse) => r.data),

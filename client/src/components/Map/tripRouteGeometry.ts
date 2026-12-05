@@ -1,5 +1,6 @@
 import type { RouteProfileKey } from './RouteCalculator'
 import { calculateRouteWithRetries, sleepUnlessAborted as sleep } from './routeRetry'
+import { routerAsks } from './routerAsks'
 import { buildDayRouteRuns, type DayRouteInputs, type DayRoutePoint } from './dayRoutePlan'
 import { dayViaLookup, foldViaLegs, threadVias, viasOnDayLeg, type DayViaLookup } from '../../utils/dayRouteVias'
 import { projectDayItinerary } from './dayTourProjection'
@@ -185,8 +186,6 @@ export function summariseTripRoute(days: TripOverviewDay[]): TripRouteSummary {
  * first and paces itself the same way).
  */
 const REQUEST_SPACING_MS = 1100
-/** Anything answered faster than this came out of RouteCalculator's cache, not the network. */
-const CACHE_HIT_MS = 60
 /**
  * The longest one leg may take, its rate-limit retries included. The OSRM request has no
  * deadline of its own, and a round that waits for every leg must not hang on a host that
@@ -258,10 +257,12 @@ export async function routeTripLegs(
   onProgress?.(0, tasks.length)
   for (let i = 0; i < tasks.length; i++) {
     if (signal?.aborted) break
-    const startedAt = performance.now()
+    const asksBefore = routerAsks()
     await tasks[i]()
     onProgress?.(i + 1, tasks.length)
-    const wasNetwork = performance.now() - startedAt > CACHE_HIT_MS
+    // Paced by what went out, not by how long the leg took: a leg read back from the
+    // device after a reload can take longer than a request on a busy page (#3228).
+    const wasNetwork = routerAsks() !== asksBefore
     if (wasNetwork && i < tasks.length - 1) await sleep(REQUEST_SPACING_MS, signal)
   }
   return routed

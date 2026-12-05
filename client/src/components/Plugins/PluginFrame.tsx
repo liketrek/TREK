@@ -223,7 +223,7 @@ function geoErrorCode(e: GeolocationPositionError): 'denied' | 'unavailable' | '
 }
 
 interface ConfirmRequest {
-  requestId: string
+  respond: (confirmed: boolean) => void
   title?: string
   message?: string
   confirmLabel?: string
@@ -302,6 +302,17 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
   // ids the plugin already had; never the httpOnly cookie); fully closing it
   // would require not running plugin client JS at all.
   const loadsRef = useRef(0)
+  const geoWatchRef = useRef<number | null>(null)
+  const stopGeoWatch = useCallback(() => {
+    if (geoWatchRef.current == null) return
+    navigator.geolocation.clearWatch(geoWatchRef.current)
+    geoWatchRef.current = null
+  }, [])
+  const attachFrame = useCallback((frame: HTMLIFrameElement | null) => {
+    stopGeoWatch()
+    frameRef.current = frame
+    loadsRef.current = 0
+  }, [stopGeoWatch])
   const { locale, t } = useTranslation()
   const navigate = useNavigate()
   const toast = useToast()
@@ -342,19 +353,14 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
   // height, which reads as a hung app rather than as a plugin that is gone.
   const [loadFailed, setLoadFailed] = useState(false)
   const confirmReqRef = useRef<ConfirmRequest | null>(null)
-  // geolocation:read gate — the feed only flags plugins whose grant is recorded.
-  // Read via ref (like toastRef) so the bridge effect doesn't re-run on store churn.
-  const geoAllowed = usePluginStore((s) => s.getById(pluginId)?.geolocation === true)
-  const geoAllowedRef = useRef(geoAllowed)
-  geoAllowedRef.current = geoAllowed
-  // The single live watchPosition of this frame (id from navigator.geolocation).
-  const geoWatchRef = useRef<number | null>(null)
 
   // opaque frame -> targetOrigin must be '*'. Hoisted so the iframe's onLoad can
   // deliver the context too: the trek:ready handshake alone is racy — if the frame
   // boots before the effect's listener attaches, the plugin never learns the theme
   // and falls back to the OS scheme (dark mode looking "off" until a toggle).
-  const postFrame = useCallback((msg: unknown) => frameRef.current?.contentWindow?.postMessage(msg, '*'), [])
+  const postFrame = useCallback((msg: unknown, recipient = frameRef.current?.contentWindow) => {
+    recipient?.postMessage(msg, '*')
+  }, [])
   const buildContext = useCallback(() => ({
     type: 'trek:context',
     tripId,
@@ -398,17 +404,20 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
 
   useEffect(() => {
     const frame = frameRef.current
-    if (!frame) return
+    const recipient = frame?.contentWindow
+    if (!frame || !recipient) return
 
-    const post = postFrame
+    // Keep responses tied to the document that owns this bridge, including
+    // responses that arrive after a different iframe is already mounted.
+    const isCurrentFrame = () => frameRef.current === frame && frame.contentWindow === recipient && loadsRef.current <= 1
+    const post = (message: unknown) => {
+      if (isCurrentFrame()) postFrame(message, recipient)
+    }
+    const hasGeoGrant = () => usePluginStore.getState().getById(pluginId)?.geolocation === true
     const context = buildContext
 
     const onMessage = async (ev: MessageEvent) => {
-      // The ONLY trusted identity: the message came from OUR iframe's window.
-      if (ev.source !== frame.contentWindow) return
-      // …AND that window still holds the original plugin document (loaded once).
-      // A 2nd load means the frame navigated elsewhere — stop bridging to it.
-      if (loadsRef.current > 1) return
+      if (ev.source !== recipient || !isCurrentFrame()) return
       const msg = ev.data as Inbound
       if (!msg || typeof msg !== 'object') return
 
@@ -442,8 +451,9 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
             post({ type: 'trek:confirm:result', requestId: msg.requestId, confirmed: false })
             break
           }
+          const requestId = msg.requestId
           const req: ConfirmRequest = {
-            requestId: msg.requestId,
+            respond: confirmed => post({ type: 'trek:confirm:result', requestId, confirmed }),
             title: typeof msg.title === 'string' ? msg.title.slice(0, 120) : undefined,
             message: typeof msg.message === 'string' ? msg.message.slice(0, 500) : undefined,
             confirmLabel: typeof msg.confirmLabel === 'string' ? msg.confirmLabel.slice(0, 40) : undefined,
@@ -488,11 +498,11 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
           if (typeof msg.requestId !== 'string' || !msg.requestId) break
           const requestId = msg.requestId
           const fail = (error: string) => post({ type: 'trek:geolocation:result', requestId, error })
-          if (!geoAllowedRef.current) { fail('forbidden'); break }
+          if (!hasGeoGrant()) { fail('forbidden'); break }
           if (!('geolocation' in navigator)) { fail('unsupported'); break }
           const action = msg.action ?? 'get'
           if (action === 'clear') {
-            if (geoWatchRef.current != null) { navigator.geolocation.clearWatch(geoWatchRef.current); geoWatchRef.current = null }
+            stopGeoWatch()
             post({ type: 'trek:geolocation:result', requestId, cleared: true })
             break
           }
@@ -500,25 +510,28 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
           if (action === 'watch') {
             // One watch per frame — a new request replaces the old one. Confirmed
             // immediately; positions stream as trek:geolocation:update messages.
-            if (geoWatchRef.current != null) navigator.geolocation.clearWatch(geoWatchRef.current)
+            stopGeoWatch()
             post({ type: 'trek:geolocation:result', requestId, watching: true })
             // Re-check the grant on every fix, not just at start: if an admin revokes
             // geolocation:read while the frame stays open, the stream stops at once.
             const stillAllowed = () => {
-              if (geoAllowedRef.current) return true
-              if (geoWatchRef.current != null) { navigator.geolocation.clearWatch(geoWatchRef.current); geoWatchRef.current = null }
+              if (hasGeoGrant()) return true
+              stopGeoWatch()
               return false
             }
             geoWatchRef.current = navigator.geolocation.watchPosition(
-              (p) => { if (loadsRef.current <= 1 && stillAllowed()) post({ type: 'trek:geolocation:update', position: geoPosition(p) }) },
-              (e) => { if (loadsRef.current <= 1 && stillAllowed()) post({ type: 'trek:geolocation:update', error: geoErrorCode(e) }) },
+              (p) => { if (isCurrentFrame() && stillAllowed()) post({ type: 'trek:geolocation:update', position: geoPosition(p) }) },
+              (e) => { if (isCurrentFrame() && stillAllowed()) post({ type: 'trek:geolocation:update', error: geoErrorCode(e) }) },
               geoOpts,
             )
             break
           }
           navigator.geolocation.getCurrentPosition(
-            (p) => { if (loadsRef.current <= 1) post({ type: 'trek:geolocation:result', requestId, position: geoPosition(p) }) },
-            (e) => { if (loadsRef.current <= 1) fail(geoErrorCode(e)) },
+            (p) => {
+              if (!hasGeoGrant()) { fail('forbidden'); return }
+              post({ type: 'trek:geolocation:result', requestId, position: geoPosition(p) })
+            },
+            (e) => fail(hasGeoGrant() ? geoErrorCode(e) : 'forbidden'),
             geoOpts,
           )
           break
@@ -662,23 +675,15 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
       themeObserver.disconnect()
       if (wsForward) removeListener(wsForward)
     }
-  }, [pluginId, tripId, fill, navigate, postFrame, buildContext, userId])
+  }, [pluginId, path, suspended, tripId, fill, navigate, postFrame, buildContext, userId, stopGeoWatch])
 
-  // Hosts swap pluginId in place (tab bar, /plugins/:id route) — the iframe below
-  // is keyed so the document is a fresh first load, and the per-plugin bridge
-  // state must start over with it or the new plugin would be refused as a
-  // "navigated" frame (loads > 1) and an open confirm would leak across plugins.
+  // The host can replace this document in place. Drop the previous document's
+  // UI while leaving ordinary context updates alone.
   useEffect(() => {
-    loadsRef.current = 0
     setHeight(null)
     confirmReqRef.current = null
     setConfirmReq(null)
-    // Only a real teardown may kill the watch: the bridge above re-runs on any
-    // settings, locale or breakpoint change, and nothing would re-arm it.
-    return () => {
-      if (geoWatchRef.current != null) { navigator.geolocation.clearWatch(geoWatchRef.current); geoWatchRef.current = null }
-    }
-  }, [pluginId])
+  }, [pluginId, path])
 
   // Watch whether the frame is on screen (and the tab/app in the foreground) and
   // forward it to the plugin as `trek:visibility`; on a phone, a dashboard widget
@@ -712,27 +717,15 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
       io.disconnect()
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [pluginId, postFrame, suspendable])
+  }, [pluginId, path, postFrame, suspendable])
 
-  // Coming back from a suspend remounts a fresh iframe (same pluginId key), so the
-  // load counter has to start over or the remount reads as a self-navigation and
-  // never gets the context; going into one stops the geolocation watch of the frame
-  // that is about to be unmounted.
   useEffect(() => {
-    if (suspended) {
-      if (geoWatchRef.current != null) {
-        navigator.geolocation.clearWatch(geoWatchRef.current)
-        geoWatchRef.current = null
-      }
-    } else {
-      loadsRef.current = 0
-      visibleRef.current = true
-    }
+    if (!suspended) visibleRef.current = true
   }, [suspended])
 
   const answerConfirm = (confirmed: boolean) => {
     const req = confirmReqRef.current
-    if (req) postFrame({ type: 'trek:confirm:result', requestId: req.requestId, confirmed })
+    req?.respond(confirmed)
     confirmReqRef.current = null
     setConfirmReq(null)
   }
@@ -744,8 +737,8 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
 
   const pluginFrame = (
     <iframe
-      key={pluginId}
-      ref={frameRef}
+      key={`${pluginId}/${path}`}
+      ref={attachFrame}
       src={`/plugin-frame/${pluginId}/${path}`}
       // Deliver the context as soon as the document is parsed (the plugin sets up its
       // message listener during parse), closing the trek:ready race so the theme is
@@ -761,7 +754,7 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
         }
         // A self-navigated frame is no longer bridged, so its watch is only
         // burning battery for positions nobody receives.
-        else if (geoWatchRef.current != null) { navigator.geolocation.clearWatch(geoWatchRef.current); geoWatchRef.current = null }
+        else stopGeoWatch()
       }}
       onError={() => setLoadFailed(true)}
       sandbox="allow-scripts allow-forms"

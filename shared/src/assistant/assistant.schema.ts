@@ -1,5 +1,9 @@
+import { assignmentCreateScheduleSchema } from '../assignment/assignment.schema';
 import { bookElementIdSchema, bookSpreadIdSchema } from '../book/book-ops.schema';
 import { idParamSchema, idSchema } from '../common/primitives.schema';
+import { dayNoteCreateRequestSchema } from '../day/day.schema';
+import { placeEmailField, placeOpeningHoursSchema } from '../place/place-hours';
+import { placeImageUrlSchema, placeTagIdsSchema, placeWebsiteSchema } from '../place/place.schema';
 import { assistantAttachmentIdSchema } from './assistant-attachments.schema';
 import { assistantJourneySurfaceSchema } from './assistant-scope.schema';
 import { assistantPageRenderSchema, assistantPageViewSchema } from './assistant-vision.schema';
@@ -271,10 +275,45 @@ export const assistantAttachmentRequestSchema = assistantClientCtxSchema
 export type AssistantAttachmentRequest = z.infer<typeof assistantAttachmentRequestSchema>;
 
 /** One decision on a held change. */
+export const assistantPlanEditsSchema = z
+  .object({
+    startTime: assignmentCreateScheduleSchema.shape.place_time.nullable(),
+    endTime: assignmentCreateScheduleSchema.shape.end_time.nullable(),
+    categoryId: idSchema.nullable().optional(),
+    notes: z.string().max(500).nullable().optional(),
+    noteTitle: dayNoteCreateRequestSchema.shape.text.trim().optional(),
+    noteBody: dayNoteCreateRequestSchema.shape.time,
+    place: z
+      .object({
+        name: z.string().trim().min(1).max(200),
+        description: z.string().max(2000).nullable(),
+        address: z.string().max(500).nullable(),
+        lat: z.number().min(-90).max(90).nullable(),
+        lng: z.number().min(-180).max(180).nullable(),
+        google_place_id: z.string().max(500).nullable(),
+        google_ftid: z.string().max(500).nullable(),
+        osm_id: z.string().max(500).nullable(),
+        amap_poi_id: z.string().max(500).nullable(),
+        place_notes: z.string().max(2000).nullable(),
+        website: placeWebsiteSchema.nullable(),
+        phone: z.string().max(50).nullable(),
+        email: placeEmailField,
+        opening_hours: placeOpeningHoursSchema.nullable(),
+        image_url: placeImageUrlSchema.nullable(),
+        tags: placeTagIdsSchema,
+      })
+      .partial()
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type AssistantPlanEdits = z.infer<typeof assistantPlanEditsSchema>;
+
 export const assistantDecisionSchema = z
   .object({
     toolCallId: z.string().min(1).max(64),
     approved: z.boolean(),
+    planEdits: assistantPlanEditsSchema.optional(),
   })
   .strict();
 export type AssistantDecision = z.infer<typeof assistantDecisionSchema>;

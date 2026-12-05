@@ -346,7 +346,8 @@ describe('useCollabChatData on a box that changes size', () => {
   it('FE-COLLAB-CHATDATA-017: a list at its newest message stays there when a rotation or a fold resizes it', async () => {
     vi.stubGlobal('ResizeObserver', Observer);
     const { list, grow } = await mountList(400);
-    expect(observed).toContain(list);
+    // The observer starts in an effect after the list is drawn; under load that comes a tick later.
+    await waitFor(() => expect(observed).toContain(list));
     grow(900);
     report();
     expect(list.scrollTop).toBe(900);

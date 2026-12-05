@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': '描述和笔记',
+  'places.formContactSection': '联系方式和文件',
   'places.addPlace': '添加地点/活动',
   'places.addToSelectedDay': '添加到当前打开的日期',
   'places.addPlaceShort': '新地点',
@@ -50,6 +52,7 @@ const places: TranslationStrings = {
   'places.dayScoped': '仅显示当前打开的日期',
   'places.dayScopedClear': '显示整个行程',
   'places.filterTracks': '路线',
+  'places.filterVisited': '已去过',
   'places.filterByRating': '按评分筛选',
   'places.sortBy': '排序方式',
   'places.sortNewest': '最近添加',

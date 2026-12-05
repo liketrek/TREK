@@ -1,9 +1,12 @@
 import type { User } from '../../types';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
+import { ResponseContract } from '../common/response-contract';
 import { rowId } from '../common/row-id.pipe';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { AtlasFlightsService } from './atlas-flights.service';
 import { getRegionGeoGz, getRegionGeoJson } from './atlas-geo';
+import { AtlasPeopleService, ATLAS_PEOPLE_MAX } from './atlas-people.service';
 import { AtlasWritesService } from './atlas-writes.service';
 import { AtlasMarkRegionDto, AtlasCreateBucketItemDto, AtlasUpdateBucketItemDto } from './atlas.dto';
 import { AtlasService, BucketItemExistsError } from './atlas.service';
@@ -23,7 +26,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { regionGeoParamsSchema } from '@trek/shared';
+import { atlasFlightsResponseSchema, atlasPeopleResponseSchema, regionGeoParamsSchema } from '@trek/shared';
 import type { AtlasLocateResponse, RegionGeoParams } from '@trek/shared';
 
 import type { Response } from 'express';
@@ -52,7 +55,32 @@ export class AtlasController {
   constructor(
     private readonly atlas: AtlasService,
     private readonly writes: AtlasWritesService,
+    private readonly flightMap: AtlasFlightsService,
+    private readonly peopleService: AtlasPeopleService,
   ) {}
+
+  /**
+   * Other travellers of this instance for the comparison and the ranking: counts and
+   * visited countries of the ids asked for, leaving out whoever hid themselves, and
+   * nobody while the admin has switched the comparison off (`atlas_compare_enabled`).
+   */
+  @Get('people')
+  @ResponseContract(atlasPeopleResponseSchema)
+  async people(@Query('ids') ids: string | undefined) {
+    const list = String(ids ?? '')
+      .split(',')
+      .filter((x) => /^\d{1,10}$/.test(x))
+      .map(Number)
+      .slice(0, ATLAS_PEOPLE_MAX);
+    return { people: await this.peopleService.people(list) };
+  }
+
+  /** The flight map: the user's flown routes folded by airport pair (#2642). */
+  @Get('flights')
+  @ResponseContract(atlasFlightsResponseSchema)
+  async flights(@CurrentUser() user: User) {
+    return this.flightMap.flights(user.id);
+  }
 
   @Get('stats')
   async stats(@CurrentUser() user: User) {

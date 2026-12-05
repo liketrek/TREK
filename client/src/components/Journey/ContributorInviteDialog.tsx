@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ComponentType } from 'react'
 import { X, Check, UserPlus, Search, Loader2 } from 'lucide-react'
 import { journeyApi, authApi } from '../../api/client'
 import { useTranslation } from '../../i18n'
@@ -10,37 +10,56 @@ import { TripMemberAvatar } from '../Trips/TripMemberAvatar'
 import { avatarSrc } from '../../utils/avatarSrc'
 
 const ROLES = ['viewer', 'editor'] as const
+type InviteRole = (typeof ROLES)[number]
+type InviteUser = { id: number; username: string; email?: string; avatar?: string | null }
+
+export interface ContributorInviteFrameProps {
+  users: InviteUser[]
+  loading: boolean
+  search: string
+  onSearch: (value: string) => void
+  selectedUserId: number | null
+  onSelectUser: (id: number) => void
+  role: InviteRole
+  roles: readonly InviteRole[]
+  onRoleChange: (role: InviteRole) => void
+  sending: boolean
+  onClose: () => void
+  onInvite: () => Promise<void>
+}
 
 /**
  * Adds a person to a journey. The desktop draws it in the planner's dialog
  * frame; the phone, which opens it from its journey screen, keeps the panel it
  * has always had. Both read and write the same state below.
  */
-export default function ContributorInviteDialog({ journeyId, existingUserIds, onClose, onInvited }: {
+export default function ContributorInviteDialog({ journeyId, existingUserIds, onClose, onInvited, Frame }: {
   journeyId: number
   existingUserIds: number[]
   onClose: () => void
   onInvited: () => void
+  Frame?: ComponentType<ContributorInviteFrameProps>
 }) {
   const { t } = useTranslation()
   const phone = useIsPhone()
   const labelId = useId()
-  const [users, setUsers] = useState<{ id: number; username: string; email?: string; avatar?: string | null }[]>([])
+  const [users, setUsers] = useState<InviteUser[]>([])
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null)
-  const [role, setRole] = useState<'editor' | 'viewer'>('viewer')
+  const [role, setRole] = useState<InviteRole>('viewer')
   const [sending, setSending] = useState(false)
   const toast = useToast()
 
   useEffect(() => {
-    authApi.listUsers().then(d => setUsers(d.users || [])).catch(() => {})
+    authApi.listUsers().then(d => setUsers(d.users || [])).catch(() => setUsers([])).finally(() => setLoading(false))
   }, [])
 
   // Captured and stopped on the desktop: the dialog is usually opened from the
   // journey settings, which close on Escape as well, and one key press should
   // only take back this dialog, not the one under it.
   useEffect(() => {
-    if (phone) return
+    if (phone || Frame) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.stopPropagation()
@@ -48,7 +67,7 @@ export default function ContributorInviteDialog({ journeyId, existingUserIds, on
     }
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
-  }, [phone, onClose])
+  }, [phone, Frame, onClose])
 
   const filtered = users.filter(u => {
     if (existingUserIds.includes(u.id)) return false
@@ -59,7 +78,7 @@ export default function ContributorInviteDialog({ journeyId, existingUserIds, on
   })
 
   const handleInvite = async () => {
-    if (!selectedUserId) return
+    if (!selectedUserId || sending) return
     setSending(true)
     try {
       await journeyApi.addContributor(journeyId, selectedUserId, role)
@@ -70,6 +89,12 @@ export default function ContributorInviteDialog({ journeyId, existingUserIds, on
     } finally {
       setSending(false)
     }
+  }
+
+  if (Frame) {
+    return <Frame users={filtered} loading={loading} search={search} onSearch={setSearch}
+      selectedUserId={selectedUserId} onSelectUser={setSelectedUserId} role={role} roles={ROLES}
+      onRoleChange={setRole} sending={sending} onClose={onClose} onInvite={handleInvite} />
   }
 
   if (phone) {
@@ -206,7 +231,7 @@ export default function ContributorInviteDialog({ journeyId, existingUserIds, on
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint" aria-hidden="true" />
         <input
-          autoFocus
+          data-initial-focus
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder={t('journey.contributors.searchPlaceholder')}

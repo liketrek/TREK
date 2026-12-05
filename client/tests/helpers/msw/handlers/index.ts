@@ -1,24 +1,25 @@
-import { authHandlers } from './auth';
-import { settingsHandlers } from './settings';
 import { addonHandlers } from './addons';
+import { adminHandlers } from './admin';
+import { assignmentsHandlers } from './assignments';
+import { authHandlers } from './auth';
+import { budgetHandlers } from './budget';
+import { countryDetailHandlers } from './countryDetail';
+import { dayNotesHandlers } from './dayNotes';
+import { externalHandlers } from './external';
+import { filesHandlers } from './files';
 import { notificationHandlers } from './notifications';
-import { vacayHandlers } from './vacay';
-import { tripsHandlers } from './trips';
+import { packingHandlers } from './packing';
 import { placesHandlers } from './places';
 import { pluginSearchHandlers } from './pluginSearch';
-import { assignmentsHandlers } from './assignments';
-import { packingHandlers } from './packing';
-import { todoHandlers } from './todo';
-import { budgetHandlers } from './budget';
 import { reservationsHandlers } from './reservations';
-import { filesHandlers } from './files';
-import { tagsHandlers } from './tags';
-import { dayNotesHandlers } from './dayNotes';
-import { toursHandlers } from './tours';
-import { adminHandlers } from './admin';
-import { sharedHandlers } from './shared';
-import { externalHandlers } from './external';
 import { routingHandlers } from './routing';
+import { settingsHandlers } from './settings';
+import { sharedHandlers } from './shared';
+import { tagsHandlers } from './tags';
+import { todoHandlers } from './todo';
+import { toursHandlers } from './tours';
+import { tripsHandlers } from './trips';
+import { vacayHandlers } from './vacay';
 
 export const defaultHandlers = [
   ...authHandlers,
@@ -42,4 +43,5 @@ export const defaultHandlers = [
   ...sharedHandlers,
   ...externalHandlers,
   ...routingHandlers,
+  ...countryDetailHandlers,
 ];

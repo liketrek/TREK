@@ -349,34 +349,6 @@ describe('UsersRepository', () => {
     });
   });
 
-  describe('findByEmailLoweredBind (O4) — OidcService.findOrCreateUser, caller already JS-lowers', () => {
-    it('USERSREPO-018c: matches an already-lowered bind against a mixed-case stored email, excludes guests', async () => {
-      const { user } = createUser(testDb, { email: 'Case.Test@Example.com' });
-      const row = await users.findByEmailLoweredBind('case.test@example.com');
-      expect(row?.id).toBe(user.id);
-      expect(await users.findByEmailLoweredBind('nope@example.com')).toBeNull();
-    });
-
-    it('USERSREPO-018d: a guest with a matching email is not returned', async () => {
-      const { user } = createUser(testDb, { email: 'guest2b@example.com' });
-      await updateRows(t, Users, { id: user.id }, { is_guest: 1 });
-      expect(await users.findByEmailLoweredBind('guest2b@example.com')).toBeNull();
-    });
-
-    // O4's own legacy shape: `LOWER(email) = ?` — SQLite only lowers the
-    // COLUMN; the caller's already-lowered bind is compared as-is. A stored
-    // non-ASCII email folds to 'josÉ@x.com' under SQLite's ASCII-only
-    // LOWER(); a JS-lowered bind of the exact same spelling is
-    // 'josé@x.com' — genuinely different strings, so THIS method correctly
-    // does not match it. That is O4's real (pre-existing, unchanged)
-    // behaviour, not a regression — findByEmailCI above is the method
-    // OidcService's non-JS-lowered callers must use instead.
-    it('USERSREPO-018e: a JS-lowered bind against a non-ASCII stored email does not match (this is O4 parity, not a bug)', async () => {
-      createUser(testDb, { email: 'JOSÉ@x.com' });
-      expect(await users.findByEmailLoweredBind('josé@x.com')).toBeNull();
-    });
-  });
-
   // Plan 3b Task 1 fix round item 7 — AuthService.demoLogin's exact statement
   // (`SELECT * FROM users WHERE email = ?`), missing from the inventory,
   // added now so Task 5 has it.

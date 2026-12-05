@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useOverlay } from '../../hooks/overlayStack'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Loader2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import VideoPlayer from './VideoPlayerLazy'
@@ -53,6 +54,7 @@ const SAFE = (side: 'top' | 'bottom' | 'left' | 'right') =>
   `max(env(safe-area-inset-${side}, 0px), var(--safe-area-inset-${side}, 0px), var(--trek-native-safe-${side}, 0px))`
 
 export default function PhotoLightbox({ photos, startIndex = 0, onClose, label }: Props) {
+  useOverlay(true, onClose, true)
   const [idx, setIdx] = useState(startIndex)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -87,13 +89,12 @@ export default function PhotoLightbox({ photos, startIndex = 0, onClose, label }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft') (rtl ? next : prev)()
       if (e.key === 'ArrowRight') (rtl ? prev : next)()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [prev, next, onClose, rtl])
+  }, [prev, next, rtl])
 
   // A pinch, a double tap or a pan of an enlarged photo belongs to the zoom; only
   // the rest is a swipe that turns the page or closes the lightbox.

@@ -1,8 +1,8 @@
-import { bookFontIndex } from './book-fonts';
 import { BOOK_ICON_NAMES } from './book-icons';
 import {
   BOOK_BADGES,
   BOOK_FONTS_IDS,
+  BOOK_MAP_COAST_DETAILS,
   BOOK_METRICS,
   BOOK_SHAPES,
   bookBadgeElementSchema,
@@ -41,13 +41,13 @@ const shape = bookShapeElementSchema.shape;
 const map = bookMapElementSchema.shape;
 
 /**
- * The book's typefaces by what they are for, each with its face, the weights
- * it has and an i where it has a real italic. A weight a family lacks is set
- * at its nearest one, as in the Studio.
+ * Valid typefaces. The asset catalogue supplies their roles, weights and italic support.
  */
 export const bookFontIdSchema = z
   .enum(BOOK_FONTS_IDS)
-  .describe(`Typeface by role; weights a family lacks snap to its nearest. ${bookFontIndex()}`);
+  .describe(
+    'Typeface ID. See list_book_assets (kind font) for roles, weights and italics. Unsupported weights snap to the nearest one.',
+  );
 /** The typeface of a travel element, where the full line above would repeat ten times. */
 export const bookTypesetFontSchema = bookCatalogueIdSchema(BOOK_FONTS_IDS).describe('Typeface id, as for text.');
 /** How heavy type is set, 100 thin to 900 black. */
@@ -114,6 +114,9 @@ export const bookPinStyleSchema = map.pinStyle.unwrap().describe('How the stops 
 export const bookMapClipSchema = map.clip
   .unwrap()
   .describe('rect is a map in a box; country cuts it to the outline of its countries.');
+export const bookMapCoastDetailSchema = z
+  .enum(BOOK_MAP_COAST_DETAILS)
+  .describe('simple drops small islands, detailed keeps them, auto decides by reach.');
 /** Where a new map's ground comes from. */
 export const bookMapSourceSchema = z
   .enum(['vector', 'relief', 'satellite'])

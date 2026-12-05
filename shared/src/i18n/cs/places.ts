@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Popis a poznámky',
+  'places.formContactSection': 'Kontakt a soubory',
   'places.addPlace': 'Přidat místo/aktivitu',
   'places.addToSelectedDay': 'Přidat k otevřenému dni',
   'places.addPlaceShort': 'Nové místo',
@@ -63,6 +65,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Zobrazuje se jen otevřený den',
   'places.dayScopedClear': 'Zobrazit celou cestu',
   'places.filterTracks': 'Trasy',
+  'places.filterVisited': 'Navštíveno',
   'places.filterByRating': 'Filtrovat podle hodnocení',
   'places.sortBy': 'Řadit podle',
   'places.sortNewest': 'Naposledy přidané',

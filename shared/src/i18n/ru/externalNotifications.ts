@@ -49,6 +49,18 @@ const ru: NotificationLocale = {
       title: 'Приглашение в коллекцию',
       body: `${p.actor} приглашает вас поделиться коллекцией. Откройте TREK для подтверждения.`,
     }),
+    journey_invite: (p) => ({
+      title: `Приглашение в путешествие: «${p.journey}»`,
+      body: `${p.actor} добавил(а) вас в путешествие «${p.journey}». Откройте TREK, чтобы посмотреть.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Новый комментарий в «${p.journey}»`,
+      body: `${p.actor} прокомментировал(а) «${p.entry}» в путешествии «${p.journey}».`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Новое в «${p.journey}»`,
+      body: `В путешествии «${p.journey}» есть что-то новое для чтения.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'ru', {
         one: `${p.count} фото опубликовано`,
@@ -124,6 +136,17 @@ const ru: NotificationLocale = {
     ctaIntro: 'Сбросить пароль',
     expiry: 'Ссылка действительна 60 минут.',
     ignore: 'Если вы не запрашивали сброс — просто проигнорируйте это письмо, пароль останется прежним.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Подтвердите подписку на «{journey}»',
+    confirmBody:
+      'Вы попросили присылать письмо, когда в путешествии «{journey}» появляется что-то новое. Подтвердите адрес, чтобы начать. Если это были не вы, просто проигнорируйте письмо, и больше ничего не придёт.',
+    confirmCta: 'Подтвердить подписку',
+    digestSubject: 'Новое в «{journey}»',
+    digestIntro: 'В «{journey}» есть что-то новое:',
+    digestCta: 'Читать путешествие',
+    footer: 'Вы получаете это письмо, потому что подписаны на это путешествие.',
+    unsubscribe: 'Отписаться',
   },
 };
 

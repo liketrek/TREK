@@ -62,6 +62,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Chọn kiểu OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint':
     'Đặt trước hoặc kiểu OpenFreeMap URL. Kiểu OpenFreeMap hoạt động mà không cần mã thông báo.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, sáng hoặc tối theo giao diện',
+  'settings.mapStyleTemplate': 'Mẫu bản đồ của tôi',
+  'settings.mapTemplateClassicHint':
+    'MapLibre không thể vẽ mẫu này ở đây, nên bản đồ hiển thị nó bằng bản đồ 2D cổ điển.',
   'settings.map3dBuildings': 'Tòa nhà & địa hình 3D',
   'settings.map3dHint': 'Cao độ + ép đùn tòa nhà 3D thực - hoạt động trên mọi phong cách, bao gồm cả vệ tinh.',
   'settings.mapHighQuality': 'Chế độ chất lượng cao',
@@ -130,6 +134,9 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Lời mời kết hợp Vacay',
   'settings.notifyVacayShare': 'Chia sẻ lịch Vacay',
   'settings.notifyCollectionInvite': 'Lời mời bộ sưu tập',
+  'settings.notifyJourneyInvite': 'Lời mời hành trình',
+  'settings.notifyJourneyComment': 'Bình luận trong hành trình của bạn',
+  'settings.notifyJourneyEntryPublished': 'Mục mới trong hành trình',
   'settings.notifySynologySessionCleared': 'Đã xóa phiên Synology',
   'settings.notifyPluginNotification': 'Thông báo plugin',
   'settings.notifyPhotosShared': 'Ảnh được chia sẻ (Immich)',

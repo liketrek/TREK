@@ -28,9 +28,9 @@ describe('splitMobileNav', () => {
   it('docks the top two enabled defaults when there is no config', () => {
     for (const cfg of [undefined, { bar: [], more: [] }]) {
       const s = splitMobileNav(items, cfg)
-      expect(ids(s.bar)).toEqual(['dashboard', 'vacay', 'journey'])
+      expect(ids(s.bar)).toEqual(['dashboard', 'collections', 'journey'])
       // Atlas is still reachable, one tap further under More.
-      expect(ids(s.more)).toEqual(['atlas', 'collections'])
+      expect(ids(s.more)).toEqual(['vacay', 'atlas'])
     }
   })
 

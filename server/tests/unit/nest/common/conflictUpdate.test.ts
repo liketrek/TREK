@@ -42,6 +42,7 @@ import {
   createTestPackingTemplateCategoriesRepo,
   createTestPackingTemplateItemsRepo,
 } from '../../../helpers/packing-repos';
+import { passThroughPlaceChanges } from '../../../helpers/place-changes';
 import { buildPlaceImportService } from '../../../helpers/place-import';
 import { makeStorageFixture } from '../../../helpers/storage-fixture';
 import { resetTestDb } from '../../../helpers/test-db';
@@ -168,6 +169,7 @@ beforeAll(async () => {
     await createTestBudgetItemsRepo(testDb),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    passThroughPlaceChanges(),
   );
 });
 

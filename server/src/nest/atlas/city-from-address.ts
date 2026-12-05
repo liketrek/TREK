@@ -72,11 +72,11 @@ function isBarePostcode(part: string): boolean {
  * the region the map calls Kaafu. Without it the atoll was read as the city, and
  * every island in it counted as one (#3200).
  */
-const REGION_WORD = /\s+(?:atoll|province|region|state|prefecture|county|governorate|oblast)$/i;
+const REGION_WORD = /\s(?:atoll|province|region|state|prefecture|county|governorate|oblast)$/i;
 
 function sameRegion(part: string, region: string): boolean {
   const name = normalize(part);
-  return name === region || name.replace(REGION_WORD, '') === region;
+  return name === region || name.replace(REGION_WORD, '').trimEnd() === region;
 }
 
 export function cityFromAddress(

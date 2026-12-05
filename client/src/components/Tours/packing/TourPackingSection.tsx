@@ -1,5 +1,5 @@
 import type { TourListItem } from '@trek/shared';
-import { AlertTriangle, ArrowUpRight, Backpack, Check, Link2, PackageOpen, Unlink } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Backpack, Check, Link2, ListChecks, PackageOpen, Unlink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../../i18n';
 import type { PackingItem } from '../../../types';
@@ -202,7 +202,7 @@ export function TourPackingSection({
     );
   }
   return (
-    <DialogSection className="flex-none" label={t('tours.packing.label')} action={action}>
+    <DialogSection icon={ListChecks} className="flex-none" label={t('tours.packing.label')} action={action}>
       <div data-testid="tour-packing-section">
         <SectionBody packing={packing} canEdit={canEdit} onOpenPacking={onOpenPacking} />
       </div>

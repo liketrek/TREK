@@ -2490,11 +2490,11 @@ describe('PlaceFormModal in the look of the booking editors', () => {
     const name = screen.getByPlaceholderText(/e\.g\. Eiffel Tower/i);
     expect(header()).toContainElement(name);
     expect(within(header()).getByRole('heading', { name: 'Add Place/Activity' })).toBeInTheDocument();
-    // Until there is a name, the line under it says one is required.
-    expect(within(header()).getByText('Name *')).toBeInTheDocument();
+    expect(name).toHaveAccessibleName('Name *');
+    expect(name).toBeRequired();
 
     await user.type(name, 'Louvre');
-    expect(within(header()).queryByText('Name *')).not.toBeInTheDocument();
+    expect(name).toHaveValue('Louvre');
   });
 
   it('FE-PLANNER-PLACEFORM-108: the category pill picks a category and clears it again', async () => {
@@ -2599,10 +2599,8 @@ describe('PlaceFormModal in the look of the booking editors', () => {
       loaded: true,
     });
     render(<PlaceFormModal {...defaultProps} />);
-    for (const button of [screen.getByRole('button', { name: /Attach/i }), screen.getByRole('button', { name: /Create expense/i })]) {
-      expect(button).toHaveClass('bg-surface-card');
-      expect(button).not.toHaveClass('bg-surface-secondary');
-    }
+    expect(screen.getByRole('button', { name: /Attach/i })).toHaveClass('bg-surface-input');
+    expect(screen.getByRole('button', { name: /Create expense/i })).toHaveClass('bg-surface-card');
   });
 
   it('FE-PLANNER-PLACEFORM-115: a stop on a drive shows its kind in the band, and a double as the line under the name', () => {

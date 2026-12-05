@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '../../../helpers/render'
 import {
-  RtAutoRow, RtBookendRow, RtBookingChips, RtDryRow, RtLegRow, RtRideRow, RtSpillRow, RtStopRow, type RowChrome,
+  RtAutoRow, RtBookendRow, RtBookingRows, RtDryRow, RtLegRow, RtRideRow, RtSpillRow, RtStopRow, type RowChrome,
 } from '../../../../src/mobile/screens/trip/roadtrip/MRoadtripRows'
 import type { BookendReading, RoadtripRow, StopRow } from '../../../../src/components/Roadtrip/roadtripRowModel'
 import type { CarrierTerminal, RouteSegment, ScheduleWarning } from '@trek/shared/roadtrip'
@@ -96,7 +96,7 @@ describe('RtStopRow', () => {
       />,
     )
 
-    expect(screen.getByText('45 min')).toBeInTheDocument()
+    expect(screen.getByText('roadtrip.stop.dwellDuration:45 min')).toBeInTheDocument()
     expect(screen.getByText('+25 min')).toBeInTheDocument()
     expect(screen.queryByText('120 m')).toBeNull()
     expect(container.querySelector('.lucide-footprints')).toBeNull()
@@ -293,7 +293,7 @@ function carrier(role: CarrierTerminal['role'], over: Partial<CarrierTerminal> =
     role,
     title: car ? 'Sixt Hamburg' : 'LH 2020',
     code: role === 'departure' ? 'HAM' : role === 'arrival' ? 'MUC' : null,
-    at: { departure: '13:20', arrival: '14:30', pickup: '09:00', return: '11:30' }[role],
+    at: { departure: '13:20', arrival: '14:30', pickup: '09:00', return: '11:30', stop: null }[role],
     ...over,
   }
 }
@@ -324,25 +324,17 @@ function rideRow(over: Partial<Extract<RoadtripRow, { kind: 'ride' }>> = {}, lat
 }
 
 describe('RtRideRow', () => {
-  it('FE-MOB-RTROW-051: a ride is one block in four lines: the booking and its minutes, both codes with their timetable, the places, the check-in', () => {
+  it('FE-MOB-RTROW-051: a flight shows a single time badge and a route caption with accessible airport names', () => {
     render(<RtRideRow row={rideRow()} chrome={chrome} />)
 
     expect(screen.getByText('LH 2020')).toBeInTheDocument()
-    expect(screen.getByText('1 h 10 min')).toBeInTheDocument()
-    expect(screen.queryByText(/·/)).toBeNull()
-    // Each code and each timetable clock once, the words for the clocks for a screen reader only.
+    expect(screen.queryByText('1 h 10 min')).toBeNull()
     expect(screen.getAllByText('HAM')).toHaveLength(1)
     expect(screen.getAllByText('MUC')).toHaveLength(1)
-    expect(screen.getAllByText('13:20')).toHaveLength(1)
-    expect(screen.getAllByText('14:30')).toHaveLength(1)
-    expect(screen.getByText('roadtrip.ride.departureFlight:13:20')).toHaveClass('sr-only')
-    expect(screen.getByText('roadtrip.ride.arrival:14:30')).toHaveClass('sr-only')
-    expect(screen.getByText('Hamburg Airport')).toBeInTheDocument()
-    expect(screen.getByText('Munich Airport')).toBeInTheDocument()
-    // The check-in, with its hour in the pill inside it and its sentence for a screen reader.
-    const checkIn = screen.getByRole('img', { name: 'roadtrip.ride.hintFlight:LH 2020,13:20,12:20' })
-    expect(checkIn).toHaveTextContent('roadtrip.ride.checkIn')
-    expect(within(checkIn).getByText('12:20')).toBeInTheDocument()
+    expect(screen.getByText('13:20 – 14:30')).toBeInTheDocument()
+    expect(screen.getByText('Hamburg Airport')).toHaveClass('sr-only')
+    expect(screen.getByText('Munich Airport')).toHaveClass('sr-only')
+    expect(screen.queryByText('12:20')).toBeNull()
     // The terminals take no number: Hamburg is 1 and Munich is 2 either side of them.
     expect(screen.queryByText('2')).toBeNull()
   })
@@ -353,9 +345,10 @@ describe('RtRideRow', () => {
 
     // One control for the whole ride, not one per terminal.
     expect(screen.getAllByRole('button')).toHaveLength(1)
-    fireEvent.click(screen.getByText('Hamburg Airport'))
+    fireEvent.click(screen.getByText('HAM'))
     fireEvent.click(screen.getByText('LH 2020'))
     expect(onOpen).toHaveBeenCalledTimes(2)
+    expect(onOpen).toHaveBeenCalledWith({ checkIn: expect.objectContaining({ value: '12:20' }), duration: '1 h 10 min' })
     opens.unmount()
 
     render(<RtRideRow row={rideRow()} chrome={chrome} />)
@@ -368,9 +361,8 @@ describe('RtRideRow', () => {
 
     expect(screen.getByText('LH 2020')).toBeInTheDocument()
     expect(screen.queryByText('1 h 10 min')).toBeNull()
-    expect(screen.getByText('1:20 PM')).toBeInTheDocument()
-    expect(screen.getByText('roadtrip.ride.departureFlight:1:20 PM')).toBeInTheDocument()
-    expect(screen.getByText('12:20 PM')).toBeInTheDocument()
+    expect(screen.getByText('1:20 PM – 2:30 PM')).toBeInTheDocument()
+    expect(screen.queryByText('12:20 PM')).toBeNull()
     expect(screen.queryByText('13:20')).toBeNull()
   })
 
@@ -381,16 +373,16 @@ describe('RtRideRow', () => {
     expect(mark).toHaveTextContent('roadtrip.ride.missed')
     expect(within(mark).getByText('roadtrip.ride.reachedAt:21:59')).toBeInTheDocument()
     expect(mark.querySelector('.lucide-triangle-alert')).not.toBeNull()
-    expect(screen.getByRole('button').className).toContain('border-[color:var(--m-st-pending)]')
+    expect(screen.getByRole('button').className).toContain('ring-[color:var(--m-st-pending)]')
   })
 
   it('FE-MOB-RTROW-061: late for the check-in but in time for the flight says by how much, on the check-in word', () => {
-    const { container } = render(<RtRideRow row={rideRow({}, 25)} chrome={chrome} />)
+    render(<RtRideRow row={rideRow({}, 25)} chrome={chrome} onOpen={vi.fn()} />)
 
     const mark = screen.getByRole('img', { name: /^roadtrip\.ride\.lateHintFlight:/ })
     expect(mark).toHaveTextContent('roadtrip.ride.checkIn')
     expect(within(mark).getByText('roadtrip.ride.lateBy:25 min')).toBeInTheDocument()
-    expect(container.querySelector('.border-transparent')).not.toBeNull()
+    expect(screen.getByRole('button')).not.toHaveClass('border-[color:var(--m-st-pending)]')
   })
 
   it('FE-MOB-RTROW-062: a departure on a row of its own reads the block\'s pieces, and its lateness once, on the check-in', () => {
@@ -413,16 +405,17 @@ describe('RtRideRow', () => {
   })
 })
 
-describe('RtBookingChips', () => {
+describe('RtBookingRows', () => {
   const booking = (over: Partial<Reservation> = {}): Reservation =>
     ({ id: 11, trip_id: 1, title: 'Tisch Bullerei', type: 'restaurant', status: 'confirmed', day_id: 2, reservation_time: '2026-10-05T19:30', ...over }) as Reservation
 
-  it('FE-MOB-RTROW-054: a chip per booking with its name and its clock, each opening its booking, and plain without a handler', () => {
+  it('FE-MOB-RTROW-054: shows a booking card with title, time and location and opens the booking on tap', () => {
     const onOpen = vi.fn()
-    const bookings = [booking(), booking({ id: 13, title: 'Elbphilharmonie', type: 'event', reservation_time: null })]
-    const opens = render(<RtBookingChips bookings={bookings} chrome={{ ...chrome, is12h: true }} canEdit onOpen={onOpen} />)
+    const bookings = [booking({ location: 'Hamburg' }), booking({ id: 13, title: 'Elbphilharmonie', type: 'event', reservation_time: null })]
+    const opens = render(<RtBookingRows bookings={bookings} chrome={{ ...chrome, is12h: true }} canEdit onOpen={onOpen} />)
 
     expect(screen.getByText('Tisch Bullerei')).toBeInTheDocument()
+    expect(screen.getByText('Hamburg')).toBeInTheDocument()
     // The clock in the reader's own format, and none at all for a booking without one.
     expect(screen.getByText('7:30 PM')).toBeInTheDocument()
     expect(screen.queryByText('19:30')).toBeNull()
@@ -432,7 +425,7 @@ describe('RtBookingChips', () => {
     expect(onOpen).toHaveBeenCalledWith(bookings[0])
     opens.unmount()
 
-    render(<RtBookingChips bookings={bookings} chrome={chrome} canEdit />)
+    render(<RtBookingRows bookings={bookings} chrome={chrome} canEdit />)
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText('19:30')).toBeInTheDocument()
   })
@@ -440,7 +433,7 @@ describe('RtBookingChips', () => {
   it('FE-MOB-RTROW-055: a reader who may not edit bookings gets a plain table chip and a transport chip that still opens', () => {
     const onOpen = vi.fn()
     const bookings = [booking(), booking({ id: 16, title: 'Taxi to the pier', type: 'taxi', reservation_time: null })]
-    render(<RtBookingChips bookings={bookings} chrome={chrome} canEdit={false} onOpen={onOpen} />)
+    render(<RtBookingRows bookings={bookings} chrome={chrome} canEdit={false} onOpen={onOpen} />)
 
     // A transport has a detail view anybody may look at; a table has only its editor,
     // so the chip stays a chip rather than a button that does nothing (#2012).
@@ -541,9 +534,9 @@ describe('RtLegRow', () => {
     expect(buttons).toHaveLength(1)
     const ask = screen.getByRole('button', { name: 'roadtrip.alt.ask' })
     expect(ask.querySelector('.lucide-shuffle')).not.toBeNull()
-    // A separate 40px target: a tap that stops a scroll on the pill asks the router nothing.
-    expect(ask.className).toContain('h-10')
-    expect(ask.className).toContain('w-10')
+    // The target stays larger than its visible disc.
+    expect(ask).toHaveClass('size-10')
+    expect(ask.firstElementChild).toHaveClass('size-8')
     const drive = screen.getByText('roadtrip.leg.driveText:210 km,2 h 40 min')
     expect(ask.contains(drive)).toBe(false)
     expect(drive.closest('[role]')).toBeNull()

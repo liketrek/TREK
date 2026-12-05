@@ -165,4 +165,55 @@ describe('JourneyRecordedDaysRepository', () => {
     expect(row?.created_at).toBe(longAgo);
     expect(row?.updated_at).not.toBe(longAgo);
   });
+
+  it('JRDAYS-008: one day of two sources is two rows, listed in the order of their names and each its own (#3085)', async () => {
+    const { user, journey: j } = await journey();
+    await days.upsertDay(day(j.id, user.id, { source: 'gpx', content_hash: 'g'.repeat(64) }));
+    await days.upsertDay(day(j.id, user.id));
+    await days.upsertDay(day(j.id, user.id, { source: 'gpx', content_hash: 'h'.repeat(64) }));
+
+    expect((await days.listForJourney(j.id)).map((row) => [row.source, row.content_hash])).toEqual([
+      ['dawarich', 'a'.repeat(64)],
+      ['gpx', 'h'.repeat(64)],
+    ]);
+    expect(await days.deleteDay(j.id, '2026-05-14', 'gpx')).toBe(true);
+    expect(await days.findDay(j.id, '2026-05-14', 'dawarich')).toMatchObject({ source: 'dawarich' });
+  });
+
+  it('JRDAYS-009: several days kept in one write replace only their own source and date, keeping id and first time', async () => {
+    const { user, journey: j } = await journey();
+    await days.upsertDays([]);
+    expect(await countRows(t, JourneyRecordedDays, {})).toBe(0);
+
+    const dawarichId = await days.upsertDay(day(j.id, user.id));
+    await days.upsertDays([
+      day(j.id, user.id, { source: 'gpx', content_hash: 'g'.repeat(64) }),
+      day(j.id, user.id, { source: 'gpx', local_date: '2026-05-15', content_hash: 'k'.repeat(64) }),
+    ]);
+    const first = await days.findDay(j.id, '2026-05-14', 'gpx');
+    const longAgo = dbNow(new Date('2020-01-01T00:00:00Z'));
+    await updateRows(t, JourneyRecordedDays, { id: first?.id ?? 0 }, { created_at: longAgo, updated_at: longAgo });
+
+    await days.upsertDays([
+      day(j.id, null, { source: 'gpx', content_hash: 'h'.repeat(64), point_count: 3, distance_m: null, truncated: 1 }),
+    ]);
+
+    const replaced = await days.findDay(j.id, '2026-05-14', 'gpx');
+    expect(replaced).toMatchObject({
+      id: first?.id,
+      content_hash: 'h'.repeat(64),
+      point_count: 3,
+      distance_m: null,
+      truncated: 1,
+      imported_by: null,
+      created_at: longAgo,
+    });
+    expect(replaced?.updated_at).not.toBe(longAgo);
+    expect(await days.findDay(j.id, '2026-05-14', 'dawarich')).toMatchObject({
+      id: dawarichId,
+      content_hash: 'a'.repeat(64),
+    });
+    expect(await days.findDay(j.id, '2026-05-15', 'gpx')).toMatchObject({ content_hash: 'k'.repeat(64) });
+    expect(await countRows(t, JourneyRecordedDays, {})).toBe(3);
+  });
 });

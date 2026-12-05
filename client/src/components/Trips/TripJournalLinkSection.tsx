@@ -13,9 +13,8 @@ import { useTripJournalLink, type JournalMemberChoice } from './useTripJournalLi
 const ROWS = 'flex flex-col gap-0.5 rounded-[14px] border border-edge-faint bg-surface-secondary p-1.5';
 const ROW = 'flex min-h-[48px] items-center gap-3 rounded-[10px] px-2.5 py-1.5';
 const SEGMENT = 'rounded-full px-2.5 py-1 font-semibold';
-/** The phone sheet's buttons, the round 38px ones its other areas use. */
 const SHEET_BUTTON =
-  'flex h-[38px] min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 [&>svg]:flex-none text-[length:calc(12px*var(--fs-scale-body,1))] font-semibold disabled:opacity-40';
+  'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-control font-semibold [&>svg]:flex-none disabled:opacity-40';
 
 const ROLES: { value: TripJournalLinkRole | null; labelKey: string }[] = [
   { value: null, labelKey: 'trip.journal.roleNone' },
@@ -29,7 +28,15 @@ const ROLES: { value: TripJournalLinkRole | null; labelKey: string }[] = [
  * Hidden with the Journey addon off, and for someone who can neither link one
  * nor see one that is linked.
  */
-export function TripJournalLinkSection({ tripId, framed = true }: { tripId: number; framed?: boolean }) {
+export function TripJournalLinkSection({
+  tripId,
+  framed = true,
+  requestUnlink,
+}: {
+  tripId: number;
+  framed?: boolean;
+  requestUnlink?: (confirm: () => void) => void;
+}) {
   const { t } = useTranslation();
   const j = useTripJournalLink(tripId);
   const [askUnlink, setAskUnlink] = useState(false);
@@ -37,34 +44,57 @@ export function TripJournalLinkSection({ tripId, framed = true }: { tripId: numb
 
   // The desktop dialog names the area above it already; the phone sheet gets the card with its own title.
   const Frame = framed ? JournalCard : Bare;
+  const unlink = () => {
+    void j.unlink();
+  };
+  const askToUnlink = () => {
+    if (requestUnlink) requestUnlink(unlink);
+    else setAskUnlink(true);
+  };
+  const saveLabel = j.mode === 'pick' ? t('trip.journal.linkSubmit') : t('common.save');
   return (
     <>
       <Frame>
-        {j.mode === 'view' && <JournalView j={j} framed={framed} onUnlink={() => setAskUnlink(true)} />}
-        {j.mode === 'pick' && <JournalPicker j={j} />}
-        {(j.mode === 'members' || (j.mode === 'pick' && j.pickedId != null)) && <MemberChooser j={j} />}
-        {j.mode !== 'view' && (
-          <div className="flex justify-end gap-2">
-            <DialogButton onClick={j.cancel} disabled={j.busy}>
-              {t('common.cancel')}
-            </DialogButton>
-            <DialogButton
-              variant="primary"
-              onClick={() => void j.save()}
-              disabled={!j.canSave}
-              icon={<Link2 size={14} strokeWidth={2.2} />}
-            >
-              {j.mode === 'pick' ? t('trip.journal.linkSubmit') : t('common.save')}
-            </DialogButton>
-          </div>
-        )}
+        {j.mode === 'view' && <JournalView j={j} framed={framed} onUnlink={askToUnlink} />}
+        {j.mode === 'pick' && <JournalPicker j={j} mobile={framed} />}
+        {(j.mode === 'members' || (j.mode === 'pick' && j.pickedId != null)) && <MemberChooser j={j} mobile={framed} />}
+        {j.mode !== 'view' &&
+          (framed ? (
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className={`${SHEET_BUTTON} bg-m-sheetop`} onClick={j.cancel} disabled={j.busy}>
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className={`${SHEET_BUTTON} bg-m-act text-m-actfg`}
+                onClick={() => void j.save()}
+                disabled={!j.canSave}
+              >
+                {saveLabel}
+              </button>
+            </div>
+          ) : (
+            <div className="flex justify-end gap-2">
+              <DialogButton onClick={j.cancel} disabled={j.busy}>
+                {t('common.cancel')}
+              </DialogButton>
+              <DialogButton
+                variant="primary"
+                onClick={() => void j.save()}
+                disabled={!j.canSave}
+                icon={<Link2 size={14} strokeWidth={2.2} />}
+              >
+                {saveLabel}
+              </DialogButton>
+            </div>
+          ))}
       </Frame>
       <ConfirmDialog
         isOpen={askUnlink}
         onClose={() => setAskUnlink(false)}
         onConfirm={() => {
           setAskUnlink(false);
-          void j.unlink();
+          unlink();
         }}
         title={t('trip.journal.unlinkTitle')}
         message={t('trip.journal.unlinkMessage')}
@@ -80,7 +110,17 @@ export function TripJournalLinkSection({ tripId, framed = true }: { tripId: numb
  */
 function JournalView({ j, framed, onUnlink }: { j: JournalLink; framed: boolean; onUnlink: () => void }) {
   const { t } = useTranslation();
-  if (!j.link) return j.canLink ? <AddRowButton onClick={j.startPick}>{t('trip.journal.link')}</AddRowButton> : null;
+  if (!j.link) {
+    if (!j.canLink) return null;
+    return framed ? (
+      <button type="button" className={`${SHEET_BUTTON} w-full bg-m-act text-m-actfg`} onClick={j.startPick}>
+        <Link2 size={16} aria-hidden />
+        {t('trip.journal.link')}
+      </button>
+    ) : (
+      <AddRowButton onClick={j.startPick}>{t('trip.journal.link')}</AddRowButton>
+    );
+  }
   if (!framed) return <LinkedJournalCards j={j} onUnlink={onUnlink} />;
   return (
     <>
@@ -104,11 +144,7 @@ function SheetActions({ j, onUnlink }: { j: JournalLink; onUnlink: () => void })
       {(j.canLink || j.canUnlink) && (
         <div className="flex gap-2">
           {j.canLink && (
-            <button
-              type="button"
-              onClick={j.startPick}
-              className={`${SHEET_BUTTON} flex-1 bg-[color:var(--m-ic)] text-m-ink`}
-            >
+            <button type="button" onClick={j.startPick} className={`${SHEET_BUTTON} flex-1 bg-m-sheetop text-m-ink`}>
               <BookOpen size={14} strokeWidth={2.2} />
               {t('trip.journal.change')}
             </button>
@@ -118,7 +154,7 @@ function SheetActions({ j, onUnlink }: { j: JournalLink; onUnlink: () => void })
               type="button"
               onClick={onUnlink}
               disabled={j.busy}
-              className={`${SHEET_BUTTON} flex-1 bg-[color:var(--m-ic)] text-[color:var(--m-st-danger)]`}
+              className={`${SHEET_BUTTON} flex-1 bg-m-sheetop text-[color:var(--m-st-danger)]`}
             >
               <Unlink size={14} strokeWidth={2.2} />
               {t('trip.journal.unlink')}
@@ -134,8 +170,8 @@ function SheetActions({ j, onUnlink }: { j: JournalLink; onUnlink: () => void })
 function JournalCard({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <section className="flex flex-col gap-3 rounded-[18px] border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)] p-3">
-      <p className="m-0 font-geist text-caption leading-snug text-m-muted">{t('trip.journal.hint')}</p>
+    <section className="flex flex-col gap-3 rounded-[14px] bg-m-ic p-3">
+      <p className="m-0 text-caption leading-snug text-m-muted">{t('trip.journal.hint')}</p>
       {children}
     </section>
   );
@@ -253,8 +289,8 @@ function LinkedJournal({ j }: { j: JournalLink }) {
   const members = link.members ?? [];
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3 rounded-[14px] bg-[color:var(--m-ic)] p-2">
-        <span className="grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-[11px] bg-m-card text-m-muted">
+      <div className="flex items-center gap-3 rounded-xl bg-m-sheetop p-2">
+        <span className="grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-lg bg-m-ic text-m-muted">
           {link.cover_image ? (
             <img src={`/uploads/${link.cover_image}`} alt="" className="h-full w-full object-cover" />
           ) : (
@@ -275,7 +311,7 @@ function LinkedJournal({ j }: { j: JournalLink }) {
         </span>
       </div>
       {members.length > 0 ? (
-        <div className="flex flex-col">
+        <div className="divide-y divide-m-rowbr rounded-xl bg-m-sheetop px-2.5">
           {members.map((m) => (
             <div key={m.user_id} className="flex items-center gap-2.5 py-1.5">
               <TripMemberAvatar username={m.username} avatarUrl={m.avatar_url} size={30} />
@@ -294,7 +330,7 @@ function LinkedJournal({ j }: { j: JournalLink }) {
 }
 
 /** The journals of one's own to choose from; one only contributed to is not one's to give away. */
-function JournalPicker({ j }: { j: JournalLink }) {
+function JournalPicker({ j, mobile }: { j: JournalLink; mobile: boolean }) {
   const { t } = useTranslation();
   if (j.journals == null) return <div className="h-10 animate-pulse rounded-[10px] bg-surface-tertiary" />;
   if (j.journals.length === 0)
@@ -313,7 +349,7 @@ function JournalPicker({ j }: { j: JournalLink }) {
         ...j.journals.map((journal) => ({ value: String(journal.id), label: journal.title })),
       ]}
       searchable
-      size="sm"
+      size={mobile ? 'md' : 'sm'}
     />
   );
 }
@@ -323,7 +359,7 @@ function JournalPicker({ j }: { j: JournalLink }) {
  * people the link would let in for the first time are named: from then on they
  * see the journal in their own Journey list as well.
  */
-function MemberChooser({ j }: { j: JournalLink }) {
+function MemberChooser({ j, mobile }: { j: JournalLink; mobile: boolean }) {
   const { t } = useTranslation();
   if (j.candidates == null) return <div className="h-24 animate-pulse rounded-[14px] bg-surface-tertiary" />;
   if (j.candidates.length === 0)
@@ -334,35 +370,47 @@ function MemberChooser({ j }: { j: JournalLink }) {
     );
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-content-secondary" style={fs(12, 'body')}>
+      <div className={mobile ? 'space-y-2' : 'flex items-center justify-between gap-2'}>
+        <span
+          className={mobile ? 'text-control font-semibold' : 'font-semibold text-content-secondary'}
+          style={mobile ? undefined : fs(12, 'body')}
+        >
           {t('trip.journal.members')}
         </span>
-        <div className="flex gap-1.5">
+        <div className={mobile ? 'flex flex-wrap gap-2' : 'flex gap-1.5'}>
           <button
             type="button"
             onClick={() => j.setAll('viewer')}
-            className="text-content-muted hover:text-content"
-            style={fs(11.5)}
+            className={mobile ? `${SHEET_BUTTON} bg-m-sheetop` : 'text-content-muted hover:text-content'}
+            style={mobile ? undefined : fs(11.5)}
           >
             {t('trip.journal.allRead')}
           </button>
-          <span className="text-content-faint" aria-hidden>
-            /
-          </span>
+          {!mobile && (
+            <span className="text-content-faint" aria-hidden>
+              /
+            </span>
+          )}
           <button
             type="button"
             onClick={() => j.setAll(null)}
-            className="text-content-muted hover:text-content"
-            style={fs(11.5)}
+            className={mobile ? `${SHEET_BUTTON} bg-m-sheetop` : 'text-content-muted hover:text-content'}
+            style={mobile ? undefined : fs(11.5)}
           >
             {t('trip.journal.allNone')}
           </button>
         </div>
       </div>
-      <div className={ROWS}>
+      <div className={mobile ? 'divide-y divide-m-rowbr rounded-xl bg-m-sheetop px-2.5' : ROWS}>
         {j.candidates.map((c) => (
-          <MemberRow key={c.user_id} c={c} choice={j.choice} onRole={j.setRole} showAccess={j.mode === 'pick'} />
+          <MemberRow
+            key={c.user_id}
+            c={c}
+            choice={j.choice}
+            onRole={j.setRole}
+            showAccess={j.mode === 'pick'}
+            mobile={mobile}
+          />
         ))}
       </div>
       {j.newlyGranted.length > 0 && (
@@ -385,16 +433,18 @@ function MemberRow({
   choice,
   onRole,
   showAccess,
+  mobile,
 }: {
   c: TripJournalCandidate;
   choice: JournalMemberChoice;
   onRole: (userId: number, role: TripJournalLinkRole | null) => void;
   showAccess: boolean;
+  mobile: boolean;
 }) {
   const { t } = useTranslation();
   const current = choice[c.user_id] ?? null;
   return (
-    <div className={ROW}>
+    <div className={mobile ? 'flex min-h-12 flex-wrap items-center gap-2 py-2' : ROW}>
       <TripMemberAvatar username={c.username} avatarUrl={c.avatar_url} />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         <span className="truncate font-semibold text-content" style={fs(13, 'body')}>
@@ -417,7 +467,11 @@ function MemberRow({
       <div
         role="radiogroup"
         aria-label={c.username}
-        className="flex flex-none gap-0.5 rounded-full bg-surface-card p-0.5 ring-1 ring-edge-faint"
+        className={
+          mobile
+            ? 'flex w-full gap-0.5 rounded-full bg-m-ic p-1'
+            : 'flex flex-none gap-0.5 rounded-full bg-surface-card p-0.5 ring-1 ring-edge-faint'
+        }
       >
         {ROLES.map((r) => (
           <button
@@ -426,8 +480,12 @@ function MemberRow({
             role="radio"
             aria-checked={current === r.value}
             onClick={() => onRole(c.user_id, r.value)}
-            className={`${SEGMENT} ${current === r.value ? 'bg-accent text-accent-text' : 'text-content-muted hover:text-content'}`}
-            style={fs(11, 'body')}
+            className={
+              mobile
+                ? `min-h-9 min-w-0 flex-1 rounded-full px-1.5 py-1 text-caption font-medium ${current === r.value ? 'bg-m-act text-m-actfg' : 'text-m-ink'}`
+                : `${SEGMENT} ${current === r.value ? 'bg-accent text-accent-text' : 'text-content-muted hover:text-content'}`
+            }
+            style={mobile ? undefined : fs(11, 'body')}
           >
             {t(r.labelKey)}
           </button>

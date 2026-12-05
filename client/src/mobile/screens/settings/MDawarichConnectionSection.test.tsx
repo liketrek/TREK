@@ -29,7 +29,6 @@
  * previous sync, a sync in flight, a failed one, and the version line that
  * appears only once a probe actually reported a version.
  */
-import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import type { DawarichCapabilities } from '@trek/shared'
 import { render, screen, fireEvent } from '../../../../tests/helpers/render'

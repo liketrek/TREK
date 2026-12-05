@@ -49,6 +49,18 @@ const zhTW: NotificationLocale = {
       title: '收藏邀請',
       body: `${p.actor} 邀請您共享收藏。開啟 TREK 以接受或拒絕。`,
     }),
+    journey_invite: (p) => ({
+      title: `旅程邀請：「${p.journey}」`,
+      body: `${p.actor} 將你加入旅程「${p.journey}」。打開 TREK 查看。`,
+    }),
+    journey_comment: (p) => ({
+      title: `「${p.journey}」有新留言`,
+      body: `${p.actor} 在旅程「${p.journey}」的「${p.entry}」留言。`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `「${p.journey}」有新內容`,
+      body: `旅程「${p.journey}」有新內容可讀。`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'zh-TW', { other: `已分享 ${p.count} 張照片` }),
       body: pluralForm(p.count, 'zh-TW', { other: `${p.actor} 在「${p.trip}」中分享了 ${p.count} 張照片。` }),
@@ -114,6 +126,17 @@ const zhTW: NotificationLocale = {
     ctaIntro: '重設密碼',
     expiry: '此連結將於 60 分鐘後失效。',
     ignore: '若非您本人發起的請求，請忽略此郵件 — 您的密碼不會變更。',
+  },
+  journeySubscription: {
+    confirmSubject: '請確認訂閱「{journey}」',
+    confirmBody:
+      '你要求在旅程「{journey}」有新內容時收到郵件。請確認你的電子郵件地址以開始接收。如果不是你本人操作，請忽略此郵件，之後不會再寄送任何內容。',
+    confirmCta: '確認訂閱',
+    digestSubject: '「{journey}」有新內容',
+    digestIntro: '「{journey}」有新內容可讀：',
+    digestCta: '閱讀旅程',
+    footer: '你收到這封郵件是因為你追蹤了這段旅程。',
+    unsubscribe: '取消訂閱',
   },
 };
 

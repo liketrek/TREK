@@ -6,6 +6,7 @@ import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
 import { currentSessionId, decodeSessionClaims } from '../auth-core/jwt-verify';
 import { MfaExempt } from '../auth-core/mfa-policy.guard';
+import { boundedRasterHeader, readRasterFile } from '../common/bounded-raster';
 import { DEMO_ACCOUNT_REFUSAL, DEMO_WRITE_ERROR, isDemoWriteBlocked, refuseForDemoAccount } from '../common/demo-write';
 import { ManagedForbidden } from '../common/managed';
 import { RateLimitService } from '../common/rate-limit.service';
@@ -46,17 +47,20 @@ import { FileInterceptor } from '@nestjs/platform-express';
 
 import type { Request, Response } from 'express';
 import type { Options } from 'multer';
+import { rm } from 'node:fs/promises';
 import path from 'path';
 
 const WINDOW = 15 * 60 * 1000;
 const ALLOWED_AVATAR_EXTS = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
+const ALLOWED_AVATAR_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+const INVALID_AVATAR_MESSAGE = 'Only image files (jpg, png, gif, webp) are allowed';
 export const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 // Consumed by auth.module.ts's MulterModule factory; the storage engine (spool
 // destination + UUID filename) comes from the storage upload factory.
 export const AVATAR_FILE_FILTER: Options['fileFilter'] = (_req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
   if (!file.mimetype.startsWith('image/') || !ALLOWED_AVATAR_EXTS.includes(ext)) {
-    const err: Error & { statusCode?: number } = new Error('Only image files (jpg, png, gif, webp) are allowed');
+    const err: Error & { statusCode?: number } = new Error(INVALID_AVATAR_MESSAGE);
     err.statusCode = 400;
     return cb(err);
   }
@@ -224,6 +228,12 @@ export class AuthController {
     }
     if (!file) {
       throw new HttpException({ error: 'No image uploaded' }, 400);
+    }
+    const bytes = await readRasterFile(file.path, MAX_AVATAR_SIZE);
+    const header = bytes && boundedRasterHeader(bytes);
+    if (!header || !ALLOWED_AVATAR_MIME_TYPES.has(header.mimeType)) {
+      await rm(file.path, { force: true });
+      throw new HttpException({ error: INVALID_AVATAR_MESSAGE }, 400);
     }
     // Commit the spooled upload to its final storage location (atomic
     // same-volume rename) before the DB row references the final path.

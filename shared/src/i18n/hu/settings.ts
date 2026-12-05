@@ -62,6 +62,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Válassz OpenFreeMap stílust',
   'settings.mapOpenFreeMapStyleHint':
     'Preset vagy OpenFreeMap stílus URL. Az OpenFreeMap stílusok token nélkül működnek.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, világos vagy sötét a témához igazodva',
+  'settings.mapStyleTemplate': 'Saját térkép sablon',
+  'settings.mapTemplateClassicHint':
+    'A MapLibre itt nem tudja megrajzolni ezt a sablont, ezért a térképek a klasszikus 2D térképpel mutatják.',
   'settings.map3dBuildings': '3D épületek és terep',
   'settings.map3dHint': 'Dőlés + valódi 3D épület-kiemelés — minden stílussal működik, beleértve a műholdast.',
   'settings.mapHighQuality': 'Magas minőség mód',
@@ -126,6 +130,9 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay összevonási meghívók',
   'settings.notifyVacayShare': 'Vacay naptármegosztások',
   'settings.notifyCollectionInvite': 'Gyűjteménymeghívók',
+  'settings.notifyJourneyInvite': 'Útinapló meghívók',
+  'settings.notifyJourneyComment': 'Hozzászólások az útinaplóidhoz',
+  'settings.notifyJourneyEntryPublished': 'Új útinapló-bejegyzések',
   'settings.notifySynologySessionCleared': 'Synology munkamenet törölve',
   'settings.notifyPluginNotification': 'Bővítményértesítések',
   'settings.notifyPhotosShared': 'Megosztott fotók (Immich)',

@@ -1,5 +1,5 @@
 import { SUPPORTED_LANGUAGE_CODES } from '../languages';
-import { EMAIL_I18N, EVENT_TEXTS } from './index';
+import { EMAIL_I18N, EVENT_TEXTS, JOURNEY_SUBSCRIPTION_I18N } from './index';
 
 import { describe, expect, it } from 'vitest';
 
@@ -20,5 +20,24 @@ describe('notification locales', () => {
     expect(failure('0')).not.toContain('suppressed');
     expect(failure('1')).toContain(' 1 more failure was suppressed');
     expect(failure('4')).toContain(' 4 more failures were suppressed');
+  });
+
+  it('the mails to a follower of a journey link exist in every language and name the journey (#1669)', () => {
+    expect(Object.keys(JOURNEY_SUBSCRIPTION_I18N).sort()).toEqual([...SUPPORTED_LANGUAGE_CODES].sort());
+    for (const [lang, strings] of Object.entries(JOURNEY_SUBSCRIPTION_I18N)) {
+      for (const key of ['confirmSubject', 'confirmBody', 'digestSubject', 'digestIntro'] as const) {
+        expect(strings[key], `${lang}.${key}`).toContain('{journey}');
+      }
+      for (const value of Object.values(strings)) expect(value.trim().length, lang).toBeGreaterThan(0);
+    }
+  });
+
+  it('a comment and a new entry have their texts in every language', () => {
+    for (const [lang, texts] of Object.entries(EVENT_TEXTS)) {
+      const comment = texts.journey_comment({ actor: 'Ana', entry: 'Alfama', journey: 'Lisboa', journeyId: '1' });
+      expect(comment.body, lang).toContain('Ana');
+      expect(comment.body, lang).toContain('Alfama');
+      expect(texts.journey_entry_published({ journey: 'Lisboa', journeyId: '1' }).body, lang).toContain('Lisboa');
+    }
   });
 });

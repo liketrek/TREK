@@ -102,7 +102,15 @@ describe('a drawn page as a template', () => {
         fillPaint: { type: 'photo', photoId: 5 },
       }),
       bookTextElementSchema.parse({ id: 'c', kind: 'text', frame, text: '“' }),
-      bookMapElementSchema.parse({ id: 'd', kind: 'map', frame, countries: ['PT'], tileUrl: 'https://tiles' }),
+      bookMapElementSchema.parse({
+        id: 'd',
+        kind: 'map',
+        frame,
+        countries: ['PT'],
+        tileUrl: 'https://tiles',
+        stop: { entryId: 4, lat: 38.7, lng: -9.1 },
+        view: { west: -10, south: 38, east: -8, north: 40 },
+      }),
       bookShapeElementSchema.parse({ id: 'e', kind: 'shape', frame, hidden: true }),
     ];
     const tpl = bookTemplateFromSpread(spreadOf('cover', els), square, meta);
@@ -112,6 +120,8 @@ describe('a drawn page as a template', () => {
     expect(title).toMatchObject({ kind: 'text', text: '', binding: null, fillPaint: null, fillPhoto: 'photo:1' });
     expect(quote).toMatchObject({ kind: 'text', text: '“' });
     expect(map).toMatchObject({ kind: 'map', countries: [], tileUrl: '', role: 'map' });
+    // Where the map was and what of are the journey's, not the template's.
+    for (const key of ['stop', 'country', 'dayDate', 'view']) expect(map).not.toHaveProperty(key);
     expect(tpl.kind).toBe('single');
     expect(tpl.labelKey).toBe('studio.templates.name.drawnOne');
   });

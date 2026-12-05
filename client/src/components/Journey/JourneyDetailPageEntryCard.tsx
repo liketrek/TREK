@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { MapPin, Clock, Pencil, Trash2, Plus, PencilLine, RouteOff, X } from 'lucide-react'
 import { formatLocationName } from '../../utils/formatters'
 import { useTranslation } from '../../i18n'
@@ -14,9 +14,11 @@ import { MoodChip, WeatherChip } from './JourneyDetailPageChips'
 import { ExpandableStory } from './JourneyDetailPageExpandableStory'
 import { VerdictSection } from './JourneyDetailPageVerdictSection'
 
-export function EntryCard({ entry, readOnly, onEdit, onDelete, onPhotoClick }: {
+export function EntryCard({ entry, readOnly, onEdit, onDelete, onPhotoClick, comments }: {
   entry: JourneyEntry
   readOnly?: boolean
+  /** The comment thread under the entry (#1702), drawn by the page. */
+  comments?: ReactNode
   onEdit: () => void
   onDelete: () => void
   onPhotoClick: (photos: JourneyPhoto[], index: number) => void
@@ -178,6 +180,8 @@ export function EntryCard({ entry, readOnly, onEdit, onDelete, onPhotoClick }: {
             )))}
           </div>
         )}
+
+        {comments && <div className="pt-3 mt-3 border-t border-edge-faint">{comments}</div>}
       </div>
     </div>
   )

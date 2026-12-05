@@ -76,9 +76,3 @@ export function tint(hex: string, alpha: string): string {
 
 /** Swatch palette for list colours and labels. */
 export const SWATCH_COLORS = ['#6366F1', '#38BDF8', '#2FA37A', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6', '#64748B']
-
-/** Cover fallback per list: a gradient built from the list colour. */
-export function listCoverGradient(color: string | null | undefined): string {
-  const c = color || '#6366F1'
-  return `linear-gradient(115deg, ${c}, ${c}66)`
-}

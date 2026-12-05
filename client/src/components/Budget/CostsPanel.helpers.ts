@@ -17,6 +17,7 @@ import { amountToInputString, currencyDecimals } from '../../utils/formatters'
 import { localIsoDate } from '../../utils/localDate'
 import type { ExpensePrefill } from './CostsPanel'
 import type { BudgetItem } from '../../types'
+import type { CostsSettlement } from './costsModel'
 
 // The split and receipt fields guard their own precision on every keystroke, so the
 // guard has to follow the currency: a three-decimal one (KWD, BHD, …) seeds three
@@ -328,4 +329,25 @@ export function expenseEditorFor(
   if (booking) return { key: 'booking', editing: booking.editing, prefill: booking.prefill, close: closeBooking }
   if (receipt) return { key: 'receipt', editing: null, prefill: receipt, close: closeReceipt }
   return null
+}
+
+/** Expenses and settle-up payments grouped newest day first in the Costs ledger. */
+export function groupLedgerByDay(expenses: readonly BudgetItem[], payments: readonly CostsSettlement[], locale: string, noDate: string) {
+  const entries = [
+    ...expenses.map(e => ({ kind: 'expense' as const, date: e.expense_date || '', e })),
+    ...payments.map(s => ({ kind: 'payment' as const, date: settlementDate(s), s })),
+  ].sort((a, b) => b.date.localeCompare(a.date))
+  const groups = new Map<string, typeof entries>()
+  for (const entry of entries) {
+    let label = noDate
+    if (entry.date) {
+      try {
+        label = new Date(entry.date + 'T00:00:00Z').toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+      } catch { label = entry.date }
+    }
+    const group = groups.get(label)
+    if (group) group.push(entry)
+    else groups.set(label, [entry])
+  }
+  return [...groups].map(([day, entries]) => ({ day, entries }))
 }

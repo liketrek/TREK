@@ -21,6 +21,17 @@ describe('vacayStore', () => {
       expect(state.stats.length).toBeGreaterThan(0);
       expect(state.loading).toBe(false);
     });
+
+    it('shows the spinner only for the first load, not when the plan is already there', async () => {
+      const first = useVacayStore.getState().loadAll();
+      expect(useVacayStore.getState().loading).toBe(true);
+      await first;
+
+      const again = useVacayStore.getState().loadAll();
+      expect(useVacayStore.getState().loading).toBe(false);
+      await again;
+      expect(useVacayStore.getState().plan?.id).toBe(1);
+    });
   });
 
   describe('FE-VACAY-002: toggleEntry()', () => {

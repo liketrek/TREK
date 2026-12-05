@@ -31,6 +31,7 @@ import type {
   NotificationLocale,
   EmailStrings,
   EventTextFn,
+  JourneySubscriptionStrings,
   PasswordResetStrings,
   NotificationEventKey,
 } from './types';
@@ -80,4 +81,8 @@ export const EVENT_TEXTS: Record<string, Record<NotificationEventKey, EventTextF
 
 export const PASSWORD_RESET_I18N: Record<string, PasswordResetStrings> = Object.fromEntries(
   Object.entries(LOCALES).map(([k, v]) => [k, v.passwordReset]),
+);
+
+export const JOURNEY_SUBSCRIPTION_I18N: Record<string, JourneySubscriptionStrings> = Object.fromEntries(
+  Object.entries(LOCALES).map(([k, v]) => [k, v.journeySubscription]),
 );

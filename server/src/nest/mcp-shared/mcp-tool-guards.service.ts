@@ -2,6 +2,7 @@ import { Trips } from '../../db/entities/Trips.entity';
 import { Users } from '../../db/entities/Users.entity';
 import type { TripsRepository } from '../../db/repositories/Trips.repository';
 import type { UsersRepository } from '../../db/repositories/Users.repository';
+import type { CopyReach, FollowCopies } from '../common/place-copies.port';
 import type { TripEventSink, TripWriter } from '../common/trip-writer';
 import { PermissionsService } from '../permissions/permissions.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -114,5 +115,15 @@ export class McpToolGuardsService {
   /** True when the user has the global admin role (mirrors REST `user.role === 'admin'` gates). */
   async isAdminUser(userId: number): Promise<boolean> {
     return (await this.users.getRole(userId)) === 'admin';
+  }
+
+  /**
+   * How an edit by the tool caller reaches their other copies of the place
+   * (place-copies.port.ts): with their role for the checks, onto the kinds
+   * `reach` names (the token's write scopes, `placeCopyReach`).
+   */
+  async copyFollow(userId: number, reach: CopyReach): Promise<FollowCopies> {
+    const role = (await this.users.getRole(userId)) ?? 'user';
+    return { editor: { id: userId, role }, reach };
   }
 }

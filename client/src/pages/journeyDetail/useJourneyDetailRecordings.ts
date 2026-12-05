@@ -1,5 +1,6 @@
 import type { JourneyTrack } from '@trek/shared';
 import { useCallback, useMemo } from 'react';
+import { useJourneyGpxImport } from '../../components/Journey/useJourneyGpxImport';
 import { useJourneyRecordings } from '../../components/Journey/useJourneyRecordings';
 import type { DawarichSuggestionsStatus } from '../../hooks/useDawarichSuggestions';
 
@@ -39,6 +40,8 @@ export function useJourneyDetailRecordings({
     [journeyId, journeyTitle]
   );
   const recordings = useJourneyRecordings(journey, colorOfDay);
+  // #3085: a GPX file is a source of its own, open to whoever may edit, with or without Dawarich.
+  const gpxImport = useJourneyGpxImport(journeyId, recordings.keptMany, recordings.removed);
 
   const mapTracks = useMemo(() => {
     if (recordings.tracks.length === 0 && liveTracks.length === 0) return tripTracks;
@@ -57,6 +60,8 @@ export function useJourneyDetailRecordings({
     recordings,
     colorOfDay,
     canTakeOverRecording: canEdit && dawarichStatus === 'ready',
+    gpxImport,
+    canImportGpx: canEdit && journeyId !== null,
     recordingNeedsConnection: canEdit && dawarichStatus === 'offline',
     mapTracks,
   };

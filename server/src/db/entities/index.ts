@@ -51,11 +51,13 @@ import { JourneyBookRevisionsSchema } from './JourneyBookRevisions.entity';
 import { JourneyBooksSchema } from './JourneyBooks.entity';
 import { JourneyContributorsSchema } from './JourneyContributors.entity';
 import { JourneyEntriesSchema } from './JourneyEntries.entity';
+import { JourneyEntryCommentsSchema } from './JourneyEntryComments.entity';
 import { JourneyEntryPhotosSchema } from './JourneyEntryPhotos.entity';
 import { JourneyEntryStaysSchema } from './JourneyEntryStays.entity';
 import { JourneyPhotosSchema } from './JourneyPhotos.entity';
 import { JourneyRecordedDaysSchema } from './JourneyRecordedDays.entity';
 import { JourneyRecordingPrepSchema } from './JourneyRecordingPrep.entity';
+import { JourneyShareSubscribersSchema } from './JourneyShareSubscribers.entity';
 import { JourneyShareTokensSchema } from './JourneyShareTokens.entity';
 import { JourneyTripsSchema } from './JourneyTrips.entity';
 import { JourneysSchema } from './Journeys.entity';
@@ -86,6 +88,8 @@ import { PasswordResetTokensSchema } from './PasswordResetTokens.entity';
 import { PhotoProviderFieldsSchema } from './PhotoProviderFields.entity';
 import { PhotoProvidersSchema } from './PhotoProviders.entity';
 import { PhotosSchema } from './Photos.entity';
+import { PlaceActivityLinksSchema } from './PlaceActivityLinks.entity';
+import { PlaceChangeLogSchema } from './PlaceChangeLog.entity';
 import { PlaceContribLogSchema } from './PlaceContribLog.entity';
 import { PlaceContribOutboxSchema } from './PlaceContribOutbox.entity';
 import { PlaceDetailsCacheSchema } from './PlaceDetailsCache.entity';
@@ -146,6 +150,7 @@ import { TrekPhotoSignalsSchema } from './TrekPhotoSignals.entity';
 import { TrekPhotosSchema } from './TrekPhotos.entity';
 import { TripAddonOverridesSchema } from './TripAddonOverrides.entity';
 import { TripAlbumLinksSchema } from './TripAlbumLinks.entity';
+import { TripCollectionLinksSchema } from './TripCollectionLinks.entity';
 import { TripDocumentLinksSchema } from './TripDocumentLinks.entity';
 import { TripFilesSchema } from './TripFiles.entity';
 import { TripInviteTokensSchema } from './TripInviteTokens.entity';
@@ -156,6 +161,10 @@ import { TripMembersSchema } from './TripMembers.entity';
 import { TripPhotosSchema } from './TripPhotos.entity';
 import { TripsSchema } from './Trips.entity';
 import { UserNoticeDismissalsSchema } from './UserNoticeDismissals.entity';
+import { UserPlaceLinksSchema } from './UserPlaceLinks.entity';
+import { UserPlaceMergeDismissalsSchema } from './UserPlaceMergeDismissals.entity';
+import { UserPlaceMergesSchema } from './UserPlaceMerges.entity';
+import { UserPlacesSchema } from './UserPlaces.entity';
 import { UserSessionsSchema } from './UserSessions.entity';
 import { UsersSchema } from './Users.entity';
 import { VacayCompanyHolidaysSchema } from './VacayCompanyHolidays.entity';
@@ -227,11 +236,13 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   JourneyBooksSchema,
   JourneyContributorsSchema,
   JourneyEntriesSchema,
+  JourneyEntryCommentsSchema,
   JourneyEntryPhotosSchema,
   JourneyEntryStaysSchema,
   JourneyPhotosSchema,
   JourneyRecordedDaysSchema,
   JourneyRecordingPrepSchema,
+  JourneyShareSubscribersSchema,
   JourneyShareTokensSchema,
   JourneyTripsSchema,
   JourneysSchema,
@@ -262,6 +273,8 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   PhotoProviderFieldsSchema,
   PhotoProvidersSchema,
   PhotosSchema,
+  PlaceActivityLinksSchema,
+  PlaceChangeLogSchema,
   PlaceContribLogSchema,
   PlaceContribOutboxSchema,
   PlaceDetailsCacheSchema,
@@ -322,6 +335,7 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   TrekPhotosSchema,
   TripAddonOverridesSchema,
   TripAlbumLinksSchema,
+  TripCollectionLinksSchema,
   TripDocumentLinksSchema,
   TripFilesSchema,
   TripInviteTokensSchema,
@@ -332,6 +346,10 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   TripPhotosSchema,
   TripsSchema,
   UserNoticeDismissalsSchema,
+  UserPlaceLinksSchema,
+  UserPlaceMergeDismissalsSchema,
+  UserPlaceMergesSchema,
+  UserPlacesSchema,
   UserSessionsSchema,
   UsersSchema,
   VacayCompanyHolidaysSchema,

@@ -117,11 +117,8 @@ const trip: TranslationStrings = {
     'Ενεργοποιήστε ή απενεργοποιήστε λειτουργίες μόνο για αυτό το ταξίδι. Ισχύει για όλους στο ταξίδι.',
   'trip.addons.thisTripOnly': 'Μόνο αυτό το ταξίδι',
   'trip.form.coverTitle': 'Εικόνα εξωφύλλου',
-  'trip.form.coverHint': 'Εμφανίζεται στην κάρτα του ταξιδιού και στην κορυφή του σχεδιαστή.',
   'trip.form.aboutTitle': 'Όνομα και περιγραφή',
-  'trip.form.aboutHint': 'Πώς λέγεται το ταξίδι και τι αφορά.',
   'trip.form.whenTitle': 'Ημερομηνίες και νόμισμα',
-  'trip.form.whenHint': 'Πότε γίνεται το ταξίδι, σε ποιο νόμισμα πληρώνετε και πότε θα σου υπενθυμιστεί.',
   'trip.tabs.journal': 'Ημερολόγιο',
   'trip.journal.title': 'Ημερολόγιο',
   'trip.journal.hint':

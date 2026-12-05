@@ -49,6 +49,18 @@ const fr: NotificationLocale = {
       title: 'Invitation à une collection',
       body: `${p.actor} vous invite à partager une collection. Ouvrez TREK pour accepter ou refuser.`,
     }),
+    journey_invite: (p) => ({
+      title: `Invitation à un journal de voyage : "${p.journey}"`,
+      body: `${p.actor} vous a ajouté au journal de voyage "${p.journey}". Ouvrez TREK pour le découvrir.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Nouveau commentaire dans "${p.journey}"`,
+      body: `${p.actor} a commenté "${p.entry}" dans le journal de voyage "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Du nouveau dans "${p.journey}"`,
+      body: `Il y a du nouveau à lire dans le journal de voyage "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'fr', { one: `${p.count} photo partagée`, other: `${p.count} photos partagées` }),
       body: pluralForm(p.count, 'fr', {
@@ -120,6 +132,17 @@ const fr: NotificationLocale = {
     ctaIntro: 'Réinitialiser le mot de passe',
     expiry: 'Ce lien expire dans 60 minutes.',
     ignore: "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail — votre mot de passe ne changera pas.",
+  },
+  journeySubscription: {
+    confirmSubject: 'Confirmez votre abonnement à "{journey}"',
+    confirmBody:
+      'Vous avez demandé à recevoir un e-mail quand il y a du nouveau dans le journal de voyage "{journey}". Confirmez votre adresse pour commencer. Si ce n\'était pas vous, ignorez cet e-mail et vous ne recevrez plus rien.',
+    confirmCta: "Confirmer l'abonnement",
+    digestSubject: 'Du nouveau dans "{journey}"',
+    digestIntro: 'Il y a du nouveau à lire dans "{journey}" :',
+    digestCta: 'Lire le journal',
+    footer: 'Vous recevez cet e-mail parce que vous suivez ce journal de voyage.',
+    unsubscribe: 'Se désabonner',
   },
 };
 

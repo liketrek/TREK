@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { RoadtripStopType } from '@trek/shared'
 import type { StayDraft } from '../../components/Roadtrip/RoadtripStayModal'
-import { reanchorAfterInsert, reanchorAfterRemove, reanchorAfterReorder } from '../../components/Roadtrip/roadtripModel'
+import { reanchorAfterInsert, reanchorAfterRemove, reanchorAfterReorder, type Reanchoring } from '../../components/Roadtrip/roadtripModel'
 import type { RoadtripStop } from '../../components/Roadtrip/useRoadtripRoutes'
 import type { useRouteCalculation } from '../../hooks/useRouteCalculation'
 import { accommodationRepo } from '../../repo/accommodationRepo'
@@ -22,6 +22,15 @@ interface RoadtripStopEditsOptions
   /** Reloads the booked nights useTripPlanner holds. */
   loadAccommodations: () => void
   updateRouteForDay: ReturnType<typeof useRouteCalculation>['updateRouteForDay']
+}
+
+interface NightWrite {
+  busy: boolean
+  placeId?: number
+  attached?: boolean
+  vias?: Reanchoring
+  refreshDays?: boolean
+  saved?: { accommodationId?: number; endDayId: number; checkIn: string; checkOut: string }
 }
 
 /**
@@ -79,6 +88,8 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
     updateRouteForDay, stopDraft, setStopDraft, stayRelease, setStayRelease,
     roadtripVias, viaLiesBefore, roadtripStopsOf, dailyTimesActive, dayBoundaries,
   } = options
+  // Keep the writes that have already succeeded until the draft is discarded.
+  const nightWrites = useRef(new WeakMap<NonNullable<RoadtripStopEditsOptions['stopDraft']>, NightWrite>())
   /**
    * Saves a corridor hit as a stop: the place itself, then its position in the day.
    *
@@ -97,9 +108,7 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
     // reservation and the expense the server keeps against it. The popup stays open
     // behind the question, so a no leaves the traveller exactly where they were.
     if (accommodationId && !releaseStay) {
-      const stay = tripAccommodations.find(s => s.id === accommodationId)
-      const booking = reservations.find(r => r.accommodation_id != null && Number(r.accommodation_id) === accommodationId)?.title
-        ?? stay?.reservation_title ?? null
+      const booking = stayBookingTitle(tripAccommodations, reservations, accommodationId)
       setStayRelease({ stop: { stopType, dwellMinutes }, name: poi.name, booking })
       return
     }
@@ -169,60 +178,73 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
   }) => {
     if (!stopDraft) return
     const { poi, dayId, position } = stopDraft
+    if (!can('place_edit', trip) || !can('day_edit', trip)) {
+      toast.error(t('trip.journal.errorForbidden'))
+      return
+    }
+    const write = nightWrites.current.get(stopDraft) ?? { busy: false }
+    if (write.busy) return
+    write.busy = true
+    nightWrites.current.set(stopDraft, write)
     try {
-      if (stopDraft.editing) {
-        const booking = { place_id: stopDraft.editing.placeId, start_day_id: dayId, end_day_id: endDayId, check_in: checkIn || null, check_out: checkOut || null }
-        // The answer carries the day stop the booking moved or added. The socket
-        // deliberately skips the session that sent the request, so without folding
-        // it in the one person whose rail still shows the night at its old place in
-        // the chain is the one who just moved its check-in.
-        const written = stopDraft.editing.accommodationId
-          ? await accommodationRepo.update(tripId, stopDraft.editing.accommodationId, booking)
-          : await accommodationRepo.create(tripId, booking)
-        applyStayStops(written)
-        // A night seated by a new check-in renumbers its neighbours as well, and the
-        // answer names only the night. The day is read back whole rather than guessed.
-        if (written?.movedAssignment) await tripActions.refreshDays(tripId)
-        await tripActions.updatePlace(tripId, stopDraft.editing.placeId, { stop_type: poi.category === 'campsite' ? 'campsite' : 'hotel' })
-        await loadAccommodations()
-        updateRouteForDay(dayId)
-        setStopDraft(null)
-        return
-      }
-      const place = await tripActions.addPlace(tripId, {
-        name: poi.name,
-        lat: poi.lat,
-        lng: poi.lng,
-        address: poi.address || null,
-        website: poi.website || undefined,
-        phone: poi.phone || undefined,
-        osm_id: poi.osm_id,
-        stop_type: poi.category === 'campsite' ? 'campsite' : 'hotel',
-      })
-      if (place?.id) {
-        const plan = reanchorAfterInsert(
-          roadtripVias.byDay[dayId] ?? [],
-          position,
-          viaLiesBefore(dayId, { lat: poi.lat, lng: poi.lng }),
-        )
-        await tripActions.assignPlaceToDay(tripId, dayId, place.id, position)
-        await accommodationRepo.create(tripId, {
-          place_id: place.id,
-          start_day_id: dayId,
-          end_day_id: endDayId,
-          ...(checkIn ? { check_in: checkIn } : {}),
-          ...(checkOut ? { check_out: checkOut } : {}),
+      const stopType = poi.category === 'campsite' ? 'campsite' : 'hotel'
+      let placeId = stopDraft.editing?.placeId ?? write.placeId
+      if (placeId == null) {
+        const place = await tripActions.addPlace(tripId, {
+          name: poi.name,
+          lat: poi.lat,
+          lng: poi.lng,
+          address: poi.address || null,
+          website: poi.website || undefined,
+          phone: poi.phone || undefined,
+          osm_id: poi.osm_id,
+          stop_type: stopType,
         })
-        await loadAccommodations()
-        await roadtripVias.reanchor(dayId, plan)
-        updateRouteForDay(dayId)
+        if (!place?.id) throw new Error(t('common.unknownError'))
+        placeId = place.id
+        write.placeId = placeId
       }
+      if (!stopDraft.editing && !write.attached) {
+        write.vias = reanchorAfterInsert(roadtripVias.byDay[dayId] ?? [], position, viaLiesBefore(dayId, poi))
+        const assignment = await tripActions.assignPlaceToDay(tripId, dayId, placeId, position)
+        if (!assignment) throw new Error(t('common.unknownError'))
+        write.attached = true
+      }
+
+      const previous = write.saved
+      if (!previous || previous.endDayId !== endDayId || previous.checkIn !== checkIn || previous.checkOut !== checkOut) {
+        const accommodationId = previous?.accommodationId ?? stopDraft.editing?.accommodationId
+        const fields = { place_id: placeId, start_day_id: dayId, end_day_id: endDayId }
+        const written = accommodationId != null
+          ? await accommodationRepo.update(tripId, accommodationId, { ...fields, check_in: checkIn || null, check_out: checkOut || null })
+          : await accommodationRepo.create(tripId, {
+              ...fields,
+              ...(stopDraft.editing || checkIn ? { check_in: checkIn || null } : {}),
+              ...(stopDraft.editing || checkOut ? { check_out: checkOut || null } : {}),
+            })
+        write.saved = { accommodationId: written?.accommodation?.id ?? accommodationId, endDayId, checkIn, checkOut }
+        applyStayStops(written)
+        if (written?.movedAssignment) write.refreshDays = true
+      }
+      if (write.refreshDays) {
+        await tripActions.refreshDays(tripId)
+        write.refreshDays = false
+      }
+      if (stopDraft.editing) await tripActions.updatePlace(tripId, placeId, { stop_type: stopType })
+      await loadAccommodations()
+      if (write.vias) {
+        await roadtripVias.reanchor(dayId, write.vias)
+        write.vias = undefined
+      }
+      updateRouteForDay(dayId)
       setStopDraft(null)
-      toast.success(t('roadtrip.stay.nightAdded'))
+      if (!stopDraft.editing) toast.success(t('roadtrip.stay.nightAdded'))
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('common.unknownError'))
+    } finally {
+      write.busy = false
     }
-  }, [stopDraft, tripId, tripActions, updateRouteForDay, toast, t, roadtripVias, viaLiesBefore, loadAccommodations, setStopDraft])
+  }, [stopDraft, tripId, trip, can, tripActions, updateRouteForDay, toast, t, roadtripVias, viaLiesBefore, loadAccommodations, setStopDraft])
 
   /**
    * Turns a stop on the drive into a pause, or back into a destination.
@@ -380,19 +402,21 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
 
   const setRoadtripStay = useCallback(async (placeId: number, minutes: number, assignmentId?: number) => {
     const visitDayId = savedVisitDayOf(assignments, assignmentId)
-    // The dialog closes once this returns, so a refusal says so rather than looking saved.
+    // Tell the editor whether to close. The writer owns the error message.
     if (!mayEditStay(assignmentId)) {
       toast.error(t('trip.journal.errorForbidden'))
-      return
+      return false
     }
     try {
       if (assignmentId != null && visitDayId !== null) {
         await tripActions.setAssignmentStay(tripId, visitDayId, assignmentId, minutes)
-        return
+        return true
       }
       await tripActions.updatePlace(tripId, placeId, { duration_minutes: minutes })
+      return true
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('common.unknownError'))
+      return false
     }
   }, [assignments, tripId, tripActions, toast, t, mayEditStay])
 
@@ -468,3 +492,9 @@ export function useRoadtripStopEdits(options: RoadtripStopEditsOptions) {
 }
 
 export type RoadtripStopEdits = ReturnType<typeof useRoadtripStopEdits>
+
+function stayBookingTitle(stays: RoadtripStopEditsOptions['tripAccommodations'], reservations: RoadtripStopEditsOptions['reservations'], accommodationId: number) {
+  const stay = stays.find(s => s.id === accommodationId)
+  const booking = reservations.find(r => r.accommodation_id != null && Number(r.accommodation_id) === accommodationId)
+  return booking?.title ?? stay?.reservation_title ?? null
+}

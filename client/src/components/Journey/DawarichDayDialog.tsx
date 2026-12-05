@@ -37,7 +37,6 @@ export default function DawarichDayDialog({
       onClose={onClose}
       labelledBy={labelId}
       width="detail"
-      align="top"
       header={
         <DialogHeader
           tile={

@@ -1,8 +1,5 @@
 import type { TranslationStrings } from '../types';
 
-const mobileAtlas: TranslationStrings = {
-  'mobileAtlas.visited': 'ביקרתי',
-  'mobileAtlas.planned': 'מתוכנן',
-};
+const mobileAtlas: TranslationStrings = {};
 
 export default mobileAtlas;

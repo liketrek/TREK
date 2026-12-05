@@ -41,20 +41,20 @@ const ADDON_ICONS: Record<string, LucideIcon> = {
 /** The bar holds Dashboard + at most this many custom items; the rest go to More.
  * Two keeps the dock at 3 entries (Dashboard + 2) so the More slot still fits. */
 export const MOBILE_NAV_MAX_BAR = 2
+/** Where an addon's page lives: its id, except Collections, which became Places (PLC-07). */
+export function addonPath(id: string): string {
+  return id === 'collections' ? '/places' : `/${id}`
+}
+
 /**
  * The built-in dock next to Dashboard for an un-customised account, in priority
  * order: the first MOBILE_NAV_MAX_BAR of these that are actually enabled take the
  * slots, everything else starts under More.
  *
- * Journey outranks Atlas because a phone in the field wants the journal it writes
- * to every day, not the map of countries it already visited. Journey ships
- * disabled though, so an instance that never turned it on keeps the Vacay/Atlas
- * dock it has today. Listing all four known global addons rather than just the
- * top two also keeps the dock filled when one of them is switched off. The
- * assistant comes last: it takes a slot only one of the addons left free, rather
- * than sitting alone behind the More button.
+ * Places and Journey sit beside trips when enabled. The remaining enabled
+ * destinations fill unused slots, and the customizer keeps saved choices.
  */
-export const DEFAULT_DOCK_IDS = ['vacay', 'journey', 'atlas', 'collections', ASSISTANT_NAV_ID]
+export const DEFAULT_DOCK_IDS = ['collections', 'journey', 'vacay', 'atlas', ASSISTANT_NAV_ID]
 
 export function buildNavItems(
   globalAddons: { id: string; name: string; icon: string }[],
@@ -68,7 +68,7 @@ export function buildNavItems(
       const translated = t(key)
       return {
         id: a.id,
-        to: `/${a.id}`,
+        to: addonPath(a.id),
         label: translated && translated !== key ? translated : a.name || a.id,
         icon: ADDON_ICONS[a.id] ?? resolvePluginIcon(a.icon),
       }

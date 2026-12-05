@@ -135,8 +135,14 @@
     {
       "feature": "Atlas country/region action sheet",
       "hooks": ["src/pages/atlas/useAtlasCountryActions.ts"],
-      "desktop": ["src/pages/AtlasPage.tsx"],
+      "desktop": ["src/pages/atlas/AtlasCountryActionDialog.tsx"],
       "mobile": ["src/mobile/screens/atlas/MAtlasCountryPopup.tsx"]
+    },
+    {
+      "feature": "Atlas globe",
+      "hooks": ["src/pages/atlas/useAtlasGlobe.ts", "src/pages/atlas/useGlobeStats.ts"],
+      "desktop": ["src/pages/atlas/AtlasGlobeView.tsx"],
+      "mobile": ["src/mobile/screens/atlas/MAtlasGlobe.tsx"]
     },
     {
       "feature": "Atlas page: atlasModel",
@@ -144,15 +150,9 @@
       "desktop": [
         "src/components/Atlas/AtlasCountryPlaces.tsx",
         "src/components/shared/CountryFlag.tsx",
-        "src/pages/AtlasPage.tsx"
+        "src/pages/atlas/AtlasGlobeView.tsx"
       ],
-      "mobile": ["src/mobile/screens/atlas/MAtlas.tsx", "src/mobile/screens/atlas/MAtlasBucketSheet.tsx"]
-    },
-    {
-      "feature": "Atlas page: useAtlas",
-      "hooks": ["src/pages/atlas/useAtlas.ts"],
-      "desktop": ["src/pages/AtlasPage.tsx"],
-      "mobile": ["src/mobile/screens/atlas/MAtlas.tsx", "src/mobile/screens/atlas/atlasController.ts"]
+      "mobile": ["src/mobile/screens/atlas/MAtlasGlobe.tsx"]
     },
     {
       "feature": "Audit log",
@@ -208,7 +208,7 @@
       "desktop": [
         "src/components/Planner/DayDetailPanel.tsx",
         "src/components/Planner/DayPlanSidebar.tsx",
-        "src/components/Planner/PlaceInspector.tsx",
+        "src/components/Planner/PlaceLinkedBookingCard.tsx",
         "src/components/Planner/ReservationModal.tsx",
         "src/components/Planner/ReservationsPanel.tsx",
         "src/components/Planner/TransportModal.tsx",
@@ -227,7 +227,11 @@
         "src/pages/sharedTrip/SharedBookingsView.tsx",
         "src/pages/sharedTrip/SharedDayCard.tsx"
       ],
-      "mobile": ["src/mobile/screens/trip/tabs/MBookingsTab.tsx", "src/mobile/screens/trip/tabs/MTransportsTab.tsx"]
+      "mobile": [
+        "src/mobile/screens/trip/tabs/MBookingsTab.tsx",
+        "src/mobile/screens/trip/tabs/MTransportsTab.tsx",
+        "src/mobile/screens/trip/MItineraryBookingCard.tsx"
+      ]
     },
     {
       "feature": "Bottom nav context-aware create action",
@@ -268,6 +272,12 @@
       "mobile": ["src/mobile/screens/trip/tabs/MCollabChat.tsx"]
     },
     {
+      "feature": "Collab links",
+      "hooks": ["src/components/Collab/useCollabLinks.ts"],
+      "desktop": ["src/components/Collab/CollabLinks.tsx"],
+      "mobile": ["src/mobile/screens/trip/tabs/MCollabLinks.tsx"]
+    },
+    {
       "feature": "Collab notes",
       "hooks": ["src/components/Collab/useCollabNotesData.ts"],
       "desktop": ["src/components/Collab/CollabNotes.tsx"],
@@ -287,9 +297,93 @@
     },
     {
       "feature": "Collection place detail",
-      "hooks": ["src/components/Collections/useCollectionPlaceForm.ts"],
+      "hooks": [
+        "src/components/Collections/useCollectionPlaceForm.ts",
+        "src/components/Collections/useLibraryPlace.ts",
+        "src/components/Collections/usePlaceSheet.ts",
+        "src/components/Collections/usePlaceTags.ts",
+        "src/components/Collections/libraryPairs.ts"
+      ],
       "desktop": ["src/components/Collections/CollectionPlaceDetail.tsx"],
       "mobile": ["src/mobile/screens/collections/MCollPlaceSheet.tsx"]
+    },
+    {
+      "feature": "Collection place order",
+      "hooks": ["src/components/Collections/usePlaceReorder.ts"],
+      "desktop": ["src/components/Collections/CollectionList.tsx"],
+      "mobile": ["src/mobile/screens/collections/MCollections.tsx"]
+    },
+    {
+      "feature": "Collection place position search",
+      "hooks": ["src/components/shared/useLocationSearch.ts"],
+      "desktop": ["src/components/Collections/CollectionLocationSearch.tsx"],
+      "mobile": ["src/mobile/screens/collections/MCollLocationSearch.tsx"]
+    },
+    {
+      "feature": "Places: a place of all places",
+      "hooks": [
+        "src/components/Collections/libraryPairs.ts",
+        "src/components/Collections/usePlaceSheet.ts",
+        "src/components/Collections/usePlaceTags.ts",
+        "src/components/Collections/usePlaceEdit.ts",
+        "src/components/Collections/usePlaceRating.ts"
+      ],
+      "desktop": ["src/components/Collections/LibraryPlaceDetail.tsx"],
+      "mobile": ["src/mobile/screens/collections/MLibraryPlaceSheet.tsx"]
+    },
+    {
+      "feature": "Places: where a place is kept",
+      "hooks": ["src/components/Collections/libraryDates.ts"],
+      "desktop": ["src/components/Collections/PlaceOrigins.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceOrigins.tsx"]
+    },
+    {
+      "feature": "Places: the tabs of a place",
+      "hooks": ["src/components/Collections/usePlaceSheet.ts"],
+      "desktop": ["src/components/Collections/PlaceSheetTabs.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceSheetTabs.tsx"]
+    },
+    {
+      "feature": "Places: tours and bookings of a place",
+      "hooks": ["src/components/Collections/usePlaceActivities.ts", "src/components/Collections/placeExtrasText.ts"],
+      "desktop": ["src/components/Collections/PlaceActivitiesSection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceActivitiesSection.tsx"]
+    },
+    {
+      "feature": "Places: changes of a place",
+      "hooks": ["src/components/Collections/usePlaceHistory.ts", "src/components/Collections/placeExtrasText.ts"],
+      "desktop": ["src/components/Collections/PlaceHistorySection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceHistorySection.tsx"]
+    },
+    {
+      "feature": "Places: notes of a place",
+      "hooks": ["src/components/Collections/useOriginNotes.ts"],
+      "desktop": ["src/components/Collections/OriginNotesSection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MOriginNotesSection.tsx"]
+    },
+    {
+      "feature": "Places: pictures and files of a place",
+      "hooks": ["src/components/Collections/usePlaceMedia.ts", "src/components/Collections/mediaAdd.tsx"],
+      "desktop": ["src/components/Collections/PlaceMediaSection.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlaceMediaSection.tsx"]
+    },
+    {
+      "feature": "Places: visits of a place",
+      "hooks": ["src/components/Collections/usePlaceVisits.ts"],
+      "desktop": ["src/components/Collections/VisitsSection.tsx", "src/components/Collections/TripPlaceVisits.tsx"],
+      "mobile": ["src/mobile/screens/collections/MVisitsSection.tsx"]
+    },
+    {
+      "feature": "Places: possible duplicates",
+      "hooks": ["src/components/Collections/DuplicatePairCard.tsx"],
+      "desktop": ["src/components/Collections/DuplicatesDialog.tsx"],
+      "mobile": ["src/mobile/screens/collections/MDuplicatesSheet.tsx"]
+    },
+    {
+      "feature": "Places: all places",
+      "hooks": ["src/components/Collections/usePlacesLibrary.ts", "src/components/Collections/usePlaceDuplicates.ts"],
+      "desktop": ["src/components/Collections/PlacesLibraryView.tsx"],
+      "mobile": ["src/mobile/screens/collections/MPlacesLibrary.tsx"]
     },
     {
       "feature": "Collection sharing",
@@ -314,7 +408,7 @@
         "src/mobile/screens/collections/MCollEditSheet.tsx",
         "src/mobile/screens/collections/MCollPlaceRow.tsx",
         "src/mobile/screens/collections/MCollPlaceSheet.tsx",
-        "src/mobile/screens/collections/MCollections.tsx"
+        "src/mobile/screens/collections/MCollSavedFilters.tsx"
       ]
     },
     {
@@ -354,7 +448,7 @@
       "feature": "Costs/budget splitting or totals only: useCostsMode",
       "hooks": ["src/components/Budget/useCostsMode.ts"],
       "desktop": ["src/components/Budget/CostsModeCard.tsx"],
-      "mobile": ["src/mobile/screens/trip/tabs/MCostsTab.tsx"]
+      "mobile": ["src/mobile/screens/trip/sheets/MTripSettingsSheet.tsx"]
     },
     {
       "feature": "Costs/budget settle-up payment: useSettlementForm",
@@ -516,10 +610,8 @@
         "src/pages/journeyPublic/useJourneyPublic.ts"
       ],
       "mobile": [
-        "src/mobile/screens/journey/MJourneyCreateSheet.tsx",
         "src/mobile/screens/journey/MJourneyDetail.tsx",
         "src/mobile/screens/journey/MJourneyEntrySheet.tsx",
-        "src/mobile/screens/journey/MJourneySettingsSheet.tsx",
         "src/mobile/screens/journey/mobileJourneyMeta.ts"
       ]
     },
@@ -575,8 +667,14 @@
       "mobile": ["src/mobile/screens/journey/MJourneySettingsSheet.tsx"]
     },
     {
+      "feature": "Journey entries from photos: useJourneyEntriesFromPhotos",
+      "hooks": ["src/components/Journey/useJourneyEntriesFromPhotos.ts"],
+      "desktop": ["src/components/Journey/JourneyFromPhotosDialog.tsx"],
+      "mobile": ["src/mobile/screens/journey/MJourneyFromPhotosSheet.tsx"]
+    },
+    {
       "feature": "Journey settings: useJourneyShareLink",
-      "hooks": ["src/components/Journey/useJourneyShareLink.ts"],
+      "hooks": ["src/components/Journey/useJourneyShareLink.ts", "src/components/Journey/useJourneyShareAccess.ts"],
       "desktop": ["src/components/Journey/JourneyShareSection.tsx"],
       "mobile": ["src/mobile/screens/journey/MJourneySettingsSheet.tsx"]
     },
@@ -686,7 +784,7 @@
     {
       "feature": "Place add/edit form and maps search: usePlaceForm",
       "hooks": ["src/components/Planner/usePlaceForm.ts"],
-      "desktop": ["src/components/Planner/PlaceFormModal.tsx"],
+      "desktop": ["src/components/Planner/usePlaceFormModal.ts"],
       "mobile": [
         "src/mobile/screens/trip/sheets/MPlaceEditSheet.tsx",
         "src/mobile/screens/trip/sheets/PlCategoryPicker.tsx"
@@ -695,13 +793,13 @@
     {
       "feature": "Place add/edit form and maps search: usePlaceSearch",
       "hooks": ["src/components/Planner/usePlaceSearch.ts"],
-      "desktop": ["src/components/Planner/PlaceFormModal.tsx"],
+      "desktop": ["src/components/Planner/usePlaceFormModal.ts"],
       "mobile": ["src/mobile/screens/trip/sheets/PlPlaceSearch.tsx"]
     },
     {
       "feature": "Place add/edit form: tags",
       "hooks": ["src/components/Planner/usePlaceTags.ts"],
-      "desktop": ["src/components/Planner/PlaceFormModal.tsx"],
+      "desktop": ["src/components/Planner/usePlaceFormModal.ts"],
       "mobile": ["src/mobile/screens/trip/sheets/MPlaceEditSheet.tsx"]
     },
     {
@@ -773,12 +871,6 @@
       "hooks": ["src/components/Roadtrip/useStopDraftForm.ts"],
       "desktop": ["src/components/Roadtrip/RoadtripStopPopup.tsx"],
       "mobile": ["src/mobile/screens/trip/roadtrip/MRtDraftSheet.tsx"]
-    },
-    {
-      "feature": "Road-trip Google Maps route import",
-      "hooks": ["src/components/Roadtrip/useGoogleRouteImport.ts"],
-      "desktop": ["src/components/Roadtrip/GoogleRouteImport.tsx"],
-      "mobile": ["src/mobile/screens/trip/roadtrip/MRtRouteImportSheet.tsx"]
     },
     {
       "feature": "Road-trip stay length draft",
@@ -969,11 +1061,13 @@
         "src/components/Planner/ReservationsPanel.tsx",
         "src/components/Planner/bookings/BookingDetailHost.tsx"
       ],
-      "mobile": [
-        "src/mobile/screens/trip/sheets/MTransportSheet.tsx",
-        "src/mobile/screens/trip/tabs/MBookingsTab.tsx",
-        "src/mobile/screens/trip/tabs/MTransportsTab.tsx"
-      ]
+      "mobile": ["src/mobile/screens/trip/sheets/MTransportSheet.tsx"]
+    },
+    {
+      "feature": "Transit itinerary facts and note formatting",
+      "hooks": ["src/components/Planner/transitJourneyModel.ts"],
+      "desktop": ["src/components/Planner/TransitJourneyModal.tsx"],
+      "mobile": ["src/mobile/screens/trip/sheets/MTransitJourneySheet.tsx"]
     },
     {
       "feature": "Transport booking detail view: transportDetailModel",
@@ -1120,6 +1214,11 @@
     }
   ],
   "mobileOnly": {
+    "src/mobile/screens/collections/MPlaceCard.tsx": "The frame of a group in the phone's place view; the desktop twin is PlaceCard, plain markup with no logic to share.",
+    "src/mobile/screens/collections/MPlaceEditForm.tsx": "Markup over the usePlaceEdit state MLibraryPlaceSheet passes in; the hook is in the \"a place of all places\" pair.",
+    "src/mobile/screens/collections/MPlaceSheetShell.tsx": "The phone's frame of the one place view (cover, body, bottom row); the desktop frame is DialogShell.",
+    "src/mobile/screens/collections/MPlaceTagsCard.tsx": "Markup over the usePlaceTags state the place sheets pass in; the hook is in their pairs.",
+    "src/mobile/screens/collections/MCollFilterKit.tsx": "Markup only: the filter chips, dropdown rows and empty note the phone's lists and all-places screens share; the desktop draws its own filter row (FilterDropdown).",
     "src/mobile/screens/trip/sheets/MReviewNotice.tsx": "The transport sheet's row asking for a look at an imported booking; the desktop dialog folds the same \"looks right\" action into its review pill (ReviewPill in bookingParts.tsx), so there is no separate twin.",
     "src/mobile/screens/mail/MMailInboxHost.tsx": "Mounts the phone shell's one inbox sheet and reads the person's import settings; the desktop mounts its dialog from the Navbar, so there is no twin.",
     "src/mobile/screens/admin/MAdminOidcCard.tsx": "Markup only; the OIDC card of MAdminSettingsSection, with the form state from useAdmin and the save from its useAdminSettingsActions handed in through props.",
@@ -1127,8 +1226,8 @@
     "src/mobile/screens/admin/MAdminUi.tsx": "Phone only admin UI primitives (button, card, field, input, secret input, sheet frame).",
     "src/mobile/screens/admin/MPluginVersionDate.tsx": "Markup only; the published date of a plugin version in MAdminPluginsPanel, formatted with the user's date format through useFormatDate.",
     "src/mobile/screens/admin/MStorageReclaimCard.tsx": "Markup only; renders the reclaim view and handlers that MAdminStoragePanel takes from useStoragePanel, the twin of StorageReclaimSection.",
-    "src/mobile/screens/atlas/MAtlasSearch.tsx": "Phone full screen country search overlay; options, suggestions and selection come through props from MAtlas.",
-    "src/mobile/screens/atlas/MAtlasStatsCard.tsx": "Markup only; renders the AtlasStats that MAtlas passes in.",
+    "src/mobile/screens/atlas/MAtlas.tsx": "The phone route entry; it only renders MAtlasGlobe, which runs on useAtlasGlobe in the \"Atlas globe\" pair.",
+    "src/mobile/screens/atlas/MAtlasStatsCard.tsx": "Markup only; renders the globe figures from useGlobeStats that MAtlasGlobe passes in.",
     "src/mobile/screens/collections/MCollCategoryPicker.tsx": "Phone only category dropdown; value and categories come through props from the collection sheets.",
     "src/mobile/screens/collections/MCollInvites.tsx": "Markup only; the invites and accept and decline come through props from useCollections via MCollections.",
     "src/mobile/screens/collections/MCollLabelsSheet.tsx": "Phone label sheet; create, update, delete and assign come through props from useCollections.",
@@ -1137,8 +1236,10 @@
     "src/mobile/screens/collections/MCollListPickerSheet.tsx": "Phone list picker sheet; the move or copy action comes through onPick from useCollections.",
     "src/mobile/screens/collections/MCollSheetKit.tsx": "Phone only sheet UI primitives for the collections screens (header, footer, pill, eyebrow).",
     "src/mobile/screens/collections/collectionsMobileModel.ts": "Visual constants only the phone collections screens use (category and status specs, swatches, cover gradient).",
+    "src/mobile/screens/collections/savedListFilterCount.ts": "Counts the active filters shown on the phone saved-list toolbar and filter sheet.",
     "src/mobile/screens/dashboard/MUserMenu.tsx": "Phone avatar menu with a three state theme cycle the desktop navbar does not have.",
     "src/mobile/screens/journey/MDawarichDaySheet.tsx": "Markup only; the phone frame the Dawarich day sheets (route and stays) render their shared review in.",
+    "src/mobile/screens/journey/MJourneyCreateSheet.tsx": "The phone form receives the journey and trip selection state from MJourney, which shares useJourney with the desktop list.",
     "src/mobile/screens/journey/MJourneyFeed.tsx": "Markup only; the journey's entries as a feed beside the map on a wide window, with the entries, the active one and the tap handed in through props from useJourneyDetail and useJourneyCarouselSync.",
     "src/mobile/screens/settings/MAppLockCard.tsx": "Phone only: the app lock exists only in the native app, so there is no desktop setting to share with.",
     "src/mobile/screens/settings/MClientCertCard.tsx": "Phone only: the client certificate is kept by the native app, so there is no desktop setting to share with.",
@@ -1157,7 +1258,26 @@
     "src/mobile/screens/trip/MTripShellParts.tsx": "Markup only; small pieces of MTripShell's top controls (segment pill, compact toggle, document sync button), with the state and handlers MTripShell hands in.",
     "src/mobile/screens/trip/dockTabs.ts": "Phone only helper that picks which trip tabs get a seat in the mobile dock.",
     "src/mobile/screens/trip/useTripTabSwitch.ts": "Phone shell only; switches the section the dock and a notification link open, and the collab part a message link means. The desktop switches through useTripPlanner alone.",
-    "src/mobile/screens/trip/lib/dayNotes.ts": "Phone only helper that splits a leading time off a day note for the plan timeline.",
+    "src/mobile/screens/collections/MCollColorSwatches.tsx": "Shared color chooser for the phone list and tag forms.",
+    "src/mobile/screens/collections/MCollPlaceFields.tsx": "Shared layout of the nullable category, address and description fields in phone add and edit forms.",
+    "src/mobile/screens/collections/MCollToolbar.tsx": "Search, view and filter controls shared by the two phone collection lists.",
+    "src/mobile/screens/journey/MJourneyInviteFrame.tsx": "Phone invitation layout over the shared ContributorInviteDialog controller.",
+    "src/mobile/screens/journey/MJourneyEntryRead.tsx": "Phone journal reader over the shared markdown, photo and entry title models.",
+    "src/mobile/screens/journey/MJourneyVerdict.tsx": "Phone verdict layout shared by the reader and the editor; writes use the shared journey entry form.",
+    "src/mobile/screens/trip/map/MMapExplore.tsx": "Phone entry points and panels for the shared map exploration state.",
+    "src/mobile/screens/trip/map/MMapPlaceFilters.tsx": "Phone sheet presenting map and place visibility controls.",
+    "src/mobile/screens/trip/roadtrip/MRtChoice.tsx": "Phone grid option for the Roadtrip corridor sheets.",
+    "src/mobile/screens/trip/roadtrip/stageBookings.ts": "Places bookings and their approaches within the phone stage timeline using the shared Roadtrip router and stop associations.",
+    "src/mobile/screens/trip/sheets/MBookingImportSheet.tsx": "Phone presentation passed to the shared booking import controller.",
+    "src/mobile/screens/trip/sheets/MDayPickerSheet.tsx": "Searchable phone day picker, separate from the desktop day sidebar.",
+    "src/mobile/screens/trip/sheets/MGpxPreviewFrame.tsx": "Phone GPX preview layout over the shared TourGpxPreviewDialog controller.",
+    "src/mobile/screens/trip/sheets/MIcsSubscribeSheet.tsx": "Phone form for the shared calendar subscription hook.",
+    "src/mobile/screens/trip/sheets/MSubscribeLinks.tsx": "Phone provider and link actions for the shared subscription links hook.",
+    "src/mobile/screens/trip/sheets/MTripOfflinePage.tsx": "Trip-specific offline controls in the phone settings.",
+    "src/mobile/screens/trip/useMTripDayResume.ts": "Restores the last day in the phone's single-day planner.",
+    "src/mobile/screens/trip/tabs/MChecklistCheck.tsx": "Phone checkbox controls shared by trip tasks and packing.",
+    "src/mobile/screens/trip/sheets/MCurrencyPicker.tsx": "Searchable mobile currency picker shared by the dashboard and costs ledger.",
+    "src/mobile/screens/trip/tabs/MReservationList.tsx": "Shared phone shell for the bookings and transport tabs.",
     "src/mobile/screens/trip/map/MMapArea.tsx": "Phone map stage framing; already shares usePoiExplore and useMergedMapPois with the desktop trip planner.",
     "src/mobile/screens/trip/places/MPlacesBulkCategorySheet.tsx": "Markup only; categories and the pick handler come through props from MPlacesBrowser.",
     "src/mobile/screens/trip/places/MPlacesToursModeSwitch.tsx": "Markup only places or tours toggle; value and onChange come through props from MPlacesBrowser.",
@@ -1192,8 +1312,9 @@
     "src/mobile/screens/trip/sheets/PlSheetChrome.tsx": "Phone form sheet chrome primitives (header, footer, field classes).",
     "src/mobile/screens/trip/sheets/PlTags.tsx": "Markup only; the tag picker's state comes through props from MPlaceEditSheet, which runs usePlaceTags, and the chips of the place sheet draw the tags the place carries.",
     "src/mobile/screens/trip/sheets/PlTimeFields.tsx": "Phone time fields that already share timeCollisions with the desktop PlaceFormModal.",
+    "src/mobile/screens/trip/sheets/formOptionClass.ts": "Phone-only styling for the shared sheet option buttons.",
     "src/mobile/screens/trip/sheets/tourSheetOpen.ts": "Phone only context for MTourDetailShell: whether the tour sheet is open and the name it carries.",
-    "src/mobile/screens/trip/tabs/MCollabTab.tsx": "Phone collab sub tab router that reuses the desktop CollabLinks component.",
+    "src/mobile/screens/trip/tabs/MCollabTab.tsx": "Phone collab sub-tab router for the chat and boards.",
     "src/mobile/screens/trip/tabs/MFilesBoard.tsx": "Markup only; the trip's files as tiles and the picked file's preview on a wide window, with the files and their actions handed in through props from MFilesTab.",
     "src/mobile/screens/trip/tabs/MListsTab.tsx": "Phone router between the packing and to-do bodies, with no logic of its own.",
     "src/mobile/screens/trip/tabs/MPackingCategorySharingSheet.tsx": "Markup only; the sheet that shares a whole list, with its state from usePackingCategorySharing handed in through props by MPackingListTab.",
@@ -1203,10 +1324,21 @@
     "src/mobile/screens/trip/tabs/MTripTabPanel.tsx": "Phone tab router that mounts the per tab screens and plugin frames, with no logic of its own.",
     "src/mobile/screens/trip/tabs/collabPanes.ts": "Phone only; decides whether the collab tab shows the chat beside a board on a wide window, a layout question of the touch shell that the desktop planner does not have.",
     "src/mobile/screens/trip/tabs/listsModel.ts": "Priority colour and label constants only the phone to-do list and task sheet use.",
+    "src/mobile/screens/trip/tabs/reservationHeaderTint.ts": "Renders the header tint used by the phone booking and transport cards.",
     "src/mobile/screens/trip/tabs/tabChrome.tsx": "Phone tab chrome primitives (scroller, section headers, fields, traveler chips, plugin slots).",
     "src/mobile/screens/trip/tabs/tabModel.ts": "Phone tab prop type and status colour tokens only the phone tabs use.",
     "src/mobile/screens/trip/tabs/transportsModel.ts": "Phone transport card readers (metadata, day and time cells) for MTransportsTab and MBookingsTab.",
     "src/mobile/screens/vacay/MVacayMonth.tsx": "Markup only; its day cell colours come from the phone vacayDayModel.",
-    "src/mobile/screens/vacay/vacayDayModel.ts": "Phone day cell colour model for MVacayMonth; the desktop card styles its cells inline."
+    "src/mobile/screens/vacay/vacayDayModel.ts": "Phone day cell colour model for MVacayMonth; the desktop card styles its cells inline.",
+    "src/mobile/screens/atlas/hub/MAtlasHub.tsx": "The Atlas hub as a phone sheet: the tab strip and the sheets on top; the desktop opens AtlasGlobePassport, a dialog with its own markup, over the same useAtlasGlobe state.",
+    "src/mobile/screens/atlas/hub/MHubOverview.tsx": "Phone layout of one tab of the Atlas hub sheet (MAtlasHub); the desktop draws the same tab inside AtlasGlobePassport with its own markup, and both read the state of useAtlasGlobe and the derived values of pages/atlas/atlasHubModel.ts.",
+    "src/mobile/screens/atlas/hub/MHubBadges.tsx": "Phone layout of one tab of the Atlas hub sheet (MAtlasHub); the desktop draws the same tab inside AtlasGlobePassport with its own markup, and both read the state of useAtlasGlobe and the derived values of pages/atlas/atlasHubModel.ts.",
+    "src/mobile/screens/atlas/hub/MHubWishlist.tsx": "Phone layout of one tab of the Atlas hub sheet (MAtlasHub); the desktop draws the same tab inside AtlasGlobePassport with its own markup, and both read the state of useAtlasGlobe and the derived values of pages/atlas/atlasHubModel.ts.",
+    "src/mobile/screens/atlas/hub/MHubTours.tsx": "Phone layout of one tab of the Atlas hub sheet (MAtlasHub); the desktop draws the same tab inside AtlasGlobePassport with its own markup, and both read the state of useAtlasGlobe and the derived values of pages/atlas/atlasHubModel.ts.",
+    "src/mobile/screens/atlas/hub/MHubTravellers.tsx": "Phone layout of one tab of the Atlas hub sheet (MAtlasHub); the desktop draws the same tab inside AtlasGlobePassport with its own markup, and both read the state of useAtlasGlobe and the derived values of pages/atlas/atlasHubModel.ts.",
+    "src/mobile/screens/atlas/hub/mHubKit.tsx": "The phone's building blocks for the Atlas hub tabs on the --m-* tokens; markup only, the desktop has its own kit in pages/atlas/atlasHubKit.tsx.",
+    "src/mobile/screens/atlas/hub/MHubDawarich.tsx": "Phone layout of the Atlas hub's Dawarich tab; the desktop tab AtlasGlobeDawarich draws its own markup over the same useDawarichAtlas hook.",
+    "src/mobile/screens/atlas/MAtlasLayersSheet.tsx": "The globe's layers as a phone sheet (switches and the colouring); the desktop opens GlobeLayersDialog over the same useAtlasGlobe state.",
+    "src/mobile/screens/atlas/MAtlasCountrySheets.tsx": "The globe's country action card and country sheet on the phone; the desktop opens GlobeCountryDialogs over the same useAtlasGlobe state and useAtlasCountryActions."
   }
 }

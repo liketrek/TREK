@@ -440,9 +440,9 @@ describe('DawarichAcceptDialog', () => {
     phone.value = true
     const { onConfirm } = open({ trips: TRIPS, daysForTrip })
 
-    expect(screen.getByRole('dialog', { name: 'Add this stay as a place' })).toBeInTheDocument()
-    // The desktop modal's own heading is the tell that the wrong shell rendered.
-    expect(screen.queryByRole('heading', { name: 'Add this stay as a place' })).toBeNull()
+    const sheet = screen.getByRole('dialog', { name: 'Add this stay as a place' })
+    expect(sheet).toHaveAttribute('data-m-sheet', 'open')
+    expect(screen.getByRole('heading', { name: 'Add this stay as a place' })).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Reichard' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add place' }))

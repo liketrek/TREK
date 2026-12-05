@@ -179,6 +179,21 @@ export const money: CaseGroup = {
       expect: ['packing:deleted', { event: 'packing:created', only: 'viewers' }],
     },
     {
+      tool: 'set_packing_item_bringers',
+      needs: ['packingItem', 'member'],
+      args: (s) => ({
+        tripId: s.trip.id,
+        itemId: s.packingItem.id,
+        user_ids: s.packingItem.owner_id ? [s.packingItem.owner_id, s.member.id] : [s.member.id],
+      }),
+      rest: {
+        method: 'post',
+        path: (s) => packing(s, '/' + s.packingItem.id + '/contributors'),
+        body: (s) => ({ user_id: s.member.id }),
+      },
+      expect: ['packing:updated'],
+    },
+    {
       // The route used to save the order and tell nobody (G14).
       tool: 'reorder_packing_items',
       needs: ['packingItem'],

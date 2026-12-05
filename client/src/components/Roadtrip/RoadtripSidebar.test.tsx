@@ -1397,7 +1397,7 @@ describe('RoadtripSidebar with a hire car and the day\'s bookings (#2428)', () =
     const onOpenBooking = vi.fn()
     wrap(<RoadtripSidebar routes={routes({ days: [day({ stops })], totalStops: 2 })} reservations={reservations} onOpenBooking={onOpenBooking} />)
     // The table is there to read, not a button that does nothing; the taxi is a button.
-    expect(screen.queryByRole('button', { name: /Tisch Bullerei/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tisch Bullerei, Confirmed' })).toBeNull()
     const taxi = screen.getByRole('button', { name: 'Taxi zum Hafen, Confirmed' })
     expect(taxi).toHaveTextContent('18:30')
     fireEvent.click(screen.getByText('19:30'))

@@ -10,7 +10,7 @@
 import type { TourRouteCard } from '@trek/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GENTLE, HIKE, SAVED } from '../../../../../tests/helpers/assistantTour';
+import { GENTLE, HIKE, SAVED, tourStop } from '../../../../../tests/helpers/assistantTour';
 import { buildTrip, buildUser } from '../../../../../tests/helpers/factories';
 import { act, fireEvent, render, screen } from '../../../../../tests/helpers/render';
 import { chatOf, useAssistantStore } from '../../../../store/assistantStore';
@@ -79,6 +79,34 @@ describe('TourRouteBlock', () => {
     expect(second).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('button', { name: 'Plan way B' })).toBeInTheDocument();
     expect(document.querySelector('[data-profile-compare="call_1"]')).not.toBeNull();
+  });
+
+  it('preselects the calculated way and keeps the failed way available for diagnosis', () => {
+    const failed: TourRouteCard = {
+      ...HIKE,
+      routed: false,
+      distanceM: null,
+      problem: { why: 'point_off_the_way', position: 2, snappedM: 494 },
+    };
+    renderBlock([{ toolCallId: 'call_1', card: failed }, WAYS[1]]);
+    const first = screen.getByRole('radio', { name: 'Way A' });
+    expect(first).toHaveTextContent('not routed');
+    expect(first).not.toHaveTextContent('0 m');
+    expect(screen.getByRole('radio', { name: 'Long and gentle' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('button', { name: 'Plan way B' })).toBeEnabled();
+    expect(screen.queryByTestId('leg-variant-delta')).not.toBeInTheDocument();
+
+    fireEvent.click(first);
+    expect(screen.getByText('Point 2 is too far from any path')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Plan way A' })).not.toBeInTheDocument();
+  });
+
+  it('warns about a long detour on an open hike while keeping the route available', () => {
+    const start = tourStop({ role: 'start', lat: 35.3969, lng: 138.7345 });
+    const end = tourStop({ role: 'end', lat: 35.3606, lng: 138.7274, atM: 35_856 });
+    renderBlock([{ toolCallId: 'detour', card: { ...HIKE, distanceM: 35_856, stops: [start, end] } }]);
+    expect(screen.getByText(/takes a long detour/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'On map' })).toBeInTheDocument();
   });
 
   it('FE-AI-TOUR-031: the ways stand side by side in a roomy window and stay rows on the phone', () => {

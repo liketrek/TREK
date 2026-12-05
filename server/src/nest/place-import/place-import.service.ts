@@ -3,6 +3,7 @@ import type {
   DirectionsRedirect,
   GoogleListPlace,
   GpxImportOptions,
+  GpxTrackRead,
   KmlDocumentRead,
   KmlTracksRead,
   ListImportError,
@@ -12,6 +13,7 @@ import type {
   ShortLinkOutcome,
 } from './place-import.types';
 import { CollectionGpxProvider, type ExportedCollectionFile } from './providers/collection-gpx.provider';
+import { CollectionKmlProvider } from './providers/collection-kml.provider';
 import { GoogleDirectionsProvider } from './providers/google-directions.provider';
 import { GoogleListProvider } from './providers/google-list.provider';
 import { GoogleMapsShortLinkProvider } from './providers/google-maps-short-link.provider';
@@ -25,7 +27,12 @@ import {
 import { KmlProvider } from './providers/kml.provider';
 import { NaverListProvider } from './providers/naver-list.provider';
 import { Injectable } from '@nestjs/common';
-import type { CollectionGpxExport, CollectionGpxReadResult, CollectionKmlExport } from '@trek/shared';
+import type {
+  CollectionGpxExport,
+  CollectionGpxReadResult,
+  CollectionKmlExport,
+  CollectionMapReadResult,
+} from '@trek/shared';
 
 // The directions-link reading is also what the road trip planner reads a
 // shared route with, what the import routes dispatch on, and what the city
@@ -61,6 +68,7 @@ export class PlaceImportService {
     private readonly gpx: GpxProvider,
     private readonly collectionGpx: CollectionGpxProvider,
     private readonly kml: KmlProvider,
+    private readonly collectionKml: CollectionKmlProvider,
     private readonly googleList: GoogleListProvider,
     private readonly googleDirections: GoogleDirectionsProvider,
     private readonly naverList: NaverListProvider,
@@ -72,6 +80,11 @@ export class PlaceImportService {
   /** The places a trip GPX import would create, nothing written. */
   readGpx(fileBuffer: Buffer, opts: GpxImportOptions = {}): PreparedGpxPlace[] {
     return this.gpx.read(fileBuffer, opts);
+  }
+
+  /** The recording a GPX file holds, track segment by track segment, or null for a file that is not GPX (#3085). */
+  readGpxTrackPoints(fileBuffer: Buffer): GpxTrackRead | null {
+    return this.gpx.readTrackPoints(fileBuffer);
   }
 
   /** A trip as a GPX document, or null when the selection yields nothing. */
@@ -129,6 +142,11 @@ export class PlaceImportService {
 
   tripKmlFilename(tripTitle: string): string {
     return this.kml.tripFilename(tripTitle);
+  }
+
+  /** A .kml or .kmz upload as the list file it amounts to (PLC-22). Throws CollectionMapError on a refusal. */
+  readCollectionMap(fileBuffer: Buffer, fileName: string): Promise<CollectionMapReadResult> {
+    return this.collectionKml.read(fileBuffer, fileName);
   }
 
   /** A list file as KML pins for Google My Maps (#1866). */

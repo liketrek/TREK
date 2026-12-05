@@ -1,9 +1,20 @@
-import { ChevronRight, MapPinned } from 'lucide-react';
+import { ArrowUpRight, Compass, Map, MapPinned, Navigation, Route } from 'lucide-react';
 import type { DayRouteTarget } from '../../../../components/Planner/dayRouteApps';
+import GoogleMapsIcon from '../../../../components/shared/GoogleMapsIcon';
 import type { TranslationFn } from '../../../../types';
 import MSheet from '../../../components/MSheet';
-import { TileHeader } from '../sheets/MTripSheetUi';
+import { FormSheetBody, FormSheetHeader } from '../sheets/PlSheetChrome';
 import { openRouteTarget } from './openRouteTarget';
+
+const APP_ICONS = {
+  google: GoogleMapsIcon,
+  apple: Map,
+  comaps: Compass,
+  waze: Navigation,
+  geo: Route,
+  osm: Map,
+  amap: Map,
+};
 
 /**
  * The plan's one Maps button, asked: which app should get the day. A docked
@@ -15,49 +26,53 @@ export default function MRouteAppsSheet({
   onClose,
   targets,
   t,
+  title = t('mobileTrip.openRouteIn'),
+  openTarget = openRouteTarget,
 }: {
   open: boolean;
   onClose: () => void;
   targets: DayRouteTarget[];
   t: TranslationFn;
+  title?: string;
+  openTarget?: (target: DayRouteTarget) => void;
 }) {
   return (
-    <MSheet open={open} onClose={onClose} variant="bottom" ariaLabel={t('mobileTrip.openRouteIn')}>
-      <div className="px-[18px] pb-4 pt-4">
-        <div className="mb-3">
-          <TileHeader
-            icon={<MapPinned size={19} strokeWidth={1.8} />}
-            title={t('mobileTrip.openRouteIn')}
-            onClose={onClose}
-            closeLabel={t('common.close')}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          {targets.map((target) => (
-            <button
-              key={target.id}
-              type="button"
-              onClick={() => {
-                openRouteTarget(target);
-                onClose();
-              }}
-              className="flex items-center gap-3 rounded-[18px] border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-4 py-3 text-start transition-transform active:scale-[.98]"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[length:calc(15px*var(--fs-scale-body,1))] font-bold text-m-ink">
-                  {target.labelKey ? t(target.labelKey) : target.label}
+    <MSheet open={open} onClose={onClose} variant="bottom" form ariaLabel={title}>
+      <FormSheetHeader icon={MapPinned} title={title} onClose={onClose} closeLabel={t('common.close')} />
+      <FormSheetBody>
+        <div className="divide-y divide-m-rowbr overflow-hidden rounded-2xl bg-m-ic">
+          {targets.map((target) => {
+            const Icon = APP_ICONS[target.id];
+            return (
+              <button
+                key={target.id}
+                type="button"
+                onClick={() => {
+                  openTarget(target);
+                  onClose();
+                }}
+                className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start active:bg-m-rowbr"
+              >
+                <span
+                  className="grid size-8 flex-none place-items-center rounded-lg bg-m-sheetop text-m-muted"
+                  aria-hidden
+                >
+                  <Icon size={16} />
                 </span>
-                {target.firstStopOnly && (
-                  <span className="mt-0.5 block font-geist text-[length:calc(11px*var(--fs-scale-body,1))] text-m-muted">
-                    {t('mobileTrip.firstStopOnly')}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-control font-semibold text-m-ink">
+                    {target.labelKey ? t(target.labelKey) : target.label}
                   </span>
-                )}
-              </span>
-              <ChevronRight size={17} strokeWidth={2} className="flex-none text-m-faint" aria-hidden="true" />
-            </button>
-          ))}
+                  {target.firstStopOnly && (
+                    <span className="mt-0.5 block text-caption text-m-muted">{t('mobileTrip.firstStopOnly')}</span>
+                  )}
+                </span>
+                <ArrowUpRight size={16} className="flex-none text-m-muted rtl:-scale-x-100" aria-hidden />
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </FormSheetBody>
     </MSheet>
   );
 }

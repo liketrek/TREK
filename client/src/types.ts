@@ -159,6 +159,8 @@ export interface Settings {
   /** Places not planned into any day are drawn as small markers without their photo (#2024). */
   map_compact_unplanned?: boolean
   map_booking_labels?: boolean
+  /** The names of a trip's places stand beside their pins on the trip map (PLC-05); absent reads as off. */
+  map_place_labels?: boolean
   map_poi_pill_enabled?: boolean
   /** The trip map pans to where the assistant searches and suggests places; absent reads as on. */
   assistant_map_follow?: boolean
@@ -171,6 +173,8 @@ export interface Settings {
   map_always_show_routes?: boolean
   optimize_from_accommodation?: boolean
   map_provider?: 'leaflet' | 'mapbox-gl' | 'maplibre-gl'
+  /** Set by the server once the user picks a provider themselves; read-only here, the server drops a client's value. */
+  map_provider_chosen?: boolean
   /** Leaflet base layer: default street tiles or a satellite/aerial view. */
   map_base_layer?: 'default' | 'satellite'
   /**
@@ -407,22 +411,6 @@ export interface AtlasPlace {
   lng: number | null
   address?: string | null
   trip_id?: number
-}
-
-// GeoJSON types (simplified for atlas map)
-export interface GeoJsonFeature {
-  type: 'Feature'
-  properties: Record<string, string | number | null | undefined>
-  geometry: {
-    type: string
-    coordinates: unknown
-  }
-  id?: string
-}
-
-export interface GeoJsonFeatureCollection {
-  type: 'FeatureCollection'
-  features: GeoJsonFeature[]
 }
 
 // App config from /auth/app-config

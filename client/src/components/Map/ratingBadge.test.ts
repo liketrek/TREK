@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ratingBadgeHtml } from './ratingBadge'
+import { cornerBadgeHtml, ratingBadgeHtml } from './ratingBadge'
 
 describe('ratingBadgeHtml', () => {
   it('FE-MAP-RATINGBADGE-001: shows a whole rating without a decimal', () => {
@@ -21,3 +21,18 @@ describe('ratingBadgeHtml', () => {
     expect(ratingBadgeHtml(0)).toBe('')
   })
 })
+
+describe('cornerBadgeHtml', () => {
+  it('FE-MAP-RATINGBADGE-101: day numbers win the corner over the rating', () => {
+    const html = cornerBadgeHtml([2, 5], 4.5, true, -4);
+    expect(html).toContain('2 · 5');
+    expect(html).toContain('bottom:-4px;inset-inline-end:-4px');
+    expect(html).not.toContain('trek-rating-badge');
+  });
+
+  it('FE-MAP-RATINGBADGE-102: without numbers the rating shows when asked for, else nothing', () => {
+    expect(cornerBadgeHtml(null, 4, true, -2)).toContain('trek-rating-badge');
+    expect(cornerBadgeHtml([], 4, false, -2)).toBe('');
+    expect(cornerBadgeHtml([3], null, true, -2)).toContain('height:18px');
+  });
+});

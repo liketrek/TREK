@@ -130,7 +130,7 @@ function roadtripState(): HookState {
     alternativeFocusPoints: [],
     stayDraft: null,
     setStayDraft: vi.fn(),
-    setRoadtripStay: vi.fn(async () => undefined),
+    setRoadtripStay: vi.fn(async () => true),
     highlightedAlternative: null,
     setHighlightedAlternative: vi.fn(),
     moveRoadtripStopToDay: vi.fn(async () => undefined),

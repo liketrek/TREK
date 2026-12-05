@@ -24,7 +24,7 @@ import {
 import type { MapsPlaceEnrichmentResult, PlaceFact, PlaceHours, PlacePhotoCandidate, PlaceRating } from '@trek/shared'
 import { mapsApi } from '../../api/client'
 import { resolveOpenNow, resolvePlaceTimeZone, placeWeekdayIndex } from './placeOpenState'
-import { convertHoursLine, isUnknownHoursLine, splitHoursLine } from './placeHoursFormat'
+import { closedHoursLine, convertHoursLine, isUnknownHoursLine, splitHoursLine } from './placeHoursFormat'
 import { safeHttpUrl } from '../../utils/safeUrl'
 import { Tooltip } from '../shared/Tooltip'
 import { fs } from '../shared/DialogShell'
@@ -68,7 +68,7 @@ interface PlaceDetailsColumnProps {
    * small eyebrows. The default is the phone sheet's look: a card in the mobile
    * tokens with the same one-line hints.
    */
-  variant?: 'sheet' | 'dialog'
+  variant?: 'sheet' | 'dialog' | 'mobile'
   /** False on an instance with no Google key, which is most of them. */
   t: TranslationFn
 }
@@ -91,8 +91,7 @@ function SheetHint({ icon, children }: { icon: React.ReactNode; children: React.
  */
 function Overline({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
-    // The phone form's eyebrow (mobile Eyebrow), so these labels match Name, Notes and the rest below.
-    <p className="font-geist text-[length:calc(10px*var(--fs-scale-caption,1))] font-bold uppercase tracking-[.09em] text-m-faint">{children}</p>
+    <p className="text-control font-medium text-m-ink">{children}</p>
   )
 }
 
@@ -133,6 +132,7 @@ export default function PlaceDetailsColumn({
   t,
 }: PlaceDetailsColumnProps): React.ReactElement {
   const dialog = variant === 'dialog'
+  const mobile = variant === 'mobile'
   const adoptBlockedId = useId()
   const [data, setData] = useState<MapsPlaceEnrichmentResult | null>(null)
   const [state, setState] = useState<LoadState>('idle')
@@ -233,25 +233,37 @@ export default function PlaceDetailsColumn({
     !data?.hours &&
     !data?.rating
 
+  const pictures = (
+    <PictureBlock
+      photos={state === 'ready' && !data?.disabled ? (data?.photos ?? []) : []}
+      chosen={image?.chosen ?? chosenImage(selectedImageUrl, null, null)}
+      onPickImage={onPickImage}
+      own={image?.own}
+      dialog={dialog}
+      mobile={mobile}
+      t={t}
+    />
+  )
+
+  if (mobile && !selection) return pictures
+
   return (
-    // 320px, not 288: the picture grid was doing (288 - 24 - 12) / 3 = 84px
-    // tiles, which is too small to tell a facade from a foyer. The column is
-    // stretched to the form's height by the row it sits in, so the extra room
-    // costs nothing that was being used.
     <aside className={dialog ? `${SIDE_COLUMN} ${fluid ? '' : 'sm:w-80'}` : `w-full ${fluid ? '' : 'sm:w-80'} shrink-0 flex flex-col self-stretch`}>
+      {mobile && pictures}
       {dialog ? (
-        <ColumnHead icon={<Landmark size={13} strokeWidth={2.2} />}>{t('places.details.title')}</ColumnHead>
+        <ColumnHead icon={<Landmark size={16} strokeWidth={2} />}>{t('places.details.title')}</ColumnHead>
       ) : (
         <button
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen(o => !o)}
-          // A badge over the column's blocks: what they are, and the fold.
-          className="flex h-[36px] w-full shrink-0 items-center gap-2 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] pe-3 ps-3.5 text-start"
+          className={mobile
+            ? 'mt-3 flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl border border-m-rowbr bg-m-sheetop px-3 text-start'
+            : 'flex h-[36px] w-full shrink-0 items-center gap-2 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] pe-3 ps-3.5 text-start'}
         >
           <Landmark size={13} strokeWidth={2.2} className="flex-none text-m-muted" />
-          <span className="min-w-0 flex-1 truncate font-geist text-caption font-semibold text-m-ink">{t('places.details.title')}</span>
+          <span className="min-w-0 flex-1 text-control font-medium text-m-ink">{t('places.details.title')}</span>
           <ChevronDown
             size={13}
             strokeWidth={2.2}
@@ -268,14 +280,7 @@ export default function PlaceDetailsColumn({
       <div className={dialog ? 'flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3 pb-3' : `min-h-0 overflow-hidden ${open ? '' : 'invisible'}`}>
       <div className={dialog ? 'contents' : 'space-y-3 pt-3'}>
         {/* The place's picture first: its own ones are there whatever the sources answer. */}
-        <PictureBlock
-          photos={state === 'ready' && !data?.disabled ? (data?.photos ?? []) : []}
-          chosen={image?.chosen ?? chosenImage(selectedImageUrl, null, null)}
-          onPickImage={onPickImage}
-          own={image?.own}
-          dialog={dialog}
-          t={t}
-        />
+        {!mobile && pictures}
 
         {/* Nothing picked yet, which is a state rather than a fault: one quiet
             line, in the dialog and on the phone alike, so the form's own fields
@@ -348,6 +353,7 @@ function PictureBlock({
   onPickImage,
   own,
   dialog,
+  mobile,
   t,
 }: {
   photos: PlacePhotoCandidate[]
@@ -355,10 +361,11 @@ function PictureBlock({
   onPickImage: (url: string | null) => void
   own?: PlaceImageOwn
   dialog: boolean
+  mobile: boolean
   t: TranslationFn
 }): React.ReactElement | null {
   if (!offersPictures(photos, own)) return null
-  const picker = <PlaceImagePicker photos={photos} chosen={chosen} onPickUrl={onPickImage} own={own} dialog={dialog} t={t} />
+  const picker = <PlaceImagePicker photos={photos} chosen={chosen} onPickUrl={onPickImage} own={own} dialog={dialog} mobile={mobile} t={t} />
   return (
     <Block label={t('places.details.pickImage')} dialog={dialog}>
       {dialog ? <div className={`${COLUMN_CARD} p-2`}>{picker}</div> : picker}
@@ -476,7 +483,7 @@ function OpeningHoursBlock({
 
   const today = placeWeekdayIndex(new Date(), resolvePlaceTimeZone(lat, lng))
   const openNow = resolveOpenNow({ periods: hours?.periods, specialDays: hours?.specialDays }, lat, lng, null)
-  const [, todayTimes] = splitHoursLine(convertHoursLine(lines[today] ?? '', timeFormat))
+  const [, todayTimes] = splitHoursLine(convertHoursLine(closedHoursLine(lines[today] ?? '', t('places.hoursClosed')), timeFormat))
   const todayLabel = todayTimes && !isUnknownHoursLine(todayTimes) ? todayTimes : t('inspector.showHours')
 
   return (
@@ -510,7 +517,7 @@ function OpeningHoursBlock({
         {expanded && (
           <ul className="border-t border-edge-faint px-2.5 py-1.5 space-y-0.5">
             {lines.map((line, i) => {
-              const [day, times] = splitHoursLine(convertHoursLine(line, timeFormat))
+              const [day, times] = splitHoursLine(convertHoursLine(closedHoursLine(line, t('places.hoursClosed')), timeFormat))
               // No day part means the provider did not phrase it as
               // "Day: times" — render it whole rather than inventing columns.
               if (!day) {

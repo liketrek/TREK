@@ -66,9 +66,9 @@ describe('MRtTrackSheet', () => {
     expect(screen.getByText(/along this day/)).toBeInTheDocument();
   });
 
-  it('FE-MOB-RTTRACK-002: stays closed on the phone', () => {
+  it('FE-MOB-RTTRACK-002: opens the same stage controls on the phone', () => {
     renderSheet(follow(), 'compact');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Day 3 follows a track' })).toBeInTheDocument();
   });
 
   it('FE-MOB-RTTRACK-003: stays closed while no day is open', () => {
@@ -122,9 +122,9 @@ describe('MRtTrackEntry', () => {
     _pinSizeClass(null);
   });
 
-  it('FE-MOB-RTTRACK-010: offers the sheet on a large screen to an editor of a trip with tracks only', () => {
+  it('FE-MOB-RTTRACK-010: offers the sheet to an editor of a trip with tracks', () => {
     const track = follow({ namesByDay: { 5: 'Coast road' } });
-    _pinSizeClass('split');
+    _pinSizeClass('compact');
     const { unmount } = render(<MRtTrackEntry planner={planner(track)} dayId={5} />);
     fireEvent.click(screen.getByRole('button', { name: 'Currently following Coast road' }));
     expect(track.open).toHaveBeenCalledWith(5);
@@ -132,7 +132,6 @@ describe('MRtTrackEntry', () => {
 
     const hidden: [SizeClass, TripPlanner][] = [
       ['wide', planner(follow({ available: false }))],
-      ['compact', planner(follow())],
       ['wide', planner(follow(), { can: vi.fn(() => false) })],
     ];
     for (const [size, p] of hidden) {

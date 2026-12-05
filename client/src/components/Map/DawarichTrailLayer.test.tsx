@@ -25,7 +25,6 @@
  * what stops Leaflet from being handed zero-length polylines on every trip that
  * has no recording.
  */
-import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { DawarichTrack, DawarichTrackDay } from '@trek/shared'

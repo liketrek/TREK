@@ -17,12 +17,23 @@ import { Reflector } from '@nestjs/core';
 
 import { describe, it, expect, vi } from 'vitest';
 
-function makeGuard(managed: boolean, marked: boolean, enforcedInHandler = false) {
+function makeGuard(
+  managed: boolean,
+  marked: boolean,
+  enforcedInHandler = false,
+  hosted = false,
+  allowHostedAssistant = false,
+) {
   const getAllAndOverride = vi.fn((key: string) =>
-    key === MANAGED_FORBIDDEN && marked ? { reason: 'the operator holds this', enforcedInHandler } : undefined,
+    key === MANAGED_FORBIDDEN && marked
+      ? { reason: 'the operator holds this', enforcedInHandler, allowHostedAssistant }
+      : undefined,
   );
   const guard = new ManagedGuard(
-    { isManaged: () => managed } as unknown as RuntimeEnvService,
+    {
+      isManaged: () => managed,
+      env: () => ({ managed: { assistant: hosted ? {} : null } }),
+    } as unknown as RuntimeEnvService,
     { getAllAndOverride } as unknown as Reflector,
   );
   return { guard, getAllAndOverride };
@@ -78,6 +89,12 @@ describe('ManagedGuard', () => {
     const { guard } = makeGuard(true, true, true);
 
     expect(guard.canActivate(ctx)).toBe(true);
+  });
+
+  it('only lets the hosted assistant through when the operator configured it and the handler permits it', () => {
+    expect(makeGuard(true, true, false, true, true).guard.canActivate(ctx)).toBe(true);
+    expect(thrown(() => makeGuard(true, true, false, true).guard.canActivate(ctx))?.getStatus()).toBe(403);
+    expect(thrown(() => makeGuard(true, true, false, false, true).guard.canActivate(ctx))?.getStatus()).toBe(403);
   });
 
   it('MANAGED-GUARD-005: asks for the decorator on handler and controller, not for a path', () => {

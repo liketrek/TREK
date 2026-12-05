@@ -1,4 +1,4 @@
-import { serviceTierSchema, type ServiceQuotaView, type ServiceTier } from '@trek/shared';
+import { stripTrailingSlashes, serviceTierSchema, type ServiceQuotaView, type ServiceTier } from '@trek/shared';
 
 import { createHash } from 'node:crypto';
 
@@ -17,7 +17,7 @@ function serviceAddress(raw: string): string | null {
   if (!trimmed) return null;
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
-    return `${url.host}${url.pathname.replace(/\/+$/, '')}`.toLowerCase();
+    return `${url.host}${stripTrailingSlashes(url.pathname)}`.toLowerCase();
   } catch {
     return null;
   }

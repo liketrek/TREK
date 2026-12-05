@@ -32,6 +32,8 @@ const map: TranslationStrings = {
     'L’accès à la position est bloqué. Vérifiez les réglages de l’appareil. Une app installée possède sa propre autorisation de localisation, distincte du navigateur.',
   'map.location.unavailable': 'Votre position n’a pas pu être déterminée.',
   'map.location.timeout': 'La localisation a pris trop de temps. Réessayez avec une vue plus dégagée du ciel.',
+  'map.placeNames.show': 'Afficher les noms de lieux',
+  'map.placeNames.hide': 'Masquer les noms de lieux',
   'map.overview.show': 'Afficher tout le voyage',
   'map.lock.lock': 'Verrouiller la vue de la carte',
   'map.lock.unlock': 'Laisser la carte suivre la sélection',
@@ -50,5 +52,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'La 3D nécessite WebGL2, que ce navigateur ne propose pas. La carte reste en 2D.',
   'map.offlineBasemap': 'Carte hors ligne',
   'map.offlineShowStored': 'Afficher la carte hors ligne',
+  'map.templateClassic': 'Modèle de carte en 2D classique',
 };
 export default map;

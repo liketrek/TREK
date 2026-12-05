@@ -7,10 +7,70 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { DAY_COLORS } from '../../components/Journey/dayColors'
 import { journeyMapStops } from '../../components/Journey/journeyMapStops'
 import { posterlessVideo } from '../journeyDetail/JourneyDetailPage.helpers'
-import { groupByDate, type PublicEntry, type PublicGalleryPhoto } from './journeyPublicModel'
+import {
+  groupByDate, publicLinkAccessOf, unlockOutcomeOf,
+  type PublicEntry, type PublicGalleryPhoto, type PublicLinkAccess, type PublicUnlockOutcome,
+} from './journeyPublicModel'
+import { useJourneyPublicSocial } from './useJourneyPublicSocial'
 import { useJourneyMapLayers } from '../../components/Journey/useJourneyMapLayers'
 import { journeyOpenAtEntryId } from '../../components/Journey/journeyOpenAt'
 import { localIsoDate } from '../../utils/localDate'
+import { journeySocialRepo } from '../../repo/journeySocialRepo'
+
+type PublicJourneyRead = { token: string; revision: number } & (
+  | { status: 'open'; data: Awaited<ReturnType<typeof journeyApi.getPublicJourney>> }
+  | { status: 'locked' | 'expired' | 'error' }
+)
+
+function usePublicJourneyAccess(token: string | undefined) {
+  const [response, setResponse] = useState<PublicJourneyRead | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  // React can keep the page mounted when the visitor follows a different link.
+  const current = response && response.token === token && response.revision === reloadKey ? response : null
+  const data = current?.status === 'open' ? current.data : null
+  const loading = !!token && !current
+  const error = !token || current?.status === 'error'
+  const access: PublicLinkAccess = current?.status === 'locked' || current?.status === 'expired' ? current.status : 'open'
+
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    journeyApi.getPublicJourney(token)
+      .then(d => {
+        if (cancelled) return
+        setResponse({ token, revision: reloadKey, status: 'open', data: d })
+        void journeySocialRepo.recordPublicView(token)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const refused = publicLinkAccessOf(err)
+        setResponse({ token, revision: reloadKey, status: refused ?? 'error' })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, reloadKey])
+
+  /**
+   * Send the password a reader typed. On 'ok' the server has set the link's
+   * cookie and the journey loads; every other outcome is for the password card
+   * to word ('wrong', 'rate_limited', 'expired', 'failed').
+   */
+  const unlock = useCallback(async (password: string): Promise<PublicUnlockOutcome> => {
+    if (!token) return 'failed'
+    try {
+      await journeySocialRepo.unlockPublicJourney(token, password)
+    } catch (err) {
+      const outcome = unlockOutcomeOf(err)
+      if (outcome === 'expired') setResponse({ token, revision: reloadKey, status: 'expired' })
+      return outcome
+    }
+    setReloadKey(n => n + 1)
+    return 'ok'
+  }, [token, reloadKey])
+
+  return { data, loading, error, access, unlock }
+}
 
 /**
  * Public-journey (read-only share) data hook — owns the token fetch, the
@@ -23,9 +83,7 @@ import { localIsoDate } from '../../utils/localDate'
  */
 export function useJourneyPublic() {
   const { token } = useParams()
-  const [data, setData] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const { data, loading, error, access, unlock } = usePublicJourneyAccess(token)
   const isMobile = useIsMobile()
   const [view, setView] = useState<'timeline' | 'gallery' | 'map'>('timeline')
   const [lightbox, setLightbox] = useState<{ photos: { id: string; src: string; thumbSrc?: string; caption?: string | null; mediaType?: string | null }[]; index: number } | null>(null)
@@ -44,13 +102,8 @@ export function useJourneyPublic() {
       ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [])
 
-  useEffect(() => {
-    if (!token) return
-    journeyApi.getPublicJourney(token)
-      .then(d => setData(d))
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
-  }, [token])
+  // #1702, #1669: what a reader may do besides reading, as the owner allows it.
+  const social = useJourneyPublicSocial(token, data?.interaction)
 
   const entries = (data?.entries || []) as PublicEntry[]
   const gallery = (data?.gallery || []) as PublicGalleryPhoto[]
@@ -170,7 +223,7 @@ export function useJourneyPublic() {
   }, [desktopTwoColumn, view])
 
   return {
-    token, data, loading, error, isMobile, locale,
+    token, data, loading, error, access, unlock, social, isMobile, locale,
     view, setView, lightbox, setLightbox, showLangPicker, setShowLangPicker,
     mapRef, feedRef, activeEntryId, setActiveEntryId, viewingEntry, setViewingEntry, handleMarkerClick,
     perms, journey, stats,

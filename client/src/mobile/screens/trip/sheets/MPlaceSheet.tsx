@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import DawarichIcon from '../../../../components/shared/DawarichIcon'
 import {
-  ArrowLeftRight, Bookmark, ChevronRight, ExternalLink, Map as MapIcon, MapPinOff, Navigation, Paperclip,
+  ArrowLeftRight, ArrowRight, Bookmark, ChevronDown, ChevronRight, ExternalLink, FileText, Map as MapIcon, MapPinOff, MoreHorizontal, Navigation, Paperclip,
   Pencil, Phone, Plus, Route, RouteOff, Sparkles, Trash2, Upload, X,
 } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
+import MContextMenu from '../../../components/MContextMenu'
+import MIconBtn from '../../../components/MIconBtn'
 import type { MTripSheetsProps } from '../MTripShell'
 import { useTranslation, translateApiError } from '../../../../i18n'
 import { useAddonStore } from '../../../../store/addonStore'
@@ -22,6 +24,7 @@ import { resolveTrackColor, inheritedTrackColor } from '../../../../components/M
 import { avatarSrc } from '../../../../utils/avatarSrc'
 import { safeHttpUrl } from '../../../../utils/safeUrl'
 import { openFile } from '../../../../utils/fileDownload'
+import { MTripPlaceVisits } from '../../collections/MVisitsSection'
 import { filesForPlace } from '../../../../utils/placeFiles'
 import { navigationTargetLabel, getNavigationTargets, openNavigationTarget } from '../../../../components/Planner/placeNavigation'
 import { addressWithoutCoordinates } from '../../../../components/Planner/placeCoordinates'
@@ -29,9 +32,14 @@ import { NavigationMenu } from '../../../../components/shared/NavigationMenu'
 import { getPlaceBookings, timedSlot } from '../../../../utils/dayMerge'
 import type { Assignment, Day, Reservation, TripMember } from '../../../../types'
 import PlacePhotoGallery from '../../../../components/Planner/PlacePhotoGallery'
-import { ActionCircle, Eyebrow, INNER_CLS } from './MTripSheetUi'
+import { displayTime, DETAIL_SECTION_TITLE } from './MTripSheetUi'
 import { FormSheetBody } from './PlSheetChrome'
 import { PlTagChips } from './PlTags'
+import { ITINERARY_TIME_CHIP } from '../MItineraryBookingCard'
+import { useSettingsStore } from '../../../../store/settingsStore'
+
+const SECTION_TITLE = `mb-2 ${DETAIL_SECTION_TITLE}`
+const DETAIL_GROUP = 'rounded-[14px] bg-m-ic'
 
 /**
  * Place inspector sheet (glass card), opened by the current place selection —
@@ -41,7 +49,8 @@ import { PlTagChips } from './PlTags'
  * attached files, plus the inspector action row.
  */
 export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
-  const { t, language } = useTranslation()
+  const { t, language, locale } = useTranslation()
+  const timeFormat = useSettingsStore(state => state.settings.time_format) || '24h'
   const place = planner.selectedPlace ?? null
   // Match the desktop inspector gate: while the Tours facet is loading, wait
   // before choosing a surface; once identified as a tour, its purpose-built
@@ -52,6 +61,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
   const canEditDays = planner.can('day_edit', planner.trip)
   const isTourPlace = place != null && planner.isTourPlace(place.id)
   const canManagePlace = canEditPlaces && !isTourPlace
+  const canUploadPlaceFiles = planner.canUploadFiles && !isTourPlace
   const collectionsEnabled = useAddonStore(s => s.isEnabled('collections'))
   const openSavePicker = useSaveToCollectionStore(s => s.open)
   const assistant = useAssistantAsk(planner.tripId)
@@ -68,6 +78,8 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
   const [navOpen, setNavOpen] = useState(false)
   const navBtnRef = useRef<HTMLButtonElement>(null)
   const [colorPickerOpen, setColorPickerOpen] = useState(false)
+  const [morePlaceId, setMorePlaceId] = useState<number | null>(null)
+  const moreOpen = open && morePlaceId === place?.id
 
   const close = () => {
     planner.setSelectedPlaceId(null)
@@ -76,6 +88,8 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
     setMovingIds(null)
     setParticipantPickerOpen(false)
     setColorPickerOpen(false)
+    setNavOpen(false)
+    setMorePlaceId(null)
   }
 
   const category = place?.category
@@ -110,12 +124,15 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
       .catch((err: unknown) => planner.toast.error(err instanceof Error ? err.message : t('common.unknownError')))
   }
 
-  // Participants belong to the assignment in the selected day (desktop parity).
-  const dayAssignments = planner.selectedDayId ? (planner.assignments[String(planner.selectedDayId)] || []) : []
-  const assignmentInDay = planner.selectedDayId
-    ? ((planner.selectedAssignmentId ? dayAssignments.find(a => a.id === planner.selectedAssignmentId) : null)
-      ?? dayAssignments.find(a => a.place?.id === place?.id))
-    : null
+  // An explicit visit (timeline tap) wins over the first match on the selected
+  // day. A stale selection for a different place must never supply its details.
+  const dayAssignments = planner.assignments[String(planner.selectedDayId)] ?? []
+  const matchingVisits = place ? dayAssignments.filter(assignment => (assignment.place_id ?? assignment.place?.id) === place.id) : []
+  const assignmentInDay = matchingVisits.find(assignment => assignment.id === planner.selectedAssignmentId) ?? matchingVisits[0]
+  const visitDay = planner.days.find(day => day.id === assignmentInDay?.day_id)
+  const visitStart = displayTime(assignmentInDay?.assignment_time ?? assignmentInDay?.place?.place_time, locale, timeFormat)
+  const visitEnd = displayTime(assignmentInDay?.assignment_end_time ?? assignmentInDay?.place?.end_time, locale, timeFormat)
+  const visitNote = assignmentInDay?.notes?.trim()
   // The bookings attached to that assignment. The desktop inspector shows this
   // strip; the phone sheet never did, so a booking reached from a map marker was
   // just as unreachable here, only invisibly so (#2012). All of them, because a
@@ -201,12 +218,31 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
     if (navTargets.length === 1) openNavigationTarget(navTargets[0])
     else if (navTargets.length > 1) setNavOpen(true)
   }
+  const website = safeHttpUrl(place?.website)
+  const moreActions = place ? [
+    ...(assistant.available ? [{
+      key: 'ask', label: t('assistant.context.ask'), icon: <Sparkles size={16} />,
+      onClick: () => { close(); assistant.askAbout(place.id) },
+    }] : []),
+    ...(collectionsEnabled && !isTourPlace ? [{
+      key: 'collection', label: t('inspector.saveToCollection'), icon: <Bookmark size={16} />, onClick: saveToCollection,
+    }] : []),
+    ...(website ? [{
+      key: 'website', label: t('inspector.website'), icon: <ExternalLink size={16} />,
+      onClick: () => window.open(website, '_blank', 'noopener,noreferrer'),
+    }] : []),
+    ...(canManagePlace ? [{
+      key: 'delete', label: t('common.delete'), icon: <Trash2 size={16} />,
+      onClick: () => { planner.handleDeletePlace(place.id); close() },
+    }] : []),
+  ] : []
 
   return (
-    <MSheet open={open} onClose={close} variant="card" form ariaLabel={place?.name}>
+    <>
+    <MSheet open={open} onClose={close} variant="card" form covered={moreOpen} ariaLabel={place?.name}>
       {place && (
         <>
-          <div className="flex-none px-[18px] pt-4">
+          <div className="m-fs-head flex-none px-[18px] pb-2 pt-4">
             <div className="flex items-start gap-3">
               {/* The picture opens the place's photos; it is changed in the editor.
                   It stands on the same leading edge as the cards below. */}
@@ -214,11 +250,11 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                 <PlacePhotoGallery place={place} language={language} label={t('places.openPhotos')} className="rounded-[16px]">
                   {place.image_url ? (
                     <div
-                      className="h-[52px] w-[52px] rounded-[16px] border-[1.5px] border-[color:var(--m-avbr)] bg-cover bg-center"
+                      className="size-11 rounded-[13px] border-[1.5px] border-[color:var(--m-avbr)] bg-cover bg-center"
                       style={{ backgroundImage: `url('${place.image_url}')` }}
                     />
                   ) : (
-                    <div className="flex h-[52px] w-[52px] items-center justify-center rounded-[16px] border-[1.5px] border-[color:var(--m-avbr)] bg-[color:var(--m-ic)]">
+                    <div className="flex size-11 items-center justify-center rounded-[13px] border-[1.5px] border-[color:var(--m-avbr)] bg-[color:var(--m-ic)]">
                       <CatIcon size={20} strokeWidth={1.8} className="text-m-muted" />
                     </div>
                   )}
@@ -228,7 +264,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                 <div className="flex items-start gap-1.5">
                   {/* The sheet is where a place is read in full, so its name wraps
                       onto as many lines as it needs, as on the desktop (#3140). */}
-                  <span dir="auto" className="min-w-0 break-words text-[1rem] font-bold leading-snug [overflow-wrap:anywhere]">{place.name}</span>
+                  <h2 dir="auto" className="min-w-0 break-words text-subtitle font-bold leading-tight [overflow-wrap:anywhere]">{place.name}</h2>
                   {/* Accepted out of the traveller's own recordings — the same
                       mark the desktop inspector carries. */}
                   {place.source === 'dawarich' && (
@@ -241,7 +277,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                     on the road the address is what the eye lands on. */}
                 {place.address && (
                   <div
-                    className={`mt-[2px] font-geist text-[0.6875rem] leading-[1.4] text-m-muted${navTargets.length > 0 ? ' cursor-pointer underline decoration-dotted underline-offset-2' : ''}`}
+                    className={`mt-px text-caption leading-snug text-m-muted${navTargets.length > 0 ? ' cursor-pointer underline decoration-dotted underline-offset-2' : ''}`}
                     {...(navTargets.length > 0
                       ? {
                           role: 'button',
@@ -277,194 +313,165 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                 )}
                 <PlTagChips tags={place.tags} />
               </div>
-              <button
-                type="button"
-                onClick={close}
-                aria-label={t('common.close')}
-                className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full bg-[color:var(--m-ic)]"
-              >
-                <X size={15} strokeWidth={2.2} />
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {canManagePlace && (
+                  <MIconBtn variant="neutral" size={34} ariaLabel={t('common.edit')} onClick={() => { planner.openPlaceEditor(place, assignmentInDay?.id ?? null); close() }}>
+                    <Pencil size={15} strokeWidth={2} aria-hidden />
+                  </MIconBtn>
+                )}
+                <MIconBtn variant="neutral" size={34} onClick={close} ariaLabel={t('common.close')}>
+                  <X size={15} strokeWidth={2.2} aria-hidden />
+                </MIconBtn>
+              </div>
             </div>
           </div>
 
           <FormSheetBody>
-            {place.phone && (
-              <a href={`tel:${place.phone}`} className="mt-3 flex items-center gap-[7px] text-[0.78125rem] font-medium">
-                <Phone size={13} strokeWidth={2} className="flex-none text-m-muted" />
-                {place.phone}
-              </a>
-            )}
-
-            {/* Collaborative rating (#1435) — tap a star to cast/clear your vote. */}
-            <div className={`mt-[10px] rounded-[14px] px-3 py-[10px] ${INNER_CLS}`}>
-              <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={isTourPlace ? undefined : handleRate} size={18} />
-            </div>
-
-            {place.description && (
-              <div className={`mt-[10px] rounded-[14px] px-3 py-[10px] ${INNER_CLS}`}>
-                <MarkdownText className="font-geist text-[0.75rem] leading-[1.5] text-m-muted [overflow-wrap:anywhere]">{place.description}</MarkdownText>
-              </div>
-            )}
-
-            {place.notes && (
-              <>
-                <Eyebrow className="mb-[6px] mt-3 uppercase">{t('mobileTrip.notes')}</Eyebrow>
-                <div className={`rounded-[14px] px-3 py-[10px] ${INNER_CLS}`}>
-                  <MarkdownText className="font-geist text-[0.75rem] leading-[1.5] text-m-muted [overflow-wrap:anywhere]">{place.notes}</MarkdownText>
-                </div>
-              </>
-            )}
-
-            {/* ── Track colour (#776) ── */}
-            {place.route_geometry && (
-              <>
-                <Eyebrow className="mb-[6px] mt-3 uppercase">{t('inspector.trackColor')}</Eyebrow>
-                <div className={`rounded-[14px] px-3 py-[10px] ${INNER_CLS}`}>
-                  {isTourPlace ? (
-                    <span aria-label={t('inspector.trackColor')} style={{ display: 'block', width: 24, height: 24, borderRadius: 12, background: resolveTrackColor(place) }} />
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setColorPickerOpen(v => !v)}
-                        aria-expanded={colorPickerOpen}
-                        className="flex w-full items-center justify-between gap-3"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <Route size={14} className="shrink-0 text-m-muted" />
-                          <span className="truncate font-geist text-[0.75rem] font-medium">
-                            {place.route_color ?? t('inspector.trackColorAuto')}
-                          </span>
-                        </span>
-                        <span
-                          className="h-6 w-6 shrink-0 rounded-full ring-1 ring-inset ring-black/10 dark:ring-white/15"
-                          style={{ background: resolveTrackColor(place) }}
-                        />
-                      </button>
-                      {colorPickerOpen && (
-                        <div className="mt-[10px] border-t border-[color:var(--m-faint)] pt-[10px]">
-                          <TrackColorPicker
-                            value={place.route_color ?? null}
-                            inheritedColor={inheritedTrackColor(place)}
-                            onChange={handleTrackColor}
-                          />
-                        </div>
-                      )}
-                    </>
+            {visitDay && (visitStart || visitEnd || visitNote) && (
+              <section aria-label={dayLabel(visitDay)} className={`${DETAIL_GROUP} mt-1 px-3 py-2.5`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                  <h3 className={`min-w-0 break-words ${DETAIL_SECTION_TITLE}`}>{dayLabel(visitDay)}</h3>
+                  {(visitStart || visitEnd) && (
+                    <span className={`${ITINERARY_TIME_CHIP} inline-flex items-center gap-1 tabular-nums text-m-ink`}>
+                      {visitStart && <VisitClock label={t('places.startTime')} value={visitStart} />}
+                      {visitStart && visitEnd && <ArrowRight size={12} className="text-m-muted rtl:rotate-180" aria-hidden />}
+                      {visitEnd && <VisitClock label={t('places.endTime')} value={visitEnd} />}
+                    </span>
                   )}
                 </div>
-              </>
+                {visitNote && (
+                  <div className="mt-1.5">
+                    <span className="sr-only">{t('places.assignmentNotes')}</span>
+                    <MarkdownText className="break-words text-caption leading-snug text-m-muted">{visitNote}</MarkdownText>
+                  </div>
+                )}
+              </section>
             )}
-
             {/* ── Day assignments ── */}
-            <Eyebrow className="mb-[6px] mt-3 uppercase">{t('mobileTrip.assignedDays')}</Eyebrow>
-            <div className="flex flex-wrap items-center gap-[6px]">
-              {placeAssignments.map(({ day, assignment }) => (
-                <span
-                  key={assignment.id}
-                  className={`flex items-center gap-1 rounded-full py-1 ps-[10px] text-[0.75rem] font-semibold ${INNER_CLS} ${canEditDays ? 'pe-1' : 'pe-[10px]'}`}
-                >
-                  {canEditDays && unassignedDays.length > 0 ? (
-                    // The day itself moves the stop to another one, keeping its time
-                    // and notes, where removing and adding it again would lose them.
+            {(placeAssignments.length > 0 || (canEditDays && unassignedDays.length > 0)) && (
+              <section className="mt-4">
+                <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
+                  <h3 className={DETAIL_SECTION_TITLE}>{t('mobileTrip.assignedDays')}</h3>
+                  {placeAssignments.length > 0 && canEditDays && unassignedDays.length > 0 && (
+                    <MIconBtn
+                      variant="neutral"
+                      size={34}
+                      onClick={() => { setMovingIds(null); setDayPickerOpen(v => !v) }}
+                      ariaLabel={t('inspector.addToDay')}
+                      ariaExpanded={dayPickerOpen}
+                    >
+                      <Plus size={16} strokeWidth={2} aria-hidden />
+                    </MIconBtn>
+                  )}
+                </div>
+                <div className={`${DETAIL_GROUP} divide-y divide-m-rowbr`}>
+                  {placeAssignments.map(({ day, assignment }) => (
+                    <div
+                      key={assignment.id}
+                      className="flex min-h-12 items-center gap-1 ps-3 pe-1.5 text-control font-semibold"
+                    >
+                      {canEditDays && unassignedDays.length > 0 ? (
+                        // The day itself moves the stop to another one, keeping its time
+                        // and notes, where removing and adding it again would lose them.
+                        <button
+                          type="button"
+                          onClick={() => { setDayPickerOpen(false); setMovingIds(moving?.assignment.id === assignment.id ? null : { placeId: place.id, assignmentId: assignment.id }) }}
+                          aria-label={t('mobileTrip.moveToDay')}
+                          aria-expanded={moving?.assignment.id === assignment.id}
+                          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start"
+                        >
+                          <span className="min-w-0 truncate">{dayLabel(day)}</span>
+                          <ArrowLeftRight size={14} strokeWidth={2} aria-hidden className="shrink-0 text-m-muted" />
+                        </button>
+                      ) : <span className="min-w-0 flex-1 truncate">{dayLabel(day)}</span>}
+                      {canEditDays && !isTourPlace && place.lat != null && place.lng != null && (
+                        // In or out of that day's route (#2532); the icon says which it is.
+                        <button
+                          type="button"
+                          onClick={() => { planner.tripActions.setAssignmentRouteExcluded(planner.tripId, day.id, assignment.id, !assignment.route_excluded).catch((err: unknown) => planner.toast.error(err instanceof Error ? err.message : t('common.unknownError'))) }}
+                          aria-label={assignment.route_excluded ? t('dayplan.includeInRoute') : t('dayplan.excludeFromRoute')}
+                          aria-pressed={!!assignment.route_excluded}
+                          className={`m-round-control grid size-10 shrink-0 place-items-center rounded-full ${assignment.route_excluded ? 'bg-m-act text-m-actfg' : 'text-m-muted active:bg-m-ic'}`}
+                        >
+                          <RouteOff size={15} strokeWidth={2} aria-hidden />
+                        </button>
+                      )}
+                      {canEditDays && (
+                        <button
+                          type="button"
+                          onClick={() => planner.handleRemoveAssignment(day.id, assignment.id)}
+                          aria-label={t('inspector.removeFromDay')}
+                          className="m-round-control grid size-10 shrink-0 place-items-center rounded-full text-m-muted active:bg-m-ic"
+                        >
+                          <X size={15} strokeWidth={2} aria-hidden />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {placeAssignments.length === 0 && (
                     <button
                       type="button"
-                      onClick={() => { setDayPickerOpen(false); setMovingIds(moving?.assignment.id === assignment.id ? null : { placeId: place.id, assignmentId: assignment.id }) }}
-                      aria-label={t('mobileTrip.moveToDay')}
-                      aria-expanded={moving?.assignment.id === assignment.id}
-                      className="flex items-center gap-1"
+                      onClick={() => setDayPickerOpen(v => !v)}
+                      aria-expanded={dayPickerOpen}
+                      className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-start text-control font-semibold"
                     >
-                      {dayLabel(day)}
-                      <ArrowLeftRight size={10} strokeWidth={2.4} aria-hidden="true" className="text-m-muted" />
-                    </button>
-                  ) : dayLabel(day)}
-                  {canEditDays && !isTourPlace && place.lat != null && place.lng != null && (
-                    // In or out of that day's route (#2532); the icon says which it is.
-                    <button
-                      type="button"
-                      onClick={() => { planner.tripActions.setAssignmentRouteExcluded(planner.tripId, day.id, assignment.id, !assignment.route_excluded).catch((err: unknown) => planner.toast.error(err instanceof Error ? err.message : t('common.unknownError'))) }}
-                      aria-label={assignment.route_excluded ? t('dayplan.includeInRoute') : t('dayplan.excludeFromRoute')}
-                      aria-pressed={!!assignment.route_excluded}
-                      className={`flex h-[18px] w-[18px] items-center justify-center rounded-full ${assignment.route_excluded ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'}`}
-                    >
-                      <RouteOff size={10} strokeWidth={2.4} />
+                      <Plus size={16} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+                      {t('inspector.addToDay')}
                     </button>
                   )}
-                  {canEditDays && (
-                    <button
-                      type="button"
-                      onClick={() => planner.handleRemoveAssignment(day.id, assignment.id)}
-                      aria-label={t('inspector.removeFromDay')}
-                      className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-muted"
-                    >
-                      <X size={10} strokeWidth={2.4} />
-                    </button>
-                  )}
-                </span>
-              ))}
-              {canEditDays && unassignedDays.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => { setMovingIds(null); setDayPickerOpen(v => !v) }}
-                  aria-label={t('inspector.addToDay')}
-                  aria-expanded={dayPickerOpen}
-                  className="flex h-[26px] w-[26px] items-center justify-center rounded-full border-[1.5px] border-dashed border-[color:var(--m-faint)] text-m-muted"
-                >
-                  <Plus size={13} strokeWidth={2.2} />
-                </button>
-              )}
-            </div>
-            {(dayPickerOpen || moving) && (
-              <div className="mt-[6px] max-h-[180px] overflow-y-auto rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] p-[6px]">
-                {moving && <Eyebrow className="px-[10px] pb-1 pt-[6px] uppercase">{t('mobileTrip.moveToDay')}</Eyebrow>}
-                {unassignedDays.map(d => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => {
-                      if (moving) moveToDay(moving, d.id)
-                      else planner.handleAssignToDay(place.id, d.id)
-                      setDayPickerOpen(false)
-                      setMovingIds(null)
-                    }}
-                    className="flex w-full items-center gap-2 rounded-[10px] px-[10px] py-[9px] text-start text-[0.78125rem] font-semibold"
-                  >
-                    <span className="min-w-0 flex-1 truncate">{dayLabel(d)}</span>
-                    {d.date && (
-                      <span className="flex-none font-geist text-[0.65625rem] text-m-faint">
-                        {new Date(`${d.date.slice(0, 10)}T00:00:00Z`).toLocaleDateString(planner.language, { day: 'numeric', month: 'short', timeZone: 'UTC' })}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
+                </div>
+                {(dayPickerOpen || moving) && (
+                  <div className="mt-[6px] max-h-[180px] overflow-y-auto rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] p-[6px]">
+                    {moving && <p className="px-[10px] pb-1 pt-[6px] text-caption font-medium text-m-muted">{t('mobileTrip.moveToDay')}</p>}
+                    {unassignedDays.map(d => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          if (moving) moveToDay(moving, d.id)
+                          else planner.handleAssignToDay(place.id, d.id)
+                          setDayPickerOpen(false)
+                          setMovingIds(null)
+                        }}
+                        className="flex w-full items-center gap-2 rounded-[10px] px-[10px] py-[9px] text-start text-[0.78125rem] font-semibold"
+                      >
+                        <span className="min-w-0 flex-1 truncate">{dayLabel(d)}</span>
+                        {d.date && (
+                          <span className="flex-none font-geist text-[0.65625rem] text-m-faint">
+                            {new Date(`${d.date.slice(0, 10)}T00:00:00Z`).toLocaleDateString(planner.language, { day: 'numeric', month: 'short', timeZone: 'UTC' })}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
 
             {/* ── Day-specific notes on the assignments (#2163) — the day label
                 only appears when the place sits on more than one day. ── */}
-            {placeAssignments.some(r => r.assignment.notes) && (
-              <>
-                <Eyebrow className="mb-[6px] mt-3 uppercase">{t('mobileTrip.assignmentNotes')}</Eyebrow>
+            {placeAssignments.some(r => r.assignment.id !== assignmentInDay?.id && r.assignment.notes) && (
+              <section className="mt-4">
+                <h3 className={SECTION_TITLE}>{t('mobileTrip.assignmentNotes')}</h3>
                 <div className="flex flex-col gap-[6px]">
-                  {placeAssignments.filter(r => r.assignment.notes).map(({ day, assignment }) => (
-                    <div key={assignment.id} className={`rounded-[14px] px-3 py-[10px] ${INNER_CLS}`}>
+                  {placeAssignments.filter(r => r.assignment.id !== assignmentInDay?.id && r.assignment.notes).map(({ day, assignment }) => (
+                    <div key={assignment.id} className={`${DETAIL_GROUP} px-3 py-2.5`}>
                       {placeAssignments.length > 1 && (
-                        <div className="mb-[2px] font-geist text-[0.625rem] font-semibold text-m-faint">
+                        <div className="mb-1 text-caption font-semibold text-m-muted">
                           {day.title || t('planner.dayN', { n: (day.day_number ?? planner.days.indexOf(day) + 1) || '?' })}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap [overflow-wrap:anywhere] font-geist text-[0.75rem] leading-[1.5] text-m-muted">{assignment.notes}</div>
+                      <div className="whitespace-pre-wrap text-caption leading-snug text-m-ink [overflow-wrap:anywhere]">{assignment.notes}</div>
                     </div>
                   ))}
                 </div>
-              </>
+              </section>
             )}
 
             {/* ── The bookings attached to this stop (#2012, #2201) ── */}
             {linkedReservations.length > 0 && (
-              <>
-                <Eyebrow className="mb-[6px] mt-3 uppercase">{t('reservations.title')}</Eyebrow>
+              <section className="mt-4">
+                <h3 className={SECTION_TITLE}>{t('reservations.title')}</h3>
                 <div className="flex flex-col gap-[6px]">
                   {linkedReservations.map(res => (
                     <button
@@ -472,54 +479,58 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                       type="button"
                       onClick={() => openRes(res)}
                       disabled={!canOpenRes(res)}
-                      className={`flex w-full items-center gap-2 rounded-[14px] px-3 py-[10px] text-start ${INNER_CLS}`}
+                      className={`${DETAIL_GROUP} flex min-h-11 w-full items-center gap-2 px-3 py-2.5 text-start`}
                     >
                       <span
                         className="h-2 w-2 flex-none rounded-full"
                         style={{ background: res.status === 'confirmed' ? 'var(--m-st-confirmed)' : 'var(--m-st-pending)' }}
                       />
-                      <span dir="auto" className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{res.title}</span>
-                      <span className="flex-none font-geist text-[0.65625rem] text-m-muted">
+                      <span dir="auto" className="min-w-0 flex-1 truncate text-control font-semibold">{res.title}</span>
+                      <span className="flex-none text-caption text-m-muted">
                         {res.status === 'confirmed' ? t('reservations.confirmed') : t('reservations.pending')}
                       </span>
                       {canOpenRes(res) && <ChevronRight size={14} strokeWidth={2} className="flex-none text-m-faint" />}
                     </button>
                   ))}
                 </div>
-              </>
+              </section>
             )}
 
             {/* ── Participants of the selected day's assignment ── */}
             {!isTourPlace && assignmentInDay && members.length > 1 && (
-              <>
-                <Eyebrow className="mb-[6px] mt-3 uppercase">{t('inspector.participants')}</Eyebrow>
-                <div className="flex flex-wrap items-center gap-[6px]">
+              <section className="mt-4">
+                <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
+                  <h3 className={DETAIL_SECTION_TITLE}>{t('inspector.participants')}</h3>
+                  {availableMembers.length > 0 && (
+                    <MIconBtn
+                      variant="neutral"
+                      size={34}
+                      onClick={() => setParticipantPickerOpen(v => !v)}
+                      ariaLabel={t('common.add')}
+                      ariaExpanded={participantPickerOpen}
+                    >
+                      <Plus size={16} strokeWidth={2} aria-hidden />
+                    </MIconBtn>
+                  )}
+                </div>
+                <div className={`${DETAIL_GROUP} flex flex-wrap items-center gap-1.5 p-2`}>
                   {activeMembers.map(m => (
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => { if (activeMembers.length > 1) removeParticipant(m.id) }}
-                      className={`flex items-center gap-[6px] rounded-full p-1 pe-[11px] ${INNER_CLS}`}
+                      onClick={() => removeParticipant(m.id)}
+                      disabled={activeMembers.length <= 1}
+                      className="flex min-h-10 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-m-rowbr bg-m-sheetop px-2 text-caption font-semibold"
                     >
                       <span className="flex h-[22px] w-[22px] flex-none items-center justify-center overflow-hidden rounded-full bg-m-act text-[0.625rem] font-bold text-m-actfg">
                         {(m.avatar_url || m.avatar)
                           ? <img src={m.avatar_url || avatarSrc(m.avatar)!} alt="" className="h-full w-full object-cover" />
                           : m.username?.[0]?.toUpperCase()}
                       </span>
-                      <span className="text-[0.75rem] font-semibold">{m.username}</span>
+                      <span className="min-w-0 truncate" dir="auto">{m.username}</span>
+                      {activeMembers.length > 1 && <X size={12} className="shrink-0 text-m-muted" aria-hidden />}
                     </button>
                   ))}
-                  {availableMembers.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setParticipantPickerOpen(v => !v)}
-                      aria-label={t('common.add')}
-                      aria-expanded={participantPickerOpen}
-                      className="flex h-[26px] w-[26px] items-center justify-center rounded-full border-[1.5px] border-dashed border-[color:var(--m-faint)] text-m-muted"
-                    >
-                      <Plus size={13} strokeWidth={2.2} />
-                    </button>
-                  )}
                 </div>
                 {participantPickerOpen && availableMembers.length > 0 && (
                   <div className="mt-[6px] max-h-[160px] overflow-y-auto rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] p-[6px]">
@@ -540,122 +551,182 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                     ))}
                   </div>
                 )}
-              </>
+              </section>
             )}
 
             {/* ── Files ── */}
-            <div className={`mt-3 rounded-[13px] px-3 py-[9px] ${INNER_CLS}`}>
-              <div
-                // Stays a div: the row carries the upload button, which may not
-                // nest inside another button.
-                role="button"
-                tabIndex={0}
-                aria-expanded={filesExpanded}
-                className="flex items-center gap-2"
-                onClick={() => { if (placeFiles.length > 0) setFilesExpanded(v => !v) }}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (placeFiles.length > 0) setFilesExpanded(v => !v) } }}
-              >
-                <Paperclip size={14} strokeWidth={2} className="flex-none text-m-muted" />
-                <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold">
-                  {placeFiles.length > 0 ? t('inspector.filesCount', { count: placeFiles.length }) : t('inspector.files')}
-                </span>
-                {planner.canUploadFiles && !isTourPlace && (
-                  <button
-                    type="button"
-                    onClick={e => { e.stopPropagation(); fileInputRef.current?.click() }}
-                    disabled={uploading}
-                    className="flex flex-none items-center gap-[5px] rounded-full bg-m-act px-[11px] py-[5px] text-[0.6875rem] font-semibold text-m-actfg disabled:opacity-40"
-                  >
-                    <Upload size={12} strokeWidth={2.2} />
-                    {t('common.upload')}
-                  </button>
-                )}
-              </div>
-              {filesExpanded && placeFiles.length > 0 && (
-                <div className="mt-2 flex flex-col gap-1">
-                  {placeFiles.map(f => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => openFile(f.url, f.original_name)}
-                      className="flex w-full items-center gap-2 rounded-[10px] bg-[color:var(--m-ic)] px-[10px] py-[7px] text-start"
-                    >
-                      <span dir="auto" className="min-w-0 flex-1 truncate text-[0.75rem] font-medium">{f.original_name}</span>
-                      <ExternalLink size={11} strokeWidth={2} className="flex-none text-m-faint" />
-                    </button>
-                  ))}
+            {(placeFiles.length > 0 || canUploadPlaceFiles) && (
+              <section className="mt-4">
+                <h3 className={SECTION_TITLE}>{t('inspector.files')}</h3>
+                <div className={DETAIL_GROUP}>
+                  <div className={`grid items-center gap-x-2 px-3 py-1 ${canUploadPlaceFiles ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-1'}`}>
+                    {placeFiles.length > 0 ? (
+                      <button type="button" aria-expanded={filesExpanded} onClick={() => setFilesExpanded(v => !v)} className="flex min-h-11 min-w-0 items-center gap-2 text-start text-caption font-semibold">
+                        <Paperclip size={16} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+                        <span className="min-w-0">{t('inspector.filesCount', { count: placeFiles.length })}</span>
+                        <ChevronDown size={14} className={`shrink-0 text-m-muted ${filesExpanded ? 'rotate-180' : ''}`} aria-hidden />
+                      </button>
+                    ) : (
+                      <p className="flex min-h-11 min-w-0 items-center gap-2 text-caption leading-snug text-m-muted">
+                        <Paperclip size={16} strokeWidth={2} className="shrink-0" aria-hidden />
+                        <span className="min-w-0 break-words">{t('mobileTrip.filesEmpty')}</span>
+                      </p>
+                    )}
+                    {canUploadPlaceFiles && (
+                      <MIconBtn
+                        variant="neutral"
+                        size={40}
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploading}
+                        ariaLabel={t(uploading ? 'files.uploading' : 'common.upload')}
+                        className="border border-m-rowbr !bg-m-sheetop"
+                      >
+                        <Upload size={17} strokeWidth={2} aria-hidden />
+                      </MIconBtn>
+                    )}
+                  </div>
+                  {filesExpanded && placeFiles.length > 0 && (
+                    <ul className="divide-y divide-m-rowbr border-t border-m-rowbr">
+                      {placeFiles.map(f => (
+                        <li key={f.id}>
+                          <button
+                            type="button"
+                            onClick={() => openFile(f.url, f.original_name)}
+                            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-start"
+                          >
+                            <FileText size={16} strokeWidth={1.8} className="shrink-0 text-m-muted" aria-hidden />
+                            <span dir="auto" className="min-w-0 flex-1 truncate text-caption font-medium">{f.original_name}</span>
+                            <ExternalLink size={14} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-              )}
-            </div>
+              </section>
+            )}
             <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleUpload} />
 
-            {/* ── Action row ── */}
-            <div className="mt-[14px] flex items-center gap-[7px]">
-              {assistant.available && (
-                <ActionCircle onClick={() => { close(); assistant.askAbout(place.id) }} label={t('assistant.context.ask')}>
-                  <Sparkles size={15} strokeWidth={2} />
-                </ActionCircle>
-              )}
-              {collectionsEnabled && !isTourPlace && (
-                <ActionCircle onClick={saveToCollection} label={t('inspector.saveToCollection')}>
-                  <Bookmark size={15} strokeWidth={2} />
-                </ActionCircle>
-              )}
-              {navTargets.length > 0 && (
-                <>
-                  <ActionCircle
-                    ref={navBtnRef}
-                    onClick={openDirections}
-                    label={navTargets.length === 1 ? navigationTargetLabel(navTargets[0], t) : t('inspector.navigation')}
-                  >
-                    <Navigation size={15} strokeWidth={2} />
-                  </ActionCircle>
-                  {navOpen && (
-                    <NavigationMenu
-                      targets={navTargets}
-                      anchor={navBtnRef.current}
-                      onClose={() => setNavOpen(false)}
-                      title={t('inspector.openWith')}
-                    />
+            {place.description && (
+              <section className="mt-4">
+                <h3 className={SECTION_TITLE}>{t('places.details.description')}</h3>
+                <div className={`${DETAIL_GROUP} px-3 py-2.5`}>
+                  <MarkdownText className="text-caption leading-snug text-m-ink [overflow-wrap:anywhere]">{place.description}</MarkdownText>
+                </div>
+              </section>
+            )}
+            {place.notes && (
+              <section className="mt-4">
+                <h3 className={SECTION_TITLE}>{t('mobileTrip.notes')}</h3>
+                <div className={`${DETAIL_GROUP} px-3 py-2.5`}>
+                  <MarkdownText className="text-caption leading-snug text-m-ink [overflow-wrap:anywhere]">{place.notes}</MarkdownText>
+                </div>
+              </section>
+            )}
+            {place.phone && (
+              <a href={`tel:${place.phone}`} className={`${DETAIL_GROUP} mt-4 flex min-h-11 items-center gap-2 px-3 py-2 text-control font-semibold`}>
+                <Phone size={16} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+                <span dir="ltr" className="min-w-0 break-words">{place.phone}</span>
+              </a>
+            )}
+            {place.route_geometry && (
+              <section className="mt-4">
+                <h3 className={SECTION_TITLE}>{t('inspector.trackColor')}</h3>
+                <div className={`${DETAIL_GROUP} px-3 py-2.5`}>
+                  {isTourPlace ? (
+                    <span aria-label={t('inspector.trackColor')} className="block size-6 rounded-full" style={{ background: resolveTrackColor(place) }} />
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setColorPickerOpen(v => !v)}
+                        aria-expanded={colorPickerOpen}
+                        className="flex min-h-8 w-full items-center justify-between gap-3 text-start"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Route size={16} className="shrink-0 text-m-muted" aria-hidden />
+                          <span className="truncate text-caption font-semibold">{place.route_color ?? t('inspector.trackColorAuto')}</span>
+                        </span>
+                        <span className="size-6 shrink-0 rounded-full border border-m-rowbr" style={{ background: resolveTrackColor(place) }} />
+                      </button>
+                      {colorPickerOpen && (
+                        <div className="mt-2 border-t border-m-rowbr pt-2">
+                          <TrackColorPicker
+                            value={place.route_color ?? null}
+                            inheritedColor={inheritedTrackColor(place)}
+                            onChange={handleTrackColor}
+                          />
+                        </div>
+                      )}
+                    </>
                   )}
-                </>
+                </div>
+              </section>
+            )}
+            <section className="mt-4">
+              <h3 className={SECTION_TITLE}>{t('places.details.fact.rating')}</h3>
+              <div className={`${DETAIL_GROUP} px-3 py-1 [&>div]:flex-wrap [&_[role=radio]]:min-h-10 [&_[role=radio]]:min-w-7 [&_[role=radio]]:items-center [&_[role=radio]]:justify-center`}>
+                <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={isTourPlace ? undefined : handleRate} size={18} hideEmptyLabel />
+              </div>
+            </section>
+            {planner.trip && <MTripPlaceVisits trip={planner.trip} place={place} language={language} t={t} />}
+
+          </FormSheetBody>
+          {(navTargets.length > 0 || (place.lat != null && place.lng != null) || moreActions.length > 0) && (
+            <div className="m-inspector-actions flex flex-none items-center gap-2 border-t border-m-rowbr px-[18px] pb-3 pt-2.5">
+              {navTargets.length > 0 && (
+                <button
+                  type="button"
+                  ref={navBtnRef}
+                  onClick={openDirections}
+                  aria-label={navTargets.length === 1 ? navigationTargetLabel(navTargets[0], t) : t('inspector.navigation')}
+                  aria-haspopup={navTargets.length > 1 ? 'menu' : undefined}
+                  aria-expanded={navTargets.length > 1 ? navOpen : undefined}
+                  className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-m-act px-3 py-1.5 text-body font-semibold text-m-actfg"
+                >
+                  <Navigation size={16} strokeWidth={2} className="shrink-0" aria-hidden />
+                  <span className="min-w-0 break-words">{t('inspector.navigation')}</span>
+                </button>
               )}
               {place.lat != null && place.lng != null && (
-                <ActionCircle onClick={showOnMap} label={t('mobileTrip.showOnMap')}>
-                  <MapIcon size={15} strokeWidth={2} />
-                </ActionCircle>
+                <MIconBtn variant="neutral" size={44} onClick={showOnMap} ariaLabel={t('mobileTrip.showOnMap')}>
+                  <MapIcon size={16} strokeWidth={2} aria-hidden />
+                </MIconBtn>
               )}
-              {safeHttpUrl(place.website) && (
-                <ActionCircle
-                  onClick={() => window.open(safeHttpUrl(place.website)!, '_blank', 'noopener,noreferrer')}
-                  label={t('inspector.website')}
+              {moreActions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMorePlaceId(place.id)}
+                  aria-label={t('mobileNav.more')}
+                  aria-haspopup="dialog"
+                  className="m-round-control ms-auto grid size-11 shrink-0 place-items-center rounded-full border border-m-rowbr bg-m-ic text-m-ink"
                 >
-                  <ExternalLink size={15} strokeWidth={2} />
-                </ActionCircle>
-              )}
-              {canManagePlace && (
-                <ActionCircle
-                  onClick={() => { planner.openPlaceEditor(place, assignmentInDay?.id ?? null); close() }}
-                  label={t('common.edit')}
-                  primary
-                  className="ms-auto"
-                >
-                  <Pencil size={15} strokeWidth={2} />
-                </ActionCircle>
-              )}
-              {canManagePlace && (
-                <ActionCircle
-                  onClick={() => { planner.handleDeletePlace(place.id); close() }}
-                  label={t('common.delete')}
-                  danger
-                >
-                  <Trash2 size={15} strokeWidth={2} />
-                </ActionCircle>
+                  <MoreHorizontal size={18} strokeWidth={2} aria-hidden />
+                </button>
               )}
             </div>
-          </FormSheetBody>
+          )}
+          {navOpen && (
+            <NavigationMenu
+              targets={navTargets}
+              anchor={navBtnRef.current}
+              onClose={() => setNavOpen(false)}
+              title={t('inspector.openWith')}
+            />
+          )}
         </>
       )}
     </MSheet>
+    <MContextMenu open={moreOpen} title={place?.name ?? ''} actions={moreActions} onClose={() => setMorePlaceId(null)} />
+    </>
+  )
+}
+
+function VisitClock({ label, value }: { label: string; value: string }) {
+  return (
+    <span>
+      <span className="sr-only">{label} </span>
+      <span dir="ltr">{value}</span>
+    </span>
   )
 }

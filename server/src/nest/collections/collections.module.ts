@@ -16,6 +16,7 @@ import { AppConfigModule } from '../app-config/app-config.module';
 import { McpSharedModule } from '../mcp-shared/mcp-shared.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PermissionsModule } from '../permissions/permissions.module';
+import { PlaceChangesModule } from '../place-changes/place-changes.module';
 import { PlaceImportModule } from '../place-import/place-import.module';
 import { PlacesModule } from '../places/places.module';
 import { buildStorageUploadOptions } from '../storage/storage-upload.factory';
@@ -62,6 +63,8 @@ import { MulterModule } from '@nestjs/platform-express';
     // Copying saved places into a trip runs the places domain's journey hook, and
     // the copy tool sends its place events the way every MCP tool does.
     PlacesModule,
+    // PLC-14: every write of a saved place's details keeps its history, in the write's transaction.
+    PlaceChangesModule,
     McpSharedModule,
     MikroOrmModule.forFeature([
       Collections,

@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    '{provider} hit a limit after the route was calculated. The route preview is still available.',
+  'assistant.card.tour.longDetour': 'This route takes a long detour. Check the track on the map before adding it.',
   'assistant.step.planningWalk': 'Planning the walk',
   'assistant.step.planningRoute': 'Planning the route',
   'assistant.step.readingTour': 'Reading the tour',

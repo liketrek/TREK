@@ -129,8 +129,11 @@ describe('ReservationsPanel views', () => {
     const row = screen.getByRole('button', { name: 'Kaiseki dinner' });
     await user.click(within(row).getByRole('button', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalledWith(dinner);
-    await user.click(within(row).getByRole('button', { name: 'Set to Confirmed' }));
+    await user.click(row);
+    const detail = await screen.findByRole('dialog', { name: 'Kaiseki dinner' });
+    await user.click(within(detail).getByRole('button', { name: 'Set to Confirmed' }));
     expect(toggleReservationStatus).toHaveBeenCalledWith(1, 1202);
+    await user.click(within(detail).getByRole('button', { name: 'Close' }));
     await user.click(within(row).getByRole('button', { name: 'Delete' }));
     expect(screen.getByText(/will be permanently deleted/)).toBeInTheDocument();
     const deletes = screen.getAllByRole('button', { name: 'Delete' });
@@ -144,7 +147,9 @@ describe('ReservationsPanel views', () => {
     window.__addToast = ((message: string) => { toasts.push(message); return 1; }) as unknown as typeof window.__addToast;
     useTripStore.setState({ toggleReservationStatus: vi.fn(async () => { throw new Error('offline'); }) } as never);
     renderPanel();
-    await user.click(within(screen.getByRole('article', { name: 'Kaiseki dinner' })).getByRole('button', { name: 'Set to Confirmed' }));
+    await user.click(within(screen.getByRole('article', { name: 'Kaiseki dinner' })).getByRole('button', { name: 'Kaiseki dinner' }));
+    const detail = await screen.findByRole('dialog', { name: 'Kaiseki dinner' });
+    await user.click(within(detail).getByRole('button', { name: 'Set to Confirmed' }));
     await waitFor(() => expect(toasts.length).toBe(1));
     delete window.__addToast;
   });
@@ -274,11 +279,11 @@ describe('ReservationsPanel views', () => {
   it('FE-PLANNER-RESVIEW-016: a card opens the detail on click or Enter, and Close shuts it', async () => {
     const user = userEvent.setup();
     renderPanel();
-    await user.click(screen.getByRole('article', { name: 'LH 716' }));
+    await user.click(within(screen.getByRole('article', { name: 'LH 716' })).getByRole('button', { name: 'LH 716' }));
     expect(screen.getByRole('dialog', { name: 'LH 716' })).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog', { name: 'LH 716' })).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'LH 716' })).toBeNull();
-    screen.getByRole('article', { name: 'LH 716' }).focus();
+    within(screen.getByRole('article', { name: 'LH 716' })).getByRole('button', { name: 'LH 716' }).focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('dialog', { name: 'LH 716' })).toBeInTheDocument();
   });
@@ -286,7 +291,7 @@ describe('ReservationsPanel views', () => {
   it('FE-PLANNER-RESVIEW-017: deleting the booking the detail shows closes the detail first', async () => {
     const user = userEvent.setup();
     renderPanel();
-    await user.click(screen.getByRole('article', { name: 'Kaiseki dinner' }));
+    await user.click(within(screen.getByRole('article', { name: 'Kaiseki dinner' })).getByRole('button', { name: 'Kaiseki dinner' }));
     expect(screen.getByRole('dialog', { name: 'Kaiseki dinner' })).toBeInTheDocument();
     await user.click(within(screen.getByRole('article', { name: 'Kaiseki dinner' })).getByRole('button', { name: 'Delete' }));
     const deletes = screen.getAllByRole('button', { name: 'Delete' });

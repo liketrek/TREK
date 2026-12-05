@@ -35,6 +35,8 @@ const map: TranslationStrings = {
   'map.location.unavailable': 'Mövcud yerinizi müəyyən etmək mümkün olmadı.',
   'map.location.timeout':
     'Məkanınızı müəyyən etmək çox vaxt apardı. Səmanın daha açıq göründüyü yerdə yenidən cəhd edin.',
+  'map.placeNames.show': 'Məkan adlarını göstər',
+  'map.placeNames.hide': 'Məkan adlarını gizlət',
 
   'map.overview.show': 'Bütün səyahəti göstər',
   'map.lock.lock': 'Xəritə görünüşünü kilidlə',
@@ -54,6 +56,7 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D üçün WebGL2 lazımdır, bu brauzer isə onu təqdim etmir. Xəritə 2D olaraq qalır.',
   'map.offlineBasemap': 'Oflayn xəritə',
   'map.offlineShowStored': 'Oflayn xəritəni göstər',
+  'map.templateClassic': 'Xəritə şablonu klassik 2D-də',
 };
 
 export default map;

@@ -60,6 +60,7 @@ function mapEl(over: Partial<Record<string, unknown>> = {}): BookElement {
     ...common, ...typeset, id: 'mp-1', kind: 'map',
     style: 'minimal', showLand: true, showRoute: true, showPins: true, showLabels: false,
     countries: ['IS'],
+    tripId: null, country: null, dayDate: null, stop: null,
     points: stats.points.map(p => ({ lat: p.lat, lng: p.lng, label: p.label })),
     ...over,
   } as BookElement

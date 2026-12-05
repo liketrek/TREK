@@ -15,6 +15,7 @@ import { placeToSaveTarget } from '../Collections/saveTarget'
 import type { Place, Category, Day, AssignmentsMap } from '../../types'
 import { getGoogleMapsUrlForPlace } from './placeGoogleMaps'
 import { placeMatchesSearch } from '../../utils/placeSearch'
+import { useTripVisitedIds } from '../../hooks/useTripVisitedIds'
 import { matchesCategoryFilter, matchesPlacesFilter } from '../../utils/placesFilter'
 import { safeHttpUrl } from '../../utils/safeUrl'
 import { plannedPlaceIds, plannedPlaceIdsForDay, type PlannedAccommodation } from '../../utils/plannedPlaces'
@@ -194,16 +195,17 @@ export function usePlacesSidebar(props: PlacesSidebarProps) {
   )
   const plannedFilterIds = plannedInDayIds ?? plannedIds
   const dayScoped = filter === 'planned' && plannedInDayIds !== null
+  const visitedIds = useTripVisitedIds(tripId)
 
   const filtered = useMemo(() => {
     const list = poolPlaces.filter(p => {
-      if (!matchesPlacesFilter(p, { filter, categoryFilters, ratingFilter }, { plannedIds, plannedFilterIds })) return false
+      if (!matchesPlacesFilter(p, { filter, categoryFilters, ratingFilter }, { plannedIds, plannedFilterIds, visitedIds })) return false
       if (!placeMatchesSearch(p, search)) return false
       if (localityFilter && !matchesLocality(localityOf.get(p.id), localityFilter)) return false
       return true
     })
     return sortPlaces(list, placesSort, language)
-  }, [poolPlaces, filter, categoryFilters, search, plannedIds, plannedFilterIds, ratingFilter, localityFilter, localityOf, placesSort, language])
+  }, [poolPlaces, filter, categoryFilters, search, plannedIds, plannedFilterIds, visitedIds, ratingFilter, localityFilter, localityOf, placesSort, language])
 
   /**
    * How many places each "show" choice would leave, under the category and search
@@ -218,9 +220,10 @@ export function usePlacesSidebar(props: PlacesSidebarProps) {
       all: base.length,
       unplanned: base.filter(p => !plannedIds.has(p.id)).length,
       planned: base.filter(p => plannedFilterIds.has(p.id)).length,
+      visited: base.filter(p => visitedIds.has(p.id)).length,
       tracks: base.filter(p => p.route_geometry).length,
     } satisfies Record<PlacesFilter, number>
-  }, [poolPlaces, categoryFilters, search, plannedIds, plannedFilterIds])
+  }, [poolPlaces, categoryFilters, search, plannedIds, plannedFilterIds, visitedIds])
 
   /** The filters narrowing the list besides the search box, for the badge on the filter button. */
 
@@ -316,7 +319,7 @@ export function usePlacesSidebar(props: PlacesSidebarProps) {
     markSelectionVisited, markVisitedBusy,
     exitSelectMode, toggleSelected, toggleCategoryFilter, dayPickerPlace, setDayPickerPlace,
     mobileShowDays, setMobileShowDays,
-    hasTracks, plannedIds, plannedFilterIds, dayScoped, filtered, registerPlaceRow, isAssignedToSelectedDay, inDaySet,
+    hasTracks, hasVisited: visitedIds.size > 0 || filter === 'visited', plannedIds, plannedFilterIds, dayScoped, filtered, registerPlaceRow, isAssignedToSelectedDay, inDaySet,
     openContextMenu, placeMenuItems,
   }
 }

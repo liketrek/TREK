@@ -30,7 +30,10 @@ export interface JourneyOffer {
   surface: AssistantJourneySurface;
 }
 
-/** The controllers of the journal: the journey and its entries, its map and tracks, its recorded days and imports. */
+/**
+ * The controllers of the journal: the journey and its entries, its map and
+ * tracks, its recorded days and imports, and the drafts made from its photos.
+ */
 const JOURNAL_CONTROLLERS: ReadonlySet<string> = new Set([
   'JourneyMcp',
   'JourneyPhotoLinksMcp',
@@ -38,6 +41,7 @@ const JOURNAL_CONTROLLERS: ReadonlySet<string> = new Set([
   'JourneyTracksMcp',
   'JourneyRecordingsMcp',
   'JourneyDayImportMcp',
+  'JourneyEntriesFromPhotosMcp',
 ]);
 
 /**

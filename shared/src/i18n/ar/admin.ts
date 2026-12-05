@@ -891,8 +891,9 @@ const admin: TranslationStrings = {
   'admin.tabs.github': 'GitHub',
   'admin.addons.catalog.journey.name': 'يوميات',
   'admin.addons.catalog.journey.description': 'تتبّع الرحلات ويوميات سفر مع تسجيلات الوصول والصور وقصص كل يوم',
-  'admin.addons.catalog.collections.name': 'المجموعات',
-  'admin.addons.catalog.collections.description': 'اجمع الأماكن من أي رحلة في قوائم مسماة وأعد استخدامها',
+  'admin.addons.catalog.collections.name': 'أماكني',
+  'admin.addons.catalog.collections.description':
+    'كل مكان من رحلاتك وقوائمك في عرض واحد، مع قوائم مسمّاة لجمعها وإعادة استخدامها',
   'admin.passkey.title': 'تسجيل الدخول بمفتاح المرور',
   'admin.passkey.cardHint': 'اسمح للمستخدمين بتسجيل الدخول باستخدام مفاتيح المرور (WebAuthn). معطّل افتراضيًا.',
   'admin.passkey.login': 'تفعيل تسجيل الدخول بمفتاح المرور',
@@ -1069,7 +1070,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'اتصال واحد للمساعد ولاستيراد الحجوزات. يتيح MCP لتطبيقات الذكاء الاصطناعي الأخرى استخدام TREK.',
   'admin.addons.ai.setup': 'إعداد الذكاء الاصطناعي',
-  'admin.addons.ai.dialogSub': 'الاتصال الذي يتشاركه المساعد والتحليل بالذكاء الاصطناعي، وما يُسمح لكل منهما به.',
   'admin.addons.ai.tab.connection': 'الاتصال',
   'admin.addons.ai.parsing.readsWith': 'يقرأ الحجوزات باستخدام',
   'admin.addons.ai.parsing.own': 'اتصال خاص',
@@ -1171,5 +1171,8 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'شكرًا لك. تُشارك تفاصيل الأماكن الآن.',
   'admin.servicesCard.title': 'البحث عن الأماكن والتوجيه',
   'admin.servicesCard.hint': 'خدمات TREK الخاصة، والمزوّد الذي يجيب عن البحث والنقل العام، وسجل البحث.',
+  'admin.atlasCompare.subtitle':
+    'يرى المسافرون في هذه النسخة ترتيب Atlas وشارات بعضهم بعضًا. ويمكن لكل مستخدم إخفاء نفسه.',
+  'admin.atlasCompare.title': 'الترتيب والملفات الشخصية',
 };
 export default admin;

@@ -49,6 +49,18 @@ const tr: NotificationLocale = {
       title: 'Koleksiyon daveti',
       body: `${p.actor} sizi bir koleksiyonu paylaşmaya davet etti. Kabul etmek veya reddetmek için TREK’i açın.`,
     }),
+    journey_invite: (p) => ({
+      title: `Seyahat daveti: "${p.journey}"`,
+      body: `${p.actor} sizi "${p.journey}" seyahatine ekledi. Görmek için TREK'i açın.`,
+    }),
+    journey_comment: (p) => ({
+      title: `"${p.journey}" seyahatinde yeni yorum`,
+      body: `${p.actor}, "${p.journey}" seyahatinde "${p.entry}" için yorum yaptı.`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `"${p.journey}" seyahatinde yenilik`,
+      body: `"${p.journey}" seyahatinde okunacak yeni bir şey var.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'tr', {
         one: `${p.count} fotoğraf paylaşıldı`,
@@ -123,6 +135,17 @@ const tr: NotificationLocale = {
     ctaIntro: 'Şifreyi sıfırla',
     expiry: 'Bu bağlantı 60 dakika içinde sona erer.',
     ignore: 'Bu isteği siz yapmadıysanız, bu e-postayı güvenle yok sayabilirsiniz — şifreniz değişmeyecektir.',
+  },
+  journeySubscription: {
+    confirmSubject: '"{journey}" aboneliğinizi onaylayın',
+    confirmBody:
+      '"{journey}" seyahatinde yeni bir şey olduğunda e-posta almak istediniz. Başlamak için adresinizi onaylayın. Bu siz değilseniz bu e-postayı yok sayın, başka bir şey gönderilmeyecek.',
+    confirmCta: 'Aboneliği onayla',
+    digestSubject: '"{journey}" seyahatinde yenilik',
+    digestIntro: '"{journey}" seyahatinde okunacak yeni bir şey var:',
+    digestCta: 'Seyahati oku',
+    footer: 'Bu e-postayı bu seyahati takip ettiğiniz için alıyorsunuz.',
+    unsubscribe: 'Abonelikten çık',
   },
 };
 

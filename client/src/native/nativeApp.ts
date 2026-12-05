@@ -2,7 +2,7 @@ import { App } from '@capacitor/app';
 import { Keyboard } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { closeTopOverlay } from '../mobile/overlayStack';
+import { closeTopOverlay } from '../hooks/overlayStack';
 import { useSettingsStore } from '../store/settingsStore';
 import { isEffectivelyOffline } from '../sync/networkMode';
 import { checkAppUpdate, hasNativeFeature, loadNativeCapabilities } from './capabilities';
@@ -96,11 +96,11 @@ export function startNativeApp(): void {
     if (isEffectivelyOffline()) return;
     // Not refreshed this time is no harm: the next launch tries again. An app
     // older than the offline copy has no such method, which is no failure.
-    keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language, isNativeAndroid()).catch(
-      (err: unknown) => {
-        if (!isUnimplemented(err)) reportNativeFailure(err);
-      }
-    );
+    keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language, {
+      nativeStore: isNativeAndroid(),
+    }).catch((err: unknown) => {
+      if (!isUnimplemented(err)) reportNativeFailure(err);
+    });
   }, OFFLINE_SHELL_DELAY_MS);
 }
 

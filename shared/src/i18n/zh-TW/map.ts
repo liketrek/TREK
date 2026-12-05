@@ -29,6 +29,8 @@ const map: TranslationStrings = {
   'map.location.denied': '定位權限已被封鎖。請檢查裝置設定,已安裝的應用程式擁有與瀏覽器分開的定位權限。',
   'map.location.unavailable': '無法判斷你的位置。',
   'map.location.timeout': '定位花費的時間過長。請在能看到天空的開闊位置重試。',
+  'map.placeNames.show': '顯示地名',
+  'map.placeNames.hide': '隱藏地名',
   'map.overview.show': '顯示整趟行程',
   'map.lock.lock': '鎖定地圖視角',
   'map.lock.unlock': '讓地圖跟隨所選項目',
@@ -44,5 +46,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D 需要 WebGL2，而此瀏覽器不支援。地圖維持 2D。',
   'map.offlineBasemap': '離線地圖',
   'map.offlineShowStored': '顯示離線地圖',
+  'map.templateClassic': '地圖模板以經典 2D 顯示',
 };
 export default map;

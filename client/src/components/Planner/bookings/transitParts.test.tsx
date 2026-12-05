@@ -42,7 +42,7 @@ describe('transitSummary', () => {
 describe('TransitLegs', () => {
   it('FE-PLANNER-BKTRANSIT-005: a ride shows its line, stops and facts', () => {
     render(<TransitLegs legs={[ride]} />);
-    const line = screen.getByText('U2');
+    const line = screen.getByText('U2').parentElement;
     expect(line).toHaveStyle({ background: '#dc2626', color: '#ffffff' });
     expect(screen.getByText('Alexanderplatz')).toBeInTheDocument();
     expect(screen.getByText('Eberswalder Str.')).toBeInTheDocument();
@@ -71,14 +71,14 @@ describe('TransitLegs', () => {
 
   it('FE-PLANNER-BKTRANSIT-007: a line without its own colour and a leg without times or name', () => {
     render(<TransitLegs legs={[{ mode: 'BUS', from: { name: 'A' }, to: { name: 'B' } }, { mode: 'WALK' }]} compact />);
-    expect(screen.getByText('BUS')).toHaveStyle({ background: 'var(--bg-tertiary)' });
+    expect(screen.getByText('BUS').parentElement).toHaveStyle({ background: 'var(--bg-tertiary)' });
     expect(screen.getByText('Walk to')).toBeInTheDocument();
     expect(screen.queryByText(/min$/)).toBeNull();
   });
 
   it('FE-PLANNER-BKTRANSIT-008: a coloured line without a text colour is written in white', () => {
     render(<TransitLegs legs={[{ mode: 'TRAM', line: 'M10', line_color: '#16a34a', from: { name: 'A', time: '09:00' }, to: { name: 'B' } }]} />);
-    expect(screen.getByText('M10')).toHaveStyle({ color: '#fff' });
+    expect(screen.getByText('M10').parentElement).toHaveStyle({ color: '#fff' });
     expect(screen.getByText('09:00')).toBeInTheDocument();
   });
 });

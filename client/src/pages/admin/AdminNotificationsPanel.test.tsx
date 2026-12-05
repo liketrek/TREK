@@ -1,6 +1,5 @@
 // FE-ADMMTX-001 to FE-ADMMTX-011
 import { http, HttpResponse } from 'msw';
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../../tests/helpers/msw/server';
 import { act, fireEvent, render, screen, waitFor } from '../../../tests/helpers/render';

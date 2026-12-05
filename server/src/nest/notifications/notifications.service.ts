@@ -238,6 +238,30 @@ const EVENT_NOTIFICATION_CONFIG: Record<string, EventNotifConfig> = {
     navigateTextKey: 'notif.action.view_collection',
     navigateTarget: (p) => (p.collectionId ? `/collections/${p.collectionId}` : '/collections'),
   },
+  // Somebody added you to their journey (#1669): the button opens it.
+  journey_invite: {
+    inAppType: 'navigate',
+    titleKey: 'notif.journey_invite.title',
+    textKey: 'notif.journey_invite.text',
+    navigateTextKey: 'notif.action.view_journey',
+    navigateTarget: (p) => (p.journeyId ? `/journey/${p.journeyId}` : '/journey'),
+  },
+  // Somebody commented under an entry of your journey (#1702): the button opens it.
+  journey_comment: {
+    inAppType: 'navigate',
+    titleKey: 'notif.journey_comment.title',
+    textKey: 'notif.journey_comment.text',
+    navigateTextKey: 'notif.action.view_journey',
+    navigateTarget: (p) => (p.journeyId ? `/journey/${p.journeyId}` : '/journey'),
+  },
+  // The daily digest: something new was published in a journey you are on (#1669).
+  journey_entry_published: {
+    inAppType: 'navigate',
+    titleKey: 'notif.journey_entry_published.title',
+    textKey: 'notif.journey_entry_published.text',
+    navigateTextKey: 'notif.action.view_journey',
+    navigateTarget: (p) => (p.journeyId ? `/journey/${p.journeyId}` : '/journey'),
+  },
   photos_shared: {
     inAppType: 'navigate',
     titleKey: 'notif.photos_shared.title',

@@ -898,8 +898,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'Behörigheter',
   'admin.addons.catalog.journey.name': 'Journey', // same-as-en
   'admin.addons.catalog.journey.description': 'Resespårning och resedagbok med incheckningar, foton och dagliga inlägg',
-  'admin.addons.catalog.collections.name': 'Samlingar',
-  'admin.addons.catalog.collections.description': 'Samla platser från alla resor i namngivna listor och återanvänd dem',
+  'admin.addons.catalog.collections.name': 'Mina platser',
+  'admin.addons.catalog.collections.description':
+    'Varje plats från dina resor och listor i en enda vy, med namngivna listor att samla och återanvända dem i',
   'admin.passkey.title': 'Inloggningsnyckel',
   'admin.passkey.cardHint': 'Låter användare att logga in med inloggningsnyckel (WebAuthn). Avstängt som standard.',
   'admin.passkey.login': 'Aktivera inloggningsnyckel',
@@ -1038,7 +1039,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'En anslutning för assistenten och bokningsimporten. Med MCP kan andra AI-appar använda TREK.',
   'admin.addons.ai.setup': 'Konfigurera AI',
-  'admin.addons.ai.dialogSub': 'Anslutningen som assistenten och AI-tolkningen delar, och vad var och en får göra.',
   'admin.addons.ai.tab.connection': 'Anslutning',
   'admin.addons.ai.parsing.readsWith': 'Läser bokningar med',
   'admin.addons.ai.parsing.own': 'Egen anslutning',
@@ -1146,5 +1146,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Platssökning och vägvisning',
   'admin.servicesCard.hint':
     'TREKs egna tjänster, vilken leverantör som svarar på sökning och kollektivtrafik, och sökloggen.',
+  'admin.atlasCompare.subtitle':
+    'Resenärer på den här instansen ser Atlas-rankningen och varandras märken. Varje användare kan fortfarande dölja sig själv.',
+  'admin.atlasCompare.title': 'Rankning och profiler',
 };
 export default admin;

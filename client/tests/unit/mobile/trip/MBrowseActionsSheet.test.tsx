@@ -95,21 +95,23 @@ describe('MBrowseActionsSheet', () => {
     })
   })
 
-  it('FE-MOB-BRACT-009: the day list is collapsed by default and expands on tap', () => {
+  it('FE-MOB-BRACT-009: day attachment opens the picker and Back returns to the place actions', () => {
     setup()
-    const toggle = screen.getByRole('button', { name: /Add to a day\?/ })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    const attach = screen.getByRole('button', { name: 'Add to which day?' })
     expect(screen.queryByRole('button', { name: /Tokyo Bay/ })).not.toBeInTheDocument()
 
-    fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(attach)
+    expect(screen.getByRole('dialog', { name: 'Add to which day?' })).toBeVisible()
     expect(screen.getByRole('button', { name: /Day 1/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Tokyo Bay/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('button', { name: 'View details' })).toBeVisible()
   })
 
-  it('FE-MOB-BRACT-010: the quick-add payload opens with the day list already expanded and dated', async () => {
+  it('FE-MOB-BRACT-010: quick-add opens the dated day picker directly', async () => {
     const { planner, shell } = setup({}, { sheet: { id: 'bract', payload: { placeId: 77, dayPicker: true } } })
-    expect(screen.getByRole('button', { name: /Add to a day\?/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('dialog', { name: 'Add to which day?' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'View details' })).not.toBeInTheDocument()
     expect(screen.getByText('Thu, Apr 2')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Tokyo Bay/ }))
@@ -156,7 +158,7 @@ describe('MBrowseActionsSheet', () => {
     expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Save to Collection/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Add to a day/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add to which day?' })).toBeInTheDocument()
     expect(planner.handleDeletePlace).not.toHaveBeenCalled()
   })
 
@@ -183,14 +185,14 @@ describe('MBrowseActionsSheet', () => {
     expect(screen.getByRole('button', { name: /View details/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Add to a day\?/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add to which day?' })).not.toBeInTheDocument()
     // Saving to a personal collection is not a trip edit — it stays.
     expect(screen.getByRole('button', { name: /Save to Collection/ })).toBeInTheDocument()
   })
 
   it('FE-MOB-BRACT-014: hides the day section for a trip without days', () => {
     setup({ days: [] })
-    expect(screen.queryByRole('button', { name: /Add to a day\?/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add to which day?' })).not.toBeInTheDocument()
   })
 
   it('FE-MOB-BRACT-015: keeps the card content while the sheet plays its exit animation', () => {

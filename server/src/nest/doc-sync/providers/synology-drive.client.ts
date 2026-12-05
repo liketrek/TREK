@@ -1,3 +1,4 @@
+import { stripTrailingSlashes } from '@trek/shared';
 import { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
 import type { DocsyncErrorCode } from '@trek/shared';
@@ -336,8 +337,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim();
   const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return withScheme
-    .replace(/\/+$/, '')
+  return stripTrailingSlashes(withScheme)
     .replace(/\/webapi\/(entry|auth|query)\.cgi$/i, '')
     .replace(/\/webapi$/i, '');
 }

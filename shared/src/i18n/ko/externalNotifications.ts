@@ -48,6 +48,18 @@ const ko: NotificationLocale = {
       title: '컬렉션 초대',
       body: `${p.actor}이(가) 컬렉션 공유에 초대했습니다. TREK을 열어 수락하거나 거절하세요.`,
     }),
+    journey_invite: (p) => ({
+      title: `여정 초대: "${p.journey}"`,
+      body: `${p.actor}님이 회원님을 여정 "${p.journey}"에 추가했습니다. TREK을 열어 확인하세요.`,
+    }),
+    journey_comment: (p) => ({
+      title: `"${p.journey}"에 새 댓글`,
+      body: `${p.actor}님이 여정 "${p.journey}"의 "${p.entry}"에 댓글을 남겼습니다.`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `"${p.journey}"의 새 소식`,
+      body: `여정 "${p.journey}"에 새로 읽을 내용이 있습니다.`,
+    }),
     photos_shared: (p) => ({
       title: `사진 ${p.count}장이 공유되었습니다`,
       body: `${p.actor}이(가) "${p.trip}"에서 사진 ${p.count}장을 공유했습니다.`,
@@ -111,6 +123,17 @@ const ko: NotificationLocale = {
     ctaIntro: '비밀번호 재설정',
     expiry: '이 링크는 60분 후에 만료됩니다.',
     ignore: '본인이 요청하지 않으셨다면 이 이메일을 무시하셔도 됩니다 — 비밀번호는 변경되지 않습니다.',
+  },
+  journeySubscription: {
+    confirmSubject: '"{journey}" 구독을 확인하세요',
+    confirmBody:
+      '여정 "{journey}"에 새 소식이 올라오면 이메일을 받도록 요청하셨습니다. 시작하려면 주소를 확인하세요. 본인이 요청하지 않았다면 이 이메일을 무시하세요. 더 이상 아무것도 보내지 않습니다.',
+    confirmCta: '구독 확인',
+    digestSubject: '"{journey}"의 새 소식',
+    digestIntro: '"{journey}"에 새로 읽을 내용이 있습니다:',
+    digestCta: '여정 읽기',
+    footer: '이 여정을 팔로우하고 있어 이 이메일을 받았습니다.',
+    unsubscribe: '구독 취소',
   },
 };
 

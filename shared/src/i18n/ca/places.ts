@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Descripció i notes',
+  'places.formContactSection': 'Contacte i fitxers',
   'places.addPlace': 'Afegeix un lloc / activitat',
   'places.addToSelectedDay': 'Afegeix al dia obert',
   'places.addPlaceShort': 'Lloc nou',
@@ -55,6 +57,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Es mostra només el dia obert',
   'places.dayScopedClear': 'Mostra tot el viatge',
   'places.filterTracks': 'Rutes',
+  'places.filterVisited': 'Visitat',
   'places.filterByRating': 'Filtra per valoració',
   'places.sortBy': 'Ordena per',
   'places.sortNewest': 'Afegits recentment',

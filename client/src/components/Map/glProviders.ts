@@ -1,3 +1,9 @@
+import { MAPLIBRE_FROM_TEMPLATE, MAPLIBRE_OFM_AUTO, OPENFREEMAP_DEFAULT_STYLE } from '@trek/shared'
+
+// The server builds its CSP from the same shared map defaults, so the style a
+// MapLibre map falls back to is always one the policy lets it fetch.
+export { OPENFREEMAP_DEFAULT_STYLE }
+
 export type GlMapProvider = 'mapbox-gl' | 'maplibre-gl'
 
 export interface GlStylePreset {
@@ -7,7 +13,6 @@ export interface GlStylePreset {
 }
 
 export const MAPBOX_DEFAULT_STYLE = 'mapbox://styles/mapbox/standard'
-export const OPENFREEMAP_DEFAULT_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 
 export const MAPBOX_STYLE_PRESETS: GlStylePreset[] = [
   { name: 'Mapbox Standard', url: MAPBOX_DEFAULT_STYLE, tags: ['3D', 'Apple-like'] },
@@ -47,6 +52,28 @@ export function normalizeStyleForProvider(provider: GlMapProvider, style?: strin
     return isOpenFreeMapStyle(trimmed) ? trimmed : OPENFREEMAP_DEFAULT_STYLE
   }
   return trimmed
+}
+
+/**
+ * A maplibre_style keyword (trek:template, trek:ofm-auto) rather than a style
+ * URL. Only the trip and journey maps resolve one (useEffectiveMapEngine); every
+ * other reader of the slot goes through normalizeStyleForProvider and draws the
+ * default, as a client from before the keywords does.
+ */
+export function isMapLibreKeyword(style?: string | null): boolean {
+  const trimmed = (style || '').trim()
+  return trimmed === MAPLIBRE_FROM_TEMPLATE || trimmed === MAPLIBRE_OFM_AUTO
+}
+
+/**
+ * What the settings forms keep in the MapLibre slot: an OpenFreeMap style or a
+ * keyword, anything else becomes Liberty. The forms load and save through this
+ * rather than normalizeStyleForProvider, which would turn a keyword into Liberty
+ * on the first unchanged save.
+ */
+export function normalizeMapLibreSelection(style?: string | null): string {
+  const trimmed = (style || '').trim()
+  return isMapLibreKeyword(trimmed) ? trimmed : normalizeStyleForProvider('maplibre-gl', trimmed)
 }
 
 /** The settings key that holds the style for a given GL provider. */

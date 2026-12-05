@@ -33,7 +33,12 @@ import { docFailed } from './document-provider';
 import { DocumentProviderRegistry } from './document-provider.registry';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { HttpException, Injectable } from '@nestjs/common';
-import { DOCSYNC_SECRET_MASK, type DocsyncConnectionInput, type DocsyncLinkInput } from '@trek/shared';
+import {
+  stripTrailingSlashes,
+  DOCSYNC_SECRET_MASK,
+  type DocsyncConnectionInput,
+  type DocsyncLinkInput,
+} from '@trek/shared';
 
 import crypto from 'crypto';
 
@@ -252,7 +257,7 @@ export class DocSyncConfigService {
    * SSRF guard rejects for a reason other than being private.
    */
   async validateBaseUrl(raw: string): Promise<DocResult<{ url: string; isPrivate: boolean }>> {
-    const trimmed = raw.trim().replace(/\/+$/, '');
+    const trimmed = stripTrailingSlashes(raw.trim());
     if (!trimmed) return { success: false, error: { code: 'unreachable', detail: 'empty url' } };
     const verdict = await checkSsrf(trimmed);
     if (!verdict.allowed && !verdict.isPrivate) {

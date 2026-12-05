@@ -62,6 +62,7 @@ export const ASSISTANT_DENIED_TOOLS: Readonly<Record<string, string>> = {
   add_journey_contributor: 'changes who can see the journey',
   update_journey_contributor_role: 'changes who can see the journey',
   remove_journey_contributor: 'changes who can see the journey',
+  delete_journey_photos: 'deletes uploaded photos for good, with no way back, and its card could only name their ids',
   invite_to_collection: 'invites a person; the model could pick whom',
   send_vacay_invite: 'invites a person; the model could pick whom',
   share_vacay_calendar: 'shares a calendar with a person',
@@ -74,6 +75,9 @@ export const ASSISTANT_DENIED_TOOLS: Readonly<Record<string, string>> = {
   get_journey_share_link: 'reads a public link token',
   create_journey_share_link: 'mints a public link token',
   delete_journey_share_link: 'belongs with the share links above',
+  add_journey_comment: "speaks in the user's name to the journey's people and the readers of its share link",
+  list_journey_subscribers: 'reads the email addresses of people without an account, which would reach the AI provider',
+  remove_journey_subscriber: 'belongs with the followers above',
   get_trip_calendar_feed: 'reads a calendar feed token',
   enable_trip_calendar_feed: 'mints a calendar feed token',
   rotate_trip_calendar_feed: 'mints a calendar feed token',
@@ -85,6 +89,7 @@ export const ASSISTANT_DENIED_TOOLS: Readonly<Record<string, string>> = {
   import_places_from_url: 'fetches an address the model chooses',
   read_trip_file: 'would send documents such as passports to the AI provider',
   upload_trip_file: 'writes a file the model made up',
+  import_journey_gpx_days: 'keeps a recorded route, which must come from a real file, never one the model writes',
   create_category: 'changes the categories of every user',
   update_category: 'changes the categories of every user',
   delete_category: 'changes the categories of every user',
@@ -240,6 +245,8 @@ const JOURNEY_WRITE_CONTROLLERS: ReadonlySet<string> = new Set([
   'JourneyTracksMcp',
   'JourneyRecordingsMcp',
   'JourneyDayImportMcp',
+  'JourneySocialMcp',
+  'JourneyEntriesFromPhotosMcp',
   'TripJournalLinkMcp',
 ]);
 
@@ -302,12 +309,23 @@ type ToolGroups = Readonly<Record<string, ToolGroup>>;
  * listed here, nor added by a package (`toolControllers` in its cards),
  * belongs to the core, which every step offers.
  */
+export const BOOKING_TOOL_GROUP = 'bookings';
+export const TOUR_TOOL_GROUP = 'tours';
+
 const CORE_TOOL_GROUPS: ToolGroups = {
-  bookings: {
+  [BOOKING_TOOL_GROUP]: {
     about:
       "The trip's bookings: flights, trains, stays and every other reservation, the hotels and other " +
-      'accommodation, airports and the live status of a flight.',
-    controllers: ['ReservationsMcp', 'ReservationsReadMcp', 'AccommodationsMcp', 'AirportsMcp', 'FlightLiveMcp'],
+      'accommodation, airports, the live status of a flight, and the bookings and tours a place of the trip is ' +
+      'about (linking them to it).',
+    controllers: [
+      'ReservationsMcp',
+      'ReservationsReadMcp',
+      'AccommodationsMcp',
+      'AirportsMcp',
+      'FlightLiveMcp',
+      'PlaceActivitiesMcp',
+    ],
     tripPart: true,
   },
   packing: {
@@ -327,7 +345,7 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     controllers: ['TagsMcp', 'TripTagsMcp', 'CategoriesMcp'],
     tripPart: true,
   },
-  tours: {
+  [TOUR_TOOL_GROUP]: {
     about:
       'Tours: hikes (also over several days in stages), city walks, bike tours (road, gravel, mountain bike), ' +
       'runs (road and trail), rides, paddling and ski and winter tours; plan and save every one of them, change ' +
@@ -381,6 +399,8 @@ const CORE_TOOL_GROUPS: ToolGroups = {
       'JourneyBookPhotosMcp',
       'JourneyRecordingsMcp',
       'JourneyDayImportMcp',
+      'JourneySocialMcp',
+      'JourneyEntriesFromPhotosMcp',
       'TripJournalLinkMcp',
       'MemoriesMcp',
       'DawarichMcp',
@@ -391,12 +411,27 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     controllers: ['VacayMcp', 'SchoolHolidaysMcp'],
   },
   atlas: {
-    about: 'Atlas: visited countries and regions, the bucket list, and both checked against the Dawarich recordings.',
-    controllers: ['AtlasMcp', 'DawarichAtlasMcp'],
+    about:
+      'Atlas: visited countries and regions, the bucket list, flights, badges and other travellers, and both checked against the Dawarich recordings.',
+    controllers: ['AtlasMcp', 'AtlasGlobeMcp', 'DawarichAtlasMcp'],
   },
   collections: {
-    about: 'Collections: saved places across trips, their labels and ratings.',
-    controllers: ['CollectionsMcp'],
+    about:
+      'Collections and all places: saved places across trips, their labels and ratings, every place of the user ' +
+      'in one library, the places that are one and the same (linking, merging and undoing a merge, duplicates), ' +
+      'the tags of their lists and trips, the lists linked to this trip and the places visited on past trip days, with ' +
+      'their photos and files, the history of who changed which detail of a place, and the bookings and tours ' +
+      'a saved place or a place of the library is about.',
+    controllers: [
+      'CollectionsMcp',
+      'PlaceVotesLibraryMcp',
+      'PlacesLibraryMcp',
+      'PlaceIdentitiesMcp',
+      'TripCollectionsMcp',
+      'PlaceVisitsMcp',
+      'PlaceHistoryMcp',
+      'SavedPlaceActivitiesMcp',
+    ],
   },
   collab: {
     about: 'Trip chat: notes, polls, shared links and messages to the people on the trip.',

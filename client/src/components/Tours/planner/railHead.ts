@@ -2,7 +2,7 @@ import { createContext, use } from 'react';
 import { NEUTRAL_TINT } from '../../shared/DialogShell';
 
 /** The head band of a tours rail: ruled off from the rail under it, as the desktop planner shows it. */
-export const RAIL_HEAD = 'flex flex-none items-start gap-2 border-b border-edge-faint px-3 py-2.5';
+export const RAIL_HEAD = 'trek-tour-rail-head flex flex-none items-start gap-2 border-b border-edge-faint px-3 py-2.5';
 
 /** The head as a rounded band of its own, inset and shaped like the cards under it. */
 const FLOATING_RAIL_HEAD =

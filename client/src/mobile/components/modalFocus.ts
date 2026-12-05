@@ -35,7 +35,11 @@ export function useModalFocus(panel: RefObject<HTMLElement | null>, shown: boole
   useEffect(() => {
     if (!shown) return;
     const previous = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    return () => previous?.focus();
+    const element = panel.current;
+    element?.focus();
+    return () => {
+      const active = document.activeElement;
+      if (active === document.body || element?.contains(active)) previous?.focus();
+    };
   }, [panel, shown]);
 }

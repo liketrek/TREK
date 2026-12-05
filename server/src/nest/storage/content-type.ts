@@ -1,3 +1,5 @@
+import { rasterImageType } from '../../utils/media-format';
+
 import path from 'node:path';
 
 /**
@@ -39,4 +41,11 @@ const MIME_BY_EXT: Record<string, string> = {
 
 export function contentTypeFor(key: string): string {
   return MIME_BY_EXT[path.extname(key).toLowerCase()] ?? 'application/octet-stream';
+}
+
+export function journeyInlineType(key: string): string | undefined {
+  const type = contentTypeFor(key);
+  if (type.startsWith('video/')) return type;
+  if (path.extname(key).toLowerCase() === '.m4v') return 'video/mp4';
+  return rasterImageType(key);
 }

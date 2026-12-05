@@ -351,7 +351,7 @@ describe('MJourneyEntrySheet full editor', () => {
     expect(screen.getByText('Weather')).toBeInTheDocument();
     expect(screen.getByText('Tags')).toBeInTheDocument();
     // An empty entry_date falls back to today (the LOCAL date), an empty gallery locks the picker.
-    expect(dateTrigger()).toHaveAccessibleName(shownDate(localIsoDate()));
+    expect(dateTrigger()).toHaveAccessibleName(`Date: ${shownDate(localIsoDate())}`);
     expect(timeField()).toHaveValue('');
     expect(screen.getByRole('button', { name: 'From Gallery' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Upload photos' })).toBeEnabled();
@@ -382,9 +382,9 @@ describe('MJourneyEntrySheet full editor', () => {
     expect(screen.getByDisplayValue('Queues')).toBeInTheDocument();
     expect(screen.getByText('food')).toBeInTheDocument();
     expect(screen.getByText('city')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Good' }).className).not.toContain('text-m-muted');
-    expect(screen.getByRole('button', { name: 'Sunny' }).className).toContain('bg-m-act');
-    expect(screen.getByRole('button', { name: 'Rainy' }).className).toContain('text-m-muted');
+    expect(screen.getByRole('button', { name: 'Good', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sunny', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rainy', pressed: false })).toBeInTheDocument();
   });
 
   it('FE-MOB-JENTRY-005: saves title, story, date, time, pros, cons, tags, mood and weather', async () => {
@@ -482,8 +482,7 @@ describe('MJourneyEntrySheet full editor', () => {
     const user = userEvent.setup();
     const { onSave } = mountSheet(buildEntry({ id: 5, tags: ['food', 'city'] }));
 
-    const chip = screen.getByText('city');
-    await user.click(chip.querySelector('button') as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Delete city' }));
     expect(screen.queryByText('city')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -742,8 +741,8 @@ describe('MJourneyEntrySheet full editor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Rough' }));
     await user.click(screen.getByRole('button', { name: 'Snowy' }));
-    expect(screen.getByRole('button', { name: 'Rough' }).className).toContain('text-m-muted');
-    expect(screen.getByRole('button', { name: 'Snowy' }).className).not.toContain('bg-m-act');
+    expect(screen.getByRole('button', { name: 'Rough', pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Snowy', pressed: false })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -945,13 +944,13 @@ describe('MJourneyEntrySheet read-only', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '1st' })).not.toBeInTheDocument();
     expect(screen.queryAllByRole('button', { name: /Add another/ })).toHaveLength(0);
-    expect(screen.getByDisplayValue('Gelato')).toHaveAttribute('readonly');
-    expect(screen.getByDisplayValue('Queues')).toHaveAttribute('readonly');
-    expect(screen.getByDisplayValue('Rome')).toHaveAttribute('readonly');
-    expect(dateTrigger()).toBeDisabled();
-    expect(timeField()).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Good' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Sunny' })).toBeDisabled();
+    expect(screen.getByText('Gelato')).toBeInTheDocument();
+    expect(screen.getByText('Queues')).toBeInTheDocument();
+    expect(screen.getByText('Rome')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Rome')).not.toBeInTheDocument();
+    expect(screen.queryByText('Date')).not.toBeInTheDocument();
+    expect(screen.getByText('Good')).toBeInTheDocument();
+    expect(screen.getByText('Sunny')).toBeInTheDocument();
     expect(screen.getByText('food')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Add tag')).not.toBeInTheDocument();
   });
@@ -962,7 +961,7 @@ describe('MJourneyEntrySheet read-only', () => {
     expect(screen.getByText('Give this moment a name...')).toBeInTheDocument();
     expect(screen.queryByText('Pros & Cons')).not.toBeInTheDocument();
     expect(screen.queryByText('Tags')).not.toBeInTheDocument();
-    expect(screen.getByText('Mood')).toBeInTheDocument();
+    expect(screen.queryByText('Mood')).not.toBeInTheDocument();
   });
 
   it('FE-MOB-JENTRY-030: closes a read-only sheet without a discard prompt', async () => {
@@ -970,7 +969,7 @@ describe('MJourneyEntrySheet read-only', () => {
     const user = userEvent.setup();
     const { onClose } = mountSheet(buildEntry({ id: 5, title: 'Rome' }), { readOnly: true });
 
-    await user.click(screen.getAllByRole('button', { name: 'Cancel' })[1]);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -1000,7 +999,7 @@ describe('MJourneyEntrySheet reading view', () => {
     expect(screen.queryByText('Date')).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Leave out of the route' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Draft' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Good' })).toBeInTheDocument();
+    expect(screen.getByText('Good')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Neutral' })).not.toBeInTheDocument();
     expect(screen.queryByText('Weather')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
@@ -1021,10 +1020,11 @@ describe('MJourneyEntrySheet reading view', () => {
     expect(document.querySelector('[data-touch-drag]')).toBeNull();
   });
 
-  it('FE-MOB-JENTRY-061: a viewer without the editor keeps the locked sheet it always had', () => {
+  it('FE-MOB-JENTRY-061: a viewer sees only saved metadata and no edit action', () => {
     mountSheet(buildEntry({ id: 5, mood: 'good' }), { readOnly: true });
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Neutral' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Neutral' })).not.toBeInTheDocument();
+    expect(screen.getByText('Good')).toBeInTheDocument();
   });
 });
 
@@ -1065,12 +1065,11 @@ describe('MJourneyEntrySheet route switch', () => {
     expect(onSave.mock.calls[0][0].stats_excluded).toBeUndefined();
   });
 
-  it('FE-MOB-JENTRY-054: shows a left-out entry\'s switch to a viewer, locked', () => {
+  it('FE-MOB-JENTRY-054: shows the route exclusion as a status to a viewer', () => {
     mountSheet(buildEntry({ id: 5, stats_excluded: true }), { readOnly: true });
 
-    const toggle = screen.getByRole('switch', { name: 'Leave out of the route' });
-    expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(toggle).toBeDisabled();
+    expect(screen.getByText('Leave out of the route')).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Leave out of the route' })).not.toBeInTheDocument();
   });
 });
 
@@ -1269,17 +1268,26 @@ describe('MJourneyEntrySheet external photos', () => {
     expect(probes).toBe(0);
   });
 
-  it('FE-MOB-JENTRY-042: opens the embedded picker for a connected provider', async () => {
+  it('FE-MOB-JENTRY-042: opens a full-screen photo picker for a connected provider', async () => {
     useConnectedImmich();
     const user = userEvent.setup();
     mountSheet(buildEntry({ id: 5, location_lat: 41.9, location_lng: 12.5, location_name: 'Rome' }), { photoProviders: immich });
+    await user.type(screen.getByPlaceholderText('Give this moment a name...'), 'Draft title');
 
     await user.click(await screen.findByRole('button', { name: 'External photos' }));
 
-    expect(await screen.findByTestId('journey-provider-picker-embedded')).toBeInTheDocument();
-    expect(screen.getByText('Nearby photos first · Rome')).toBeInTheDocument();
+    const picker = await screen.findByRole('dialog', { name: 'Immich' });
+    expect(picker).toHaveClass('h-full');
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(picker).toHaveTextContent('Nearby photos first Rome');
     // A single provider needs no chip row.
     expect(screen.queryByTestId('journey-external-provider-immich')).not.toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Immich' })).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue('Draft title')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeVisible();
   });
 
   it('FE-MOB-JENTRY-043: stays out of the quick capture sheet', async () => {
@@ -1300,7 +1308,7 @@ describe('MJourneyEntrySheet external photos', () => {
     await user.click(await screen.findByAltText(''));
     await user.click(screen.getByRole('button', { name: 'Add (1)' }));
 
-    const queued = await screen.findByRole('button', { name: /1 queued · Clear/ });
+    const queued = await screen.findByRole('button', { name: /1 queued Clear/ });
     expect(queued).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -1321,7 +1329,7 @@ describe('MJourneyEntrySheet external photos', () => {
     await user.click(await screen.findByRole('button', { name: 'External photos' }));
     await user.click(await screen.findByAltText(''));
     await user.click(screen.getByRole('button', { name: 'Add (1)' }));
-    await user.click(await screen.findByRole('button', { name: /1 queued · Clear/ }));
+    await user.click(await screen.findByRole('button', { name: /1 queued Clear/ }));
 
     expect(screen.queryByRole('button', { name: /queued/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));

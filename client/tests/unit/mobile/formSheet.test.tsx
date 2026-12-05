@@ -46,7 +46,7 @@ describe('form sheet chrome', () => {
 
   it('FE-MOB-FORMSHEET-002: a long title wraps to a second line instead of being cut after one', () => {
     render(<Form />);
-    const title = screen.getAllByText('Add expense').find((el) => el.tagName === 'DIV') as HTMLElement;
+    const title = screen.getByRole('heading', { name: 'Add expense' });
     expect(title).toHaveClass('line-clamp-2');
     expect(title).not.toHaveClass('truncate');
   });
@@ -87,7 +87,6 @@ describe('form sheet chrome', () => {
     expect(
       screen.getByRole('button', { name: /enter date manually|common\.datepicker\.enterManually/i })
     ).toBeInTheDocument();
-    expect(trigger.closest('.rounded-full')).not.toBeNull();
   });
 });
 

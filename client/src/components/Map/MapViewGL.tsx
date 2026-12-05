@@ -20,17 +20,19 @@ import { placeMarkerFrame, placeMarkerLook, type PlaceMarkerFlags } from './mark
 import { bottomChromePadding } from './mapChromePadding'
 import { useSelectionCameraGL } from './useSelectionCameraGL'
 import { markerPhotoHtml, placePhotoFull, placePhotoUrl } from './placePhoto'
-import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from './mapboxSetup'
+import { isStandardFamily } from './mapboxSetup'
+import { applyGl3d, glMapOptions } from './glMapOptions'
 import { attachLocationMarker, type LocationMarkerHandle } from './locationMarkerMapbox'
 import { ReservationMapboxOverlay } from './reservationsMapbox'
 import { useFlightAircraftGL } from './useFlightAircraftGL'
 import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import { visibleRouteReservations } from '../../utils/reservationRoutes'
 import { safeHexColor } from '../../utils/safeColor'
-import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, type GlMapProvider } from './glProviders'
+import type { GlMapProvider } from './glProviders'
+import type { GlStyle } from './glBasemap'
+import { useGlStyle } from './useGlStyle'
 import { useStandardBasemapConfig } from './useStandardBasemapConfig'
 import { buildGlMap, initialMapStyle } from './glSupport'
-import { mapboxTileCacheRequest, tileCacheActive } from '../../native/tileCache'
 import LocationButton from './LocationButton'
 import { useIsPhone } from '../../mobile/useIsPhone'
 import { useGeolocation } from '../../hooks/useGeolocation'
@@ -47,7 +49,7 @@ import { useDawarichTrailGL } from './useDawarichTrailGL'
 import { bindDayBoundaryDrag } from './dayBoundaryDrag'
 import NightPauseTooltip from './NightPauseTooltip'
 import PlaceHoverCard from './PlaceHoverCard'
-import { ratingBadgeHtml } from './ratingBadge'
+import { cornerBadgeHtml } from './ratingBadge'
 import type { Poi } from './poiCategories'
 import { poiPinParts } from './poiMarker'
 import { addGpxTrackLayers, GPX_HIT_LAYER_ID, hasGpxTrackLayers, selectGpxTrack, setGpxTracks } from './gpxTrackLayers'
@@ -58,6 +60,8 @@ import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '../../constants/mapDefault
 import { alongShortestArc, computeMapViewport, TILE_SIZE_GL } from '../../utils/mapViewport'
 import { onRealWorld } from '../../utils/worldCopy'
 import { bindPoiDropTarget } from './poiDropTarget'
+import { tagPlaceName } from './placeNameLabels'
+import { useGlPlaceNames } from './usePlaceNameLayout'
 import {
   PLACE_CLUSTER_CIRCLE_LAYER_ID, PLACE_CLUSTER_COUNT_LAYER_ID, PLACE_CLUSTER_SOURCE_ID,
   addPlaceClusterLayers, drawClusterBubbles, expandCluster,
@@ -105,8 +109,8 @@ const NO_DAYS: Day[] = []
 /** The GL renderer: the shared map contract plus the engine it is bound to. */
 interface Props extends MapViewProps {
   glProvider?: GlMapProvider
-  /** Draws this style instead of the user's: the offline basemap (offlineBasemap.ts). */
-  styleOverride?: string
+  /** Draws this style instead of the user's own: the offline basemap or a resolved keyword (useGlStyle). */
+  styleOverride?: GlStyle
   /**
    * The GL engine, injected instead of imported. Both SDKs used to be pulled in
    * statically here, so a single 2.8 MB chunk carried mapbox-gl and maplibre-gl
@@ -144,22 +148,7 @@ function createMarkerElement(place: Place & PlaceMarkerFlags & { category_color?
 
   // Same corner, same rule as the Leaflet map: numbers when the place is planned into a
   // day, the rating when it is not.
-  let badgeHtml = look.showRating ? ratingBadgeHtml((place as { rating_avg?: number | null }).rating_avg) : ''
-  if (orderNumbers && orderNumbers.length > 0) {
-    const label = orderNumbers.join(' · ')
-    badgeHtml = `<span style="
-      position:absolute;bottom:-2px;right:-2px;
-      min-width:18px;height:${orderNumbers.length > 1 ? 16 : 18}px;border-radius:${orderNumbers.length > 1 ? 8 : 9}px;
-      padding:0 ${orderNumbers.length > 1 ? 4 : 3}px;
-      background:rgba(255,255,255,0.94);
-      border:1.5px solid rgba(0,0,0,0.15);
-      box-shadow:0 1px 4px rgba(0,0,0,0.18);
-      display:flex;align-items:center;justify-content:center;
-      font-size:${orderNumbers.length > 1 ? 7.5 : 9}px;font-weight:800;color:#111827;
-      font-family:var(--font-system);line-height:1;
-      box-sizing:border-box;white-space:nowrap;
-    ">${label}</span>`
-  }
+  const badgeHtml = cornerBadgeHtml(orderNumbers, (place as { rating_avg?: number | null }).rating_avg, look.showRating, -2)
 
   const wrap = document.createElement('div')
   // Do NOT set `position: relative` here — GL map libraries ship
@@ -368,6 +357,7 @@ function plannerWaypointPinCss(size: number, selected: boolean): string {
 
 export function MapViewGL({
   places = NO_PLACES,
+  placeNames = false,
   dayPlaces = NO_PLACES,
   tripId,
   routeVias = NO_ROUTE_VIAS,
@@ -435,8 +425,6 @@ export function MapViewGL({
   ...assistant
 }: Props) {
   const { t } = useTranslation()
-  const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
-  const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
   const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token || '')
   // The same stored choice the Leaflet map reads, so the two renderers agree.
   const globalBaseLayer = useSettingsStore(s => s.settings.map_base_layer) || 'default'
@@ -453,10 +441,10 @@ export function MapViewGL({
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
   const isMapLibre = glProvider === 'maplibre-gl'
-  const glStyle = styleOverride ?? styleForActiveProvider(glProvider, rawMapboxStyle, rawMaplibreStyle)
   const enableMapbox3d = !isMapLibre && mapbox3d
   const [mapReady, setMapReady] = useState(false)
   const [readyMap, setReadyMap] = useState<FerrataGlMap | null>(null) // the ready map, read without touching mapRef
+  useGlPlaceNames(placeNames ? readyMap : null) // place names beside the pins (#2796)
   // Hover tooltip — a cursor-following name/category/address card, matching the
   // Leaflet map's overlay exactly (no anchored popup, no photo thumbnail).
   const [hoverPlace, setHoverPlace] = useState<MapHoverInfo | null>(null)
@@ -481,6 +469,7 @@ export function MapViewGL({
   const containerRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any | null>(null)
+  const { style: glStyle, latestStyle, rebuildKey } = useGlStyle(glProvider, styleOverride, mapRef)
   const hazardPopupFactory = useCallback(() => new gl.Popup({ className: 'map-tooltip trek-hazard-popup', maxWidth: '320px' }), [gl])
   useHazardLayerGL(mapRef.current, mapReady, hazards, hazardPopupFactory)
   useTourMapLayersGL(mapReady ? readyMap : null, ferrataLayer, tourLayers)
@@ -936,10 +925,10 @@ export function MapViewGL({
   // nothing left to do on mount.
   const framedOnMountRef = useRef(false)
 
-  // Build/rebuild the map on provider/style/token/3d change
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !mapboxToken)) return
     if (!isMapLibre) gl.accessToken = mapboxToken
+    const styleAtCreation = latestStyle.current
 
     // Open framed on the places rather than on the caller's default: a trip in Japan should
     // show Japan straight away, not the world view followed by a flight across the planet.
@@ -952,24 +941,20 @@ export function MapViewGL({
     framedOnMountRef.current = framed !== null
     const initial = framed ?? { center, zoom }
 
-    const mapOptions: Record<string, unknown> = {
+    const mapOptions = glMapOptions({
+      provider: glProvider,
       container: containerRef.current,
-      style: initialMapStyle(glProvider, glStyle),
+      style: initialMapStyle(glProvider, styleAtCreation),
       center: [initial.center[1], initial.center[0]],
       zoom: initial.zoom,
       pitch: enableMapbox3d ? 45 : 0,
       attributionControl: true,
-      antialias: mapboxQuality,
-    }
-    if (!isMapLibre) mapOptions.projection = mapboxQuality ? 'globe' : 'mercator'
-    // In the iOS app, Mapbox's own resources go through the app's tile store, so
-    // what was viewed stays on the device for up to 30 days (native/tileCache.ts).
-    if (!isMapLibre && tileCacheActive()) mapOptions.transformRequest = mapboxTileCacheRequest
-    // MapLibre's around-center rotate ping-pongs near mid-screen (#1545); false is mapbox-gl's dx rotate.
-    if (isMapLibre) mapOptions.aroundCenter = false
+      quality: mapboxQuality,
+      appTileStore: true,
+    })
 
     // Null when the GPU refused WebGL2: MapViewAuto has switched to Leaflet by then.
-    const map = buildGlMap(() => new gl.Map(mapOptions as any))
+    const map = buildGlMap(() => new gl.Map(mapOptions as any), styleAtCreation, glProvider)
     if (!map) return
     mapRef.current = map
     popupRef.current = new gl.Popup({
@@ -1005,27 +990,7 @@ export function MapViewGL({
     ;(window as any).__trek_map = map
 
     map.on('load', () => {
-      if (enableMapbox3d) {
-        // Terrain is only valuable on satellite styles — on clean vector
-        // styles it makes route lines drift off the HTML markers because
-        // the lines snap to DEM height while markers stay at sea level.
-        if (!isStandardFamily(glStyle) && wantsTerrain(glStyle)) addTerrainAndSky(map)
-        if (supportsCustom3d(glStyle)) {
-          const dark = document.documentElement.classList.contains('dark')
-          addCustom3dBuildings(map, dark)
-        }
-      }
-
-      // Mapbox Standard ships its own DEM-based terrain that kicks in
-      // below zoom 13.7. HTML markers project at sea level, so when the
-      // terrain exaggeration ramps up at lower zooms the markers drift
-      // away from the 3D buildings and route lines they belong to. The
-      // non-satellite Standard style still looks great without terrain,
-      // so flatten it out to keep markers pinned. (Satellite variants
-      // are left alone — the DEM is what gives them their character.)
-      if (glStyle === MAPBOX_DEFAULT_STYLE) {
-        try { map.setTerrain(null) } catch { /* noop */ }
-      }
+      applyGl3d(map, styleAtCreation, enableMapbox3d, document.documentElement.classList.contains('dark'))
       // The ways of driving one leg, offered while the picker is open (#1797). Added
       // BEFORE the route source so its layers sit underneath: the current route stays the
       // brightest thing on the map, and the options read as what they are — suggestions.
@@ -1451,7 +1416,7 @@ export function MapViewGL({
       if ((window as any).__trek_map === map) delete (window as any).__trek_map
       setMapReady(false)
     }
-  }, [glProvider, glStyle, mapboxToken, enableMapbox3d, mapboxQuality]) // rebuild on provider/style changes only
+  }, [glProvider, rebuildKey, latestStyle, mapboxToken, enableMapbox3d, mapboxQuality])
 
   // The label language (#1299) and the basemap's own points of interest (#1761) on Mapbox Standard.
   useStandardBasemapConfig(mapRef, mapReady, !isMapLibre && isStandardFamily(glStyle))
@@ -1490,6 +1455,7 @@ export function MapViewGL({
         const photoUrl = placePhotoUrl(place, photoUrls)
         const selected = place.id === selectedPlaceId
         const el = createMarkerElement(place as Place & PlaceMarkerFlags & { category_color?: string; category_icon?: string }, photoUrl, orderNumbers, selected)
+        tagPlaceName(el, place.name, selected ? 2 : orderNumbers?.length ? 1 : 0)
         // Drag onto a day in the plan (#891). Markers are rebuilt from scratch
         // on every reconcile, so the listeners go with the element and need no
         // teardown of their own.
@@ -1852,7 +1818,6 @@ export function MapViewGL({
   // The trip's flights in the air, as on the Leaflet map.
   useFlightAircraftGL(mapRef, mapReady, gl?.Marker, id => onReservationClickRef.current?.(id), reservations)
 
-  // Fit bounds on fitKey change — matches the Leaflet BoundsController
   const paddingOpts = useMemo(() => {
     if (isMobile) return { top: 40, right: 20, bottom: 40, left: 20 }
     const top = 60
@@ -1877,9 +1842,7 @@ export function MapViewGL({
     const map = mapRef.current
     if (!map) return
 
-    // The map was built framed on these very places, so fitting now would only re-do that —
-    // and its maxZoom would overrule the gentler zoom a single place opens at. Adopt the
-    // current fitKey and stand down; every later fit (picking a day) still runs.
+    // Keep the opening frame, including its gentler single-place zoom. Later day fits still run.
     if (!fitRanRef.current && framedOnMountRef.current) {
       fitRanRef.current = true
       prevFitKey.current = fitKey
@@ -1950,6 +1913,9 @@ export function MapViewGL({
     } catch { /* noop */ }
   }, [focusPoints, focusKey, fitPaddingKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (followSelection && selectedPlaceId != null) pendingRouteFitRef.current = null
+  }, [selectedPlaceId, followSelection])
   useSelectionCameraGL({
     mapRef, selectedPlaceId, places, dayPlaces, selectedPlace,
     follow: followSelection, padding: paddingOpts, enableMapbox3d,

@@ -105,6 +105,11 @@ function cardOf(title: string): HTMLElement {
   return el
 }
 
+function chooseCardAction(title: string, label: string) {
+  fireEvent.click(within(cardOf(title)).getByRole('button', { name: 'mobileNav.more' }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: title })).getByRole('button', { name: label }))
+}
+
 describe('MBookingsTab', () => {
   beforeEach(() => {
     vi.mocked(openFile).mockClear()
@@ -167,6 +172,17 @@ describe('MBookingsTab', () => {
     expect(within(card).getByText('HG-77')).toBeInTheDocument()
   })
 
+  it('uses the mobile map-app sheet for a booking address', () => {
+    renderTab()
+    const address = within(cardOf('Hotel Granvia')).getByRole('button', { name: /Kyoto Station/ })
+    fireEvent.click(address)
+    const dialog = within(screen.getByRole('dialog', { name: 'Open with' }))
+    expect(dialog.getByRole('button', { name: 'Google Maps' })).toBeVisible()
+    expect(dialog.getByRole('button', { name: 'OpenStreetMap' })).toBeVisible()
+    fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+    expect(address).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('FE-MOB-BKTAB-008: renders the booking time range, travelers and files', () => {
     renderTab()
     const card = cardOf('Sushi Saito')
@@ -217,7 +233,7 @@ describe('MBookingsTab', () => {
   it('FE-MOB-BKTAB-013: opens the same editor from the pencil', () => {
     const p = planner()
     renderTab(p)
-    fireEvent.click(within(cardOf('Hotel Granvia')).getByRole('button', { name: 'common.edit' }))
+    chooseCardAction('Hotel Granvia', 'common.edit')
     expect(p.setEditingReservation).toHaveBeenCalledWith(expect.objectContaining({ id: 201 }))
   })
 
@@ -234,7 +250,7 @@ describe('MBookingsTab', () => {
   it('FE-MOB-BKTAB-015: deletes after confirming', async () => {
     const p = planner()
     renderTab(p)
-    fireEvent.click(within(cardOf('Sushi Saito')).getByRole('button', { name: 'common.delete' }))
+    chooseCardAction('Sushi Saito', 'common.delete')
     const dialog = screen.getByRole('dialog', { name: 'reservations.confirm.deleteTitle' })
     expect(within(dialog).getByText('reservations.confirm.deleteBody:Sushi Saito')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByText('common.delete'))
@@ -247,7 +263,7 @@ describe('MBookingsTab', () => {
       handleDeleteReservation: vi.fn(() => Promise.reject(new Error('boom'))) as unknown as TripPlanner['handleDeleteReservation'],
     })
     renderTab(p)
-    fireEvent.click(within(cardOf('Sushi Saito')).getByRole('button', { name: 'common.delete' }))
+    chooseCardAction('Sushi Saito', 'common.delete')
     fireEvent.click(within(screen.getByRole('dialog')).getByText('common.delete'))
     await waitFor(() => expect(p.toast.error).toHaveBeenCalledWith('reservations.toast.deleteError'))
   })
@@ -271,6 +287,7 @@ describe('MBookingsTab', () => {
 
   it('FE-MOB-BKTAB-019: filters the list by assigned traveler', () => {
     renderTab()
+    fireEvent.click(screen.getByRole('button', { name: 'reservations.travelers.label' }))
     const ada = screen.getByTitle('Ada')
     fireEvent.click(ada)
     expect(screen.getByText('Sushi Saito')).toBeInTheDocument()
@@ -282,7 +299,7 @@ describe('MBookingsTab', () => {
   it('FE-MOB-BKTAB-020: cancelling the confirm keeps the booking', () => {
     const p = planner()
     renderTab(p)
-    fireEvent.click(within(cardOf('Sushi Saito')).getByRole('button', { name: 'common.delete' }))
+    chooseCardAction('Sushi Saito', 'common.delete')
     fireEvent.click(within(screen.getByRole('dialog')).getByText('common.cancel'))
     expect(p.handleDeleteReservation).not.toHaveBeenCalled()
     expect(screen.getByText('Sushi Saito')).toBeInTheDocument()
@@ -339,5 +356,16 @@ describe('MBookingsTab', () => {
     const grid = header.nextElementSibling as HTMLElement
     expect(grid.className).toContain('wide:columns-[380px]')
     expect(within(grid).getByText('Hotel Granvia')).toBeInTheDocument()
+  })
+
+  it('finds bookings by location inside a folded section and restores the fold when cleared', () => {
+    renderTab()
+    fireEvent.click(screen.getByRole('button', { name: 'reservations.confirmed2' }))
+    const search = screen.getByRole('searchbox', { name: 'reservations.searchPlaceholder' })
+    fireEvent.change(search, { target: { value: 'kyoto station' } })
+    expect(screen.getByText('Hotel Granvia')).toBeInTheDocument()
+    expect(screen.queryByText('Kabuki show')).not.toBeInTheDocument()
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.queryByText('Hotel Granvia')).not.toBeInTheDocument()
   })
 })

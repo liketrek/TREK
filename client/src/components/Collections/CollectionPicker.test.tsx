@@ -1,8 +1,10 @@
-// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-021
+// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-024
 import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render'
 import type { Collection, CollectionDetailResponse, CollectionPlace } from '@trek/shared'
 import { collectionsApi } from '../../api/collections'
+import { placesLibraryRepo } from '../../repo/placesLibraryRepo'
+import { libraryEntry, libraryPage, listOrigin, tripOrigin } from '../../../tests/helpers/placesLibrary'
 import { useAuthStore } from '../../store/authStore'
 import { resetAllStores, seedStore } from '../../../tests/helpers/store'
 import { buildUser } from '../../../tests/helpers/factories'
@@ -288,13 +290,90 @@ describe('CollectionPicker in the place dialog', () => {
   it('FE-COMP-COLPICKER-021: each filter has its own label, which names its trigger and its list', async () => {
     setup()
     await screen.findByText('Zebra Cafe')
-    const lists = screen.getByRole('button', { name: 'Collections All lists' })
+    const lists = screen.getByRole('button', { name: 'Places All lists' })
     const status = screen.getByRole('button', { name: 'Status All' })
-    expect(screen.getByText('Collections', { selector: 'span' })).toHaveAttribute('id', lists.getAttribute('aria-labelledby')?.split(' ')[0])
+    expect(screen.getByText('Places', { selector: 'span' })).toHaveAttribute('id', lists.getAttribute('aria-labelledby')?.split(' ')[0])
     fireEvent.click(status)
     expect(screen.getByRole('listbox', { name: 'Status' })).toBeInTheDocument()
     // Picking changes the value half of the name, never the label half.
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Visited/ }))
     expect(screen.getByRole('button', { name: /^Status Visited/ })).toBe(status)
+  })
+})
+
+/**
+ * FE-COMP-COLPICKER-022..023: All places as a source of the picker, the trips'
+ * places beside the lists', read only once it is chosen.
+ */
+describe('CollectionPicker with All places', () => {
+  // On an earlier trip, on another one, and in a list where it was visited.
+  const pastTrip = libraryEntry({ key: 'trip:70', name: 'Old Harbour', address: 'Quay 3', lat: 54.3, lng: 10.1,
+    category: { id: 3, name: 'Bar', color: null, icon: null }, origins: [tripOrigin({ trip_id: 5, place_id: 70 })] })
+  const otherTrip = libraryEntry({ key: 'trip:71', name: 'Night Market', origins: [tripOrigin({ trip_id: 8, place_id: 71 })] })
+  const visited = libraryEntry({ key: 'list:72', name: 'Seen Tower', origins: [listOrigin({ collection_place_id: 72, status: 'visited' })] })
+
+  beforeEach(() => {
+    resetAllStores()
+    seedStore(useAuthStore, { user: buildUser(), placesPhotosEnabled: false })
+    vi.spyOn(collectionsApi, 'list').mockResolvedValue({ collections: [listA, listB], incomingInvites: [] })
+    vi.spyOn(collectionsApi, 'get').mockImplementation(async (id: number) =>
+      id === 1 ? detail(listA, [zebra]) : detail(listB, [alpha, noCoords]),
+    )
+    vi.spyOn(placesLibraryRepo, 'list').mockResolvedValue(libraryPage([pastTrip, otherTrip, visited]))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('FE-COMP-COLPICKER-022: All places shows the places of the trips beside the lists and hands their facts to the form', async () => {
+    const { props } = setup()
+    await screen.findByText('Zebra Cafe')
+    // Only the count is read up front, with one entry.
+    await waitFor(() => expect(placesLibraryRepo.list).toHaveBeenCalledWith({ limit: 1 }, expect.any(AbortSignal)))
+    fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+    await waitFor(() => expect(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ })).toHaveTextContent('3'))
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ }))
+
+    await screen.findByText('Old Harbour')
+    expect(screen.getByText('Seen Tower')).toBeInTheDocument()
+    expect(screen.getByText('Night Market')).toBeInTheDocument()
+    expect(screen.queryByText('Zebra Cafe')).not.toBeInTheDocument()
+    // Its count is the places it holds, each once.
+    fireEvent.click(screen.getByRole('button', { name: /All places/ }))
+    expect(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ })).toHaveTextContent('3')
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ }))
+
+    fireEvent.click(screen.getByRole('button', { name: /Old Harbour/ }))
+    expect(props.onSelect).toHaveBeenCalledWith({ name: 'Old Harbour', address: 'Quay 3', lat: 54.3, lng: 10.1, category_id: 3 })
+  })
+
+  it('FE-COMP-COLPICKER-023: the status filter reads the statuses its lists give a place of All places', async () => {
+    setup()
+    await screen.findByText('Zebra Cafe')
+    fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /All places/ }))
+    await screen.findByText('Old Harbour')
+    fireEvent.click(screen.getByRole('button', { name: /Status.*All/ }))
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Visited/ }))
+
+    expect(screen.getByText('Seen Tower')).toBeInTheDocument()
+    expect(screen.queryByText('Old Harbour')).not.toBeInTheDocument()
+  })
+
+  it('FE-COMP-COLPICKER-024: All lists shows a place kept in two lists once, each list still shows its own', async () => {
+    const first = place({ id: 20, collection_id: 1, name: 'Belem Tower', source_trip_id: 1, source_place_id: 1 })
+    const second = place({ id: 21, collection_id: 2, name: 'Belem Tower', source_trip_id: 1, source_place_id: 1 })
+    vi.mocked(collectionsApi.get).mockImplementation(async (id: number) =>
+      id === 1 ? detail(listA, [first]) : detail(listB, [second]),
+    )
+    setup()
+    expect(await screen.findAllByText('Belem Tower')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+    const menu = screen.getByRole('listbox')
+    expect(within(menu).getByRole('option', { name: /All lists/ })).toHaveTextContent('1')
+    expect(within(menu).getByRole('option', { name: /Rome/ })).toHaveTextContent('1')
+    fireEvent.click(within(menu).getByRole('option', { name: /Rome/ }))
+    expect(screen.getByText('Belem Tower')).toBeInTheDocument()
   })
 })

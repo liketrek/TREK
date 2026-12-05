@@ -1,5 +1,4 @@
 // FE-MOB-MVACINV-001 to FE-MOB-MVACINV-010
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { render, screen, fireEvent, waitFor, within, act } from '../../../helpers/render';
@@ -139,8 +138,8 @@ describe('MVacayInviteSheet', () => {
     });
     renderSheet();
 
-    const row = (await screen.findByText('dan')).closest('div') as HTMLElement;
-    expect(within(row).getByText('(pending)')).toBeInTheDocument();
+    const row = (await screen.findByText('dan')).closest('li') as HTMLElement;
+    expect(screen.getByRole('heading', { name: 'pending' })).toBeInTheDocument();
 
     fireEvent.click(within(row).getByRole('button', { name: 'Cancel' }));
     expect(cancelInvite).toHaveBeenCalledWith(9);

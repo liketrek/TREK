@@ -12,12 +12,12 @@ import { usePopoverList } from './usePopoverList'
 // get them too; both scale with the user's text size the same way.
 
 /** A text input in the box look. Same height and inset as CustomSelect and CustomTimePicker, so they line up in a row. */
-export const INPUT = 'block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint focus:ring-2 focus:ring-[color:var(--text-primary)] disabled:cursor-default disabled:opacity-50'
-export const TEXTAREA = 'block w-full min-w-0 resize-none rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] leading-normal text-content outline-none placeholder:text-content-faint focus:ring-2 focus:ring-[color:var(--text-primary)] disabled:cursor-default disabled:opacity-50'
+export const INPUT = 'trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint focus:ring-2 focus:ring-[color:var(--text-primary)] disabled:cursor-default disabled:opacity-50'
+export const TEXTAREA = 'trek-form-control block w-full min-w-0 resize-none rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] leading-normal text-content outline-none placeholder:text-content-faint focus:ring-2 focus:ring-[color:var(--text-primary)] disabled:cursor-default disabled:opacity-50'
 /** A value shown in the box look that cannot be typed into, such as an airport's timezone. */
 export const READONLY_BOX = 'block w-full min-w-0 truncate rounded-[10px] border border-edge-faint bg-surface-tertiary px-3 py-2 text-[length:calc(12.5px*var(--fs-scale-body,1))] text-content-muted'
 /** The eyebrow over a field, as a class for components that take a labelClass. */
-export const LABEL = 'mb-[5px] block font-geist text-[length:calc(9.5px*var(--fs-scale-caption,1))] font-bold uppercase tracking-[.08em] text-content-faint'
+export const LABEL = 'trek-dialog-field-label mb-[5px] block font-geist text-[length:calc(9.5px*var(--fs-scale-caption,1))] font-bold uppercase tracking-[.08em] text-content-faint'
 /** Fields side by side; a narrow window stacks them. */
 export const GRID_2 = 'grid grid-cols-2 items-start gap-3 max-sm:grid-cols-1'
 export const GRID_3 = 'grid grid-cols-3 items-start gap-3 max-sm:grid-cols-1'
@@ -188,7 +188,7 @@ export function AddRowButton({ onClick, disabled, raised = false, children }: {
   children: ReactNode
 }) {
   const look = raised
-    ? 'gap-2 border-transparent bg-surface-card px-[13px] text-content shadow-sm ring-1 ring-edge-faint hover:bg-surface-hover'
+    ? 'gap-2 border-transparent bg-surface-input px-[13px] text-content shadow-sm ring-1 ring-edge-faint hover:bg-surface-hover'
     : 'gap-1.5 border-dashed border-edge px-3 text-content-muted hover:border-content-faint hover:text-content'
   return (
     <button type="button" onClick={onClick} disabled={disabled}
@@ -203,13 +203,13 @@ export function AddRowButton({ onClick, disabled, raised = false, children }: {
  * The head of a card in a dialog: an icon tile, the card's name and a line on
  * what it is for. The trip settings' cards all open with it.
  */
-export function CardHead({ icon, title, hint }: { icon: ReactNode; title: string; hint: string }) {
+export function CardHead({ icon, title, hint }: { icon: ReactNode; title: string; hint?: string }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <span className="grid h-8 w-8 flex-none place-items-center rounded-[10px] bg-surface-card text-content-muted shadow-sm">{icon}</span>
+    <div className={`flex gap-2.5 ${hint ? 'items-start' : 'items-center'}`}>
+      <span className="grid h-8 w-8 flex-none place-items-center rounded-[10px] bg-surface-input text-content-muted">{icon}</span>
       <div className="min-w-0">
-        <h3 className="m-0 font-semibold text-content" style={fs(13, 'body')}>{title}</h3>
-        <p className="m-0 mt-0.5 leading-normal text-content-faint" style={fs(11.5)}>{hint}</p>
+        <h3 className="m-0 font-semibold text-content" style={fs(14, 'body')}>{title}</h3>
+        {hint && <p className="m-0 mt-0.5 leading-normal text-content-muted" style={fs(12)}>{hint}</p>}
       </div>
     </div>
   )

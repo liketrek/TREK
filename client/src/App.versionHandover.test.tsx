@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, it, expect, beforeEach, vi } from 'vitest'

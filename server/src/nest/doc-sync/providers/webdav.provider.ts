@@ -170,9 +170,10 @@ function sanitizeName(name: string): string {
     // eslint-disable-next-line no-control-regex
     .replace(/[\\/<>:"|?*\u0000-\u001f]/g, '-')
     .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[. ]+$/, '');
-  return cleaned.slice(0, 200);
+    .trim();
+  let end = cleaned.length;
+  while (end > 0 && (cleaned[end - 1] === '.' || cleaned[end - 1] === ' ')) end--;
+  return cleaned.slice(0, Math.min(end, 200));
 }
 
 function parentOf(encodedPath: string): string {

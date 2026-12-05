@@ -1,19 +1,23 @@
+import { stripMarkdown } from '@trek/shared'
 import { useCallback, useEffect, useState } from 'react'
-import { BarChart3, Check, Clock, Lock, Plus, Trash2, X } from 'lucide-react'
+import { BarChart3, Check, Clock, ListPlus, Lock, MoreHorizontal, Trash2, X } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { sanitizedMarkdownPlugins, sanitizedMarkdownComponents } from '../../../../components/shared/markdownSanitize'
+import MContextMenu from '../../../components/MContextMenu'
+import MIconBtn from '../../../components/MIconBtn'
 import MDancingTrek from '../../../components/MDancingTrek'
 import { useCollabPolls } from '../../../../components/Collab/useCollabPolls'
 import { useAuthStore } from '../../../../store/authStore'
-import ToggleSwitch from '../../../../components/Settings/ToggleSwitch'
-import { CustomDateTimePicker } from '../../../../components/shared/CustomDateTimePicker'
+import MToggle from '../../../components/MToggle'
+import CustomTimePicker from '../../../../components/shared/CustomTimePicker'
 import { localIsoDate } from '../../../../utils/localDate'
 import MSheet from '../../../components/MSheet'
-import { Eyebrow, FIELD_AREA_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader } from '../sheets/PlSheetChrome'
+import { AddFieldButton, FIELD_AREA_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SheetDateField } from '../sheets/PlSheetChrome'
 import MConfirmSheet from '../../settings/MConfirmSheet'
 import type { TripPlanner } from '../MTripShell'
+import { PrimaryPill } from '../MTripShellParts'
 import { CardGrid, SectionHeader, TabScroller } from './tabChrome'
 import {
   formatPollCountdown,
@@ -59,6 +63,7 @@ export default function MCollabPolls({ planner }: MCollabPollsProps) {
       tickOnlyWhileActive: true,
     })
   const [showForm, setShowForm] = useState(false)
+  const [menuPollId, setMenuPollId] = useState<number | null>(null)
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
   const [collapsedClosed, setCollapsedClosed] = useState(false)
 
@@ -84,26 +89,18 @@ export default function MCollabPolls({ planner }: MCollabPollsProps) {
   }
 
   const { active, closed } = splitPolls(polls)
+  const menuPoll = polls.find(poll => poll.id === menuPollId)
+  const add = canEdit && <PrimaryPill label={t('collab.polls.new')} onClick={() => setShowForm(true)} />
 
   return (
     <TabScroller wide="full">
-      <div className="flex items-center justify-end">
-        {canEdit && (
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="flex flex-none items-center gap-[5px] whitespace-nowrap rounded-full bg-m-act px-[15px] py-[8px] font-geist text-[0.75rem] font-bold text-m-actfg"
-          >
-            <Plus size={13} strokeWidth={2.4} />
-            {t('collab.polls.new')}
-          </button>
-        )}
-      </div>
+      {polls.length > 0 && add && <div className="mb-3 flex justify-end">{add}</div>}
 
       {polls.length === 0 ? (
         <div className="flex min-h-full flex-1 flex-col items-center justify-center px-8 py-10 text-center">
           <MDancingTrek scene="polls" className="mb-2" />
-          <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('collab.polls.empty')}</p>
+          <p className="text-body font-medium text-m-muted">{t('collab.polls.empty')}</p>
+          {add && <div className="mt-4 max-w-full">{add}</div>}
         </div>
       ) : (
         <>
@@ -116,8 +113,7 @@ export default function MCollabPolls({ planner }: MCollabPollsProps) {
               currentUserId={currentUserId}
               t={t}
               onVote={handleVote}
-              onClosePoll={handleClosePoll}
-              onDelete={() => setPendingDeleteId(poll.id)}
+              onOpenMenu={() => setMenuPollId(poll.id)}
             />
           ))}
           </CardGrid>
@@ -142,8 +138,7 @@ export default function MCollabPolls({ planner }: MCollabPollsProps) {
                   currentUserId={currentUserId}
                   t={t}
                   onVote={handleVote}
-                  onClosePoll={handleClosePoll}
-                  onDelete={() => setPendingDeleteId(poll.id)}
+                  onOpenMenu={() => setMenuPollId(poll.id)}
                 />
                 ))}
                 </CardGrid>
@@ -154,6 +149,19 @@ export default function MCollabPolls({ planner }: MCollabPollsProps) {
       )}
 
       <PollFormSheet open={showForm} onClose={() => setShowForm(false)} onSubmit={handleCreate} t={t} />
+
+      {canEdit && menuPoll && (
+        <MContextMenu
+          open title={stripMarkdown(menuPoll.question)} icon={BarChart3} onClose={() => setMenuPollId(null)}
+          actions={[
+            ...(isPollActive(menuPoll) ? [{
+              key: 'close', label: t('collab.polls.close'), icon: <Lock size={16} />,
+              onClick: () => { void handleClosePoll(menuPoll.id) },
+            }] : []),
+            { key: 'delete', label: t('collab.polls.delete'), icon: <Trash2 size={16} />, onClick: () => setPendingDeleteId(menuPoll.id) },
+          ]}
+        />
+      )}
 
       <MConfirmSheet
         open={pendingDeleteId !== null}
@@ -174,14 +182,13 @@ export default function MCollabPolls({ planner }: MCollabPollsProps) {
 
 /* ------------------------------------------------------------------ */
 
-function PollCardRow({ poll, canEdit, currentUserId, t, onVote, onClosePoll, onDelete }: {
+function PollCardRow({ poll, canEdit, currentUserId, t, onVote, onOpenMenu }: {
   poll: CollabPollData
   canEdit: boolean
   currentUserId: number | null
   t: TripPlanner['t']
   onVote: (pollId: number, optionIndex: number) => void
-  onClosePoll: (pollId: number) => void
-  onDelete: () => void
+  onOpenMenu: () => void
 }) {
   const total = totalPollVotes(poll)
   const closed = !isPollActive(poll)
@@ -190,13 +197,13 @@ function PollCardRow({ poll, canEdit, currentUserId, t, onVote, onClosePoll, onD
   const maxCount = pollMaxVoteCount(poll)
 
   return (
-    <div className="mt-2 overflow-hidden rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]">
+    <div className="mt-2 overflow-hidden rounded-[16px] border border-m-rowbr bg-m-sheetop">
       <div className="flex items-start gap-2 px-3 py-[10px]" style={closed ? { background: 'var(--m-card)' } : undefined}>
         <div className="min-w-0 flex-1">
           {/* Question is cross-user markdown (#2177): sanitized, raw HTML stays
               inert, links open in a new tab with rel protection (#1629).
               Heading/list sizes are em-based so they follow the text scale. */}
-          <div className="break-words text-[0.8125rem] font-bold leading-[1.35] text-m-ink [&_a]:underline [&_h1]:mb-1 [&_h1]:text-[1.35em] [&_h1]:leading-[1.2] [&_h2]:mb-1 [&_h2]:text-[1.2em] [&_h2]:leading-[1.25] [&_h3]:mb-1 [&_h3]:text-[1.1em] [&_h3]:leading-[1.3] [&_ol]:list-decimal [&_ol]:ps-4 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:ps-4">
+          <div className="break-words text-body font-semibold leading-snug text-m-ink [&_a]:underline [&_h1]:mb-1 [&_h1]:text-[1.35em] [&_h1]:leading-[1.2] [&_h2]:mb-1 [&_h2]:text-[1.2em] [&_h2]:leading-[1.25] [&_h3]:mb-1 [&_h3]:text-[1.1em] [&_h3]:leading-[1.3] [&_ol]:list-decimal [&_ol]:ps-4 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:ps-4">
             <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={sanitizedMarkdownPlugins} components={sanitizedMarkdownComponents}>
               {poll.question}
             </Markdown>
@@ -222,26 +229,10 @@ function PollCardRow({ poll, canEdit, currentUserId, t, onVote, onClosePoll, onD
           </div>
         </div>
         {canEdit && (
-          <div className="flex flex-none gap-[4px]">
-            {!closed && (
-              <button
-                type="button"
-                onClick={() => onClosePoll(poll.id)}
-                aria-label={t('collab.polls.close')}
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-muted"
-              >
-                <Lock size={12} strokeWidth={2} />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label={t('collab.polls.delete')}
-              className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-muted"
-            >
-              <Trash2 size={12} strokeWidth={2} />
-            </button>
-          </div>
+          <MIconBtn variant="neutral" size={40} ariaLabel={`${t('files.menu')} (${stripMarkdown(poll.question)})`}
+            ariaHaspopup="dialog" onClick={onOpenMenu}>
+            <MoreHorizontal size={19} aria-hidden />
+          </MIconBtn>
         )}
       </div>
 
@@ -265,8 +256,9 @@ function PollCardRow({ poll, canEdit, currentUserId, t, onVote, onClosePoll, onD
               key={idx}
               type="button"
               disabled={closed || !canEdit}
+              aria-pressed={myVote}
               onClick={() => onVote(poll.id, idx)}
-              className="relative flex items-start gap-[8px] overflow-hidden rounded-[10px] border border-[color:var(--m-trackoff)] bg-m-card px-[12px] py-[10px] text-start disabled:cursor-default"
+              className="relative flex min-h-11 items-start gap-2 overflow-hidden rounded-xl border border-m-rowbr bg-m-ic px-[12px] py-[10px] text-start disabled:cursor-default"
             >
               <span className="absolute inset-y-0 start-0" style={{ width: `${pct}%`, background: fillTint }} />
               <span
@@ -343,6 +335,7 @@ function PollFormSheet({ open, onClose, onSubmit, t }: {
 
   const trimmedOptions = options.map(o => o.trim()).filter(Boolean)
   const canSubmit = question.trim().length > 0 && trimmedOptions.length >= 2 && !submitting
+  const [deadlineDate = '', deadlineTime = ''] = deadline.split('T')
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -366,75 +359,63 @@ function PollFormSheet({ open, onClose, onSubmit, t }: {
     <MSheet open={open} onClose={onClose} form ariaLabel={t('collab.polls.new')}>
       <FormSheetHeader icon={BarChart3} title={t('collab.polls.new')} onClose={onClose} closeLabel={t('common.close')} />
 
-      <FormSheetBody>
-        <Eyebrow className="mb-[5px] uppercase">{t('collab.polls.question')} *</Eyebrow>
-        <textarea
-          rows={4}
-          value={question}
-          onChange={e => setQuestion(e.target.value)}
-          maxLength={300}
-          placeholder={t('collab.polls.questionPlaceholder')}
-          className={FIELD_AREA_CLS}
-        />
-        <p className="mt-1 font-geist text-[0.625rem] text-m-faint">{t('collab.polls.markdownHint')}</p>
+      <FormSheetBody className="space-y-4">
+        <FormSheetSection>
+          <label className="grid gap-1.5">
+            <span className={FORM_LABEL_CLS}>{t('collab.polls.question')} *</span>
+            <textarea
+              rows={2}
+              dir="auto"
+              value={question}
+              onChange={e => setQuestion(e.target.value)}
+              maxLength={300}
+              aria-required="true"
+              placeholder={t('collab.polls.questionPlaceholder')}
+              className={FIELD_AREA_CLS}
+            />
+          </label>
+          <p className="mt-1.5 text-caption text-m-muted">{t('collab.polls.markdownHint')}</p>
+        </FormSheetSection>
 
-        <Eyebrow className="mb-[6px] mt-3 uppercase">{t('collab.polls.options')}</Eyebrow>
-        <div className="flex flex-col gap-[6px]">
-          {options.map((opt, i) => (
-            <div key={i} className="flex items-center gap-[6px]">
-              <textarea
-                rows={2}
-                value={opt}
-                onChange={e => setOptions(prev => prev.map((o, j) => (j === i ? e.target.value : o)))}
-                placeholder={t('collab.polls.optionPlaceholder', { n: i + 1 })}
-                maxLength={200}
-                className={FIELD_AREA_CLS}
-              />
-              {options.length > 2 && (
-                <button
-                  type="button"
-                  onClick={() => setOptions(prev => prev.filter((_, j) => j !== i))}
-                  aria-label={t('common.delete')}
-                  className="flex-none text-m-faint"
-                >
-                  <X size={14} strokeWidth={2.2} />
-                </button>
-              )}
+        <FormSheetSection title={t('collab.polls.options')}>
+          <div className="grid gap-1.5">
+            {options.map((opt, i) => (
+              <div key={i} className="flex items-center gap-1.5">
+                <textarea
+                  rows={1}
+                  dir="auto"
+                  value={opt}
+                  onChange={e => setOptions(prev => prev.map((o, j) => (j === i ? e.target.value : o)))}
+                  aria-label={t('collab.polls.optionPlaceholder', { n: i + 1 })}
+                  placeholder={t('collab.polls.optionPlaceholder', { n: i + 1 })}
+                  maxLength={200}
+                  className={`${FIELD_AREA_CLS} min-h-11 max-h-32 [field-sizing:content]`}
+                />
+                {options.length > 2 && (
+                  <MIconBtn variant="neutral" size={44} onClick={() => setOptions(prev => prev.filter((_, j) => j !== i))}
+                    ariaLabel={`${t('common.delete')} ${t('collab.polls.optionPlaceholder', { n: i + 1 })}`} className="!bg-m-sheetop">
+                    <X size={16} aria-hidden />
+                  </MIconBtn>
+                )}
+              </div>
+            ))}
+            <AddFieldButton icon={ListPlus} label={t('collab.polls.addOption').replace(/^\+\s*/, '')}
+              onClick={() => setOptions(prev => [...prev, ''])} />
+            <div className="mt-1 flex min-h-11 items-center gap-3 border-t border-m-rowbr pt-2">
+              <span className={`min-w-0 flex-1 ${FORM_LABEL_CLS}`}>{t('collab.polls.multiChoice')}</span>
+              <MToggle checked={multipleChoice} onChange={setMultipleChoice} ariaLabel={t('collab.polls.multiChoice')} />
             </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => setOptions(prev => [...prev, ''])}
-            className="flex items-center gap-1 rounded-[10px] border border-dashed border-[color:var(--m-rowbr)] px-3 py-[7px] font-geist text-[0.75rem] font-bold text-m-faint"
-          >
-            <Plus size={12} strokeWidth={2.4} /> {t('collab.polls.addOption')}
-          </button>
-        </div>
+          </div>
+        </FormSheetSection>
 
-        <div className="mt-3 flex items-center justify-between rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[10px]">
-          <span className="text-[0.8125rem] font-semibold text-m-ink">{t('collab.polls.multiChoice')}</span>
-          <ToggleSwitch on={multipleChoice} onToggle={() => setMultipleChoice(v => !v)} label={t('collab.polls.multiChoice')} />
-        </div>
-
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('collab.polls.deadline')}</Eyebrow>
-        <div className="flex items-center gap-[6px]">
-          <CustomDateTimePicker
-            value={deadline}
-            onChange={setDeadline}
-            min={localIsoDate()}
-            style={{ flex: 1, minWidth: 0 }}
-          />
-          {deadline && (
-            <button
-              type="button"
-              onClick={() => setDeadline('')}
-              aria-label={t('collab.polls.clearDeadline')}
-              className="flex-none text-m-faint"
-            >
-              <X size={14} strokeWidth={2.2} />
-            </button>
-          )}
-        </div>
+        <FormSheetSection title={t('collab.polls.deadline')}>
+          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-center gap-2">
+            <SheetDateField value={deadlineDate} min={localIsoDate()} ariaLabel={t('collab.polls.deadline')} clearLabel={t('collab.polls.clearDeadline')}
+              onChange={date => setDeadline(date ? `${date}T${deadlineTime || '12:00'}` : '')} />
+            <CustomTimePicker value={deadlineTime}
+              onChange={time => setDeadline(time ? `${deadlineDate || localIsoDate()}T${time}` : deadlineDate || localIsoDate())} />
+          </div>
+        </FormSheetSection>
       </FormSheetBody>
 
       <FormSheetFooter

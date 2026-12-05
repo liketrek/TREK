@@ -62,7 +62,7 @@ export const REVEAL_FAN_MAX_CHILDREN = 12
  * A small bubble always opens. A bigger one only when every stop in it sits on the same
  * coordinate, the stack no zoom can take apart, which is the case the fan is there for.
  * Anything else is a pile of ordinary neighbours that zooming in separates, so it stays
- * closed and the selection is shown by the pan alone.
+ * closed until the camera reaches the place's neighbourhood.
  */
 function fansOpenOnSelect(cluster: RevealableCluster): boolean {
   if (cluster.getChildCount() <= REVEAL_FAN_MAX_CHILDREN) return true
@@ -81,13 +81,21 @@ function isRevealableCluster(layer: unknown): layer is RevealableCluster {
  * Picking a stop from the places rail used to raise its pin out of the stack with a
  * z-index. A stop sharing its coordinates now sits in a cluster instead and has no pin
  * of its own to raise, so the bubble has to open for the selection to be visible at all.
- * Deliberately not `zoomToShowLayer`: the zoom belongs to the day fit, and the selection
- * only ever pans. See `fansOpenOnSelect` for which bubbles are opened.
+ * The selection camera handles the zoom, so a cluster's bounds do not override the
+ * place's padded view. See `fansOpenOnSelect` for which bubbles are opened.
  */
-export function revealInCluster(group: ClusterGroupLike | null | undefined, marker: unknown): boolean {
+export function revealInCluster(
+  group: ClusterGroupLike | null | undefined,
+  marker: unknown,
+  onDenseCluster?: () => void,
+): boolean {
   if (!group || !marker || typeof group.getVisibleParent !== 'function') return false
   const parent = group.getVisibleParent(marker)
-  if (parent === marker || !isRevealableCluster(parent) || !fansOpenOnSelect(parent)) return false
+  if (parent === marker || !isRevealableCluster(parent)) return false
+  if (!fansOpenOnSelect(parent)) {
+    onDenseCluster?.()
+    return false
+  }
   parent.spiderfy()
   return true
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useLastOpen, usePresence } from './usePresence'
 
 interface MenuItem {
@@ -137,9 +137,9 @@ function ContextMenuFrame({ menu, onClose, closing }: { menu: MenuState; onClose
   }, [menu])
 
   return createPortal(
-    <div ref={ref} role="menu" tabIndex={-1} onKeyDown={moveFocus} className={`trek-popover-enter ${closing ? 'trek-popover-exit pointer-events-none' : ''}`} style={{
+    <div ref={ref} role="menu" tabIndex={-1} onKeyDown={moveFocus} className={`trek-control-popover trek-popover-enter ${closing ? 'trek-popover-exit pointer-events-none' : ''}`} style={{
       position: 'fixed', left: menu.x, top: menu.y, zIndex: 999999,
-      background: 'var(--bg-card)', borderRadius: 10, padding: '4px',
+      background: 'var(--bg-card)', borderRadius: 'var(--control-popover-radius, 10px)', padding: 'var(--context-menu-padding, 4px)',
       border: '1px solid var(--border-primary)',
       boxShadow: '0 8px 30px rgba(0,0,0,0.15)',
       backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
@@ -163,9 +163,10 @@ function ContextMenuFrame({ menu, onClose, closing }: { menu: MenuState; onClose
         return (
           <button type="button" key={i} disabled={item.disabled} onClick={() => { if (item.disabled) return; item.onClick?.(); onClose() }} style={{
             display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-            padding: '7px 10px', borderRadius: 7, border: 'none',
+            minHeight: 'var(--context-menu-item-height, auto)', padding: '7px 10px',
+            borderRadius: 'var(--context-menu-item-radius, 7px)', border: 'none',
             background: 'none', cursor: item.disabled ? 'default' : 'pointer', fontFamily: 'inherit',
-            fontSize: 'calc(12px * var(--fs-scale-body, 1))', fontWeight: 500, textAlign: 'start',
+            fontSize: 'calc(var(--context-menu-item-size, 12px) * var(--fs-scale-body, 1))', fontWeight: 500, textAlign: 'start',
             color: item.danger ? '#ef4444' : 'var(--text-primary)', opacity: item.disabled ? 0.45 : 1,
             transition: 'background 0.1s',
           }}

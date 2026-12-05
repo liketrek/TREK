@@ -66,6 +66,15 @@ describe('places pool helpers', () => {
     ]);
     expect(placesFilterTabs(t, true).map((tab) => tab.id)).toEqual(['all', 'unplanned', 'planned', 'tracks']);
     expect(placesFilterTabs(t, true)[3].label).toBe('places.filterTracks');
+    // Visited (PLC-23) sits before tracks, once the reader has been somewhere on the trip.
+    expect(placesFilterTabs(t, true, true).map((tab) => tab.id)).toEqual([
+      'all',
+      'unplanned',
+      'planned',
+      'visited',
+      'tracks',
+    ]);
+    expect(placesFilterTabs(t, false, true)[3].label).toBe('places.filterVisited');
   });
 
   it('FE-PLANNER-POOL-003: the category filter toggles ids in the trip store, a new set each time', () => {

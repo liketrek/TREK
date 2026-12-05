@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
 import { findFocusDayId, findTodayDayId } from '../../../components/Planner/today'
-import { takeResumeDay } from '../../../utils/resumeRoute'
+import { useMTripDayResume } from './useMTripDayResume'
 import {
   CalendarDays, ChevronDown, ChevronLeft, Download, FileDown, List, Map as MapIcon, PanelLeftClose, PanelLeftOpen, Plane, Route, SlidersHorizontal, Trash2, Upload,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ import MTripTabPanel from './tabs/MTripTabPanel'
 import MTripSheets from './sheets/MTripSheets'
 import MReceiptScanButton from './tabs/MReceiptScanButton'
 import { MTripOpening } from './MTripLoadingSplash'
+import MDayPickerSheet from './sheets/MDayPickerSheet'
 import { usePluginDayTints, dayTintBackground } from '../../../components/Plugins/PluginDaySchedule'
 import { stageOf } from '../../../components/Roadtrip/roadtripRowModel'
 import { badgeLabel, distanceBadge } from './roadtrip/stageBadges'
@@ -37,6 +39,7 @@ import { tripCreateIntent } from '../../../components/Layout/useCreateAction'
 import MDockScrim from '../../components/MDockScrim'
 import { setTabHeadSlot } from './tabHeadSlot'
 import { useTripTabSwitch } from './useTripTabSwitch'
+import { MOBILE_PLACES_ORIGIN } from '../../../utils/placesRoutes'
 
 /**
  * Mobile trip screen frame. Owns the chrome the design shares across every
@@ -63,7 +66,7 @@ export type MTripCollabTab = 'chat' | 'notes' | 'links' | 'polls'
 
 /**
  * Currently open bottom/floating sheet. Well-known ids (owned by the sheets
- * screen): 'day' (payload { dayId }), 'days', 'mehr', 'note' (payload
+ * screen): 'day' (payload { dayId }), 'day-picker', 'days', 'mehr', 'note' (payload
  * { dayId, note? }), 'accommodation' (payload { dayId?, accId?, from? }),
  * 'transport' (payload { reservationId }), 'bract'
  * (payload { placeId, dayPicker? }), 'import', 'export', 'members',
@@ -221,8 +224,13 @@ export default function MTripShell({
   TabPanel = MTripTabPanel,
   Sheets = MTripSheets,
 }: MTripShellProps) {
-  const planner = useTripPlanner()
-  const { t, language, tripId, days, trip, navigate, packingItems, todoItems, isLoading } = planner
+  const fromPlaces = useLocation().state === MOBILE_PLACES_ORIGIN
+  const planner = useTripPlanner({ placeLinkState: fromPlaces ? MOBILE_PLACES_ORIGIN : undefined })
+  const { t, language, tripId, days, trip, navigate } = planner
+  const goBack = () => {
+    if (fromPlaces) void navigate(-1)
+    else void navigate('/dashboard')
+  }
 
   // Per-day colours from the dayTintProvider plugin hook — the mobile counterpart
   // of the desktop day-card wash, carried on the day chips. Empty without a plugin.
@@ -253,35 +261,7 @@ export default function MTripShell({
   const wide = useIsWide()
   const split = useIsSplit()
 
-  // The mobile plan is single-day: make sure a day is active once days arrive.
-  // Only seed once so an intentional deselect elsewhere is not fought. Open on
-  // today while the trip is running, otherwise on the next day that is still
-  // ahead — a gap in the dates should not throw you back to day 1 — and fall
-  // back to the first day once the whole trip is behind us.
-  const seededDayRef = useRef(false)
-  useEffect(() => {
-    // Re-entering the same trip from the dashboard starts with that trip's old
-    // selection still in the store. The first render treats it as seeded, then
-    // loadTrip clears it. Reset the guard with that load cycle so the freshly
-    // loaded days get their normal today/Day 1 selection.
-    if (isLoading) {
-      seededDayRef.current = false
-      return
-    }
-    if (seededDayRef.current) return
-    // A day that is already active counts as seeded: a later deselect is the
-    // user's, and re-seeding it here would be exactly the fight this guard
-    // exists to avoid.
-    if (planner.selectedDayId != null) { seededDayRef.current = true; return }
-    if (days.length === 0) return
-    seededDayRef.current = true
-    // Off the same helper file as the desktop day plan (#1567), so the two
-    // cannot drift on what "today" means.
-    // A relaunch after the system closed the app goes back to the day it was on (#666).
-    const resumed = takeResumeDay(tripId)
-    const resumedDay = resumed != null && days.some(d => d.id === resumed) ? resumed : null
-    planner.tripActions.setSelectedDay(resumedDay ?? findFocusDayId(days) ?? days[0].id)
-  }, [isLoading, planner.selectedDayId, days, planner.tripActions, tripId])
+  useMTripDayResume(planner)
 
   // Swiping the day panel (#2051) can move the day well past the chips on
   // screen — the rail overflows from roughly six days on — so the active chip
@@ -375,10 +355,7 @@ export default function MTripShell({
       ? lastDayRef.current
       : findFocusDayId(days) ?? days[0]?.id) ?? null
 
-  // Whole trip ⇄ one day on the map (#2257). Its own control rather than a
-  // second tap on the active chip: that tap already opens the day sheet, the
-  // only route to it that also exists in map view. Never skipFit — changing
-  // what the map is filtered to is exactly when it should reframe.
+  // Whole trip ⇄ one day on the map (#2257). Changing the map's day scope reframes it.
   const toggleAllDays = () => {
     if (planner.selectedDayId != null) {
       lastDayRef.current = planner.selectedDayId
@@ -442,6 +419,11 @@ export default function MTripShell({
   // road trip chain, both of which show one day, the switch would empty the pane.
   // The places beside the map list the whole trip, so they keep it.
   const allDaysOffered = mapFront && !(paneOpen && (trTab === 'roadtrip' || mode !== 'browse'))
+  const allDaysActive = allDaysOffered && planner.selectedDayId == null
+  const selectVisibleDay = (dayId: number) => {
+    if (mapFront && !paneOpen) selectDayOnMap(dayId)
+    else planner.handleSelectDay(dayId, true)
+  }
 
   // With the plan beside the map, the map shows the day the plan shows: its
   // places framed, its route drawn, the other days' pins put away, exactly as
@@ -482,7 +464,11 @@ export default function MTripShell({
     if (id === 'day' && trTab === 'plan') planner.hideOverview()
     setSheet({ id, payload })
   }
-  const closeSheet = () => setSheet(null)
+  const closeSheet = () => setSheet(current =>
+    (current?.id === 'export' || current?.id === 'tripedit') && current.payload === 'trip-settings'
+      ? { id: 'members' }
+      : null,
+  )
 
   // A hardware keyboard: ⌘1 to ⌘9 for the trip's sections in rail order, ⌥← and
   // ⌥→ through the days, ⌃⌘S for the pane beside the map (as Show Sidebar does
@@ -492,8 +478,7 @@ export default function MTripShell({
     const at = days.findIndex(d => d.id === planner.selectedDayId)
     const next = days[at + delta]
     if (at === -1 || !next) return
-    if (mapFront && !split) selectDayOnMap(next.id)
-    else planner.handleSelectDay(next.id, true)
+    selectVisibleDay(next.id)
   }
   const dayKeys = trTab === 'plan' || trTab === 'roadtrip'
   // ⌘N creates what the tab on show creates, as the "+" does (MShellShortcuts lets go of it here).
@@ -510,7 +495,7 @@ export default function MTripShell({
       ? [{ id: 'pane', title: paneOpen ? t('mobileTrip.hidePane') : t('mobileTrip.showPane'), key: 's', ctrl: true, run: trTab === 'roadtrip' ? toggleRtView : toggleView }]
       : []),
     { id: 'create', title: t(createIntent.labelKey), key: 'n', mod: true, run: () => void navigate(createIntent.to) },
-    { id: 'back', title: t('common.back'), key: '[', mod: true, run: () => void navigate('/dashboard') },
+    { id: 'back', title: t('common.back'), key: '[', mod: true, run: goBack },
   ])
 
   const shell: MTripShellApi = {
@@ -543,14 +528,8 @@ export default function MTripShell({
 
   const onDayChipTap = (dayId: number) => {
     if (dayId === planner.selectedDayId) openSheet('day', { dayId })
-    // In map mode a day tap fits to that day's places, draws its route and drops
-    // the other days' pins, so the day it framed is the day it shows.
-    else if (view === 'map') selectDayOnMap(dayId)
-    else planner.handleSelectDay(dayId, true)
+    else selectVisibleDay(dayId)
   }
-
-  const packedCount = packingItems.filter(i => i.checked).length
-  const todoOpenCount = todoItems.filter(i => !i.checked).length
 
   // The stage header: the day on screen and what it costs, or the whole drive while
   // the day filter is off. A figure nothing has measured yet is left out rather than
@@ -683,33 +662,19 @@ export default function MTripShell({
             })}
           </div>
           </div>
-          {/* Drop the day filter and show the whole trip (#2257). Map only: the
-              plan timeline and the road trip chain are both single-day, so there is
-              nothing to widen there. Stays mounted while a day is active rather than
-              appearing on selection, which would shove the rail sideways under the
-              thumb. On the road trip map it means the whole drive in its day colours. */}
-          {allDaysOffered && (
-            <button
-              type="button"
-              onClick={toggleAllDays}
-              aria-pressed={planner.selectedDayId == null}
-              aria-label={t('mobileTrip.allDays')}
-              title={t('mobileTrip.allDays')}
-              className={`flex w-9 flex-none items-center justify-center rounded-full border border-[color:var(--m-gbr)] backdrop-blur-[24px] backdrop-saturate-[1.7] ${
-                planner.selectedDayId == null
-                  ? 'bg-m-act text-m-actfg shadow-[0_6px_16px_-6px_rgba(0,0,0,.4)]'
-                  : 'bg-[color:var(--m-glass)] text-m-ink'
-              }`}
-            >
-              <CalendarDays size={15} strokeWidth={2.4} aria-hidden="true" />
-            </button>
+          {MAP_TABS.has(trTab) && (
+            <MIconBtn ariaLabel={t('planner.days')} ariaHaspopup="dialog" size={38}
+              className={`backdrop-blur-[24px] backdrop-saturate-[1.7] ${allDaysActive ? '!bg-m-act !text-m-actfg' : ''}`}
+              onClick={() => openSheet('day-picker')}>
+              <CalendarDays size={16} strokeWidth={2.2} aria-hidden />
+            </MIconBtn>
           )}
         </div>
       )}
 
       {/* ── Top controls (z-42 — above every layer incl. tab overlays) ── */}
       <div className={`${CHROME_ROW} z-[42] flex h-10 items-center justify-between top-[var(--m-safe-top,12px)] ${chromeSpan}`}>
-        <MIconBtn ariaLabel={t('common.back')} onClick={() => navigate('/dashboard')} className="backdrop-blur-[24px] backdrop-saturate-[1.7]">
+        <MIconBtn ariaLabel={t('common.back')} onClick={goBack} className="backdrop-blur-[24px] backdrop-saturate-[1.7]">
           <ChevronLeft size={19} strokeWidth={2.2} />
         </MIconBtn>
 
@@ -765,34 +730,40 @@ export default function MTripShell({
         {trTab === 'buchungen' && (
           <HeaderActions
             phone={ROW_AFTER_BACK}
-            primary={<PrimaryPill
-              label={t('mobileTrip.newReservation')}
-              onClick={() => { planner.setEditingReservation(null); planner.setShowReservationModal(true) }}
-            />}
+            primary={
+              <div className="flex items-center gap-[7px]">
+                <PrimaryPill
+                  label={t('mobileTrip.newReservation')}
+                  onClick={() => { planner.setEditingReservation(null); planner.setShowReservationModal(true) }}
+                />
+                {planner.bookingImportAvailable && planner.can('reservation_edit', trip) && (
+                  <MIconBtn ariaLabel={t('reservations.import.title')} ariaHaspopup="dialog" onClick={() => { planner.setBookingImportKind('bookings'); planner.setShowBookingImport(true) }} size={40} className="text-m-muted backdrop-blur-[24px] backdrop-saturate-[1.7]">
+                    <Download size={15} strokeWidth={2} aria-hidden />
+                  </MIconBtn>
+                )}
+              </div>
+            }
           >
-            {planner.bookingImportAvailable && (
-              <MIconBtn ariaLabel={t('reservations.import.title')} onClick={() => { planner.setBookingImportKind('bookings'); planner.setShowBookingImport(true) }} size={40} className="text-m-muted backdrop-blur-[24px] backdrop-saturate-[1.7]">
-                <Download size={15} strokeWidth={2} />
-              </MIconBtn>
-            )}
             <CompactToggle active={bookingsCompact} onToggle={() => setBookingsCompact(v => !v)} label={t('mobileTrip.compactView')} />
           </HeaderActions>
         )}
 
         {trTab === 'finanzplan' && (
-          <HeaderActions phone={ROW_CENTRED} primary={<PrimaryPill label={t('costs.addExpense')} onClick={() => setAddExpenseSignal(s => s + 1)} />}>
+          <HeaderActions phone={ROW_CENTRED} primary={planner.can('budget_edit', trip) && <PrimaryPill label={t('costs.addExpense')} onClick={() => setAddExpenseSignal(s => s + 1)} />}>
             <MReceiptScanButton tripId={tripId} canEdit={planner.can('budget_edit', trip)} />
-            <MIconBtn ariaLabel={t('budget.exportCsv')} onClick={() => setExportCostsCsvSignal(s => s + 1)} size={40} className="text-m-muted backdrop-blur-[24px] backdrop-saturate-[1.7]">
-              <FileDown size={15} strokeWidth={2} />
-            </MIconBtn>
+            {planner.budgetItems.length > 0 && (
+              <MIconBtn ariaLabel={t('budget.exportCsv')} onClick={() => setExportCostsCsvSignal(s => s + 1)} size={40} className="text-m-muted backdrop-blur-[24px] backdrop-saturate-[1.7]">
+                <FileDown size={15} strokeWidth={2} />
+              </MIconBtn>
+            )}
           </HeaderActions>
         )}
 
         {trTab === 'listen' && (
-          <GlassSegment activeKey={`${listsTab}:${language}:${packedCount}:${todoOpenCount}`}>
+          <GlassSegment activeKey={`${listsTab}:${language}`}>
             {([
-              { value: 'packing' as const, label: t('todo.subtab.packing'), count: `${packedCount}/${packingItems.length}` },
-              { value: 'todo' as const, label: t('todo.subtab.todo'), count: t('mobileTrip.todoOpenCount', { count: todoOpenCount }) },
+              { value: 'packing' as const, label: t('todo.subtab.packing') },
+              { value: 'todo' as const, label: t('todo.subtab.todo') },
             ]).map(seg => (
               <button
                 key={seg.value}
@@ -804,9 +775,6 @@ export default function MTripShell({
                 }`}
               >
                 {seg.label}
-                <span className="inline-flex rounded-full bg-[rgba(127,127,130,.22)] px-[7px] py-px font-geist text-[0.5625rem] font-bold leading-[1.6]">
-                  {seg.count}
-                </span>
               </button>
             ))}
           </GlassSegment>
@@ -827,16 +795,18 @@ export default function MTripShell({
         {trTab === 'roadtrip' && (
           <button
             type="button"
+            data-no-press
             onClick={() => openSheet('rtinfo')}
-            aria-label={rtHeaderLabel || undefined}
-            className="absolute inset-x-[52px] top-1/2 mx-auto flex h-[34px] w-fit max-w-full -translate-y-1/2 items-center gap-[5px] rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-[10px] backdrop-blur-[24px] backdrop-saturate-[1.7]"
+            aria-haspopup="dialog"
+            aria-label={badgeLabel([t('mobileTrip.rtInfoTitle'), rtHeaderLabel])}
+            className="m-roadtrip-heading absolute inset-y-0 inset-x-[52px] m-auto flex h-[34px] w-fit max-w-full items-center gap-[5px] rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-[10px] backdrop-blur-[24px] backdrop-saturate-[1.7] active:bg-m-ic"
           >
             <Route size={14} strokeWidth={2} className="flex-none text-m-muted" aria-hidden="true" />
             {rtHeaderLabel ? (
               <>
-                {rtHeaderDay && <MBadge size="sm">{rtHeaderDay}</MBadge>}
+                {rtHeaderDay && <MBadge size="sm" tone="glass">{rtHeaderDay}</MBadge>}
                 {/* Unit symbols keep their case: m and M are different units. */}
-                {rtHeaderDistance && <MBadge size="sm" caps={false}>{rtHeaderDistance}</MBadge>}
+                {rtHeaderDistance && <MBadge size="sm" tone="glass" caps={false}>{rtHeaderDistance}</MBadge>}
               </>
             ) : (
               <span className="min-w-0 truncate text-[0.8125rem] font-semibold text-m-ink">{t('roadtrip.title')}</span>
@@ -848,7 +818,9 @@ export default function MTripShell({
         {trTab === 'dateien' && (
           <HeaderActions
             phone={ROW_CENTRED}
-            primary={<PrimaryPill icon={<Upload size={13} strokeWidth={2.2} />} label={t('common.upload')} onClick={() => setUploadFilesSignal(s => s + 1)} />}
+            primary={planner.canUploadFiles && planner.files.length > 0
+              ? <PrimaryPill icon={<Upload size={13} strokeWidth={2.2} />} label={t('common.upload')} onClick={() => setUploadFilesSignal(s => s + 1)} />
+              : <span className="text-body font-semibold">{t('files.title')}</span>}
           >
             <DocSyncButton tripId={tripId} trip={trip} label={t('docsync.title')} onOpen={() => setOpenDocSyncSignal(s => s + 1)} />
             <MIconBtn ariaLabel={t('files.trash')} onClick={() => setOpenFilesTrashSignal(s => s + 1)} size={40} className="text-m-muted backdrop-blur-[24px] backdrop-saturate-[1.7]">
@@ -910,7 +882,7 @@ export default function MTripShell({
       {/* ── Bottom dock (replaces the global bottom nav on this screen) ── */}
       {/* A tab's list fades out under the dock rather than showing in the gap below it; a map runs to the edge. */}
       {!wide && !MAP_TABS.has(trTab) && <MDockScrim />}
-      {!wide && <nav className="absolute inset-x-4 z-40 flex h-[62px] items-center justify-around rounded-[31px] border border-[color:var(--m-gbr)] bg-[color:var(--m-dock)] px-[14px] shadow-[0_16px_44px_-14px_rgba(0,0,0,.35)] backdrop-blur-[30px] backdrop-saturate-[1.4] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)]">
+      {!wide && <nav aria-label={t('mobileNav.navigation')} className="m-labelled-dock absolute inset-x-4 z-40 flex h-[62px] items-center justify-around rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-dock)] px-3 backdrop-blur-[30px] backdrop-saturate-[1.4] bottom-[calc(env(safe-area-inset-bottom,0px)+12px)]">
         {dockTabs.map(({ id, icon: Icon }) => {
           // While More is open the dock points at More, not at the tab under it.
           const active = trTab === id && sheet?.id !== 'mehr'
@@ -921,11 +893,9 @@ export default function MTripShell({
               onClick={() => setTrTab(id)}
               aria-label={tabLabel(id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full ${
-                active ? 'bg-m-act text-m-actfg' : 'text-m-muted'
-              }`}
+              className={`m-round-control grid size-11 flex-none place-items-center rounded-full ${active ? 'bg-m-act text-m-actfg' : 'text-m-muted'}`}
             >
-              <Icon size={19} strokeWidth={2} />
+              <Icon size={20} strokeWidth={2} aria-hidden />
             </button>
           )
         })}
@@ -938,6 +908,15 @@ export default function MTripShell({
       </nav>}
 
       <Sheets planner={planner} shell={shell} />
+      <MDayPickerSheet open={sheet?.id === 'day-picker'} onClose={closeSheet} t={t}
+        days={days} selectedDayId={planner.selectedDayId} todayDayId={todayDayId}
+        onSelect={dayId => {
+          if (dayId !== planner.selectedDayId) selectVisibleDay(dayId)
+          closeSheet()
+        }}
+        onAllDays={allDaysOffered ? () => { toggleAllDays(); closeSheet() } : undefined}
+        onManage={planner.can('day_edit', trip) ? () => openSheet('days') : undefined}
+      />
     </div>
   )
 }

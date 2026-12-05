@@ -1,4 +1,4 @@
-// FE-JRN-RECORDINGS-HOOK-001 to FE-JRN-RECORDINGS-HOOK-006
+// FE-JRN-RECORDINGS-HOOK-001 to FE-JRN-RECORDINGS-HOOK-008
 //
 // JRN-01: the recorded days a journey keeps, as the desktop page and the phone
 // screen read them: the list, the lines they draw on the map, which day's
@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRecordedDay, WALK_SEGMENT } from '../../../tests/helpers/journeyRecording';
 import { act, renderHook, waitFor } from '../../../tests/helpers/render';
-import { useJourneyRecordings } from './useJourneyRecordings';
+import { useJourneyRecordings, withKeptDays } from './useJourneyRecordings';
 
 const repo = vi.hoisted(() => ({ list: vi.fn() }));
 vi.mock('../../repo/journeyRecordingsRepo', () => ({ journeyRecordingsRepo: repo }));
@@ -127,5 +127,45 @@ describe('useJourneyRecordings', () => {
       await pings.handlers.get('journey:recording:updated')?.();
     });
     expect(result.current.status).toBe('ready');
+  });
+
+  it('FE-JRN-RECORDINGS-HOOK-007: a day kept from both sources is drawn once, from the GPX file (#3085)', async () => {
+    repo.list.mockResolvedValue([
+      buildRecordedDay(),
+      buildRecordedDay({ id: 5, source: 'gpx' }),
+      buildRecordedDay({ id: 6, date: '2026-05-16', source: 'gpx' }),
+    ]);
+    const { result } = renderHook(() => useJourneyRecordings(JOURNEY, colorOf));
+    await waitFor(() => expect(result.current.days).toHaveLength(3));
+
+    expect(result.current.byDate.get('2026-05-14')?.id).toBe(5);
+    expect(result.current.bySource.dawarich.get('2026-05-14')?.id).toBe(3);
+    expect(result.current.bySource.gpx.get('2026-05-16')?.id).toBe(6);
+    expect(result.current.tracks.map((track) => track.date)).toEqual(['2026-05-14', '2026-05-16']);
+
+    // The Dawarich dialog is opened with what Dawarich kept, never with the GPX day.
+    act(() => result.current.open('2026-05-14'));
+    expect(result.current.dialog?.stored?.id).toBe(3);
+
+    // Dropping the GPX day leaves the Dawarich one, which is drawn again.
+    act(() => result.current.removed('2026-05-14', 'gpx'));
+    expect(result.current.byDate.get('2026-05-14')?.id).toBe(3);
+    act(() => result.current.removed('2026-05-14'));
+    expect(result.current.byDate.has('2026-05-14')).toBe(false);
+  });
+
+  it('FE-JRN-RECORDINGS-HOOK-008: days read from a GPX file take the place of the GPX days of their dates only', async () => {
+    repo.list.mockResolvedValue([buildRecordedDay(), buildRecordedDay({ id: 5, source: 'gpx' })]);
+    const { result } = renderHook(() => useJourneyRecordings(JOURNEY, colorOf));
+    await waitFor(() => expect(result.current.days).toHaveLength(2));
+
+    act(() =>
+      result.current.keptMany([
+        buildRecordedDay({ id: 7, source: 'gpx' }),
+        buildRecordedDay({ id: 8, date: '2026-05-13', source: 'gpx' }),
+      ])
+    );
+    expect(result.current.days.map((day) => day.id)).toEqual([8, 3, 7]);
+    expect(withKeptDays([], [])).toEqual([]);
   });
 });

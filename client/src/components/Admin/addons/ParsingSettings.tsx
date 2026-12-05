@@ -1,5 +1,5 @@
 import { asLlmVision, LLM_VISION_MODES, type LlmVision } from '@trek/shared';
-import { Check, RefreshCw } from 'lucide-react';
+import { Bot, Check, Image, RefreshCw } from 'lucide-react';
 import React, { useId } from 'react';
 import { useTranslation } from '../../../i18n';
 import { ProviderMark } from '../../Settings/ai/AiConnectPanel';
@@ -313,15 +313,15 @@ export default function ParsingSettings({
     (P.ownConnection ? P.savedProvider : A.instance.live?.kind === 'custom' ? 'local' : 'cloud') === 'local';
   return (
     <div className="flex flex-col gap-5">
-      <DialogSection label={t('admin.addons.ai.parsing.readsWith')}>
+      <DialogSection icon={Bot} label={t('admin.addons.ai.parsing.readsWith')}>
         <ParsingSource A={A} P={P} onOpenConnection={onOpenConnection} />
       </DialogSection>
       {P.formOpen && (
-        <DialogSection label={t('admin.addons.ai.parsing.own')}>
+        <DialogSection icon={Bot} label={t('admin.addons.ai.parsing.own')}>
           <OwnConnectionForm P={P} />
         </DialogSection>
       )}
-      <DialogSection label={t('settings.aiParsing.multimodal')}>
+      <DialogSection icon={Image} label={t('settings.aiParsing.multimodal')}>
         <Segmented<LlmVision>
           label={t('settings.aiParsing.multimodal')}
           value={P.vision}

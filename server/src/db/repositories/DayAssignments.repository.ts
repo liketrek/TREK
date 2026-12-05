@@ -264,6 +264,8 @@ export class DayAssignmentsRepository extends TrekRepository<DayAssignments> {
     order_index: number;
     notes: string | null;
     accommodation_id: number | null;
+    assignment_time?: string;
+    assignment_end_time?: string;
     /** MDT-02: one stage of a multi-day tour, by its starting stop's key; absent for the whole tour or a place. */
     tour_stage_key?: string | null;
     /** #3092: the visit's own stay; absent or null reads the place's. */
@@ -275,6 +277,8 @@ export class DayAssignmentsRepository extends TrekRepository<DayAssignments> {
       order_index: input.order_index,
       notes: input.notes,
       accommodation_id: input.accommodation_id,
+      ...(input.assignment_time !== undefined ? { assignment_time: input.assignment_time } : {}),
+      ...(input.assignment_end_time !== undefined ? { assignment_end_time: input.assignment_end_time } : {}),
       tour_stage_key: input.tour_stage_key ?? null,
       stay_minutes: input.stay_minutes ?? null,
     });

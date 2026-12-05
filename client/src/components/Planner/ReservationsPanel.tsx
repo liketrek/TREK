@@ -146,7 +146,7 @@ export default function ReservationsPanel({
     closeDetail()
     onEdit(r)
   }
-  const { toggleStatus, requestDelete } = actions
+  const { requestDelete } = actions
 
   const importAction = onImport && bookingImportAvailable ? onImport : undefined
   const airTrailAction = onAirTrailImport && airTrailAvailable ? onAirTrailImport : undefined
@@ -231,7 +231,6 @@ export default function ReservationsPanel({
           onSelect={select}
           onEdit={edit}
           onDelete={requestDelete}
-          onToggleStatus={toggleStatus}
         />
       )
     }
@@ -241,7 +240,7 @@ export default function ReservationsPanel({
           const open = !v.collapsed(g.id)
           return (
             <div key={g.id}>
-              {g.label && <SectionHead label={g.label} sub={g.sub} count={g.items.length} open={open} onToggle={() => v.toggleGroup(g.id)} />}
+              {g.label && <SectionHead group={g} open={open} onToggle={() => v.toggleGroup(g.id)} />}
               {open && (
                 <div className={CARD_GRID}>
                   {g.items.map(r => (
@@ -257,7 +256,6 @@ export default function ReservationsPanel({
                       onSelect={() => select(r)}
                       onEdit={() => edit(r)}
                       onDelete={() => requestDelete(r)}
-                      onToggleStatus={() => toggleStatus(r)}
                       contributions={contribFor(r.id)}
                       detailPlugins={detailPlugins}
                       showFrames={v.selectedId !== r.id}

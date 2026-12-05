@@ -2,11 +2,12 @@ import {
   BIKE_PROFILES,
   importableTourTypeSchema,
   type BikeProfile,
+  type ImportableTourType,
   type PaddleBoatType,
   type PaddleWaterContext,
 } from '@trek/shared';
 import { Info } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type ComponentType, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { LABEL, Segmented } from '../shared/dialogParts';
 import { DialogSection } from '../shared/DialogShell';
@@ -21,6 +22,18 @@ const BOATS: readonly PaddleBoatType[] = ['kayak', 'canoe', 'sup', 'other'];
 const WATERS: readonly PaddleWaterContext[] = ['river', 'lake'];
 /** Every type a GPX file can come in as: the planner's, and ski, which is only kept (SKI-02). */
 const IMPORT_TYPES = importableTourTypeSchema.options;
+
+export interface GpxImportTypeFieldProps {
+  value: ImportableTourType;
+  onChange: (value: ImportableTourType) => void;
+  labelId: string;
+  types: readonly ImportableTourType[];
+}
+
+export interface GpxPreviewSectionProps {
+  label: ReactNode;
+  children: ReactNode;
+}
 
 /** A paddle import's boat and water, side by side, each chosen on purpose. */
 function PaddleImportFields({ choices }: { choices: GpxImportChoicesState }) {
@@ -65,14 +78,22 @@ function PaddleImportFields({ choices }: { choices: GpxImportChoicesState }) {
  * discipline and technique (SKI-02), and for a ride (HOR-02) what the import
  * keeps and does not work out.
  */
-export function GpxImportTypeSection({ choices }: { choices: GpxImportChoicesState }) {
+export function GpxImportTypeSection({
+  choices,
+  TypeField = TourTypeSelect,
+  Section = DialogSection,
+}: {
+  choices: GpxImportChoicesState;
+  TypeField?: ComponentType<GpxImportTypeFieldProps>;
+  Section?: ComponentType<GpxPreviewSectionProps>;
+}) {
   const { t } = useTranslation();
   const typeLabelId = useId();
   const { chosen } = choices;
   return (
-    <DialogSection label={<span id={typeLabelId}>{t('tours.import.previewAs')}</span>}>
+    <Section label={<span id={typeLabelId}>{t('tours.import.previewAs')}</span>}>
       <div className="flex flex-col gap-3">
-        <TourTypeSelect value={chosen.type} onChange={choices.setType} labelId={typeLabelId} types={IMPORT_TYPES} />
+        <TypeField value={chosen.type} onChange={choices.setType} labelId={typeLabelId} types={IMPORT_TYPES} />
         {chosen.type === 'bike' && (
           <div data-testid="gpx-preview-bike" className="min-w-0">
             <span className={LABEL}>{t('tours.bike.profile')}</span>
@@ -94,6 +115,6 @@ export function GpxImportTypeSection({ choices }: { choices: GpxImportChoicesSta
           </div>
         )}
       </div>
-    </DialogSection>
+    </Section>
   );
 }

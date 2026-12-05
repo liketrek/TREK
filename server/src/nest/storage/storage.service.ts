@@ -1,6 +1,6 @@
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { logDebug } from '../audit/audit-log.logger';
-import { contentTypeFor } from './content-type';
+import { contentTypeFor, journeyInlineType } from './content-type';
 import type { ReplicaFailure } from './drivers/mirror.driver';
 import { decideRange, isNotModified, validatorsFor, type ServingHeaders, type Validators } from './http-serving';
 import { assertValidKey } from './storage-keys';
@@ -192,6 +192,17 @@ export class StorageService {
    */
   async sendToResponse(category: ServedCategory, name: string, res: Response, opts?: SendOptions): Promise<void> {
     const { driver, key } = this.resolve(category, name);
+
+    if (category === 'journey') {
+      // Older uploads can have arbitrary extensions. Use the same response policy
+      // for local and remote objects, including when a browser opens one directly.
+      const contentType = journeyInlineType(name);
+      opts = contentType
+        ? { ...opts, contentType }
+        : { contentType: 'application/octet-stream', disposition: 'attachment' };
+      res.setHeader('Content-Security-Policy', 'sandbox');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    }
 
     const localPath = this.localPathIfPresent(driver, key);
     if (localPath !== null) {

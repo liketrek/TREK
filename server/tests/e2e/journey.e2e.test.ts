@@ -12,6 +12,7 @@ import { TrekExceptionFilter } from '../../src/nest/common/trek-exception.filter
 import { ZodValidationPipe } from '../../src/nest/common/zod-validation.pipe';
 import { JourneyBookService } from '../../src/nest/journey/journey-book.service';
 import { JourneyDomainService } from '../../src/nest/journey/journey-domain.service';
+import { JourneyGalleryService } from '../../src/nest/journey/journey-gallery.service';
 import { JourneyMapService } from '../../src/nest/journey/journey-map.service';
 import { JourneyShareService } from '../../src/nest/journey/journey-share.service';
 import { JourneyTracksMcp } from '../../src/nest/journey/journey-tracks.mcp';
@@ -19,6 +20,7 @@ import { JourneyModule } from '../../src/nest/journey/journey.module';
 import { ImmichService } from '../../src/nest/memories/immich.service';
 import { PhotoCaptureBackfillService } from '../../src/nest/memories/photo-capture-backfill.service';
 import { StorageService } from '../../src/nest/storage/storage.service';
+import { forEachInOrder } from '../../src/utils/for-each-in-order';
 import { createTestMikroOrmModule } from '../helpers/test-orm';
 import { TestUnitOfWorkModule } from '../helpers/test-uow';
 import { seedUser, sessionCookie } from './harness';
@@ -110,7 +112,16 @@ const { jsvc } = vi.hoisted(() => ({
     listEntries: vi.fn(),
     linkPhotoToEntry: vi.fn(),
     unlinkPhotoFromEntry: vi.fn(),
+    canAccessJourney: vi.fn(),
+    addContributor: vi.fn(),
+    updateContributorRole: vi.fn(),
   },
+}));
+
+// Deleting photos is JourneyGalleryService's (its own suite runs it on a real
+// db); these cases pin what the routes hand it and how they answer.
+const { gallerysvc } = vi.hoisted(() => ({
+  gallerysvc: { deleteFromGallery: vi.fn(), deletePhoto: vi.fn() },
 }));
 
 // The capture-time lookup itself asks a real provider; what these cases pin is
@@ -119,7 +130,8 @@ const { jsvc } = vi.hoisted(() => ({
 const { backfillRun, backfillSchedule } = vi.hoisted(() => ({ backfillRun: vi.fn(), backfillSchedule: vi.fn() }));
 
 const { sharesvc } = vi.hoisted(() => ({
-  sharesvc: { getPublicJourney: vi.fn(), validateShareTokenForAsset: vi.fn() },
+  // assertPublicAccess resolves: these cases are about the routes, the gate (#2553) has its own suite.
+  sharesvc: { getPublicJourney: vi.fn(), validateShareTokenForAsset: vi.fn(), assertPublicAccess: vi.fn() },
 }));
 
 // What the share service answers for a link with every section on: the route
@@ -200,6 +212,8 @@ describe('Journey e2e (real auth guard + temp SQLite)', () => {
       .useValue(booksvc)
       .overrideProvider(JourneyMapService)
       .useValue(mapsvc)
+      .overrideProvider(JourneyGalleryService)
+      .useValue(gallerysvc)
       .overrideProvider(AddonsService)
       .useValue({ isAddonEnabled })
       .overrideProvider(PhotoCaptureBackfillService)
@@ -614,7 +628,7 @@ describe('Journey e2e (real auth guard + temp SQLite)', () => {
       expect(res.body.photos).toHaveLength(1);
       // The capture backfill runs for the upload (and may place its entry, #1003)...
       await new Promise((resolve) => setTimeout(resolve, 10));
-      expect(backfillRun).toHaveBeenCalledWith([90], 1);
+      expect(backfillRun).toHaveBeenCalledWith([90], 1, undefined);
       // ...but no journey refresh follows: a bulk upload would otherwise reload
       // every open client once per photo.
       expect(jsvc.broadcastJourneyEvent).not.toHaveBeenCalled();
@@ -832,6 +846,106 @@ describe('Journey e2e (real auth guard + temp SQLite)', () => {
       expect(denied.status).toBe(404);
       expect(denied.body).toEqual({ error: 'Entry not found' });
       expect(jsvc.linkPhotoToEntry).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('DELETE gallery and photo routes', () => {
+    beforeEach(() => {
+      gallerysvc.deleteFromGallery.mockReset();
+      gallerysvc.deletePhoto.mockReset();
+    });
+
+    it('JOURNEY-E2E-030: 401 without a session, and nothing is deleted', async () => {
+      const res = await request(server).delete('/api/journeys/9/gallery/5');
+      expect(res.status).toBe(401);
+      expect(gallerysvc.deleteFromGallery).not.toHaveBeenCalled();
+    });
+
+    it('JOURNEY-E2E-031: 204 hands the journey of the path, the photo and the socket id to the delete', async () => {
+      gallerysvc.deleteFromGallery.mockResolvedValue([5]);
+      const res = await request(server)
+        .delete('/api/journeys/9/gallery/5')
+        .set('Cookie', sessionCookie(1))
+        .set('X-Socket-Id', 'sock-1');
+      expect(res.status).toBe(204);
+      expect(gallerysvc.deleteFromGallery).toHaveBeenCalledWith(9, [5], 1, 'sock-1');
+    });
+
+    it("JOURNEY-E2E-032: 404 with the route's own body for a photo of another journey or one out of reach", async () => {
+      gallerysvc.deleteFromGallery.mockResolvedValue(null);
+      const res = await request(server).delete('/api/journeys/9/gallery/5').set('Cookie', sessionCookie(1));
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: 'Photo not found or not allowed' });
+      const badJourney = await request(server).delete('/api/journeys/0x9/gallery/5').set('Cookie', sessionCookie(1));
+      expect(badJourney.status).toBe(404);
+      expect(badJourney.body).toEqual({ error: 'Photo not found or not allowed' });
+      expect(gallerysvc.deleteFromGallery).toHaveBeenCalledTimes(1);
+    });
+
+    it('JOURNEY-E2E-033: the older photo route deletes through the same service and forwards the socket id', async () => {
+      gallerysvc.deletePhoto.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      const done = await request(server)
+        .delete('/api/journeys/photos/5')
+        .set('Cookie', sessionCookie(1))
+        .set('X-Socket-Id', 'sock-2');
+      expect(done.status).toBe(200);
+      expect(done.body).toEqual({ success: true });
+      expect(gallerysvc.deletePhoto).toHaveBeenCalledWith(5, 1, 'sock-2');
+      const missing = await request(server).delete('/api/journeys/photos/5').set('Cookie', sessionCookie(1));
+      expect(missing.status).toBe(404);
+      expect(missing.body).toEqual({ error: 'Photo not found' });
+    });
+  });
+
+  describe('contributor roles', () => {
+    beforeEach(() => {
+      jsvc.canAccessJourney.mockReset().mockResolvedValue(journeyRow(9));
+      jsvc.addContributor.mockReset().mockResolvedValue(true);
+      jsvc.updateContributorRole.mockReset().mockResolvedValue(true);
+    });
+
+    it('JOURNEY-E2E-040: 400 for the owner role or an unknown one on add and on update; the service is never asked', async () => {
+      await forEachInOrder(['owner', 'admin'], async (role) => {
+        const add = await request(server)
+          .post('/api/journeys/9/contributors')
+          .set('Cookie', sessionCookie(1))
+          .send({ user_id: 2, role });
+        expect(add.status, role).toBe(400);
+        const update = await request(server)
+          .patch('/api/journeys/9/contributors/2')
+          .set('Cookie', sessionCookie(1))
+          .send({ role });
+        expect(update.status, role).toBe(400);
+      });
+      const none = await request(server)
+        .patch('/api/journeys/9/contributors/2')
+        .set('Cookie', sessionCookie(1))
+        .send({});
+      expect(none.status).toBe(400);
+      expect(jsvc.addContributor).not.toHaveBeenCalled();
+      expect(jsvc.updateContributorRole).not.toHaveBeenCalled();
+    });
+
+    it('JOURNEY-E2E-041: editor and viewer pass, and a missing role on add is a viewer', async () => {
+      const add = await request(server)
+        .post('/api/journeys/9/contributors')
+        .set('Cookie', sessionCookie(1))
+        .send({ user_id: 2 });
+      expect(add.status).toBe(201);
+      expect(jsvc.addContributor).toHaveBeenCalledWith(9, 1, 2, 'viewer');
+      const update = await request(server)
+        .patch('/api/journeys/9/contributors/2')
+        .set('Cookie', sessionCookie(1))
+        .send({ role: 'editor' });
+      expect(update.status).toBe(200);
+      expect(jsvc.updateContributorRole).toHaveBeenCalledWith(9, 1, 2, 'editor');
+      jsvc.updateContributorRole.mockResolvedValue(false);
+      const refused = await request(server)
+        .patch('/api/journeys/9/contributors/1')
+        .set('Cookie', sessionCookie(1))
+        .send({ role: 'viewer' });
+      expect(refused.status).toBe(403);
+      expect(refused.body).toEqual({ error: 'Not allowed' });
     });
   });
 

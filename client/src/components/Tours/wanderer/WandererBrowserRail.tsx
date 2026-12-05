@@ -75,7 +75,6 @@ function TrailSearch({ browser }: { browser: WandererBrowser }) {
           <input
             value={browser.query}
             onChange={(event) => browser.setQuery(event.target.value)}
-            autoFocus
             placeholder={t('wanderer.browser.searchPlaceholder')}
             aria-label={t('wanderer.browser.searchPlaceholder')}
             className="min-w-0 flex-1 border-0 bg-transparent text-content outline-none placeholder:text-content-faint"

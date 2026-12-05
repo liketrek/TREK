@@ -16,6 +16,7 @@ import { UnitOfWork } from '../database/unit-of-work';
 import type { SessionClient } from '../sessions/sessions.service';
 import { TripMembershipService } from '../trip-membership/trip-membership.service';
 import { InMemoryOidcFlowStore, OidcFlowStore, type OidcPendingState } from './oidc-flow.store';
+import { sameMailbox } from './oidc-mailbox';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 
@@ -705,15 +706,19 @@ export class OidcService implements OnModuleDestroy {
     picture: string | null,
   ): Promise<{ user: User; roleChange?: OidcRoleChange } | { error: string }> {
     // A row that does not carry this sub and issuer was found by its email
-    // address alone. Linking it takes two promises: the IdP says the address is
-    // verified, and the address on the row was not typed in by the account itself
-    // (signup, profile settings), or whoever did that would receive this person's
-    // sign-in. The unverified answer comes first, so it never tells an unverified
-    // login whether such an account exists.
+    // address alone. Linking requires a verified mailbox matching the row and
+    // an address the account did not set itself. Check verification first so the
+    // result does not tell an unverified login whether the account exists.
     if (user.oidc_sub !== sub || user.oidc_issuer !== config.issuer) {
       const emailVerified = userInfo.email_verified === true || userInfo.email_verified === 'true';
       if (!emailVerified) {
         return { error: 'email_not_verified' };
+      }
+      if (!sameMailbox(user.email, userInfo.email?.trim() ?? '')) {
+        logWarn(
+          `[OIDC] Refused to link a sign-in to user ${user.id} by email: the claimed mailbox does not match the stored mailbox.`,
+        );
+        return { error: 'email_link_blocked' };
       }
       if (user.email_self_asserted) {
         logWarn(
@@ -782,6 +787,7 @@ export class OidcService implements OnModuleDestroy {
     return { user: toClientUser(user), roleChange };
   }
 
+  /** @txIndependent An existing-account refresh returns before registration. A lookup with no account writes nothing. */
   async findOrCreateUser(
     userInfo: OidcUserInfo,
     config: OidcConfig,
@@ -791,26 +797,19 @@ export class OidcService implements OnModuleDestroy {
     // missing email before it ever calls this; the same code flows through its
     // `oidc_error=' + result.error` pass-through if reached here.
     if (!userInfo.email) return { error: 'no_email' };
-    const email = userInfo.email.trim().toLowerCase();
-    const name = this.usernameSource(userInfo) || email.split('@')[0];
+    const email = userInfo.email.trim();
+    const name = this.usernameSource(userInfo) || email.toLowerCase().split('@')[0];
     const sub = userInfo.sub;
     const picture = safeOidcPicture(userInfo.picture);
 
-    // Try to find existing user by sub, then by email
-    let user = await this.usersRepo.findByOidcIdentity(sub, config.issuer);
-    if (!user) {
-      // Never link/log-in to a guest (#1362) via its synthetic email.
-      // `email` is already JS-lowered above (O4 shape) — findByEmailLoweredBind
-      // mirrors the legacy `LOWER(email) = ?` statement exactly; do not use
-      // findByEmailCI here, it is AU12's `LOWER(email) = LOWER(?)` shape.
-      user = await this.usersRepo.findByEmailLoweredBind(email);
-    }
-
-    if (user) {
-      // The identity link, the role from the claims and the avatar are one write.
-      const existing = user;
-      return await this.uow.transactional(() => this.refreshLinkedUser(existing, sub, config, userInfo, picture));
-    }
+    const linked = await this.uow.transactional(async () => {
+      // The folded lookup finds candidates and blocks duplicate registration.
+      // Only a matching mailbox can authorize a new identity link.
+      const user =
+        (await this.usersRepo.findByOidcIdentity(sub, config.issuer)) ?? (await this.usersRepo.findByEmailCI(email));
+      return user ? this.refreshLinkedUser(user, sub, config, userInfo, picture) : null;
+    });
+    if (linked) return linked;
 
     // --- New user registration ---
     const userCount = await this.usersRepo.countNonGuest();

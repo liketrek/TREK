@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronDown, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from '../../i18n'
@@ -307,7 +308,7 @@ function TextInput({ value, onSave, onCancel, label, numeric = false }: {
     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finish(onCancel) }
   }
   return (
-    <input autoFocus type="text" value={draft} aria-label={label} inputMode={numeric ? 'decimal' : undefined}
+    <input ref={focusRevealedEditor} type="text" value={draft} aria-label={label} inputMode={numeric ? 'decimal' : undefined}
       onChange={ev => setDraft(ev.target.value)} onKeyDown={onKey} onBlur={() => finish(() => onSave(draft))}
       className={`${INPUT} ${numeric ? 'text-center tabular-nums' : ''}`} />
   )

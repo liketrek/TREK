@@ -36,12 +36,12 @@ export default function MRtAlternativesBar({ planner, alts }: MRtAlternativesBar
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-2 rounded-[22px] border border-[color:var(--m-cbr)] bg-[color:var(--m-card)] px-[14px] py-[11px] shadow-[0_16px_44px_-14px_rgba(0,0,0,.35)] backdrop-blur-[24px] backdrop-saturate-[1.6]"
+      className="m-glass-elevated flex flex-col gap-2 rounded-[22px] border border-m-rowbr bg-[color:var(--m-glass)] px-[14px] py-[11px] backdrop-blur-xl backdrop-saturate-150"
       style={{ height: RT_ALT_BAR_HEIGHT }}
     >
       <div className="flex h-8 flex-none items-center gap-2">
         <Shuffle size={14} strokeWidth={2} className="flex-none text-m-muted" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-muted">
+        <span className="min-w-0 flex-1 truncate text-body font-semibold text-m-ink">
           {title}
         </span>
         <MIconBtn variant="neutral" size={32} ariaLabel={t('common.close')} onClick={alts.cancel}>
@@ -57,7 +57,7 @@ export default function MRtAlternativesBar({ planner, alts }: MRtAlternativesBar
         {/* The desk hides this sentence in a tooltip on the chip. There is no hover here,
             so it stands beside the button whose choice it qualifies. */}
         {note && (
-          <span className="line-clamp-2 min-w-0 flex-1 font-geist text-[0.65625rem] leading-[1.35] text-m-muted">
+          <span className="line-clamp-2 min-w-0 flex-1 text-caption leading-snug text-m-muted">
             {t(note)}
           </span>
         )}
@@ -67,7 +67,7 @@ export default function MRtAlternativesBar({ planner, alts }: MRtAlternativesBar
           disabled={!alts.canConfirm}
           aria-busy={alts.saving}
           // Saving keeps the fill: the button is busy with the choice, not unavailable.
-          className={`flex h-11 min-w-0 items-center justify-center gap-[7px] rounded-full bg-m-act px-5 text-[0.8125rem] font-semibold text-m-actfg ${
+          className={`flex h-11 min-w-0 items-center justify-center gap-[7px] rounded-full bg-m-act px-5 text-body font-semibold text-m-actfg ${
             alts.saving ? '' : 'disabled:bg-[color:var(--m-ic)] disabled:text-m-faint'
           } ${note ? 'flex-none' : 'flex-1'}`}
         >
@@ -88,7 +88,7 @@ function AlternativesBody({ planner, alts }: MRtAlternativesBarProps) {
 
   if (alts.phase === 'loading') {
     return (
-      <p role="status" className="flex h-full items-center gap-2 text-[0.8125rem] font-medium text-m-muted">
+      <p role="status" className="flex h-full items-center gap-2 text-body text-m-muted">
         <Loader2 size={15} strokeWidth={2.2} className="flex-none animate-spin" aria-hidden="true" />
         <span className="truncate">{t('roadtrip.alt.loading')}</span>
       </p>
@@ -96,7 +96,7 @@ function AlternativesBody({ planner, alts }: MRtAlternativesBarProps) {
   }
   if (alts.phase === 'failed') {
     return (
-      <p role="status" className="flex h-full items-center gap-2 text-[0.8125rem] font-medium text-m-ink">
+      <p role="status" className="flex h-full items-center gap-2 text-body text-m-ink">
         <AlertTriangle size={15} strokeWidth={2.2} className="flex-none text-[color:var(--m-st-pending)]" aria-hidden="true" />
         <span className="line-clamp-2">{t('roadtrip.alt.failed')}</span>
       </p>
@@ -105,7 +105,7 @@ function AlternativesBody({ planner, alts }: MRtAlternativesBarProps) {
   if (alts.phase === 'onlyOne') {
     // One road back is genuinely one sensible way to drive the leg, not a failure.
     return (
-      <p role="status" className="flex h-full items-center text-[0.8125rem] font-medium text-m-muted">
+      <p role="status" className="flex h-full items-center text-body text-m-muted">
         <span className="line-clamp-2">{t('roadtrip.alt.onlyOne')}</span>
       </p>
     )
@@ -158,7 +158,7 @@ function AlternativeChip({ alt, picked, disabled, distance, subline, onPick }: {
       aria-pressed={picked}
       aria-label={badgeLabel([alt.label, distance, subline])}
       className={`flex h-full min-w-[128px] max-w-[232px] flex-none snap-start items-center gap-2.5 rounded-[16px] border px-3 text-start disabled:opacity-60 ${
-        picked ? 'border-[color:var(--m-act)] bg-[color:var(--m-inner)]' : 'border-[color:var(--m-cbr)] bg-[color:var(--m-ic)]'
+        picked ? 'border-m-act bg-m-sheetop' : 'border-m-rowbr bg-[color:var(--m-glass)]'
       }`}
     >
       <span
@@ -169,10 +169,10 @@ function AlternativeChip({ alt, picked, disabled, distance, subline, onPick }: {
       />
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[0.8125rem] font-semibold tabular-nums text-m-ink">{alt.label}</span>
+          <span className="truncate text-body font-semibold tabular-nums text-m-ink">{alt.label}</span>
           <MBadge caps={false}>{distance}</MBadge>
         </span>
-        <span className="mt-[3px] block truncate font-geist text-[0.6875rem] text-m-muted">{subline}</span>
+        <span className="mt-0.5 block truncate text-caption text-m-muted">{subline}</span>
       </span>
     </button>
   )

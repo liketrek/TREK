@@ -13,10 +13,17 @@ import type {
   CollectionPlaceUpdateRequest,
   CollectionLabel,
   CollectionLabelUpdateRequest,
+  CollectionCopyToTripRequest,
 } from '@trek/shared'
 
 /** A pending invitation the current user has received (derived server-side). */
 export type IncomingCollectionInvite = CollectionListResponse['incomingInvites'][number]
+
+/**
+ * What a copy into a trip takes along besides the places (D9), only what the reader picked:
+ * the notes, the place's tags (`tag_ids`) and the list's own tags, its labels (`label_ids`, PLC-21).
+ */
+type CopyToTripCarry = Pick<CollectionCopyToTripRequest, 'include_notes' | 'tag_ids' | 'label_ids'>
 
 /** Sentinel id for the client-side "All saved" union pseudo-list. */
 export const ALL_SAVED = 'all' as const
@@ -64,7 +71,13 @@ interface CollectionState {
   ratePlace: (placeId: number, rating: number | null) => Promise<void>
   deletePlace: (placeId: number) => Promise<void>
   deleteMany: (ids: number[]) => Promise<void>
-  copyToTrip: (tripId: number, placeIds: number[], force?: boolean) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  copyToTrip: (
+    tripId: number,
+    placeIds: number[],
+    force?: boolean,
+    carry?: CopyToTripCarry,
+  ) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  reorderPlaces: (orderedIds: number[]) => Promise<void>
   moveToList: (placeIds: number[], targetId: number) => Promise<void>
   duplicateToList: (placeIds: number[], targetId: number) => Promise<void>
 
@@ -343,9 +356,26 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     await get().loadAll()
   },
 
-  copyToTrip: async (tripId: number, placeIds: number[], force?: boolean) => {
-    const res = await collectionsApi.copyToTrip({ trip_id: tripId, place_ids: placeIds, force })
+  copyToTrip: async (tripId: number, placeIds: number[], force?: boolean, carry?: CopyToTripCarry) => {
+    const res = await collectionsApi.copyToTrip({ trip_id: tripId, place_ids: placeIds, force, ...carry })
     return res
+  },
+
+  // The open list's places in a new order (PLC-03). Optimistic: the rows move and take their new
+  // positions at once; a refusal reloads the list as the server has it, then reaches the caller.
+  reorderPlaces: async (orderedIds: number[]) => {
+    const listId = get().activeId
+    if (typeof listId !== 'number') return
+    const position = new Map(orderedIds.map((id, index) => [id, index]))
+    const rest = get().places.filter(p => !position.has(p.id))
+    const named = orderedIds.map(id => get().places.find(p => p.id === id)).filter((p): p is CollectionPlace => !!p)
+    set({ places: [...named, ...rest].map((p, index) => ({ ...p, sort_order: index })) })
+    try {
+      await collectionsApi.reorderPlaces(listId, orderedIds)
+    } catch (err) {
+      await get().refreshActive()
+      throw err
+    }
   },
 
   // Move the selected places into another list (re-point collection_id). They

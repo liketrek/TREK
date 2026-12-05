@@ -20,7 +20,7 @@ export default function MPlacesToursModeSwitch({ active, onChange, className = '
     <div
       role="tablist"
       aria-label={t('tours.mode.label')}
-      className={`flex gap-1 rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-1 ${className}`}
+      className={`flex gap-1 rounded-full bg-m-ic p-1 ${className}`}
     >
       {options.map(([value, label, Icon]) => {
         const selected = active === value
@@ -31,8 +31,8 @@ export default function MPlacesToursModeSwitch({ active, onChange, className = '
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(value)}
-            className={`flex h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[0.78125rem] transition-colors ${
-              selected ? 'bg-m-card font-semibold text-m-ink shadow-sm' : 'font-medium text-m-muted'
+            className={`flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-caption font-semibold transition-colors ${
+              selected ? 'bg-m-sheetop text-m-ink' : 'text-m-muted'
             }`}
           >
             <Icon size={14} strokeWidth={1.8} aria-hidden />

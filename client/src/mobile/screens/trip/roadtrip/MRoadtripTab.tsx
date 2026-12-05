@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useMemo } from 'react'
-import { AlertTriangle, MapPin, Navigation } from 'lucide-react'
+import { Fragment, useCallback, useId, useMemo } from 'react'
+import { AlertTriangle, CarFront, MapPin, Navigation, Plus } from 'lucide-react'
 import MDayPager from '../../../components/MDayPager'
 import { showStopOnMap, useMRoadtrip } from './useMRoadtrip'
 import { useMRtCorridor } from './useMRtCorridor'
@@ -7,11 +7,9 @@ import { useMRtAlternatives } from './useMRtAlternatives'
 import MRtCorridorBar from './MRtCorridorBar'
 import MRtAlternativesBar from './MRtAlternativesBar'
 import { MRtTrackEntry } from './MRtTrackSheet'
-import MRtRouteImport from './MRtRouteImportSheet'
-import { RtAutoRow, RtBookendRow, RtBookingChips, RtDryRow, RtLegRow, RtRideRow, RtSpillRow, RtStopRow, type RowChrome } from './MRoadtripRows'
+import { RtAutoRow, RtBookendRow, RtBookingRows, RtDryRow, RtLegRow, RtRideRow, RtSpillRow, RtStopRow, type RowChrome } from './MRoadtripRows'
 import MBadge from '../../../components/MBadge'
 import MDancingTrek from '../../../components/MDancingTrek'
-import MPlanOnDesktopBadge from '../../../components/MPlanOnDesktopBadge'
 import { formatDurationShort } from '../../../../components/Roadtrip/roadtripModel'
 import { navigationTargetLabel, getNavigationTargets } from '../../../../components/Planner/placeNavigation'
 import { useSettingsStore } from '../../../../store/settingsStore'
@@ -21,12 +19,15 @@ import type { MTripTabPanelProps } from '../MTripShell'
 import { arrivingReroutable, legReroutable, type StopRow } from '../../../../components/Roadtrip/roadtripRowModel'
 import { ARRIVING_DRIVE, type RailDrive } from '../../../../components/Roadtrip/useRouteAlternatives'
 import { dayBookings } from '../../../../components/Roadtrip/stopBookings'
+import { seatStageBookings, stageBookingApproaches } from './stageBookings'
 import { stopDayIds } from '../../../../utils/dayMerge'
 import { bookendBooking } from '../../../../components/Roadtrip/nightBookend'
 import { getDayOrder } from '../../../../utils/dayOrder'
 import { undatedRides } from '@trek/shared/roadtrip'
 import type { Reservation, TranslationFn } from '../../../../types'
 import { useDayPreviewStore } from '../../../dayPreviewStore'
+
+const STAGE_SURFACE = 'rounded-[22px] border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] shadow-sm backdrop-blur-xl backdrop-saturate-150'
 
 /**
  * The road trip tab: one day of the drive, as a chain or on the map.
@@ -149,6 +150,18 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
   // The disc is only a control for somebody who may change a place. Read here rather than
   // inside the row so the whole chain asks once, the way `rt` and `chrome` are handled.
   const canEditPlaces = planner.can('place_edit', planner.trip)
+  const canEditStage = canEditPlaces && planner.can('day_edit', planner.trip)
+  const stageDayId = stage?.dayId ?? pageDayId
+  const addStop = canEditStage && stageDayId != null
+    ? () => planner.openNewPlaceForDay(stageDayId)
+    : undefined
+  const renderAddStop = () => addStop && (
+    <button type="button" onClick={addStop}
+      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[13px] bg-m-act px-4 py-2 text-body font-semibold text-m-actfg">
+      <Plus size={18} aria-hidden />
+      {t('dayplan.addPlaceHere')}
+    </button>
+  )
 
   const openStop = (row: StopRow) => {
     // A terminal is the booking's, and opens it: there is no stop sheet for an airport.
@@ -163,18 +176,18 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
     const stored = planner.days.find(d => d.id === dayId)
     return stored ? getDayOrder(stored, planner.days) : null
   }, [planner.days])
-  // The bookings under the stage's stops and the ones the stage has for no stop, keyed
-  // by the stop's assignment because the rows carry no index. Opened the way the place
-  // sheet opens its linked bookings: a transport in its sheet, anything else in its
-  // editor.
-  // A booking pinned to a stop on another day is listed at that stop only (#2604).
+  // Keep the correct day for pinned bookings (#2604), then place them within the
+  // day's visible times.
   const stopDays = useMemo(() => stopDayIds(planner.assignments), [planner.assignments])
   const bookings = useMemo(() => {
-    const byIndex = stage ? dayBookings(stage, planner.reservations, dayOrder, stopDays) : null
-    const atStop = new Map<number, Reservation[]>()
-    if (stage && byIndex) for (const [i, list] of byIndex.atStop) atStop.set(stage.stops[i]!.assignmentId, list)
-    return { atStop, loose: byIndex?.loose ?? [] }
-  }, [stage, planner.reservations, dayOrder, stopDays])
+    if (!stage) return { atRow: null, loose: [] }
+    const { atStop, loose } = dayBookings(stage, planner.reservations, dayOrder, stopDays)
+    return { atRow: seatStageBookings(stage, rt.rows, atStop), loose }
+  }, [stage, rt.rows, planner.reservations, dayOrder, stopDays])
+  const legRouter = planner.roadtripRoutes.legRouter
+  const approaches = useMemo(() => stage && bookings.atRow && legRouter
+    ? stageBookingApproaches(stage, rt.rows, bookings.atRow, planner.places, legRouter)
+    : undefined, [stage, rt.rows, bookings.atRow, planner.places, legRouter])
   // The rides on no day, which the drive leaves out: listed above the stage, whichever it is.
   const undated = useMemo(() => undatedRides(planner.reservations), [planner.reservations])
   // A chip that may not be opened is not a button in the first place (`bookingOpens`),
@@ -182,6 +195,10 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
   const canEditBookings = planner.can('reservation_edit', planner.trip)
   // Every booking opens its detail sheet, as on the desktop; its pencil edits it there.
   const openBooking = (res: Reservation) => shell.openSheet('transport', { reservationId: res.id })
+  const bookingRows = (index: number, connectAfter = false) => {
+    const group = bookings.atRow?.get(index)
+    return group && <RtBookingRows bookings={group.bookings} dayId={stage?.dayId} chrome={chrome} canEdit={canEditBookings} onOpen={openBooking} linked={group.linked} connectAfter={connectAfter} approaches={approaches} />
+  }
   // A booked night at the edge of the stage is no stop, and has no stop sheet: it opens the
   // booking behind the night, else the stay for somebody who may edit days, else the
   // hotel's place, the way a stay chip in the day timeline does (#2210).
@@ -191,6 +208,32 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
     if (res) openBooking(res)
     else if (planner.can('day_edit', planner.trip)) shell.openSheet('accommodation', { dayId, accId: reading.accommodationId })
     else planner.handlePlaceClick(reading.placeId)
+  }
+
+  const renderStageStop = (row: StopRow, i: number) => {
+    const group = bookings.atRow?.get(i)
+    const previous = rt.rows[i - 1]?.kind
+    const beforeLeg = previous === 'leg' || previous === 'arriving'
+    const afterLeg = rt.rows[i + 1]?.kind === 'leg'
+    return (
+      <div key={`s${i}`}>
+        <RtStopRow
+          row={row}
+          chrome={chrome}
+          connectBefore={beforeLeg}
+          connectAfter={afterLeg || Boolean(group?.linked || group?.bookings.some(booking => approaches?.has(booking.id)))}
+          onOpen={() => openStop(row)}
+          onPickKind={canEditPlaces && !row.stop.carrier
+            ? () => shell.openSheet('rtkind', {
+                placeId: row.stop.placeId,
+                stopType: row.stop.stopType ?? null,
+                name: row.stop.name,
+              })
+            : undefined}
+        />
+        {bookingRows(i, afterLeg)}
+      </div>
+    )
   }
 
   // Room for the search bar, which only stands over a stage.
@@ -204,69 +247,35 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
         {noDayPicked ? (
           <PickDay planner={planner} />
         ) : rt.empty || !stage ? (
-          <EmptyStage planner={planner} loading={rt.loading} />
+          <div className="mx-auto max-w-sm">
+            <EmptyStage planner={planner} loading={rt.loading} />
+            {!rt.loading && renderAddStop()}
+          </div>
         ) : (
           <>
-            {/* Head card: a header over the chain rather than a third of it. The day's
-                facts ride on the date line as badges instead of in a band of their own
-                under the clocks, and they move under the date together when a long
-                locale or the sentence for a partial total does not fit beside it.
-
-                The two clocks stay the largest figures on the screen: when the stage
-                starts and when it reaches its last place. Both are ones the chain below
-                repeats, read off the same arrival column (see stageClocks), so a first
-                stop pinned at 10:00 heads the card at 10:00 and not at the end of its
-                stay. They carry dir=ltr for the same reason the rows do: a clock reads
-                the same way round in an RTL locale.
-
-                No day colour here. It keys the day's line on the map, and on this half
-                the map lies under the list, so a dot in the card had nothing on screen
-                to explain it and read as a status light. The stage bar's picture ring
-                carries the colour on the half where the line is visible. */}
-            <section className="rounded-[22px] border border-[color:var(--m-cbr)] bg-[color:var(--m-card)] px-4 py-3">
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                <span className="me-auto whitespace-nowrap font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-muted">
+            <section className={`${STAGE_SURFACE} px-4 py-3`}>
+              <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1.5">
+                <h2 className="me-auto min-w-0 text-body font-semibold text-m-ink">
                   {stageDateLabel(planner, stage.dayId) ?? t('roadtrip.day', { number: stage.dayNumber })}
-                </span>
-                {/* The two badges wrap as a pair. Loose in the line, a long drive would keep
-                    the date and the drive on one line and drop the count alone onto the next,
-                    at the opposite edge from the badge it belongs with. */}
-                <span className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1">
-                  {/* The drive badge alone may break inside itself. A badge keeps its text on
-                      one line, which is right for a figure, but the partial sentence runs to
-                      nearly fifty characters in some locales and would push past the card on
-                      a narrow phone, so this one stops at the row's width and lets its height
-                      follow the text. The stop count is a figure and keeps to one line. */}
-                  <MBadge caps={false} wrap>
-                    {stage.distance > 0
-                      ? t('roadtrip.leg.driveText', {
+                </h2>
+                <div className="flex max-w-full flex-wrap items-center gap-1.5">
+                  {stage.distance > 0 && (
+                    <MBadge tone="glass" size="sm" caps={false} wrap className="break-words" icon={<CarFront size={11} />}>
+                      {t('roadtrip.leg.driveText', {
                         distance: formatDistance(stage.distance / 1000, unit),
                         time: formatDurationShort(stage.duration),
-                      })
-                      : t('roadtrip.summary.partial')}
-                  </MBadge>
-                  {/* Not on a stage that only drives from one stay to the next, where "0 stops"
-                      beside the drive reads as the stops having gone missing. */}
-                  {rt.stops > 0 && <MBadge>{t('roadtrip.day.stopCount', { count: rt.stops })}</MBadge>}
-                </span>
+                      })}
+                    </MBadge>
+                  )}
+                  {rt.stops > 0 && <MBadge tone="glass" size="sm" caps={false} icon={<MapPin size={11} />}>{t('roadtrip.day.stopCount', { count: rt.stops })}</MBadge>}
+                </div>
+                <MRtTrackEntry planner={planner} dayId={stage.dayId} />
               </div>
-              <div className="mt-2 flex items-end justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="block font-geist text-[0.5625rem] font-bold uppercase tracking-[.08em] text-m-faint">
-                    {t('mobileTrip.rtStart')}
-                  </span>
-                  <span dir="ltr" className="mt-0.5 block text-[1.5rem] font-extrabold leading-none tabular-nums text-m-ink">
-                    {rt.clocks.start ? formatClockTime(rt.clocks.start, is12h) : '-'}
-                  </span>
-                </span>
-                <span className="min-w-0 text-end">
-                  <span className="block font-geist text-[0.5625rem] font-bold uppercase tracking-[.08em] text-m-faint">
-                    {t('roadtrip.stay.arrive')}
-                  </span>
-                  <span dir="ltr" className="mt-0.5 block text-[1.5rem] font-extrabold leading-none tabular-nums text-m-ink">
-                    {rt.clocks.arrive ? formatClockTime(rt.clocks.arrive, is12h) : '-'}
-                  </span>
-                </span>
+
+              <div className="mt-2 flex items-end gap-3">
+                <StageClock label={t('mobileTrip.rtStart')} time={rt.clocks.start} is12h={is12h} />
+                <StageTravelArrow />
+                <StageClock label={t('roadtrip.stay.arrive')} time={rt.clocks.arrive} is12h={is12h} end />
               </div>
               {stage.dayWarning && (
                 <div
@@ -285,41 +294,17 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
                   </span>
                 </div>
               )}
-              <MRtTrackEntry planner={planner} dayId={stage.dayId} />
-              <MRtRouteImport
-                tripId={planner.tripId}
-                dayId={stage.dayId > 0 ? stage.dayId : undefined}
-                canEdit={canEditPlaces && planner.can('day_edit', planner.trip)}
-              />
             </section>
 
             {rt.upNext && <UpNext planner={planner} shell={shell} rt={rt} stageDayId={stage.dayId} onOpen={openStop} />}
 
-            <section className="mt-2.5 overflow-hidden rounded-[22px] border border-[color:var(--m-cbr)] bg-[color:var(--m-card)] px-3.5 pb-3 pt-1">
+            <section className={`${STAGE_SURFACE} mt-2.5 overflow-hidden px-3.5 pb-3 pt-1`}>
+              {bookingRows(-1)}
               {rt.rows.map((row, i) => {
                 if (row.kind === 'stop' && row.bookend) {
                   return <RtBookendRow key={`s${i}`} row={row} bookend={row.bookend} chrome={chrome} onOpen={() => openStop(row)} />
                 }
-                if (row.kind === 'stop') {
-                  const chips = bookings.atStop.get(row.stop.assignmentId)
-                  return (
-                    <Fragment key={`s${i}`}>
-                      <RtStopRow
-                        row={row}
-                        chrome={chrome}
-                        onOpen={() => openStop(row)}
-                        onPickKind={canEditPlaces && !row.stop.carrier
-                          ? () => shell.openSheet('rtkind', {
-                              placeId: row.stop.placeId,
-                              stopType: row.stop.stopType ?? null,
-                              name: row.stop.name,
-                            })
-                          : undefined}
-                      />
-                      {chips && <RtBookingChips bookings={chips} chrome={chrome} canEdit={canEditBookings} onOpen={openBooking} />}
-                    </Fragment>
-                  )
-                }
+                if (row.kind === 'stop') return renderStageStop(row, i)
                 if (row.kind === 'leg' || row.kind === 'arriving') {
                   // Only where the desk rail offers it too (legReroutable, arrivingReroutable),
                   // and with the card's day id, the one the desk passes: the planner finds the
@@ -341,7 +326,15 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
                   )
                 }
                 if (row.kind === 'ride') {
-                  return <RtRideRow key={`r${i}`} row={row} chrome={chrome} onOpen={() => shell.openSheet('transport', { reservationId: row.carrier.reservationId })} />
+                  return (
+                    <RtRideRow
+                      key={`r${i}`}
+                      row={row}
+                      reservation={planner.reservations.find(res => res.id === row.carrier.reservationId)}
+                      chrome={chrome}
+                      onOpen={rideDetails => shell.openSheet('transport', { reservationId: row.carrier.reservationId, rideDetails })}
+                    />
+                  )
                 }
                 if (row.kind === 'auto') return <RtAutoRow key={`a${i}`} phase={row.phase} time={row.time} chrome={chrome} />
                 if (row.kind === 'spill') {
@@ -365,22 +358,59 @@ function RoadtripStagePage({ planner, shell, dayId: pageDayId, alts, chrome }: O
                       : undefined}
                   />
                 )
-              })}
-              {bookings.loose.length > 0 && (
-                <div className="mt-1">
-                  <div className="grid gap-x-[10px]" style={{ gridTemplateColumns: '34px 1fr' }}>
-                    <span aria-hidden="true" />
-                    <span className="mb-[6px] block font-geist text-[0.65625rem] font-semibold uppercase tracking-[0.08em] text-m-faint">{t('roadtrip.bookings.loose')}</span>
-                  </div>
-                  <RtBookingChips bookings={bookings.loose} chrome={chrome} canEdit={canEditBookings} onOpen={openBooking} />
-                </div>
-              )}
+              }).map((row, i) => (
+                <Fragment key={row.key}>
+                  {row}
+                  {(rt.rows[i]?.kind !== 'stop' || rt.rows[i]?.bookend) && bookingRows(i)}
+                </Fragment>
+              ))}
             </section>
+            {bookings.loose.length > 0 && (
+              <section className={`${STAGE_SURFACE} mt-3 px-3.5 pt-3`}>
+                <h3 className="mb-1.5 ps-1 text-body font-semibold text-m-ink">
+                  {t('roadtrip.bookings.additional')}
+                </h3>
+                <RtBookingRows bookings={bookings.loose} dayId={stage.dayId} chrome={chrome} canEdit={canEditBookings} onOpen={openBooking} linked={false} />
+              </section>
+            )}
           </>
         )}
     </div>
   )
 }
+
+function StageTravelArrow() {
+  const marker = useId()
+  return (
+    <span className="flex h-6 min-w-0 flex-1 items-center text-m-muted rtl:rotate-180" aria-hidden>
+      <svg width="100%" height="12" className="block overflow-visible" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <defs>
+          <marker id={marker} viewBox="0 0 8 12" markerWidth="8" markerHeight="12" markerUnits="userSpaceOnUse" refX="7" refY="6" orient="auto">
+            <path d="M2 1L7 6L2 11" strokeLinecap="round" strokeLinejoin="round" />
+          </marker>
+        </defs>
+        <line x1="0" y1="6" x2="100%" y2="6" markerEnd={`url(#${marker})`} />
+      </svg>
+    </span>
+  )
+}
+
+function StageClock({ label, time, is12h, end = false }: {
+  label: string
+  time?: string | null
+  is12h: boolean
+  end?: boolean
+}) {
+  return (
+    <span className={`min-w-0 ${end ? 'text-end' : ''}`}>
+      <span className="block text-caption text-m-muted">{label}</span>
+      <span dir="ltr" className="mt-0.5 block text-[1.5rem] font-semibold leading-none tabular-nums text-m-ink">
+        {time ? formatClockTime(time, is12h) : '-'}
+      </span>
+    </span>
+  )
+}
+
 
 /**
  * What is coming up, measured against the clock rather than the plan.
@@ -406,7 +436,7 @@ function UpNext({ planner, shell, rt, stageDayId, onOpen }: {
   const targets = place ? getNavigationTargets(place) : []
 
   return (
-    <section className="mt-2.5 rounded-[22px] border border-[color:var(--m-cbr)] bg-[color:var(--m-card)] px-4 py-3.5">
+    <section className={`${STAGE_SURFACE} mt-2.5 px-4 py-3.5`}>
       <button type="button" onClick={() => onOpen(next.row)} className="w-full text-start">
         <span className="flex items-center justify-between gap-2">
           <span className="font-geist text-[0.65625rem] font-bold uppercase tracking-[.08em] text-m-muted">
@@ -487,17 +517,11 @@ function UndatedRides({ rides, t, onOpen }: {
   )
 }
 
-/**
- * An empty stage is not a failure.
- *
- * A day with one place has no drive, because a route needs two. So no summary card
- * full of zeroes, no skeleton and no button, just the line and the one sentence that
- * says out loud where the planning happens.
- */
+/** Explains how the first route is calculated, above the stage's actions. */
 function EmptyStage({ planner, loading }: { planner: MTripTabPanelProps['planner']; loading: boolean }) {
   const { t } = planner
   return (
-    <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
+    <div className="flex flex-col items-center justify-center px-5 pb-5 pt-9 text-center">
       <MDancingTrek scene="guide" className="mb-2" />
       <p className="text-[0.9375rem] font-semibold text-m-ink">
         {loading ? t('roadtrip.summary.partial') : t('roadtrip.empty.title')}
@@ -507,7 +531,6 @@ function EmptyStage({ planner, loading }: { planner: MTripTabPanelProps['planner
           <p className="mt-1.5 max-w-[27ch] font-geist text-[length:calc(12.5px*var(--fs-scale-body,1))] leading-[1.5] text-m-muted">
             {t('mobileTrip.rtDriveOnTwoPlaces')}
           </p>
-          <MPlanOnDesktopBadge className="mt-3" />
         </>
       )}
     </div>

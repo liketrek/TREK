@@ -20,8 +20,9 @@ export function LazyPanel({ id, children, overlay }: Readonly<{ id: string; chil
           place to hold. Drawn in the page flow, that skeleton was a pale block flashing
           under the planner the first time each dialog was ever opened, and never again
           once the chunk was cached. Nothing is the right placeholder for something that
-          is about to cover the screen anyway. */}
-      <Suspense fallback={overlay ? null : <div className="h-full w-full min-h-[180px] rounded-xl bg-surface-secondary animate-pulse" />}>
+          is about to cover the screen anyway. Opening the trip holds the previous
+          page while this skeleton is up (data-route-fallback, utils/viewTransition.ts). */}
+      <Suspense fallback={overlay ? null : <div data-route-fallback="" className="h-full w-full min-h-[180px] rounded-xl bg-surface-secondary animate-pulse" />}>
         {children}
       </Suspense>
     </ErrorBoundary>

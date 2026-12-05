@@ -97,7 +97,13 @@ export class PlacesRpc {
     // null-refusal check compares against the resolved place, not an always-truthy
     // Promise, and the broadcast below carries the actual place.
     const before = await this.origins.valuesBefore(placeId);
-    const place = await this.places.update(String(tripId), String(placeId), parsed.data as PlaceUpdateInput);
+    const place = await this.places.update(
+      String(tripId),
+      String(placeId),
+      parsed.data as PlaceUpdateInput,
+      undefined,
+      actor,
+    );
     if (place === null) throw new ForbiddenResource(`no place ${placeId} on trip ${tripId}`);
     this.realtime.broadcast(tripId, 'place:updated', { place });
     if ('id' in place) await this.origins.record(place.id, before, PLUGIN);

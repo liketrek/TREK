@@ -1,13 +1,16 @@
-import type { AssistantChangePreview, TrekCardKind } from '@trek/shared';
-import { Check, Undo2 } from 'lucide-react';
+import type { AssistantChangePreview, AssistantPlanEdits, TrekCardKind } from '@trek/shared';
+import { Check, Paperclip, Undo2 } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
 import { useTranslation } from '../../../i18n';
 import { Tooltip } from '../../shared/Tooltip';
 import AssistantChangeFields from '../AssistantChangeFields';
 import type { ChangeItem } from '../assistantParts';
+import AssistantPlanFields from '../AssistantPlanFields';
+import { isDayNoteProposal, isVisitProposal, planField, proposalNote } from '../assistantPlanFieldsModel';
 import { useAssistantView } from '../assistantViewContext';
 import { useChangeHover } from '../useChangeHover';
+import { isSingleBookingDraft } from './booking/bookingCardModel';
 import { TOOL_LABELS, verbLookOf } from './cardLooks';
 import type { CardView } from './cardTypes';
 import { viewOf } from './cardViews';
@@ -140,6 +143,11 @@ function BodySlot({ item, settled }: { item: ChangeItem; settled: boolean }) {
   );
 }
 
+function inlineBookingCard(item: ChangeItem): boolean {
+  const card = item.card;
+  return card?.kind === 'booking' && isSingleBookingDraft(card);
+}
+
 /** A decided change that no longer stands: discarded, expired or taken back. */
 const settledOf = (item: ChangeItem, undone: boolean) =>
   item.state === 'discarded' || item.state === 'expired' || undone;
@@ -164,11 +172,21 @@ function Receipt({
   const settled = settledOf(item, undone);
   const statusLabel = t(undone ? 'assistant.change.undone' : receipt.labelKey);
   const view = item.card ? viewOf(item.card) : null;
+  const inlineBooking = inlineBookingCard(item);
   return (
     <div className="trek-assistant-enter flex items-center gap-2.5 py-1.5">
-      <Lead item={item} view={view} dimmed={settled} />
+      {!inlineBooking && <Lead item={item} view={view} dimmed={settled} />}
       <div className={`min-w-0 flex-1 ${settled ? 'opacity-60' : ''}`}>
-        <ChangeHead item={item} view={view} struck={settled} />
+        {inlineBooking ? (
+          <Slot
+            name="Body"
+            item={item}
+            view={view}
+            fallback={<ChangeHead item={item} view={view} struck={settled} />}
+          />
+        ) : (
+          <ChangeHead item={item} view={view} struck={settled} />
+        )}
       </div>
       {applied && <EntityActions applied={applied} card={item.card} />}
       {canUndo && (
@@ -203,64 +221,131 @@ function PendingRow({
   withChoice,
   disabled,
   onToggle,
+  edits,
+  onEdit,
+  groupedDay,
 }: {
   item: ChangeItem;
   excluded: boolean;
   withChoice: boolean;
   disabled: boolean;
   onToggle: () => void;
+  edits: AssistantPlanEdits | undefined;
+  onEdit: (patch: AssistantPlanEdits) => void;
+  groupedDay: boolean;
 }) {
   const { t } = useTranslation();
   const { tripId } = useAssistantView();
   const { litFromMap, handlers } = useChangeHover(tripId, item.preview?.effect ? item.toolCallId : null);
   const preview = item.preview;
   const view = item.card ? viewOf(item.card) : null;
-  const aside = <Slot item={item} view={view} name="Aside" />;
+  const inlineBooking = inlineBookingCard(item);
+  const editable = preview && (isVisitProposal(preview) || isDayNoteProposal(preview));
   return (
     <div
       {...handlers}
-      className={`-mx-1.5 flex items-center gap-2.5 rounded-[12px] px-1.5 py-2 transition-[opacity,background-color] ${
+      className={`-mx-1.5 flex ${inlineBooking ? 'items-start' : 'items-center'} gap-2.5 rounded-[12px] px-1.5 py-2 transition-[opacity,background-color] ${
         excluded ? 'opacity-50' : ''
       } ${litFromMap ? 'bg-surface-hover' : 'hover:bg-surface-hover'}`}
     >
-      {withChoice && (
-        <button
-          type="button"
-          onClick={onToggle}
-          disabled={disabled}
-          aria-pressed={!excluded}
-          aria-label={t('assistant.change.include')}
-          className={`grid h-[18px] w-[18px] flex-none place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 ${
-            excluded ? 'border-[1.5px] border-edge bg-surface-card' : 'bg-accent'
-          }`}
-        >
-          {!excluded && <Check size={11} strokeWidth={3} aria-hidden="true" className="text-accent-text" />}
-        </button>
-      )}
-      <Lead item={item} view={view} dimmed={excluded} />
-      <div className="min-w-0 flex-1">
-        {preview ? (
-          <>
-            {view?.ownsSubject ? (
-              aside
-            ) : (
-              <SubjectLine subject={preview.subject} struck={false} aside={view?.Aside && aside} block />
+      {withChoice ? (
+        <Tooltip label={t('assistant.change.include')}>
+          <button
+            type="button"
+            onClick={onToggle}
+            disabled={disabled}
+            aria-pressed={!excluded}
+            aria-label={t('assistant.change.include')}
+            className="relative grid h-8 w-8 flex-none place-items-center rounded-lg outline-none ring-edge transition-shadow before:absolute before:-inset-1.5 before:rounded-xl hover:ring-1 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
+          >
+            <Lead item={item} view={view} dimmed={excluded} />
+            {!excluded && (
+              <span className="pointer-events-none absolute -bottom-0.5 -end-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-accent text-accent-text ring-2 ring-surface-card">
+                <Check size={9} strokeWidth={3} aria-hidden="true" />
+              </span>
             )}
-            <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-content-faint">
-              <span className="me-0.5 min-w-0 truncate">{verbLabel(preview, t)}</span>
-              <DomainChip domain={preview.domain} />
-              {view?.Facts ? (
-                <Slot item={item} view={view} name="Facts" fallback={<AssistantChangeFields rows={preview.rows} />} />
-              ) : (
-                <AssistantChangeFields rows={preview.rows} />
-              )}
-            </span>
-          </>
+          </button>
+        </Tooltip>
+      ) : (
+        !inlineBooking && <Lead item={item} view={view} dimmed={excluded} />
+      )}
+      <div className="min-w-0 flex-1">
+        {inlineBooking ? (
+          <Slot name="Body" item={item} view={view} fallback={<ChangeHead item={item} view={view} struck={false} />} />
+        ) : preview ? (
+          <PendingDetails item={item} preview={preview} view={view} edits={edits} groupedDay={groupedDay} />
         ) : (
           <span className="trek-skeleton inline-block h-4 w-40" aria-hidden="true" />
         )}
       </div>
+      {editable && (
+        <AssistantPlanFields
+          preview={preview}
+          args={item.args}
+          edits={edits}
+          disabled={disabled || excluded}
+          onEdit={onEdit}
+        />
+      )}
     </div>
+  );
+}
+
+function PendingDetails({
+  item,
+  preview,
+  view,
+  edits,
+  groupedDay,
+}: {
+  item: ChangeItem;
+  preview: AssistantChangePreview;
+  view: View | null;
+  edits: AssistantPlanEdits | undefined;
+  groupedDay: boolean;
+}) {
+  const { t } = useTranslation();
+  const aside = <Slot item={item} view={view} name="Aside" />;
+  const visit = isVisitProposal(preview);
+  const dayNote = isDayNoteProposal(preview);
+  const note = visit || dayNote ? proposalNote(preview, edits) : null;
+  const receipt = preview.verbKey === 'importBooking' ? planField(preview, 'attachedTo') : undefined;
+  const rows = preview.rows.filter(
+    (row) => !(groupedDay && row.labelKey === 'day') && !(dayNote && row.labelKey === 'time')
+  );
+  return (
+    <>
+      {view?.ownsSubject ? (
+        aside
+      ) : (
+        <SubjectLine
+          subject={edits?.place?.name ?? edits?.noteTitle ?? preview.subject}
+          struck={false}
+          aside={view?.Aside && aside}
+          block
+        />
+      )}
+      <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-content-faint">
+        {!visit && <span className="me-0.5 min-w-0 truncate">{verbLabel(preview, t)}</span>}
+        <DomainChip domain={preview.domain} />
+        {view?.Facts ? (
+          <Slot item={item} view={view} name="Facts" fallback={<AssistantChangeFields rows={preview.rows} />} />
+        ) : (
+          <AssistantChangeFields rows={rows} visit={visit} edits={edits} />
+        )}
+      </span>
+      {receipt && (
+        <div
+          className="mt-1 flex min-w-0 items-center gap-1.5 text-caption text-content-muted"
+          title={t('assistant.attach.chip.keepWithBooking')}
+        >
+          <Paperclip size={13} className="flex-none" aria-hidden="true" />
+          <span className="sr-only">{t('assistant.attach.chip.keepWithBooking')}</span>
+          <bdi className="truncate">{receipt}</bdi>
+        </div>
+      )}
+      {note && <bdi className="mt-1 block truncate text-caption text-content-muted">{note}</bdi>}
+    </>
   );
 }
 
@@ -274,6 +359,9 @@ interface RowsProps {
   undoable: readonly string[];
   onToggle: (toolCallId: string) => void;
   onUndo: (toolCallId: string) => void;
+  planEdits: Readonly<Record<string, AssistantPlanEdits>>;
+  onEdit: (toolCallId: string, patch: AssistantPlanEdits) => void;
+  groupedDay: boolean;
 }
 
 /** Consecutive changes of one kind of card; a change without a card stands alone. */
@@ -299,7 +387,19 @@ function runnable(item: ChangeItem, view: View | null): boolean {
  * `Group` before and after it, and two or more waiting rows its view can
  * take together are drawn as one `Run` instead.
  */
-export function ChangeRows({ items, folded, excluded, disabled, undone, undoable, onToggle, onUndo }: RowsProps) {
+export function ChangeRows({
+  items,
+  folded,
+  excluded,
+  disabled,
+  undone,
+  undoable,
+  onToggle,
+  onUndo,
+  planEdits,
+  onEdit,
+  groupedDay,
+}: RowsProps) {
   const pendingCount = items.filter((i) => i.state === 'pending').length;
   // The body stands beside the row, in the same place whether the change waits or is decided, so a body that holds
   // what the user chose (the pages of a book design) keeps it, and draws on, as the change starts to apply.
@@ -316,6 +416,9 @@ export function ChangeRows({ items, folded, excluded, disabled, undone, undoable
             withChoice={pendingCount > 1}
             disabled={disabled}
             onToggle={() => onToggle(item.toolCallId)}
+            edits={planEdits[item.toolCallId]}
+            onEdit={(patch) => onEdit(item.toolCallId, patch)}
+            groupedDay={groupedDay}
           />
         ) : (
           <Receipt
@@ -325,7 +428,9 @@ export function ChangeRows({ items, folded, excluded, disabled, undone, undoable
             onUndo={() => onUndo(item.toolCallId)}
           />
         )}
-        <BodySlot item={item} settled={waiting ? excluded.has(item.toolCallId) : settledOf(item, isUndone)} />
+        {!inlineBookingCard(item) && (
+          <BodySlot item={item} settled={waiting ? excluded.has(item.toolCallId) : settledOf(item, isUndone)} />
+        )}
       </Fragment>
     );
   };

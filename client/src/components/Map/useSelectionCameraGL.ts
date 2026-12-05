@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ViewportPadding } from '../../utils/mapViewport';
 import { isUnderChrome } from './mapChromePadding';
-import { selectedPlaceTarget, type MapTarget } from './selectedPlaceTarget';
+import { PLACE_FOCUS_ZOOM, selectedPlaceTarget, type MapTarget } from './selectedPlaceTarget';
 
 /** The part of a MapLibre/Mapbox map the selection camera drives. */
 interface SelectionCameraMap {
@@ -61,7 +61,7 @@ export function useSelectionCameraGL<P extends MapTarget>({
     try {
       map.flyTo({
         center: [lng, lat],
-        zoom: Math.max(map.getZoom(), 14),
+        zoom: Math.max(map.getZoom(), PLACE_FOCUS_ZOOM),
         pitch: enableMapbox3d ? 45 : 0,
         duration: 400,
         padding,

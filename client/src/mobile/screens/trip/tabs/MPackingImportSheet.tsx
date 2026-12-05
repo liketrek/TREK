@@ -1,7 +1,9 @@
-import { useRef } from 'react'
-import { FileDown } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { FileDown, Upload } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
-import { Eyebrow, FIELD_AREA_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader } from '../sheets/PlSheetChrome'
+import {
+  FIELD_AREA_CLS, FormSheetBody, FormSheetDisclosure, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS,
+} from '../sheets/PlSheetChrome'
 import { usePackingImport } from '../../../../components/Packing/usePackingImport'
 import { PACKING_IMPORT_ACCEPT } from '../../../../components/Packing/packingListPanel.constants'
 import type { TripPlanner } from '../MTripShell'
@@ -21,45 +23,58 @@ export interface MPackingImportSheetProps {
 export default function MPackingImportSheet({ planner, open, onClose }: MPackingImportSheetProps) {
   const { t, toast, tripId } = planner
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const { text, setText, parsed, importing, readFile: handleFile, runImport: handleImport } =
     usePackingImport({ tripId, t, toast, onImported: onClose, oneAtATime: true })
+  const close = () => {
+    if (importing) return
+    onClose()
+  }
 
   return (
-    <MSheet open={open} onClose={onClose} form ariaLabel={t('packing.importTitle')}>
-      <FormSheetHeader title={t('packing.importTitle')} onClose={onClose} closeLabel={t('common.close')} />
-
-      <FormSheetBody>
-        <p className="mb-1 font-geist text-[0.71875rem] leading-[1.5] text-m-muted">{t('packing.importHint')}</p>
-        <p className="mb-3 font-geist text-[0.71875rem] leading-[1.5] text-m-muted">{t('packing.importHintMarkdown')}</p>
-
-        <textarea
-          value={text}
-          onChange={e => setText(e.target.value)}
-          rows={7}
-          placeholder={t('packing.importPlaceholder')}
-          className={`${FIELD_AREA_CLS} font-geist`}
-        />
-
-        <input ref={fileInputRef} type="file" accept={PACKING_IMPORT_ACCEPT} onChange={handleFile} className="hidden" />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="mt-2 flex items-center gap-[6px] rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[13px] py-[7px] text-[0.75rem] font-semibold text-m-muted"
-        >
-          <FileDown size={12} strokeWidth={2.2} />
-          {t('packing.importCsv')}
-        </button>
-
-        {parsed.length === 0 && text.trim() !== '' && (
-          <Eyebrow className="mt-3">{t('packing.importEmpty')}</Eyebrow>
-        )}
+    <MSheet open={open} onClose={close} form ariaLabel={t('packing.importTitle')}>
+      <FormSheetHeader icon={FileDown} title={t('packing.importTitle')} onClose={close} closeLabel={t('common.close')} />
+      <FormSheetBody className="space-y-4">
+        <FormSheetSection>
+          <input ref={fileInputRef} type="file" accept={PACKING_IMPORT_ACCEPT} onChange={handleFile} className="hidden" />
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
+            className={`${SELECT_FIELD_CLS} gap-2 text-start disabled:opacity-40`}
+          >
+            <Upload size={16} className="flex-none text-m-muted" aria-hidden />
+            {t('packing.importCsv')}
+          </button>
+        </FormSheetSection>
+        <FormSheetSection title={t('packing.printItems')}>
+          <textarea
+            value={text}
+            onChange={e => setText(e.target.value)}
+            rows={5}
+            aria-label={t('packing.printItems')}
+            placeholder={t('packing.importPlaceholder')}
+            className={`${FIELD_AREA_CLS} block`}
+            disabled={importing}
+          />
+          {parsed.length === 0 && text.trim() !== '' && (
+            <p className="mt-2 text-caption text-m-muted" role="status">{t('packing.importEmpty')}</p>
+          )}
+        </FormSheetSection>
+        <FormSheetDisclosure label={t('nav.help')} open={helpOpen} onOpenChange={setHelpOpen}>
+          <div className="space-y-2 text-control leading-snug text-m-muted">
+            <p>{t('packing.importHint')}</p>
+            <p>{t('packing.importHintMarkdown')}</p>
+          </div>
+        </FormSheetDisclosure>
       </FormSheetBody>
 
       <FormSheetFooter
-        onCancel={onClose}
+        onCancel={close}
         cancelLabel={t('common.cancel')}
+        cancelDisabled={importing}
         onSubmit={handleImport}
-        submitLabel={t('packing.importAction', { count: parsed.length })}
+        submitLabel={parsed.length > 0 ? t('packing.importAction', { count: parsed.length }) : t('packing.import')}
         submitDisabled={parsed.length === 0 || importing}
       />
     </MSheet>

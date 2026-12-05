@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    '{provider} đã chạm giới hạn sau khi tính tuyến đường. Bạn vẫn có thể xem trước tuyến đường.',
+  'assistant.card.tour.longDetour': 'Tuyến đường này đi vòng khá xa. Hãy xem lại đường đi trên bản đồ trước khi thêm.',
   'assistant.step.planningWalk': 'Đang lên kế hoạch đi dạo',
   'assistant.step.planningRoute': 'Đang lên kế hoạch lộ trình',
   'assistant.step.readingTour': 'Đang đọc chuyến đi',

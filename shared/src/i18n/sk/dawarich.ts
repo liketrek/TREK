@@ -162,7 +162,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.one': '{count} položka nemá súradnice a nedala sa skontrolovať.',
   'dawarich.bucket.skipped.few': '{count} položky nemajú súradnice a nedali sa skontrolovať.',
   'dawarich.bucket.truncated': 'Skontrolované boli len prvé položky. Zvyšok skontrolujete ďalším spustením.',
-  'dawarich.bucket.visitedFrom': 'Odškrtnuté podľa vašich záznamov v Dawarichu',
   'dawarich.bucket.clearVisit': 'Vrátiť späť',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -185,8 +184,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Z Dawarichu',
   'dawarich.atlas.range': 'Prehliadnuté od {from} do {to}',
 
-  'dawarich.atlas.trigger': 'Priania a krajiny z vašich záznamov',
-  'dawarich.atlas.dialogSubtitle': 'Čo vaše záznamy hovoria o vašom Atlase',
   'dawarich.atlas.tab.wishes': 'Zoznam prianí',
   'dawarich.atlas.tab.countries': 'Krajiny',
   'dawarich.atlas.window': 'Prehľadaných bolo posledných 12 mesiacov.',

@@ -31,6 +31,8 @@ const map: TranslationStrings = {
     '位置情報へのアクセスがブロックされています。端末の設定を確認してください。インストールしたアプリにはブラウザとは別の位置情報の許可があります。',
   'map.location.unavailable': '現在地を特定できませんでした。',
   'map.location.timeout': '位置情報の取得に時間がかかりすぎました。空がよく見える場所でもう一度お試しください。',
+  'map.placeNames.show': '地名を表示',
+  'map.placeNames.hide': '地名を非表示',
   'map.overview.show': '旅程全体を表示',
   'map.lock.lock': '地図の表示を固定',
   'map.lock.unlock': '選択に合わせて地図を移動',
@@ -47,5 +49,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D には WebGL2 が必要ですが、このブラウザーは対応していません。地図は 2D のままです。',
   'map.offlineBasemap': 'オフライン地図',
   'map.offlineShowStored': 'オフライン地図を表示',
+  'map.templateClassic': '地図テンプレートをクラシック 2D で表示',
 };
 export default map;

@@ -2,7 +2,7 @@ import type { AdminFeatureToggleResponse } from '@trek/shared';
 import { Bike, Footprints, MountainSnow } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 
-import { adminApi } from '../../../api/client';
+import { adminApi, authApi } from '../../../api/client';
 import { cycleMapAdminApi, hikingMapAdminApi, skiRoutingAdminApi } from '../../../api/tourBaseMaps';
 import { wandererAdminApi } from '../../../api/wanderer';
 import { useTranslation } from '../../../i18n';
@@ -43,6 +43,9 @@ export function useAddonManager() {
   const [toursHikingMap, setToursHikingMap] = useState(false);
   const [toursCycleMap, setToursCycleMap] = useState(false);
   const [toursSkiRouting, setToursSkiRouting] = useState(false);
+  // The Atlas ranking switch is an app setting the app config already carries.
+  const atlasCompare = useAuthStore((s) => s.atlasCompareEnabled);
+  const setAtlasCompare = useAuthStore((s) => s.setAtlasCompareEnabled);
 
   const loadAddons = async () => {
     try {
@@ -105,6 +108,11 @@ export function useAddonManager() {
     void refreshGlobalAddons();
     toast.success(t('admin.addons.toast.updated'));
   };
+  /** Whether travellers on this instance see the Atlas ranking and each other's profiles. */
+  const toggleAtlasCompare = () =>
+    flipToursSwitch(atlasCompare, setAtlasCompare, (enabled) =>
+      authApi.updateAppSettings({ atlas_compare_enabled: enabled })
+    );
   const toggleToursWanderer = () => flipToursSwitch(toursWanderer, setToursWanderer, wandererAdminApi.update);
   /** The maps and the piste router Tours offers on their operators' terms, one switch each (MAP-01, BIK-06, SKI-02). */
   const mapSwitches = [
@@ -167,5 +175,7 @@ export function useAddonManager() {
     wandererOffered,
     toggleToursWanderer,
     mapSwitches,
+    atlasCompare,
+    toggleAtlasCompare,
   };
 }

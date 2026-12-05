@@ -1,4 +1,4 @@
-// FE-PLUGINS-FRAME-001 to 061
+// FE-PLUGINS-FRAME-001 to 062
 import { render, cleanup, waitFor, fireEvent, screen, act } from '@testing-library/react';
 import PluginFrame from './PluginFrame';
 import { usePluginStore } from '../../store/pluginStore';
@@ -364,6 +364,22 @@ describe('PluginFrame', () => {
         requestId: 'g2',
         position: { lat: 52.5, lng: 13.4, accuracy: 9, timestamp: 1234 },
       });
+    });
+
+    it('FE-PLUGINS-FRAME-062: a pending get completes for the same document after a host settings update', () => {
+      const pending: { complete?: (position: unknown) => void } = {};
+      geo.getCurrentPosition.mockImplementation((complete: (position: unknown) => void) => { pending.complete = complete; });
+      const { iframe, posted, rerender } = mount(true);
+      fromFrame(iframe, { type: 'trek:geolocation', requestId: 'pending' });
+
+      host.settings = { ...DEFAULT_SETTINGS, distance_unit: 'imperial' };
+      rerender(<PluginFrame pluginId="demo" />);
+      pending.complete?.({
+        coords: { latitude: 0, longitude: 0, altitude: null, accuracy: 10, altitudeAccuracy: null, heading: null, speed: null },
+        timestamp: 1234,
+      });
+
+      expect(answerFor(posted, 'pending')).toMatchObject({ position: { lat: 0, lng: 0, accuracy: 10 } });
     });
 
     it('FE-PLUGINS-FRAME-017: watch streams updates and the GPS watch dies with the frame', () => {

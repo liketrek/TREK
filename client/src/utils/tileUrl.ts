@@ -32,7 +32,8 @@ export function normalizeTileUrl(url: string): string {
  */
 const CARTO_HOST = /^(?:\{s\}|[a-d])?\.?basemaps\.cartocdn\.com$/i
 
-function templateHost(url: string): string {
+/** The host a tile template or style URL names, placeholders such as `{s}.` kept. */
+export function templateHost(url: string): string {
   return url.replace(/^\w*:?\/\//, '').split(/[/?#]/)[0]
 }
 

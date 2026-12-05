@@ -89,7 +89,7 @@ export class AccommodationsRpc {
       check_in?: string;
       check_in_end?: string;
       check_out?: string;
-      confirmation?: string;
+      confirmation?: string | null;
       notes?: string;
     };
     // The input is open: a ref is read like a plugin RPC id, so '0x1' or 1.5 is BAD_PARAMS, not bound.

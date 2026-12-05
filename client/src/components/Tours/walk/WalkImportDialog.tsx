@@ -1,5 +1,5 @@
 import type { WalkImportPreviewResponse, WalkImportStation } from '@trek/shared';
-import { AlertTriangle, ExternalLink, Footprints, Link2, Loader2, MapPinOff, Route } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Footprints, Link2, Loader2, MapPin, MapPinOff, Route } from 'lucide-react';
 import { useId, type FormEvent } from 'react';
 import { useTranslation } from '../../../i18n';
 import { EditorField, INPUT } from '../../shared/dialogParts';
@@ -116,7 +116,7 @@ function WalkImportPreviewStep({
         </a>
       </p>
       <TourNotice icon={<Route size={13} strokeWidth={2} />}>{t('tours.walkImport.recalculated')}</TourNotice>
-      <DialogSection label={t('tours.walkImport.stops')}>
+      <DialogSection icon={MapPin} label={t('tours.walkImport.stops')}>
         <ol className="m-0 flex list-none flex-col gap-1 p-0">
           {preview.stations.map((station, index) => (
             <WalkImportStationRow key={index} station={station} number={index + 1} />

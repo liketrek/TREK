@@ -162,3 +162,22 @@ export function appSettingsAudit(
   );
   return { summary, debugDetails };
 }
+
+/**
+ * The feature switches of the public app config, read from the instance settings
+ * in the order the response has always listed them.
+ */
+export function publicFeatureFlags(settings: Map<string, string>) {
+  return {
+    places_photos_enabled: settings.get('places_photos_enabled') !== 'false',
+    places_autocomplete_enabled: settings.get('places_autocomplete_enabled') !== 'false',
+    places_details_enabled: settings.get('places_details_enabled') !== 'false',
+    places_enrich_enabled: settings.get('places_enrich_enabled') !== 'false',
+    // Fail-closed, and deliberately on this unauthenticated endpoint: whether an
+    // instance records what its users search for is something a visitor is
+    // entitled to know before logging in, not a detail to keep behind the door.
+    place_shadow_enabled: settings.get('place_shadow_enabled') === 'true',
+    // The Atlas comparison of travellers; on until an admin stores 'false'.
+    atlas_compare_enabled: settings.get('atlas_compare_enabled') !== 'false',
+  };
+}

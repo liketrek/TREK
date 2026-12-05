@@ -1,6 +1,7 @@
-import { ArrowLeft, ArrowRight, Clock, ExternalLink, Images, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Compass, ExternalLink, Images, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import { lazy, Suspense, useId } from 'react';
 import { useTranslation } from '../../i18n';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import {
   DialogButton,
   DialogFooter,
@@ -79,15 +80,15 @@ function WelcomeBody({ t }: { t: Translate }) {
         </div>
       </div>
 
-      <DialogSection label={t('demo.welcome.tryTitle')}>
+      <DialogSection icon={Compass} label={t('demo.welcome.tryTitle')}>
         <FeatureGrid t={t} />
       </DialogSection>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <DialogSection label={t('demo.welcome.limitsTitle')}>
+        <DialogSection icon={Lock} label={t('demo.welcome.limitsTitle')}>
           <LineList lines={DEMO_LIMITS} tone="muted" t={t} />
         </DialogSection>
-        <DialogSection label={t('demo.welcome.fullTitle')}>
+        <DialogSection icon={Sparkles} label={t('demo.welcome.fullTitle')}>
           <LineList lines={DEMO_FULL_VERSION} tone="accent" t={t} />
         </DialogSection>
       </div>
@@ -116,7 +117,7 @@ function FooterLinks({ t, onCredits, focusCredits }: { t: Translate; onCredits: 
       <button
         type="button"
         onClick={onCredits}
-        autoFocus={focusCredits}
+        ref={focusCredits ? focusRevealedEditor : undefined}
         className={FOOTER_LINK}
         style={fs(12.5, 'body')}
       >

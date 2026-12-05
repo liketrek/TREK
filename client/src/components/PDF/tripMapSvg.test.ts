@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { buildTripMapSvg, drawnPoints } from './tripMapSvg'
+import { buildTripMapSvg, drawnPoints, tripMapDetailCountries } from './tripMapSvg'
+import { countryWorldPath, type CountryShape } from '../Studio/countryShapes'
 import type { TripOverviewDay } from '../Map/tripRouteGeometry'
 
 const day = (over: Partial<TripOverviewDay> = {}): TripOverviewDay => ({
@@ -76,6 +77,28 @@ describe('buildTripMapSvg', () => {
     const svg = buildTripMapSvg([day()], opts) as string
     expect(svg).toContain('viewBox="0 0 720 420"')
     expect(svg).toContain('width="720"')
+  })
+})
+
+// The outline map's islands (#3056): the coarse outlines leave Hawaii out of the United States.
+describe('the finer coastline', () => {
+  const hawaii = day({ lines: [[[21.31, -157.86], [19.72, -155.09]]] })
+
+  it('FE-PDF-MAPSVG-023: asks for the finer outlines of the countries a regional map reaches, none for a continent', () => {
+    const codes = tripMapDetailCountries([hawaii], opts.width, opts.height)
+    expect(codes).toContain('US')
+    expect(codes).not.toContain('DE')
+    const continent = day({ lines: [[[40.71, -74.0], [34.05, -118.24]]] })
+    expect(tripMapDetailCountries([continent], opts.width, opts.height)).toEqual([])
+    expect(tripMapDetailCountries([], opts.width, opts.height)).toEqual([])
+  })
+
+  it('FE-PDF-MAPSVG-024: draws a finer outline it was handed in place of the coarse one', () => {
+    const islands: CountryShape = { d: 'M0 0L50 0L50 50Z', w: 100, h: 100, b: [-160, -23, -154, -17] }
+    const coarse = buildTripMapSvg([hawaii], opts) as string
+    expect(coarse).not.toContain(countryWorldPath(islands))
+    const fine = buildTripMapSvg([hawaii], { ...opts, detail: new Map([['US', islands]]) }) as string
+    expect(fine).toContain(`<path d="${countryWorldPath(islands)}"/>`)
   })
 })
 

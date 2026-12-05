@@ -81,9 +81,8 @@ export class CollectionPlacesRepository extends TrekRepository<CollectionPlaces>
    * per the plan's own "do not collapse" instruction for that pair).
    * `saveFromTripPlaces`'s own call site passes `status: 'idea', links:
    * null` explicitly, reproducing the literal exactly. `em.insert()`
-   * returns the generated id; `sort_order` is never in the column list
-   * either statement writes, so the table's own `DEFAULT 0` fills it,
-   * matching both legacy statements.
+   * returns the generated id. `sort_order` is the caller's: a new place goes
+   * after the last one of its list (PLC-03), read in the same transaction.
    */
   async insertSavedPlace(row: {
     collection_id: number;
@@ -108,6 +107,7 @@ export class CollectionPlacesRepository extends TrekRepository<CollectionPlaces>
     source_trip_id: number | null;
     source_place_id: number | null;
     links: string | null;
+    sort_order: number;
   }): Promise<number> {
     return await this.insert({
       collection: row.collection_id,
@@ -132,7 +132,35 @@ export class CollectionPlacesRepository extends TrekRepository<CollectionPlaces>
       source_trip_id: row.source_trip_id,
       source_place_id: row.source_place_id,
       links: row.links,
+      sort_order: row.sort_order,
     });
+  }
+
+  /** A list's place ids in the list's order: `sort_order`, then `created_at`, then `id`, as listPlaceRows reads them. */
+  async idsInOrder(collectionId: number): Promise<number[]> {
+    const rows = await this.db_()
+      .selectFrom('collection_places')
+      .select('id')
+      .where('collection_id', '=', collectionId)
+      .orderBy((eb) => eb.fn.coalesce('sort_order', eb.val(0)))
+      .orderBy((eb) => eb.fn.coalesce('created_at', eb.val('')))
+      .orderBy('id')
+      .execute();
+    return rows.map((r) => r.id);
+  }
+
+  /** `UPDATE collection_places SET sort_order=? WHERE id=? AND collection_id=?`, per place, inside the caller's transaction. */
+  async setSortOrders(collectionId: number, orderedIds: number[]): Promise<void> {
+    // One statement after the other on the transaction's connection, so a failure stops the rest before the rollback.
+    await orderedIds.reduce(async (previous, id, position) => {
+      await previous;
+      await this.db_()
+        .updateTable('collection_places')
+        .set({ sort_order: position })
+        .where('id', '=', id)
+        .where('collection_id', '=', collectionId)
+        .execute();
+    }, Promise.resolve());
   }
 
   // ---------------------------------------------------------------------
@@ -180,6 +208,7 @@ export class CollectionPlacesRepository extends TrekRepository<CollectionPlaces>
       currency: string | null;
       collection_id: number;
       owner_id: number;
+      sort_order: number;
     }>,
   ): Promise<void> {
     if (Object.keys(write).length === 0) return;
@@ -348,20 +377,6 @@ export class CollectionPlacesRepository extends TrekRepository<CollectionPlaces>
       ])
       .where('id', '=', id)
       .executeTakeFirst();
-  }
-
-  // ---------------------------------------------------------------------
-  // CL67 — copyToTrip's per-source tag read (loop, TX)
-  // ---------------------------------------------------------------------
-
-  /** CL67 (`copyToTrip`, loop, TX) — `SELECT tag_id FROM collection_place_tags WHERE collection_place_id=?`. Pivot table, Kysely. */
-  async tagIdsFor(collectionPlaceId: number): Promise<number[]> {
-    const rows = await this.db_()
-      .selectFrom('collection_place_tags')
-      .select('tag_id')
-      .where('collection_place_id', '=', collectionPlaceId)
-      .execute();
-    return rows.map((r) => r.tag_id);
   }
 
   // ---------------------------------------------------------------------

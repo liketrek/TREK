@@ -15,10 +15,11 @@ const files: TranslationStrings = {
   'files.uploaded.one': '{count} fitxer pujat',
   'files.uploadError': 'La pujada ha fallat',
   'files.dropzone': 'Arrossega els fitxers aquí',
-  'files.dropzoneHint': 'o fes clic per explorar',
   'files.allowedTypes': 'Imatges, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Màx. 50 MB',
   'files.uploading': 'Pujant...',
   'files.filterAll': 'Tot',
+  'files.search': 'Cerca fitxers',
+  'files.noMatches': 'No s’ha trobat cap fitxer',
   'files.filterPdf': 'PDF',
   'files.filterImages': 'Imatges',
   'files.filterDocs': 'Documents', // same-as-en

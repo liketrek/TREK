@@ -11,6 +11,7 @@ import {
   bookIconNameSchema,
   bookListLayoutSchema,
   bookMapClipSchema,
+  bookMapCoastDetailSchema,
   bookMapSourceSchema,
   bookMapStyleSchema,
   bookMetricSchema,
@@ -43,6 +44,7 @@ import {
   bookIconElementSchema,
   bookListElementSchema,
   bookMapElementSchema,
+  bookMapViewSchema,
   bookShapeElementSchema,
   bookStatsElementSchema,
   bookStickerElementSchema,
@@ -161,6 +163,18 @@ const STICKER_PROPS = {
     .optional(),
   flipX: sticker.flipX.unwrap().describe('Mirror the drawing left to right.').optional(),
 };
+/**
+ * A map's own view as `style` takes it. The bounds the document holds
+ * (`bookMapViewSchema`) are checked whole rather than spelled out per number:
+ * the page edit's schema, which every MCP client loads, is held to a size.
+ */
+const mapViewIn = z
+  .strictObject({ west: z.number(), south: z.number(), east: z.number(), north: z.number() })
+  .refine((v) => bookMapViewSchema.safeParse(v).success, {
+    message: 'west to east (east up to 540), south to north, in degrees',
+  })
+  .describe('Degrees; east may pass 180 across the antimeridian. null fits the route.');
+
 const MAP_PROPS = {
   ...COMMON,
   ...TYPESET,
@@ -176,6 +190,8 @@ const MAP_PROPS = {
   clip: bookMapClipSchema.optional(),
   fitPadding: map.fitPadding.unwrap().optional(),
   fitToCountries: map.fitToCountries.unwrap().optional(),
+  view: mapViewIn.nullable().optional(),
+  coastDetail: bookMapCoastDetailSchema.optional(),
 };
 const STATS_PROPS = {
   ...COMMON,
@@ -267,11 +283,36 @@ const listItem = z.strictObject({
 });
 
 /**
- * Where a map is of: the whole journey or one trip, the two scopes a stored map
- * can say (its `tripId`). A map of some entries' stops would be stale the moment
- * it was placed and widened to the journey by the first refresh.
+ * Where a map is of, each a scope a stored map can say, so a refresh keeps
+ * it: the whole journey, one trip, the stops in one country or on one day
+ * (either within a trip), or the stop of one entry.
  */
-const mapScope = z.union([z.literal('journey'), z.strictObject({ tripId: idSchema })]);
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** One of country, date and entryId at most, an entryId alone, and a scope that names something. */
+const oneMapScope = (v: { tripId?: number; country?: string; date?: string; entryId?: number }) => {
+  const narrowed = [v.country, v.date, v.entryId].filter((x) => x !== undefined).length;
+  if (narrowed > 1 || (v.entryId !== undefined && v.tripId !== undefined)) return false;
+  if (v.country !== undefined && !iso2.safeParse(v.country).success) return false;
+  if (v.date !== undefined && !ISO_DAY.test(v.date)) return false;
+  return narrowed > 0 || v.tripId !== undefined;
+};
+/*
+ * One object rather than a union of five, checked whole: the page edit's
+ * schema is held to a size (MCP-SCHEMA-004 on the server).
+ */
+const mapScope = z
+  .union([
+    z.literal('journey'),
+    z
+      .strictObject({
+        tripId: idSchema.optional(),
+        country: z.string().length(2).optional(),
+        date: z.string().length(10).optional(),
+        entryId: idSchema.optional(),
+      })
+      .refine(oneMapScope, { message: 'a tripId, a country or a date (either within the trip), or an entryId alone' }),
+  ])
+  .describe('journey; a tripId; a country or a date YYYY-MM-DD, each optionally within the tripId; or one entryId.');
 
 /*
  * What a new element is, kind by kind: where its content comes from. A text

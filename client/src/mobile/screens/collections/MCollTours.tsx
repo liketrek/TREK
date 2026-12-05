@@ -1,8 +1,6 @@
 import type { CollectionTourItem, CollectionTourTarget } from '@trek/shared';
-import { ArrowRight, Check, CopyPlus, Loader2, Route, Trash2 } from 'lucide-react';
+import { Check, Route } from 'lucide-react';
 import { createElement } from 'react';
-import ConfirmDialog from '../../../components/shared/ConfirmDialog';
-import { fs } from '../../../components/shared/DialogShell';
 import { sourceText } from '../../../components/Tours/collection/keptTourText';
 import {
   toursMatching,
@@ -20,7 +18,16 @@ import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';
 import MSheet from '../../components/MSheet';
 import MSkeleton from '../../components/MSkeleton';
-import { CancelPill, Eyebrow, PrimaryPill, SheetFooter, SheetHeader } from './MCollSheetKit';
+import MConfirmSheet from '../settings/MConfirmSheet';
+import { formOptionClass } from '../trip/sheets/formOptionClass';
+import {
+  FIELD_CLS,
+  FORM_LABEL_CLS,
+  FormSheetBody,
+  FormSheetFooter,
+  FormSheetHeader,
+  FormSheetSection,
+} from '../trip/sheets/PlSheetChrome';
 
 /** A kept tour's measures as the small pills of the phone's rows. */
 function MeasurePills({ tour }: { tour: CollectionTourItem }) {
@@ -34,10 +41,14 @@ function MeasurePills({ tour }: { tour: CollectionTourItem }) {
           <span
             key={badge.key}
             aria-label={badge.label}
-            className="box-border inline-flex w-[78px] items-center justify-center gap-1 truncate rounded-full bg-[color:var(--m-ic)] py-[5px] font-geist font-extrabold text-m-ink"
-            style={fs(9)}
+            className="inline-flex max-w-full items-center gap-1 rounded-full bg-m-ic px-2 py-0.5 text-caption font-medium tabular-nums text-m-ink"
           >
-            {createElement(badge.icon, { size: 9, strokeWidth: 2.6, className: 'flex-none text-m-muted' })}
+            {createElement(badge.icon, {
+              size: 12,
+              strokeWidth: 2,
+              className: 'flex-none text-m-muted',
+              'aria-hidden': true,
+            })}
             <span className="truncate">{badge.value}</span>
           </span>
         ))}
@@ -55,32 +66,28 @@ function MCollTourRow({ tour, onOpen }: { tour: CollectionTourItem; onOpen: () =
   const { t } = useTranslation();
   const grade = tour.max_hiking_difficulty;
   return (
-    <div className="mt-2 flex items-stretch gap-2" data-testid={`m-kept-tour-${tour.id}`}>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-[11px] rounded-2xl border border-[color:var(--m-rowbr)] bg-m-sheetop px-3 py-[11px] text-start"
+    <button
+      data-testid={`m-kept-tour-${tour.id}`}
+      type="button"
+      onClick={onOpen}
+      className="mt-2 flex w-full items-center gap-2.5 rounded-2xl border border-m-rowbr bg-m-sheetop px-3 py-2.5 text-start active:bg-m-ic"
+    >
+      <span
+        className="grid size-10 flex-none place-items-center rounded-xl bg-m-ic text-caption font-semibold text-m-ink"
+        aria-hidden={grade == null}
       >
-        <span
-          className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[color:var(--m-ic)] font-geist font-extrabold text-m-ink"
-          style={fs(12)}
-        >
-          {grade != null ? `T${grade}` : createElement(tourDayRowIcon(tour.tour_type), { size: 17, strokeWidth: 2.2 })}
+        {grade != null ? `T${grade}` : createElement(tourDayRowIcon(tour.tour_type), { size: 17, strokeWidth: 2 })}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span dir="auto" className="block truncate text-control font-semibold text-m-ink">
+          {tour.name}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold text-m-ink" style={fs(12.5)}>
-            {tour.name}
-          </span>
-          <span className="mt-[2px] flex items-center gap-[3px] truncate font-geist text-m-muted" style={fs(10)}>
-            <Route size={9} strokeWidth={2.2} className="flex-none" />
-            <span className="truncate">{t(`tourTypes.${tour.tour_type}`)}</span>
-          </span>
-        </span>
-      </button>
-      <div className="flex flex-none flex-col justify-center gap-[5px] rounded-2xl border border-[color:var(--m-rowbr)] bg-m-sheetop px-[10px] py-2">
+        <span className="block truncate text-caption text-m-muted">{t(`tourTypes.${tour.tour_type}`)}</span>
+      </span>
+      <span className="flex max-w-[42%] flex-none flex-col items-end gap-1">
         <MeasurePills tour={tour} />
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
 
@@ -94,17 +101,13 @@ function TripRow({ trip, chosen, onChoose }: { trip: CollectionTourTarget; chose
       aria-checked={chosen}
       disabled={!trip.can_add}
       onClick={onChoose}
-      className={`mb-2 flex w-full items-center gap-[11px] rounded-[14px] border px-3 py-[10px] text-start disabled:opacity-50 ${chosen ? 'border-[color:var(--m-act)] bg-m-sheetop' : 'border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)]'}`}
+      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border bg-m-sheetop px-3 py-2 text-start disabled:opacity-50 ${chosen ? 'border-m-act' : 'border-m-rowbr'}`}
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold text-m-ink" style={fs(13)}>
+        <span dir="auto" className="block truncate text-control font-medium text-m-ink">
           {trip.title}
         </span>
-        {!trip.can_add && (
-          <span className="block truncate font-geist text-m-muted" style={fs(11)}>
-            {t('tours.collection.noPermission')}
-          </span>
-        )}
+        {!trip.can_add && <span className="block text-caption text-m-muted">{t('tours.collection.noPermission')}</span>}
       </span>
       <span
         className={`flex h-5 w-5 flex-none items-center justify-center rounded-full ${chosen ? 'bg-m-act text-m-actfg' : 'border border-[color:var(--m-rowbr)]'}`}
@@ -134,8 +137,7 @@ function PointsChips({ takeOver }: { takeOver: CollectionTourTakeOver }) {
           aria-checked={takeOver.points === chip.value}
           disabled={chip.disabled}
           onClick={() => takeOver.choosePoints(chip.value)}
-          className={`rounded-full px-[13px] py-[7px] font-semibold disabled:opacity-40 ${takeOver.points === chip.value ? 'bg-m-act text-m-actfg' : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-ink'}`}
-          style={fs(12)}
+          className={`${formOptionClass(takeOver.points === chip.value)} disabled:opacity-40`}
         >
           {chip.label}
         </button>
@@ -150,7 +152,7 @@ function TakeOverForm({ takeOver }: { takeOver: CollectionTourTakeOver }) {
   if (takeOver.detailStatus === 'loading') return <MSkeleton variant="rows" count={3} className="py-2" />;
   if (takeOver.detailStatus === 'offline' || takeOver.detailStatus === 'error')
     return (
-      <div className="py-6 text-center font-geist text-m-muted" style={fs(12.5)}>
+      <div className="rounded-[14px] bg-m-ic p-4 text-control text-m-muted">
         {t(takeOver.detailStatus === 'offline' ? 'tours.collection.offline' : 'tours.library.previewFailed')}
         {takeOver.detailStatus === 'error' && (
           <button type="button" onClick={takeOver.retry} className="ms-2 font-semibold text-m-ink underline">
@@ -161,30 +163,33 @@ function TakeOverForm({ takeOver }: { takeOver: CollectionTourTakeOver }) {
     );
   return (
     <>
-      <Eyebrow className="mb-2">{t('tours.collection.intoTrip')}</Eyebrow>
-      {takeOver.trips.length === 0 ? (
-        <div className="py-4 font-geist text-m-muted" style={fs(12.5)}>
-          {t('tours.collection.noTrips')}
-        </div>
-      ) : (
-        takeOver.trips.map((trip) => (
-          <TripRow
-            key={trip.id}
-            trip={trip}
-            chosen={takeOver.tripId === trip.id}
-            onChoose={() => takeOver.chooseTrip(trip.id)}
+      <FormSheetSection title={t('tours.collection.intoTrip')}>
+        {takeOver.trips.length === 0 ? (
+          <p className="m-0 text-control text-m-muted">{t('tours.collection.noTrips')}</p>
+        ) : (
+          <div className="space-y-2" role="radiogroup" aria-label={t('tours.collection.intoTrip')}>
+            {takeOver.trips.map((trip) => (
+              <TripRow
+                key={trip.id}
+                trip={trip}
+                chosen={takeOver.tripId === trip.id}
+                onChoose={() => takeOver.chooseTrip(trip.id)}
+              />
+            ))}
+          </div>
+        )}
+      </FormSheetSection>
+      <FormSheetSection title={t('tours.library.controlPoints')}>
+        <PointsChips takeOver={takeOver} />
+        <label className="mt-3 block space-y-1.5">
+          <span className={`block ${FORM_LABEL_CLS}`}>{t('tours.collection.nameInTrip')}</span>
+          <input
+            value={takeOver.name}
+            onChange={(event) => takeOver.setName(event.target.value)}
+            className={FIELD_CLS}
           />
-        ))
-      )}
-      <Eyebrow className="mb-2 mt-4">{t('tours.library.controlPoints')}</Eyebrow>
-      <PointsChips takeOver={takeOver} />
-      <Eyebrow className="mb-2 mt-4">{t('tours.collection.nameInTrip')}</Eyebrow>
-      <input
-        value={takeOver.name}
-        onChange={(event) => takeOver.setName(event.target.value)}
-        className="h-9 w-full rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-[13px] font-geist text-m-ink outline-none"
-        style={fs(12.5)}
-      />
+        </label>
+      </FormSheetSection>
     </>
   );
 }
@@ -206,63 +211,39 @@ function MCollTourSheet({
   const { t } = useTranslation();
   const tour = takeOver.tour;
   const title = tour?.name ?? t('tours.collection.add');
+  const done = takeOver.done;
   return (
-    <MSheet open={takeOver.open} onClose={takeOver.close} material="glass" ariaLabel={title}>
-      <SheetHeader
-        icon={<Route size={19} strokeWidth={1.8} />}
-        title={title}
-        onClose={takeOver.close}
-        closeLabel={t('common.close')}
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
-        {tour && (
-          <p className="mb-3 mt-0 font-geist text-m-muted" style={fs(11)}>
-            {sourceText(tour, t)}
-          </p>
-        )}
-        {takeOver.done ? (
-          <p className="m-0 text-m-ink" style={fs(13)}>
-            {t('tours.collection.taken', { name: takeOver.done.tourName, trip: takeOver.done.tripTitle })}
-          </p>
+    <MSheet open={takeOver.open} onClose={takeOver.close} ariaLabel={title} form>
+      <FormSheetHeader icon={Route} title={title} onClose={takeOver.close} closeLabel={t('common.close')} />
+      <FormSheetBody className="space-y-4">
+        {tour && <p className="m-0 text-control text-m-muted">{sourceText(tour, t)}</p>}
+        {done ? (
+          <FormSheetSection>
+            <p className="m-0 text-control text-m-ink" role="status">
+              {t('tours.collection.taken', { name: done.tourName, trip: done.tripTitle })}
+            </p>
+          </FormSheetSection>
         ) : (
           <TakeOverForm takeOver={takeOver} />
         )}
-      </div>
-      <SheetFooter>
-        {canRemove && tour && !takeOver.done && (
-          <button
-            type="button"
-            onClick={() => {
-              takeOver.close();
-              onRemove(tour);
-            }}
-            aria-label={t('tours.collection.remove')}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-m-muted"
-          >
-            <Trash2 size={16} strokeWidth={2} />
-          </button>
-        )}
-        <span className="flex-1" />
-        {takeOver.done ? (
-          <PrimaryPill onClick={takeOver.openTrip}>
-            {t('tours.collection.openTrip')} <ArrowRight size={14} strokeWidth={2.2} className="rtl:rotate-180" />
-          </PrimaryPill>
-        ) : (
-          <>
-            <CancelPill onClick={takeOver.close} disabled={takeOver.taking}>
-              {t('common.cancel')}
-            </CancelPill>
-            <PrimaryPill onClick={() => void takeOver.confirm()} disabled={!takeOver.canConfirm}>
-              {takeOver.taking ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <CopyPlus size={14} strokeWidth={2.2} />
-              )}
-              {t('tours.collection.add')}
-            </PrimaryPill>
-          </>
-        )}
-      </SheetFooter>
+      </FormSheetBody>
+      <FormSheetFooter
+        onDelete={
+          canRemove && tour && !done
+            ? () => {
+                takeOver.close();
+                onRemove(tour);
+              }
+            : undefined
+        }
+        deleteLabel={t('tours.collection.remove')}
+        onCancel={takeOver.close}
+        cancelLabel={t(done ? 'common.back' : 'common.cancel')}
+        cancelDisabled={takeOver.taking}
+        onSubmit={done ? takeOver.openTrip : () => void takeOver.confirm()}
+        submitLabel={t(done ? 'tours.collection.openTrip' : 'tours.collection.add')}
+        submitDisabled={!done && !takeOver.canConfirm}
+      />
     </MSheet>
   );
 }
@@ -298,8 +279,8 @@ function MCollToursOf({
         <MCollTourRow key={tour.id} tour={tour} onOpen={() => takeOver.show(tour)} />
       ))}
       <MCollTourSheet takeOver={takeOver} canRemove={canRemove} onRemove={kept.askRemove} />
-      <ConfirmDialog
-        isOpen={kept.removing !== null}
+      <MConfirmSheet
+        open={kept.removing !== null}
         onClose={kept.cancelRemove}
         onConfirm={() => void kept.confirmRemove()}
         title={t('tours.collection.removeTitle')}

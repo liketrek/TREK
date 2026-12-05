@@ -62,6 +62,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Selecionar um estilo OpenFreeMap',
   'settings.mapOpenFreeMapStyleHint':
     'Preset ou URL de estilo OpenFreeMap. Os estilos OpenFreeMap funcionam sem token.',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, claro ou escuro conforme o tema',
+  'settings.mapStyleTemplate': 'Meu modelo de mapa',
+  'settings.mapTemplateClassicHint':
+    'O MapLibre não consegue desenhar este modelo aqui, então seus mapas o mostram com o mapa 2D clássico.',
   'settings.map3dBuildings': 'Prédios 3D & terreno',
   'settings.map3dHint': 'Inclinação + extrusões 3D reais de prédios — funciona em todo estilo, incluindo satélite.',
   'settings.mapHighQuality': 'Modo alta qualidade',
@@ -127,6 +131,9 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Convites de fusão Vacay',
   'settings.notifyVacayShare': 'Compartilhamentos de calendário Vacay',
   'settings.notifyCollectionInvite': 'Convites para coleções',
+  'settings.notifyJourneyInvite': 'Convites para jornadas',
+  'settings.notifyJourneyComment': 'Comentários nas suas jornadas',
+  'settings.notifyJourneyEntryPublished': 'Novas entradas de jornadas',
   'settings.notifySynologySessionCleared': 'Sessão Synology encerrada',
   'settings.notifyPluginNotification': 'Notificações de plugins',
   'settings.notifyPhotosShared': 'Fotos compartilhadas (Immich)',

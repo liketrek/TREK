@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Thêm thẻ…',
+  'dashboard.tags.existing': 'Thẻ có sẵn',
+  'dashboard.tags.filter': 'Lọc theo thẻ',
+  'dashboard.tags.all': 'Tất cả thẻ',
+  'dashboard.tags.empty': 'Không có chuyến đi nào mang thẻ này trong chế độ xem này.',
   'dashboard.title': 'Chuyến đi',
   'dashboard.subtitle.loading': 'Đang tải chuyến đi...',
   'dashboard.subtitle.trips': '{count} chuyến đi ({archived} đã lưu trữ)',
@@ -161,7 +166,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'BẮT ĐẦU HÔM NAY',
   'dashboard.hero.badgeTomorrow': 'NGÀY MAI',
   'dashboard.hero.badgeNext': 'SẮP TỚI',
-  'dashboard.hero.badgeRecent': 'GẦN ĐÂY',
   'dashboard.hero.tripDates': 'Ngày chuyến đi',
   'dashboard.hero.noDates': 'Ngày mở',
   'dashboard.hero.travelers': '{count} người',

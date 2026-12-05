@@ -142,7 +142,15 @@ describe('the assistant tool catalog', () => {
 
   it('ASTTOOL-003: every registered tool that shares, invites or publishes is denied or only takes back', () => {
     expect(checkDenylist(listed.keys())).toEqual([]);
-    for (const name of ['delete_trip', 'create_share_link', 'enable_trip_calendar_feed', 'import_places_from_url']) {
+    const denied = [
+      'delete_trip',
+      'create_share_link',
+      'enable_trip_calendar_feed',
+      'import_places_from_url',
+      'delete_journey_photos',
+      'import_journey_gpx_days',
+    ];
+    for (const name of denied) {
       expect(isOfferedTool(name), name).toBe(false);
     }
     for (const name of ['delete_place', 'list_upcoming_reservations', 'send_collab_message', 'toggle_vacay_entry']) {
@@ -189,6 +197,8 @@ describe('the assistant tool catalog', () => {
       'save_journey_recorded_day',
       'review_journey_day_stays',
       'take_over_journey_day_stays',
+      'preview_journey_entries_from_photos',
+      'create_journey_entries_from_photos',
     ];
     expect(journey.map(groupOfTool)).toEqual(journey.map(() => 'journey'));
   });

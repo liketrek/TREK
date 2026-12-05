@@ -726,8 +726,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'สิทธิ์',
   'admin.addons.catalog.journey.name': 'การเดินทาง',
   'admin.addons.catalog.journey.description': 'ติดตามการเดินทางและบันทึกการเดินทางพร้อมการเช็คอิน รูปภาพ และเรื่องราวประจำวัน',
-  'admin.addons.catalog.collections.name': 'คอลเลกชัน',
-  'admin.addons.catalog.collections.description': 'รวบรวมสถานที่จากการเดินทางใดๆ ลงในรายการที่มีชื่อและนำกลับมาใช้ใหม่',
+  'admin.addons.catalog.collections.name': 'สถานที่ของฉัน',
+  'admin.addons.catalog.collections.description':
+    'ทุกสถานที่จากทริปและรายการของคุณในมุมมองเดียว พร้อมรายการที่ตั้งชื่อไว้สำหรับรวบรวมและนำกลับมาใช้ซ้ำ',
   'admin.passkey.title': 'รหัสผ่านเข้าสู่ระบบ',
   'admin.passkey.cardHint': 'อนุญาตให้ผู้ใช้ลงชื่อเข้าใช้ด้วยรหัสผ่าน (WebAuthn) ปิดโดยค่าเริ่มต้น',
   'admin.passkey.login': 'เปิดใช้งานรหัสผ่านเข้าสู่ระบบ',
@@ -947,7 +948,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.name': 'AI', // same-as-en
   'admin.addons.ai.description': 'การเชื่อมต่อเดียวสำหรับผู้ช่วยและการนำเข้าการจอง MCP ช่วยให้แอป AI อื่นใช้ TREK ได้',
   'admin.addons.ai.setup': 'ตั้งค่า AI',
-  'admin.addons.ai.dialogSub': 'การเชื่อมต่อที่ผู้ช่วยและการวิเคราะห์ด้วย AI ใช้ร่วมกัน และสิ่งที่แต่ละอย่างทำได้',
   'admin.addons.ai.tab.connection': 'การเชื่อมต่อ',
   'admin.addons.ai.parsing.readsWith': 'อ่านการจองด้วย',
   'admin.addons.ai.parsing.own': 'การเชื่อมต่อของตัวเอง',
@@ -1047,5 +1047,7 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'ขอบคุณ ตอนนี้รายละเอียดสถานที่ถูกแชร์แล้ว',
   'admin.servicesCard.title': 'การค้นหาสถานที่และเส้นทาง',
   'admin.servicesCard.hint': 'บริการของ TREK เอง ผู้ให้บริการที่ตอบการค้นหาและการขนส่งสาธารณะ และบันทึกการค้นหา',
+  'admin.atlasCompare.subtitle': 'นักเดินทางในอินสแตนซ์นี้จะเห็นอันดับ Atlas และเหรียญตราของกันและกัน ผู้ใช้แต่ละคนยังซ่อนตัวเองได้',
+  'admin.atlasCompare.title': 'อันดับและโปรไฟล์',
 };
 export default admin;

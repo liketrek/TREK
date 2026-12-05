@@ -9,6 +9,7 @@ import { decrypt_api_key } from '../../common/crypto/apiKeyCrypto';
 import type { NotifEventType } from '../notification-events';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
+import { stripTrailingSlashes } from '@trek/shared';
 
 /** NS2's three per-user ntfy keys, read together off `SettingsRepository.getForUser`. */
 const NTFY_USER_KEYS = new Set(['ntfy_topic', 'ntfy_server', 'ntfy_token']);
@@ -31,6 +32,9 @@ const NTFY_EVENT_META: Partial<Record<NotifEventType, { priority: 1 | 2 | 3 | 4 
   todo_due: { priority: 4, tags: ['ballot_box_with_check'] },
   vacay_share: { priority: 3, tags: ['palm_tree'] },
   collection_invite: { priority: 3, tags: ['bookmark'] },
+  journey_invite: { priority: 3, tags: ['notebook'] },
+  journey_comment: { priority: 3, tags: ['speech_balloon'] },
+  journey_entry_published: { priority: 2, tags: ['notebook'] },
   photos_shared: { priority: 3, tags: ['camera'] },
   collab_message: { priority: 3, tags: ['speech_balloon'] },
   packing_tagged: { priority: 3, tags: ['luggage'] },
@@ -76,7 +80,7 @@ export function isOperatorNtfyServer(server: string | null | undefined, adminSer
     const raw = (value || 'https://ntfy.sh').replace(/(?<!\/)\/+$/, '');
     try {
       const parsed = new URL(raw);
-      return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`.toLowerCase();
+      return `${parsed.protocol}//${parsed.host}${stripTrailingSlashes(parsed.pathname)}`.toLowerCase();
     } catch {
       return raw.toLowerCase();
     }

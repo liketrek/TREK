@@ -3,6 +3,7 @@
  * OpenAI reasoning model behind an API key takes its function tools only on the
  * Responses API, so it goes there like a ChatGPT plan does (#2792).
  */
+import type { AiChatEvent } from '../../../../src/nest/ai-connections/ai-chat-client.interface';
 import { AiChatClientService, openAiWantsResponses } from '../../../../src/nest/ai-connections/ai-chat-client.service';
 import { AiConnectionsModule } from '../../../../src/nest/ai-connections/ai-connections.module';
 import type { ResolvedAiConnection } from '../../../../src/nest/ai-connections/ai-connections.types';
@@ -16,7 +17,9 @@ import { OidcService } from '../../../../src/nest/oidc/oidc.service';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
 import { createTestModule, type TestModule } from '../../../helpers/test-module';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { LookupAddress, LookupAllOptions } from 'node:dns';
+import dns from 'node:dns/promises';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const db = createSnapshotTestDb();
 let t: TestModule;
@@ -74,6 +77,48 @@ describe('AiChatClientService', () => {
     }
     for (const model of ['gpt-4.1', 'gpt-4o', 'gpt-4o-mini', 'gpt-5-chat-latest', 'omni-moderation-latest']) {
       expect(openAiWantsResponses(model), model).toBe(false);
+    }
+  });
+
+  it('uses the operator gateway through its private proxy and refuses a redirect', async () => {
+    const resolver: { lookup(hostname: string, options: LookupAllOptions): Promise<LookupAddress[]> } = dns;
+    const lookup = vi.spyOn(resolver, 'lookup').mockResolvedValue([{ address: '10.210.0.2', family: 4 }]);
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    try {
+      const base = 'https://gate.example/v1';
+      const client = t.get(AiChatClientService).create({
+        ...connection('openrouter', 'qwen/qwen3.7-flash'),
+        managed: true,
+        baseUrl: base,
+      });
+      const ask = async () => {
+        let lastEvent: AiChatEvent | undefined;
+        const stream = client.stream(
+          { system: 'Test instructions', messages: [{ role: 'user', text: 'Hello' }], tools: [] },
+          new AbortController().signal,
+        );
+        for await (const event of stream) {
+          lastEvent = event;
+        }
+        return lastEvent;
+      };
+      fetch.mockResolvedValueOnce(
+        new Response('data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } }),
+      );
+      await expect(ask()).resolves.toMatchObject({ type: 'finish' });
+      expect(fetch).toHaveBeenLastCalledWith(
+        `${base}/chat/completions`,
+        expect.objectContaining({ redirect: 'manual' }),
+      );
+
+      fetch.mockResolvedValueOnce(
+        new Response(null, { status: 307, headers: { location: 'https://other.example/v1' } }),
+      );
+      await expect(ask()).rejects.toMatchObject({ code: 'provider_unavailable' });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      fetch.mockRestore();
+      lookup.mockRestore();
     }
   });
 });

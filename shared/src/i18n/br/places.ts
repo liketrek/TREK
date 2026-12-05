@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Descrição e anotações',
+  'places.formContactSection': 'Contato e arquivos',
   'places.addPlace': 'Adicionar lugar/atividade',
   'places.addToSelectedDay': 'Adicionar ao dia aberto',
   'places.addPlaceShort': 'Novo local',
@@ -57,6 +59,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Mostrando apenas o dia aberto',
   'places.dayScopedClear': 'Mostrar a viagem inteira',
   'places.filterTracks': 'Trilhas',
+  'places.filterVisited': 'Visitado',
   'places.filterByRating': 'Filtrar por avaliação',
   'places.sortBy': 'Ordenar por',
   'places.sortNewest': 'Adicionados recentemente',

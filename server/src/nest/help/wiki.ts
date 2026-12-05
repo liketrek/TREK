@@ -1,5 +1,6 @@
 import { readEnv } from '../../app-config';
 import { exceedsDeclaredLength, readCapped, readCappedText } from '../../utils/cappedFetch';
+import { replaceInlineMarkdownLinks, stripPreviewTags } from '@trek/shared';
 
 import { existsSync, promises as fs } from 'fs';
 import path from 'path';
@@ -142,12 +143,28 @@ function parseSidebar(md: string): WikiNavSection[] {
   return sections.filter((s) => s.pages.length > 0);
 }
 
+function replaceWikiLinks(input: string, render: (label: string, original: string) => string): string {
+  const parts: string[] = [];
+  let cursor = 0;
+  for (let open = input.indexOf('[['); open !== -1;) {
+    const close = input.indexOf(']', open + 2);
+    if (close === -1) break;
+    if (close > open + 2 && input[close + 1] === ']') {
+      parts.push(input.slice(cursor, open), render(input.slice(open + 2, close), input.slice(open, close + 2)));
+      cursor = close + 2;
+    }
+    open = input.indexOf('[[', Math.max(cursor, close + 1));
+  }
+  parts.push(input.slice(cursor));
+  return parts.join('');
+}
+
 /** Rewrite GitHub-wiki `[[..]]` links to /help routes and proxy relative images. */
 function processMarkdown(md: string): string {
   // Strip HTML comments (e.g. `<!-- TODO: screenshot … -->` placeholders) — the
   // markdown renderer would otherwise surface them as raw text.
   let out = md.replace(/<!--[\s\S]*?-->/g, '');
-  out = out.replace(/\[\[([^\]]+)\]\]/g, (_m, inner: string) => {
+  out = replaceWikiLinks(out, (inner) => {
     const [titleRaw, slugRaw] = inner.includes('|') ? inner.split('|') : [inner, inner];
     const slug = slugRaw.trim().replace(/\s+/g, '-');
     // `[[Plugin Development#talking-to-plugins|Plugin-Development]]` must not
@@ -173,7 +190,8 @@ function processMarkdown(md: string): string {
   // Runs last: `[[..]]` links and images have already become absolute paths by
   // this point, so the leading-slash guard skips them.
   out = outsideCode(out, (segment) =>
-    segment.replace(/(^|[^!])\[([^\]]+)\]\(([^)\s]+)\)/g, (m, prefix: string, text: string, url: string) => {
+    replaceInlineMarkdownLinks(segment, (text, url, m, offset) => {
+      if (!text || !url || segment[offset - 1] === '!' || /\s/.test(url)) return m;
       if (/^(https?:|mailto:|tel:|#|\/)/i.test(url)) return m;
       const [pageRaw, anchor] = url.includes('#') ? url.split('#') : [url, ''];
       const page = pageRaw
@@ -181,7 +199,7 @@ function processMarkdown(md: string): string {
         .replace(/\.md$/i, '')
         .trim();
       if (!page || !SLUG_RE.test(page)) return m;
-      return `${prefix}[${text}](/help/${page}${anchor ? `#${anchor}` : ''})`;
+      return `[${text}](/help/${page}${anchor ? `#${anchor}` : ''})`;
     }),
   );
   return out;
@@ -328,13 +346,13 @@ function headingAnchor(text: string): string {
  * itself is still rendered from the real markdown.
  */
 function toPlainText(md: string): string {
-  return md
+  const withoutImages = md
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, ' ')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+  const withoutWikiLinks = replaceWikiLinks(withoutImages, (label, original) => label.split('|', 1)[0] || original);
+  const plain = replaceInlineMarkdownLinks(withoutWikiLinks, (label, _target, original) => label || original, true);
+  return stripPreviewTags(plain, false)
     .replace(/[`*_~>|#]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -353,10 +371,10 @@ function chunkByHeading(md: string): IndexedPage['chunks'] {
   let inFence = false;
   for (const line of md.split('\n')) {
     if (/^(```|~~~)/.test(line)) inFence = !inFence;
-    const h = !inFence && line.match(/^#{2,4}\s+(\S.*\S|.)\s*$/);
-    if (h) {
+    const h = !inFence && /^#{2,4}\s/.exec(line);
+    if (h && line.length > h[0].length) {
       flush();
-      heading = h[1].replace(/[*_`]/g, '').trim();
+      heading = line.slice(h[0].length).replace(/[*_`]/g, '').trim();
       continue;
     }
     buf.push(line);

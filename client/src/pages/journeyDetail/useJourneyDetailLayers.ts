@@ -58,7 +58,7 @@ export function useJourneyDetailLayers({
     onFetched: dawarich.reload,
   });
 
-  const { recordings, colorOfDay, canTakeOverRecording, recordingNeedsConnection, mapTracks } =
+  const { recordings, colorOfDay, canTakeOverRecording, recordingNeedsConnection, mapTracks, gpxImport, canImportGpx } =
     useJourneyDetailRecordings({
       loaded: journeyLoaded,
       journey: current,
@@ -95,20 +95,13 @@ export function useJourneyDetailLayers({
       ].join('|'),
     [current?.entries, current?.trips, showTripTracks]
   );
-  // The kept days and the live trail are read by this screen, not by the layers' read.
-  const recordedRead =
-    recordings.status === 'failed' || dawarichTrail.status === 'unavailable'
-      ? 'unavailable'
-      : recordings.status === 'loading' || dawarichTrail.status === 'loading'
-        ? 'loading'
-        : 'ready';
   const mapLayers = useJourneyMapLayers({
     source: journeyLoaded && current ? { journeyId: current.id } : null,
     refreshKey: mapRefreshKey,
     entryIdsOnMap,
     photoCount,
     recordedTracks: mapTracks,
-    recordedRead,
+    recordedRead: recordedLayerStatus(recordings.status, dawarichTrail.status),
     colorOfDay,
     dateOfEntry,
   });
@@ -118,7 +111,8 @@ export function useJourneyDetailLayers({
     if (current) void loadJourney(current.id);
     dawarich.reload();
   }, [current, loadJourney, dawarich]);
-  const recordedDayOf = useCallback((date: string) => recordings.byDate.get(date), [recordings.byDate]);
+  // The day import compares with what Dawarich kept, never with a GPX day of the same date.
+  const recordedDayOf = useCallback((date: string) => recordings.bySource.dawarich.get(date), [recordings.bySource]);
   const dayImport = useJourneyDetailDayImport({
     loaded: journeyLoaded,
     journey: current,
@@ -144,10 +138,22 @@ export function useJourneyDetailLayers({
     recordings,
     canTakeOverRecording,
     recordingNeedsConnection,
+    gpxImport,
+    canImportGpx,
     mapTracks,
     mapLayers,
     entryTitleOf,
     dayImport,
     dayImportDates,
   };
+}
+
+/** A failed route source stays visible as unavailable while the other layers load. */
+function recordedLayerStatus(
+  recordings: ReturnType<typeof useJourneyDetailRecordings>['recordings']['status'],
+  dawarich: ReturnType<typeof useDawarichJournalTrail>['status']
+): 'unavailable' | 'loading' | 'ready' {
+  if (recordings === 'failed' || dawarich === 'unavailable') return 'unavailable';
+  if (recordings === 'loading' || dawarich === 'loading') return 'loading';
+  return 'ready';
 }

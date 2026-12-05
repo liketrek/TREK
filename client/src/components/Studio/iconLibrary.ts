@@ -1,5 +1,6 @@
 import * as LucideIcons from 'lucide-react'
 import { resolvePluginIcon } from '../shared/PluginIcon'
+import { legacyLucideIcons } from '../shared/legacyLucideIcons'
 import type { LucideIcon } from 'lucide-react'
 import { BOOK_DESIGN_ICONS } from '@trek/shared'
 
@@ -30,10 +31,11 @@ const PASCAL_CASE = /^[A-Z][A-Za-z0-9]*$/
 
 function buildNames(): string[] {
   const all = LucideIcons as unknown as Record<string, unknown>
-  const names = Object.keys(all).filter(k => PASCAL_CASE.test(k))
+  const names = [...Object.keys(all), ...legacyLucideIcons.keys()]
+    .filter(k => PASCAL_CASE.test(k) && k !== 'Icon' && k !== 'LucideProvider')
   const present = new Set(names)
 
-  return names
+  return [...present]
     .filter(name => {
       // `LucidePlane` is always an alias of `Plane`.
       if (name.startsWith('Lucide') && present.has(name.slice(6))) return false

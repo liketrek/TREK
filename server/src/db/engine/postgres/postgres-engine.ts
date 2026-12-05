@@ -8,7 +8,7 @@ import { bootstrapPostgresSchema, defaultPostgresBootstrapDeps, type PostgresBoo
 import { pgServerAddress } from './server-address';
 import { putTempSchemaLast } from './session-search-path';
 import { sslOptionFor } from './ssl';
-import type { EntityManager } from '@mikro-orm/core';
+import { RequestContext, type EntityManager } from '@mikro-orm/core';
 
 import type { DatabaseConnection } from 'kysely';
 
@@ -74,7 +74,13 @@ export class PostgresEngine implements DatabaseEngine {
   /** `snapshot: false` (a restore, whose archive is the copy) migrates without a pg_dump first. */
   async schemaBootstrap(orm: AnyOrm, options: { snapshot: boolean }): Promise<void> {
     const deps = this.bootstrapDeps(this.settings.url);
-    await bootstrapPostgresSchema(orm, options.snapshot ? deps : { ...deps, safetyNet: NO_SAFETY_NET });
+    // Migrated in a request context of its own, so the migrations' transaction
+    // never lands on a caller's EntityManager (a restore's request, #3264; see
+    // runSchemaBootstrap). RequestContext directly: the data layer does not
+    // reach up into nest/ for the helper.
+    await RequestContext.create(orm.em, () =>
+      bootstrapPostgresSchema(orm, options.snapshot ? deps : { ...deps, safetyNet: NO_SAFETY_NET }),
+    );
     await finishSchemaBootstrap(orm);
   }
 

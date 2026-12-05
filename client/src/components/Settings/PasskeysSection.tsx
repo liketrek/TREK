@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import React from 'react'
 import { Fingerprint, Plus, Trash2, Pencil, Check, X, AlertTriangle } from 'lucide-react'
 import { useTranslation } from '../../i18n'
@@ -56,7 +57,7 @@ export default function PasskeysSection({ demoMode }: { demoMode?: boolean }): R
                 {pk.renamingId === c.id ? (
                   <div className="flex items-center gap-2">
                     <input
-                      autoFocus
+                      ref={focusRevealedEditor}
                       type="text"
                       value={pk.renameVal}
                       onChange={e => pk.setRenameVal(e.target.value)}

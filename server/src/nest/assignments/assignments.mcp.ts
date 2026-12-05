@@ -16,9 +16,11 @@ import { AssignmentsService } from './assignments.service';
 import {
   idSchema,
   assignmentCreateRequestSchema,
+  assignmentCreateScheduleSchema,
   assignmentEndDayRequestSchema,
   assignmentStayRequestSchema,
   type AssignmentEndDayRequest,
+  type AssignmentCreateSchedule,
   type AssignmentStayRequest,
 } from '@trek/shared';
 
@@ -44,11 +46,12 @@ export class AssignmentsMcp {
   @Tool({
     name: 'assign_place_to_day',
     description:
-      'Assign a place to a specific day in a trip. For a multi-day tour, pass tourStageKey to put one of its stages on the day instead of the whole tour: the key of the stop the stage starts at, from the stage_stops list_tours gives (every stop but the last starts a stage). A stage is on one day at most, and a day holds a tour, or one of its stages, once.',
+      'Assign a place to a specific day in a trip. Use place_time and end_time for the visit schedule. For a multi-day tour, pass tourStageKey to put one of its stages on the day instead of the whole tour: the key of the stop the stage starts at, from the stage_stops list_tours gives (every stop but the last starts a stage). A stage is on one day at most, and a day holds a tour, or one of its stages, once.',
     inputSchema: {
       tripId: idSchema,
       dayId: idSchema,
       placeId: idSchema,
+      ...assignmentCreateScheduleSchema.shape,
       notes: z.string().max(500).optional(),
       tourStageKey: assignmentCreateRequestSchema.shape.tour_stage_key.describe(
         'The key of the stop a stage of a multi-day tour starts at, to put that stage on the day instead of the whole tour',
@@ -64,7 +67,15 @@ export class AssignmentsMcp {
       placeId,
       notes,
       tourStageKey,
-    }: { tripId: number; dayId: number; placeId: number; notes?: string; tourStageKey?: string },
+      place_time,
+      end_time,
+    }: {
+      tripId: number;
+      dayId: number;
+      placeId: number;
+      notes?: string;
+      tourStageKey?: string;
+    } & AssignmentCreateSchedule,
     ctx: McpContext,
   ) {
     if (!(await this.assignments.verifyTripAccess(tripId, ctx.userId))) return noAccess();
@@ -73,6 +84,8 @@ export class AssignmentsMcp {
     if (!(await this.assignments.placeExists(placeId, tripId))) return errorResult('Place not found.');
     const assignment = await this.assignments.createAssignment(dayId, placeId, notes || null, {
       ...(tourStageKey !== undefined ? { tourStageKey } : {}),
+      ...(place_time !== undefined ? { startTime: place_time } : {}),
+      ...(end_time !== undefined ? { endTime: end_time } : {}),
     });
     this.guards.safeBroadcast(tripId, 'assignment:created', { assignment });
     await this.assignments.reconcile(tripId);

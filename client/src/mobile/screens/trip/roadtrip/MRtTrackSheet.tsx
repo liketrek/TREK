@@ -1,25 +1,14 @@
 import { AlertTriangle, Check, RotateCw, Spline } from 'lucide-react';
 import { useState } from 'react';
 import type { FollowTrackOutcome } from '../../../../components/Roadtrip/useFollowTrack';
-import { useIsWide } from '../../../../hooks/sizeClass';
 import { useTranslation } from '../../../../i18n';
 import { useSettingsStore } from '../../../../store/settingsStore';
 import type { DistanceUnit } from '../../../../types';
 import { formatDistance } from '../../../../utils/units';
+import MIconBtn from '../../../components/MIconBtn';
 import MSheet from '../../../components/MSheet';
 import type { MTripSheetsProps } from '../MTripShell';
 import { SHEET_PRIMARY, SHEET_SECONDARY, TileHeader } from '../sheets/MTripSheetUi';
-
-/**
- * Which imported track a day drives along, on an iPad or an unfolded Duo.
- *
- * The desktop's track dialog (RoadtripTrackModal) as a sheet, over the same `followTrack`
- * of the planner: it lists the trip's tracks nearest to the day first, fits the drive to
- * the one picked with via points, and drops those vias again. The phone has no entry to
- * it; the stage there stays a plan read on the road, and reshaping a whole day's drive
- * is work for the larger screen. The sheet opens when the planner's `followTrack` has a
- * day, which only the large screen's stage card asks for.
- */
 
 /** Within this many kilometres a track counts as running along the day. */
 const ON_THIS_DAY_KM = 2;
@@ -32,36 +21,28 @@ function outcomeKey(outcome: FollowTrackOutcome): string {
 
 const NOTE = 'font-geist text-caption leading-snug';
 
-/**
- * The stage card's way into the sheet, on a large screen only: the track the day follows,
- * or the offer to follow one. Absent on the phone, for a day not stored yet, for a trip
- * without tracks (its only answer would be "no tracks") and for a reader who may not edit
- * days, since following a track writes via points onto the day.
- */
+/** Opens track fitting for a stored stage when the trip has tracks and the day is editable. */
 export function MRtTrackEntry({ planner, dayId }: { planner: MTripSheetsProps['planner']; dayId: number }) {
   const { t } = useTranslation();
-  const large = useIsWide();
   const follow = planner.followTrack;
-  if (!large || dayId < 0 || !follow.available || !planner.can('day_edit', planner.trip)) return null;
+  if (dayId <= 0 || !follow.available || !planner.can('day_edit', planner.trip)) return null;
   const name = follow.namesByDay[dayId];
   return (
-    <button
-      type="button"
+    <MIconBtn
+      ariaLabel={name ? t('roadtrip.track.current', { name }) : t('roadtrip.track.hint')}
+      ariaHaspopup="dialog"
+      size={44}
+      variant="neutral"
       onClick={() => follow.open(dayId)}
-      className="mt-2.5 flex min-h-10 w-full items-center gap-2 rounded-[13px] bg-[color:var(--m-ic)] px-3 py-2 text-start"
     >
-      <Spline size={15} strokeWidth={1.9} className="flex-none text-m-muted" aria-hidden />
-      <span dir="auto" className="min-w-0 flex-1 truncate text-caption font-semibold text-m-ink">
-        {name ? t('roadtrip.track.current', { name }) : t('roadtrip.track.hint')}
-      </span>
-    </button>
+      <Spline size={19} aria-hidden />
+    </MIconBtn>
   );
 }
 
 export default function MRtTrackSheet({ planner }: MTripSheetsProps) {
   const { t } = useTranslation();
   const unit: DistanceUnit = useSettingsStore((s) => s.settings.distance_unit) === 'imperial' ? 'imperial' : 'metric';
-  const large = useIsWide();
   const follow = planner.followTrack;
   const { dayId, busy, round, error, outcome, tracks, viaCount, current } = follow;
   // The pick belongs to the day it was made on: a track picked on one day means nothing
@@ -69,7 +50,7 @@ export default function MRtTrackSheet({ planner }: MTripSheetsProps) {
   const [pick, setPick] = useState<{ dayId: number; trackId: number } | null>(null);
   const picked = pick && pick.dayId === dayId ? pick.trackId : null;
   const chosen = tracks.find((track) => track.id === picked) ?? null;
-  const open = large && dayId !== null;
+  const open = dayId !== null;
   const dayNumber = planner.roadtripRoutes.days.find((d) => d.dayId === dayId)?.dayNumber ?? 0;
 
   return (
@@ -77,7 +58,7 @@ export default function MRtTrackSheet({ planner }: MTripSheetsProps) {
       open={open}
       onClose={follow.close}
       variant="bottom"
-      material="glass"
+      className="m-roadtrip-sheet"
       ariaLabel={t('roadtrip.track.title', { number: dayNumber })}
     >
       <div className="flex-none px-[18px] pt-4">

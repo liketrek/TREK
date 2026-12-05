@@ -1,4 +1,5 @@
 import { Utensils, Coffee, Wine, BedDouble, Camera, Landmark, Trees, Ticket, Fuel, Zap, ParkingSquare, Tent, Binoculars, Mountain, Warehouse, Droplet, Toilet, Sandwich, Anchor, Sailboat, Wrench, Store, BatteryCharging, Croissant, ShoppingBasket, type LucideIcon } from 'lucide-react'
+import { listIcon } from '../Collections/listIcons'
 import type { TourPoiCategory } from '@trek/shared'
 import { parsePluginPoiCategoryKey, type PluginPoiDetail } from '@trek/shared'
 // The road-trip kinds take their colour from the one place that defines it, so the
@@ -127,6 +128,14 @@ export interface Poi {
   color?: string
 }
 
+/** The category of a saved place a linked list lays over the trip map (PLC-16). */
+export const SAVED_PLACE_POI_CATEGORY = 'saved-place'
+
+/** A list's colour when it is a `#rrggbb` value, the theme's accent otherwise. */
+function savedPlaceColor(color: string | undefined): string {
+  return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : 'var(--accent)'
+}
+
 /** What a POI pin and its hover card are drawn with. */
 export interface PoiAppearance {
   color: string
@@ -143,6 +152,8 @@ export interface PoiAppearance {
  * category and is drawn like one.
  */
 export function poiAppearance(poi: Pick<Poi, 'category' | 'icon' | 'color'>): PoiAppearance {
+  // A saved place of a list linked to the trip (PLC-16): the list's own symbol in its colour.
+  if (poi.category === SAVED_PLACE_POI_CATEGORY) return { color: savedPlaceColor(poi.color), Icon: listIcon(poi.icon) }
   const core = CATEGORY_BY_KEY.get(poi.category)
   if (core) return { color: core.color, Icon: core.Icon }
   if (parsePluginPoiCategoryKey(poi.category)) {

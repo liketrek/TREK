@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { Info, AlertTriangle, AlertOctagon, X, ChevronLeft, ChevronRight, Coffee } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
 import { useSystemNoticeStore } from '../../store/systemNoticeStore.js';
@@ -11,6 +10,7 @@ import { useTranslation, isRtlLanguage } from '../../i18n/index.js';
 import { runNoticeAction } from './noticeActions.js';
 import { ReleaseNoticeModal } from './ReleaseNoticeModal.js';
 import { PATREON_PATH } from '../shared/PatreonIcon';
+import { lucideIconByName } from '../shared/lucideIconLookup';
 import { lockBodyScroll } from '../../utils/bodyScrollLock.js';
 
 const ReactMarkdown = React.lazy(() =>
@@ -101,9 +101,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
   const isLastPage = total <= 1 || currentPage === total - 1;
 
   const DefaultIcon = SEVERITY_ICONS[notice.severity] ?? Info;
-  const LucideIcon: React.ElementType = notice.icon
-    ? ((LucideIcons as Record<string, unknown>)[notice.icon] as React.ElementType) ?? DefaultIcon
-    : DefaultIcon;
+  const LucideIcon: React.ElementType = lucideIconByName[notice.icon ?? ''] ?? DefaultIcon;
 
   // Real brand logo for each support button, detected from the link target.
   const primaryBrand = notice.cta?.kind === 'link' ? brandForHref(notice.cta.href) : null;
@@ -115,7 +113,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
       {notice.dismissible && isLastPage && (
         <button type="button"
           onClick={onDismissAll}
-          className="absolute top-4 end-4 z-10 p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="absolute top-4 end-4 z-10 p-2 rounded-full bg-surface-secondary text-content-muted hover:bg-surface-hover hover:text-content transition-colors"
           aria-label="Dismiss"
         >
           <X size={18} />
@@ -161,7 +159,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
           {(notice.icon !== 'Heart' || notice.media) && (
             <h2
               id={titleId}
-              className="text-xl font-semibold text-center text-slate-900 dark:text-slate-100 mb-3"
+              className="text-xl font-semibold text-center text-content mb-3"
             >
               {title}
             </h2>
@@ -170,9 +168,9 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
           {/* Body — markdown */}
           <div
             id={bodyId}
-            className="text-sm leading-relaxed text-slate-600 dark:text-slate-400 mx-auto mb-4 text-center"
+            className="text-sm leading-relaxed text-content-muted mx-auto mb-4 text-center"
           >
-            <React.Suspense fallback={<p className="text-sm text-slate-500">{body}</p>}>
+            <React.Suspense fallback={<p className="text-sm text-content-muted">{body}</p>}>
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeSanitize]}
@@ -191,18 +189,18 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
                     // Signature line styling (e.g. "— Maurice")
                     const text = typeof children === 'string' ? children : Array.isArray(children) ? children.find(c => typeof c === 'string') : '';
                     if (typeof text === 'string' && text.trim().startsWith('—') && text.trim().length < 30) {
-                      return <p className="mt-4 mb-3 text-base font-semibold text-slate-800 dark:text-slate-200 italic">{children}</p>;
+                      return <p className="mt-4 mb-3 text-base font-semibold text-content italic">{children}</p>;
                     }
                     return <p className="mb-3 last:mb-0">{children}</p>;
                   },
                   hr: () => (
                     <div className="my-5 flex items-center gap-3">
-                      <div className="flex-1 border-t border-slate-200 dark:border-slate-700" />
-                      <span className="text-slate-300 dark:text-slate-600 text-xs">♡</span>
-                      <div className="flex-1 border-t border-slate-200 dark:border-slate-700" />
+                      <div className="flex-1 border-t border-edge" />
+                      <span className="text-content-muted text-xs">♡</span>
+                      <div className="flex-1 border-t border-edge" />
                     </div>
                   ),
-                  strong: ({ children }) => <strong className="font-semibold text-slate-800 dark:text-slate-200">{children}</strong>,
+                  strong: ({ children }) => <strong className="font-semibold text-content">{children}</strong>,
                   ul: ({ children }) => <ul className="list-disc list-inside text-start">{children}</ul>,
                   ol: ({ children }) => <ol className="list-decimal list-inside text-start">{children}</ol>,
                 }}
@@ -232,13 +230,11 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
           {notice.highlights && notice.highlights.length > 0 && (
             <div className="flex flex-wrap justify-center gap-2 mb-4">
               {notice.highlights.map((h, i) => {
-                const HIcon: React.ElementType | null = h.iconName
-                  ? ((LucideIcons as Record<string, unknown>)[h.iconName] as React.ElementType) ?? null
-                  : null;
+                const HIcon = lucideIconByName[h.iconName ?? ''];
                 return (
                   <span
                     key={i}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-300"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary px-3 py-1 text-xs font-medium text-content-secondary"
                   >
                     {HIcon
                       ? <HIcon size={13} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
@@ -255,7 +251,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
 
       {/* Sticky footer — pager + CTA, always anchored at the bottom of the slot */}
       <div
-        className="sticky bottom-0 px-8 pt-4 flex flex-col gap-3 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800"
+        className="sticky bottom-0 px-8 pt-4 flex flex-col gap-3 bg-surface-card border-t border-edge-faint"
         style={{ paddingBottom: 'calc(var(--bottom-nav-h) + 1rem)' }}
       >
         {/* Pager — dots, arrows, counter (only when multiple notices) */}
@@ -266,7 +262,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
                 onClick={onPrev}
                 disabled={!canPage || currentPage === 0}
                 aria-label={t('system_notice.pager.prev')}
-                className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="px-2 py-1 rounded border border-edge text-content-muted hover:text-content hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft size={14} />
               </button>
@@ -280,8 +276,8 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
                   disabled={!canPage && i !== currentPage}
                   className={`w-2 h-2 rounded-full transition-colors ${
                     i === currentPage
-                      ? 'bg-blue-500 dark:bg-blue-400'
-                      : 'bg-slate-300 dark:bg-slate-600 hover:bg-slate-400 dark:hover:bg-slate-500 disabled:cursor-not-allowed'
+                      ? 'bg-accent'
+                      : 'bg-surface-tertiary hover:bg-surface-hover disabled:cursor-not-allowed'
                   }`}
                 />
               ))}
@@ -290,13 +286,13 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
                 onClick={onNext}
                 disabled={!canPage || currentPage === total - 1}
                 aria-label={t('system_notice.pager.next')}
-                className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="px-2 py-1 rounded border border-edge text-content-muted hover:text-content hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronRight size={14} />
               </button>
             </div>
 
-            <span className="text-xs text-slate-400 tabular-nums">
+            <span className="text-xs text-content-muted tabular-nums">
               {t('system_notice.pager.counter')
                 .replace('{current}', String(currentPage + 1))
                 .replace('{total}', String(total))}
@@ -311,10 +307,10 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
               <button type="button"
                 id={`notice-cta-${notice.id}`}
                 onClick={onCTA}
-                className={`flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-lg font-semibold shadow-sm transition active:scale-[0.98] ${
+                className={`flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98] ${
                   notice.cta?.kind === 'link'
                     ? 'bg-[#FFDD00] text-[#0D0C22] hover:brightness-95'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    : 'bg-accent text-accent-text hover:opacity-90'
                 }`}
               >
                 {primaryBrand ? <BrandIcon brand={primaryBrand} size={18} /> : (notice.cta?.kind === 'link' && <Coffee size={17} aria-hidden="true" />)}
@@ -324,10 +320,10 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
                 <button type="button"
                   id={`notice-cta2-${notice.id}`}
                   onClick={onSecondaryCTA}
-                  className={`flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-lg font-semibold shadow-sm transition active:scale-[0.98] ${
+                  className={`flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98] ${
                     notice.secondaryCta?.kind === 'link'
                       ? 'bg-[#FF5E5B] text-white hover:brightness-95'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white'
+                      : 'bg-surface-secondary text-content hover:bg-surface-hover'
                   }`}
                 >
                   {secondaryBrand ? <BrandIcon brand={secondaryBrand} size={18} /> : (notice.secondaryCta?.kind === 'link' && <Coffee size={17} aria-hidden="true" />)}
@@ -338,7 +334,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
                 <button type="button"
                   id={`notice-cta3-${notice.id}`}
                   onClick={onTertiaryCTA}
-                  className="flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-lg font-semibold shadow-sm transition hover:brightness-110 active:scale-[0.98]"
+                  className="flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-full font-semibold transition hover:brightness-110 active:scale-[0.98]"
                   style={{ background: 'var(--text-primary)', color: 'var(--bg-primary)' }}
                 >
                   <BrandIcon brand="patreon" size={16} />
@@ -350,7 +346,7 @@ function NoticeContent({ notice, title, body, ctaLabel, secondaryCtaLabel, terti
             <button type="button"
               id={`notice-cta-${notice.id}`}
               onClick={isLastPage ? onDismissAll : onNext}
-              className="w-full h-11 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors"
+              className="w-full h-11 rounded-full bg-accent text-accent-text hover:opacity-90 font-medium transition-colors"
             >
               {t('common.ok')}
             </button>
@@ -866,7 +862,7 @@ function DesktopNoticeModal(S: NoticeState) {
 
   return (
     <div
-      className={`fixed inset-0 z-[var(--z-notice)] bg-slate-950/40 backdrop-blur-[2px] transition-opacity ${dur} ${ease} ${visible ? 'opacity-100' : 'opacity-0'}`}
+      className={`fixed inset-0 z-[var(--z-notice)] bg-black/40 backdrop-blur-[2px] transition-opacity ${dur} ${ease} ${visible ? 'opacity-100' : 'opacity-0'}`}
       role="presentation"
     >
       {/* Screen-reader page announcements */}
@@ -883,7 +879,7 @@ function DesktopNoticeModal(S: NoticeState) {
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={bodyId}
-          className={`w-full ${maxWidth} rounded-2xl overflow-hidden overflow-y-auto max-h-[90vh] shadow-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all ${dur} ${ease} ${desktopMotion}`}
+          className={`w-full ${maxWidth} rounded-[22px] overflow-hidden overflow-y-auto max-h-[90vh] shadow-xl border border-edge-faint bg-surface-card transition-all ${dur} ${ease} ${desktopMotion}`}
         >
           <div ref={contentWrapperRef}>
             <NoticeContent {...makeContentProps(S, notice, idx)} />

@@ -90,8 +90,10 @@ describe('MTodoListTab', () => {
     setup([])
 
     expect(screen.getByText('todo.empty')).toBeInTheDocument()
-    expect(screen.getByText('todo.progressCount:0,0')).toBeInTheDocument()
+    expect(screen.queryByText('todo.progressCount:0,0')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /todo.filter.all/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'todo.newItem' }))
+    expect(sheet()).toBeInTheDocument()
   })
 
   it('FE-MOB-TODO-002: reports done/total and the completion percentage', () => {
@@ -109,6 +111,7 @@ describe('MTodoListTab', () => {
     setup([todo()], { can: vi.fn(() => false) as unknown as TripPlanner['can'] })
 
     expect(screen.queryByRole('button', { name: /todo.newItem/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Book flights', pressed: false })).toBeDisabled()
     expect(screen.getByText('Book flights')).toBeInTheDocument()
   })
 
@@ -120,10 +123,10 @@ describe('MTodoListTab', () => {
       todo({ id: 4, name: 'Done', checked: 1 }),
     ])
 
-    expect(screen.getByRole('button', { name: 'todo.filter.all3' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'todo.filter.myShort1' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'todo.filter.overdue1' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'todo.filter.done1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.all 3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.myShort 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.overdue 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.done 1' })).toBeInTheDocument()
   })
 
   it('FE-MOB-TODO-005: defaults to the open items and hides done ones', () => {
@@ -158,7 +161,7 @@ describe('MTodoListTab', () => {
     seedStore(useAuthStore, { user: null })
     setup([todo({ id: 1, name: 'Mine', assigned_user_id: ME })])
 
-    expect(screen.getByRole('button', { name: 'todo.filter.myShort0' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'todo.filter.myShort' })).not.toHaveTextContent('0')
 
     fireEvent.click(screen.getByRole('button', { name: /todo.filter.my/ }))
 

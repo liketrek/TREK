@@ -21,8 +21,9 @@ function FactPill({ icon, label, info }: { icon?: ReactNode; label: string; info
   if (!info) return pill;
   return (
     <Tooltip label={info}>
-      <span
-        tabIndex={0}
+      <button
+        type="button"
+        aria-label={label}
         aria-describedby={id}
         className="inline-flex rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
@@ -30,7 +31,7 @@ function FactPill({ icon, label, info }: { icon?: ReactNode; label: string; info
         <span id={id} className="sr-only">
           {info}
         </span>
-      </span>
+      </button>
     </Tooltip>
   );
 }

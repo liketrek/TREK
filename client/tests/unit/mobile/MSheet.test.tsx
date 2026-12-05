@@ -1,8 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, createEvent, act } from '@testing-library/react';
 import MSheet from '../../../src/mobile/components/MSheet';
-import { closeTopOverlay } from '../../../src/mobile/overlayStack';
+import { closeTopOverlay } from '../../../src/hooks/overlayStack';
+import { CustomDatePicker } from '../../../src/components/shared/CustomDateTimePicker';
 
 // FE-MOB-SHEET-001 onwards
 
@@ -20,6 +21,28 @@ describe('MSheet', () => {
     );
     expect(screen.getByRole('dialog', { name: 'Test sheet' })).toBeInTheDocument();
     expect(screen.getByText('Sheet content')).toBeInTheDocument();
+  });
+
+  it('lets back and Escape close the date picker independently of the sheet', () => {
+    const onClose = vi.fn();
+    render(
+      <MSheet open onClose={onClose} ariaLabel="Booking">
+        <input aria-label="Title" defaultValue="Dinner" />
+        <CustomDatePicker value="" onChange={vi.fn()} ariaLabel="Booking date" />
+      </MSheet>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Booking date' });
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    act(() => { expect(closeTopOverlay()).toBe(true); });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Dinner');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('FE-MOB-SHEET-002: renders nothing while closed', () => {
@@ -191,11 +214,16 @@ describe('MSheet', () => {
         <span>Sheet content</span>
       </MSheet>,
     );
-    const strip = screen.getByRole('dialog').querySelector('.cursor-grab') as HTMLElement;
+    const dialog = screen.getByRole('dialog');
+    Object.defineProperty(dialog, 'offsetHeight', { configurable: true, value: 400 });
+    const strip = dialog.querySelector('.cursor-grab') as HTMLElement;
 
-    fireEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
-    fireEvent.pointerMove(strip, { pointerId: 1, clientY: 130 });
-    fireEvent.pointerUp(strip, { pointerId: 1, clientY: 130 });
+    const down = createEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
+    const move = createEvent.pointerMove(strip, { pointerId: 1, clientY: 130 });
+    const up = createEvent.pointerUp(strip, { pointerId: 1, clientY: 130 });
+    fireEvent(strip, Object.defineProperty(down, 'timeStamp', { value: 100 }));
+    fireEvent(strip, Object.defineProperty(move, 'timeStamp', { value: 120 }));
+    fireEvent(strip, Object.defineProperty(up, 'timeStamp', { value: 130 }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -334,12 +362,28 @@ describe('MSheet', () => {
       fireEvent.touchMove(content, touch(140));
       fireEvent.touchMove(content, touch(300));
       expect(dialog.style.transform).toBe('translateY(160px)');
+      const shade = document.querySelector<HTMLElement>('[data-m-scrim]')?.parentElement;
+      expect(shade?.style.opacity).toBe('0.6');
 
       fireEvent.touchEnd(content, touch(300));
       expect(onClose).toHaveBeenCalledTimes(1);
       // Thrown from where the finger let go, not replayed from the rest position.
       expect(dialog.style.transform).toMatch(/translateY\(\d+px\)/);
       expect(dialog.className).not.toContain('m-sheet-down');
+    });
+
+    it('returns to its resting position when the system cancels a drag past the dismissal threshold', () => {
+      const { dialog, onClose } = renderBottom();
+      const content = screen.getByText('Sheet content');
+
+      fireEvent.touchStart(content, touch(100));
+      fireEvent.touchMove(content, touch(140));
+      fireEvent.touchMove(content, touch(300));
+      fireEvent.touchCancel(content, touch(300));
+
+      expect(dialog.style.transform).toBe('translateY(0px)');
+      expect(document.querySelector<HTMLElement>('[data-m-scrim]')?.parentElement?.style.opacity).toBe('1');
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it('FE-MOB-SHEET-023: content scrolled down keeps its own scroll, and a sideways pan is let go', () => {
@@ -394,9 +438,12 @@ describe('MSheet', () => {
       const dialog = screen.getByRole('dialog', { name: 'Form' });
       const strip = dialog.querySelector('.cursor-grab') as HTMLElement;
 
-      fireEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
-      fireEvent.pointerMove(strip, { pointerId: 1, clientY: 160 });
-      fireEvent.pointerUp(strip, { pointerId: 1, clientY: 160 });
+      const down = createEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
+      const move = createEvent.pointerMove(strip, { pointerId: 1, clientY: 160 });
+      const up = createEvent.pointerUp(strip, { pointerId: 1, clientY: 160 });
+      fireEvent(strip, Object.defineProperty(down, 'timeStamp', { value: 100 }));
+      fireEvent(strip, Object.defineProperty(move, 'timeStamp', { value: 140 }));
+      fireEvent(strip, Object.defineProperty(up, 'timeStamp', { value: 150 }));
 
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
@@ -553,8 +600,8 @@ describe('MSheet', () => {
       const root = panel().closest('[role="presentation"]') as HTMLElement;
       const scrim = root.querySelector('[data-m-scrim]') as HTMLElement;
       expect(scrim.className).toContain('m-fade-in');
-      expect(scrim.className).toContain('pointer-events-none');
-      expect(scrim.contains(panel())).toBe(false);
+      expect(scrim.parentElement).toHaveClass('pointer-events-none');
+      expect(scrim.parentElement?.contains(panel())).toBe(false);
       // No ancestor of the sheet animates its opacity.
       for (let el: HTMLElement | null = panel().parentElement; el; el = el.parentElement) {
         expect(el.className || '').not.toMatch(/\bm-fade-(in|out)\b/);

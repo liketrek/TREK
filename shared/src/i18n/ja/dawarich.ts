@@ -144,7 +144,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': '{count}件のウィッシュにチェックを付けました',
   'dawarich.bucket.skipped': '{count}件は座標がないため照合できませんでした。',
   'dawarich.bucket.truncated': '最初の項目のみ照合しました。残りはもう一度実行してください。',
-  'dawarich.bucket.visitedFrom': 'Dawarich の記録からチェックを付けました',
   'dawarich.bucket.clearVisit': '元に戻す',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -161,8 +160,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Dawarich から',
   'dawarich.atlas.range': '{from}から{to}までを対象',
 
-  'dawarich.atlas.trigger': '記録から見つかった願いと国',
-  'dawarich.atlas.dialogSubtitle': '記録があなたの Atlas について語ること',
   'dawarich.atlas.tab.wishes': 'ウィッシュリスト',
   'dawarich.atlas.tab.countries': '国',
   'dawarich.atlas.window': '直近12か月を確認しました。',

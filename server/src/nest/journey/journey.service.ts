@@ -1,9 +1,12 @@
 import { ADDON_IDS } from '../../addons';
 import { UserImmichRepository } from '../../db/repositories/UserImmich.repository';
 import { AddonsService } from '../addons/addons.service';
+import { UserLookupService } from '../auth-core/user-lookup.service';
 import { ImmichService } from '../memories/immich.service';
 import { PhotoProviderRegistry } from '../memories/photo-provider.registry';
 import { PhotoResolverService } from '../memories/photo-resolver.service';
+import { MailerService } from '../notifications/mailer/mailer.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { JourneyDomainService } from './journey-domain.service';
 import { JourneyMapService } from './journey-map.service';
 import { JourneySettingsService } from './journey-settings.service';
@@ -30,6 +33,10 @@ export class JourneyService {
     private readonly immichRepo: UserImmichRepository,
     private readonly map: JourneyMapService,
     private readonly settings: JourneySettingsService,
+    private readonly notifications: NotificationsService,
+    private readonly users: UserLookupService,
+    // Whether the instance can send mail: only then is a reader offered to follow a link (#1669).
+    private readonly mailer: MailerService,
   ) {}
 
   async journeyAddonEnabled(): Promise<boolean> {
@@ -126,20 +133,49 @@ export class JourneyService {
   setPhotoProvider(photoId: number, provider: string, assetId: string, ownerId: number) {
     return this.journey.setPhotoProvider(photoId, provider, assetId, ownerId);
   }
-  // Linking, unlinking and captioning a photo go through JourneyPhotoLinksService, which tells every tab.
-  deletePhoto(photoId: number, userId: number) {
-    return this.journey.deletePhoto(photoId, userId);
-  }
+  // Linking, unlinking and captioning a photo go through JourneyPhotoLinksService, deleting one through
+  // JourneyGalleryService; both tell every tab.
   uploadGalleryPhotos(id: number, userId: number, filePaths: Parameters<typeof this.journey.uploadGalleryPhotos>[2]) {
     return this.journey.uploadGalleryPhotos(id, userId, filePaths);
   }
-  deleteGalleryPhoto(journeyPhotoId: number, userId: number) {
-    return this.journey.deleteGalleryPhoto(journeyPhotoId, userId);
-  }
 
   // Contributors
-  addContributor(id: number, userId: number, targetUserId: number, role: 'editor' | 'viewer') {
-    return this.journey.addContributor(id, userId, targetUserId, role);
+  /**
+   * Add a contributor, and tell them (journey_invite, #1669) when they are new
+   * to the journey. Both the REST route and the MCP tool come through here.
+   * Re-adding somebody who is already on it only changes their role, which is
+   * not news worth a notification.
+   */
+  async addContributor(id: number, userId: number, targetUserId: number, role: 'editor' | 'viewer') {
+    const alreadyIn = (await this.journey.canAccessJourney(id, targetUserId)) !== null;
+    const added = await this.journey.addContributor(id, userId, targetUserId, role);
+    if (added && !alreadyIn) await this.notifyInvite(id, userId, targetUserId, role).catch(() => {});
+    return added;
+  }
+
+  /**
+   * Fire-and-forget, like the trip and collection invites: a notification that
+   * fails never undoes the contributor who was just added.
+   *
+   * @txStandalone a notification, independent of the write it reports.
+   */
+  private async notifyInvite(journeyId: number, actorId: number, targetUserId: number, role: 'editor' | 'viewer') {
+    const journey = await this.journey.canAccessJourney(journeyId, actorId);
+    const actor = await this.users.usernameAndEmail(actorId);
+    this.notifications
+      .send({
+        event: 'journey_invite',
+        actorId,
+        scope: 'user',
+        targetId: targetUserId,
+        params: {
+          actor: actor?.username ?? '',
+          journey: journey?.title ?? '',
+          journeyId: String(journeyId),
+          role,
+        },
+      })
+      .catch(() => {});
   }
   updateContributorRole(id: number, userId: number, targetUserId: number, role: 'editor' | 'viewer') {
     return this.journey.updateContributorRole(id, userId, targetUserId, role);
@@ -176,8 +212,19 @@ export class JourneyService {
   }
 
   // Public (share-token) access — no auth, validated by token.
+  /** The gate in front of every public route of a link: 404, 410 or 401 (#2553). */
+  assertPublicAccess(token: string, proof: string | undefined) {
+    return this.share.assertPublicAccess(token, proof);
+  }
+  /** A reader's password for a protected link: the proof for their cookie, or null when there is no password. */
+  unlockPublicLink(token: string, password: string) {
+    return this.share.unlockPublicLink(token, password);
+  }
   async getPublicJourney(token: string) {
-    return this.share.getPublicJourney(token);
+    return this.share.getPublicJourney(token, { canMail: await this.mailer.isSmtpConfigured() });
+  }
+  recordPublicView(linkId: number, viewer: string) {
+    return this.share.recordPublicView(linkId, viewer);
   }
   getPublicMapLayers(token: string) {
     return this.map.publicMapLayers(token);
@@ -189,7 +236,7 @@ export class JourneyService {
     return this.share.validateShareTokenForAsset(token, assetId);
   }
   /** The public share's photo bytes: local files go out without their location. */
-  streamPhoto(res: Response, ownerId: number, photoId: number, kind: 'thumbnail' | 'original') {
+  streamPhoto(res: Response, ownerId: number, photoId: number, kind: 'thumbnail' | 'preview' | 'original') {
     return this.photoResolver.streamPublicPhoto(res, ownerId, photoId, kind);
   }
   /**
@@ -206,7 +253,7 @@ export class JourneyService {
     res: Response,
     provider: string,
     ref: { userId: number; ownerId: number; assetId: string },
-    kind: 'thumbnail' | 'original',
+    kind: 'thumbnail' | 'preview' | 'original',
   ): Promise<void> | null {
     const backend = this.providers.get(provider);
     if (!backend) return null;

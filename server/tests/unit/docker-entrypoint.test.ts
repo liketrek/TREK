@@ -94,7 +94,7 @@ describe('entrypoint script', () => {
     const branchEnd = code.indexOf('\nfi\n', nonRootCheck);
     expect(branchEnd).toBeGreaterThan(nonRootCheck);
     const branch = code.slice(nonRootCheck, branchEnd);
-    expect(branch).toContain('exec node --require tsconfig-paths/register dist/index.js');
+    expect(branch).toContain('exec node --disable-sigusr1 --require tsconfig-paths/register dist/index.js');
     expect(branch).not.toContain('setpriv');
     expect(code.indexOf('chown')).toBeGreaterThan(branchEnd);
     expect(code.indexOf('setpriv')).toBeGreaterThan(branchEnd);
@@ -104,9 +104,20 @@ describe('entrypoint script', () => {
   // each answers, so a host that drops that signal hung it at full CPU (#3135).
   it('drops to node through setpriv, not gosu, when started as root', () => {
     expect(source).toContain(
-      'exec setpriv --reuid=node --regid=node --init-groups -- node --require tsconfig-paths/register dist/index.js',
+      'exec setpriv --reuid=node --regid=node --init-groups -- node --disable-sigusr1 --require tsconfig-paths/register dist/index.js',
     );
     expect(source).toContain('export HOME=/home/node');
     expect(source).not.toMatch(/^\s*exec gosu/m);
+  });
+});
+
+// Earlier images carried the version 18 client tools, and the old .env.example
+// suggested TREK_DB_PG_BIN_DIR=/usr/lib/postgresql/18/bin. resolvePgTool looks
+// only in a configured directory, so without the link such an install loses its
+// backups and the mandatory pre-migrate snapshot after updating the image.
+describe('postgres client tools in the image', () => {
+  it('installs the version 19 client and keeps the version 18 directory as a link to it', () => {
+    expect(dockerfile).toMatch(/\bpostgresql-client-19\b/);
+    expect(dockerfile).toContain('ln -s /usr/lib/postgresql/19/bin /usr/lib/postgresql/18/bin');
   });
 });

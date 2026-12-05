@@ -183,7 +183,7 @@ describe('body and footer parts', () => {
       </>,
     );
     expect(screen.getByText('Travelers')).toBeInTheDocument();
-    expect(screen.getByText('Maria').closest('section')?.className).toBe('own');
+    expect(screen.getByText('Maria').closest('section')).toHaveClass('trek-dialog-section', 'own');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole('button')).toHaveLength(1);

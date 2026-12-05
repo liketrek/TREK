@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    'بلغ {provider} حدّ الاستخدام بعد حساب المسار. لا تزال معاينة المسار متاحة.',
+  'assistant.card.tour.longDetour': 'يسلك هذا المسار طريقًا التفافيًا طويلًا. تحقّق من مساره على الخريطة قبل إضافته.',
   'assistant.step.planningWalk': 'تخطيط الجولة سيرًا',
   'assistant.step.planningRoute': 'تخطيط المسار',
   'assistant.step.readingTour': 'قراءة الجولة',

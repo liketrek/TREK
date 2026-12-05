@@ -113,6 +113,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} sejak pengisian terakhir',
   'roadtrip.limit.none': 'Belum diatur',
   'roadtrip.line.section': 'Garis rute',
+  'roadtrip.line.hotelBookendsShort': 'Berangkat dan tiba di penginapan',
   'roadtrip.line.connect': 'Hubungkan hari',
   'roadtrip.line.dayColors': 'Satu warna per hari',
   'roadtrip.line.hint': 'Juga menghitung ruas antara dua hari dan memasukkannya ke hari kedatangan.',
@@ -245,6 +246,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Lipat',
   'roadtrip.day.folded': 'Terlipat',
   'roadtrip.stop.stayShort': 'Singgah',
+  'roadtrip.stop.dwellDuration': '{duration} di lokasi',
   'roadtrip.stop.fillTitle': 'Isi sampai',
   'roadtrip.stop.fillGives': 'sekitar {distance} dari sini',
   'roadtrip.stop.fillNoRange': 'Isi jarak jangkau untuk melihat hasilnya.',
@@ -295,6 +297,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     'Pemesanan {title} tidak berada di hari mana pun dalam perjalanan ini, jadi perjalanan tidak memperhitungkannya.',
   'roadtrip.bookings.loose': 'Juga dipesan hari ini',
+  'roadtrip.bookings.additional': 'Pemesanan lain',
   'roadtrip.ride.departureFlight': 'Berangkat {time}',
   'roadtrip.ride.checkIn': 'Check-in', // same-as-en
   'roadtrip.ride.boarding': 'Naik',

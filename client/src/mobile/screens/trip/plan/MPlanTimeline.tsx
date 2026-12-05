@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
-import { ArrowRight, BedDouble, CalendarDays, CalendarRange, ChevronRight, LogIn, LogOut, Map as MapIcon, MapPin, Pencil, PencilLine, Route, Ticket, TrainFront, Undo2 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { ArrowDown, ArrowRight, ArrowUp, BedDouble, CalendarDays, ChevronRight, LogIn, LogOut, Map as MapIcon, MapPin, Navigation, Pencil, PencilLine, Plus, Route, Ticket, TrainFront, Undo2, X } from 'lucide-react'
 import { useContextMenu, ContextMenu } from '../../../../components/shared/ContextMenu'
 import MarkdownText from '../../../../components/shared/MarkdownText'
 import { fmtTransitDuration } from '../../../../components/Planner/transitDisplay'
@@ -19,11 +19,11 @@ import type { RowDrag } from './MPlanTimelineRows'
 import { usePluginDaySchedule } from '../../../../components/Plugins/PluginDaySchedule'
 import { Fragment } from 'react'
 import MDancingTrek from '../../../components/MDancingTrek'
+import MContextMenu from '../../../components/MContextMenu'
 import type { MPlanTimelineProps } from '../MTripShell'
 import type { MergedItem } from '../../../../utils/dayMerge'
 import type { RouteSegment } from '../../../../types'
 import type { Assignment } from '../../../../types'
-import type { ReactNode } from 'react'
 import { useSettingsStore } from '../../../../store/settingsStore'
 import MRouteAppsSheet from './MRouteAppsSheet'
 import { openRouteTarget } from './openRouteTarget'
@@ -34,15 +34,16 @@ import { useDayPreviewStore } from '../../../dayPreviewStore'
 /**
  * Plan-tab timeline of the mobile trip screen: the UP-NEXT card in go mode,
  * city pills + rename + named undo in edit mode, and the frosted timeline card
- * (hotel/weather header, the five row types, the dashed add bars). Layout
+ * (hotel/weather header, the five row types and day actions). Layout
  * follows the demo's absolute geometry, re-anchored to the shell's safe-top.
  */
 
 const GLASS_PILL = 'rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)]'
-/** A tappable pill in the same glass, 28px tall like GLASS_ROUND, for a label. */
-const GLASS_CHIP = `relative flex h-7 flex-none items-center whitespace-nowrap font-geist text-[0.6875rem] font-semibold text-m-ink transition-transform active:scale-95 ${GLASS_PILL}`
+const DAY_CHIP = 'flex h-10 flex-none items-center justify-center whitespace-nowrap rounded-full bg-m-ic text-caption font-semibold text-m-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-m-act active:bg-m-rowbr'
 /** A round control the size of a GLASS_PILL row, with a 44px hit area around it. */
 const GLASS_ROUND = `relative flex h-7 w-7 flex-none items-center justify-center text-m-muted transition-transform active:scale-95 before:absolute before:-inset-2 before:content-[''] ${GLASS_PILL}`
+const ROUTE_ACTION = `${DAY_CHIP} w-10`
+const DAY_PRIMARY = 'flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-m-act px-3 py-1.5 text-body font-semibold text-m-actfg'
 
 export default function MPlanTimeline({ planner, shell }: MPlanTimelineProps) {
   const { t, trip, can } = planner
@@ -115,6 +116,17 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
   const { t, trip, can } = planner
   const canEdit = can('day_edit', trip)
   const canEditPlaces = can('place_edit', trip)
+  const canEditBookings = can('reservation_edit', trip)
+  const [rowMenu, setRowMenu] = useState<{ key: string; open: boolean } | null>(null)
+  const [dayMenu, setDayMenu] = useState<{ kind: 'add' | 'route'; open: boolean } | null>(null)
+  const [mapsOpen, setMapsOpen] = useState(false)
+  useEffect(() => {
+    if (!active || !editing) {
+      setRowMenu(null)
+      setDayMenu(null)
+    }
+    if (!active) setMapsOpen(false)
+  }, [active, editing])
   // The tap on a leg while editing: the mode menu of the stop that owns it, its
   // outgoing mode for a leg it leaves, its incoming mode for one it enters from a
   // booking or the morning hotel, as on the desktop. Public transit sits under the
@@ -184,18 +196,33 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
     return { ...props, dragging: dnd.draggingKey === row.key, dropTarget: dnd.dropBeforeKey === row.key }
   }
 
-  const reorderFor = (item: MergedItem): ReactNode => {
+  const reorderOptionsFor = (item: MergedItem) => {
     const idx = tl.merged.indexOf(item)
-    return (
-      <ReorderStack
-        onUp={() => tl.moveRow(item, 'up')}
-        onDown={() => tl.moveRow(item, 'down')}
-        canUp={idx > 0}
-        canDown={idx >= 0 && idx < tl.merged.length - 1}
-        t={t}
-      />
-    )
+    return {
+      onUp: () => tl.moveRow(item, 'up'),
+      onDown: () => tl.moveRow(item, 'down'),
+      canUp: idx > 0,
+      canDown: idx >= 0 && idx < tl.merged.length - 1,
+    }
   }
+
+  const reorderFor = (item: MergedItem) => <ReorderStack {...reorderOptionsFor(item)} t={t} />
+  const menuRow = rowMenu
+    ? tl.rows.find((row): row is Extract<PlanRow, { kind: 'place' | 'transport' }> =>
+        (row.kind === 'place' || row.kind === 'transport') && row.key === rowMenu.key)
+    : undefined
+  const rowMenuActions = () => {
+    if (!menuRow) return []
+    const { canUp, canDown, onUp, onDown } = reorderOptionsFor(menuRow.item)
+    const assignment = menuRow.kind === 'place' ? menuRow.assignment : undefined
+    return [
+      ...(assignment && canEditPlaces ? [{ key: 'edit', label: t('common.edit'), icon: <Pencil size={17} />, onClick: () => tl.editAssignment(assignment) }] : []),
+      ...(canUp ? [{ key: 'up', label: t('dayplan.moveUp'), icon: <ArrowUp size={17} />, onClick: onUp }] : []),
+      ...(canDown ? [{ key: 'down', label: t('dayplan.moveDown'), icon: <ArrowDown size={17} />, onClick: onDown }] : []),
+      ...(assignment ? [{ key: 'delete', label: t('planner.removeFromDay'), icon: <X size={17} />, onClick: () => tl.removeAssignment(assignment) }] : []),
+    ]
+  }
+  const rowMenuTitle = menuRow?.kind === 'place' ? menuRow.assignment.place?.name : menuRow?.res.title
 
   const chrome = { editing, t, language: tl.language, timeFormat: tl.timeFormat }
   // The numbers the map's pins carry, beside each stop (#2584).
@@ -206,17 +233,39 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
 
   // One Maps button for every app the day can be opened in: the preferred app
   // from settings (#2423) opens straight away, otherwise the sheet asks.
-  const [mapsOpen, setMapsOpen] = useState(false)
   const preferredNavApp = useSettingsStore(s => s.settings.preferred_nav_app)
   const openMaps = () => {
     const preferred = preferredNavApp ? tl.routeTargets.find(target => target.id === preferredNavApp) : undefined
     if (preferred) openRouteTarget(preferred)
     else setMapsOpen(true)
   }
+  const canOpenMaps = tl.canExportRoute && tl.routeTargets.length > 0
+  const routeActions = [
+    ...(tl.canOptimizeRoute ? [{ key: 'optimize', label: t('dayplan.optimize'), icon: <Route size={17} />, onClick: () => void tl.optimize() }] : []),
+    ...(canOpenMaps ? [{ key: 'maps', label: t('mobileTrip.maps'), icon: <MapIcon size={17} />, onClick: openMaps }] : []),
+  ]
+  const addActions = day ? [
+    { key: 'note', label: t('mobileTrip.addNoteShort'), icon: <PencilLine size={17} />, onClick: () => shell.openSheet('note', { dayId: day.id }) },
+    ...(canEditBookings ? [{ key: 'booking', label: t('mobileTrip.addBookingShort'), icon: <Ticket size={17} />, onClick: tl.addBooking }] : []),
+    { key: 'transport', label: t('mobileTrip.addTransportShort'), icon: <TrainFront size={17} />, onClick: tl.addTransport },
+  ] : []
 
   return (
     <>
-    <MRouteAppsSheet open={mapsOpen} onClose={() => setMapsOpen(false)} targets={tl.routeTargets} t={t} />
+    <MContextMenu
+      open={Boolean(active && editing && rowMenu?.open && menuRow)}
+      title={rowMenuTitle || t('mobileNav.more')}
+      actions={rowMenuActions()}
+      onClose={() => setRowMenu(current => current && { ...current, open: false })}
+    />
+    <MContextMenu
+      open={Boolean(active && editing && day && dayMenu?.open)}
+      title={t(dayMenu?.kind === 'route' ? 'dayplan.route' : 'common.add')}
+      icon={dayMenu?.kind === 'route' ? Route : Plus}
+      actions={dayMenu?.kind === 'route' ? routeActions : addActions}
+      onClose={() => setDayMenu(current => current && { ...current, open: false })}
+    />
+    <MRouteAppsSheet open={active && mapsOpen} onClose={() => setMapsOpen(false)} targets={tl.routeTargets} t={t} />
     {/* One column under the day chips: the UP-NEXT card (go mode) or the edit
         header, then the timeline card filling the rest, 12px apart whatever height
         the card above it has. A day without an up-next starts the timeline right
@@ -226,22 +275,11 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
         day leaves no empty card under it. */}
     <div className="absolute inset-x-4 flex flex-col gap-3 top-[calc(var(--m-safe-top,12px)+102px)] bottom-[calc(env(safe-area-inset-bottom,0px)+90px)] wide:bottom-[calc(env(safe-area-inset-bottom,0px)+12px)]">
       {!editing && <UpNextCard tl={tl} t={t} onOpen={openPlace} />}
-      {editing && <EditHeader tl={tl} planner={planner} shell={shell} />}
+      {editing && <EditHeader tl={tl} planner={planner} />}
 
       {/* The frame and the scroller are two boxes, so the fade where a row runs on
           past the card's edge takes the rows and leaves the card's own edge whole. */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-[color:var(--m-cbr)] bg-[color:var(--m-card)] backdrop-blur-[24px] backdrop-saturate-[1.6] wide:flex-initial split:flex-1">
-      <div
-        ref={setCardScroll}
-        data-touch-drag={editing && active ? '' : undefined}
-        data-timeline-card=""
-        className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-3.5 pb-2 pt-1 ${edgeFadeClass(cardFade, 'y')}`}
-      >
-        {planner.toursEnabled && tl.rows.some(row => row.kind === 'place' && row.invalidTour) && (
-          <div role="status" className="border-b border-[color:var(--warning)] p-2 text-sm text-[color:var(--warning)]">
-            {t('tours.dayRoute.endpointUnknown')}
-          </div>
-        )}
         {day && (
           <TimelineHeader
             tl={tl}
@@ -257,7 +295,29 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
             onOpenDay={() => shell.openSheet('day', { dayId: day.id })}
             onOpenStay={openStay}
             stayLabel={stayLabel}
+            routeAction={editing && tl.canOptimizeRoute
+              ? (
+                <button type="button" className={ROUTE_ACTION} aria-label={t('dayplan.route')} aria-haspopup="dialog" onClick={() => setDayMenu({ kind: 'route', open: true })}>
+                  <Route size={16} strokeWidth={2} aria-hidden />
+                </button>
+              )
+              : canOpenMaps && (
+                <button type="button" className={ROUTE_ACTION} aria-label={t('mobileTrip.maps')} onClick={openMaps}>
+                  <Navigation size={16} strokeWidth={2} aria-hidden />
+                </button>
+              )}
           />
+        )}
+      <div
+        ref={setCardScroll}
+        data-touch-drag={editing && active ? '' : undefined}
+        data-timeline-card=""
+        className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-3.5 pb-2 pt-1 ${edgeFadeClass(cardFade, 'y')}`}
+      >
+        {planner.toursEnabled && tl.rows.some(row => row.kind === 'place' && row.invalidTour) && (
+          <div role="status" className="border-b border-[color:var(--warning)] p-2 text-sm text-[color:var(--warning)]">
+            {t('tours.dayRoute.endpointUnknown')}
+          </div>
         )}
 
         {tl.hotelLegs.top && (
@@ -282,11 +342,9 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
                     fullPlace={tl.fullPlaceOf(row.assignment)}
                     linkedReservations={row.linkedReservations}
                     chrome={chrome}
-                    reorder={reorderFor(row.item)}
                     drag={dragFor(row)}
                     onOpen={() => openPlace(row.assignment)}
-                    onEdit={canEditPlaces ? () => tl.editAssignment(row.assignment) : undefined}
-                    onRemove={() => tl.removeAssignment(row.assignment)}
+                    onActions={() => setRowMenu({ key: row.key, open: true })}
                     overrun={planner.toursEnabled ? tl.tourOverrun(row.item) : null}
                   />
                   {dayScheduleFor('assignment', row.assignment.id)}
@@ -299,7 +357,7 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
                     res={row.res}
                     dayId={day.id}
                     chrome={chrome}
-                    reorder={reorderFor(row.item)}
+                    onActions={tl.merged.length > 1 ? () => setRowMenu({ key: row.key, open: true }) : undefined}
                     drag={dragFor(row)}
                     onOpen={() => {
                       if (editing) tl.editTransport(row.res)
@@ -360,34 +418,67 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
         )}
 
         {tl.rows.length === 0 && !editing && (
-          <div className="flex min-h-full flex-1 flex-col items-center justify-center py-8 text-center">
-            <MDancingTrek scene="guide" className="mb-2" />
-            <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('dayplan.emptyDay')}</p>
-          </div>
+          <EmptyDayGuide allowAdd={Boolean(day && canEditPlaces && canEdit)} onAddPlace={tl.addPlace} t={t} />
         )}
 
-        {editing && (
-          // The day's actions as one group on one glass surface, the way iOS groups
-          // its controls: each a round icon over its label.
-          <div className="mt-3 grid grid-cols-3 gap-x-1 gap-y-2 rounded-[22px] border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] p-2 shadow-[0_8px_24px_-16px_rgba(0,0,0,.35)] backdrop-blur-[24px] backdrop-saturate-[1.7]">
-            <PlanAction icon={MapPin} label={t('mobileTrip.addPlaceShort')} onClick={tl.addPlace} />
-            <PlanAction
-              icon={PencilLine}
-              label={t('mobileTrip.addNoteShort')}
-              onClick={() => day && shell.openSheet('note', { dayId: day.id })}
-            />
-            <PlanAction icon={Ticket} label={t('mobileTrip.addBookingShort')} onClick={tl.addBooking} />
-            <PlanAction icon={TrainFront} label={t('mobileTrip.addTransportShort')} onClick={tl.addTransport} />
-            <PlanAction icon={Route} label={t('dayplan.optimize')} onClick={() => void tl.optimize()} />
-            {tl.canExportRoute && tl.routeTargets.length > 0 && (
-              <PlanAction icon={MapIcon} label={t('mobileTrip.maps')} onClick={openMaps} />
-            )}
-          </div>
-        )}
       </div>
+      {editing && day && (
+        <DayEditFooter canEditPlaces={canEditPlaces} onAddPlace={tl.addPlace}
+          onOpenMenu={() => setDayMenu({ kind: 'add', open: true })} t={t} />
+      )}
       </div>
     </div>
     </>
+  )
+}
+
+function EmptyDayGuide({ allowAdd, onAddPlace, t }: {
+  allowAdd: boolean
+  onAddPlace: () => void
+  t: MPlanTimelineProps['planner']['t']
+}) {
+  return (
+    <div className="flex min-h-full flex-1 flex-col items-center justify-center py-8 text-center">
+      <MDancingTrek scene="guide" className="mb-2" />
+      <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('dayplan.emptyDay')}</p>
+      {allowAdd && (
+        <button type="button" onClick={onAddPlace}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 text-body font-semibold text-m-actfg">
+          <MapPin size={17} aria-hidden />
+          {t('dayplan.addPlaceHere')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function DayEditFooter({ canEditPlaces, onAddPlace, onOpenMenu, t }: {
+  canEditPlaces: boolean
+  onAddPlace: () => void
+  onOpenMenu: () => void
+  t: MPlanTimelineProps['planner']['t']
+}) {
+  return (
+    <div className="flex flex-none items-center gap-2 border-t border-m-rowbr px-3 py-2">
+      {canEditPlaces && (
+        <button type="button" onClick={onAddPlace} className={DAY_PRIMARY}>
+          <MapPin size={16} strokeWidth={2} className="shrink-0" aria-hidden />
+          <span>{t('dayplan.addPlaceHere')}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label={t('common.add')}
+        aria-haspopup="dialog"
+        onClick={onOpenMenu}
+        className={canEditPlaces
+          ? 'm-round-control grid size-11 shrink-0 place-items-center rounded-full border border-m-rowbr bg-m-ic text-m-ink'
+          : DAY_PRIMARY}
+      >
+        <Plus size={19} strokeWidth={2} className="shrink-0" aria-hidden />
+        {!canEditPlaces && <span>{t('common.add')}</span>}
+      </button>
+    </div>
   )
 }
 
@@ -441,11 +532,10 @@ function UpNextCard({ tl, t, onOpen }: {
   )
 }
 
-/** Edit mode: city pills (day title), inline rename via the pencil, day management, named undo. */
-function EditHeader({ tl, planner, shell }: {
+/** Edit mode: city pills (day title), inline rename via the pencil and named undo. */
+function EditHeader({ tl, planner }: {
   tl: MPlanTimelineController
   planner: MPlanTimelineProps['planner']
-  shell: MPlanTimelineProps['shell']
 }) {
   const { t, canUndo, handleUndo, lastActionLabel } = planner
   const [renaming, setRenaming] = useState(false)
@@ -461,7 +551,7 @@ function EditHeader({ tl, planner, shell }: {
     <div className="flex flex-none items-center gap-2">
       {renaming ? (
         <input
-          autoFocus
+          ref={focusRevealedEditor}
           value={draft}
           onChange={e => setDraft(e.target.value)}
           onBlur={commitRename}
@@ -492,14 +582,6 @@ function EditHeader({ tl, planner, shell }: {
           >
             <Pencil size={13} strokeWidth={2.2} />
           </button>
-          <button
-            type="button"
-            aria-label={t('dayplan.reorderDays')}
-            onClick={() => shell.openSheet('days')}
-            className={GLASS_ROUND}
-          >
-            <CalendarRange size={13} strokeWidth={2.2} />
-          </button>
         </>
       )}
       <button
@@ -526,7 +608,7 @@ function EditHeader({ tl, planner, shell }: {
  * the stay chips have a target of their own: tapping a hotel opens that stay,
  * not the day (#2210). Only the weather chip still shares the day pill's target.
  */
-function TimelineHeader({ tl, dayLabel, openLabel, weatherLabel, onOpenDay, onOpenStay, stayLabel }: {
+function TimelineHeader({ tl, dayLabel, openLabel, weatherLabel, onOpenDay, onOpenStay, stayLabel, routeAction }: {
   tl: MPlanTimelineController
   dayLabel: string
   openLabel: string
@@ -535,28 +617,25 @@ function TimelineHeader({ tl, dayLabel, openLabel, weatherLabel, onOpenDay, onOp
   onOpenDay: () => void
   onOpenStay: (chip: HotelChip) => void
   stayLabel: (chip: HotelChip) => string
+  routeAction: ReactNode
 }) {
   const WeatherIcon = weatherIconFor(tl.weather?.main)
   const [strip, setStrip] = useState<HTMLSpanElement | null>(null)
   const stripFade = useEdgeFade(strip)
   return (
-    <div className="flex items-center gap-1.5 border-b border-[color:var(--m-rowbr)] px-0.5 py-[9px]">
+    <div className="flex shrink-0 items-center gap-1.5 border-b border-m-rowbr px-4 py-2">
       {/* The one horizontal scroller inside the day pager. Nested scrolling is
           the browser's: while the chips overflow they pan first, and the pager
           takes over at their end or when they fit. The ends fade while more
           waits behind them. */}
-      <span ref={setStrip} className={`flex min-w-0 items-center gap-1.5 overflow-x-auto ${edgeFadeClass(stripFade)}`}>
-        {/* The same glass controls as the edit header's: a round one when the day
-            is already named above it, a pill with the day's name otherwise. */}
+      <span ref={setStrip} className={`flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto ${edgeFadeClass(stripFade)}`}>
         <button
           type="button"
           onClick={onOpenDay}
           aria-label={openLabel}
-          // No widened hit area here: inside the scrolling chip strip it would add
-          // a few pixels of sideways scroll.
-          className={dayLabel ? `${GLASS_CHIP} gap-[5px] px-2.5` : `${GLASS_CHIP} w-7 justify-center`}
+          className={dayLabel ? `${DAY_CHIP} gap-1.5 px-3` : `${DAY_CHIP} w-10`}
         >
-          <CalendarDays size={13} strokeWidth={2.2} className="text-m-muted" />
+          <CalendarDays size={16} strokeWidth={2} className="text-m-muted" aria-hidden />
           {dayLabel && (
             <>
               {dayLabel}
@@ -573,7 +652,7 @@ function TimelineHeader({ tl, dayLabel, openLabel, weatherLabel, onOpenDay, onOp
             type="button"
             onClick={() => onOpenStay(chip)}
             aria-label={stayLabel(chip)}
-            className={`${GLASS_CHIP} gap-[5px] px-2.5`}
+            className={`${DAY_CHIP} gap-1.5 px-3`}
           >
             <HotelChipIcon variant={chip.variant} />
             {/* Its own direction, so a Latin name reads the right way in an Arabic header. */}
@@ -587,13 +666,13 @@ function TimelineHeader({ tl, dayLabel, openLabel, weatherLabel, onOpenDay, onOp
           type="button"
           onClick={onOpenDay}
           aria-label={weatherLabel || openLabel}
-          title={tl.weatherPlaceName || undefined}
-          className={`${GLASS_CHIP} ms-auto gap-1 px-2.5`}
+          className={`${DAY_CHIP} ms-auto gap-1.5 px-3 tabular-nums`}
         >
-          <WeatherIcon size={13} strokeWidth={2} />
+          <WeatherIcon size={16} strokeWidth={2} className="text-m-muted" aria-hidden />
           {tl.weatherTemp}°
         </button>
       )}
+      {routeAction}
     </div>
   )
 }
@@ -603,25 +682,4 @@ function HotelChipIcon({ variant }: { variant: 'checkout' | 'checkin' | 'stay' }
   if (variant === 'checkout') return <LogOut size={12} strokeWidth={2.2} className="text-[color:var(--m-st-danger)]" />
   if (variant === 'checkin') return <LogIn size={12} strokeWidth={2.2} className="text-[color:var(--m-st-confirmed)]" />
   return <BedDouble size={12} strokeWidth={2.2} className="text-m-muted" />
-}
-
-/** One action of the edit-mode group: Place, Note, Booking, Transport, Optimize, Maps,
- *  three per row, a round icon over its label. */
-function PlanAction({ icon: Icon, label, onClick }: {
-  icon: LucideIcon
-  label: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-[16px] px-1 py-2 transition-transform active:scale-[.94]"
-    >
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-ink transition-colors group-active:bg-[color:var(--m-rowbr)]">
-        <Icon size={19} strokeWidth={2} />
-      </span>
-      <span className="max-w-full text-center font-geist text-[0.6875rem] font-semibold leading-tight text-m-ink">{label}</span>
-    </button>
-  )
 }

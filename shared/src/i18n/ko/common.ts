@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': '생성',
   'common.save': '저장',
   'common.showMore': '더 보기',
   'common.showLess': '접기',
@@ -52,7 +53,6 @@ const common: TranslationStrings = {
   'common.change': '변경',
   'common.uploading': '업로드 중…',
   'common.backToPlanning': '계획으로 돌아가기',
-  'common.reset': '초기화',
   'common.expand': '펼치기',
   'common.collapse': '접기',
   'common.copy': '복사',

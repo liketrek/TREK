@@ -132,6 +132,7 @@ describe('MPackingListTab', () => {
 
   it('FE-MOB-PACKTAB-005: read-only members get no editing in the menu, no add row, no list menu actions', async () => {
     await setup({ planner: { can: vi.fn(() => false) } as Partial<TripPlanner> })
+    expect(screen.getByRole('button', { name: 'Passport' })).toBeDisabled()
     openActions()
     expect(screen.queryByRole('button', { name: 'packing.addCategory' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'packing.import' })).toBeNull()
@@ -297,14 +298,17 @@ describe('MPackingListTab', () => {
     expect(screen.getByText('packing.personalEmptyHint')).toBeInTheDocument()
   })
 
-  it('FE-MOB-PACKTAB-019: hiding packed items from the menu narrows the lists, and back', async () => {
+  it('FE-MOB-PACKTAB-019: the actions menu hides packed items and offers to show them again', async () => {
     await setup()
+    expect(screen.queryByRole('button', { name: 'packing.hideDone' })).not.toBeInTheDocument()
     openActions()
     fireEvent.click(screen.getByRole('button', { name: 'packing.hideDone' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'packing.actions' })).not.toBeInTheDocument())
     expect(screen.queryByText('Passport')).toBeNull()
     expect(screen.getByText('Visa')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'packing.hideDone' }))
+    openActions()
+    fireEvent.click(screen.getByRole('button', { name: 'packing.showDone' }))
     expect(screen.getByText('Passport')).toBeInTheDocument()
   })
 
@@ -313,13 +317,32 @@ describe('MPackingListTab', () => {
     openActions()
     fireEvent.click(screen.getByRole('button', { name: 'packing.hideDone' }))
     expect(screen.getByText('packing.emptyFiltered')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'packing.filterAll' }))
+    expect(screen.getByText('Visa')).toBeInTheDocument()
   })
 
-  it('FE-MOB-PACKTAB-021: an empty list shows the mascot, no view switch, and the add-list button', async () => {
+  it('FE-MOB-PACKTAB-021: an empty view offers a named list as its primary action', async () => {
     await setup({ items: [] })
     expect(screen.getByText('packing.emptyTitle')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'packing.viewCommon' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'packing.addCategory' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'packing.viewCommon' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: 'packing.addItem' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'packing.addCategory' }))
+    const sheet = within(screen.getByRole('dialog', { name: 'packing.addCategory' }))
+    expect(sheet.getByRole('textbox', { name: 'collections.listName' })).toBeRequired()
+    expect(sheet.getByRole('button', { name: 'common.create' })).toBeDisabled()
+  })
+
+  it('keeps the first personal list private when the trip has no packing items', async () => {
+    const { planner } = await setup({ items: [] })
+    fireEvent.click(screen.getByRole('button', { name: 'packing.viewPersonal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'packing.addCategory' }))
+    const sheet = within(screen.getByRole('dialog', { name: 'packing.addCategory' }))
+    fireEvent.change(sheet.getByRole('textbox', { name: 'collections.listName' }), { target: { value: 'Journal' } })
+    await act(async () => { fireEvent.click(sheet.getByRole('button', { name: 'common.create' })) })
+
+    expect(planner.tripActions.addPackingItem).toHaveBeenCalledWith(
+      3, { name: '...', category: 'Journal', visibility: 'personal' },
+    )
   })
 
   // ── Lists ─────────────────────────────────────────────────────────────
@@ -328,9 +351,9 @@ describe('MPackingListTab', () => {
     const { planner } = await setup({ items: [] })
 
     fireEvent.click(screen.getByRole('button', { name: 'packing.addCategory' }))
-    expect(screen.getByRole('button', { name: 'common.add' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'common.create' })).toBeDisabled()
     fireEvent.change(screen.getByPlaceholderText('packing.newCategoryPlaceholder'), { target: { value: '  Gear  ' } })
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'common.add' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'common.create' })) })
 
     expect(planner.tripActions.addPackingItem).toHaveBeenCalledWith(3, { name: '...', category: 'Gear', visibility: 'common' })
   })
@@ -342,7 +365,9 @@ describe('MPackingListTab', () => {
 
     const input = screen.getByPlaceholderText('packing.newCategoryPlaceholder')
     fireEvent.change(input, { target: { value: 'Documents' } })
-    await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }) })
+    const form = input.closest('form')
+    if (!form) throw new Error('Expected the new list form')
+    await act(async () => { fireEvent.submit(form) })
 
     expect(planner.tripActions.addPackingItem).toHaveBeenCalledWith(3, { name: '...', category: `Documents${ZERO_WIDTH}`, visibility: 'common' })
   })
@@ -353,7 +378,7 @@ describe('MPackingListTab', () => {
     openActions()
     fireEvent.click(screen.getByRole('button', { name: 'packing.addCategory' }))
     fireEvent.change(screen.getByPlaceholderText('packing.newCategoryPlaceholder'), { target: { value: 'Books' } })
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'common.add' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'common.create' })) })
 
     expect(planner.tripActions.addPackingItem).toHaveBeenCalledWith(3, { name: '...', category: 'Books', visibility: 'personal' })
   })
@@ -365,14 +390,16 @@ describe('MPackingListTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'packing.addCategory' }))
     const field = screen.getByPlaceholderText('packing.newCategoryPlaceholder')
     fireEvent.change(field, { target: { value: 'Gear' } })
-    await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
+    const form = field.closest('form')
+    if (!form) throw new Error('Expected the new list form')
+    await act(async () => { fireEvent.submit(form) })
     expect(planner.toast.error).toHaveBeenCalledWith('packing.toast.addError')
 
     fireEvent.keyDown(screen.getByPlaceholderText('packing.newCategoryPlaceholder'), { key: 'Escape' })
     expect(screen.getByRole('button', { name: 'packing.addCategory' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'packing.addCategory' }))
     fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
-    expect(screen.queryByPlaceholderText('packing.newCategoryPlaceholder')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'packing.addCategory' })).toBeNull())
   })
 
   it('FE-MOB-PACKTAB-026: a tap on the list head folds it', async () => {
@@ -582,9 +609,10 @@ describe('MPackingListTab', () => {
     expect(within(itemRow('Socks')).queryByText('×3')).toBeNull()
   })
 
-  it('FE-MOB-PACKTAB-042: shows the placeholder label instead of the sentinel name', async () => {
+  it('FE-MOB-PACKTAB-042: a category placeholder is only displayed as a way to add a real item', async () => {
     await setup({ items: [packItem({ id: 9, name: '...', category: 'Gear' })] })
-    expect(screen.getByText('packing.addItemPlaceholder')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '...' })).not.toBeInTheDocument()
+    expect(within(card('Gear')).getByRole('button', { name: 'packing.addItem' })).toBeInTheDocument()
   })
 
   it('FE-MOB-PACKTAB-043: a tap on the name opens the item sheet, which closes again', async () => {
@@ -719,24 +747,28 @@ describe('MPackingListTab', () => {
 
   // ── Export (#875, #1420) ──────────────────────────────────────────────
 
-  it('FE-MOB-PACKTAB-054: offers the three exports in the action sheet, right after Import', async () => {
+  it('FE-MOB-PACKTAB-054: keeps the three export formats together under Export', async () => {
     seedStore(useTripStore, { packingItems: ITEMS })
     await setup()
     openActions()
-    const labels = within(screen.getByRole('dialog', { name: 'packing.actions' })).getAllByRole('button').map(b => b.textContent)
-    const importAt = labels.indexOf('packing.import')
-    expect(labels.slice(importAt, importAt + 4)).toEqual([
-      'packing.import', 'packing.exportPrint', 'packing.exportMarkdown', 'packing.exportCsv',
-    ])
+    const menu = within(screen.getByRole('dialog', { name: 'packing.actions' }))
+    expect(menu.queryByRole('button', { name: 'packing.exportPrint' })).not.toBeInTheDocument()
+    fireEvent.click(menu.getByRole('button', { name: 'packing.export' }))
+    for (const format of ['packing.exportPrint', 'packing.exportMarkdown', 'packing.exportCsv']) {
+      expect(menu.getByRole('button', { name: format })).toBeInTheDocument()
+    }
+    fireEvent.click(menu.getByRole('button', { name: 'common.back' }))
+    expect(menu.getByRole('button', { name: 'packing.import' })).toBeInTheDocument()
   })
 
   it('FE-MOB-PACKTAB-055: a member who may not edit still gets the exports and nothing that changes the list', async () => {
     seedStore(useTripStore, { packingItems: ITEMS })
     await setup({ planner: { can: vi.fn(() => false) } })
     openActions()
-    expect(screen.getByRole('button', { name: 'packing.exportMarkdown' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /packing.clearChecked/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'packing.applyTemplate' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'packing.export' }))
+    expect(screen.getByRole('button', { name: 'packing.exportMarkdown' })).toBeInTheDocument()
   })
 
   it('FE-MOB-PACKTAB-056: downloads the open view as Markdown, and opens the print preview', async () => {
@@ -744,6 +776,7 @@ describe('MPackingListTab', () => {
     seedStore(useTripStore, { packingItems: ITEMS })
     await setup()
     openActions()
+    fireEvent.click(screen.getByRole('button', { name: 'packing.export' }))
     fireEvent.click(screen.getByRole('button', { name: 'packing.exportMarkdown' }))
     expect(download).toHaveBeenCalledTimes(1)
     const [blob, name] = download.mock.calls[0]
@@ -753,6 +786,7 @@ describe('MPackingListTab', () => {
     expect(text).not.toContain('Diary')
 
     openActions()
+    fireEvent.click(screen.getByRole('button', { name: 'packing.export' }))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'packing.exportPrint' })) })
     expect(await screen.findByTitle(/Packing List/)).toBeInTheDocument()
   })

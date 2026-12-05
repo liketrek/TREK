@@ -26,12 +26,15 @@ import { computeJourneyLifecycle } from '../utils/journeyLifecycle'
 import { useJourneyDetail, type JourneyDetailOptions } from './journeyDetail/useJourneyDetail'
 import { createDraftJourneyEntry, pickGradient, groupByDate, formatDate, photoUrl, matchJourneyEntries } from './journeyDetail/JourneyDetailPage.helpers'
 import { EntryCard, SkeletonCard, CheckinCard } from '../components/Journey/JourneyDetailPageEntryCard'
-import { GalleryView } from '../components/Journey/JourneyDetailPageGalleryView'
+import { CreateEntriesFromPhotosButton, GalleryView } from '../components/Journey/JourneyDetailPageGalleryView'
 import { EntryEditor } from '../components/Journey/JourneyDetailPageEntryEditor'
 import { AddTripDialog } from '../components/Journey/JourneyDetailPageAddTripDialog'
 import { JourneySettingsDialog } from '../components/Journey/JourneyDetailPageSettingsDialog'
 import HelpAnchor from '../components/Help/HelpAnchor'
 import JourneyDayJump from '../components/Journey/JourneyDayJump'
+import { MemberEntryComments } from '../components/Journey/JourneyEntryComments'
+
+const GALLERY_ACTION_BUTTON = 'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-transform hover:-translate-y-0.5'
 
 export default function JourneyDetailPage() {
   // ViewportRoute in App.tsx picks the branch now, so the phone screen is a
@@ -53,7 +56,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
   // Page = wiring container: load + live sync, view state, dialogs, the
   // scroll-synced map and the map/trip-date derivations live in the hook.
   const {
-    id, navigate, toast, t, locale,
+    id, navigate, toast, t, locale, comments,
     openStudio, prefetchStudio,
     current, loading,
     canEditEntries, canEditJourney, myRole,
@@ -69,7 +72,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
     galleryUploadProgress, setGalleryUploadProgress,
     activeLocationId, handleMarkerClick, handleLocationClick,
     mapEntries, sidebarMapItems, tripDates, isMobile, tracks, mapPhotos, openMapPhotos, mapLayers, entryTitleOf,
-    recordings, canTakeOverRecording, recordingNeedsConnection, dayImport, recordingPrep,
+    recordings, canTakeOverRecording, recordingNeedsConnection, dayImport, recordingPrep, gpxImport, canImportGpx,
     feedEdge, scrollFeedTo,
     loadJourney, updateEntry, deleteEntry, reorderEntries, uploadPhotos, deletePhoto,
     addPickedProviderPhotos, addEntryProviderPhotos, writeAboutPlace,
@@ -146,12 +149,12 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
   // the gallery takes the actions over there instead. Exactly one host renders
   // them, never both.
   const galleryActions = canEditEntries && view === 'gallery' ? (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {galleryProviders.map(p => (
         <button type="button"
           key={p.id}
           onClick={() => galleryBrowseRef.current?.(p.id)}
-          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold transition-transform hover:-translate-y-0.5"
+          className={GALLERY_ACTION_BUTTON}
           style={{ background: 'var(--vg-ink)', color: 'var(--vg-bg)' }}
         >
           <Image size={16} strokeWidth={2.4} />
@@ -161,7 +164,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
       <button type="button"
         onClick={() => galleryUploadRef.current?.()}
         disabled={galleryUploadProgress !== null}
-        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold transition-transform hover:-translate-y-0.5 disabled:opacity-70 disabled:hover:translate-y-0"
+        className={`${GALLERY_ACTION_BUTTON} disabled:opacity-70 disabled:hover:translate-y-0`}
         style={{ background: 'var(--vg-ink)', color: 'var(--vg-bg)' }}
       >
         {galleryUploadProgress ? (
@@ -176,6 +179,14 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
           </>
         )}
       </button>
+      {!!current.gallery?.length && (
+        <CreateEntriesFromPhotosButton
+          journeyId={current.id}
+          gallery={current.gallery}
+          onCreated={() => { void loadJourney(Number(id)) }}
+          className={GALLERY_ACTION_BUTTON}
+        />
+      )}
     </div>
   ) : null
 
@@ -211,6 +222,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
         <MobileEntryView
           entry={viewingEntry}
           readOnly={!canEditEntries}
+          comments={<MemberEntryComments entryId={viewingEntry.id} thread={comments} />}
           onClose={() => setViewingEntry(null)}
           onEdit={() => { setViewingEntry(null); setEditingEntry(viewingEntry); }}
           onDelete={() => { setViewingEntry(null); setDeleteTarget(viewingEntry); }}
@@ -454,7 +466,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
                       value={query}
                       onChange={e => setQuery(e.target.value)}
                       placeholder={t('journey.detail.searchPlaceholder')}
-                      className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none"
+                      className="min-w-0 flex-1 !bg-transparent text-[12.5px] outline-none"
                       style={{ color: 'var(--vg-ink)' }}
                     />
                     {query && (
@@ -508,11 +520,18 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
                           <div className="flex items-center gap-2">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.07em]" style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink3)' }}><MapPin size={12} /> {entries.length} {t('journey.synced.places', { count: entries.length })}</span>
                             <JourneyDayRecordingButton
-                              day={recordings.byDate.get(date)}
+                              day={recordings.bySource.dawarich.get(date)}
                               canEdit={canEditEntries}
                               canTakeOver={canTakeOverRecording}
                               needsConnection={recordingNeedsConnection}
                               onOpen={() => recordings.open(date)}
+                              gpx={{
+                                day: recordings.bySource.gpx.get(date),
+                                canImport: canImportGpx,
+                                busy: gpxImport.busy,
+                                onImport: file => void gpxImport.importDayFile(file, date),
+                                onRemove: () => void gpxImport.removeDay(date),
+                              }}
                             />
                             <JourneyDayImportButton
                               pending={stays.length}
@@ -601,6 +620,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
                                   <EntryCard
                                     entry={entry}
                                     readOnly={!canEditEntries}
+                                    comments={<MemberEntryComments entryId={entry.id} thread={comments} />}
                                     onEdit={() => setEditingEntry(entry)}
                                     onDelete={() => setDeleteTarget(entry)}
                                     onPhotoClick={(photos, idx) => setLightbox({ photos: photos.map(p => ({ id: p.id, src: photoUrl(p, 'original'), thumbSrc: photoUrl(p, 'thumbnail'), caption: p.caption, provider: p.provider, asset_id: p.asset_id, owner_id: p.owner_id, mediaType: p.media_type })), index: idx })}

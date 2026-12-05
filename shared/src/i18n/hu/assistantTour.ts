@@ -1,6 +1,10 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    'A(z) {provider} az útvonal kiszámítása után elérte a korlátját. Az útvonal előnézete továbbra is elérhető.',
+  'assistant.card.tour.longDetour':
+    'Ez az útvonal nagy kerülőt tesz. Hozzáadás előtt ellenőrizd a nyomvonalat a térképen.',
   'assistant.step.planningWalk': 'A séta tervezése',
   'assistant.step.planningRoute': 'Az útvonal tervezése',
   'assistant.step.readingTour': 'A túra beolvasása',

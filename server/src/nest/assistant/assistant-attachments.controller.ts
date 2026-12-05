@@ -5,7 +5,7 @@ import { aiRefusal } from '../ai-connections/ai-connections.constants';
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
-import { isManagedBlocked, MANAGED_FORBIDDEN_ERROR, ManagedForbidden } from '../common/managed';
+import { isManagedAssistantBlocked, MANAGED_FORBIDDEN_ERROR, ManagedForbidden } from '../common/managed';
 import { TripAccessService } from '../trip-membership/trip-access.service';
 import { MAX_ATTACHMENT_BYTES } from './assistant-tools.constants';
 import { channelOf } from './assistant.controller';
@@ -90,7 +90,7 @@ export class AssistantAttachmentsController {
     if (!(await this.addons.isAddonEnabled(ADDON_IDS.AI_ASSISTANT))) {
       throw new HttpException({ error: 'AI assistant addon is not enabled' }, 404);
     }
-    if (isManagedBlocked(this.env)) throw new HttpException(MANAGED_FORBIDDEN_ERROR, 403);
+    if (isManagedAssistantBlocked(this.env)) throw new HttpException(MANAGED_FORBIDDEN_ERROR, 403);
     if (!(await this.trips.findAccessible(tripId, user.id))) {
       throw new HttpException({ error: 'Trip not found' }, 404);
     }

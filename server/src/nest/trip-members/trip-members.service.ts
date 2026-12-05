@@ -218,6 +218,8 @@ export class TripMembersService {
       const wasMember = await this.tripMembersRepo.exists(tripId, targetUserId);
       await this.tripMembersRepo.remove(tripId, targetUserId);
       await this.tripMembersRepo.leaveJournalLink(tripId, targetUserId);
+      // A list only they could open would stay linked unseen and come back once it is shared again.
+      await this.tripMembersRepo.dropUnseenCollectionLinks(tripId);
       // Taken off by somebody else, they must not walk back in through the
       // trip's invite link (GHSA-wr4c-964p-39jg). Leaving yourself leaves no note.
       if (wasMember && removedBy !== targetUserId) await this.tripMembersRepo.recordRemoval(tripId, targetUserId);

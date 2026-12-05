@@ -49,6 +49,18 @@ const az: NotificationLocale = {
       title: 'Kolleksiya dəvəti',
       body: `${p.actor} sizi kolleksiyanı paylaşmağa dəvət etdi. Qəbul və ya rədd etmək üçün TREK-i açın.`,
     }),
+    journey_invite: (p) => ({
+      title: `Gündəliyə dəvət: "${p.journey}"`,
+      body: `${p.actor} sizi "${p.journey}" səyahət gündəliyinə əlavə etdi. Baxmaq üçün TREK-i açın.`,
+    }),
+    journey_comment: (p) => ({
+      title: `"${p.journey}" gündəliyində yeni şərh`,
+      body: `${p.actor} "${p.journey}" səyahət gündəliyində "${p.entry}" qeydinə şərh yazdı.`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `"${p.journey}" gündəliyində yenilik`,
+      body: `"${p.journey}" səyahət gündəliyində oxumaq üçün yeni nə isə var.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'az', { one: `${p.count} foto paylaşıldı`, other: `${p.count} foto paylaşıldı` }),
       body: pluralForm(p.count, 'az', {
@@ -123,6 +135,17 @@ const az: NotificationLocale = {
     ctaIntro: 'Parolu sıfırla',
     expiry: 'Bu linkin vaxtı 60 dəqiqədən sonra bitəcək.',
     ignore: 'Bu sorğunu siz göndərməmisinizsə, məktubu nəzərə almaya bilərsiniz — parolunuz dəyişməyəcək.',
+  },
+  journeySubscription: {
+    confirmSubject: '"{journey}" abunəliyinizi təsdiqləyin',
+    confirmBody:
+      '"{journey}" səyahət gündəliyində yeni nə isə olanda e-poçt almaq istədiniz. Başlamaq üçün ünvanınızı təsdiqləyin. Bu siz deyildinizsə, bu məktubu nəzərə almayın, başqa heç nə göndərilməyəcək.',
+    confirmCta: 'Abunəliyi təsdiqlə',
+    digestSubject: '"{journey}" gündəliyində yenilik',
+    digestIntro: '"{journey}" gündəliyində oxumaq üçün yeni nə isə var:',
+    digestCta: 'Gündəliyi oxu',
+    footer: 'Bu məktubu bu gündəliyi izlədiyiniz üçün alırsınız.',
+    unsubscribe: 'Abunəlikdən çıx',
   },
 };
 export default az;

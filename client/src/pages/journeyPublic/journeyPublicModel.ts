@@ -3,6 +3,7 @@
  * No React, no side effects — safe to import from both the data hook and the
  * presentational page.
  */
+import { JOURNEY_PUBLIC_ERROR_CODES } from '@trek/shared';
 
 /**
  * An entry as the share link sends it (`journeyPublicEntrySchema` in
@@ -51,6 +52,58 @@ export interface PublicGalleryPhoto extends PublicPhoto {
   taken_at?: string | null;
   lat?: number | null;
   lng?: number | null;
+}
+
+/**
+ * Whether the link lets this browser in (#2553): open, waiting for its
+ * password, or past the date its owner set.
+ */
+export type PublicLinkAccess = 'open' | 'locked' | 'expired';
+
+/** What typing a password came to. */
+export type PublicUnlockOutcome = 'ok' | 'wrong' | 'rate_limited' | 'expired' | 'failed';
+
+interface ApiErrorLike {
+  response?: { status?: number; data?: { code?: unknown } };
+}
+
+function failureOf(err: unknown): { status?: number; code?: unknown } {
+  const response = (err as ApiErrorLike | null)?.response;
+  return { status: response?.status, code: response?.data?.code };
+}
+
+/** The access a failed read of the link means, or null for any other failure. */
+export function publicLinkAccessOf(err: unknown): Exclude<PublicLinkAccess, 'open'> | null {
+  const { status, code } = failureOf(err);
+  if (status === 401 && code === JOURNEY_PUBLIC_ERROR_CODES.locked) return 'locked';
+  if (status === 410 && code === JOURNEY_PUBLIC_ERROR_CODES.expired) return 'expired';
+  return null;
+}
+
+/** What a failed unlock means to the reader. */
+export function unlockOutcomeOf(err: unknown): Exclude<PublicUnlockOutcome, 'ok'> {
+  const { status, code } = failureOf(err);
+  if (status === 401 && code === JOURNEY_PUBLIC_ERROR_CODES.denied) return 'wrong';
+  if (status === 429) return 'rate_limited';
+  if (status === 410) return 'expired';
+  return 'failed';
+}
+
+/**
+ * What a reader's comment or follow request came to (#1702, #1669): taken,
+ * closed by the owner or the instance (403), the link gone or locked again,
+ * too many tries, a value the contract refused (400), or anything else.
+ */
+export type PublicSocialOutcome = 'ok' | 'closed' | 'gone' | 'locked' | 'rate_limited' | 'invalid' | 'failed';
+
+export function publicSocialOutcomeOf(err: unknown): Exclude<PublicSocialOutcome, 'ok'> {
+  const { status } = failureOf(err);
+  if (status === 403) return 'closed';
+  if (status === 404 || status === 410) return 'gone';
+  if (status === 401) return 'locked';
+  if (status === 429) return 'rate_limited';
+  if (status === 400) return 'invalid';
+  return 'failed';
 }
 
 export function groupByDate(entries: PublicEntry[]): Map<string, PublicEntry[]> {

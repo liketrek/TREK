@@ -14,7 +14,7 @@ const BEFORE = { website: null, phone: null, email: null, opening_hours: null, d
 
 const places = {
   create: vi.fn(async (_trip: string, input: Record<string, unknown>) => ({ id: 21, ...input })),
-  update: vi.fn(async (_trip: string, id: string) => ({ id: Number(id), name: 'Updated' })),
+  update: vi.fn(async (_trip: string, id: string, ..._rest: unknown[]) => ({ id: Number(id), name: 'Updated' })),
   setImageFromFile: vi.fn(async (_trip: string, id: string) => ({ id: Number(id) })),
   updateMany: vi.fn(async (_trip: string, ids: number[]) => ids.map((id) => ({ id }))),
   importGpx: vi.fn(async () => ({ places: [{ id: 31 }, { id: 32 }], count: 2, skipped: 0 })),
@@ -26,7 +26,15 @@ const origins = {
   record: vi.fn(async () => undefined),
   recordImported: vi.fn(async () => undefined),
 };
-const guards = { hasTripPermission: vi.fn(async () => true), safeBroadcast: vi.fn() };
+const guards = {
+  hasTripPermission: vi.fn(async () => true),
+  safeBroadcast: vi.fn(),
+  // How the edit reaches the caller's other copies of the place (place-copies.port.ts).
+  copyFollow: vi.fn(async (userId: number, reach: { trips: boolean; lists: boolean }) => ({
+    editor: { id: userId, role: 'user' },
+    reach,
+  })),
+};
 const tripAccess = { findAccessible: vi.fn(async () => ({ id: 1, user_id: 5 })) };
 
 const mcp = new PlacesMcp(
@@ -78,5 +86,23 @@ describe('PlacesMcp origin tracking', () => {
     guards.hasTripPermission.mockResolvedValueOnce(false);
     await mcp.createPlace({ tripId: 1, name: 'Café' }, ctx);
     expect(origins.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlacesMcp: the copies follow an edit', () => {
+  it('PMO-005: an update hands the caller and the kinds the token may write to the copies', async () => {
+    await mcp.updatePlace(
+      { tripId: 1, placeId: 8, name: 'X' } as never,
+      {
+        userId: 4,
+        scopes: ['places:write'],
+        isStaticToken: false,
+      } as never,
+    );
+    expect(guards.copyFollow).toHaveBeenCalledWith(4, { trips: true, lists: false });
+    expect(places.update.mock.calls.at(-1)?.[5]).toEqual({
+      editor: { id: 4, role: 'user' },
+      reach: { trips: true, lists: false },
+    });
   });
 });

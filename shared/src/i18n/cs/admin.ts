@@ -877,9 +877,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': 'Oznámení',
   'admin.addons.catalog.journey.name': 'Cestovní deník',
   'admin.addons.catalog.journey.description': 'Sledování cest a cestovní deník s odbaveními, fotkami a denními příběhy',
-  'admin.addons.catalog.collections.name': 'Sbírky',
+  'admin.addons.catalog.collections.name': 'Moje místa',
   'admin.addons.catalog.collections.description':
-    'Sbírejte místa ze všech cest do pojmenovaných seznamů a znovu je používejte',
+    'Všechna místa z vašich cest a seznamů na jednom místě, s pojmenovanými seznamy pro jejich shromažďování a opětovné použití',
   'admin.passkey.title': 'Přihlášení přístupovým klíčem',
   'admin.passkey.cardHint':
     'Umožněte uživatelům přihlašovat se pomocí přístupových klíčů (WebAuthn). Ve výchozím nastavení vypnuto.',
@@ -1040,7 +1040,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Jedno připojení pro asistenta a import rezervací. MCP umožní jiným AI aplikacím používat TREK.',
   'admin.addons.ai.setup': 'Nastavit AI',
-  'admin.addons.ai.dialogSub': 'Připojení, které sdílí asistent a AI zpracování, a co smí každý z nich.',
   'admin.addons.ai.tab.connection': 'Připojení',
   'admin.addons.ai.parsing.readsWith': 'Čte rezervace pomocí',
   'admin.addons.ai.parsing.own': 'Vlastní připojení',
@@ -1147,5 +1146,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Vyhledávání míst a trasování',
   'admin.servicesCard.hint':
     'Vlastní služby TREK, který poskytovatel odpovídá na vyhledávání a veřejnou dopravu, a protokol vyhledávání.',
+  'admin.atlasCompare.subtitle':
+    'Cestovatelé na této instanci vidí žebříček Atlasu a vzájemně své odznaky. Každý uživatel se může stále skrýt.',
+  'admin.atlasCompare.title': 'Žebříček a profily',
 };
 export default admin;

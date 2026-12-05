@@ -1,15 +1,17 @@
+import { useTripVisitedIds } from '../../../../hooks/useTripVisitedIds'
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import {
-  Bookmark, CheckCheck, CheckCircle2, Download, ListChecks, Loader2, MapPinOff, Plus,
-  SlidersHorizontal, Tag, Trash2, X,
+  ArrowRight, Bookmark, CheckCheck, CheckCircle2, ChevronRight, Download, ListChecks, Loader2, MapPin, MapPinOff, MoreHorizontal, Plus,
+  Search, SlidersHorizontal, Tag, Trash2, X,
 } from 'lucide-react'
-import MDancingTrek from '../../../components/MDancingTrek'
-import MChipStrip from '../../../components/MChipStrip'
 import { useAddonStore } from '../../../../store/addonStore'
 import { useTripAddonEnabled } from '../../../../store/tripAddonsStore'
 import PlaceAvatar from '../../../../components/shared/PlaceAvatar'
 import MarkdownText from '../../../../components/shared/MarkdownText'
-import { getCategoryIcon } from '../../../../components/shared/categoryIcons'
+import MSheet from '../../../components/MSheet'
+import MContextMenu from '../../../components/MContextMenu'
+import MIconBtn from '../../../components/MIconBtn'
+import { DETAIL_SECTION_TITLE, TileHeader } from '../sheets/MTripSheetUi'
 import { resolveTrackColor } from '../../../../components/Map/trackColors'
 import MConfirmSheet from '../../settings/MConfirmSheet'
 import type { MPlacesBrowserProps } from '../MTripShell'
@@ -24,27 +26,29 @@ import MPlacesToursModeSwitch from './MPlacesToursModeSwitch'
 import MToursSelectionList from './MToursSelectionList'
 import { useTourListFilters } from '../../../../components/Tours/useTourListFilters'
 import { filterPool, firstPlannedDayNumbers, plannedPlaceIds } from './placesBrowserModel'
-import { MCategoryFilterList, MRatingFloorChips, SquareCheck } from './MPlacesFilterControls'
+import { MPlacesAdvancedFilters, MPlacesSearch, SquareCheck } from './MPlacesFilterControls'
 import { countActivePlacesFilters } from '../../../../utils/placesFilter'
-import { usePlacesPool } from '../../../../components/Planner/usePlacesPool'
+import { placesFilterTabs, usePlacesPool } from '../../../../components/Planner/usePlacesPool'
 import { addressWithoutCoordinates } from '../../../../components/Planner/placeCoordinates'
+import { useTripStore } from '../../../../store/tripStore'
 
 /**
- * Fullscreen places pool (mode === 'browse'): All/Unplanned/Tracks filter
- * chips, search, the category filter panel, multi-select with the bulk
+ * Fullscreen places pool (mode === 'browse'): search, the filter sheet,
+ * multi-select with the bulk
  * toolbar (delete / category / save to collection) and the place list with
  * DAY badge / quick-add. The pool filter and the category set live in the
  * trip store, so the map markers filter with the exact same values (#1541).
  *
  * Row taps and quick-add open the 'bract' place-actions sheet via
  * shell.openSheet('bract', { placeId, dayPicker }) — the sheet host renders
- * it. The header ellipsis opens the 'import' sheet (sheets/MImportSheet).
+ * it. The list menu contains import and multi-select.
  */
 export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) {
   const { t, places, categories, assignments, days, trip, tripId } = planner
   // The planner hook carries `t` but not the locale; day labels need both.
   const { locale } = useTranslation()
   const canEditPlaces = planner.can('place_edit', trip)
+  const canAssignDay = planner.can('day_edit', trip) && days.length > 0
   const collectionsEnabled = useAddonStore(s => s.isEnabled('collections'))
   const toursEnabled = useTripAddonEnabled(tripId, 'tours')
   // Top level of the places browser, mirroring the desktop right add-panel's
@@ -65,6 +69,7 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
   } = usePlacesPool({ tripId: trip.id, places, poolPlaces, toursEnabled, t, staleSelection: 'prune' })
 
   const [catOpen, setCatOpen] = useState(false)
+  const [listMenuOpen, setListMenuOpen] = useState(false)
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
   const [saveToListOpen, setSaveToListOpen] = useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
@@ -76,14 +81,15 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
 
   // A hotel is linked through its stay and a venue through its booking; neither is
   // ever dragged onto a day, and the pool used to call both unplanned (#2072).
+  const visitedIds = useTripVisitedIds(tripId)
   const plannedIds = useMemo(
     () => plannedPlaceIds(assignments, planner.tripAccommodations, planner.reservations),
     [assignments, planner.tripAccommodations, planner.reservations],
   )
   const dayNumberByPlace = useMemo(() => firstPlannedDayNumbers(assignments, days), [assignments, days])
   const filtered = useMemo(() => {
-    return filterPool(poolPlaces, { filter, categoryFilters, ratingFilter, search, plannedIds })
-  }, [poolPlaces, filter, categoryFilters, ratingFilter, search, plannedIds])
+    return filterPool(poolPlaces, { filter, categoryFilters, ratingFilter, search, plannedIds, visitedIds })
+  }, [poolPlaces, filter, categoryFilters, ratingFilter, search, plannedIds, visitedIds])
 
   // Compare the ids, not just the counts: a place removed remotely while another
   // one is selected keeps the sizes equal without the sets matching.
@@ -94,12 +100,7 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
     else setSelectedIds(new Set(selectablePlaces.map(p => p.id)))
   }
 
-  const openAddPlace = () => {
-    planner.setEditingPlace(null)
-    planner.setEditingAssignmentId(null)
-    planner.setPrefillCoords(null)
-    planner.setShowPlaceForm(true)
-  }
+  const openAddPlace = () => planner.openNewPlaceForDay(null)
 
   const openRow = (place: Place) => {
     if (selectMode) {
@@ -114,152 +115,108 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
   }
 
   const selectedTours = [...selectedIds].filter(id => planner.isTourPlace(id))
-  const panelFilterCount = countActivePlacesFilters({ filter: 'all', categoryFilters, ratingFilter })
+  const resetFilters = useTripStore(s => s.resetPlacesFilters)
+  const filterOptions = placesFilterTabs(t, hasTracks || filter === 'tracks', visitedIds.size > 0 || filter === 'visited')
+  const statusLabel = filter !== 'all' ? filterOptions.find(option => option.id === filter)?.label : undefined
+  const panelFilterCount = countActivePlacesFilters({ filter, categoryFilters, ratingFilter })
+  const allPlanned = filter === 'unplanned' && !search.trim() && categoryFilters.size === 0 && ratingFilter === 'all'
+  const clearResults = () => {
+    updateSearch('')
+    resetFilters()
+    setSelectedIds(new Set())
+  }
+  const hasPoolPlaces = poolPlaces.length > 0
+  const dawarichSuggestions = (
+    <div className="mt-3 empty:hidden">
+      <DawarichSuggestionsPanel
+        tripId={planner.tripId}
+        trips={[{ id: planner.tripId, label: t('dawarich.accept.thisTrip') }]}
+        daysForTrip={() => days.map(day => ({
+          id: day.id,
+          ...formatDayOption(day.day_number, day.date, locale, t),
+          date: day.date ?? undefined,
+        }))}
+        // The place it just created belongs on the map and in the list
+        // now, not after a reload.
+        onAccepted={() => { void refreshTripAfterAccept(planner.tripId) }}
+        initiallyCollapsed
+      />
+    </div>
+  )
 
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-[calc(var(--bottom-nav-h,84px)+22px)] pt-[calc(var(--m-safe-top,12px)+58px)]">
-        {/* ── Places/Tours, the filter chips and Import (Add sits in the search row
-            below to free space). The switch has a row of its own, except where the
-            screen is short (a phone on its side): there it shares the chips' row,
-            so the list is not left one place tall under the controls. The chips
-            share their row while their names fit, and scroll with a faded edge
-            where a long name does not (Russian "Незапланированные"). ── */}
-        <div className="flex flex-wrap items-center gap-x-[6px] gap-y-3">
         {toursEnabled && (
           <MPlacesToursModeSwitch
             active={toursMode}
             onChange={setToursMode}
-            className="basis-full [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:basis-auto"
+            className="mb-3"
           />
         )}
-        {toursEnabled && toursMode ? (
-          // All / Unplanned / Planned only — no Tracks chip, no Import/Add/Select
-          // buttons: tours are attached here, never created or bulk-managed.
-          <MChipStrip className="flex-1 items-center gap-[6px]">
-            <FilterChip active={tourFilters.status === 'all'} label={t('places.all')} onClick={() => tourFilters.setStatus('all')} />
-            <FilterChip active={tourFilters.status === 'unplanned'} label={t('places.unplanned')} onClick={() => tourFilters.setStatus('unplanned')} />
-            <FilterChip active={tourFilters.status === 'planned'} label={t('places.planned')} onClick={() => tourFilters.setStatus('planned')} />
-          </MChipStrip>
-        ) : (
-        <>
-        <MChipStrip className="flex-1 items-center gap-[6px]">
-          <FilterChip
-            active={filter === 'all'}
-            label={t('places.all')}
-            onClick={() => pickFilter('all')}
-          />
-          <FilterChip
-            active={filter === 'unplanned'}
-            label={t('places.unplanned')}
-            onClick={() => pickFilter('unplanned')}
-          />
-          <FilterChip
-            active={filter === 'planned'}
-            label={t('places.planned')}
-            onClick={() => pickFilter('planned')}
-          />
-          {hasTracks && (
-            <FilterChip
-              active={filter === 'tracks'}
-              label={t('places.filterTracks')}
-              onClick={() => pickFilter('tracks')}
-            />
-          )}
-        </MChipStrip>
-          {canEditPlaces && (
-            <button
-              type="button"
-              onClick={() => shell.openSheet('import')}
-              aria-label={t('mobileTrip.importPlaces')}
-              className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-muted"
-            >
-              <Download size={16} strokeWidth={2} />
-            </button>
-          )}
-        </>
-        )}
-        </div>
         {toursEnabled && toursMode ? (
           <MToursSelectionList planner={planner} shell={shell} filters={tourFilters} />
+        ) : !hasPoolPlaces ? (
+          <>
+          {dawarichSuggestions}
+          <div className="mx-auto mt-4 flex max-w-lg flex-col items-center rounded-2xl bg-m-sheetop px-5 py-8 text-center">
+            <span className="mb-3 grid size-11 place-items-center rounded-full bg-m-ic text-m-muted"><MapPin size={20} aria-hidden /></span>
+            <h2 className={DETAIL_SECTION_TITLE}>{t('collections.empty.title')}</h2>
+            {canEditPlaces && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <button type="button" onClick={openAddPlace}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 py-2 text-body font-semibold text-m-actfg">
+                  <Plus size={17} aria-hidden />
+                  {t('places.addPlaceShort')}
+                </button>
+                <button type="button" onClick={() => shell.openSheet('import')}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[color:var(--m-ic)] px-4 py-2 text-body font-semibold text-m-ink">
+                  <Download size={17} aria-hidden />
+                  {t('mobileTrip.importPlaces')}
+                </button>
+              </div>
+            )}
+          </div>
+          </>
         ) : (
         <>
 
-        {/* ── Search + category filter + select toggle ── */}
-        <div className="mt-[10px] flex items-stretch gap-2">
-          <input
-            value={search}
-            onChange={e => updateSearch(e.target.value)}
-            enterKeyHint="search" placeholder={t('places.search')}
-            className="box-border min-w-0 flex-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[13px] py-[10px] text-[0.8125rem] font-medium text-m-ink outline-none placeholder:text-m-faint"
-          />
-          <button
-            type="button"
-            onClick={() => setCatOpen(v => !v)}
-            aria-expanded={catOpen}
-            aria-label={t('places.filters')}
-            className="relative flex w-[42px] flex-none items-center justify-center rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-muted"
-          >
-            <SlidersHorizontal size={15} strokeWidth={2} />
-            {panelFilterCount > 0 && (
-              <span className="absolute -end-[3px] -top-[3px] box-border flex h-4 min-w-[16px] items-center justify-center rounded-full bg-m-act px-1 font-geist text-[0.5625rem] font-bold text-m-actfg">
-                {panelFilterCount}
-              </span>
-            )}
-          </button>
+        <div className="flex items-center gap-2">
+          <MPlacesSearch value={search} label={t('places.search')} filterLabel={t('places.filters')}
+            filterCount={panelFilterCount} filterOpen={catOpen} onChange={updateSearch} onOpenFilters={() => setCatOpen(true)} />
           {canEditPlaces && (
-            <button
-              type="button"
-              onClick={toggleSelectMode}
-              aria-pressed={selectMode}
-              aria-label={t('common.select')}
-              className={`flex w-[42px] flex-none items-center justify-center rounded-full border ${
-                selectMode
-                  ? 'border-[color:var(--m-act)] bg-m-act text-m-actfg'
-                  : 'border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-muted'
-              }`}
+            <MIconBtn
+              variant="neutral"
+              size={44}
+              onClick={selectMode ? exitSelectMode : () => setListMenuOpen(true)}
+              ariaLabel={t(selectMode ? 'common.close' : 'mobileNav.more')}
+              ariaHaspopup={selectMode ? undefined : 'dialog'}
+              ariaExpanded={selectMode ? undefined : listMenuOpen}
             >
-              {selectMode ? <X size={15} strokeWidth={2} /> : <ListChecks size={15} strokeWidth={2} />}
-            </button>
+              {selectMode ? <X size={17} strokeWidth={2} aria-hidden /> : <MoreHorizontal size={19} strokeWidth={2} aria-hidden />}
+            </MIconBtn>
           )}
-          {canEditPlaces && (
+          {canEditPlaces && !selectMode && (
             <button
               type="button"
               onClick={openAddPlace}
               aria-label={t('common.add')}
-              className="flex w-[42px] flex-none items-center justify-center rounded-full bg-m-act text-m-actfg"
+              className="m-round-control flex size-11 flex-none items-center justify-center rounded-full bg-m-act text-m-actfg"
             >
-              <Plus size={18} strokeWidth={2.2} />
+              <Plus size={18} strokeWidth={2.2} aria-hidden />
             </button>
           )}
         </div>
 
-        {/* Stays Dawarich recorded on these dates (#2279). Same component as the
-            desktop rail — the rows are the same rows, and the panel renders
-            nothing when there is nothing pending. */}
-        <div className="mt-3">
-          <DawarichSuggestionsPanel
-            tripId={planner.tripId}
-            trips={[{ id: planner.tripId, label: t('dawarich.accept.thisTrip') }]}
-            daysForTrip={() => days.map(day => ({
-              id: day.id,
-              ...formatDayOption(day.day_number, day.date, locale, t),
-              date: day.date ?? undefined,
-            }))}
-            // The place it just created belongs on the map and in the list
-            // now, not after a reload.
-            onAccepted={() => { void refreshTripAfterAccept(planner.tripId) }}
-            initiallyCollapsed
-          />
-        </div>
+        {dawarichSuggestions}
 
         {/* ── Selection toolbar ── */}
         {selectMode && (
-          <div className="mt-2 flex items-center gap-2 rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] py-[6px] ps-[14px] pe-[6px] backdrop-blur-[20px]">
-            <span className="font-geist text-[0.6875rem] font-bold text-m-muted">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-m-sheetop px-2.5 py-1.5">
+            <span className="text-caption font-semibold text-m-muted">
               {t('places.selectionCount', { count: selectedIds.size })}
             </span>
-            <div className="ms-auto flex gap-[5px]">
+            <div className="ms-auto flex flex-wrap gap-0.5">
               <BulkBtn label={allSelected ? t('common.deselectAll') : t('common.selectAll')} onClick={toggleAllVisible}>
                 <CheckCheck size={14} strokeWidth={2} />
               </BulkBtn>
@@ -287,49 +244,41 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
           </div>
         )}
 
-        {/* ── Rating + category filter panel ── */}
-        {catOpen && (
-          <div className="mt-[6px] overflow-hidden rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-glass)]">
-            <div className="border-b border-[color:var(--m-rowbr)] px-[13px] py-[10px]">
-              <MRatingFloorChips onPick={() => setSelectedIds(new Set())} />
-            </div>
-            <MCategoryFilterList categories={categories} places={poolPlaces} />
-          </div>
+        {statusLabel && (
+          <button
+            type="button"
+            aria-label={`${t('collections.library.resetFilters')}: ${statusLabel}`}
+            onClick={() => pickFilter('all')}
+            className="mt-3 flex min-h-9 items-center gap-1.5 rounded-full bg-m-ic px-3 text-caption font-semibold text-m-ink"
+          >
+            {statusLabel}<X size={14} strokeWidth={2} className="text-m-muted" aria-hidden />
+          </button>
         )}
-
-        {/* ── Count divider ── */}
-        <div className="mb-1 mt-[14px] flex items-center gap-[10px]">
-          <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" />
-          <span className="whitespace-nowrap font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">
-            {t('places.count', { count: filtered.length })}
-          </span>
-          <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" />
-        </div>
-
-        {/* ── Place list ── */}
+        {filtered.length > 0 && <span className="sr-only" aria-live="polite">{t('places.count', { count: filtered.length })}</span>}
         {filtered.length === 0 ? (
-          filter === 'unplanned' && !search && categoryFilters.size === 0 && ratingFilter === 'all' ? (
-            <div className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-10 text-center">
-              <MDancingTrek scene="idle" mood="happy" className="mb-2" />
-              <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('places.allPlanned')}</p>
-            </div>
-          ) : (
-            <div className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-10 text-center">
-              <MDancingTrek scene="search" className="mb-2" />
-              <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('places.noneFound')}</p>
-            </div>
-          )
+          <div className="mx-auto mt-3 flex max-w-lg flex-col items-center rounded-2xl bg-m-sheetop px-5 py-7 text-center">
+            <span className="mb-3 grid size-11 place-items-center rounded-full bg-m-ic text-m-muted" aria-hidden>
+              {allPlanned ? <CheckCircle2 size={20} /> : <Search size={20} />}
+            </span>
+            <p role="status" className={DETAIL_SECTION_TITLE}>{t(allPlanned ? 'places.allPlanned' : 'places.noneFound')}</p>
+            <button type="button" onClick={clearResults} className="mt-3 flex min-h-11 items-center gap-2 rounded-full bg-m-ic px-4 text-control font-semibold">
+              {t(allPlanned ? 'collections.library.title' : panelFilterCount === 0 ? 'common.clear' : 'collections.library.resetFilters')}
+              {allPlanned && <ArrowRight size={16} strokeWidth={2} className="rtl:rotate-180" aria-hidden />}
+            </button>
+          </div>
         ) : (
-          filtered.map(place => {
+          <div className="mt-3 divide-y divide-m-rowbr overflow-hidden rounded-2xl bg-m-sheetop">
+          {filtered.map(place => {
             const cat = place.category_id != null ? categories.find(c => c.id === place.category_id) : undefined
-            const CatIcon = getCategoryIcon(cat?.icon)
             const dayNumber = dayNumberByPlace.get(place.id)
             const sub = place.address || place.description
             return (
-              <div key={place.id} className="flex items-center gap-[11px] border-b border-[color:var(--m-rowbr)] px-[2px] py-[9px]">
-                <button type="button" onClick={() => openRow(place)} className="flex min-w-0 flex-1 items-center gap-[11px] text-start">
+              <div key={place.id} className={`flex items-center gap-1 ${selectMode && selectedIds.has(place.id) ? 'bg-m-ic' : ''}`}>
+                <button type="button" onClick={() => openRow(place)}
+                  aria-pressed={selectMode && !planner.isTourPlace(place.id) ? selectedIds.has(place.id) : undefined}
+                  className="flex min-h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 py-2.5 text-start focus-visible:outline-offset-[-2px] active:bg-m-ic">
                   {selectMode && !planner.isTourPlace(place.id) && <SquareCheck big checked={selectedIds.has(place.id)} />}
-                  <PlaceAvatar place={place} category={cat} size={40} />
+                  <span className="flex-none" aria-hidden="true"><PlaceAvatar place={place} category={cat} size={36} /></span>
                   <div className="min-w-0 flex-1">
                     <span className="flex items-center gap-[6px]">
                       {/* Stroke in the track's colour — the mobile map is full-bleed
@@ -341,8 +290,7 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
                           style={{ background: resolveTrackColor(place) }}
                         />
                       )}
-                      <CatIcon size={12} strokeWidth={2.2} className="flex-none" style={{ color: cat?.color || 'var(--m-muted)' }} />
-                      <span dir="auto" className="truncate text-[0.8125rem] font-semibold text-m-ink">{place.name}</span>
+                      <span dir="auto" className="truncate text-body font-semibold text-m-ink">{place.name}</span>
                       {/* A typed address without coordinates: this place has no marker (#2837). */}
                       {addressWithoutCoordinates(place) && (
                         <MapPinOff
@@ -355,33 +303,70 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
                       )}
                     </span>
                     {sub && (
-                      <MarkdownText clamp className="mt-px font-geist text-[0.65625rem] text-m-muted">{sub}</MarkdownText>
+                      <MarkdownText clamp className="mt-px text-caption text-m-muted">{sub}</MarkdownText>
                     )}
                   </div>
+                  {!selectMode && dayNumber != null && (
+                    <span className="flex-none whitespace-nowrap rounded-full bg-m-ic px-2.5 py-1 text-caption font-medium text-m-muted">
+                      {t('planner.dayN', { n: dayNumber })}
+                    </span>
+                  )}
+                  {!selectMode && (dayNumber != null || !canAssignDay) && <ChevronRight className="shrink-0 text-m-muted rtl:rotate-180" size={15} aria-hidden />}
                 </button>
-                {!selectMode && dayNumber != null && (
-                  <span className="flex-none whitespace-nowrap rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[9px] py-1 font-geist text-[0.59375rem] font-bold uppercase tracking-[.05em] text-m-muted">
-                    {t('planner.dayN', { n: dayNumber })}
-                  </span>
-                )}
-                {!selectMode && dayNumber == null && (
+                {!selectMode && dayNumber == null && canAssignDay && (
                   <button
                     type="button"
                     onClick={() => shell.openSheet('bract', { placeId: place.id, dayPicker: true })}
                     aria-label={t('places.assignToDay')}
-                    className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-m-act text-m-actfg"
+                    className="m-round-control me-1.5 flex size-11 flex-none items-center justify-center rounded-full text-m-ink"
                   >
-                    <Plus size={14} strokeWidth={2.2} />
+                    <span className="flex size-9 items-center justify-center rounded-full bg-m-ic">
+                      <Plus size={16} strokeWidth={2} aria-hidden />
+                    </span>
                   </button>
                 )}
               </div>
             )
-          })
+          })}
+          </div>
         )}
         </>
         )}
       </div>
 
+      <MContextMenu
+        open={listMenuOpen && hasPoolPlaces && canEditPlaces && !toursMode}
+        title={t('tours.mode.places')}
+        onClose={() => setListMenuOpen(false)}
+        actions={[
+          { key: 'select', label: t('common.select'), icon: <ListChecks size={17} aria-hidden />, onClick: toggleSelectMode },
+          { key: 'import', label: t('mobileTrip.importPlaces'), icon: <Download size={17} aria-hidden />, onClick: () => shell.openSheet('import') },
+        ]}
+      />
+      <MSheet open={catOpen} onClose={() => setCatOpen(false)} variant="card" material="glass" ariaLabel={t('places.filters')}>
+        <div className="flex-none px-4 pt-4">
+          <TileHeader icon={<SlidersHorizontal size={19} aria-hidden />} title={t('places.filters')}
+            onClose={() => setCatOpen(false)} closeLabel={t('common.close')} />
+        </div>
+        <div className="m-scroll-fade mt-2 min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-4 pt-2">
+          <section>
+            <h3 className={`mb-2 ${DETAIL_SECTION_TITLE}`}>{t('places.filterShow')}</h3>
+            <div className="flex flex-wrap gap-1.5">
+              {filterOptions.map(option => (
+                <FilterChip key={option.id} label={option.label} active={filter === option.id} onClick={() => pickFilter(option.id)} />
+              ))}
+            </div>
+          </section>
+          <MPlacesAdvancedFilters categories={categories} places={poolPlaces} onRatingPick={() => setSelectedIds(new Set())} />
+        </div>
+        {panelFilterCount > 0 && (
+          <div className="flex justify-end border-t border-m-rowbr px-4 py-3">
+            <button type="button" onClick={() => { resetFilters(); setSelectedIds(new Set()) }} className="min-h-11 rounded-full bg-m-ic px-4 text-caption font-semibold">
+              {t('collections.library.resetFilters')}
+            </button>
+          </div>
+        )}
+      </MSheet>
       <MPlacesBulkCategorySheet
         open={categoryPickerOpen}
         count={selectedIds.size}
@@ -428,8 +413,7 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
   )
 }
 
-/** All / Unplanned / Planned / Tracks pool chip. Counts are omitted on mobile to save row
- *  space; chips flex to share the row's full width up to the import button at its end. */
+/** A status choice shares its row when the translated label fits. */
 function FilterChip({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
   return (
     <button
@@ -446,7 +430,7 @@ function FilterChip({ active, label, onClick }: { active: boolean; label: string
   )
 }
 
-/** 30px circle action of the selection toolbar; 0-selection state dims it. */
+/** Selection actions stay in the same position while availability changes. */
 function BulkBtn({ label, onClick, disabled = false, children }: {
   label: string
   onClick: () => void
@@ -459,7 +443,7 @@ function BulkBtn({ label, onClick, disabled = false, children }: {
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-ink ${
+      className={`m-round-control flex size-10 flex-none items-center justify-center rounded-full bg-m-ic text-m-ink ${
         disabled ? 'pointer-events-none opacity-35' : ''
       }`}
     >

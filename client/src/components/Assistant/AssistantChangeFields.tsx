@@ -1,4 +1,4 @@
-import type { AssistantChangeLabelKey, AssistantChangeRow } from '@trek/shared';
+import type { AssistantChangeLabelKey, AssistantChangeRow, AssistantPlanEdits } from '@trek/shared';
 import {
   CalendarClock,
   CalendarDays,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { useTranslation } from '../../i18n';
+import { useTripStore } from '../../store/tripStore';
 import { FactChange } from './cards/parts/CardFacts';
 
 /**
@@ -45,10 +46,42 @@ function shown(row: AssistantChangeRow, value: string | null | undefined, dayWor
   return value ?? '';
 }
 
-export default function AssistantChangeFields({ rows }: { rows: AssistantChangeRow[] }) {
+export default function AssistantChangeFields({
+  rows,
+  visit = false,
+  edits,
+}: {
+  rows: AssistantChangeRow[];
+  visit?: boolean;
+  edits?: AssistantPlanEdits;
+}) {
   const { t } = useTranslation();
+  const categoryName = useTripStore((s) =>
+    edits?.categoryId == null ? undefined : s.categories.find((category) => category.id === edits.categoryId)?.name
+  );
   const dayWord = t('assistant.week.day');
-  const facts = rows
+  let editedRows = rows;
+  if (visit && edits) {
+    const fields = [
+      ['time', edits.startTime],
+      ['endTime', edits.endTime],
+      ['category', edits.categoryId === null ? null : categoryName],
+    ] as const;
+    for (const [labelKey, after] of fields) {
+      if (after === undefined) continue;
+      editedRows = editedRows.filter((row) => row.labelKey !== labelKey);
+      if (after) editedRows.push({ op: 'add', labelKey, before: null, after });
+    }
+  }
+  const end = visit ? editedRows.find((row) => row.labelKey === 'endTime')?.after : undefined;
+  const start = visit ? editedRows.find((row) => row.labelKey === 'time') : undefined;
+  const visible =
+    start?.after && end
+      ? editedRows
+          .filter((row) => row.labelKey !== 'endTime')
+          .map((row) => (row === start ? { ...row, after: `${row.after} – ${end}` } : row))
+      : editedRows;
+  const facts = visible
     .filter((row) => row.labelKey in KEY_FIELDS && row.after)
     .sort((a, b) => KEY_ORDER.indexOf(a.labelKey) - KEY_ORDER.indexOf(b.labelKey))
     .slice(0, MAX_FACTS);

@@ -163,7 +163,7 @@ function usePopover() {
 
 function Menu({ children, onClose, width = 260 }: { children: ReactNode; onClose: () => void; width?: number }) {
   return (
-    <div role="menu" onKeyDown={e => { if (e.key === 'Escape') onClose() }} className="absolute end-0 top-11 z-30" style={{ ...POPOVER, width }}>
+    <div role="menu" tabIndex={-1} onKeyDown={e => { if (e.key === 'Escape') onClose() }} className="absolute end-0 top-11 z-30" style={{ ...POPOVER, width }}>
       {children}
     </div>
   )

@@ -183,7 +183,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.few': 'تعذّر فحص {count} مُدخلات لأنها بلا إحداثيات.',
   'dawarich.bucket.skipped.many': 'تعذّر فحص {count} مُدخلاً لأنها بلا إحداثيات.',
   'dawarich.bucket.truncated': 'تم فحص المُدخلات الأولى فقط. شغّل الفحص مجدداً للبقية.',
-  'dawarich.bucket.visitedFrom': 'شُطبت اعتماداً على تسجيلات Dawarich',
   'dawarich.bucket.clearVisit': 'تراجع',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -215,8 +214,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'من Dawarich',
   'dawarich.atlas.range': 'تم الاطلاع على الفترة من {from} إلى {to}',
 
-  'dawarich.atlas.trigger': 'الأمنيات والبلدان من تسجيلاتك',
-  'dawarich.atlas.dialogSubtitle': 'ما تقوله تسجيلاتك عن أطلسك',
   'dawarich.atlas.tab.wishes': 'قائمة الأمنيات',
   'dawarich.atlas.tab.countries': 'البلدان',
   'dawarich.atlas.window': 'تم فحص آخر 12 شهرًا.',

@@ -884,9 +884,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': 'Meldingen',
   'admin.addons.catalog.journey.name': 'Reisverslag',
   'admin.addons.catalog.journey.description': "Reistracking & reisdagboek met check-ins, foto's en dagelijkse verhalen",
-  'admin.addons.catalog.collections.name': 'Collecties',
+  'admin.addons.catalog.collections.name': 'Mijn plekken',
   'admin.addons.catalog.collections.description':
-    'Verzamel plaatsen uit al je reizen in benoemde lijsten en gebruik ze opnieuw',
+    'Elke plek uit je reizen en lijsten in één overzicht, met benoemde lijsten om te verzamelen en opnieuw te gebruiken',
   'admin.passkey.title': 'Inloggen met passkey',
   'admin.passkey.cardHint': 'Laat gebruikers inloggen met passkeys (WebAuthn). Standaard uit.',
   'admin.passkey.login': 'Inloggen met passkey inschakelen',
@@ -1044,7 +1044,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Eén verbinding voor de assistent en het inlezen van boekingen. Met MCP kunnen andere AI-apps TREK gebruiken.',
   'admin.addons.ai.setup': 'AI instellen',
-  'admin.addons.ai.dialogSub': 'De verbinding die de assistent en AI-verwerking delen, en wat elk ervan mag.',
   'admin.addons.ai.tab.connection': 'Verbinding',
   'admin.addons.ai.parsing.readsWith': 'Leest boekingen met',
   'admin.addons.ai.parsing.own': 'Eigen verbinding',
@@ -1155,5 +1154,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Plaatsen zoeken en routeplanning',
   'admin.servicesCard.hint':
     'De eigen diensten van TREK, welke aanbieder zoeken en openbaar vervoer beantwoordt, en het zoeklogboek.',
+  'admin.atlasCompare.subtitle':
+    'Reizigers op deze instantie zien de Atlas-ranglijst en elkaars badges. Elke gebruiker kan zichzelf nog steeds verbergen.',
+  'admin.atlasCompare.title': 'Ranglijst en profielen',
 };
 export default admin;

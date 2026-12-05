@@ -225,4 +225,15 @@ describe('Files + photos e2e (real auth guard + temp SQLite)', () => {
     expect(res.status).toBe(403);
     expect(res.body).toEqual({ error: 'Forbidden' });
   });
+
+  it('the preview route answers 401 without a session, 400 for a bad id and 403 without access (#2874)', async () => {
+    expect((await request(server).get('/api/photos/5/preview')).status).toBe(401);
+    const bad = await request(server).get('/api/photos/abc/preview').set('Cookie', sessionCookie(1));
+    expect(bad.status).toBe(400);
+    expect(bad.body).toEqual({ error: 'Invalid photo ID' });
+    helperSvc.canAccessTrekPhoto.mockReturnValue(false);
+    const denied = await request(server).get('/api/photos/5/preview').set('Cookie', sessionCookie(1));
+    expect(denied.status).toBe(403);
+    expect(denied.body).toEqual({ error: 'Forbidden' });
+  });
 });

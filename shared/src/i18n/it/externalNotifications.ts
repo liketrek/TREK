@@ -49,6 +49,18 @@ const it: NotificationLocale = {
       title: 'Invito a una raccolta',
       body: `${p.actor} ti ha invitato a condividere una raccolta. Apri TREK per accettare o rifiutare.`,
     }),
+    journey_invite: (p) => ({
+      title: `Invito a un diario di viaggio: "${p.journey}"`,
+      body: `${p.actor} ti ha aggiunto al diario di viaggio "${p.journey}". Apri TREK per leggerlo.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Nuovo commento in "${p.journey}"`,
+      body: `${p.actor} ha commentato "${p.entry}" nel diario di viaggio "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Novità in "${p.journey}"`,
+      body: `C’è qualcosa di nuovo da leggere nel diario di viaggio "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'it', { one: `${p.count} foto condivisa`, other: `${p.count} foto condivise` }),
       body: `${p.actor} ha condiviso ${p.count} foto in "${p.trip}".`,
@@ -117,6 +129,17 @@ const it: NotificationLocale = {
     ctaIntro: 'Reimposta password',
     expiry: 'Questo link scade tra 60 minuti.',
     ignore: 'Se non hai richiesto questa operazione, ignora questa email — la tua password non cambierà.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Conferma l’iscrizione a "{journey}"',
+    confirmBody:
+      'Hai chiesto di ricevere un’email quando c’è qualcosa di nuovo nel diario di viaggio "{journey}". Conferma il tuo indirizzo per iniziare. Se non sei stato tu, ignora questa email e non riceverai altro.',
+    confirmCta: 'Conferma iscrizione',
+    digestSubject: 'Novità in "{journey}"',
+    digestIntro: 'C’è qualcosa di nuovo da leggere in "{journey}":',
+    digestCta: 'Leggi il diario',
+    footer: 'Ricevi questa email perché segui questo diario di viaggio.',
+    unsubscribe: 'Annulla iscrizione',
   },
 };
 

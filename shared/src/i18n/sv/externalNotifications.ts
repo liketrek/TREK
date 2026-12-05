@@ -49,6 +49,18 @@ const en: NotificationLocale = {
       title: 'Inbjudan till samling',
       body: `${p.actor} bjöd in dig att dela en samling. Öppna TREK för att acceptera eller avvisa.`,
     }),
+    journey_invite: (p) => ({
+      title: `Journey-inbjudan: "${p.journey}"`,
+      body: `${p.actor} har lagt till dig i Journey "${p.journey}". Öppna TREK för att läsa.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Ny kommentar i "${p.journey}"`,
+      body: `${p.actor} kommenterade "${p.entry}" i resedagboken "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Nytt i "${p.journey}"`,
+      body: `Det finns något nytt att läsa i resedagboken "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'sv', { one: `${p.count} foto delat`, other: `${p.count} foton delade` }),
       body: pluralForm(p.count, 'sv', {
@@ -121,6 +133,17 @@ const en: NotificationLocale = {
     expiry: 'Den här länken upphör att gälla om 60 minuter.',
     ignore:
       'Om du inte har begärt detta kan du lugnt strunta i det här e-postmeddelandet – ditt lösenord kommer inte att ändras.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Bekräfta din prenumeration på "{journey}"',
+    confirmBody:
+      'Du bad om ett mejl när något nytt dyker upp i resedagboken "{journey}". Bekräfta din adress för att börja. Om det inte var du kan du ignorera mejlet, så skickas inget mer.',
+    confirmCta: 'Bekräfta prenumeration',
+    digestSubject: 'Nytt i "{journey}"',
+    digestIntro: 'Det finns något nytt att läsa i "{journey}":',
+    digestCta: 'Läs resedagboken',
+    footer: 'Du får det här mejlet eftersom du följer den här resedagboken.',
+    unsubscribe: 'Avsluta prenumeration',
   },
 };
 

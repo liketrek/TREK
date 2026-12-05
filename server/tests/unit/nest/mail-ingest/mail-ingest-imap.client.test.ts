@@ -5,7 +5,7 @@
  * newest mail IMAP always names, makes the processed folder, moves by uid and
  * says goodbye even over a broken connection.
  */
-import { MailIngestImapClient } from '../../../../src/nest/mail-ingest/mail-ingest-imap.client';
+import { describeImapFailure, MailIngestImapClient } from '../../../../src/nest/mail-ingest/mail-ingest-imap.client';
 import { SsrfBlockedError } from '../../../../src/utils/ssrfGuard';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +16,8 @@ const { checkSsrf, flow, ImapFlow } = vi.hoisted(() => {
     mailboxOpen: vi.fn(async () => ({ uidValidity: 77n, exists: 3 })),
     fetch: vi.fn(),
     fetchOne: vi.fn(),
-    mailboxCreate: vi.fn(async () => ({ path: 'TREK.processed', created: false })),
+    status: vi.fn(async (parts: string[]): Promise<{ path: string } | false> => ({ path: parts.join('.') })),
+    mailboxCreate: vi.fn(async () => ({ path: 'TREK.processed', created: true })),
     messageMove: vi.fn(async () => true),
     logout: vi.fn(async () => undefined),
     close: vi.fn(),
@@ -43,6 +44,7 @@ const CONFIG = {
 } as const;
 
 const ARRIVED = new Date('2030-01-15T10:00:00Z');
+const missingFolder = () => Object.assign(new Error('Mailbox does not exist'), { code: 'NotFound' });
 
 async function* messages(...uids: number[]) {
   for (const uid of uids) yield { uid, size: uid * 10, internalDate: uid === 42 ? 'not a date' : ARRIVED };
@@ -95,12 +97,60 @@ describe('MailIngestImapClient', () => {
     expect(await session.source(41)).toEqual(Buffer.from('raw'));
     expect(await session.source(43)).toBeNull();
 
+    flow.status.mockRejectedValueOnce(missingFolder());
     expect(await session.ensureFolder(['TREK', 'processed'])).toBe('TREK.processed');
     expect(flow.mailboxCreate).toHaveBeenCalledWith(['TREK', 'processed']);
     await session.move([41, 42], 'TREK.processed');
     expect(flow.messageMove).toHaveBeenCalledWith('41,42', 'TREK.processed', { uid: true });
     await session.move([], 'TREK.processed');
     expect(flow.messageMove).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the existing server path on consecutive connections without creating the folder', async () => {
+    flow.status
+      .mockResolvedValueOnce({ path: 'INBOX.TREK.processed' })
+      .mockResolvedValueOnce({ path: 'INBOX.TREK.processed' });
+    const client = new MailIngestImapClient();
+    const first = await client.connect(CONFIG);
+    expect(await first.ensureFolder(['TREK', 'processed'])).toBe('INBOX.TREK.processed');
+    const next = await client.connect(CONFIG);
+    expect(await next.ensureFolder(['TREK', 'processed'])).toBe('INBOX.TREK.processed');
+    expect(flow.status).toHaveBeenCalledWith(['TREK', 'processed'], { uidValidity: true });
+    expect(flow.mailboxCreate).not.toHaveBeenCalled();
+  });
+
+  it('does not create when the server could not check the folder', async () => {
+    flow.status.mockResolvedValueOnce(false);
+    const session = await new MailIngestImapClient().connect(CONFIG);
+    await expect(session.ensureFolder(['TREK', 'processed'])).rejects.toThrow('status of folder TREK/processed');
+    expect(flow.mailboxCreate).not.toHaveBeenCalled();
+  });
+
+  it('uses the folder if it appeared during CREATE and reports the folder if creation really failed', async () => {
+    const refused = Object.assign(new Error('Command failed'), { responseText: 'CREATE failed' });
+    const session = await new MailIngestImapClient().connect(CONFIG);
+    flow.status.mockRejectedValueOnce(missingFolder());
+    flow.mailboxCreate.mockRejectedValueOnce(refused);
+    expect(await session.ensureFolder(['TREK', 'processed'])).toBe('TREK.processed');
+
+    flow.status.mockRejectedValueOnce(missingFolder()).mockRejectedValueOnce(missingFolder());
+    flow.mailboxCreate.mockRejectedValueOnce(refused);
+    const reason = await session.ensureFolder(['TREK', 'processed']).catch(describeImapFailure);
+    expect(reason).toBe('Could not create IMAP folder TREK/processed. The IMAP server answered: CREATE failed');
+  });
+
+  it('creates a missing parent when the server refuses to create the child first', async () => {
+    const session = await new MailIngestImapClient().connect(CONFIG);
+    flow.status
+      .mockRejectedValueOnce(missingFolder())
+      .mockRejectedValueOnce(missingFolder())
+      .mockRejectedValueOnce(missingFolder());
+    flow.mailboxCreate
+      .mockRejectedValueOnce(new Error('CREATE failed'))
+      .mockResolvedValueOnce({ path: 'TREK', created: true });
+
+    await expect(session.ensureFolder(['TREK', 'processed'])).resolves.toBe('TREK.processed');
+    expect(flow.mailboxCreate.mock.calls).toEqual([[['TREK', 'processed']], [['TREK']], [['TREK', 'processed']]]);
   });
 
   it('does not ask an empty folder for a range', async () => {

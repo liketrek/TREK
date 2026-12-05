@@ -48,13 +48,13 @@ describe('MPlaceSheet tour exclusion', () => {
   it('keeps ordinary place details open when Tours is off', () => {
     render(<MPlaceSheet planner={planner()} shell={shell} />)
 
-    expect(screen.getByTestId('mobile-place-sheet')).toHaveAttribute('data-open', 'true')
+    expect(screen.getByRole('dialog', { name: 'Ridge walk' })).toBeInTheDocument()
   })
 
   it('waits for the Tours facet before choosing a detail surface', () => {
     render(<MPlaceSheet planner={planner({ toursEnabled: true, tourDataReady: false })} shell={shell} />)
 
-    expect(screen.getByTestId('mobile-place-sheet')).toHaveAttribute('data-open', 'false')
+    expect(screen.queryByRole('dialog', { name: 'Ridge walk' })).not.toBeInTheDocument()
   })
 
   it('does not open underneath the purpose-built dialog for a selected tour', () => {
@@ -64,13 +64,13 @@ describe('MPlaceSheet tour exclusion', () => {
       selectedTour: { place_id: place.id } as TripPlanner['selectedTour'],
     })} shell={shell} />)
 
-    expect(screen.getByTestId('mobile-place-sheet')).toHaveAttribute('data-open', 'false')
+    expect(screen.queryByRole('dialog', { name: 'Ridge walk' })).not.toBeInTheDocument()
   })
 
   it('opens for an ordinary place after the Tours facet is ready', () => {
     render(<MPlaceSheet planner={planner({ toursEnabled: true, tourDataReady: true })} shell={shell} />)
 
-    expect(screen.getByTestId('mobile-place-sheet')).toHaveAttribute('data-open', 'true')
+    expect(screen.getByRole('dialog', { name: 'Ridge walk' })).toBeInTheDocument()
   })
 
   it('keeps a dormant facet-backed Tour view-only while retaining day assignment controls', () => {
@@ -116,6 +116,7 @@ describe('MPlaceSheet ask the assistant', () => {
     useAssistantStore.setState({ status: { available: true } as AiStatusResponse })
     const setSelectedPlaceId = vi.fn()
     render(<MPlaceSheet planner={planner({ tripId: 5, setSelectedPlaceId })} shell={shell} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
     expect(setSelectedPlaceId).toHaveBeenCalledWith(null)
     expect(useAssistantStore.getState().window.open).toBe(true)

@@ -96,7 +96,7 @@ describe('MCollAddSheet', () => {
     expect(screen.getByText('Platz der Deutschen Einheit 1')).toBeInTheDocument()
 
     await user.click(hitRow)
-    expect(screen.getByPlaceholderText('common.name')).toHaveValue('Elbphilharmonie')
+    expect(screen.getByRole('textbox', { name: 'common.name' })).toHaveValue('Elbphilharmonie')
     expect(screen.getByPlaceholderText('collections.addPlaceSearch')).toHaveValue('Elbphilharmonie')
     // The result list collapses once a hit is taken; the address lands in the
     // editable field instead of the old read-only hint (#1870).
@@ -181,7 +181,7 @@ describe('MCollAddSheet', () => {
     const props = baseProps()
     render(<MCollAddSheet {...props} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), '  Sternschanze  ')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), '  Sternschanze  ')
     await user.type(screen.getByPlaceholderText('collections.descriptionPlaceholder'), 'Streetfood')
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 
@@ -198,17 +198,23 @@ describe('MCollAddSheet', () => {
     expect(props.onAdded).toHaveBeenCalledTimes(1)
   })
 
-  it('FE-MOB-COLADD-008: the status chips and the category picker feed the save request', async () => {
+  it('FE-MOB-COLADD-008: the status and category fields feed the save request', async () => {
     const user = userEvent.setup()
     const seen = mockSave()
-    render(<MCollAddSheet {...baseProps()} />)
+    const props = baseProps()
+    render(<MCollAddSheet {...props} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), 'Museum')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Museum')
     await user.click(screen.getByRole('button', { name: /collections.status.visited/ }))
     expect(screen.getByRole('button', { name: /collections.status.visited/ })).toHaveAttribute('aria-pressed', 'true')
 
-    await user.click(screen.getByText('collections.noCategory'))
-    await user.click(screen.getByText('Museum', { selector: 'span' }))
+    const category = screen.getByRole('button', { name: 'collections.category: collections.noCategory' })
+    await user.click(category)
+    await user.keyboard('{Escape}')
+    expect(category).toHaveAttribute('aria-expanded', 'false')
+    expect(props.onClose).not.toHaveBeenCalled()
+    await user.click(category)
+    await user.click(screen.getByRole('button', { name: 'Museum' }))
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 
     await waitFor(() => expect(seen.body).toBeDefined())
@@ -221,7 +227,7 @@ describe('MCollAddSheet', () => {
     const props = baseProps()
     render(<MCollAddSheet {...props} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), 'Sternschanze')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Sternschanze')
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith('collections.duplicateWarning', 'info', undefined))
@@ -239,7 +245,7 @@ describe('MCollAddSheet', () => {
     const props = baseProps()
     render(<MCollAddSheet {...props} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), 'Sternschanze')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Sternschanze')
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith('List is full', 'error', undefined))
@@ -262,8 +268,8 @@ describe('MCollAddSheet', () => {
       />,
     )
 
-    expect(screen.getByText('COLLECTIONS.PICKLIST')).toBeInTheDocument()
-    await user.type(screen.getByPlaceholderText('common.name'), 'Tivoli')
+    expect(screen.getByRole('heading', { name: 'collections.pickList' })).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Tivoli')
     expect(screen.getByRole('button', { name: /common.add/ })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Kopenhagen' }))
@@ -280,7 +286,7 @@ describe('MCollAddSheet', () => {
     const seen = mockSave()
     render(<MCollAddSheet {...baseProps({ collectionId: null })} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), 'Alster')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Alster')
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 
     await waitFor(() => expect(seen.body).toBeDefined())
@@ -299,13 +305,13 @@ describe('MCollAddSheet', () => {
     const props = baseProps()
     const { rerender } = render(<MCollAddSheet {...props} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), 'Alster')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Alster')
     fireEvent.click(screen.getAllByRole('button', { name: 'common.close' })[0])
     expect(props.onClose).toHaveBeenCalledTimes(1)
 
     rerender(<MCollAddSheet {...baseProps({ open: false })} />)
     rerender(<MCollAddSheet {...baseProps()} />)
-    expect(screen.getByPlaceholderText('common.name')).toHaveValue('')
+    expect(screen.getByRole('textbox', { name: 'common.name' })).toHaveValue('')
   })
 
   it('FE-MOB-COLADD-015: a list arriving after the open still becomes the default target', async () => {
@@ -317,7 +323,7 @@ describe('MCollAddSheet', () => {
     // The collection list only resolves once the sheet is already open.
     rerender(<MCollAddSheet {...baseProps({ collectionId: null })} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), 'Alster')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Alster')
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 
     await waitFor(() => expect(seen.body).toBeDefined())
@@ -331,7 +337,7 @@ describe('MCollAddSheet', () => {
     const seen = mockSave()
     render(<MCollAddSheet {...baseProps()} />)
 
-    await user.type(screen.getByPlaceholderText('common.name'), 'Sternschanze')
+    await user.type(screen.getByRole('textbox', { name: 'common.name' }), 'Sternschanze')
     await user.type(screen.getByPlaceholderText('places.formAddressPlaceholder'), '  Schanzenstr. 1  ')
     await user.click(screen.getByRole('button', { name: /common.add/ }))
 

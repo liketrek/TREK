@@ -50,7 +50,7 @@ describe('AssistantAskButton', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     unmount();
 
-    renderAt('/collections/3');
+    renderAt('/places/3');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

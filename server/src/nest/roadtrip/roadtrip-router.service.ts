@@ -21,6 +21,7 @@ import {
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 import {
+  stripTrailingSlashes,
   resolveValhallaProvider,
   VALHALLA_COSTING,
   VALHALLA_RELAY_MAX_LOCATIONS,
@@ -254,9 +255,9 @@ function routersOf(
   trekValhalla: string | null,
 ): { base: string; valhalla: string; everyDay: boolean } {
   const base =
-    typeof settings.routing_base_url === 'string' ? settings.routing_base_url.trim().replace(/\/+$/, '') : '';
+    typeof settings.routing_base_url === 'string' ? stripTrailingSlashes(settings.routing_base_url.trim()) : '';
   const configuredValhalla =
-    typeof settings.valhalla_base_url === 'string' ? settings.valhalla_base_url.trim().replace(/\/+$/, '') : '';
+    typeof settings.valhalla_base_url === 'string' ? stripTrailingSlashes(settings.valhalla_base_url.trim()) : '';
   const provider = resolveValhallaProvider({
     provider: settings.routing_valhalla_provider,
     valhallaUrl: configuredValhalla,

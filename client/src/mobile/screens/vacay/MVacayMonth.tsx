@@ -42,8 +42,8 @@ export default function MVacayMonth({
             type="button"
             aria-label={dateStr}
             onClick={() => onDayTap(dateStr)}
-            className={`relative flex aspect-square items-center justify-center font-geist font-bold ${
-              mini ? 'rounded-[6px] text-[0.53125rem]' : 'rounded-lg text-[0.75rem]'
+            className={`relative flex aspect-square items-center justify-center font-geist text-caption font-bold ${
+              mini ? 'rounded-[6px]' : 'rounded-lg'
             }`}
             style={{ background: visual.background, color: visual.numColor, boxShadow: visual.boxShadow, textShadow: visual.textShadow }}
           >
@@ -79,7 +79,7 @@ export default function MVacayMonth({
                 className={`absolute rounded-full ${
                   mini ? 'end-[2px] bottom-[2px] h-[3px] w-[3px]' : 'end-[4px] bottom-[4px] h-[5px] w-[5px]'
                 }`}
-                style={{ background: '#f97316' }}
+                style={{ background: 'var(--m-st-pending)' }}
               />
             )}
             {visual.school && visual.school.length > 0 && (

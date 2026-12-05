@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { ChangeItem } from '../assistantParts';
 import { viewOf } from './cardViews';
@@ -21,8 +21,9 @@ const arrived = (items: readonly ChangeItem[]) => items.flatMap((item) => (item.
  * its preview arrives; after that only the user switches it.
  */
 export function useChangeExclusions(
-  items: readonly ChangeItem[]
-): [ReadonlySet<string>, Dispatch<SetStateAction<ReadonlySet<string>>>] {
+  items: readonly ChangeItem[],
+  choices: Readonly<Record<string, boolean>>
+): ReadonlySet<string> {
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set(startingOff(items, new Set())));
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set(arrived(items)));
   const fresh = arrived(items).filter((id) => !seen.has(id));
@@ -31,5 +32,11 @@ export function useChangeExclusions(
     setSeen(new Set([...seen, ...fresh]));
     if (off.length > 0) setExcluded((prev) => new Set([...prev, ...off]));
   }
-  return [excluded, setExcluded];
+  return useMemo(
+    () =>
+      new Set(
+        items.flatMap(({ toolCallId }) => ((choices[toolCallId] ?? !excluded.has(toolCallId)) ? [] : [toolCallId]))
+      ),
+    [items, choices, excluded]
+  );
 }

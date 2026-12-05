@@ -1,5 +1,5 @@
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
-import { MANAGED_FORBIDDEN, MANAGED_FORBIDDEN_ERROR } from './managed';
+import { isManagedAssistantBlocked, MANAGED_FORBIDDEN, MANAGED_FORBIDDEN_ERROR } from './managed';
 import { CanActivate, ExecutionContext, HttpException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
@@ -31,10 +31,9 @@ export class ManagedGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     if (!this.env.isManaged()) return true;
 
-    const marked = this.reflector.getAllAndOverride<{ enforcedInHandler?: boolean } | undefined>(MANAGED_FORBIDDEN, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const marked = this.reflector.getAllAndOverride<
+      { enforcedInHandler?: boolean; allowHostedAssistant?: boolean } | undefined
+    >(MANAGED_FORBIDDEN, [context.getHandler(), context.getClass()]);
     if (!marked) return true;
 
     // A multipart handler checks for itself, after the interceptor has drained
@@ -42,6 +41,7 @@ export class ManagedGuard implements CanActivate {
     // see an ECONNRESET rather than the 403 (PROFILE-015). The marker still sits
     // on the route so the boot gate can inventory it.
     if (marked.enforcedInHandler) return true;
+    if (marked.allowHostedAssistant && !isManagedAssistantBlocked(this.env)) return true;
 
     throw new HttpException(MANAGED_FORBIDDEN_ERROR, 403);
   }

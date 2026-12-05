@@ -1,5 +1,5 @@
 /*
- * The sign-in screen inside the iOS and Android app (AppLogin.tsx). It is the
+ * The sign-in and password recovery screens inside the iOS and Android app. The sign-in is the
  * next screen after the app's own address screen (native-shell/), so it wears
  * that screen's look: the same landscape on top, the same glass card with the
  * server on it, the same type, fields and buttons on the same warm page. The
@@ -294,6 +294,14 @@
   font-size: calc(15px * var(--fs-scale-body, 1));
   line-height: 1.5;
   color: var(--al-text);
+}
+.al-recovery-feedback {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.al-recovery-icon {
+  color: var(--al-good);
 }
 
 /* A field on a white card: the label above, the input below it. */

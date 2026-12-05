@@ -95,10 +95,16 @@ export class ToursImportController {
     @UploadedFile() file: Express.Multer.File | undefined,
     @Headers('x-socket-id') socketId?: string,
     // None is a hike, as every import was before the type could be chosen.
-    @Body() fields: TourGpxImportFieldsDto = { tour_type: 'hike' },
+    @Body() fields?: TourGpxImportFieldsDto,
   ) {
     const buffer = await this.checkedFile(user, tripId, file);
-    const result = await this.tours.importGpxAsTour(tripId, buffer, file?.originalname, socketId, fields);
+    const result = await this.tours.importGpxAsTour(
+      tripId,
+      buffer,
+      file?.originalname,
+      socketId,
+      fields ?? { tour_type: 'hike' },
+    );
     if (!result) {
       throw noTrackFound(file?.originalname);
     }

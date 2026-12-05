@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Navigeerimine',
   'mobileNav.railSettings': 'Seaded',
   'mobileNav.railAdmin': 'Haldus',
-  'mobileNav.railCollections': 'Kogumikud',
+  'mobileNav.railCollections': 'Minu kohad',
 };
 
 export default mobileNav;

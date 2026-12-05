@@ -141,7 +141,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.one': 'לרשומה אחת אין קואורדינטות ולכן לא ניתן היה לבדוק אותה.',
   'dawarich.bucket.skipped.two': 'לשתי רשומות אין קואורדינטות ולכן לא ניתן היה לבדוק אותן.',
   'dawarich.bucket.truncated': 'רק הרשומות הראשונות נבדקו. הריצו שוב לשאר.',
-  'dawarich.bucket.visitedFrom': 'סומן מההקלטות שלכם ב-Dawarich',
   'dawarich.bucket.clearVisit': 'ביטול',
   'dawarich.atlas.title': 'מדינות מ-Dawarich',
   'dawarich.atlas.description':
@@ -161,8 +160,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.unresolved': 'TREK לא הצליח להתאים אלה למדינה: {names}.',
   'dawarich.atlas.source': 'מ-Dawarich',
   'dawarich.atlas.range': 'נבדק מ-{from} עד {to}',
-  'dawarich.atlas.trigger': 'משאלות ומדינות מההקלטות שלכם',
-  'dawarich.atlas.dialogSubtitle': 'מה ההקלטות שלכם אומרות על האטלס',
   'dawarich.atlas.tab.wishes': 'רשימת משאלות',
   'dawarich.atlas.tab.countries': 'מדינות',
   'dawarich.atlas.window': 'נבדקו 12 החודשים האחרונים.',

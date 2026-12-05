@@ -1,5 +1,4 @@
 // FE-COMP-MSAVESHEET-001 to FE-COMP-MSAVESHEET-016
-import React from 'react';
 import { afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render';
 import type { Collection, CollectionListResponse, CollectionMembership, CollectionSaveResult } from '@trek/shared';
@@ -108,7 +107,7 @@ describe('MSaveToCollectionSheet', () => {
     expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /New list/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
   });
 
@@ -240,7 +239,7 @@ describe('MSaveToCollectionSheet', () => {
     await screen.findByText('Favorites');
 
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
   });
 

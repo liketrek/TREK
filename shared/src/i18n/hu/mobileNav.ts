@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Navigáció',
   'mobileNav.railSettings': 'Beállítások',
   'mobileNav.railAdmin': 'Admin', // same-as-en
-  'mobileNav.railCollections': 'Gyűjtemény',
+  'mobileNav.railCollections': 'Helyeim',
 };
 
 export default mobileNav;

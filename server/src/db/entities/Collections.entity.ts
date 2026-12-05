@@ -5,6 +5,8 @@ import { CollectionLabels } from './CollectionLabels.entity';
 import { CollectionMembers } from './CollectionMembers.entity';
 import { CollectionPlaces } from './CollectionPlaces.entity';
 import { CollectionTours } from './CollectionTours.entity';
+import { PlaceChangeLog } from './PlaceChangeLog.entity';
+import { TripCollectionLinks } from './TripCollectionLinks.entity';
 import { Users } from './Users.entity';
 
 export class Collections {
@@ -25,6 +27,8 @@ export class Collections {
   collection_members_collection = new Collection<CollectionMembers>(this);
   collection_places_collection = new Collection<CollectionPlaces>(this);
   collection_tours_collection = new Collection<CollectionTours>(this);
+  place_change_log_collection = new Collection<PlaceChangeLog>(this);
+  trip_collection_links_collection = new Collection<TripCollectionLinks>(this);
 }
 
 export const CollectionsSchema = defineEntity({
@@ -47,5 +51,7 @@ export const CollectionsSchema = defineEntity({
     collection_members_collection: () => p.oneToMany(CollectionMembers).mappedBy('collection').hidden(),
     collection_places_collection: () => p.oneToMany(CollectionPlaces).mappedBy('collection').hidden(),
     collection_tours_collection: () => p.oneToMany(CollectionTours).mappedBy('collection').hidden(),
+    place_change_log_collection: () => p.oneToMany(PlaceChangeLog).mappedBy('collection').hidden(),
+    trip_collection_links_collection: () => p.oneToMany(TripCollectionLinks).mappedBy('collection').hidden(),
   },
 });

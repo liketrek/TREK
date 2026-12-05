@@ -117,7 +117,7 @@ function ListFilters({ library }: { library: TourLibrary }) {
         </label>
         <input
           id={searchId}
-          autoFocus
+          data-initial-focus
           value={library.filters.query}
           onChange={(event) => library.filter({ query: event.target.value })}
           placeholder={t('tours.library.search')}

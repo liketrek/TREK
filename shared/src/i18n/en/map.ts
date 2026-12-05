@@ -31,6 +31,8 @@ const map: TranslationStrings = {
     'Location access is blocked. Check your device settings; an installed app has its own location permission, separate from the browser.',
   'map.location.unavailable': 'Your location could not be determined.',
   'map.location.timeout': 'Locating you took too long. Try again with a clearer view of the sky.',
+  'map.placeNames.show': 'Show place names',
+  'map.placeNames.hide': 'Hide place names',
   'map.overview.show': 'Show whole trip',
   'map.lock.lock': 'Lock the map view',
   'map.lock.unlock': 'Let the map follow the selection',
@@ -49,5 +51,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D needs WebGL2, which this browser does not offer. The map stays in 2D.',
   'map.offlineBasemap': 'Offline map',
   'map.offlineShowStored': 'Show offline map',
+  'map.templateClassic': 'Map template in classic 2D',
 };
 export default map;

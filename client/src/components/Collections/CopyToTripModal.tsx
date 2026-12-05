@@ -3,7 +3,8 @@ import { Search, MapPin, Loader2, Copy, CalendarDays } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { INPUT } from '../shared/dialogParts'
 import type { TranslationFn } from '../../types'
-import { useTripCopyPicker } from './useTripCopyPicker'
+import { useTripCopyPicker, type CopyCarry, type CopyCarryOptions } from './useTripCopyPicker'
+import CopyCarryPanel from './CopyCarryPanel'
 
 interface CopyToTripModalProps {
   isOpen: boolean
@@ -11,7 +12,9 @@ interface CopyToTripModalProps {
   /** The collection place ids to copy. */
   placeIds: number[]
   /** Delegates to collectionStore.copyToTrip; returns the server reconcile result. */
-  onCopy: (tripId: number) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  onCopy: (tripId: number, carry: CopyCarry) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  /** The notes and tags the copied places carry, offered to take along. */
+  carryOptions?: CopyCarryOptions
   t: TranslationFn
 }
 
@@ -21,10 +24,10 @@ interface CopyToTripModalProps {
  * dedup result into a copied / skipped-duplicates toast. Works for a single
  * place (detail panel) and bulk select-mode ("Copy N to trip").
  */
-export default function CopyToTripModal({ isOpen, onClose, placeIds, onCopy, t }: CopyToTripModalProps): React.ReactElement | null {
+export default function CopyToTripModal({ isOpen, onClose, placeIds, onCopy, carryOptions, t }: CopyToTripModalProps): React.ReactElement | null {
   const labelId = useId()
-  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy } =
-    useTripCopyPicker({ open: isOpen, onCopy, onClose, t, emptySelection: placeIds.length === 0 })
+  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy, offersCarry, includeNotes, setIncludeNotes, tagIds, toggleTag } =
+    useTripCopyPicker({ open: isOpen, onCopy, onClose, t, emptySelection: placeIds.length === 0, carryOptions })
 
   if (!isOpen) return null
 
@@ -33,8 +36,6 @@ export default function CopyToTripModal({ isOpen, onClose, placeIds, onCopy, t }
       onClose={onClose}
       labelledBy={labelId}
       width="narrow"
-      // The list shrinks while the search narrows it; a pinned top edge keeps the field still.
-      align="top"
       header={(
         <DialogHeader
           tile={<DialogTile><Copy size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
@@ -54,7 +55,7 @@ export default function CopyToTripModal({ isOpen, onClose, placeIds, onCopy, t }
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint" aria-hidden="true" />
         <input
-          autoFocus
+          data-initial-focus
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder={t('collections.copyToTripSearch')}
@@ -62,6 +63,12 @@ export default function CopyToTripModal({ isOpen, onClose, placeIds, onCopy, t }
           className={`${INPUT} ps-8`}
         />
       </div>
+      {offersCarry && carryOptions && (
+        <CopyCarryPanel options={carryOptions} includeNotes={includeNotes} onIncludeNotes={setIncludeNotes} tagIds={tagIds} onToggleTag={toggleTag} variant="dialog" t={t} />
+      )}
+      {/* One fixed height for the trips, whatever the search leaves: the centred dialog
+          then keeps its size and the search field stays where it is while typing. */}
+      <div className="h-[min(360px,45vh)] overflow-y-auto">
       {loading ? (
         <div className="flex items-center justify-center py-8 text-content-faint">
           <Loader2 size={20} className="animate-spin" />
@@ -98,6 +105,7 @@ export default function CopyToTripModal({ isOpen, onClose, placeIds, onCopy, t }
           })}
         </div>
       )}
+      </div>
     </DialogShell>
   )
 }

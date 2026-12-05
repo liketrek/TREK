@@ -1,5 +1,6 @@
 import type { PlaceRatings } from '../entities/PlaceRatings.entity';
 import type { DB } from '../kysely/db';
+import { dbNow } from '../types';
 import { TrekRepository } from './_shared/trek-repository';
 
 /** One rated place, from `QueryHelpersService.loadRatingsByPlaceIds` (QH2). */
@@ -64,9 +65,14 @@ export class PlaceRatingsRepository extends TrekRepository<PlaceRatings> {
    * unchanged across a rating write.
    */
   async upsertRating(place_id: number, user_id: number, rating: number): Promise<void> {
+    // updated_at says when the person last changed the vote; created_at keeps when they first cast it.
     await this.upsert(
-      { place: place_id, user: user_id, rating },
-      { onConflictFields: ['place', 'user'], onConflictAction: 'merge', onConflictMergeFields: ['rating'] },
+      { place: place_id, user: user_id, rating, updated_at: dbNow() },
+      {
+        onConflictFields: ['place', 'user'],
+        onConflictAction: 'merge',
+        onConflictMergeFields: ['rating', 'updated_at'],
+      },
     );
   }
 
@@ -89,10 +95,10 @@ export class PlaceRatingsRepository extends TrekRepository<PlaceRatings> {
    * ledgers; `listForPlaces`'s own docstring above documents the joined
    * variant of the same finding).
    */
-  async listVotesForPlace(place_id: number): Promise<{ user_id: number; rating: number }[]> {
+  async listVotesForPlace(place_id: number): Promise<{ user_id: number; rating: number; changed_at: string | null }[]> {
     return await this.kysely<Pick<DB, 'place_ratings'>>()
       .selectFrom('place_ratings')
-      .select(['user_id', 'rating'])
+      .select(['user_id', 'rating', (eb) => eb.fn.coalesce('updated_at', 'created_at').as('changed_at')])
       .where('place_id', '=', place_id)
       .execute();
   }
@@ -104,11 +110,13 @@ export class PlaceRatingsRepository extends TrekRepository<PlaceRatings> {
    * existing vote on the destination place (unlikely on a freshly copied
    * row, but not impossible if the place already existed) is left alone,
    * `onConflictAction: 'ignore'` on the same `['place', 'user']` composite
-   * unique {@link upsertRating} documents.
+   * unique {@link upsertRating} documents. `changedAt` is the time the
+   * vote it carries was last changed, so a carried copy never reads as newer
+   * than the vote it came from; empty, the new row reads as cast now.
    */
-  async insertIgnore(place_id: number, user_id: number, rating: number): Promise<void> {
+  async insertIgnore(place_id: number, user_id: number, rating: number, changedAt?: string | null): Promise<void> {
     await this.upsert(
-      { place: place_id, user: user_id, rating },
+      { place: place_id, user: user_id, rating, updated_at: changedAt ?? null },
       { onConflictFields: ['place', 'user'], onConflictAction: 'ignore' },
     );
   }

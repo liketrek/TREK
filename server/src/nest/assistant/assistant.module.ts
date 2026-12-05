@@ -27,6 +27,7 @@ import { AssistantAttachmentsService } from './assistant-attachments.service';
 import { AssistantBookContext } from './assistant-book-context';
 import { AssistantBookGate } from './assistant-book-gate';
 import { AssistantBookingImportService } from './assistant-booking-import.service';
+import { AssistantDecisionExecutor } from './assistant-decision-executor';
 import { AssistantFileAnswers } from './assistant-file-answer.service';
 import { AssistantFoundPlacesService } from './assistant-found-places.service';
 import { AssistantKeepFileService } from './assistant-keep-file.service';
@@ -115,6 +116,7 @@ import { Module } from '@nestjs/common';
     AssistantService,
     AssistantToolsService,
     AssistantBookingImportService,
+    AssistantDecisionExecutor,
     AssistantFileAnswers,
     AssistantAttachmentsService,
     AssistantKeepFileService,

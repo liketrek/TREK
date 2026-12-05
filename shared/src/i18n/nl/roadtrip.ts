@@ -119,6 +119,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} sinds de laatste tankbeurt',
   'roadtrip.limit.none': 'Geen ingesteld',
   'roadtrip.line.section': 'Routelijn',
+  'roadtrip.line.hotelBookendsShort': 'Vertrek en aankomst bij verblijf',
   'roadtrip.line.connect': 'Dagen verbinden',
   'roadtrip.line.dayColors': 'Een kleur per dag',
   'roadtrip.line.hint': 'Berekent ook het stuk tussen twee dagen en telt het bij de aankomstdag.',
@@ -260,6 +261,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Inklappen',
   'roadtrip.day.folded': 'Ingeklapt',
   'roadtrip.stop.stayShort': 'Duur',
+  'roadtrip.stop.dwellDuration': '{duration} ter plaatse',
   'roadtrip.stop.fillTitle': 'Vult tot',
   'roadtrip.stop.fillGives': 'ongeveer {distance} vanaf hier',
   'roadtrip.stop.fillNoRange': 'Vul een actieradius in om te zien wat dat oplevert.',
@@ -311,6 +313,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     'De boeking {title} valt op geen enkele dag van deze reis, dus de rit houdt er geen rekening mee.',
   'roadtrip.bookings.loose': 'Ook geboekt op deze dag',
+  'roadtrip.bookings.additional': 'Andere boekingen',
   'roadtrip.ride.departureFlight': 'Vertrek {time}',
   'roadtrip.ride.checkIn': 'Inchecken',
   'roadtrip.ride.boarding': 'Instappen',

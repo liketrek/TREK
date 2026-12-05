@@ -144,6 +144,12 @@ const socketUser = new WeakMap<TrekWebSocket, User>();
 const socketId = new WeakMap<TrekWebSocket, number>();
 /** The session (`user_sessions.id`) the socket's ws token was minted under, where the request that minted it had one. */
 const socketSession = new WeakMap<TrekWebSocket, string>();
+/**
+ * Sockets whose tab said it is in the background (a `presence` frame). A
+ * socket that never said anything counts as in front, so a client from before
+ * the frame existed keeps showing as online.
+ */
+const hiddenSockets = new WeakSet<TrekWebSocket>();
 
 /**
  * Sessions whose sockets were just closed, by the time it happened. A ws token
@@ -192,6 +198,22 @@ export function registerSocket(ws: TrekWebSocket, user: User, sessionId?: string
 
 export function userOf(ws: TrekWebSocket): User | undefined {
   return socketUser.get(ws);
+}
+
+/** The session the socket belongs to, when its token named one. */
+export function sessionOf(ws: TrekWebSocket): string | undefined {
+  return socketSession.get(ws);
+}
+
+/** Records whether the socket's tab is in front, as its last `presence` frame said. */
+export function setSocketVisible(ws: TrekWebSocket, visible: boolean): void {
+  if (visible) hiddenSockets.delete(ws);
+  else hiddenSockets.add(ws);
+}
+
+/** Whether the socket's tab is in front (true until it says otherwise). */
+export function socketVisible(ws: TrekWebSocket): boolean {
+  return !hiddenSockets.has(ws);
 }
 
 export function joinRoom(ws: TrekWebSocket, tripId: number): void {
@@ -303,12 +325,17 @@ export function broadcastToUser(userId: number, payload: Record<string, unknown>
   }
 }
 
+/**
+ * Who has TREK in front of them right now: an open socket whose tab is
+ * visible. A tab left open in the background does not count, or anyone who
+ * never closes a tab would show as online for days.
+ */
 export function getOnlineUserIds(): Set<number> {
   const ids = new Set<number>();
   if (!wss) return ids;
   for (const ws of wss.clients) {
     const tws = ws as TrekWebSocket;
-    if (tws.readyState !== 1) continue;
+    if (tws.readyState !== 1 || !socketVisible(tws)) continue;
     const user = socketUser.get(tws);
     if (user) ids.add(user.id);
   }

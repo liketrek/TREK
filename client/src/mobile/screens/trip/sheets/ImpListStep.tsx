@@ -1,6 +1,6 @@
-import MChip from '../../../components/MChip'
 import MToggle from '../../../components/MToggle'
-import { FIELD_CLS, FormSheetFooter } from './PlSheetChrome'
+import { FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetFooter, FormSheetSection } from './PlSheetChrome'
+import { formOptionClass } from './formOptionClass'
 import type { TripPlanner } from '../MTripShell'
 import { useListImport } from '../../../../components/Planner/useListImport'
 
@@ -25,52 +25,58 @@ export default function ImpListStep({ planner, onBack, onDone }: ImpListStepProp
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-3 pt-1">
-        <div className="flex gap-[6px]">
-          <MChip active={provider === 'google'} onClick={() => setProvider('google')}>
+      <FormSheetBody className="space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" aria-pressed={provider === 'google'} onClick={() => setProvider('google')}
+            className={`${formOptionClass(provider === 'google')} justify-center`}>
             {t('places.importGoogleList')}
-          </MChip>
-          <MChip active={provider === 'naver'} onClick={() => setProvider('naver')}>
+          </button>
+          <button type="button" aria-pressed={provider === 'naver'} onClick={() => setProvider('naver')}
+            className={`${formOptionClass(provider === 'naver')} justify-center`}>
             {t('places.importNaverList')}
-          </MChip>
+          </button>
         </div>
 
-        <div className="mt-3 font-geist text-[0.71875rem] leading-[1.45] text-m-muted">
-          {t(provider === 'google' ? 'places.googleListHint' : 'places.naverListHint')}
-          {provider === 'google' ? <div style={{ marginTop: 4 }}>{t('places.googleDirHint')}</div> : null}
-        </div>
-
-        <input
-          type="url"
-          value={url}
-          onChange={e => setUrl(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              void handleImport()
-            }
-          }}
-          placeholder={provider === 'google' ? 'https://maps.app.goo.gl/…' : 'https://naver.me/…'}
-          className={`${FIELD_CLS} mt-3`}
-        />
+        <FormSheetSection>
+          <label className="flex flex-col gap-1.5">
+            <span className={FORM_LABEL_CLS}>{t('files.link')}</span>
+            <input
+              type="url"
+              value={url}
+              onChange={event => setUrl(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void handleImport()
+                }
+              }}
+              placeholder={provider === 'google' ? 'https://maps.app.goo.gl/…' : 'https://naver.me/…'}
+              className={FIELD_CLS}
+            />
+          </label>
+          <p className="mb-0 mt-2 text-caption text-m-muted">
+            {t(provider === 'google' ? 'places.googleListHint' : 'places.naverListHint')}
+          </p>
+          {provider === 'google' && <p className="mb-0 mt-1 text-caption text-m-muted">{t('places.googleDirHint')}</p>}
+        </FormSheetSection>
 
         {canEnrich && (
-          <div className="mt-3 flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="text-[0.78125rem] font-semibold text-m-ink">{t('places.enrichOnImport')}</div>
-              <div className="mt-[2px] font-geist text-[0.65625rem] leading-[1.4] text-m-faint">
-                {t('places.enrichOnImportHint')}
+          <FormSheetSection>
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-control font-semibold text-m-ink">{t('places.enrichOnImport')}</div>
+                <div className="mt-0.5 text-caption text-m-muted">{t('places.enrichOnImportHint')}</div>
               </div>
+              <MToggle checked={enrich} onChange={setEnrich} ariaLabel={t('places.enrichOnImport')} />
             </div>
-            <MToggle checked={enrich} onChange={setEnrich} ariaLabel={t('places.enrichOnImport')} className="mt-[2px]" />
-          </div>
+          </FormSheetSection>
         )}
-      </div>
+      </FormSheetBody>
 
       <FormSheetFooter
         onCancel={onBack}
         cancelLabel={t('common.cancel')}
-        onSubmit={handleImport}
+        onSubmit={() => { void handleImport() }}
         submitLabel={loading ? t('common.loading') : t('common.import')}
         submitDisabled={!url.trim() || loading}
       />

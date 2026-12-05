@@ -2,23 +2,32 @@ import { ADDON_IDS } from '../../../src/addons';
 import { AddonGuard } from '../../../src/nest/addons/addon.guard';
 import { REQUIRE_ADDON } from '../../../src/nest/addons/require-addon.decorator';
 import { RuntimeEnvService } from '../../../src/nest/app-config/runtime-env.service';
+import { DomainError } from '../../../src/nest/common/domain-error';
+import type { RateLimitService } from '../../../src/nest/common/rate-limit.service';
 import type { JourneyBookService } from '../../../src/nest/journey/journey-book.service';
+import type { JourneyGalleryService } from '../../../src/nest/journey/journey-gallery.service';
 import type { JourneyPhotoCaptureService } from '../../../src/nest/journey/journey-photo-capture.service';
 import type { JourneyPhotoLinksService } from '../../../src/nest/journey/journey-photo-links.service';
 import { JourneyPublicController } from '../../../src/nest/journey/journey-public.controller';
 import { JourneyController } from '../../../src/nest/journey/journey.controller';
 import type { JourneyService } from '../../../src/nest/journey/journey.service';
 import { RenditionPendingError, type PublicMediaService } from '../../../src/nest/memories/public-media.service';
-import type { StorageReleaseService } from '../../../src/nest/storage/storage-release.service';
 import type { StorageService } from '../../../src/nest/storage/storage.service';
 import type { User } from '../../../src/types';
+import { forEachInOrder } from '../../../src/utils/for-each-in-order';
 import { HttpException } from '@nestjs/common';
 
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+// Route unit tests use stand-in uploads. Integration tests exercise real file headers.
+vi.mock('../../../src/utils/media-format', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/utils/media-format')>()),
+  fileMatchesRasterType: vi.fn().mockResolvedValue(true),
+}));
 
 const user = { id: 1, username: 'u', role: 'user', email: 'u@example.test' } as User;
 
@@ -49,16 +58,6 @@ const captureBackfillStub = {
 } as unknown as JourneyPhotoCaptureService;
 
 /**
- * What a deleted photo hands on: the release queues every `journey/<name>` it
- * names, and answers how many.
- */
-const releaseValues = vi.fn(
-  async (values: ReadonlyArray<string | null | undefined>): Promise<number> =>
-    values.filter((value) => typeof value === 'string' && value.startsWith('journey/')).length,
-);
-const releaseStub = { releaseValues } as unknown as StorageReleaseService;
-
-/**
  * Build the controller.
  *
  * Storage and the Studio book (#1973) are injected dependencies that almost no
@@ -72,6 +71,7 @@ function ctl(
   service: JourneyService,
   books: Partial<JourneyBookService> = {},
   photoLinks: Partial<JourneyPhotoLinksService> = {},
+  gallery: Partial<JourneyGalleryService> = {},
 ): JourneyController {
   return new JourneyController(
     service,
@@ -81,7 +81,8 @@ function ctl(
     photoLinks as JourneyPhotoLinksService,
     // The live env: a case about demo mode stubs DEMO_MODE, every other runs outside it.
     new RuntimeEnvService(),
-    releaseStub,
+    // Deleting photos, their release and their event are JourneyGalleryService's (its own suite).
+    gallery as JourneyGalleryService,
   );
 }
 
@@ -206,10 +207,20 @@ describe('JourneyController', () => {
     ]);
     // The client uploads one file per request, so a refresh per upload would
     // reload every open client once per photo: uploads backfill and stay quiet.
+    // No capture fields came along, so no hint does either (#3120).
     expect(scheduleUpload.mock.calls).toEqual([
-      [[entryPhoto], 1],
-      [[galleryPhoto], 1],
+      [[entryPhoto], 1, null],
+      [[galleryPhoto], 1, null],
     ]);
+    scheduleUpload.mockClear();
+    const fields = { taken_at: '2026-05-30T13:52:19.000Z', lat: '64.1466000', lng: '-21.9426000' };
+    const hint = { takenAt: '2026-05-30T13:52:19.000Z', lat: 64.1466, lng: -21.9426 };
+    await c.uploadGalleryPhotos(user, '9', [{ filename: 'g.jpg' } as Express.Multer.File], fields);
+    await c.uploadEntryPhotos(user, '3', [{ filename: 'a.jpg', originalname: 'a.jpg' } as Express.Multer.File], fields);
+    // Two files in one request: the hint names neither of them.
+    const two = [{ filename: 'g.jpg' }, { filename: 'h.jpg' }] as Express.Multer.File[];
+    await c.uploadGalleryPhotos(user, '9', two, fields);
+    expect(scheduleUpload.mock.calls.map((call) => call[2])).toEqual([hint, hint, null]);
   });
 
   it('link-photo: 400 without id (accepts legacy photo_id), 403, success, and the asking tab is skipped', async () => {
@@ -244,16 +255,14 @@ describe('JourneyController', () => {
     const unlink = vi.fn().mockResolvedValue(true);
     expect(await ctl(svc(), {}, { unlink }).unlinkPhoto(user, 3, 7, 'sock-1')).toBeUndefined();
     expect(unlink).toHaveBeenCalledWith(3, 7, 1, 'sock-1');
-    expect(
-      await thrownAsync(() =>
-        ctl(svc({ deletePhoto: vi.fn().mockReturnValue(null) } as Partial<JourneyService>)).deletePhoto(user, 7),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Photo not found' } });
-    expect(
-      await ctl(
-        svc({ deletePhoto: vi.fn().mockReturnValue({ id: 7, file_path: null }) } as Partial<JourneyService>),
-      ).deletePhoto(user, 7),
-    ).toEqual({ success: true });
+    const missing = ctl(svc(), {}, {}, { deletePhoto: vi.fn().mockResolvedValue(false) });
+    expect(await thrownAsync(() => missing.deletePhoto(user, 7))).toEqual({
+      status: 404,
+      body: { error: 'Photo not found' },
+    });
+    const deletePhoto = vi.fn().mockResolvedValue(true);
+    expect(await ctl(svc(), {}, {}, { deletePhoto }).deletePhoto(user, 7, 'sock-1')).toEqual({ success: true });
+    expect(deletePhoto).toHaveBeenCalledWith(7, 1, 'sock-1');
   });
 
   it('gallery upload 400 no files / 403 not allowed, else commits + returns photos', async () => {
@@ -720,26 +729,12 @@ describe('JourneyController', () => {
     expect(updatePhoto).toHaveBeenCalledWith(7, 1, { caption: 'x' }, 'sock-1');
   });
 
-  it('DELETE photo queues its file and poster for release once the row is gone, and deletes nothing itself', async () => {
+  it('DELETE photo hands the delete to the gallery service and deletes no object itself', async () => {
     (storageStub.delete as ReturnType<typeof vi.fn>).mockClear();
-    releaseValues.mockClear();
-    const deletePhoto = vi.fn().mockReturnValue({ id: 7, file_path: 'journey/a.jpg', thumbnail_path: 'journey/p.jpg' });
-    expect(await ctl(svc({ deletePhoto } as Partial<JourneyService>)).deletePhoto(user, 7)).toEqual({
-      success: true,
-    });
-    expect(deletePhoto).toHaveBeenCalledWith(7, 1);
-    expect(releaseValues).toHaveBeenCalledWith(['journey/a.jpg', 'journey/p.jpg'], { bare: 'journey' });
-    // Neither the file nor its thumb goes inside the request: the queue waits out every undo, and the
-    // nightly thumbnail sweep drops a thumb no photo row accounts for.
-    expect(storageStub.delete).not.toHaveBeenCalled();
-  });
-
-  it('DELETE photo outside journey/ hands the path on as it is and deletes nothing', async () => {
-    (storageStub.delete as ReturnType<typeof vi.fn>).mockClear();
-    releaseValues.mockClear();
-    const outside = vi.fn().mockReturnValue({ id: 9, file_path: 'elsewhere/x.jpg' });
-    await ctl(svc({ deletePhoto: outside } as Partial<JourneyService>)).deletePhoto(user, 9);
-    expect(releaseValues).toHaveBeenCalledWith(['elsewhere/x.jpg', undefined], { bare: 'journey' });
+    const deletePhoto = vi.fn().mockResolvedValue(true);
+    await ctl(svc(), {}, {}, { deletePhoto }).deletePhoto(user, 9);
+    expect(deletePhoto).toHaveBeenCalledWith(9, 1, undefined);
+    // The file goes through the release queue (JourneyGalleryService), never inside the request.
     expect(storageStub.delete).not.toHaveBeenCalled();
   });
 
@@ -770,25 +765,16 @@ describe('JourneyController', () => {
     expect(await ctl(svc()).galleryProviderPhotos(user, 9, { provider: 'immich', asset_id: 'a' })).toEqual({ id: 3 });
   });
 
-  it('DELETE gallery photo: 404, then queues the video and its poster for release', async () => {
-    expect(
-      await thrownAsync(() =>
-        ctl(svc({ deleteGalleryPhoto: vi.fn().mockReturnValue(null) } as Partial<JourneyService>)).deleteGalleryPhoto(
-          user,
-          7,
-        ),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Photo not found or not allowed' } });
+  it('DELETE gallery photo: the journey of the path goes along, a refusal or nothing deleted is a 404', async () => {
+    await forEachInOrder([null, []], async (answer) => {
+      const refusing = ctl(svc(), {}, {}, { deleteFromGallery: vi.fn().mockResolvedValue(answer) });
+      const refusal = await thrownAsync(() => refusing.deleteGalleryPhoto(user, 3, 7));
+      expect(refusal).toEqual({ status: 404, body: { error: 'Photo not found or not allowed' } });
+    });
     (storageStub.delete as ReturnType<typeof vi.fn>).mockClear();
-    releaseValues.mockClear();
-    const deleteGalleryPhoto = vi
-      .fn()
-      .mockReturnValue({ id: 10, file_path: 'journey/clip.mp4', thumbnail_path: 'journey/poster.jpg' });
-    expect(
-      await ctl(svc({ deleteGalleryPhoto } as Partial<JourneyService>)).deleteGalleryPhoto(user, 10),
-    ).toBeUndefined();
-    expect(deleteGalleryPhoto).toHaveBeenCalledWith(10, 1);
-    expect(releaseValues).toHaveBeenCalledWith(['journey/clip.mp4', 'journey/poster.jpg'], { bare: 'journey' });
+    const deleteFromGallery = vi.fn().mockResolvedValue([10]);
+    expect(await ctl(svc(), {}, {}, { deleteFromGallery }).deleteGalleryPhoto(user, 3, 10, 'sock-1')).toBeUndefined();
+    expect(deleteFromGallery).toHaveBeenCalledWith(3, [10], 1, 'sock-1');
     expect(storageStub.delete).not.toHaveBeenCalled();
   });
 
@@ -1111,6 +1097,26 @@ describe('JourneyController in demo mode', () => {
 });
 
 describe('JourneyPublicController', () => {
+  // #2553: every route asks the share service whether this browser may read the
+  // link; these stubs let it in unless a case says otherwise.
+  const rlCheck = vi.fn();
+  const rlRelease = vi.fn();
+  const rateLimitStub = { check: rlCheck, release: rlRelease } as unknown as RateLimitService;
+  const anon = {
+    cookies: {},
+    headers: { 'user-agent': 'Firefox' },
+    ip: '203.0.113.9',
+    secure: false,
+  } as unknown as Request;
+  const open = (o: Partial<JourneyService> = {}) =>
+    svc({ assertPublicAccess: vi.fn().mockResolvedValue({ id: 1 }), ...o } as Partial<JourneyService>);
+  const pub = (s: JourneyService) => new JourneyPublicController(s, storageStub, publicMediaStub, rateLimitStub);
+
+  beforeEach(() => {
+    rlCheck.mockResolvedValue(true);
+    rlRelease.mockResolvedValue(undefined);
+  });
+
   it('is addon-gated like the authenticated surface', () => {
     // Turning the Journey addon off is meant to take the feature away; without
     // this, already-published journeys stayed publicly readable.
@@ -1122,91 +1128,168 @@ describe('JourneyPublicController', () => {
   });
 
   it('GET /:token 404 / json', async () => {
-    expect(
-      await thrownAsync(() =>
-        new JourneyPublicController(
-          svc({ getPublicJourney: vi.fn().mockReturnValue(null) } as Partial<JourneyService>),
-          storageStub,
-          publicMediaStub,
-        ).get('tok'),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Not found' } });
-    expect(
-      await new JourneyPublicController(
-        svc({ getPublicJourney: vi.fn().mockReturnValue({ id: 1 }) } as Partial<JourneyService>),
-        storageStub,
-        publicMediaStub,
-      ).get('tok'),
-    ).toEqual({ id: 1 });
+    const missing = open({ getPublicJourney: vi.fn().mockReturnValue(null) });
+    expect(await thrownAsync(() => pub(missing).get('tok', anon))).toEqual({
+      status: 404,
+      body: { error: 'Not found' },
+    });
+    const getPublicJourney = vi.fn().mockReturnValue({ id: 1 });
+    expect(await pub(open({ getPublicJourney })).get('tok', anon)).toEqual({ id: 1 });
+    expect(getPublicJourney).toHaveBeenCalledWith('tok');
+  });
+
+  it('records a view against the link that passed the shared access check', async () => {
+    const recordPublicView = vi.fn().mockResolvedValue(undefined);
+    expect(await pub(open({ recordPublicView })).view('tok', anon)).toEqual({ success: true });
+    expect(recordPublicView).toHaveBeenCalledWith(1, '203.0.113.9|Firefox');
   });
 
   it('GET /:token/map-layers 404 on an unknown link, else the layers as the service cut them (JRN-04)', async () => {
-    expect(
-      await thrownAsync(() =>
-        new JourneyPublicController(
-          svc({ getPublicMapLayers: vi.fn().mockResolvedValue(null) } as Partial<JourneyService>),
-          storageStub,
-          publicMediaStub,
-        ).mapLayers('tok'),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Not found' } });
+    const missing = open({ getPublicMapLayers: vi.fn().mockResolvedValue(null) });
+    expect(await thrownAsync(() => pub(missing).mapLayers('tok', anon))).toEqual({
+      status: 404,
+      body: { error: 'Not found' },
+    });
     const layers = { places: { status: 'withheld' } };
     const getPublicMapLayers = vi.fn().mockResolvedValue(layers);
-    expect(
-      await new JourneyPublicController(
-        svc({ getPublicMapLayers } as Partial<JourneyService>),
-        storageStub,
-        publicMediaStub,
-      ).mapLayers('tok'),
-    ).toBe(layers);
+    expect(await pub(open({ getPublicMapLayers })).mapLayers('tok', anon)).toBe(layers);
     expect(getPublicMapLayers).toHaveBeenCalledWith('tok');
   });
 
+  it('every public route refuses before reading anything when the link is locked or gone (#2553)', async () => {
+    const locked = new DomainError(401, 'Password required', { details: { code: 'JOURNEY_PASSWORD_REQUIRED' } });
+    const getPublicJourney = vi.fn();
+    const getPublicMapLayers = vi.fn();
+    const validateShareTokenForPhoto = vi.fn();
+    const validateShareTokenForAsset = vi.fn();
+    const assertPublicAccess = vi.fn().mockRejectedValue(locked);
+    const s = svc({
+      assertPublicAccess,
+      getPublicJourney,
+      getPublicMapLayers,
+      validateShareTokenForPhoto,
+      validateShareTokenForAsset,
+    } as Partial<JourneyService>);
+    const refused = { status: 401, body: { error: 'Password required', code: 'JOURNEY_PASSWORD_REQUIRED' } };
+
+    expect(await thrownAsync(() => pub(s).get('tok', anon))).toEqual(refused);
+    expect(await thrownAsync(() => pub(s).mapLayers('tok', anon))).toEqual(refused);
+    expect(await thrownAsync(() => pub(s).photo('tok', 7, 'thumbnail', {} as Response, anon))).toEqual(refused);
+    expect(
+      await thrownAsync(() => pub(s).legacyPhoto('tok', 'local', 'a.jpg', 'thumbnail', {} as Response, anon)),
+    ).toEqual(refused);
+    expect(getPublicJourney).not.toHaveBeenCalled();
+    expect(getPublicMapLayers).not.toHaveBeenCalled();
+    expect(validateShareTokenForPhoto).not.toHaveBeenCalled();
+    expect(validateShareTokenForAsset).not.toHaveBeenCalled();
+  });
+
+  it('hands the share service the unlock cookie the browser sent', async () => {
+    const assertPublicAccess = vi.fn().mockResolvedValue({ id: 1 });
+    const s = open({ assertPublicAccess, getPublicJourney: vi.fn().mockReturnValue({ id: 1 }) });
+    const unlocked = { ...anon, cookies: { trek_journey_unlock: 'proof' } } as unknown as Request;
+    await pub(s).get('tok', unlocked);
+    expect(assertPublicAccess).toHaveBeenCalledWith('tok', 'proof');
+    await pub(s).get('tok', anon);
+    expect(assertPublicAccess).toHaveBeenLastCalledWith('tok', undefined);
+  });
+
+  it('POST /:token/unlock sets the link-scoped cookie and gives the attempt back', async () => {
+    const cookie = vi.fn();
+    const res = { cookie } as unknown as Response;
+    const unlockPublicLink = vi.fn().mockResolvedValue({ proof: 'p', expiresAt: null });
+    const answer = await pub(open({ unlockPublicLink })).unlock('tok', { password: 'pw' }, anon, res);
+
+    expect(answer).toEqual({ success: true });
+    expect(unlockPublicLink).toHaveBeenCalledWith('tok', 'pw');
+    expect(cookie).toHaveBeenCalledWith(
+      'trek_journey_unlock',
+      'p',
+      expect.objectContaining({ httpOnly: true, secure: false, sameSite: 'lax', path: '/api/public/journey/tok' }),
+    );
+    expect(rlCheck).toHaveBeenCalledWith('journey_unlock', '203.0.113.9|tok', 10, 15 * 60 * 1000, expect.any(Number));
+    expect(rlRelease).toHaveBeenCalledWith('journey_unlock', '203.0.113.9|tok', 15 * 60 * 1000, expect.any(Number));
+  });
+
+  it('POST /:token/unlock marks the cookie Secure only on an HTTPS request', async () => {
+    const cookie = vi.fn();
+    const unlockPublicLink = vi.fn().mockResolvedValue({ proof: 'p', expiresAt: null });
+    const https = { ...anon, secure: true } as unknown as Request;
+    await pub(open({ unlockPublicLink })).unlock('tok', { password: 'pw' }, https, { cookie } as unknown as Response);
+    expect(cookie.mock.calls[0]?.[2]).toMatchObject({ secure: true });
+  });
+
+  it('POST /:token/unlock on a link without a password sets nothing', async () => {
+    const cookie = vi.fn();
+    const s = open({ unlockPublicLink: vi.fn().mockResolvedValue(null) });
+    const answer = await pub(s).unlock('tok', { password: 'pw' }, anon, { cookie } as unknown as Response);
+    expect(answer).toEqual({ success: true });
+    expect(cookie).not.toHaveBeenCalled();
+  });
+
+  it('POST /:token/unlock keeps a wrong password counted and refuses with 429 once the limit is reached', async () => {
+    const wrong = new DomainError(401, 'Wrong password', { details: { code: 'JOURNEY_PASSWORD_INVALID' } });
+    const unlockPublicLink = vi.fn().mockRejectedValue(wrong);
+    const cookie = vi.fn();
+    const res = { cookie } as unknown as Response;
+    const ctl = pub(open({ unlockPublicLink }));
+    expect(await thrownAsync(() => ctl.unlock('tok', { password: 'x' }, anon, res))).toEqual({
+      status: 401,
+      body: { error: 'Wrong password', code: 'JOURNEY_PASSWORD_INVALID' },
+    });
+    expect(rlRelease).not.toHaveBeenCalled();
+
+    rlCheck.mockResolvedValue(false);
+    expect(await thrownAsync(() => ctl.unlock('tok', { password: 'x' }, anon, res))).toEqual({
+      status: 429,
+      body: { error: 'Too many attempts. Please try again later.' },
+    });
+    expect(unlockPublicLink).toHaveBeenCalledTimes(1);
+    expect(cookie).not.toHaveBeenCalled();
+  });
+
   it('photo proxy 404 on invalid token, else streams', async () => {
+    const invalid = open({ validateShareTokenForPhoto: vi.fn().mockReturnValue(null) });
     expect(
       await thrownAsync(() =>
-        new JourneyPublicController(
-          svc({ validateShareTokenForPhoto: vi.fn().mockReturnValue(null) } as Partial<JourneyService>),
-          storageStub,
-          publicMediaStub,
-        ).photo('tok', 7, 'thumbnail', {} as Response),
+        pub(invalid).photo('tok', 7, 'thumbnail', { setHeader: vi.fn() } as unknown as Response, anon),
       ),
-    ).toEqual({ status: 404, body: { error: 'Not found' } });
+    ).toEqual({
+      status: 404,
+      body: { error: 'Not found' },
+    });
     const streamPhoto = vi.fn().mockResolvedValue(undefined);
-    const s = svc({
-      validateShareTokenForPhoto: vi.fn().mockReturnValue({ ownerId: 2 }),
-      streamPhoto,
-    } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).photo('tok', 7, 'original', {} as Response);
-    expect(streamPhoto).toHaveBeenCalledWith({}, 2, 7, 'original');
+    const s = open({ validateShareTokenForPhoto: vi.fn().mockReturnValue({ ownerId: 2 }), streamPhoto });
+    await pub(s).photo('tok', 7, 'original', { setHeader: vi.fn() } as unknown as Response, anon);
+    expect(streamPhoto).toHaveBeenCalledWith(
+      expect.objectContaining({ setHeader: expect.any(Function) }),
+      2,
+      7,
+      'original',
+    );
   });
 
   it('legacy photo proxy: 404 invalid token, immich path streams', async () => {
+    const invalid = open({ validateShareTokenForAsset: vi.fn().mockReturnValue(null) });
     expect(
       await thrownAsync(() =>
-        new JourneyPublicController(
-          svc({ validateShareTokenForAsset: vi.fn().mockReturnValue(null) } as Partial<JourneyService>),
-          storageStub,
-          publicMediaStub,
-        ).legacyPhoto('tok', 'immich', 'a1', 'thumbnail', {} as Response),
+        pub(invalid).legacyPhoto(
+          'tok',
+          'immich',
+          'a1',
+          'thumbnail',
+          { setHeader: vi.fn() } as unknown as Response,
+          anon,
+        ),
       ),
     ).toEqual({ status: 404, body: { error: 'Not found' } });
     // One call for every provider now, with the ids in a ref instead of in a
     // per-provider argument order.
     const streamProviderAsset = vi.fn().mockResolvedValue(undefined);
-    const s = svc({
-      validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }),
-      streamProviderAsset,
-    } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-      'tok',
-      'immich',
-      'a1',
-      'original',
-      {} as Response,
-    );
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }), streamProviderAsset });
+    await pub(s).legacyPhoto('tok', 'immich', 'a1', 'original', { setHeader: vi.fn() } as unknown as Response, anon);
     expect(streamProviderAsset).toHaveBeenCalledWith(
-      {},
+      expect.objectContaining({ setHeader: expect.any(Function) }),
       'immich',
       { userId: 5, ownerId: 5, assetId: 'a1' },
       'original',
@@ -1215,29 +1298,51 @@ describe('JourneyPublicController', () => {
 
   it('photo proxy streams thumbnails too', async () => {
     const streamPhoto = vi.fn().mockResolvedValue(undefined);
-    const s = svc({
+    const s = open({ validateShareTokenForPhoto: vi.fn().mockReturnValue({ ownerId: 3 }), streamPhoto });
+    await pub(s).photo('tok', 7, 'thumbnail', { setHeader: vi.fn() } as unknown as Response, anon);
+    expect(streamPhoto).toHaveBeenCalledWith(
+      expect.objectContaining({ setHeader: expect.any(Function) }),
+      3,
+      7,
+      'thumbnail',
+    );
+  });
+
+  it('both photo proxies hand a preview on as one (#2874), and any other size as the original', async () => {
+    const streamPhoto = vi.fn().mockResolvedValue(undefined);
+    const streamProviderAsset = vi.fn().mockResolvedValue(undefined);
+    const s = open({
       validateShareTokenForPhoto: vi.fn().mockReturnValue({ ownerId: 3 }),
+      validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 3 }),
       streamPhoto,
-    } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).photo('tok', 7, 'thumbnail', {} as Response);
-    expect(streamPhoto).toHaveBeenCalledWith({}, 3, 7, 'thumbnail');
+      streamProviderAsset,
+    });
+    const proxy = pub(s);
+    await proxy.photo('tok', 7, 'preview', { setHeader: vi.fn() } as unknown as Response, anon);
+    await proxy.photo('tok', 7, 'huge', { setHeader: vi.fn() } as unknown as Response, anon);
+    await proxy.legacyPhoto('tok', 'immich', 'a1', 'preview', { setHeader: vi.fn() } as unknown as Response, anon);
+    expect(streamPhoto.mock.calls.map((call) => call[3])).toEqual(['preview', 'original']);
+    expect(streamProviderAsset).toHaveBeenCalledWith(
+      expect.objectContaining({ setHeader: expect.any(Function) }),
+      'immich',
+      { userId: 3, ownerId: 3, assetId: 'a1' },
+      'preview',
+    );
   });
 
   it('legacy photo proxy: synology streams, and a failure becomes a 404 json', async () => {
     const streamProviderAsset = vi.fn().mockResolvedValue(undefined);
-    const s = svc({
-      validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }),
-      streamProviderAsset,
-    } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }), streamProviderAsset });
+    await pub(s).legacyPhoto(
       'tok',
       'synologyphotos',
       'a1',
       'thumbnail',
-      {} as Response,
+      { setHeader: vi.fn() } as unknown as Response,
+      anon,
     );
     expect(streamProviderAsset).toHaveBeenCalledWith(
-      {},
+      expect.objectContaining({ setHeader: expect.any(Function) }),
       'synologyphotos',
       { userId: 5, ownerId: 5, assetId: 'a1' },
       'thumbnail',
@@ -1245,18 +1350,12 @@ describe('JourneyPublicController', () => {
 
     const status = vi.fn().mockReturnThis();
     const json = vi.fn();
-    const res = { status, json } as unknown as Response;
-    const failing = svc({
+    const res = { status, json, setHeader: vi.fn() } as unknown as Response;
+    const failing = open({
       validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 0 }),
       streamProviderAsset: vi.fn().mockRejectedValue(new Error('no synology')),
-    } as Partial<JourneyService>);
-    await new JourneyPublicController(failing, storageStub, publicMediaStub).legacyPhoto(
-      'tok',
-      'synologyphotos',
-      'a1',
-      'original',
-      res,
-    );
+    });
+    await pub(failing).legacyPhoto('tok', 'synologyphotos', 'a1', 'original', res, anon);
     expect(status).toHaveBeenCalledWith(404);
     expect(json).toHaveBeenCalledWith({ error: 'Provider not supported' });
   });
@@ -1268,18 +1367,9 @@ describe('JourneyPublicController', () => {
     const streamProviderAsset = vi.fn().mockReturnValue(null);
     const status = vi.fn().mockReturnThis();
     const json = vi.fn();
-    const res = { status, json } as unknown as Response;
-    const s = svc({
-      validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }),
-      streamProviderAsset,
-    } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-      'tok',
-      'photoprism',
-      'a1',
-      'original',
-      res,
-    );
+    const res = { status, json, setHeader: vi.fn() } as unknown as Response;
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }), streamProviderAsset });
+    await pub(s).legacyPhoto('tok', 'photoprism', 'a1', 'original', res, anon);
     expect(status).toHaveBeenCalledWith(404);
     expect(json).toHaveBeenCalledWith({ error: 'Provider not supported' });
   });
@@ -1289,19 +1379,10 @@ describe('JourneyPublicController', () => {
     // may choose from the URL. The share service resolves it, falling back to
     // the journey owner when the photo row carries no owner_id.
     const streamProviderAsset = vi.fn().mockResolvedValue(undefined);
-    const s = svc({
-      validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 3 }),
-      streamProviderAsset,
-    } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-      'tok',
-      'immich',
-      'a1',
-      'original',
-      {} as Response,
-    );
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 3 }), streamProviderAsset });
+    await pub(s).legacyPhoto('tok', 'immich', 'a1', 'original', { setHeader: vi.fn() } as unknown as Response, anon);
     expect(streamProviderAsset).toHaveBeenCalledWith(
-      {},
+      expect.objectContaining({ setHeader: expect.any(Function) }),
       'immich',
       { userId: 3, ownerId: 3, assetId: 'a1' },
       'original',
@@ -1310,36 +1391,31 @@ describe('JourneyPublicController', () => {
 
   it('legacy photo proxy: local provider 404s when the object does not exist', async () => {
     storageExists.mockResolvedValue(false);
-    const s = svc({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) } as Partial<JourneyService>);
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) });
     expect(
       await thrownAsync(() =>
-        new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
+        pub(s).legacyPhoto(
           'tok',
           'local',
           'gone.jpg',
           'thumbnail',
-          {} as Response,
+          { setHeader: vi.fn() } as unknown as Response,
+          anon,
         ),
       ),
     ).toEqual({ status: 404, body: { error: 'Not found' } });
     expect(storageSendToResponse).not.toHaveBeenCalled();
   });
 
-  it('legacy photo proxy: local provider serves through storage with the day cache header', async () => {
+  it('legacy photo proxy: local provider serves through storage without allowing cached access', async () => {
     storageExists.mockResolvedValue(true);
     storageSendToResponse.mockResolvedValue(undefined);
-    const set = vi.fn();
-    const res = { set } as unknown as Response;
-    const s = svc({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-      'tok',
-      'local',
-      'photo.jpg',
-      'original',
-      res,
-    );
+    const setHeader = vi.fn();
+    const res = { setHeader } as unknown as Response;
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) });
+    await pub(s).legacyPhoto('tok', 'local', 'photo.jpg', 'original', res, anon);
     expect(storageExists).toHaveBeenCalledWith('journey', 'photo.jpg');
-    expect(set).toHaveBeenCalledWith('Cache-Control', 'public, max-age=86400');
+    expect(setHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
     // The location-free copy goes out, never the stored original.
     expect(renditionFor).toHaveBeenCalledWith('journey', 'photo.jpg');
     expect(storageSendToResponse).toHaveBeenCalledWith('journey', 'public/photo.jpg', res);
@@ -1349,15 +1425,9 @@ describe('JourneyPublicController', () => {
     storageExists.mockResolvedValue(true);
     renditionFor.mockRejectedValueOnce(new RenditionPendingError());
     const json = vi.fn();
-    const res = { set: vi.fn(), status: vi.fn(() => ({ json })) } as unknown as Response;
-    const s = svc({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) } as Partial<JourneyService>);
-    await new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-      'tok',
-      'local',
-      'clip.mp4',
-      'original',
-      res,
-    );
+    const res = { set: vi.fn(), setHeader: vi.fn(), status: vi.fn(() => ({ json })) } as unknown as Response;
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) });
+    await pub(s).legacyPhoto('tok', 'local', 'clip.mp4', 'original', res, anon);
     expect(res.status).toHaveBeenCalledWith(503);
     expect(res.set).toHaveBeenCalledWith('Retry-After', '10');
     expect(storageSendToResponse).not.toHaveBeenCalled();
@@ -1366,36 +1436,23 @@ describe('JourneyPublicController', () => {
   it('legacy photo proxy: a local file that cannot be cleaned is a 404, not the original', async () => {
     storageExists.mockResolvedValue(true);
     renditionFor.mockResolvedValueOnce(null);
-    const res = { set: vi.fn() } as unknown as Response;
-    const s = svc({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) } as Partial<JourneyService>);
-    expect(
-      await thrownAsync(() =>
-        new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-          'tok',
-          'local',
-          'a.bmp',
-          'original',
-          res,
-        ),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Not found' } });
+    const res = { set: vi.fn(), setHeader: vi.fn() } as unknown as Response;
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) });
+    expect(await thrownAsync(() => pub(s).legacyPhoto('tok', 'local', 'a.bmp', 'original', res, anon))).toEqual({
+      status: 404,
+      body: { error: 'Not found' },
+    });
     expect(storageSendToResponse).not.toHaveBeenCalled();
   });
 
   it('legacy photo proxy: local provider cannot escape uploads/journey via a traversal asset id', async () => {
     storageExists.mockResolvedValue(true);
     storageSendToResponse.mockResolvedValue(undefined);
-    const res = { set: vi.fn() } as unknown as Response;
-    const s = svc({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) } as Partial<JourneyService>);
+    const res = { set: vi.fn(), setHeader: vi.fn() } as unknown as Response;
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) });
 
     // Express decodes %2F in a single path param to '/', so the handler sees this.
-    await new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-      'tok',
-      'local',
-      '../../files/secret.pdf',
-      'original',
-      res,
-    );
+    await pub(s).legacyPhoto('tok', 'local', '../../files/secret.pdf', 'original', res, anon);
 
     // basename() collapses the traversal before the storage lookup, and central
     // key validation (storage-keys.ts) rejects anything that still carries a
@@ -1408,18 +1465,13 @@ describe('JourneyPublicController', () => {
     // '..' survives basename(); storage.exists rejects it as an invalid key,
     // which the handler reads as a miss.
     storageExists.mockRejectedValue(new Error('invalid storage key: journey/..'));
-    const s = svc({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) } as Partial<JourneyService>);
-    expect(
-      await thrownAsync(() =>
-        new JourneyPublicController(s, storageStub, publicMediaStub).legacyPhoto(
-          'tok',
-          'local',
-          '..',
-          'original',
-          {} as Response,
-        ),
-      ),
-    ).toEqual({ status: 404, body: { error: 'Not found' } });
+    const s = open({ validateShareTokenForAsset: vi.fn().mockReturnValue({ ownerId: 5 }) });
+    const read = () =>
+      pub(s).legacyPhoto('tok', 'local', '..', 'original', { setHeader: vi.fn() } as unknown as Response, anon);
+    expect(await thrownAsync(read)).toEqual({
+      status: 404,
+      body: { error: 'Not found' },
+    });
     expect(storageSendToResponse).not.toHaveBeenCalled();
   });
 });

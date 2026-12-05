@@ -40,12 +40,20 @@ export async function runSchemaBootstrap(orm: AnyOrm, { snapshot }: { snapshot: 
   // what it already has is recorded in the same transaction as the run, or the
   // run would replay the whole history over it (see legacy-baseline.ts). Every
   // other database just gets its pending migrations.
-  await migrateToHead(
-    connection,
-    migrator,
-    undefined,
-    undefined,
-    snapshot ? preMigrateSnapshot(connection) : NO_SAFETY_NET,
+  //
+  // In a request context of its own (#3264): a migration's getEntityManager()
+  // pins the migration's transaction on the EntityManager of the context it
+  // runs in. A restore migrates inside the admin's HTTP request, so that was
+  // the request's, which then failed every later read with "Transaction is
+  // already committed" (the storage registry reload, the audit row).
+  await withRequestContext(orm, () =>
+    migrateToHead(
+      connection,
+      migrator,
+      undefined,
+      undefined,
+      snapshot ? preMigrateSnapshot(connection) : NO_SAFETY_NET,
+    ),
   );
   await finishSchemaBootstrap(orm);
 }

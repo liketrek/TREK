@@ -73,7 +73,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
     dawarichEnabled, dawarichTrailShown, toggleDawarichTrail, dawarichTrail, dawarichHiddenDates,
     followTrack, roadtripViaCounts,
     allowedFileTypes, tripMembers, setTripMembers, refreshMembers, loadAccommodations,
-    TRANSPORT_TYPES, TRIP_TABS, activeTab, setActiveTab, handleTabChange,
+    TRANSPORT_TYPES, TRIP_TABS, activeTab, setActiveTab, handleTabChange, planMapKept, tourMapKept, tourStageClass,
     leftWidth, rightWidth,
     leftHidden, rightHidden, toggleLeft, toggleRight,
     startResizeLeft, startResizeRight, nudgeLeft, nudgeRight, resizing, resizeMin, resizeMaxLeft, resizeMaxRight,
@@ -259,8 +259,8 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
             plugins with a tab here, floating bottom overlay for the rest. */}
         <TripWarningsBanner tripId={tripId} onOpenPluginTab={(pid) => handleTabChange(`plugin:${pid}`)} />
 
-        {activeTab === 'plan' && (
-          <div style={{ position: 'absolute', inset: 0 }}>
+        {(activeTab === 'plan' || planMapKept) && (
+          <div className={activeTab === 'plan' ? undefined : 'invisible'} style={{ position: 'absolute', inset: 0 }}>
             <PlanMapStage
               tripId={tripId} trip={trip} can={can} days={days} places={places} reservations={reservations} isMobile={isMobile}
               selectedDayId={selectedDayId} selectedPlaceId={selectedPlaceId} selectedPlace={selectedPlace} showDayDetail={showDayDetail} handleSelectDay={handleSelectDay}
@@ -407,11 +407,11 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
             <div className="hidden md:block" style={{ position: 'absolute', right: 10, top: 10, bottom: 10, zIndex: 20 }}>
               <PanelTab side="right" hidden={rightHidden} label={rightHidden ? t('trip.mobilePlaces') : t('common.collapse')} onToggle={toggleRight} />
 
-              <div style={{
+              <div className={roadtripActive ? 'trek-desktop-panel bg-surface' : undefined} style={{
                 width: rightHidden ? 0 : rightWidth, height: '100%',
-                background: 'var(--sidebar-bg)',
-                backdropFilter: 'blur(24px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                background: roadtripActive ? undefined : 'var(--sidebar-bg)',
+                backdropFilter: roadtripActive ? undefined : 'blur(24px) saturate(180%)',
+                WebkitBackdropFilter: roadtripActive ? undefined : 'blur(24px) saturate(180%)',
                 boxShadow: rightHidden ? 'none' : 'var(--sidebar-shadow)',
                 borderRadius: 16,
                 overflow: 'hidden', display: 'flex', flexDirection: 'column',
@@ -617,8 +617,8 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
           </div>
         )}
 
-        {activeTab === 'tour-planner' && enabledAddons.tours && !isMobile && (
-          <TourGpxDropZone gpxImport={tourGpxImport} canEdit={canPlaceEdit} className="absolute inset-0">
+        {(activeTab === 'tour-planner' || tourMapKept) && enabledAddons.tours && !isMobile && (
+          <TourGpxDropZone gpxImport={tourGpxImport} canEdit={canPlaceEdit} className={tourStageClass}>
             <TourPlannerMapStage
               tripId={tripId} mapTileUrl={mapTileUrl} leftHidden={leftHidden} rightHidden={rightHidden} t={t}
               tourPlanner={tourPlanner} tourMap={tourMap} locationSearch={locationSearch} canPlaceEdit={canPlaceEdit}
@@ -627,15 +627,14 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
             />
             <div className="hidden md:block" style={{ position: 'absolute', left: 10, top: 10, bottom: 10, zIndex: 20 }}>
               <PanelTab hidden={leftHidden} label={leftHidden ? t('trip.mobilePlan') : t('common.collapse')} onToggle={toggleLeft} />
-              <div style={{
+              <div className="trek-desktop-panel trek-tour-panel bg-surface" style={{
                 width: leftHidden ? 0 : leftPanelPx, height: '100%', position: 'relative',
-                background: 'var(--sidebar-bg)', backdropFilter: 'blur(24px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(24px) saturate(180%)', boxShadow: leftHidden ? 'none' : 'var(--sidebar-shadow)',
+                boxShadow: leftHidden ? 'none' : 'var(--sidebar-shadow)',
                 borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column',
                 transition: resizing ? 'none' : 'width 0.25s ease', opacity: leftHidden ? 0 : 1,
               }}>
                 {!leftHidden && <PanelResizeHandle side="left" width={leftWidth} min={resizeMin} max={resizeMaxLeft} onStart={startResizeLeft} onNudge={nudgeLeft} />}
-                <LazyPanel id="tour-planner-rail"><TourWorkspaceRail workspace={pageState} canEdit={canPlaceEdit} canAssign={canDayEdit} /></LazyPanel>
+                <LazyPanel id="tour-planner-rail"><TourWorkspaceRail workspace={pageState} canEdit={canPlaceEdit} canAssign={canDayEdit} desktopLayout /></LazyPanel>
               </div>
             </div>
             <div className="absolute bottom-[10px] right-[10px] top-[10px] z-20 hidden md:block">
@@ -649,14 +648,11 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
                 </button>
               </Tooltip>
               <div
-                className="h-full overflow-hidden rounded-2xl"
+                className="trek-desktop-panel trek-tour-panel h-full overflow-hidden rounded-2xl bg-surface"
                 style={{
                   width: rightHidden ? 0 : rightWidth,
                   opacity: rightHidden ? 0 : 1,
                   transition: resizing ? 'opacity 0.25s ease' : 'width 0.25s ease, opacity 0.25s ease',
-                  background: 'var(--sidebar-bg)',
-                  backdropFilter: 'blur(24px) saturate(180%)',
-                  WebkitBackdropFilter: 'blur(24px) saturate(180%)',
                   boxShadow: rightHidden ? 'none' : 'var(--sidebar-shadow)',
                 }}
               >
@@ -685,7 +681,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
         )}
 
         {activeTab === 'transports' && (
-          <div style={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 'var(--bottom-nav-h)' }}>
+          <div className="trek-desktop-panel" style={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 'var(--bottom-nav-h)' }}>
             <LazyPanel id="transports">
               <ReservationsPanel
                 tripId={tripId}
@@ -717,7 +713,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
         )}
 
         {activeTab === 'buchungen' && (
-          <div style={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 'var(--bottom-nav-h)' }}>
+          <div className="trek-desktop-panel" style={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 'var(--bottom-nav-h)' }}>
             <LazyPanel id="buchungen">
               <ReservationsPanel
                 tripId={tripId}
@@ -742,13 +738,13 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
         )}
 
         {activeTab === 'listen' && (
-          <div style={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', width: '100%', paddingBottom: 'var(--bottom-nav-h)' }}>
+          <div className="trek-desktop-panel" style={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', width: '100%', paddingBottom: 'var(--bottom-nav-h)' }}>
             <ListsContainer tripId={tripId} packingItems={packingItems} todoItems={todoItems} />
           </div>
         )}
 
         {activeTab === 'finanzplan' && (
-          <div style={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', width: '100%', paddingBottom: 'var(--bottom-nav-h)' }}>
+          <div className="trek-desktop-panel" style={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', width: '100%', paddingBottom: 'var(--bottom-nav-h)' }}>
             <LazyPanel id="finanzplan">
               <CostsPanel tripId={tripId} tripMembers={tripMembers} />
             </LazyPanel>
@@ -756,7 +752,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
         )}
 
         {activeTab === 'dateien' && (
-          <div style={{ height: '100%', overflow: 'hidden', overscrollBehavior: 'contain', paddingBottom: 'var(--bottom-nav-h)' }}>
+          <div className="trek-desktop-panel" style={{ height: '100%', overflow: 'hidden', overscrollBehavior: 'contain', paddingBottom: 'var(--bottom-nav-h)' }}>
             <LazyPanel id="dateien">
               <FileManager
                 files={files || []}
@@ -775,7 +771,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
         )}
 
         {activeTab === 'collab' && (
-          <div style={{ position: 'absolute', top: 0, insetInline: 0, bottom: 'var(--bottom-nav-h)', overflow: 'hidden' }}>
+          <div className="trek-desktop-panel" style={{ position: 'absolute', top: 0, insetInline: 0, bottom: 'var(--bottom-nav-h)', overflow: 'hidden' }}>
             <LazyPanel id="collab">
               <CollabPanel tripId={tripId} tripMembers={tripMembers} collabFeatures={collabFeatures} />
             </LazyPanel>

@@ -3,7 +3,7 @@ import FlightMiniMap, { FLIGHT_MAP_CREDIT } from '../../../../components/Planner
 import { useFlightLiveCard, type FlightTimeCell } from '../../../../components/Planner/flightLive/useFlightLiveCard';
 import { useTranslation } from '../../../../i18n';
 import type { DelayTone } from '../../../../utils/flightLiveModel';
-import { INNER_CLS, StatBox } from './MTripSheetUi';
+import { StatBox } from './MTripSheetUi';
 
 type CardTone = 'live' | 'done' | 'planned';
 
@@ -24,13 +24,13 @@ const HEAD: Record<CardTone, { band: string; dot: string }> = {
 };
 
 const BADGE =
-  'inline-flex flex-none items-center gap-[5px] rounded-full bg-[color:var(--m-inner)] px-[7px] py-[2px] font-geist text-caption font-bold shadow-sm';
+  'inline-flex flex-none items-center gap-[5px] rounded-full bg-m-ic px-[7px] py-[2px] text-caption font-semibold';
 
 /** The time that counts on a tile, the planned one struck beside it; both ends' tiles are the same size. */
 function TimeTile({ cell, end }: { cell: FlightTimeCell; end?: boolean }) {
   return (
     <span
-      className={`mt-auto flex w-full items-baseline gap-[5px] rounded-[10px] bg-[color:var(--m-inner)] px-[9px] py-[6px] tabular-nums shadow-sm ${end ? 'justify-end' : 'justify-start'}`}
+      className={`mt-auto flex w-full items-baseline gap-[5px] rounded-[8px] bg-m-ic px-[9px] py-[6px] tabular-nums ${end ? 'justify-end' : 'justify-start'}`}
     >
       {cell.planned && <s className="font-geist text-caption text-m-faint">{cell.planned}</s>}
       <span className="font-geist text-subtitle font-bold leading-tight text-m-ink">{cell.value}</span>
@@ -95,7 +95,7 @@ export default function MFlightLiveCard({ tripId, reservationId, legIndex, legLa
 
   return (
     <section
-      className={`mt-[14px] overflow-hidden rounded-[18px] ${INNER_CLS}`}
+      className="mt-4 overflow-hidden rounded-[14px] bg-m-ic"
       aria-label={`${leg.flight_number} ${card.headline}`}
     >
       <div className={`flex items-center gap-[5px] px-[10px] py-[7px] ${head.band}`}>

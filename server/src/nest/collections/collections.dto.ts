@@ -22,6 +22,7 @@ import {
   collectionLabelAssignRequestSchema,
   collectionImportRequestSchema,
   collectionGpxReadRequestSchema,
+  collectionPlacesReorderRequestSchema,
 } from '@trek/shared';
 
 import { createZodDto } from 'nestjs-zod';
@@ -56,3 +57,4 @@ export class CollectionLabelUpdateDto extends createZodDto(collectionLabelUpdate
 export class CollectionLabelAssignDto extends createZodDto(collectionLabelAssignRequestSchema) {}
 export class CollectionImportDto extends createZodDto(collectionImportRequestSchema) {}
 export class CollectionGpxReadDto extends createZodDto(collectionGpxReadRequestSchema) {}
+export class CollectionPlacesReorderDto extends createZodDto(collectionPlacesReorderRequestSchema) {}

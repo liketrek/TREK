@@ -1,8 +1,7 @@
-import { BedDouble, ChevronDown, ChevronUp, Clock, Footprints, Pencil, Route, StickyNote, Ticket, X, Zap } from 'lucide-react'
+import { BedDouble, ChevronDown, ChevronRight, ChevronUp, Footprints, MoreHorizontal, Ticket, TramFront, Zap } from 'lucide-react'
 import { routeModeIcon } from '../../../../components/Planner/routeModes'
 import type { ReactNode, MouseEvent, CSSProperties } from 'react'
 import PlaceAvatar from '../../../../components/shared/PlaceAvatar'
-import { getCategoryIcon } from '../../../../components/shared/categoryIcons'
 import MarkdownText from '../../../../components/shared/MarkdownText'
 import { BlurredCode } from '../../../../components/shared/BookingCode'
 import { useBlurBookingCodes } from '../../../../hooks/useBlurBookingCodes'
@@ -11,9 +10,9 @@ import { noteSurface } from '../../../../components/Planner/noteSurface'
 import { getDisplayTimeForDay, getSpanPhase } from '../../../../utils/dayMerge'
 import { formatTime, splitReservationDateTime } from '../../../../utils/formatters'
 import { transportSubtitle, type TransitMeta, type TransportEntry } from './planTimelineModel'
-import { splitNoteTime } from '../lib/dayNotes'
+import { splitNoteTime } from '../../../../utils/dayNoteTime'
 import type { DragRowProps } from './useMPlanDragReorder'
-import type { TransitLegDisplay } from '../../../../components/Planner/transitDisplay'
+import { TransitLineBadge, type TransitLegDisplay } from '../../../../components/Planner/transitDisplay'
 import type { Assignment, DayNote, Place, Reservation, RouteSegment, TranslationFn } from '../../../../types'
 import { formatScheduleMinutes } from '../../../../components/Plugins/PluginDaySchedule'
 import type { PluginDayScheduleItem } from '../../../../api/client'
@@ -26,14 +25,15 @@ import type { WalkLate } from '../../../../components/Tours/walk/walkTransit'
 import { flowText } from '../../../../utils/flowText'
 import { useTripStore } from '../../../../store/tripStore'
 import { MPlanFlightLine } from '../MFlightLiveStrip'
+import MIconBtn from '../../../components/MIconBtn'
+import MItineraryBookingCard, { ITINERARY_TIME_CHIP as TIME_CHIP } from '../MItineraryBookingCard'
 
 /**
  * The five row types of the mobile day timeline (place / manual transport /
  * auto-transit with collapsible legs / travel-time connector / note), each in
- * its go and edit variant. Edit rows swap the left avatar for right-hand action
- * circles.
+ * its go and edit variant. Edit mode shows row actions beside the content.
  *
- * Reordering has two paths: the up/down stack, and — since #1997 — a long-press
+ * Reordering uses explicit move actions or a long-press
  * drag carried by `utils/touchDragBridge`. `drag` below is the second one's props;
  * it is undefined outside edit mode, which is what keeps a plain scroll a scroll.
  */
@@ -124,12 +124,11 @@ function AvatarRing({ children, className = '', style }: { children: ReactNode; 
   )
 }
 
-const TIME_CHIP = 'flex-none whitespace-nowrap rounded-[6px] bg-[color:var(--m-ic)] px-[6px] py-px font-geist text-[0.65625rem] font-semibold'
 const ROW_CODE = 'flex-none whitespace-nowrap font-geist text-[0.71875rem] text-m-muted'
 
 // ── b3) Place row ────────────────────────────────────────────────────────────
 
-export function PlaceRow({ assignment, stopNumber, fullPlace, tour, linkedReservations, chrome, reorder, drag, onOpen, onEdit, onRemove, overrun }: {
+export function PlaceRow({ assignment, stopNumber, fullPlace, tour, linkedReservations, chrome, drag, onOpen, onActions, overrun }: {
   assignment: Assignment
   /** Its number on the map (#2584); none for a service stop. */
   stopNumber?: number
@@ -139,15 +138,12 @@ export function PlaceRow({ assignment, stopNumber, fullPlace, tour, linkedReserv
   overrun?: TourOverrun | null
   linkedReservations: Reservation[]
   chrome: RowChrome
-  reorder: ReactNode
   drag?: RowDrag
   onOpen: () => void
-  onEdit?: () => void
-  onRemove: () => void
+  onActions: () => void
 }) {
   const { t } = chrome
   const place = assignment.place
-  const CatIcon = getCategoryIcon(place?.category?.icon)
   const time = fmtTime(place?.place_time, chrome)
   const blurCodes = useBlurBookingCodes()
   // One line per booking on the stop (#2201). A single one keeps the bare
@@ -171,86 +167,82 @@ export function PlaceRow({ assignment, stopNumber, fullPlace, tour, linkedReserv
     : place?.address || place?.description || ''
 
   return (
-    // Stays a div: in editing mode the row carries its own action circles and
-    // reorder controls, which may not be nested inside a <button>. The key
-    // handler is guarded on currentTarget so Enter/Space on one of those
-    // controls does not also open the row — a mouse click would not either.
-    <div
-      {...dragProps(drag)}
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}
-      className={`flex cursor-pointer items-center gap-2.5 py-1.5 ${dragClass(drag)}`}
-    >
-      {!chrome.editing && (
-        <span className="relative flex-none">
-        <AvatarRing className="shadow-[0_3px_8px_-3px_rgba(0,0,0,.4)]">
-          {tour ? <TourDayRowIcon type={tour.tour_type} /> : <PlaceAvatar
-            place={fullPlace ?? {
-              id: place?.id ?? assignment.place_id,
-              name: place?.name ?? '',
-              image_url: place?.image_url ?? null,
-              google_place_id: place?.google_place_id ?? null,
-              osm_id: null,
-              lat: place?.lat ?? null,
-              lng: place?.lng ?? null,
-            }}
-            size={27}
-            category={place?.category ? { color: place.category.color ?? undefined, icon: place.category.icon ?? undefined } : null}
-          />}
-        </AvatarRing>
-        {stopNumber != null && <span className="m-stop-num" aria-hidden="true">{stopNumber}</span>}
+    <div {...dragProps(drag)} className={`flex items-center gap-2.5 py-1.5 ${dragClass(drag)}`}>
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onOpen}
+        onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}
+        className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5"
+      >
+        <span className="relative mt-px flex-none">
+          <AvatarRing className="m-glass-elevated">
+            {tour ? <TourDayRowIcon type={tour.tour_type} /> : <PlaceAvatar
+              place={fullPlace ?? {
+                id: place?.id ?? assignment.place_id,
+                name: place?.name ?? '',
+                image_url: place?.image_url ?? null,
+                google_place_id: place?.google_place_id ?? null,
+                osm_id: null,
+                lat: place?.lat ?? null,
+                lng: place?.lng ?? null,
+              }}
+              size={27}
+              category={place?.category ? { color: place.category.color ?? undefined, icon: place.category.icon ?? undefined } : null}
+            />}
+          </AvatarRing>
+          {stopNumber != null && <span className="m-stop-num" aria-hidden="true">{stopNumber}</span>}
         </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          {tour ? (chrome.editing && <TourDayRowIcon type={tour.tour_type} size={20} />) : <CatIcon size={12} strokeWidth={2.2} className="flex-none text-m-muted" />}
-          <span dir="auto" className="min-w-0 truncate text-[0.875rem] font-semibold">{place?.name}</span>
-          {bookingLines.length > 0 && (
-            <span className="flex flex-none items-center gap-1 rounded-full bg-[color:var(--m-ic)] px-[7px] py-[2px] text-[0.5625rem] font-bold tracking-[.04em]">
-              <Ticket size={10} strokeWidth={2.2} />
-              {t('mobileTrip.resBadge')}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-h-5 items-start justify-between gap-1.5">
+            <span dir="auto" className="line-clamp-2 min-w-0 text-body font-semibold leading-5">{place?.name}</span>
+            {time && !tour && <span dir="ltr" className={`${TIME_CHIP} tabular-nums text-m-ink`}>{time}</span>}
+          </div>
+          {tour && <div className="mt-[2px]"><TourDayRowFacts tour={tour} assignmentId={assignment.id} mobile /></div>}
+          {tour && time && (
+            <span className={`mt-1 inline-block ${TIME_CHIP}`}>
+              <TourDayTimeText entry={tourDayEntryOf(assignment)} tour={tour} mobile />
             </span>
           )}
+          {sub && (
+            <div className="mt-px flex min-w-0 items-center gap-1.5">
+              {bookingLines.length > 0 && (
+                <>
+                  <Ticket size={12} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+                  <span className="sr-only">{t('mobileTrip.resBadge')}</span>
+                </>
+              )}
+              <MarkdownText clamp className="min-w-0 text-caption leading-tight text-m-muted">{sub}</MarkdownText>
+              {bookingLines[0]?.code && <BlurredCode interactive={false} className={ROW_CODE}>{bookingLines[0].code}</BlurredCode>}
+            </div>
+          )}
+          {bookingLines.slice(1).map(line => (
+            <div key={line.id} className="mt-1 flex min-w-0 items-center gap-1.5">
+              <span dir="auto" className="min-w-0 truncate text-caption text-m-muted">{line.text}</span>
+              {line.code && <BlurredCode interactive={false} className={ROW_CODE}>{line.code}</BlurredCode>}
+            </div>
+          ))}
+          {assignment.notes && (
+            // Day-specific note on this stop (#2163) — mirror of the desktop
+            // timeline's caption line, so the phone shows the note exists
+            // without opening the place sheet.
+            <div className="mt-1.5 w-fit max-w-full rounded-lg bg-m-ic px-2 py-1">
+              <MarkdownText className="line-clamp-2 min-w-0 text-caption text-m-muted">{assignment.notes}</MarkdownText>
+            </div>
+          )}
+          <TourOverrunLine overrun={overrun} />
         </div>
-        {tour && <div className="mt-[2px]"><TourDayRowFacts tour={tour} assignmentId={assignment.id} mobile /></div>}
-        {(time || sub) && (
-          <div className="mt-[2px] flex min-w-0 items-center gap-1.5">
-            {time && <span className={TIME_CHIP}>{tour ? <TourDayTimeText entry={tourDayEntryOf(assignment)} tour={tour} mobile /> : time}</span>}
-            {sub && <MarkdownText clamp className="min-w-0 font-geist text-[0.71875rem] text-m-muted">{sub}</MarkdownText>}
-            {bookingLines[0]?.code && <BlurredCode interactive={false} className={ROW_CODE}>{bookingLines[0].code}</BlurredCode>}
-          </div>
-        )}
-        {bookingLines.slice(1).map(line => (
-          <div key={line.id} className="mt-[2px] flex min-w-0 items-center gap-1.5">
-            <span dir="auto" className="min-w-0 truncate font-geist text-[0.71875rem] text-m-muted">{line.text}</span>
-            {line.code && <BlurredCode interactive={false} className={ROW_CODE}>{line.code}</BlurredCode>}
-          </div>
-        ))}
-        {assignment.notes && (
-          // Day-specific note on this stop (#2163) — mirror of the desktop
-          // timeline's caption line, so the phone shows the note exists
-          // without opening the place sheet.
-          <div className="mt-[2px] flex min-w-0 items-center gap-1">
-            <StickyNote size={10} strokeWidth={2.2} className="flex-none text-m-faint" />
-            <MarkdownText clamp className="min-w-0 font-geist text-[0.65625rem] text-m-faint">{assignment.notes}</MarkdownText>
-          </div>
-        )}
-        <TourOverrunLine overrun={overrun} />
       </div>
       {chrome.editing && (
-        <span className="flex flex-none items-center gap-1.5">
-          {onEdit && (
-            <ActionCircle label={t('common.edit')} onClick={onEdit}>
-              <Pencil size={14} strokeWidth={2} />
-            </ActionCircle>
-          )}
-          <ActionCircle label={t('planner.removeFromDay')} onClick={onRemove}>
-            <X size={14} strokeWidth={2} />
-          </ActionCircle>
-          {reorder}
-        </span>
+        <MIconBtn
+          ariaLabel={place?.name ? `${t('mobileNav.more')}: ${place.name}` : t('mobileNav.more')}
+          ariaHaspopup="dialog"
+          size={44}
+          variant="neutral"
+          onClick={onActions}
+        >
+          <MoreHorizontal size={19} strokeWidth={2} aria-hidden />
+        </MIconBtn>
       )}
     </div>
   )
@@ -258,11 +250,11 @@ export function PlaceRow({ assignment, stopNumber, fullPlace, tour, linkedReserv
 
 // ── b1) Manual transport / booking row ───────────────────────────────────────
 
-export function TransportRow({ res, dayId, chrome, reorder, drag, onOpen }: {
+export function TransportRow({ res, dayId, chrome, onActions, drag, onOpen }: {
   res: TransportEntry
   dayId: number
   chrome: RowChrome
-  reorder: ReactNode
+  onActions?: () => void
   drag?: RowDrag
   onOpen: () => void
 }) {
@@ -277,48 +269,34 @@ export function TransportRow({ res, dayId, chrome, reorder, drag, onOpen }: {
   const tripId = useTripStore(st => st.trip?.id)
 
   return (
-    <div
-      {...dragProps(drag)}
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}
-      className={`mt-1.5 flex cursor-pointer items-center gap-2.5 ${dragClass(drag)}`}
-    >
-      {!chrome.editing && (
-        <AvatarRing>
-          <Icon size={14} strokeWidth={2} />
-        </AvatarRing>
-      )}
-      <div className="flex min-w-0 flex-1 items-center gap-4 rounded-[13px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[11px] py-[7px]">
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-baseline gap-[7px]">
-            <span dir="auto" className="min-w-0 truncate text-[0.875rem] font-semibold">{res.title}</span>
-            {time && <span className={TIME_CHIP}>{time}</span>}
-          </div>
-          {sub && <div className="mt-px truncate font-geist text-[0.71875rem] text-m-muted">{sub}</div>}
+    <div {...dragProps(drag)} className={`flex items-center gap-2.5 py-1.5 ${dragClass(drag)}`}>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-start gap-2.5 text-start">
+        <MItineraryBookingCard type={res.type} icon={Icon} title={res.title} time={time} subtitle={sub} plain>
           {res.type === 'flight' && tripId != null && <MPlanFlightLine tripId={tripId} reservationId={res.id} legIndex={res.__leg?.index ?? 0} />}
-        </div>
-        <Route size={15} strokeWidth={2} className="flex-none text-m-faint" />
-      </div>
-      {chrome.editing && <span className="flex flex-none items-center gap-1.5">{reorder}</span>}
+        </MItineraryBookingCard>
+      </button>
+      {chrome.editing && onActions && (
+        <MIconBtn ariaLabel={`${chrome.t('mobileNav.more')}: ${res.title}`} ariaHaspopup="dialog" size={44} variant="neutral" onClick={onActions}>
+          <MoreHorizontal size={19} strokeWidth={2} aria-hidden />
+        </MIconBtn>
+      )}
     </div>
   )
 }
 
 // ── b2) Auto-transit row with collapsible legs ───────────────────────────────
 
-function LineBadge({ leg, className = '' }: { leg: TransitLegDisplay; className?: string }) {
+function LineBadge({ leg, besideText = false, className = '' }: { leg: TransitLegDisplay; besideText?: boolean; className?: string }) {
   return (
-    <span
+    <TransitLineBadge
+      label={leg.line || leg.mode}
+      besideText={besideText}
       className={`rounded-[6px] px-[7px] py-px text-[0.59375rem] font-extrabold ${className}`}
       style={{
         background: leg.line_color || 'var(--m-faint)',
         color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--m-actfg)',
       }}
-    >
-      {leg.line || leg.mode}
-    </span>
+    />
   )
 }
 
@@ -329,7 +307,7 @@ function TransitStrip({ legs }: { legs: TransitLegDisplay[] }) {
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1 text-m-faint">
       {shown.map((leg, i) => (
-        <span key={i} className="inline-flex items-center gap-[2px]">
+        <span key={i} className="inline-flex max-w-full items-center gap-[2px]">
           {i > 0 && <span className="text-[0.5rem]">›</span>}
           {leg.mode === 'WALK' ? (
             <span className="inline-flex items-center gap-[2px] font-geist text-[0.625rem] font-bold">
@@ -387,7 +365,7 @@ function TransitLegRows({ legs, t }: { legs: TransitLegDisplay[]; t: Translation
               ) : (
                 <div>
                   <div className="flex items-start gap-1.5">
-                    <LineBadge leg={leg} className="mt-px flex-none" />
+                    <LineBadge leg={leg} besideText className="mt-px flex-none" />
                     <span dir="auto" className="min-w-0 break-words text-[0.78125rem] font-bold [overflow-wrap:anywhere]">
                       {flowText([leg.from?.name, leg.to?.name].filter((n): n is string => !!n))}
                     </span>
@@ -430,28 +408,27 @@ export function TransitRow({ res, transit, dayId, open, chrome, reorder, drag, o
   const Chevron = open ? ChevronUp : ChevronDown
 
   return (
-    <div {...dragProps(drag)} className={`mt-1.5 flex items-start gap-2.5 ${dragClass(drag)}`}>
+    <div {...dragProps(drag)} className={`flex items-start gap-2.5 py-1.5 ${dragClass(drag)}`}>
       {!chrome.editing && (
-        <AvatarRing className="mt-1">
+        <AvatarRing className="mt-px">
           <Icon size={14} strokeWidth={2} />
         </AvatarRing>
       )}
-      <div className="min-w-0 flex-1 overflow-hidden rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]">
+      <div className="min-w-0 flex-1">
         <div
           role="button"
           tabIndex={0}
           aria-expanded={open}
           onClick={onToggle}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}
-          className="cursor-pointer px-3 py-[9px]"
+          className="cursor-pointer"
         >
-          <div className="flex items-center gap-[7px]">
-            <span className="min-w-0 truncate text-[0.84375rem] font-bold">
+          <div className="flex min-h-5 items-start gap-1.5">
+            <span className="line-clamp-2 min-w-0 text-body font-semibold leading-5">
               {to ? flowText([from, to]) : res.title}
             </span>
             {start && (
-              <span className="ms-auto flex-none whitespace-nowrap rounded-[6px] bg-[color:var(--m-ic)] px-[6px] py-px font-geist text-[0.6875rem] font-semibold tabular-nums">
-                <Clock size={10} strokeWidth={2.2} className="me-[3px] inline-block align-[-1px]" />
+              <span className={`${TIME_CHIP} ms-auto tabular-nums text-m-ink`}>
                 {fmtTime(start, chrome)}{end ? ` – ${fmtTime(end, chrome)}` : ''}
               </span>
             )}
@@ -460,13 +437,24 @@ export function TransitRow({ res, transit, dayId, open, chrome, reorder, drag, o
           <TransitStrip legs={transit.legs} />
           <WalkLateLine late={late} />
         </div>
-        {open && <TransitLegRows legs={transit.legs} t={t} />}
+        {open && (
+          <>
+            <TransitLegRows legs={transit.legs} t={t} />
+            <button type="button" onClick={onOpenJourney}
+              className="flex min-h-11 w-full items-center justify-between gap-2 border-t border-m-rowbr px-3 text-start text-control font-semibold text-m-ink">
+              {t('transit.journey')}
+              <ChevronRight size={16} aria-hidden className="flex-none text-m-muted rtl:rotate-180" />
+            </button>
+          </>
+        )}
       </div>
       {chrome.editing && (
         <span className="mt-1 flex flex-none items-center gap-1.5">
-          <ActionCircle label={t('common.edit')} onClick={onOpenJourney}>
-            <Pencil size={14} strokeWidth={2} />
-          </ActionCircle>
+          {!open && (
+            <ActionCircle label={t('transit.journey')} onClick={onOpenJourney}>
+              <TramFront size={14} strokeWidth={2} />
+            </ActionCircle>
+          )}
           {reorder}
         </span>
       )}
@@ -476,30 +464,29 @@ export function TransitRow({ res, transit, dayId, open, chrome, reorder, drag, o
 
 // ── b4) Walk/drive connector between two located places ─────────────────────
 
-/** The connector line of a routed leg — the leg's own mode (#1281) picks icon and duration. */
+/** The leg's own mode (#1281) picks icon and duration. */
 function TravelLine({ seg }: { seg: RouteSegment }) {
   const mode = seg.mode
   const Icon = routeModeIcon(mode)
   const durationText = seg.durationText ?? (mode === 'walking' ? seg.walkingText : seg.drivingText)
-  // One pill between two hairlines, as the desktop day plan draws a leg: the mode,
-  // the time in full weight and the distance muted beside it, no dot between them.
   return (
     <>
-      <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" />
-      <span className="inline-flex items-center gap-[6px] whitespace-nowrap rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-2.5 py-[3px] font-geist text-[0.6875rem] leading-none">
-        <Icon size={12} strokeWidth={2.2} className="flex-none text-m-muted" />
-        {/* Each figure in its own direction, so "5 km" does not turn into "km 5" in Arabic. */}
-        <span dir="auto" className="font-semibold text-m-ink">{durationText}</span>
-        {seg.distanceText && <span dir="auto" className="text-m-muted">{seg.distanceText}</span>}
-        {/* Extra text a plugin route attached to this leg (e.g. "25 min charge"). */}
-        {seg.noteText && (
-          <span className="inline-flex items-center gap-[3px] text-m-muted">
-            <Zap size={11} strokeWidth={2} />
-            {seg.noteText}
-          </span>
-        )}
+      <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" aria-hidden />
+      <span className="m-glass-elevated inline-flex min-h-6 min-w-0 max-w-[85%] items-center gap-1.5 rounded-2xl border border-m-rowbr bg-[color:var(--m-glass)] px-2.5 py-0.5 text-caption group-active:bg-m-ic">
+        <Icon size={14} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          {/* Each figure reads in the direction of its own text. */}
+          <span dir="auto" className="whitespace-nowrap font-semibold text-m-ink">{durationText}</span>
+          {seg.distanceText && <span dir="auto" className="whitespace-nowrap text-m-muted">{seg.distanceText}</span>}
+          {seg.noteText && (
+            <span className="inline-flex min-w-0 items-center gap-1 text-m-muted">
+              <Zap size={11} strokeWidth={2} className="shrink-0" aria-hidden />
+              <span dir="auto" className="min-w-0 break-words">{seg.noteText}</span>
+            </span>
+          )}
+        </span>
       </span>
-      <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" />
+      <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" aria-hidden />
     </>
   )
 }
@@ -507,9 +494,9 @@ function TravelLine({ seg }: { seg: RouteSegment }) {
 export function ConnRow({ seg, onTap }: { seg: RouteSegment; onTap?: (e: MouseEvent) => void }) {
   // Tap to change the leg's mode (#1281).
   const inner = <TravelLine seg={seg} />
-  const cls = 'mt-[6px] flex w-full items-center gap-2 py-px text-[color:var(--m-conn)] transition-transform active:scale-[.98]'
+  const cls = 'my-1.5 flex w-full items-center gap-2 text-start'
   return onTap
-    ? <button type="button" onClick={onTap} className={cls}>{inner}</button>
+    ? <button type="button" data-no-press onClick={onTap} className={`group ${cls}`}>{inner}</button>
     : <div className={cls}>{inner}</div>
 }
 
@@ -548,18 +535,15 @@ export function HotelConnRow({ seg, name, placement, onTap }: {
   // Same line as the connectors between two stops, so a bookend leg routed with a
   // plugin profile or set to walking reads the same as the rest of the day (#1281),
   // and taps the same way. Only the line is the button, the stay's name stays text.
-  const cls = 'flex w-full items-center gap-2 py-px text-[color:var(--m-conn)]'
-  const travel = onTap
-    ? <button type="button" onClick={onTap} className={`${cls} transition-transform active:scale-[.98]`}><TravelLine seg={seg} /></button>
-    : <div className={cls}><TravelLine seg={seg} /></div>
+  const travel = <ConnRow seg={seg} onTap={onTap} />
   const hotel = (
-    <div className="flex items-center justify-center gap-[5px] whitespace-nowrap font-geist text-[0.59375rem] font-semibold text-m-muted">
+    <div className="flex items-center justify-center gap-1.5 text-caption font-medium text-m-muted">
       <BedDouble size={11} strokeWidth={2} className="flex-none" />
       <span dir="auto" className="min-w-0 truncate">{name}</span>
     </div>
   )
   return (
-    <div className="mt-[5px] flex flex-col gap-[3px]">
+    <div className="mt-1 flex flex-col">
       {placement === 'top' ? <>{hotel}{travel}</> : <>{travel}{hotel}</>}
     </div>
   )

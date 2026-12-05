@@ -1,3 +1,5 @@
+import { tripTagNameSchema } from '../tag/trip-tag.schema';
+
 import { z } from 'zod';
 
 /**
@@ -26,7 +28,7 @@ export const MAX_TRIP_DAYS = 999;
 /** Calendar days in an inclusive YYYY-MM-DD range, counted the same way on both sides of the wire. */
 export function tripSpanDays(startDate: string, endDate: string): number {
   const utcDay = (date: string) => {
-    const [y = NaN, m = NaN, d = NaN] = date.split('-').map(Number);
+    const [y = Number.NaN, m = Number.NaN, d = Number.NaN] = date.split('-').map(Number);
     return Date.UTC(y, m - 1, d);
   };
   return Math.floor((utcDay(endDate) - utcDay(startDate)) / 86400000) + 1;
@@ -42,6 +44,23 @@ export const TRIP_COSTS_MODES = ['split', 'totals'] as const;
 export const tripCostsModeSchema = z.enum(TRIP_COSTS_MODES);
 export type TripCostsMode = z.infer<typeof tripCostsModeSchema>;
 
+export const MAX_TRIP_TAGS = 20;
+
+export function tripTagKey(tag: string): string {
+  return tag.trim().normalize('NFC').toLowerCase();
+}
+
+export function uniqueTripTags(tags: readonly string[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const tag of tags) {
+    const key = tripTagKey(tag);
+    if (key && !byKey.has(key)) byKey.set(key, tag.trim());
+  }
+  return [...byKey.values()];
+}
+
+export const tripTagNamesSchema = z.array(tripTagNameSchema).max(MAX_TRIP_TAGS);
+
 /**
  * Trip entity as returned by the trip list / get / create / update endpoints
  * (server/src/services/tripService.ts -> TRIP_SELECT). Columns of the `trips`
@@ -53,6 +72,7 @@ export const tripSchema = z.object({
   user_id: z.number(),
   title: z.string(),
   description: z.string().nullable().optional(),
+  tags: tripTagNamesSchema.optional(),
   start_date: z.string().nullable().optional(),
   end_date: z.string().nullable().optional(),
   currency: z.string(),
@@ -105,6 +125,7 @@ export type TripRenameGuestRequest = z.infer<typeof tripRenameGuestRequestSchema
 export const tripCreateRequestSchema = z.object({
   title: z.string().min(1),
   description: z.string().nullable().optional(),
+  tags: tripTagNamesSchema.optional(),
   start_date: z.string().nullable().optional(),
   end_date: z.string().nullable().optional(),
   currency: z.string().optional(),
@@ -117,6 +138,7 @@ export type TripCreateRequest = z.infer<typeof tripCreateRequestSchema>;
 export const tripUpdateRequestSchema = z.object({
   title: z.string().optional(),
   description: z.string().nullable().optional(),
+  tags: tripTagNamesSchema.optional(),
   start_date: z.string().nullable().optional(),
   end_date: z.string().nullable().optional(),
   /**

@@ -1,4 +1,3 @@
-import * as LucideIcons from 'lucide-react';
 import {
   BedDouble,
   Check,
@@ -16,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import React from 'react';
+import { lucideIconByName } from '../shared/lucideIconLookup';
 import './releaseNoticeVisuals.css';
 
 /*
@@ -233,7 +233,7 @@ const VISUALS: Record<string, () => React.ReactElement> = {
 export function ReleaseFeatureVisual({ visual, iconName }: { visual?: string; iconName: string }) {
   const Drawing = visual ? VISUALS[visual] : undefined;
   if (Drawing) return <Drawing />;
-  const Icon: React.ElementType = ((LucideIcons as Record<string, unknown>)[iconName] as React.ElementType) ?? Sparkles;
+  const Icon = lucideIconByName[iconName] ?? Sparkles;
   return (
     <div className="rn-vis rn-vis-icon">
       <Icon size={30} strokeWidth={1.6} aria-hidden="true" />

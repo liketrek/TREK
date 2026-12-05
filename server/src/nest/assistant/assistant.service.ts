@@ -37,24 +37,35 @@ import type { AttachedFileReader } from './assistant-attached-file';
 import { attachedPort } from './assistant-attachment-tools';
 import { AssistantAttachmentsService } from './assistant-attachments.service';
 import { AssistantBookingImportService } from './assistant-booking-import.service';
+import {
+  BOOKING_PLACE_REFUSAL,
+  bookingConfirmationFrom,
+  bookingEntryIntent,
+  isStandaloneBookingRequest,
+  savesBooking,
+} from './assistant-booking-intent';
 import { mentionItems } from './assistant-cards.helpers';
 import { todayIn } from './assistant-context';
-import { DISCARDED, NOT_RUN, type Outcome, withCancelled, withOutcomes } from './assistant-decisions.helpers';
+import { AssistantDecisionExecutor } from './assistant-decision-executor';
+import { DISCARDED, NOT_RUN, type Outcome, withCancelled } from './assistant-decisions.helpers';
 import { AssistantFileAnswers, type FileAnswerRows } from './assistant-file-answer.service';
-import { messageIdOf, outputText, partsOf, toChatHistory, toThreadMessages } from './assistant-history';
+import { HIKE_PLANNING_CONTEXT, isHikePlanningRequest, wantsChallengingHike } from './assistant-hike-intent';
+import { messageIdOf, messageTextOf, partsOf, toChatHistory, toThreadMessages } from './assistant-history';
 import { rememberForTrip, rememberingPort } from './assistant-memory';
-import { toolOutputForProvider } from './assistant-output';
 import { AssistantScopes, findScopedCall, scopedThreads, tripScope } from './assistant-scope';
 import { AssistantStreamRegistry } from './assistant-stream.registry';
 import { titleFrom } from './assistant-title';
+import { BOOKING_TOOL_GROUP, TOUR_TOOL_GROUP, USE_TOOLS_TOOL } from './assistant-tool-offer';
 import {
   ASSISTANT_SERVER_WRITE_TOOLS,
+  createsPlace,
   decisionCutoff,
+  DIAGNOSTIC_PLACE_REFUSAL,
   foundPlaceArgs,
   IMPORT_BOOKING_TOOL,
+  isDiagnosticPlaceWrite,
   REMEMBER_TOOL,
   TURNS_PER_MINUTE,
-  UNDO_WINDOW_MS,
   writeToolOf,
 } from './assistant-tools.constants';
 import { AssistantToolsService, type AssistantToolSession, type ToolRun } from './assistant-tools.service';
@@ -64,7 +75,6 @@ import { unchangedSinceApplied, undoSnapshotOf, undoTargetsOf } from './assistan
 import { AssistantVision } from './assistant-vision';
 import { AssistantCardContext } from './cards/card-context';
 import { ASSISTANT_UNDO_MAP } from './cards/registry';
-import { appliedChange } from './tool-call-preview.helpers';
 import { UiStreamWriter } from './ui-stream.writer';
 import { MikroORM } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
@@ -77,6 +87,7 @@ import type {
   AssistantFocus,
   AssistantMention,
   AssistantMessagePart,
+  AssistantPlanEdits,
   AssistantScope,
   AssistantThreadListResponse,
   AssistantThreadResponse,
@@ -95,16 +106,6 @@ const HISTORY_ROWS = 120;
 
 /** The longest file name a message keeps. */
 const MAX_FILE_NAME_CHARS = 255;
-
-/** Where one applied change reports to: the stream, and what its message records. */
-interface AppliedSink {
-  w: UiStreamWriter;
-  unrun: Set<string>;
-  outcomes: Map<string, Outcome>;
-  receipts: AssistantMessagePart[];
-  /** The trip the conversation is on, for the receipts; null in a Studio conversation. */
-  tripId: number | null;
-}
 
 /**
  * Where a streamed turn goes: the stream, which the turn opens only once every
@@ -189,6 +190,7 @@ export class AssistantService {
     private readonly uow: UnitOfWork,
     private readonly orm: MikroORM,
     private readonly cardContext: AssistantCardContext,
+    private readonly decisionExecutor: AssistantDecisionExecutor,
     private readonly scopes: AssistantScopes,
     private readonly vision: AssistantVision,
   ) {}
@@ -249,7 +251,7 @@ export class AssistantService {
       if (begun.created) w.thread(begun.threadId, begun.title);
       await this.usage.record(userId, connection.paidBy, { turns: 1 });
       const quota =
-        connection.paidBy === 'instance'
+        connection.paidBy === 'instance' && dailyTurns !== null
           ? { used: await this.usage.instanceTurnsToday(userId), limit: dailyTurns }
           : null;
       const spec: TurnSpec = {
@@ -323,6 +325,7 @@ export class AssistantService {
           timeZone,
           name,
           mime: kept.mime,
+          attachmentId: kept.id,
           textStatus: kept.textStatus,
         };
         await this.fileAnswers.answer(turn, file, reader, { w, signal, rows: this.answerRows(turn) });
@@ -356,7 +359,18 @@ export class AssistantService {
     if (!(await scopedThreads(this.threads, scope).find(threadId, userId))) throw threadNotFound();
     await this.admit(userId);
     const open = await this.toolCalls.listOpen(threadId, decisionCutoff());
-    if (open.length > 0 && open.every((call) => ASSISTANT_SERVER_WRITE_TOOLS[call.tool_name]?.quiet === true)) {
+    const approved = new Set(
+      req.decisions.filter((decision) => decision.approved).map((decision) => decision.toolCallId),
+    );
+    if (
+      approved.size === 0 ||
+      (open.length > 0 && open.every((call) => ASSISTANT_SERVER_WRITE_TOOLS[call.tool_name]?.quiet === true)) ||
+      (scope.kind === 'trip' &&
+        (await this.endsWithBookingReceipt(
+          threadId,
+          open.filter((call) => approved.has(call.id)),
+        )))
+    ) {
       await this.decideQuietly(userId, scope, threadId, req, channel);
       return;
     }
@@ -372,7 +386,7 @@ export class AssistantService {
         const w = new UiStreamWriter(stream);
         w.start(messageIdOf(await this.answerStart(threadId, decided[0].call.message_id)));
         const quota =
-          connection.paidBy === 'instance'
+          connection.paidBy === 'instance' && dailyTurns !== null
             ? { used: await this.usage.instanceTurnsToday(userId), limit: dailyTurns }
             : null;
         const spec: TurnSpec = {
@@ -394,7 +408,7 @@ export class AssistantService {
           w,
           signal,
           (session) =>
-            this.applyDecisions(
+            this.decisionExecutor.apply(
               (name, args) => this.runChange(session, { userId, scope, threadId }, name, args),
               threadId,
               decided,
@@ -412,10 +426,18 @@ export class AssistantService {
     });
   }
 
+  /** The booking receipt is the answer to a single save or link request. */
+  private async endsWithBookingReceipt(threadId: number, calls: readonly AssistantToolCallRow[]): Promise<boolean> {
+    if (calls.length === 0 || !calls.every((call) => savesBooking(call.tool_name))) return false;
+    const messageIds = new Set(calls.map((call) => call.message_id));
+    if (messageIds.size !== 1) return false;
+    const request = await this.messages.lastUserBefore(threadId, calls[0].message_id);
+    return !!request && isStandaloneBookingRequest(messageTextOf(request));
+  }
+
   /**
-   * Decisions on changes the user proposed themselves (a found place for a
-   * day, a taken proposal): applied or discarded like any others, but no model turn follows, so
-   * neither the connection nor the daily limit is asked.
+   * A discard or a decision whose receipt completes the request can finish
+   * without a model connection or daily quota.
    *
    * @txIndependent like `decide`: the decisions in one transaction, then each
    * change runs its tool, which commits on its own, before it is recorded.
@@ -438,7 +460,7 @@ export class AssistantService {
         opened = session;
         const run = (name: string, args: Record<string, unknown>) =>
           this.runChange(session, { userId, scope, threadId }, name, args);
-        await this.applyDecisions(run, threadId, decided, { w, unrun, scope });
+        await this.decisionExecutor.apply(run, threadId, decided, { w, unrun, scope });
         w.finish('stop');
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
@@ -469,13 +491,15 @@ export class AssistantService {
   ): Promise<ToolRun> {
     const { userId, scope, threadId } = at;
     const tripId = scope.kind === 'trip' ? scope.tripId : null;
+    const tool = writeToolOf(name, args);
+    if (isDiagnosticPlaceWrite(tool, args)) return Promise.resolve({ ok: false, value: DIAGNOSTIC_PLACE_REFUSAL });
     if (tripId !== null && this.attachments.handles(name)) {
       return this.inContext(() => this.attachments.applyChange(name, { userId, threadId, tripId }, args));
     }
     if (name === IMPORT_BOOKING_TOOL && tripId !== null) {
-      return this.inContext(() => this.bookings.apply(userId, tripId, args));
+      return this.inContext(() => this.bookings.apply(userId, tripId, args, threadId));
     }
-    if (writeToolOf(name, args) !== name) return session.call(writeToolOf(name, args), foundPlaceArgs(args));
+    if (tool !== name) return session.call(tool, foundPlaceArgs(args));
     if (name === REMEMBER_TOOL && tripId !== null) {
       return this.inContext(() => rememberForTrip(this.settings, userId, tripId, args));
     }
@@ -530,7 +554,8 @@ export class AssistantService {
    * day reached the admin's limit; answers that limit. A decision counts no
    * turn of its own, but runs the model again, so it is held to the limit too.
    */
-  private async withinDailyLimit(userId: number, connection: ResolvedAiConnection): Promise<number> {
+  private async withinDailyLimit(userId: number, connection: ResolvedAiConnection): Promise<number | null> {
+    if (connection.managed) return null;
     const { dailyTurns } = await this.connections.readSettings();
     if (connection.paidBy === 'instance' && (await this.usage.instanceTurnsToday(userId)) >= dailyTurns) {
       throw aiRefusal('daily_limit', 'The daily limit of the assistant is reached');
@@ -633,12 +658,12 @@ export class AssistantService {
   private async claimDecisions(
     threadId: number,
     decisions: AssistantDecision[],
-  ): Promise<Array<{ call: AssistantToolCallRow; approved: boolean }>> {
+  ): Promise<Array<{ call: AssistantToolCallRow; approved: boolean; planEdits?: AssistantPlanEdits }>> {
     const now = new Date();
     const notBefore = decisionCutoff(now);
     const open = await this.toolCalls.listOpen(threadId, notBefore);
     if (open.length === 0) throw conflict('No change is waiting for a decision', { code: 'generic' });
-    const wanted = new Map(decisions.map((decision) => [decision.toolCallId, decision.approved]));
+    const wanted = new Map(decisions.map((decision) => [decision.toolCallId, decision]));
     const complete =
       wanted.size === decisions.length && wanted.size === open.length && open.every((call) => wanted.has(call.id));
     if (!complete) {
@@ -649,7 +674,11 @@ export class AssistantService {
     const position = new Map(decisions.map((decision, i) => [decision.toolCallId, i]));
     const ordered = [...open].sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
     const decided = await this.uow.transactional(async () => {
-      const claims = ordered.map((call) => ({ call, approved: wanted.get(call.id) === true }));
+      const claims = ordered.map((call) => ({
+        call,
+        approved: wanted.get(call.id)?.approved === true,
+        planEdits: wanted.get(call.id)?.planEdits,
+      }));
       const taken = await Promise.all(
         claims.map(({ call, approved }) =>
           this.toolCalls.claimDecision(call.id, threadId, approved, notBefore, dbNow(now)),
@@ -661,82 +690,6 @@ export class AssistantService {
       throw conflict('These changes were decided already or have expired', { code: 'generic' });
     }
     return decided;
-  }
-
-  /**
-   * Runs the applied changes (and only those) with their stored arguments,
-   * streams each result and receipt, and writes the outcome into the message
-   * that proposed them. `run` runs one change: through its tool, or, for a
-   * booking from a file, through the booking import.
-   *
-   * @txIndependent every change runs its tool, which commits on its own,
-   * before its outcome is recorded; a later failure must not take back an
-   * earlier change's record.
-   */
-  private async applyDecisions(
-    run: (name: string, args: Record<string, unknown>) => Promise<ToolRun>,
-    threadId: number,
-    decided: Array<{ call: AssistantToolCallRow; approved: boolean }>,
-    { w, unrun, scope }: { w: UiStreamWriter; unrun: Set<string>; scope: AssistantScope },
-  ): Promise<void> {
-    const outcomes = new Map<string, Outcome>();
-    const receipts: AssistantMessagePart[] = [];
-    const tripId = scope.kind === 'trip' ? scope.tripId : null;
-    // One after another: a change may build on the one before it.
-    await decided.reduce<Promise<void>>(async (previous, { call, approved }) => {
-      await previous;
-      await this.applyOne(run, call, approved, { w, unrun, outcomes, receipts, tripId });
-    }, Promise.resolve());
-    await this.recordDecided(threadId, decided[0].call.message_id, outcomes, receipts);
-  }
-
-  /** Runs one decided change, or records it as discarded, and tells the client what became of it. */
-  private async applyOne(
-    run: (name: string, args: Record<string, unknown>) => Promise<ToolRun>,
-    call: AssistantToolCallRow,
-    approved: boolean,
-    { w, unrun, outcomes, receipts, tripId }: AppliedSink,
-  ): Promise<void> {
-    if (!approved) {
-      w.toolDenied(call.id);
-      outcomes.set(call.id, { approved: false, result: DISCARDED, isError: false });
-      return;
-    }
-    const args = decodeJson(ASSISTANT_TOOL_ARGS, call.args, `tool call ${call.id}`);
-    const ran = await run(call.tool_name, args);
-    const output = toolOutputForProvider(call.tool_name, ran.value);
-    const preview = decodeJson(ASSISTANT_TOOL_PREVIEW, call.preview, `tool call ${call.id}`);
-    const undoable = ran.ok && !!ASSISTANT_UNDO_MAP[writeToolOf(call.tool_name, args)]?.args(args, ran.value, preview);
-    const undoUntil = undoable ? dbNow(new Date(Date.now() + UNDO_WINDOW_MS)) : null;
-    await this.inContext(() =>
-      this.toolCalls.recordOutcome(
-        call.id,
-        ran.ok ? 'executed' : 'failed',
-        encodeJson(ASSISTANT_TOOL_RESULT, ran.value),
-        undoUntil,
-      ),
-    );
-    unrun.delete(call.id);
-    outcomes.set(call.id, { approved: true, result: output, isError: !ran.ok });
-    if (!ran.ok) {
-      w.toolError(call.id, outputText(output));
-      return;
-    }
-    w.toolOutput(call.id, output);
-    const applied = appliedChange(
-      call.tool_name,
-      call.id,
-      args,
-      ran.value,
-      preview?.dayId ?? null,
-      utcSuffix(undoUntil),
-      { preview, tripId },
-    );
-    if (applied) {
-      w.applied(applied);
-      receipts.push({ type: 'data-trek-applied', data: applied });
-    }
-    this.cardContext.receipt(w, receipts, call, args, ran.value, preview);
   }
 
   /**
@@ -769,22 +722,7 @@ export class AssistantService {
         ),
       ),
     );
-    await this.recordDecided(threadId, decided[0].call.message_id, outcomes, []);
-  }
-
-  /** Writes what became of the decided changes into the message that proposed them. */
-  private async recordDecided(
-    threadId: number,
-    messageId: number,
-    outcomes: ReadonlyMap<string, Outcome>,
-    receipts: AssistantMessagePart[],
-  ): Promise<void> {
-    await this.inContext(async () => {
-      const row = await this.messages.findInThread(messageId, threadId);
-      if (!row) return;
-      const parts = withOutcomes(partsOf(row), outcomes);
-      await this.messages.update(messageId, { parts: encodeParts([...parts, ...receipts]), status: 'complete' });
-    });
+    await this.decisionExecutor.record(threadId, decided[0].call.message_id, outcomes, []);
   }
 
   /** The first row of the answer a step belongs to: the message id the client knows it under. */
@@ -824,7 +762,7 @@ export class AssistantService {
     stream: SseStream,
     w: UiStreamWriter,
     signal: AbortSignal,
-    prelude?: (session: AssistantToolSession) => Promise<void>,
+    prelude?: (session: AssistantToolSession) => Promise<boolean>,
     settle?: () => Promise<void>,
   ): Promise<void> {
     const stopKeepalive = armKeepalive(stream);
@@ -832,12 +770,22 @@ export class AssistantService {
     try {
       const session = await this.scopes.open(spec.userId, spec.scope);
       opened = session;
-      if (prelude) await prelude(session);
+      if (prelude && !(await prelude(session))) {
+        w.finish('stop');
+        return;
+      }
       const { card, system, context, gate } = await this.scopes.turnOf(session, spec.scope, {
         ...spec,
         now: new Date(),
       });
       const rows = await this.inContext(() => this.messages.listLatest(spec.threadId, HISTORY_ROWS));
+      const request = rows[rows.map((row) => row.role).lastIndexOf('user')];
+      const requestText = spec.scope.kind === 'trip' && request ? messageTextOf(request) : '';
+      const booking = bookingEntryIntent(requestText);
+      const hike = isHikePlanningRequest(requestText);
+      const challengingHike = request === rows.find((row) => row.role === 'user') && wantsChallengingHike(requestText);
+      const groups = [...(booking ? [BOOKING_TOOL_GROUP] : []), ...(hike ? [TOUR_TOOL_GROUP] : [])];
+      if (groups.length) await session.call(USE_TOOLS_TOOL, { groups });
       const calls = await this.inContext(() => this.callsOf(rows));
       const providerIds = new Map([...calls.values()].map((call) => [call.id, call.provider_call_id]));
       const attached =
@@ -858,7 +806,12 @@ export class AssistantService {
           ),
           store: this.stepStore(spec),
           describe: this.cardContext.forTurn(gate.reader, card, spec.locale, today).describe,
-          refusalOf: gate.refusalOf,
+          bookingConfirmation: bookingConfirmationFrom(requestText),
+          challengingHike,
+          refusalOf: (tool, args) =>
+            booking === 'booking' && createsPlace(tool)
+              ? Promise.resolve(BOOKING_PLACE_REFUSAL)
+              : gate.refusalOf(tool, args),
           vision: seeing.vision,
           // The admin's switch; the provider's own search, so nothing goes anywhere the conversation does not.
           webSearch: (await this.inContext(() => this.settings.getAppSetting('ai_assistant_web_search'))) !== 'false',
@@ -869,7 +822,15 @@ export class AssistantService {
         },
         {
           system,
-          context,
+          context: [
+            context,
+            booking === 'booking'
+              ? 'Record the requested booking using the available bookings tools. Reuse an existing place or record a standalone booking.'
+              : '',
+            hike ? HIKE_PLANNING_CONTEXT : '',
+          ]
+            .filter(Boolean)
+            .join('\n\n'),
           cacheKey: `trek-thread-${spec.threadId}`,
           history,
           usedCallIds: new Set(

@@ -15,6 +15,7 @@ import {
   type BookFrame,
   type BookListElement,
   type BookMapElement,
+  type BookMapStop,
   type BookMetric,
   type BookPageSetup,
   type BookStatsElement,
@@ -39,14 +40,120 @@ export function liveMetrics(stats: JourneyStats): Record<BookMetric, number> {
   return statsValues(stats);
 }
 
+/*
+ * ── What a map is of ─────────────────────────────────────────────────────
+ *
+ * The whole journey, one trip, one country, one day, or one stop. A map keeps
+ * its stops frozen in it, so what it is of has to be written down beside them:
+ * bringing a map of Iceland up to date must give the stops in Iceland, not the
+ * journey's whole route. `tripId` said it for a trip from the start; `country`,
+ * `dayDate` and `stop` say it for the rest since revision 12.
+ */
+
+/** What a map is narrowed to, each part null where it is not narrowed that way. */
+export interface BookMapScopeParts {
+  tripId: number | null;
+  country: string | null;
+  dayDate: string | null;
+  stop: BookMapStop | null;
+}
+
+const UNSCOPED: BookMapScopeParts = { tripId: null, country: null, dayDate: null, stop: null };
+
+/** The same place: frozen coordinates went through no more than rounding. */
+const samePlace = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
+  Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lng - b.lng) < 1e-6;
+
+const dayOf = (date: string | null) => (date ? date.slice(0, 10) : null);
+
+/** The journey's stop a map of one stop shows: by its entry when it has one, else by where it is. */
+function liveStop(stats: JourneyStats, stop: BookMapStop): JourneyStatsPoint | null {
+  const byEntry = stop.entryId == null ? undefined : stats.points.find((p) => p.entryId === stop.entryId);
+  return byEntry ?? stats.points.find((p) => samePlace(p, stop)) ?? null;
+}
+
 /**
  * The stops a map of this scope should draw: `null` is the journey entire, a
  * trip id narrows it to that trip's own stops, so two trips of one journey are
- * never joined by a leg nobody travelled.
+ * never joined by a leg nobody travelled. A country or a day narrows it the
+ * same way, and a stop is that stop alone, or nothing once it has left the
+ * journey. A narrowed scope nothing falls in draws nothing, never everything.
  */
-export function routeFor(stats: JourneyStats, tripId: number | null): JourneyStats['points'] {
-  if (tripId == null) return stats.points;
-  return stats.points.filter((p) => p.tripId === tripId);
+export function routeFor(
+  stats: JourneyStats,
+  scope: number | null | Partial<BookMapScopeParts>,
+): JourneyStats['points'] {
+  const parts: BookMapScopeParts =
+    typeof scope === 'object' && scope !== null
+      ? { ...UNSCOPED, ...scope }
+      : { ...UNSCOPED, tripId: typeof scope === 'number' ? scope : null };
+  if (parts.stop) {
+    const live = liveStop(stats, parts.stop);
+    return live ? [live] : [];
+  }
+  const country = parts.country ? parts.country.toUpperCase() : null;
+  if (parts.tripId == null && country == null && parts.dayDate == null) return stats.points;
+  return stats.points.filter(
+    (p) =>
+      (parts.tripId == null || p.tripId === parts.tripId) &&
+      (country == null || p.country === country) &&
+      (parts.dayDate == null || dayOf(p.date) === parts.dayDate),
+  );
+}
+
+/** Whether a map was saved before revision 12, when what it was of beyond its trip went unrecorded. */
+const fromBeforeScopes = (el: BookMapElement) =>
+  el.stop === undefined && el.country === undefined && el.dayDate === undefined;
+
+/**
+ * What a map is of. A map saved since revision 12 says so; one saved before
+ * it carries only `tripId`, and a country map (book-travel-looks.ts) or the
+ * small map an entry page opens with (`placeMap`) carries `tripId` null like a
+ * map of the whole journey. For those it is read off what the map holds, on
+ * the narrow side, since widening a map is the one answer that ruins a page:
+ *
+ * - one stop while the journey has more is a map of that stop;
+ * - one country and no recorded track (a country map never carries one),
+ *   while the journey reaches other countries, is a map of that country.
+ *
+ * `inferred` says the answer was read rather than stored, so a refresh writes
+ * it down and the map says it from then on.
+ */
+export function bookMapScopeOf(
+  el: BookMapElement,
+  stats: JourneyStats | null,
+): BookMapScopeParts & { inferred: boolean } {
+  const stored: BookMapScopeParts = {
+    tripId: el.tripId ?? null,
+    country: el.country ? el.country.toUpperCase() : null,
+    dayDate: el.dayDate ?? null,
+    stop: el.stop ?? null,
+  };
+  if (!fromBeforeScopes(el) || stored.tripId != null || !stats) return { ...stored, inferred: false };
+  const only = el.points.length === 1 ? el.points[0] : undefined;
+  if (only && stats.points.length > 1) {
+    return { ...stored, stop: { entryId: null, lat: only.lat, lng: only.lng }, inferred: true };
+  }
+  const code = el.countries.length === 1 ? el.countries[0]?.toUpperCase() : undefined;
+  const elsewhere = !!code && stats.countries.some((c) => c.code.toUpperCase() !== code);
+  if (code && elsewhere && el.points.length > 0 && el.path.length === 0) {
+    return { ...stored, country: code, inferred: true };
+  }
+  return { ...stored, inferred: false };
+}
+
+/**
+ * A map of one stop is current while the stop is where it was and shows the
+ * picture it showed. One that never had a picture (an entry page's dot) does
+ * not go stale over a photograph, and one whose stop has left the journey
+ * keeps its place rather than going blank.
+ */
+function stopIsStale(el: BookMapElement, live: readonly JourneyStatsPoint[]): boolean {
+  const now = live[0];
+  const had = el.points[0];
+  if (!now || !had) return false;
+  if (now.lat !== had.lat || now.lng !== had.lng) return true;
+  return had.photoId != null && (now.photoId ?? null) !== had.photoId;
 }
 
 const sameEnds = (a: readonly { lat: number; lng: number }[], b: readonly { lat: number; lng: number }[]) => {
@@ -70,7 +177,9 @@ export function isStale(el: BookElement, stats: JourneyStats | null): boolean {
   }
   if (el.kind === 'countries') return el.codes.join(',') !== stats.countries.map((c) => c.code).join(',');
   if (el.kind !== 'map') return false;
-  const live = routeFor(stats, el.tripId);
+  const scope = bookMapScopeOf(el, stats);
+  const live = routeFor(stats, scope);
+  if (scope.stop) return stopIsStale(el, live);
   if (el.points.length !== live.length) return true;
   if (!el.points.length) return false;
   if (!sameEnds(el.points, live)) return true;
@@ -89,10 +198,52 @@ const mapPoints = (route: readonly JourneyStatsPoint[]) =>
   route.map((p) => ({ lat: p.lat, lng: p.lng, label: p.label, photoId: p.photoId ?? null }));
 
 /**
+ * What a map of these parts writes down beside its stops: every part, null
+ * where it does not narrow the map. A map of the whole journey says so too,
+ * since a map without the fields reads as one saved before revision 12 and
+ * has its scope guessed off what it holds (`bookMapScopeOf`).
+ */
+function bookMapScopeFields(
+  parts: Pick<BookMapScopeParts, 'country' | 'dayDate' | 'stop'>,
+): Pick<BookMapElement, 'country' | 'dayDate' | 'stop'> {
+  return { country: parts.country ?? null, dayDate: parts.dayDate ?? null, stop: parts.stop ?? null };
+}
+
+/**
+ * Whether a refresh writes an old map's scope down: when it was read off the
+ * map, and when the map plainly is of its trip or of the journey (several
+ * stops across several countries, or a recorded track). A map that could be
+ * either a country's or a one-country journey's keeps being read afresh.
+ */
+function settlesScope(el: BookMapElement, scope: BookMapScopeParts & { inferred: boolean }): boolean {
+  if (!fromBeforeScopes(el)) return false;
+  if (scope.inferred || scope.tripId != null) return true;
+  return el.points.length > 1 && (el.countries.length > 1 || el.path.length > 0);
+}
+
+/** A map of one stop brought up to date: the stop where it is now, and its picture where it had one. */
+function stopPatch(el: BookMapElement, stop: BookMapStop, live: readonly JourneyStatsPoint[]): Partial<BookElement> {
+  const now = live[0];
+  if (!now) return { stale: false, stop };
+  const had = el.points[0];
+  const photoId = had && had.photoId == null ? null : (now.photoId ?? null);
+  return {
+    stale: false,
+    stop: { entryId: now.entryId ?? stop.entryId, lat: now.lat, lng: now.lng },
+    points: [{ lat: now.lat, lng: now.lng, label: now.label.slice(0, MAX_MAP_POINT_LABEL), photoId }],
+  };
+}
+
+/**
  * The patch that takes an element's values from the journey as it stands now,
  * or null for an element that carries no journey figures. A country the
  * element already had keeps the name it was given (the book's language); a
  * new one takes the API's until someone places the element again.
+ *
+ * A map stays what it is of: a map of a country, a day or a stop is brought up
+ * to date inside that scope and never widened to the journey, and a map saved
+ * before revision 12 that reads as one (`bookMapScopeOf`) has its scope written
+ * down with the refresh.
  */
 export function refreshPatch(el: BookElement, stats: JourneyStats): Partial<BookElement> | null {
   if (el.kind === 'stats') return { stale: false, values: liveMetrics(stats) };
@@ -105,8 +256,17 @@ export function refreshPatch(el: BookElement, stats: JourneyStats): Partial<Book
     return { stale: false, codes, names };
   }
   if (el.kind === 'map') {
-    const live = routeFor(stats, el.tripId);
-    return { stale: false, countries: mapCountries(stats, el.tripId == null, live), points: mapPoints(live) };
+    const scope = bookMapScopeOf(el, stats);
+    const live = routeFor(stats, scope);
+    if (scope.stop) return stopPatch(el, scope.stop, live);
+    const whole = scope.tripId == null && !scope.country && !scope.dayDate;
+    const countries = scope.country ? [scope.country] : mapCountries(stats, whole, live);
+    return {
+      stale: false,
+      ...(settlesScope(el, scope) ? bookMapScopeFields(scope) : {}),
+      countries: countries.slice(0, MAX_BOOK_COUNTRIES),
+      points: mapPoints(live.slice(0, MAX_MAP_POINTS)),
+    };
   }
   return null;
 }
@@ -195,20 +355,61 @@ export function bookCountryName(code: string, locale: string, stats: JourneyStat
   return (known || code.toUpperCase()).slice(0, MAX_COUNTRY_NAME);
 }
 
-/** Where a map is of: the whole journey or one trip, what a stored map's `tripId` can say. */
-export type BookMapScope = 'journey' | { tripId: number };
+/**
+ * Where a map is of: the whole journey, one trip, one country or one day (of
+ * a trip, where the journey has several on it), or one stop.
+ */
+export type BookMapScope =
+  | 'journey'
+  | { tripId: number }
+  | { country: string; tripId?: number | null }
+  | { dayDate: string; tripId?: number | null }
+  | { stop: BookMapStop };
 
-/** A map of the journey or of a trip, drawn the way a new map is drawn. */
+/** The parts a scope narrows a map by. */
+function partsOf(scope: BookMapScope): BookMapScopeParts {
+  if (scope === 'journey') return UNSCOPED;
+  if ('stop' in scope) return { ...UNSCOPED, stop: scope.stop };
+  if ('country' in scope) return { ...UNSCOPED, tripId: scope.tripId ?? null, country: scope.country.toUpperCase() };
+  if ('dayDate' in scope) return { ...UNSCOPED, tripId: scope.tripId ?? null, dayDate: scope.dayDate };
+  return { ...UNSCOPED, tripId: scope.tripId };
+}
+
+/**
+ * The stop of an entry, for a map of it: where the journey's route has it,
+ * else where the entry itself says it is; null for an entry with no place.
+ */
+export function bookMapStopFor(
+  stats: JourneyStats | null,
+  entries: readonly AutoEntry[],
+  entryId: number,
+): BookMapStop | null {
+  const onRoute = stats?.points.find((p) => p.entryId === entryId);
+  if (onRoute) return { entryId, lat: onRoute.lat, lng: onRoute.lng };
+  const entry = entries.find((e) => e.id === entryId);
+  return entry && entry.lat != null && entry.lng != null ? { entryId, lat: entry.lat, lng: entry.lng } : null;
+}
+
+/** The route of a map of these parts; a stop that has left the journey is still its own place. */
+function scopedRoute(stats: JourneyStats, parts: BookMapScopeParts): JourneyStatsPoint[] {
+  const route = routeFor(stats, parts);
+  if (route.length || !parts.stop) return route;
+  const { lat, lng } = parts.stop;
+  return [{ lat, lng, label: '', date: null, country: null, tripId: null, photoId: null, entryId: parts.stop.entryId }];
+}
+
+/** A map of the journey, of a trip, a country, a day or a stop, drawn the way a new map is drawn. */
 export function bookTravelMap(
   ctx: BookTravelContext,
   stats: JourneyStats,
   input: { id: string; frame: BookFrame; scope: BookMapScope; source?: 'vector' | 'relief' | 'satellite' },
 ): BookMapElement {
-  const tripId = input.scope === 'journey' ? null : input.scope.tripId;
-  const route = routeFor(stats, tripId);
+  const parts = partsOf(input.scope);
+  const tripId = parts.stop ? null : parts.tripId;
+  const route = scopedRoute(stats, parts);
   const imagery = input.source === 'relief' || input.source === 'satellite' ? BOOK_MAP_SOURCES[input.source] : null;
   const whole = input.scope === 'journey';
-  const countries = mapCountries(stats, whole, route).slice(0, MAX_BOOK_COUNTRIES);
+  const countries = (parts.country ? [parts.country] : mapCountries(stats, whole, route)).slice(0, MAX_BOOK_COUNTRIES);
   const path = whole ? ctx.path.slice(0, MAX_PATH_SEGMENTS) : [];
   const points = mapPoints(route.slice(0, MAX_MAP_POINTS)).map((p) => ({
     ...p,
@@ -242,6 +443,7 @@ export function bookTravelMap(
     fitToCountries: true,
     clip: 'rect',
     tripId,
+    ...bookMapScopeFields(parts),
   };
 }
 

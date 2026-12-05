@@ -1,6 +1,7 @@
-import type { CollectionPlace, CollectionLabel } from '@trek/shared'
+import type { CollectionPlace, CollectionLabel, CollectionStatus } from '@trek/shared'
 import type { StatusFilter, CollectionSortMode } from '../../store/collectionStore'
 import { textMatchesSearch } from '../../utils/placeSearch'
+import { copyKey } from '../../store/collectionUnion'
 
 /**
  * Pure data shaping + presentation metadata for the Collections page. No React
@@ -12,17 +13,18 @@ import { textMatchesSearch } from '../../utils/placeSearch'
 // draw it too); re-exported here for the page and its views.
 export { STATUS_META, STATUS_ORDER, nextStatus } from '../../components/Collections/collectionStatus'
 
-/** Order the places for display. 'default' keeps the saved order (sort_order,
- *  then newest first); 'name_asc' sorts alphabetically by name (locale-aware). */
+/** Order the places for display. 'default' is the list's own order, the one the
+ *  server keeps and the reader can drag (#1457): sort_order, then oldest first, then
+ *  id, exactly as the server answers; 'name_asc' sorts by name (locale-aware). */
 export function sortPlaces(places: CollectionPlace[], mode: CollectionSortMode = 'default'): CollectionPlace[] {
   if (mode === 'name_asc') {
     return [...places].sort((a, b) => a.name.localeCompare(b.name))
   }
-  return [...places].sort((a, b) => {
-    const so = (a.sort_order ?? 0) - (b.sort_order ?? 0)
-    if (so !== 0) return so
-    return (b.created_at ?? '').localeCompare(a.created_at ?? '')
-  })
+  return [...places].sort((a, b) =>
+    (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    || (a.created_at ?? '').localeCompare(b.created_at ?? '')
+    || a.id - b.id,
+  )
 }
 
 /** Apply the active status filter + free-text search (name/address/notes) +
@@ -52,6 +54,23 @@ export function filterPlaces(
 export function statusCounts(places: CollectionPlace[]): Record<StatusFilter, number> {
   const counts: Record<StatusFilter, number> = { all: 0, idea: 0, want: 0, visited: 0, revisit: 0 }
   for (const p of places) { if (!p) continue; counts.all += 1; counts[p.status] += 1 }
+  return counts
+}
+
+/**
+ * The counts of All saved, where a place kept in several lists is one row: each
+ * place once in all, and once under every status one of its copies has, so the
+ * count beside a status is what filtering by it shows.
+ */
+export function distinctStatusCounts(places: CollectionPlace[]): Record<StatusFilter, number> {
+  const statuses = new Map<string, Set<CollectionStatus>>()
+  for (const p of places) {
+    if (!p) continue
+    const key = copyKey(p)
+    statuses.set(key, (statuses.get(key) ?? new Set<CollectionStatus>()).add(p.status))
+  }
+  const counts: Record<StatusFilter, number> = { all: statuses.size, idea: 0, want: 0, visited: 0, revisit: 0 }
+  for (const set of statuses.values()) for (const status of set) counts[status] += 1
   return counts
 }
 

@@ -131,6 +131,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Çəki limiti',
   'packing.setBagLimit': 'Limit təyin et',
   'packing.hideDone': 'Yığılanları gizlət',
+  'packing.showDone': 'Yığılanları göstər',
   'packing.detail.list': 'Siyahı',
   'packing.detail.bag': 'Çanta',
   'packing.detail.visibility': 'Görə bilənlər',

@@ -270,8 +270,7 @@ export class PackingController {
     if (!item) {
       throw new HttpException({ error: 'Item not found or not a shared list item' }, 404);
     }
-    // Common item — visible to all, so the contributor change broadcasts to the room.
-    this.packing.broadcast(tripId, 'packing:updated', { item }, socketId);
+    this.packing.emitToViewers(tripId, 'packing:updated', { item }, item, socketId);
     return { item };
   }
 
@@ -298,7 +297,7 @@ export class PackingController {
     if (!item) {
       throw new HttpException({ error: 'Item not found' }, 404);
     }
-    this.packing.broadcast(tripId, 'packing:updated', { item }, socketId);
+    this.packing.emitToViewers(tripId, 'packing:updated', { item }, item, socketId);
     return { item };
   }
 

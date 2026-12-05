@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Kirjeldus ja märkmed',
+  'places.formContactSection': 'Kontakt ja failid',
   'places.addPlace': 'Lisa koht või tegevus',
   'places.addToSelectedDay': 'Lisa avatud päevale',
   'places.addPlaceShort': 'Uus koht',
@@ -58,6 +60,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Näidatakse ainult avatud päeva',
   'places.dayScopedClear': 'Näita kogu reisi',
   'places.filterTracks': 'Rajad',
+  'places.filterVisited': 'Külastatud',
   'places.filterByRating': 'Filtreeri hinnangu järgi',
   'places.sortBy': 'Sorteeri',
   'places.sortNewest': 'Viimati lisatud',

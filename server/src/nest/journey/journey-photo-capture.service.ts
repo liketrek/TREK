@@ -1,7 +1,7 @@
 import { withRequestContext } from '../database/request-context';
 import { UnitOfWork } from '../database/unit-of-work';
 import { MapsService } from '../maps/maps.service';
-import { PhotoCaptureBackfillService } from '../memories/photo-capture-backfill.service';
+import { PhotoCaptureBackfillService, type CaptureHint } from '../memories/photo-capture-backfill.service';
 import { JourneyDomainService } from './journey-domain.service';
 import { MikroORM } from '@mikro-orm/core';
 import { Injectable } from '@nestjs/common';
@@ -134,15 +134,21 @@ export class JourneyPhotoCaptureService {
    * would only make every other open client reload once per uploaded photo. The
    * refresh belongs to the provider adds, where one request carries the batch.
    *
+   * A capture hint (#3120) is what the client read from the file before it
+   * converted it; it belongs to one file, so it is kept only when the upload
+   * added exactly one photo, and only fills in what that file lacks.
+   *
    * @txStandalone a detached refresh after the upload has committed.
    */
-  scheduleUpload(photos: readonly unknown[], userId: number): void {
+  scheduleUpload(photos: readonly unknown[], userId: number, hint?: CaptureHint | null): void {
     const ids = trekPhotoIdsOf(photos);
     if (!ids.length) return;
+    const hints = hint && ids.length === 1 ? new Map([[ids[0], hint]]) : undefined;
     // The placing is chained inside the fork, not after it, so it runs in the
     // same context as the backfill rather than in whatever the caller had.
-    void withRequestContext(this.orm, () => this.backfill.run(ids, userId).then(() => this.placeEntries(ids))).catch(
-      (err) => console.error('[Journey] capture for uploads failed:', err instanceof Error ? err.message : err),
+    const capture = () => this.backfill.run(ids, userId, hints).then(() => this.placeEntries(ids));
+    void withRequestContext(this.orm, capture).catch((err) =>
+      console.error('[Journey] capture for uploads failed:', err instanceof Error ? err.message : err),
     );
   }
 

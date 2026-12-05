@@ -4,6 +4,7 @@ import { DemoService } from '../common/demo.service';
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import { TripAccessService } from '../trip-membership/trip-access.service';
 import type { AttachedFileReader, FileRead } from './assistant-attached-file';
+import { AssistantKeepFileService } from './assistant-keep-file.service';
 import { IMPORT_BOOKING_TOOL, MAX_WRITES_PER_STEP, READ_BOOKING_FILE_TOOL } from './assistant-tools.constants';
 import type { ToolRun } from './assistant-tools.service';
 import { Injectable } from '@nestjs/common';
@@ -14,6 +15,7 @@ import {
   type BookingImportPreviewResponse,
 } from '@trek/shared';
 
+import { createHash } from 'node:crypto';
 import { extname } from 'node:path';
 
 const PHOTO_EXTENSIONS: ReadonlySet<string> = new Set(LLM_PHOTO_EXTENSIONS);
@@ -70,6 +72,7 @@ export class AssistantBookingImportService implements AttachedFileReader {
     private readonly trips: TripAccessService,
     private readonly guards: McpToolGuardsService,
     private readonly demo: DemoService,
+    private readonly files: AssistantKeepFileService,
   ) {}
 
   /**
@@ -106,9 +109,14 @@ export class AssistantBookingImportService implements AttachedFileReader {
    */
   async propose(userId: number, _tripId: number, file: Express.Multer.File): Promise<FileRead> {
     const { items, reason } = await this.read(userId, file);
+    const digest = createHash('sha256').update(file.buffer).digest('hex');
     return {
       found: { bookings: items.map((item) => item.title), ...(reason ? { reason } : {}) },
-      proposals: items.map((item) => ({ toolName: IMPORT_BOOKING_TOOL, args: item as Record<string, unknown> })),
+      proposals: items.map((item, index) => ({
+        toolName: IMPORT_BOOKING_TOOL,
+        args: { ...item, receiptKey: `assistant-file:${digest}:${index}` },
+        shownArgs: item as Record<string, unknown>,
+      })),
     };
   }
 
@@ -116,8 +124,12 @@ export class AssistantBookingImportService implements AttachedFileReader {
    * Creates the booking the user applied, from the arguments the server stored
    * when it proposed it. The answer is shaped like a tool's: the created
    * reservation, or the reason it was not created.
+   *
+   * @txIndependent the booking commits before the optional receipt is copied
+   * from storage. Receipt permissions and copy failures leave the booking saved
+   * and are reported separately in the result.
    */
-  async apply(userId: number, tripId: number, args: Record<string, unknown>): Promise<ToolRun> {
+  async apply(userId: number, tripId: number, args: Record<string, unknown>, threadId?: number): Promise<ToolRun> {
     const parsed = bookingImportPreviewItemSchema.safeParse(args);
     if (!parsed.success) return { ok: false, value: BROKEN };
     if (await this.demo.isDemoUserId(userId)) return { ok: false, value: NOT_ALLOWED };
@@ -127,12 +139,22 @@ export class AssistantBookingImportService implements AttachedFileReader {
     }
     // No socket to spare from the echo: the user's own planner learns of the
     // booking like every other member's.
-    const { created, failed } = await this.bookingImport.confirm(String(tripId), userId, [parsed.data], undefined);
+    const { created, failed } = await this.bookingImport.confirm(String(tripId), userId, [parsed.data], undefined, {
+      unassignedHotel: true,
+      ...(typeof args.receiptKey === 'string' ? { fallbackId: args.receiptKey } : {}),
+    });
     const reservation = created[0];
     if (!reservation) return { ok: false, value: failed[0]?.reason === 'duplicate' ? ALREADY_THERE : NOT_ADDED };
+    const receipt =
+      threadId !== undefined && typeof args.attachmentId === 'string'
+        ? await this.files
+            .keep({ userId, tripId, threadId }, { attachmentId: args.attachmentId, reservation_id: reservation.id })
+            .catch(() => ({ ok: false, value: 'The booking was saved but the receipt could not be attached.' }))
+        : null;
     return {
       ok: true,
       value: {
+        ...(receipt ? { receipt: receipt.ok ? receipt.value : { error: receipt.value } } : {}),
         reservation: {
           id: reservation.id,
           title: reservation.title,

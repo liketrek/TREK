@@ -1,5 +1,5 @@
 import { ArrowRight, Calendar, Camera, Check, ChevronRight, Images, Loader2, Play, X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { memoriesApi } from '../../api/client';
 import { useTranslation } from '../../i18n';
 import { useIsPhone } from '../../mobile/useIsPhone';
@@ -19,8 +19,18 @@ import {
 import type { JourneyEntry, JourneyTrip } from '../../store/journeyStore';
 import { DatePicker } from './JourneyDetailPageDatePicker';
 import { ScrollTrigger } from './JourneyDetailPageScrollTrigger';
+import { providerAssetUrl } from './providerAssetUrl';
+import type { ConnectedPhotoProvider } from './useConnectedPhotoProviders';
 
 export type ProviderPhotoGroup = { assetIds: string[]; passphrase?: string; mediaTypes?: string[] };
+
+export interface EntryPhotoPickerFrameProps {
+  title: string;
+  subtitle: ReactNode;
+  onClose: () => void;
+  footer: ReactNode;
+  children: ReactNode;
+}
 
 /** A tile as the search and album routes answer it; only what a pick needs is spelled out. */
 type PickerAsset = ProviderPhotoAsset & { mediaType?: string };
@@ -49,7 +59,7 @@ export function ProviderPicker({
   initialDate,
   contextLocation,
   initialEntryId,
-  embedded = false,
+  entryPicker,
 }: {
   provider: string;
   userId: number;
@@ -61,9 +71,13 @@ export function ProviderPicker({
   initialDate?: string;
   contextLocation?: (GeoPoint & { name?: string }) | null;
   initialEntryId?: number | null;
-  embedded?: boolean;
+  entryPicker?: {
+    providers: ConnectedPhotoProvider[];
+    onSelectProvider: (provider: string) => void;
+    Frame?: ComponentType<EntryPhotoPickerFrameProps>;
+  };
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const phone = useIsPhone();
   const labelId = useId();
   const [filter, setFilter] = useState<'day' | 'trip' | 'custom' | 'all' | 'album'>(initialDate ? 'day' : 'trip');
@@ -328,7 +342,8 @@ export function ProviderPicker({
       t('journey.stats.entries')
     : t('journey.picker.newGallery');
 
-  const providerName = provider === 'immich' ? 'Immich' : provider === 'synologyphotos' ? 'Synology Photos' : provider;
+  const providerName = entryPicker?.providers.find((source) => source.id === provider)?.name ??
+    (provider === 'immich' ? 'Immich' : provider === 'synologyphotos' ? 'Synology Photos' : provider);
 
   const addSelection = async () => {
     if (adding) return;
@@ -356,15 +371,47 @@ export function ProviderPicker({
     }
   };
 
-  // Everything between the head and the foot, the same in all three frames below.
+  const subtitle = entryPicker && (
+    <>
+      {initialDate && (
+        <div>{t('journey.editor.externalPhotosFor', {
+          date: new Date(`${initialDate}T00:00:00`).toLocaleDateString(locale, {
+            year: 'numeric', month: 'short', day: 'numeric',
+          }),
+        })}</div>
+      )}
+      <div>
+        {contextLocation?.name
+          ? <>{t('journey.editor.externalPhotosNearby')} <bdi>{contextLocation.name}</bdi></>
+          : t('journey.editor.externalPhotosNoLocation')}
+      </div>
+    </>
+  );
+
+  // The filters and selection are the same in each frame.
   const content = (
       <>
-        {/* Filter bar. Embedded in the entry editor this sits in a panel a few hundred
-            pixels tall, so its padding is the difference between three rows of
-            thumbnails and two. */}
-        <div className={`flex-shrink-0 border-b border-zinc-200 dark:border-zinc-700 ${embedded ? 'px-3 py-2' : 'px-6 py-3'}`}>
+        <div className={`flex-shrink-0 border-b border-zinc-200 dark:border-zinc-700 ${entryPicker ? 'px-3 py-2' : 'px-6 py-3'}`}>
+          {entryPicker && entryPicker.providers.length > 1 && (
+            <div className="mb-2 flex gap-1 overflow-x-auto" role="group" aria-label={t('journey.editor.externalPhotos')}>
+              {entryPicker.providers.map((source) => (
+                <button
+                  type="button"
+                  key={source.id}
+                  data-testid={`journey-external-provider-${source.id}`}
+                  aria-pressed={provider === source.id}
+                  onClick={() => entryPicker.onSelectProvider(source.id)}
+                  className={`shrink-0 rounded-lg px-2.5 py-1 text-caption font-medium ${provider === source.id
+                    ? 'bg-accent text-accent-text'
+                    : 'text-content-muted hover:bg-surface-hover hover:text-content'}`}
+                >
+                  {source.name}
+                </button>
+              ))}
+            </div>
+          )}
           {/* Tabs */}
-          <div className={`flex gap-1.5 ${embedded && filter === 'day' ? '' : 'mb-3'}`}>
+          <div className={`flex gap-1.5 ${entryPicker ? 'overflow-x-auto' : ''} ${entryPicker && filter === 'day' ? '' : 'mb-3'}`}>
             {[
               ...(initialDate ? [{ id: 'day' as const, label: t('journey.picker.day') || 'This day' }] : []),
               { id: 'trip' as const, label: t('journey.picker.tripPeriod') },
@@ -376,7 +423,7 @@ export function ProviderPicker({
                 type="button"
                 key={f.id}
                 onClick={() => switchTab(f.id)}
-                className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${entryPicker ? 'shrink-0 whitespace-nowrap' : ''} ${
                   filter === f.id
                     ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
                     : 'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800'
@@ -395,7 +442,7 @@ export function ProviderPicker({
           </div>
 
           {/* Filter content — always visible row */}
-          {(!embedded || filter !== 'day') && (
+          {(!entryPicker || filter !== 'day') && (
             <div className="flex min-h-[36px] items-center">
               {filter === 'day' && initialDate && (
                 <div className="flex items-center gap-2 text-[12px] text-zinc-500">
@@ -530,7 +577,7 @@ export function ProviderPicker({
         </div>
 
         {/* Add-to entry selector */}
-        {!embedded && (
+        {!entryPicker && (
           <div className="flex-shrink-0 border-b border-zinc-200 bg-zinc-50 px-6 py-2.5 dark:border-zinc-700 dark:bg-zinc-800/50">
             <div className="relative flex items-center gap-2">
               <span className="text-[10px] font-semibold tracking-[0.12em] text-zinc-500 uppercase">
@@ -665,7 +712,7 @@ export function ProviderPicker({
                 <div>
                   {groupPhotosByDate(sortedPhotos).map((group) => (
                     <div key={group.date}>
-                      {(!embedded || filter !== 'day') && (
+                      {(!entryPicker || filter !== 'day') && (
                         <p className="mt-4 mb-2 text-[11px] font-medium text-zinc-500 first:mt-0 dark:text-zinc-400">
                           {group.label}
                         </p>
@@ -691,13 +738,13 @@ export function ProviderPicker({
                               }`}
                             >
                               <img
-                                src={`/api/integrations/memories/${provider}/assets/0/${asset.id}/${userId}/thumbnail${selectedAlbumPassphrase ? `?passphrase=${encodeURIComponent(selectedAlbumPassphrase)}` : ''}`}
+                                src={providerAssetUrl(provider, asset.id, userId, 'thumbnail', selectedAlbumPassphrase)}
                                 alt=""
                                 className="h-full w-full object-cover"
                                 loading="lazy"
                                 onError={(e) => {
                                   const img = e.currentTarget;
-                                  const original = `/api/integrations/memories/${provider}/assets/0/${asset.id}/${userId}/original${selectedAlbumPassphrase ? `?passphrase=${encodeURIComponent(selectedAlbumPassphrase)}` : ''}`;
+                                  const original = providerAssetUrl(provider, asset.id, userId, 'original', selectedAlbumPassphrase);
                                   if (!img.src.includes('/original')) img.src = original;
                                 }}
                               />
@@ -740,9 +787,31 @@ export function ProviderPicker({
       </>
   );
 
-  // The desktop draws the standalone picker in the planner's dialog frame. The
-  // phone keeps its sheet below, and the embedded picker has no frame at all.
-  if (!embedded && !phone) {
+  const footer = (
+    <DialogFooter>
+      <FooterSpacer />
+      <DialogButton onClick={onClose}>{t('common.cancel')}</DialogButton>
+      <DialogButton
+        variant="primary"
+        onClick={() => void addSelection()}
+        disabled={addDisabled}
+        icon={adding ? <Loader2 size={14} className="animate-spin" /> : undefined}
+      >
+        {t('common.add')} {selected.size > 0 ? `(${selected.size})` : ''}
+      </DialogButton>
+    </DialogFooter>
+  );
+
+  const EntryFrame = entryPicker?.Frame;
+  if (EntryFrame) {
+    return (
+      <EntryFrame title={providerName} subtitle={subtitle} onClose={onClose} footer={footer}>
+        {content}
+      </EntryFrame>
+    );
+  }
+
+  if (entryPicker || !phone) {
     return (
       <DialogShell
         // With the add-to menu open, Escape and a click beside the dialog close
@@ -753,8 +822,9 @@ export function ProviderPicker({
         }}
         labelledBy={labelId}
         width="wide"
+        fillHeight={!!entryPicker}
         // The tabs change how much the grid holds, so the upper edge stays put.
-        align="top"
+        align={entryPicker ? 'center' : 'top'}
         header={(
           <DialogHeader
             tile={<DialogTile><Images size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
@@ -762,24 +832,12 @@ export function ProviderPicker({
             labelId={labelId}
             onClose={onClose}
             title={providerName}
+            sub={subtitle}
           />
         )}
         // The bars stay pinned above the grid, which scrolls on its own.
         bodyClassName="flex min-h-0 flex-1 flex-col"
-        footer={(
-          <DialogFooter>
-            <FooterSpacer />
-            <DialogButton onClick={onClose}>{t('common.cancel')}</DialogButton>
-            <DialogButton
-              variant="primary"
-              onClick={() => void addSelection()}
-              disabled={addDisabled}
-              icon={adding ? <Loader2 size={14} className="animate-spin" /> : undefined}
-            >
-              {t('common.add')} {selected.size > 0 ? `(${selected.size})` : ''}
-            </DialogButton>
-          </DialogFooter>
-        )}
+        footer={footer}
       >
         {content}
       </DialogShell>
@@ -788,51 +846,36 @@ export function ProviderPicker({
 
   return (
     <div
-      data-testid={embedded ? 'journey-provider-picker-embedded' : undefined}
-      className={
-        embedded
-          ? 'flex h-full min-h-0 w-full flex-col overflow-hidden'
-          : 'fixed inset-0 z-[9999] flex items-end justify-center overscroll-none bg-[rgba(9,9,11,0.75)] md:items-center md:p-5'
-      }
+      className="fixed inset-0 z-[9999] flex items-end justify-center overscroll-none bg-[rgba(9,9,11,0.75)] md:items-center md:p-5"
       role="presentation"
-      onClick={embedded ? undefined : onClose}
+      onClick={onClose}
       onTouchMove={(e) => {
-        if (!embedded && e.target === e.currentTarget) e.preventDefault();
+        if (e.target === e.currentTarget) e.preventDefault();
       }}
     >
       <div
-        className={
-          embedded
-            ? 'flex h-full w-full flex-col overflow-hidden bg-white dark:bg-zinc-900'
-            : 'flex max-h-[calc(100dvh-var(--bottom-nav-h)-20px)] w-full max-w-[720px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_20px_40px_rgba(0,0,0,0.2)] md:max-h-[85vh] md:max-w-[960px] md:rounded-2xl dark:bg-zinc-900'
-        }
+        className="flex max-h-[calc(100dvh-var(--bottom-nav-h)-20px)] w-full max-w-[720px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_20px_40px_rgba(0,0,0,0.2)] md:max-h-[85vh] md:max-w-[960px] md:rounded-2xl dark:bg-zinc-900"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         role="presentation"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        {!embedded && (
-          <div className="flex flex-shrink-0 items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-700">
-            <h2 className="text-[16px] font-bold text-zinc-900 dark:text-white">
-              {providerName}
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
+        <div className="flex flex-shrink-0 items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-700">
+          <h2 className="text-[16px] font-bold text-zinc-900 dark:text-white">
+            {providerName}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          >
+            <X size={16} />
+          </button>
+        </div>
 
         {content}
 
-        {/* Footer. The count used to sit here as its own pill as well as on the Add
-            button; one of the two was always saying it twice, and inside the entry
-            editor the row it took cost the grid a row of thumbnails (discussion
-            #2299). Embedded, the whole bar is tighter for the same reason. */}
-        <div className={`flex flex-shrink-0 items-center justify-end border-t border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50 ${embedded ? 'px-3 py-2' : 'px-6 py-4'}`}>
+        <div className="flex flex-shrink-0 items-center justify-end border-t border-zinc-200 bg-zinc-50 px-6 py-4 dark:border-zinc-700 dark:bg-zinc-800/50">
           <div className="flex items-center gap-2">
             <button
               type="button"

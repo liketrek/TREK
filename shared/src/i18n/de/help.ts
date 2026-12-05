@@ -540,7 +540,7 @@ const help: TranslationStrings = {
   // ── Screen: collections ───────────────────────────────────────────────────────────────
   'help.ctx.collections.title': 'Sammlungen',
   'help.ctx.collections.summary':
-    'Sammlungen ist deine Bibliothek außerhalb aller Reisen: benannte Listen mit Orten, die du gefunden hast und behalten willst, jeder mit dem Status „Idee“, „Will hin“, „Besucht“ oder „Will wieder hin“, und, wenn Touren eingeschaltet ist, ganze Touren, die du aus einer Reise übernommen hast. Orte und Touren werden in Reisen hinein- und aus ihnen herauskopiert, nie verknüpft: Eine Liste und eine Reise ändern sich also nie gegenseitig.',
+    'Sammlungen ist deine Bibliothek außerhalb aller Reisen: benannte Listen mit Orten, die du gefunden hast und behalten willst, jeder mit dem Status „Idee“, „Will hin“, „Besucht“ oder „Wieder hin“, und, wenn Touren eingeschaltet ist, ganze Touren, die du aus einer Reise übernommen hast. Orte und Touren werden in Reisen hinein- und aus ihnen herauskopiert, nie verknüpft: Eine Liste und eine Reise ändern sich also nie gegenseitig.',
   'help.ctx.collections.bullet.1':
     'Die Listenspalte links zeigt deine eigenen Listen, die mit dir geteilten, noch nicht beantwortete Einladungen und „Alle gespeicherten“, wo alles aus deinen eigenen Listen zusammenkommt. Ganz oben findest du „Neue Liste“ und den Dateiimport.',
   'help.ctx.collections.bullet.2':
@@ -602,7 +602,7 @@ const help: TranslationStrings = {
     'Im Blick behalten, was nur eine Idee ist, was in der engeren Auswahl steht, wo du schon warst und wohin du noch einmal willst.',
   'help.guide.place-status.step.1': 'Klick auf den Status rechts in der Zeile eines Ortes. Aus „Idee“ wird „Will hin“.',
   'help.guide.place-status.step.2':
-    'Ein weiterer Klick setzt ihn auf „Besucht“, noch einer auf „Will wieder hin“ und noch einer wieder auf „Idee“.',
+    'Ein weiterer Klick setzt ihn auf „Besucht“, noch einer auf „Wieder hin“ und noch einer wieder auf „Idee“.',
   'help.guide.place-status.result':
     'Das Badge und seine Farbe ändern sich sofort, und die Zahlen im Statusfilter über der Liste werden aktualisiert.',
   'help.guide.place-status.tip.1':
@@ -610,7 +610,7 @@ const help: TranslationStrings = {
   'help.guide.place-status.tip.2':
     'Aus einer Reise heraus öffnet „In Sammlung speichern“ das Fenster „In Liste speichern“, mit einem Status-Chip für jede Liste, in der der Ort steht. Außerdem bietet die Auswahlleiste im Ortsbereich „In deinen Listen als besucht markieren“.',
   'help.guide.place-status.tip.3':
-    '„Will wieder hin“ ist für einen Ort, an dem du schon warst und den du noch einmal sehen willst. Er zählt weiter als besucht, „Überall als besucht“ in einer Reise lässt ihn also unverändert.',
+    '„Wieder hin“ ist für einen Ort, an dem du schon warst und den du noch einmal sehen willst. Er zählt weiter als besucht, „Überall als besucht“ in einer Reise lässt ihn also unverändert.',
   // place-detail
   'help.guide.place-detail.title': 'Gespeicherten Ort öffnen',
   'help.guide.place-detail.goal':

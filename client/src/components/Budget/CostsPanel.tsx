@@ -1,5 +1,5 @@
 import { Fragment, useState, useMemo, useCallback, useId, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, BarChart3, Plus, Search, ArrowRight, ArrowLeftRight, Check, RotateCcw, Pencil, Trash2, AlertCircle, Download, ChevronDown, Receipt, ScanLine, Users } from 'lucide-react'
+import { Banknote, NotebookPen, Wallet, Split, ArrowDown, ArrowUp, BarChart3, Plus, Search, ArrowRight, ArrowLeftRight, Check, RotateCcw, Pencil, Trash2, AlertCircle, Download, ChevronDown, Receipt, ScanLine, Users } from 'lucide-react'
 import { useTripStore } from '../../store/tripStore'
 import { useCanDo } from '../../store/permissionsStore'
 import { useToast } from '../shared/Toast'
@@ -7,13 +7,12 @@ import { useTranslation } from '../../i18n'
 import { splitShareLabel } from './expenseFx'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { formatMoney, amountToInputString, currencyDecimals, currencyLocale, localizeAmountInput, zeroAmountInput } from '../../utils/formatters'
-import { openFile } from '../../utils/fileDownload'
 import CustomSelect from '../shared/CustomSelect'
 import { CustomDatePicker } from '../shared/CustomDateTimePicker'
 import { useReceiptScan } from './useReceiptScan'
 import { ReceiptScanModal } from './ReceiptScanModal'
 import { SPLIT_COLORS } from './BudgetPanel.constants'
-import { finalBudgetFor, finalBudgetSources, formerParticipantRows, NOTE_MAX, paidByUser, readUserNote, settlementDate } from './CostsPanel.helpers'
+import { groupLedgerByDay, finalBudgetFor, finalBudgetSources, formerParticipantRows, NOTE_MAX, paidByUser, readUserNote } from './CostsPanel.helpers'
 import { COST_CATEGORY_LIST, catMeta } from './costsCategories'
 import {
   baseTotal as baseTotalOf, booked as bookedAmount, isUnfinished as isUnfinishedModel, lineOf as lineOfModel, memberShareOf,
@@ -52,12 +51,6 @@ interface CostsPanelProps {
   tripMembers?: TripMember[]
 }
 
-// One row in the unified Costs ledger — either an expense or a settle-up payment,
-// carrying the date used to group it by day.
-type LedgerEntry =
-  | { kind: 'expense'; date: string; e: BudgetItem }
-  | { kind: 'payment'; date: string; s: Settlement }
-
 const round2 = (n: number) => Math.round(n * 100) / 100
 const FIELD_H = 40 // shared height for the amount / currency / day row in the modal
 const COSTS_VIEW_KEY = 'trek:costs-view'
@@ -66,6 +59,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
   const { trip, budgetItems, deleteBudgetItem, loadBudgetItems, addBudgetItem, updateBudgetItem } = useTripStore()
   const can = useCanDo()
   const canEdit = can('budget_edit', trip)
+  const hasExpenses = budgetItems.length > 0
   const receiptScan = useReceiptScan(tripId, canEdit)
   const toast = useToast()
   const { t, locale } = useTranslation()
@@ -143,27 +137,12 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
   // Nobody paid, so nobody owes (#2225).
   const myShareOf = (e: BudgetItem) => settledShareOf(e, ctx)
 
-  // ── day grouping ─────────────────────────────────────────────────────────
-  const dayGroups = useMemo(() => {
-    const entries: LedgerEntry[] = [
-      ...filtered.map(e => ({ kind: 'expense' as const, date: e.expense_date || '', e })),
-      ...filteredSettlements.map(s => ({ kind: 'payment' as const, date: settlementDate(s), s })),
-    ]
-    const labelOf = (date: string) => {
-      if (!date) return t('costs.noDate')
-      try { return new Date(date + 'T00:00:00Z').toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) } catch { return date }
-    }
-    // Newest day first; within a day, expenses before payments (insertion order).
-    const sorted = entries.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-    const groups: { day: string; entries: LedgerEntry[] }[] = []
-    for (const en of sorted) {
-      const day = labelOf(en.date)
-      let g = groups.find(x => x.day === day)
-      if (!g) { g = { day, entries: [] }; groups.push(g) }
-      g.entries.push(en)
-    }
-    return groups
-  }, [filtered, filteredSettlements, locale, t])
+  const noDate = t('costs.noDate')
+  const dayGroups = useMemo(() => groupLedgerByDay(filtered, filteredSettlements, locale, noDate), [filtered, filteredSettlements, locale, noDate])
+  const emptyLedger = !hasExpenses && dayGroups.length === 0
+  const mobileEmptyLedger = emptyLedger
+    ? <EmptyState scene="costs" title={t('costs.emptyText')} />
+    : <div className="text-content-faint" style={{ textAlign: 'center', padding: '36px 16px', fontSize: 'calc(13px * var(--fs-scale-body, 1))' }}>{search ? t('costs.noMatch') : t('costs.emptyText')}</div>
 
   // ── filter dropdown options (category + single day) ──────────────────────
   const categoryOptions = useMemo(() => [
@@ -285,8 +264,8 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
         }} />
 
       {/* ── Summary cards; with nothing to split (#2689) the total stands alone ── */}
-      {!splitting ? <div style={{ marginBottom: 36 }}>{totalCard}</div> : (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 16, marginBottom: 36 }} className="costs-summary">
+      {!splitting ? (hasExpenses && <div style={{ marginBottom: 36 }}>{totalCard}</div>) : (
+      <div style={{ display: 'grid', gridTemplateColumns: hasExpenses ? 'repeat(4, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: 16, marginBottom: 36 }} className="costs-summary">
         <SummaryCard label={t('costs.youOwe')} sub={t('costs.youOweSub')} amount={balancesKnown ? totals.owe : null} currency={base} locale={locale}
           icon={<ArrowDown size={18} />} tone="owe" failed={settlementError}
           foot={totals.owe > 0.01
@@ -302,18 +281,17 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
           foot={totals.outstandingCount > 0
             ? <span><b>{totals.outstandingCount}</b> {t('costs.outstandingItems', { count: totals.outstandingCount })}</span>
             : settledUp && <span className="text-content-faint">{t('costs.allSettled')}</span>} />
-        {totalCard}
+        {hasExpenses && totalCard}
       </div>)}
 
       {/* ── Main grid ── */}
       {/* The same four columns as the cards above: the ledger takes three, the
           sidebar the last, so it lines up with the total-spend card. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', columnGap: 16, rowGap: 32, alignItems: 'start' }} className="costs-grid">
-        {/* expenses */}
-        <div className="costs-main" style={{ gridColumn: 'span 3', minWidth: 0 }}>
+        <div className="costs-main" style={{ gridColumn: emptyLedger ? '1 / -1' : 'span 3', minWidth: 0 }}>
 
           {dayBanner}
-          {view === 'table' ? (
+          {emptyLedger ? <EmptyState scene="costs" title={t('costs.emptyText')} /> : view === 'table' && hasExpenses ? (
             filtered.length === 0 && budgetItems.length > 0 ? (
               <div className="text-content-faint" style={{ textAlign: 'center', padding: '60px 20px' }}>{t('costs.noMatch')}</div>
             ) : (
@@ -379,14 +357,14 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
           </>}
 
           {/* by category; the table view sums up four ways instead */}
-          {view === 'table' ? (
+          {hasExpenses && (view === 'table' ? (
             <CostsTableSummary items={filtered} baseTotal={baseTotal} toBase={booked} fmt={v => fmt(v)} personName={personName} splitting={splitting} />
           ) : (
             <section aria-label={t('costs.byCategory')} className={SIDE_CARD}>
               {sideHead(t('costs.byCategory'))}
               <div className="px-4 py-4">{categoryBars}</div>
             </section>
-          )}
+          ))}
           <CostsModeCard trip={trip} memberCount={people.length} canEdit={canEdit} className={SIDE_CARD} />
         </div>
       </div>
@@ -492,8 +470,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
   function MobileBody() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}>
-        {/* Total card */}
-        <section style={{ background: 'linear-gradient(135deg,#1f2937,#111827)', color: '#fff', borderRadius: 22, padding: '20px 20px 16px', boxShadow: '0 8px 24px -8px rgba(0,0,0,0.28)' }}>
+        {hasExpenses ? <section style={{ background: 'linear-gradient(135deg,#1f2937,#111827)', color: '#fff', borderRadius: 22, padding: '20px 20px 16px', boxShadow: '0 8px 24px -8px rgba(0,0,0,0.28)' }}>
           <div style={{ fontSize: 'calc(11.5px * var(--fs-scale-caption, 1))', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>{t('costs.totalSpend')}</div>
           <div style={{ fontSize: 'calc(44px * var(--fs-scale-title, 1))', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1, marginTop: 8, display: 'flex', alignItems: 'baseline' }}>{bigMoney(totals.totalSpend, 24, 'rgba(255,255,255,0.6)')}</div>
           {splitting && <div style={{ display: 'flex', gap: 18, marginTop: 12, fontSize: 'calc(12px * var(--fs-scale-body, 1))', color: 'rgba(255,255,255,0.6)', flexWrap: 'wrap' }}>
@@ -512,7 +489,10 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
               <ScanLine size={16} /> {t('costs.scan.button')}
             </button>
           )}
-        </section>
+        </section> : <div className="flex flex-wrap justify-end gap-2">
+          {receiptScan.offered && <DialogButton onClick={receiptScan.open}>{t('costs.scan.button')}</DialogButton>}
+          {canEdit && <DialogButton variant="primary" onClick={() => { setEditing(null); setModalOpen(true) }}>{t('costs.addExpense')}</DialogButton>}
+        </div>}
 
         {/* Owe / Owed, outstanding and settling up: only with something to split (#2689) */}
         {splitting && <>
@@ -583,7 +563,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
           </div>
           {dayBanner}
           {dayGroups.length === 0
-            ? <div className="text-content-faint" style={{ textAlign: 'center', padding: '36px 16px', fontSize: 'calc(13px * var(--fs-scale-body, 1))' }}>{search ? t('costs.noMatch') : t('costs.emptyText')}</div>
+            ? mobileEmptyLedger
             : dayGroups.map(g => {
                 const dtot = g.entries.reduce((a, en) => en.kind === 'expense' ? a + baseTotal(en.e) : a, 0)
                 return (
@@ -610,11 +590,10 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
         </div>
         </>}
 
-        {/* By category */}
-        <div className={cardCls} style={{ borderRadius: 18, padding: 16 }}>
+        {hasExpenses && <div className={cardCls} style={{ borderRadius: 18, padding: 16 }}>
           <div className={labelCls} style={{ marginBottom: 14 }}>{t('costs.byCategory')}</div>
           {categoryBars}
-        </div>
+        </div>}
         <CostsModeCard trip={trip} memberCount={people.length} canEdit={canEdit} className={`${cardCls} rounded-[18px]`} />
       </div>
     )
@@ -692,10 +671,9 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
             <span className="text-content" style={{ fontSize: 'calc(15px * var(--fs-scale-subtitle, 1))', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
             {unfinished && !isMobile && (
               <Tooltip label={t('costs.unfinishedHint')}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px 2px 6px', borderRadius: 999, background: 'rgba(217,119,6,0.14)', color: '#d97706', fontSize: 'calc(11px * var(--fs-scale-caption, 1))', fontWeight: 700, flexShrink: 0 }}>
-                <span style={{ width: 14, height: 14, borderRadius: '50%', background: '#d97706', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 'calc(10px * var(--fs-scale-caption, 1))', fontWeight: 800 }}>!</span>
-                {t('costs.unfinished')}
-              </span>
+                <span role="img" aria-label={t('costs.unfinished')} className="grid size-5 shrink-0 place-items-center rounded-full bg-warning-soft text-warning">
+                  <AlertCircle size={13} strokeWidth={2.2} aria-hidden="true" />
+                </span>
               </Tooltip>
             )}
             {(e.receipts || []).length > 0 && (
@@ -1056,7 +1034,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
   }
 
   const payerSection = (
-    <DialogSection
+    <DialogSection icon={Wallet}
       label={t('costs.whoPaid')}
       className={GROUP} tallAction
       action={(
@@ -1130,7 +1108,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
   )
 
   const splitSection = (
-    <DialogSection
+    <DialogSection icon={Split}
       label={t('costs.split') || 'Split'}
       className={GROUP} tallAction
       action={(
@@ -1325,53 +1303,55 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
           </DialogFooter>
         )}
       >
-        <div className={`${GROUP} flex flex-col gap-3`}>
-        <div className={isMobile ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3'}>
-          <EditorField label={t('costs.totalAmount')}>
-            <div className="flex items-center rounded-[10px] border border-edge bg-surface-input px-3" style={{ height: FIELD_H, opacity: isTicketMode ? 0.6 : 1 }}>
-              <span className="text-content-faint" style={fs(15, 'subtitle')}>{sym(currency)}</span>
-              <NumericInput mode="signed-decimal" placeholder={zeroAmountInput(currency)} value={localizeAmountInput(isTicketMode ? amountToInputString(ticketInfo.total, currency) : total, currency)}
-                onValueChange={onTotalChange}
-                signToggleLabel={t('costs.toggleSign')}
-                disabled={isTicketMode}
-                className="w-full flex-1 border-0 bg-transparent ps-1.5 font-semibold text-content outline-none dark:bg-transparent" style={fs(15, 'subtitle')} />
+        <DialogSection icon={Banknote} label={t('costs.amount')} className={GROUP}>
+          <div className="flex flex-col gap-3">
+            <div className={isMobile ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3'}>
+              <EditorField label={t('costs.totalAmount')}>
+                <div className="flex items-center rounded-[10px] border border-edge bg-surface-input px-3" style={{ height: FIELD_H, opacity: isTicketMode ? 0.6 : 1 }}>
+                  <span className="text-content-faint" style={fs(15, 'subtitle')}>{sym(currency)}</span>
+                  <NumericInput mode="signed-decimal" placeholder={zeroAmountInput(currency)} value={localizeAmountInput(isTicketMode ? amountToInputString(ticketInfo.total, currency) : total, currency)}
+                    onValueChange={onTotalChange}
+                    signToggleLabel={t('costs.toggleSign')}
+                    disabled={isTicketMode}
+                    className="w-full flex-1 border-0 bg-transparent ps-1.5 font-semibold text-content outline-none dark:bg-transparent" style={fs(15, 'subtitle')} />
+                </div>
+              </EditorField>
+              <EditorField label={t('costs.currency')}>
+                <CustomSelect value={currency} onChange={v => setCurrency(String(v))} searchable
+                  options={currencyChoices}
+                  style={{ width: '100%' }} />
+              </EditorField>
+              <EditorField label={t('costs.day')}>
+                <CustomDatePicker value={day} onChange={setDay} style={{ width: '100%' }} />
+              </EditorField>
             </div>
-          </EditorField>
-          <EditorField label={t('costs.currency')}>
-            <CustomSelect value={currency} onChange={v => setCurrency(String(v))} searchable
-              options={currencyChoices}
-              style={{ width: '100%' }} />
-          </EditorField>
-          <EditorField label={t('costs.day')}>
-            <CustomDatePicker value={day} onChange={setDay} style={{ width: '100%' }} />
-          </EditorField>
-        </div>
 
-        {fx && (
-          <div className="flex flex-wrap items-center gap-1.5 text-content-faint" style={fs(12, 'body')}>
-            {badge(formatMoney(totalNum, currency, locale))}
-            {fx.inTrip != null && <>
-              <span>→</span>
-              {badge(formatMoney(fx.inTrip, tripCur, locale))}
-            </>}
-            {fx.shown != null && <>
-              <span>≈</span>
-              {badge(formatMoney(fx.shown, base, locale))}
-              <span>{t('costs.liveRate')}</span>
-            </>}
+            {fx && (
+              <div className="flex flex-wrap items-center gap-1.5 text-content-faint" style={fs(12, 'body')}>
+                {badge(formatMoney(totalNum, currency, locale))}
+                {fx.inTrip != null && <>
+                  <span>→</span>
+                  {badge(formatMoney(fx.inTrip, tripCur, locale))}
+                </>}
+                {fx.shown != null && <>
+                  <span>≈</span>
+                  {badge(formatMoney(fx.shown, base, locale))}
+                  <span>{t('costs.liveRate')}</span>
+                </>}
+              </div>
+            )}
           </div>
-        )}
-        </div>
+        </DialogSection>
 
         {showSplit && payerSection}
         {showSplit && splitSection}
 
         {/* Side by side the two panels share one height. */}
         <div className={isMobile ? 'flex flex-col gap-5' : 'grid grid-cols-2 gap-3'}>
-          <EditorField label={t('costs.note')} htmlFor="expense-note" className={GROUP}>
-            <textarea id="expense-note" value={note} onChange={e => setNote(e.target.value)} rows={3}
+          <DialogSection icon={NotebookPen} label={<label htmlFor={`${titleId}-note`}>{t('costs.note')}</label>} className={GROUP}>
+            <textarea id={`${titleId}-note`} value={note} onChange={e => setNote(e.target.value)} rows={3}
               placeholder={t('costs.notePlaceholder')} maxLength={NOTE_MAX} className={`${TEXTAREA} resize-y`} />
-          </EditorField>
+          </DialogSection>
           <ExpenseReceiptsSection className={GROUP} receipts={receipts} pendingFiles={pendingReceiptFiles} uploading={uploadingReceipt}
             linkable={linkableFiles} onPick={handleReceiptFileSelect} onLink={handleLinkReceipt}
             onPreview={index => setModalPreviewReceipts({ receipts, initialIndex: index })}

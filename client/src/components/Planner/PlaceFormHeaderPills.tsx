@@ -4,6 +4,7 @@ import type { Category, Place } from '../../types';
 import { safeHexColor } from '../../utils/safeColor';
 import type { StopKind } from '../Roadtrip/stopKinds';
 import { getCategoryIcon } from '../shared/categoryIcons';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 import { PillSelect } from '../shared/dialogParts';
 import { PILL } from '../shared/DialogShell';
 import { NavigationMenu } from '../shared/NavigationMenu';
@@ -47,7 +48,7 @@ export function HeaderPills({
   categories: Category[] | null;
   categoryId: string;
   onCategory: (id: string) => void;
-  newCategory: NewCategoryRow;
+  newCategory?: NewCategoryRow;
   pickedSource: string | null;
   busy: boolean;
   /** The place as the form holds it, once it has a position: opens it in a map app (#2178). */
@@ -60,14 +61,15 @@ export function HeaderPills({
   // goes with it, and the focus would drop out of the dialog. It comes back to
   // the + that opened the field, as a picker's focus comes back to its pill.
   const plusRef = useRef<HTMLButtonElement | null>(null);
-  const wasOpen = useRef(newCategory.open);
+  const categoryEditorOpen = newCategory?.open ?? false;
+  const wasOpen = useRef(categoryEditorOpen);
   useEffect(() => {
-    const closed = wasOpen.current && !newCategory.open;
-    wasOpen.current = newCategory.open;
+    const closed = wasOpen.current && !categoryEditorOpen;
+    wasOpen.current = categoryEditorOpen;
     if (!closed) return;
     const active = document.activeElement;
     if (!active || active === document.body || !active.isConnected) plusRef.current?.focus();
-  }, [newCategory.open]);
+  }, [categoryEditorOpen]);
 
   const noCategory = {
     label: t('places.noCategory'),
@@ -95,7 +97,7 @@ export function HeaderPills({
         {t(kind.labelKey)}
       </span>
     );
-  } else if (newCategory.open) {
+  } else if (newCategory?.open) {
     lead = <NewCategoryField {...newCategory} t={t} />;
   } else {
     lead = (
@@ -107,17 +109,19 @@ export function HeaderPills({
           options={options}
           fallback={noCategory}
         />
-        <Tooltip label={t('places.newCategory')}>
-          <button
-            ref={plusRef}
-            type="button"
-            onClick={() => newCategory.setOpen(true)}
-            aria-label={t('places.newCategory')}
-            className={ROUND_PILL_BUTTON}
-          >
-            <Plus size={13} strokeWidth={2.4} />
-          </button>
-        </Tooltip>
+        {newCategory && (
+          <Tooltip label={t('places.newCategory')}>
+            <button
+              ref={plusRef}
+              type="button"
+              onClick={() => newCategory.setOpen(true)}
+              aria-label={t('places.newCategory')}
+              className={ROUND_PILL_BUTTON}
+            >
+              <Plus size={13} strokeWidth={2.4} />
+            </button>
+          </Tooltip>
+        )}
       </>
     );
   }
@@ -185,7 +189,7 @@ function NewCategoryField({ inputId, name, setName, create, setOpen, t }: NewCat
       <input
         id={inputId}
         type="text"
-        autoFocus
+        ref={focusRevealedEditor}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {

@@ -46,7 +46,6 @@ export default function RoadtripCategoryPicker({ keys, meta, selected, onToggle 
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-label={picked.length ? `${t('roadtrip.poi.looking')}: ${names}` : undefined}
-          style={{ fontSize: FS.control }}
           className={`${DROPDOWN_TRIGGER} w-full`}
         >
           {picked.length ? (
@@ -63,6 +62,7 @@ export default function RoadtripCategoryPicker({ keys, meta, selected, onToggle 
                   </span>
                 )
               })}
+              {picked.length === 1 && <span className="min-w-0 truncate font-medium text-content">{names}</span>}
             </span>
           ) : (
             <span className="min-w-0 flex-1 truncate text-content-faint">{t('roadtrip.poi.looking')}</span>

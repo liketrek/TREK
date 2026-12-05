@@ -26,6 +26,7 @@ const WATERS: readonly PaddleWaterContext[] = ['river', 'lake'];
 interface TourTypeFieldsProps {
   planner: TourPlannerController;
   locked: boolean;
+  sectionHeading?: boolean;
 }
 
 /** "4" or "4.5", as a speed is typed and read back. */
@@ -139,7 +140,7 @@ function SkiFields({ planner, locked }: TourTypeFieldsProps) {
  * boat and the water it is on, and offers the boat's planning speed beside the
  * paddler's own. Nothing here puts the tour on a day.
  */
-export function TourTypeFields({ planner, locked }: TourTypeFieldsProps) {
+export function TourTypeFields({ planner, locked, sectionHeading }: TourTypeFieldsProps) {
   const { t } = useTranslation();
   const { paddle } = planner;
   const ownSpeed = paddle.speedKmh !== null;
@@ -147,7 +148,7 @@ export function TourTypeFields({ planner, locked }: TourTypeFieldsProps) {
   return (
     <fieldset disabled={locked} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
       <div className="min-w-0">
-        <span className={LABEL} id="tour-planner-type-label">
+        <span className={sectionHeading ? 'sr-only' : LABEL} id="tour-planner-type-label">
           {t('tours.planner.tourType')}
         </span>
         <TourTypeSelect

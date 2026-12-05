@@ -191,7 +191,10 @@ function buildHook(over: Record<string, unknown> = {}): Record<string, unknown> 
     setHideSkeletons: vi.fn(),
     sidebarMapItems: (current?.entries ?? []).map(e => ({ id: String(e.id), lat: 1, lng: 2, title: e.title ?? '' })),
     // The recorded days (JRN-01) and the day take-over (JRN-02): closed, their sheets have suites of their own.
-    recordings: { byDate: new Map(), dialog: null, open: vi.fn() },
+    recordings: { byDate: new Map(), bySource: { dawarich: new Map(), gpx: new Map() }, dialog: null, open: vi.fn() },
+    gpxImport: { busy: false, importDayFile: vi.fn(), removeDay: vi.fn() },
+    canImportGpx: false,
+    comments: { byEntry: new Map(), canModerate: false, add: vi.fn(), setHidden: vi.fn(), remove: vi.fn() },
     canTakeOverRecording: false,
     dayImport: { open: vi.fn(), dialog: null },
     dayImportDates: [],
@@ -292,10 +295,10 @@ describe('MJourneyDetail', () => {
     expect(hook.setEditingEntry).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
   });
 
-  it('FE-MOB-JDET-005: tapping an off-centre card focuses it on the map instead of opening it', () => {
+  it('FE-MOB-JDET-005: tapping an off-centre card opens it and focuses it on the map', () => {
     const { hook } = setup();
     fireEvent.click(screen.getByText('Kyoto'));
-    expect(hook.setEditingEntry).not.toHaveBeenCalled();
+    expect(hook.setEditingEntry).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
     expect(mocks.focusMarker).toHaveBeenCalledWith('2');
     expect(screen.getByTestId('journey-map')).toHaveAttribute('data-active', '2');
   });
@@ -346,8 +349,7 @@ describe('MJourneyDetail', () => {
       render(<MJourneyDetail journeyId={7} embedded />);
       expect(slot).toContainElement(screen.getByRole('button', { name: /journey.share.gallery/ }));
       expect(slot).toContainElement(screen.getByRole('button', { name: 'files.menu' }));
-      // The view switch stands beside the back button rather than centred over the screen.
-      expect(slot.querySelector('[data-view-switch]')?.parentElement?.className).toContain('[&_[data-view-switch]]:static');
+      expect(screen.getByRole('button', { name: /journey.detail.journeyTab/ })).toHaveAttribute('aria-pressed', 'true');
     } finally {
       setTabHeadSlot(null);
       slot.remove();
@@ -520,10 +522,23 @@ describe('MJourneyDetail', () => {
     expect(mocks.captured.entrySheet.onEdit).toBeUndefined();
   });
 
-  it('FE-MOB-JDET-055: a new entry and a suggestion open in the editor straight away', () => {
+  it('FE-MOB-JDET-055: a new entry opens in the editor straight away', () => {
     setup({ editingEntry: buildEntry({ id: 0 }) });
     expect(screen.getByTestId('entry-sheet')).toHaveAttribute('data-readonly', 'false');
     expect(mocks.captured.entrySheet.onEdit).toBeUndefined();
+  });
+
+  it('opens a trip suggestion in the reader and returns there when cancelling an edit', () => {
+    const { hook } = setup({ editingEntry: buildEntry({ id: 8, type: 'skeleton' }) });
+    expect(screen.getByTestId('entry-sheet')).toHaveAttribute('data-readonly', 'true');
+
+    act(() => (mocks.captured.entrySheet.onEdit as () => void)());
+    expect(screen.getByTestId('entry-sheet')).toHaveAttribute('data-readonly', 'false');
+    expect(mocks.captured.entrySheet.onDismiss).toBeTypeOf('function');
+
+    act(() => (mocks.captured.entrySheet.onClose as () => void)());
+    expect(screen.getByTestId('entry-sheet')).toHaveAttribute('data-readonly', 'true');
+    expect(hook.setEditingEntry).not.toHaveBeenCalled();
   });
 
   it('FE-MOB-JDET-023: a read-only viewer gets the sheet without a delete action', () => {
@@ -844,7 +859,7 @@ describe('MJourneyDetail', () => {
     // The test's translator returns the key, so both day heads read the same.
     expect(screen.getAllByText('journey.detail.day')).toHaveLength(2);
 
-    // A tap brings the entry to the map, a second one opens it.
+    // A tap opens the entry and brings it to the map.
     fireEvent.click(screen.getByRole('button', { name: /Kyoto/ }));
     expect(mocks.focusMarker).toHaveBeenCalledWith('2');
     expect(screen.getByRole('button', { name: /Kyoto/ })).toHaveAttribute('aria-current', 'true');

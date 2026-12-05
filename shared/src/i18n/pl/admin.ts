@@ -913,9 +913,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Dziennik podróży',
   'admin.addons.catalog.journey.description':
     'Śledzenie podróży i dziennik z zameldowaniami, zdjęciami i codziennymi historiami',
-  'admin.addons.catalog.collections.name': 'Kolekcje',
+  'admin.addons.catalog.collections.name': 'Moje miejsca',
   'admin.addons.catalog.collections.description':
-    'Zbieraj miejsca ze wszystkich podróży na nazwane listy i używaj ich ponownie',
+    'Każde miejsce z Twoich podróży i list w jednym widoku, z nazwanymi listami do zbierania i ponownego użycia',
   'admin.passkey.title': 'Logowanie kluczem dostępu',
   'admin.passkey.cardHint': 'Pozwól użytkownikom logować się kluczami dostępu (WebAuthn). Domyślnie wyłączone.',
   'admin.passkey.login': 'Włącz logowanie kluczem dostępu',
@@ -1086,7 +1086,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Jedno połączenie dla asystenta i importu rezerwacji. MCP pozwala innym aplikacjom AI korzystać z TREK.',
   'admin.addons.ai.setup': 'Skonfiguruj AI',
-  'admin.addons.ai.dialogSub': 'Połączenie wspólne dla asystenta i analizy AI oraz to, co każde z nich może robić.',
   'admin.addons.ai.tab.connection': 'Połączenie',
   'admin.addons.ai.parsing.readsWith': 'Czyta rezerwacje za pomocą',
   'admin.addons.ai.parsing.own': 'Własne połączenie',
@@ -1195,5 +1194,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Wyszukiwanie miejsc i wyznaczanie tras',
   'admin.servicesCard.hint':
     'Własne usługi TREK, dostawca odpowiadający na wyszukiwanie i transport publiczny oraz dziennik wyszukiwań.',
+  'admin.atlasCompare.subtitle':
+    'Podróżnicy w tej instancji widzą ranking Atlasu i nawzajem swoje odznaki. Każdy użytkownik nadal może się ukryć.',
+  'admin.atlasCompare.title': 'Ranking i profile',
 };
 export default admin;

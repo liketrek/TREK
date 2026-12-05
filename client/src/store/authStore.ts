@@ -64,6 +64,9 @@ interface AuthState {
    *  into one "has a search key": which of the two is missing decides what the
    *  admin has to go and do. */
   hasAmapKey: boolean
+  /** The operator's own map hosts (MAP_EXTRA_CONNECT_HOSTS), which the CSP lets a
+   *  GL map fetch from beside the shipped ones; empty until app-config answers. */
+  mapExtraConnectHosts: string[]
   /** The admin's places provider choice, as app-config normalises it: 'auto',
    *  'google', 'amap' or 'openstreetmap'. Read with hasMapsKey to tell whether
    *  a search can reach Google at all (utils/placeSource googleHoldsSlot). */
@@ -72,6 +75,8 @@ interface AuthState {
   /** Server policy: all users must enable MFA */
   appRequireMfa: boolean
   tripRemindersEnabled: boolean
+  /** The admin's switch for the Atlas ranking and traveller profiles. */
+  atlasCompareEnabled: boolean
   placesPhotosEnabled: boolean
   placesAutocompleteEnabled: boolean
   placesDetailsEnabled: boolean
@@ -99,10 +104,12 @@ interface AuthState {
   setAppVersion: (val: string) => void
   setHasMapsKey: (val: boolean) => void
   setHasAmapKey: (val: boolean) => void
+  setMapExtraConnectHosts: (hosts: string[]) => void
   setPlacesProvider: (val: string) => void
   setServerTimezone: (tz: string) => void
   setAppRequireMfa: (val: boolean) => void
   setTripRemindersEnabled: (val: boolean) => void
+  setAtlasCompareEnabled: (val: boolean) => void
   setPlacesPhotosEnabled: (val: boolean) => void
   setPlacesAutocompleteEnabled: (val: boolean) => void
   setPlacesDetailsEnabled: (val: boolean) => void
@@ -155,10 +162,12 @@ export const useAuthStore = create<AuthState>()(
   appVersion: '',
   hasMapsKey: false,
   hasAmapKey: false,
+  mapExtraConnectHosts: [],
   placesProvider: 'auto',
   serverTimezone: browserTimeZone() ?? '',
   appRequireMfa: false,
   tripRemindersEnabled: false,
+  atlasCompareEnabled: true,
   placesPhotosEnabled: true,
   placesAutocompleteEnabled: true,
   placesDetailsEnabled: true,
@@ -443,10 +452,12 @@ export const useAuthStore = create<AuthState>()(
   setAppVersion: (val: string) => set({ appVersion: val }),
   setHasMapsKey: (val: boolean) => set({ hasMapsKey: val }),
   setHasAmapKey: (val: boolean) => set({ hasAmapKey: val }),
+  setMapExtraConnectHosts: (hosts: string[]) => set({ mapExtraConnectHosts: hosts }),
   setPlacesProvider: (val: string) => set({ placesProvider: val }),
   setServerTimezone: (tz: string) => set({ serverTimezone: tz }),
   setAppRequireMfa: (val: boolean) => set({ appRequireMfa: val }),
   setTripRemindersEnabled: (val: boolean) => set({ tripRemindersEnabled: val }),
+  setAtlasCompareEnabled: (val: boolean) => set({ atlasCompareEnabled: val }),
   setPlacesPhotosEnabled: (val: boolean) => set({ placesPhotosEnabled: val }),
   setPlacesAutocompleteEnabled: (val: boolean) => set({ placesAutocompleteEnabled: val }),
   setPlacesDetailsEnabled: (val: boolean) => set({ placesDetailsEnabled: val }),

@@ -1,7 +1,6 @@
 // FE-PAGE-VCY-001 to FE-PAGE-VCY-007
 // Sidebar wiring VacayPage.test.tsx leaves open: year stepping inside the list,
 // the shared/school legend rows and the drawer / modal dismissals.
-import React from 'react'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '../../tests/helpers/render'
 import { resetAllStores, seedStore } from '../../tests/helpers/store'

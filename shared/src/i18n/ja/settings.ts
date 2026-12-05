@@ -61,6 +61,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'OpenFreeMapスタイルを選択',
   'settings.mapOpenFreeMapStyleHint':
     'プリセットまたは OpenFreeMap スタイルのURL。OpenFreeMap スタイルはトークンなしで動作します。',
+  'settings.mapStyleFollowTheme': 'OpenFreeMap、テーマに合わせてライトまたはダーク',
+  'settings.mapStyleTemplate': '自分の地図テンプレート',
+  'settings.mapTemplateClassicHint':
+    'MapLibre はここでこのテンプレートを描画できないため、地図はクラシック 2D マップで表示されます。',
   'settings.map3dBuildings': '3D建物・地形',
   'settings.map3dHint': 'ピッチ＋実際の3D押し出し表示。衛星含む全スタイルで動作。',
   'settings.mapHighQuality': '高品質モード',
@@ -122,6 +126,9 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay fusion の招待',
   'settings.notifyVacayShare': 'Vacay カレンダーの共有',
   'settings.notifyCollectionInvite': 'コレクションへの招待',
+  'settings.notifyJourneyInvite': '日記への招待',
+  'settings.notifyJourneyComment': 'あなたの日記へのコメント',
+  'settings.notifyJourneyEntryPublished': '日記の新しいエントリー',
   'settings.notifySynologySessionCleared': 'Synologyセッションがクリアされました',
   'settings.notifyPluginNotification': 'プラグイン通知',
   'settings.notifyPhotosShared': '共有写真（Immich）',

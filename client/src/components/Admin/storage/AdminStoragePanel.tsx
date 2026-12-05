@@ -27,7 +27,7 @@ import { relativeTime } from '../../../utils/relativeTime'
 import ConfirmDialog from '../../shared/ConfirmDialog'
 import CustomSelect from '../../shared/CustomSelect'
 import { Tooltip } from '../../shared/Tooltip'
-import { NEUTRAL_TINT, fs } from '../../shared/DialogShell'
+import { DialogButton, FooterSpacer, NEUTRAL_TINT, fs } from '../../shared/DialogShell'
 import Section from '../../Settings/Section'
 import { SETTINGS_BUTTON, SETTINGS_BUTTON_PRIMARY, SETTINGS_ICON_BUTTON, SettingRows, SettingsHint, StatusPill, SettingsColumns } from '../../Settings/settingsKit'
 import BackendForm from './BackendForm'
@@ -588,26 +588,11 @@ export default function AdminStoragePanel(): React.ReactElement {
               </p>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-edge-faint px-4 py-3">
-            <button type="button"
-              className={SETTINGS_BUTTON}
-              onClick={closeMigratePrompt}
-            >
-              {t('storage.migrate.promptCancel')}
-            </button>
-            <span className="flex-1" />
-            <button type="button"
-              className={SETTINGS_BUTTON}
-              onClick={() => void routeOnlySave()}
-            >
-              {t('storage.migrate.routeOnly')}
-            </button>
-            <button type="button"
-              className={SETTINGS_BUTTON_PRIMARY}
-              onClick={() => void moveAndSave()}
-            >
-              {t('storage.migrate.move')}
-            </button>
+          <div className="trek-dialog-footer flex flex-wrap items-center gap-2 border-t border-edge-faint px-4 py-3">
+            <DialogButton onClick={closeMigratePrompt}>{t('storage.migrate.promptCancel')}</DialogButton>
+            <FooterSpacer />
+            <DialogButton onClick={() => void routeOnlySave()}>{t('storage.migrate.routeOnly')}</DialogButton>
+            <DialogButton variant="primary" onClick={() => void moveAndSave()}>{t('storage.migrate.move')}</DialogButton>
           </div>
         </div>
       )}

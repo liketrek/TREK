@@ -4,7 +4,7 @@ import type {
   BookMetric, BookStatsElement, JourneyStats,
 } from '@trek/shared'
 import {
-  BOOK_BADGE_STYLES, BOOK_COUNTRY_LOOKS, BOOK_METRICS, BOOK_STATS_LOOKS, MAX_PATH_POINTS, MAX_PATH_SEGMENTS, isStale, refreshPatch,
+  BOOK_BADGE_STYLES, BOOK_COUNTRY_LOOKS, BOOK_MAP_COAST_DETAILS, BOOK_METRICS, BOOK_STATS_LOOKS, isStale, refreshPatch,
 } from '@trek/shared'
 import { Swatches } from './StudioSwatches'
 import { StudioFontPicker } from './StudioFontPicker'
@@ -17,6 +17,7 @@ import { fetchRoads } from './roadRoute'
 import { useStudioStore } from '../../store/studioStore'
 import { StudioThemeLink } from './theme/StudioThemeLink'
 import { mapZoomInUse, travelTypeInUse } from './inspector/inspectorModel'
+import { MapScopeSection, MapViewLine } from './StudioMapScope'
 
 /**
  * Properties of the travel elements.
@@ -226,8 +227,6 @@ type MapPropsInput = Props<BookMapElement> & {
 function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
   const cartoKey = useCartoApiKey()
   const sources = useMapSources(el.frame, el.points, { source: el.source, tileUrl: el.tileUrl })
-  /** Only trips that put stops on the route: a map of the others is a blank. */
-  const tripsWithRoute = (stats?.trips ?? []).filter(t => t.points > 0)
   /*
    * The grid this element will really fetch, asked for here so the panel can
    * say what it will print at. Same call the renderer makes, same answer.
@@ -248,43 +247,7 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
         route on the spot rather than at the next refresh, because a control
         that changes nothing visible reads as broken.
       */}
-      {tripsWithRoute.length > 1 && (
-        <Section label={t('journey.studio.mapScope')}>
-          <Choice
-            value={el.tripId ?? 0}
-            options={[
-              { value: 0, label: t('journey.studio.mapWholeJourney') },
-              ...tripsWithRoute.map(trip => ({
-                value: trip.id,
-                label: trip.title || t('journey.studio.untitled'),
-              })),
-            ]}
-            onPick={id => {
-              const tripId = id === 0 ? null : id
-              // The scope it already has: a re-cut would only drop the roads loaded for these legs.
-              if (!stats || tripId === (el.tripId ?? null)) return
-              /*
-               * Re-cut by the engine's own refresh at the new scope, so the
-               * stops and countries are what refresh_travel and a newly placed
-               * map of that scope hold. The recorded way is the whole
-               * journey's: a trip map draws none, as the engine places none,
-               * and a map of the whole journey gets it back from the journey
-               * at the engine's caps, so a switch there and back loses
-               * nothing. The roads go with the old legs, since entry i is the
-               * way from stop i to stop i + 1 of the route that is gone.
-               */
-              set({
-                ...refreshPatch({ ...el, tripId }, stats),
-                tripId,
-                path: tripId == null
-                  ? journeyPath.slice(0, MAX_PATH_SEGMENTS).map(seg => seg.slice(0, MAX_PATH_POINTS))
-                  : [],
-                roads: [],
-              } as Partial<BookElement>)
-            }}
-          />
-        </Section>
-      )}
+      <MapScopeSection el={el} set={set} t={t} stats={stats} journeyPath={journeyPath} />
 
       {/* Where the picture comes from and what it looks like: one question
           with two halves, which is one group rather than two. */}
@@ -348,6 +311,10 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
         two dots in the middle of it.
       */}
       <Section label={t('journey.studio.mapFraming')}>
+        <MapViewLine el={el} set={set} t={t} />
+        {/* A view framed by hand is the window itself: fit and room only shape the automatic one. */}
+        {!el.view && (
+          <>
         <Line label={t('journey.studio.mapFit')}>
           <Choice
             value={el.fitToCountries ? 'country' : 'stops'}
@@ -376,6 +343,8 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
             onPick={fitPadding => set({ fitPadding } as Partial<BookElement>)}
           />
         </Line>
+          </>
+        )}
 
         {/*
           And the shape. A rectangle is a map in a box, which is what a full
@@ -399,8 +368,10 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
         </Line>
       </Section>
 
+      <MapCoastSection el={el} set={set} t={t} />
+
       {el.source === 'tiles' && (
-        <Section label={t('journey.studio.mapZoom')} defaultOpen={mapZoomInUse(el)}>
+        <Section label={t('journey.studio.tileDetail')} defaultOpen={mapZoomInUse(el)}>
           <Choice
             value={el.zoom ?? -1}
             options={[
@@ -412,6 +383,23 @@ function MapContent({ el, set, t, stats, journeyPath }: MapPropsInput) {
         </Section>
       )}
     </>
+  )
+}
+
+function MapCoastSection({ el, set, t }: Props<BookMapElement>) {
+  const drawsCoast = (el.source === 'vector' && el.showLand) || el.clip === 'country'
+  if (!drawsCoast || el.countries.length === 0) return null
+  return (
+    <Section label={t('journey.studio.mapCoastDetail')} defaultOpen={false}>
+      <Choice
+        value={el.coastDetail ?? 'auto'}
+        options={BOOK_MAP_COAST_DETAILS.map(value => ({
+          value,
+          label: t(`journey.studio.mapCoastDetail.${value}`),
+        }))}
+        onPick={coastDetail => set({ coastDetail } as Partial<BookElement>)}
+      />
+    </Section>
   )
 }
 

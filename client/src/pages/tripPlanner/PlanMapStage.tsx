@@ -1,10 +1,14 @@
-import type { Dispatch, ReactElement, Ref, SetStateAction } from 'react'
+import { useCallback, useMemo, type Dispatch, type ReactElement, type Ref, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 import { MapViewAuto as MapView } from '../../components/Map/MapViewAuto'
 import { MapCompassPill, type CompassMap } from '../../components/Map/MapCompassPill'
 import { TripRouteOverviewPill, TripRouteOverviewPanel, TRIP_OVERVIEW_INSET } from '../../components/Map/TripRouteOverview'
+import { PlaceNamesPill } from '../../components/Map/PlaceNamesPill'
 import { DawarichTrailPill } from '../../components/Map/DawarichTrailPill'
 import PoiCategoryPill from '../../components/Map/PoiCategoryPill'
+import { TripListsPill } from '../../components/Collections/TripListsPill'
+import { useTripLists } from '../../components/Collections/useTripLists'
+import { useTranslation } from '../../i18n'
 import ActivityCompareLegend from '../../components/Tours/activity/ActivityCompareLegend'
 import { useActivityCompareMap } from '../../components/Tours/activity/useActivityCompareMap'
 import type { Poi } from '../../components/Map/poiCategories'
@@ -83,9 +87,19 @@ export function PlanMapStage({
     enabled: !roadtripActive && !overviewActive && !isMobile,
     places, mapPlaces, route, routeWalking, selectedPlaceId,
   })
+  const { t } = useTranslation()
+  // PLC-15/16: the lists the trip draws on, their places as pins beside the POIs.
+  const lists = useTripLists({ tripId: Number(tripId), canEdit: can('place_edit', trip), t })
+  const stagePois = useMemo(() => (lists.pois.length ? [...mapPois, ...lists.pois] : mapPois), [mapPois, lists.pois])
+  // Stable, as handlePoiClick is: both renderers rebuild every POI pin when it changes.
+  const { claim } = lists
+  const onPoiClick = useCallback((poi: Poi) => {
+    if (!claim(poi)) handlePoiClick(poi)
+  }, [claim, handlePoiClick])
   return (
     <>
       <MapView
+        placeNames
         tripId={tripId}
         dawarichTrack={dawarichTrail.track}
         dawarichHiddenDates={dawarichHiddenDates}
@@ -137,8 +151,8 @@ export function PlanMapStage({
            the picture of that very list, and filtering the list while seventy pins stay
            on the map no longer answers "which of these") plus whatever the category
            pill found in view. Outside it, only the pill's hits. */
-        pois={mapPois}
-        onPoiClick={handlePoiClick}
+        pois={stagePois}
+        onPoiClick={onPoiClick}
         // Only while road trip mode is on: outside it there is no drive to drop onto.
         onPoiDropOnRoute={roadtripActive ? dropPoiOnRoute : undefined}
         // Clicking the drawn route puts a via there; only in road trip mode, where
@@ -198,6 +212,8 @@ export function PlanMapStage({
           {!roadtripActive && (
             <TripRouteOverviewPill active={overviewShown} onToggle={toggleOverview} />
           )}
+          <TripListsPill lists={lists} t={t} />
+          <PlaceNamesPill />
           {/* Stays in road-trip mode, unlike the overview: the route that was
               actually driven is the thing you most want beside the planned
               one. It is drawn, never applied. Correcting the plan from the

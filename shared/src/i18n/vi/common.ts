@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Tạo nên',
   'common.datepicker.prevMonth': 'Tháng trước',
   'common.datepicker.nextMonth': 'Tháng sau',
   'common.datepicker.prevYear': 'Năm trước',
@@ -64,7 +65,6 @@ const common: TranslationStrings = {
   'common.change': 'Thay đổi',
   'common.uploading': 'Đang tải lên…',
   'common.backToPlanning': 'Quay lại Kế hoạch',
-  'common.reset': 'Đặt lại',
   'common.expand': 'Mở rộng',
   'common.collapse': 'Thu gọn',
   'common.copy': 'Sao chép',

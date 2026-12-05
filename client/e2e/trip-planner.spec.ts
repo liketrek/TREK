@@ -24,6 +24,6 @@ test('open a trip and land in the planner with a map', async ({ page }) => {
   await page.getByText(title).first().click()
 
   await expect(page).toHaveURL(/\/trips\/\d+/)
-  // The planner shows a Leaflet map once mounted (past the splash screen).
-  await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 20_000 })
+  // The planner shows its configured map once mounted.
+  await expect(page.locator('.leaflet-container, .maplibregl-canvas, .mapboxgl-canvas').first()).toBeVisible({ timeout: 20_000 })
 })

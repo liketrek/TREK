@@ -117,6 +117,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} seit dem letzten Tanken',
   'roadtrip.limit.none': 'Keine gesetzt',
   'roadtrip.line.section': 'Routenlinie',
+  'roadtrip.line.hotelBookendsShort': 'Start und Ziel an Unterkünften',
   'roadtrip.line.connect': 'Tage verbinden',
   'roadtrip.line.dayColors': 'Farbe je Tag',
   'roadtrip.line.hint': 'Verbindungsfahrten zählen zum Ankunftstag.',
@@ -257,6 +258,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Zuklappen',
   'roadtrip.day.folded': 'Zugeklappt',
   'roadtrip.stop.stayShort': 'Dauer',
+  'roadtrip.stop.dwellDuration': '{duration} vor Ort',
   'roadtrip.stop.fillTitle': 'Tankt auf',
   'roadtrip.stop.fillGives': 'etwa {distance} ab hier',
   'roadtrip.stop.fillNoRange': 'Trag eine Reichweite ein, dann steht hier, was das bringt.',
@@ -308,6 +310,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     'Die Buchung {title} liegt auf keinem Tag dieser Reise, deshalb plant die Fahrt nicht mit ihr.',
   'roadtrip.bookings.loose': 'Außerdem an diesem Tag gebucht',
+  'roadtrip.bookings.additional': 'Weitere Buchungen',
   'roadtrip.ride.departureFlight': 'Abflug {time}',
   'roadtrip.ride.checkIn': 'Check-in', // same-as-en
   'roadtrip.ride.boarding': 'Einstieg',

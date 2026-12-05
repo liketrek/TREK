@@ -102,9 +102,9 @@ test('#1809 iPhone: flow screens scroll the document, full-screen ones do not', 
   //    deliberately do NOT scroll the document (and so keep the address bar), and
   //    the map must not collapse to zero height now that the shell has none.
   await page.goto('/atlas')
-  await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('canvas[aria-label="Atlas"]')).toBeVisible({ timeout: 20_000 })
   const atlas = await page.evaluate(() => {
-    const map = document.querySelector('.leaflet-container') as HTMLElement
+    const map = document.querySelector('canvas[aria-label="Atlas"]') as HTMLElement
     window.scrollBy(0, 400)
     return {
       top: document.scrollingElement!.scrollTop,

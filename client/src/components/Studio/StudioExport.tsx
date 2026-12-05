@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, FileText, Printer, Scissors } from 'lucide-react'
+import { LayoutGrid, SlidersHorizontal, BookOpen, FileText, Printer, Scissors } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import type { BookDocument } from '@trek/shared'
 import { BookSheetsView } from './BookSheetsView'
 import { sheetBox, sheetsFor, type SheetMode } from './bookSheets'
 import { printSheets } from './printSheets'
+import { mapDetailPending, mapDetailReady } from './printReady'
 
 /**
  * Getting the book out.
@@ -52,8 +53,23 @@ export function StudioExport({
   const box = sheetBox(widest, doc.page.pageHeight, doc.page.bleed, marks)
   const single = sheetBox(doc.page.pageWidth, doc.page.pageHeight, doc.page.bleed, marks)
 
+  /*
+   * The finer coastlines the maps draw are fetched first (printReady.ts), so
+   * the sheets render with them and the markup taken from them has them. Kept
+   * per book, so a second export of the same book does not wait again.
+   */
+  const [readyFor, setReadyFor] = useState<BookDocument | null>(null)
+  // Ready at once for a book whose maps want nothing still out, which is most books and every second export.
+  const mapsReady = readyFor === doc || (building && !mapDetailPending(doc))
   useEffect(() => {
-    if (!building) return
+    if (!building || mapsReady) return
+    let live = true
+    void mapDetailReady(doc).then(() => { if (live) setReadyFor(doc) })
+    return () => { live = false }
+  }, [building, doc, mapsReady])
+
+  useEffect(() => {
+    if (!building || !mapsReady) return
     const html = stage.current?.innerHTML
     if (!html) return
 
@@ -76,7 +92,7 @@ export function StudioExport({
     // Runs once per build. Re-running on every render of the options would
     // open a second print view behind the first.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [building])
+  }, [building, mapsReady])
 
   // Studio closes itself on Escape. While this dialog is open the key is its own,
   // so it is taken in the capture phase before the editor's handler sees it.
@@ -115,14 +131,14 @@ export function StudioExport({
           </DialogFooter>
         )}
       >
-        <DialogSection label={t('journey.studio.exportLayout')}>
+        <DialogSection icon={LayoutGrid} label={t('journey.studio.exportLayout')}>
           <div className="flex flex-col gap-2">
             <Option icon={FileText} name={t('journey.studio.exportPages')} hint={t('journey.studio.exportPagesHint')} on={mode === 'pages'} onClick={() => setMode('pages')} />
             <Option icon={BookOpen} name={t('journey.studio.exportSpreads')} hint={t('journey.studio.exportSpreadsHint')} on={mode === 'spreads'} onClick={() => setMode('spreads')} />
           </div>
         </DialogSection>
 
-        <DialogSection label={t('journey.studio.exportFinishing')}>
+        <DialogSection icon={SlidersHorizontal} label={t('journey.studio.exportFinishing')}>
           <Option icon={Scissors} name={t('journey.studio.exportMarks')} hint={t('journey.studio.exportMarksHint', { bleed: doc.page.bleed })} on={marks} onClick={() => setMarks(!marks)} />
         </DialogSection>
 
@@ -144,7 +160,7 @@ export function StudioExport({
         dialog itself is portalled over it. `aria-hidden` keeps them out of the
         reading order.
       */}
-      {building && (
+      {building && mapsReady && (
         <div
           ref={stage}
           aria-hidden="true"

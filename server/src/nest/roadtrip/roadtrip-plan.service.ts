@@ -26,6 +26,7 @@ import {
   carrierSeam,
   foldRouteRun,
   hotelBookendsOn,
+  incomingDayJoin,
   isStationaryJoin,
   oneNightPerStay,
   splitIntoRuns,
@@ -224,9 +225,11 @@ export class RoadtripPlanService {
       stops.forEach((stop, index) => {
         stopAt.push(points.length);
         points.push({ lat: stop.lat, lng: stop.lng });
-        // None bend the drive from or to a booked night's hotel (`viasOnLeg`).
-        if (index < stops.length - 1)
+        // A via dropped on the leg shapes the drive between its stops. None bend the drive
+        // from or to a booked night's hotel (`viasOnLeg`).
+        if (index < stops.length - 1) {
           points.push(...viasOnLeg(stop, stops[index + 1], context.vias).map((v) => ({ lat: v.lat, lng: v.lng })));
+        }
       });
       try {
         if (points.length > 100) throw new Error('Too many waypoints');
@@ -286,17 +289,17 @@ export class RoadtripPlanService {
       for (const run of splitIntoRuns(day.stops, (from) => from.legMode ?? fallback))
         await fetchRun(run.stops, day.dayId, run.mode);
     }
+    const driveDays = plan.filter((d) => standsAsDay(d.stops));
+    const quietDays = plan.filter((d) => !standsAsDay(d.stops));
     const chains = window
       ? plan.filter((d) => d.stops.length)
-      : spillChains(
-          plan.filter((d) => d.stops.length > 1),
-          plan.filter((d) => d.stops.length < 2),
-          (a, b) => allLegs[stopKey(a) + '>' + stopKey(b)],
-        );
-    let previous: RoadtripStop | undefined;
+      : spillChains(driveDays, quietDays, (a, b) => allLegs[stopKey(a) + '>' + stopKey(b)]);
+    let previous: readonly RoadtripStop[] = [];
     for (const chain of chains) {
       const pairs = chain.stops.slice(0, -1).map((from, index) => ({ from, to: chain.stops[index + 1] }));
-      if (connectDays && previous && chain.stops.length) pairs.push({ from: previous, to: chain.stops[0] });
+      const to = chain.stops[0];
+      const from = incomingDayJoin(previous, chain.stops, connectDays);
+      if (from && to) pairs.push({ from, to });
       for (const { from, to } of pairs) {
         // A night spent at one hotel is no drive, and no router is asked about it.
         if (isStationaryJoin(from, to) || asked.has(stopKey(from) + '>' + stopKey(to))) continue;
@@ -306,7 +309,7 @@ export class RoadtripPlanService {
           from.legMode ?? context.days.find((d) => d.id === chain.dayId)?.default_transport_mode ?? 'driving',
         );
       }
-      previous = chain.stops[chain.stops.length - 1] ?? previous;
+      if (chain.stops.length) previous = chain.stops;
     }
     const vehicleKind = preferences.roadtrip_vehicle || null;
     const rangeKm =
@@ -322,8 +325,8 @@ export class RoadtripPlanService {
         preferences.roadtrip_range_km,
       ) || null;
     const calculated = assembleRoadtrip({
-      plan: plan.filter((d) => standsAsDay(d.stops)),
-      quietDays: plan.filter((d) => !standsAsDay(d.stops)),
+      plan: driveDays,
+      quietDays,
       window,
       allLegs,
       snapByDay,

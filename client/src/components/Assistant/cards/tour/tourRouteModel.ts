@@ -1,4 +1,4 @@
-import { cumulativeMetres, type TourRouteCard, type TourRouteStop } from '@trek/shared';
+import { cumulativeMetres, haversineMetres, type TourRouteCard, type TourRouteStop } from '@trek/shared';
 
 import type { DistanceIndexedProfileSample } from '../../../../utils/routeGeometry';
 import { hikePaintCss } from '../../../Tours/hike/hikePaint';
@@ -82,6 +82,17 @@ export function profileSamples(card: TourRouteCard): DistanceIndexedProfileSampl
     lat,
     lng,
   }));
+}
+
+/** Flag a long detour on an open hike without intermediate waypoints. */
+export function hasLongHikeDetour(card: TourRouteCard): boolean {
+  if (!card.routed || card.source !== 'proposal' || card.activity !== 'hike' || card.distanceM === null) return false;
+  const waypoints = card.stops.filter((stop) => stop.role !== 'along');
+  const [start, end] = waypoints;
+  if (waypoints.length !== 2 || start?.role !== 'start' || end?.role !== 'end') return false;
+  const directM = haversineMetres(start.lat, start.lng, end.lat, end.lng);
+  // Loops and short switchbacks are expected to cover much more than their direct distance.
+  return directM >= 1_000 && card.distanceM >= Math.max(4 * directM, directM + 10_000);
 }
 
 /** A stretch to tint behind the profile, in metres along the route. */

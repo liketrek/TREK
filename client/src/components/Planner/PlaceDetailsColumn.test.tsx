@@ -86,6 +86,20 @@ describe('PlaceDetailsColumn', () => {
     expect(placeEnrichment).not.toHaveBeenCalled()
   })
 
+  it('lets a mobile user upload a picture without opening an empty details group', () => {
+    renderColumn({
+      selection: null,
+      variant: 'mobile',
+      image: {
+        chosen: { kind: 'none' },
+        own: { currentUrl: null, attached: [], pendingPreview: null, canUpload: true, onUpload: vi.fn(), onPickAttached: vi.fn(), onRemove: vi.fn() },
+      },
+    })
+    expect(screen.getByRole('button', { name: 'places.uploadImage' })).toHaveTextContent('places.uploadImage')
+    expect(screen.queryByText('places.details.empty')).not.toBeInTheDocument()
+    expect(placeEnrichment).not.toHaveBeenCalled()
+  })
+
   it('FE-PDC-002: shows a loading state, then the result', async () => {
     let settle: (v: MapsPlaceEnrichmentResult) => void = () => {}
     placeEnrichment.mockReturnValue(new Promise<MapsPlaceEnrichmentResult>((r) => { settle = r }))
@@ -708,7 +722,7 @@ describe('PlaceDetailsColumn — dialog variant', () => {
   it('FE-PDC-044: the adopt button is a white button, blocked with the reason under it', async () => {
     const first = renderDialog()
     const adopt = await screen.findByRole('button', { name: 'places.details.adopt' })
-    expect(adopt).toHaveClass('bg-surface-card')
+    expect(adopt).toHaveClass('bg-surface-input')
     expect(adopt).not.toHaveAttribute('aria-describedby')
     fireEvent.click(adopt)
     expect(first.onAdoptDescription).toHaveBeenCalledWith('Ein Museum in Köln.')

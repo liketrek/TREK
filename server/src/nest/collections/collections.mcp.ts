@@ -1,6 +1,7 @@
 import { ADDON_IDS } from '../../addons';
 import { Users } from '../../db/entities/Users.entity';
 import type { UsersRepository } from '../../db/repositories/Users.repository';
+import { placeCopyReach } from '../../mcp/scopes';
 import {
   McpController,
   Tool,
@@ -25,6 +26,7 @@ import {
   collectionSavePlaceRequestSchema,
   collectionPlaceUpdateRequestSchema,
   collectionCopyToTripRequestSchema,
+  collectionPlacesReorderRequestSchema,
   collectionLabelCreateRequestSchema,
   collectionLabelUpdateRequestSchema,
   collectionLabelAssignRequestSchema,
@@ -45,6 +47,7 @@ import type {
   CollectionSavePlaceRequest,
   CollectionPlaceUpdateRequest,
   CollectionCopyToTripRequest,
+  CollectionPlacesReorderRequest,
   CollectionInviteRequest,
   CollectionLabelCreateRequest,
   CollectionLabelUpdateRequest,
@@ -351,7 +354,7 @@ export class CollectionsMcp {
   @Tool({
     name: 'update_collection_place',
     description:
-      "Update a saved place's name, address, coordinates (lat/lng), description, notes, status, category, links, tags, labels, image, provider ids (google_place_id, google_ftid, osm_id), website, phone, price and currency, or move it to another collection (set collection_id). Only the fields you pass change; null clears one. A bare domain as website gets https://, any other scheme is refused. Moving a place out of a list needs the same role there as deleting it (owner or admin).",
+      "Update a saved place's name, address, coordinates (lat/lng), description, notes, status, category, links, tags, labels, image, provider ids (google_place_id, google_ftid, osm_id), website, phone, price and currency, or move it to another collection (set collection_id). Only the fields you pass change; null clears one. A bare domain as website gets https://, any other scheme is refused. Moving a place out of a list needs the same role there as deleting it (owner or admin). A change of the name, description, address, position, category, image, website or phone is made on your other copies of the place too (the copies list_all_places shows as one entry), in the lists and trips where you may edit them and of the kinds this token may write (trip places with places:write, saved places with collections:write); notes, tags, status and votes stay with each copy.",
     inputSchema: { placeId: idSchema, ...collectionPlaceUpdateRequestSchema.shape, links: linksInput },
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: collectionsAddonOn,
@@ -362,7 +365,15 @@ export class CollectionsMcp {
     ctx: McpContext,
   ) {
     try {
-      return ok({ place: await this.collections.updatePlace(ctx.userId, placeId, body) });
+      return ok({
+        place: await this.collections.updatePlace(
+          ctx.userId,
+          placeId,
+          body,
+          undefined,
+          await this.guards.copyFollow(ctx.userId, placeCopyReach(ctx.scopes)),
+        ),
+      });
     } catch (err) {
       return fail(err);
     }
@@ -406,26 +417,6 @@ export class CollectionsMcp {
   }
 
   @Tool({
-    name: 'rate_collection_place',
-    description:
-      "Set or clear the current user's 1-5 star rating on a saved collection place (#1435). Every member rates independently; the place shows the average. Pass null (or omit rating) to remove the user's vote. Ratings a member casts here follow the place into any trip it is later copied to. Use the ratings to capture the user's preferences.",
-    inputSchema: {
-      placeId: idSchema,
-      rating: z.number().int().min(1).max(5).nullable().optional().describe('1-5 stars; null/omitted clears the vote'),
-    },
-    annotations: TOOL_ANNOTATIONS_WRITE,
-    when: collectionsAddonOn,
-    access: { group: 'collections', mode: 'write' },
-  })
-  async rateCollectionPlace({ placeId, rating }: { placeId: number; rating?: number | null }, ctx: McpContext) {
-    try {
-      return ok({ place: await this.collections.setRating(ctx.userId, placeId, rating ?? null) });
-    } catch (err) {
-      return fail(err);
-    }
-  }
-
-  @Tool({
     name: 'delete_collection_place',
     description: 'Remove a saved place from its collection. Requires delete permission on the list.',
     inputSchema: { placeId: idSchema },
@@ -445,7 +436,7 @@ export class CollectionsMcp {
   @Tool({
     name: 'copy_collection_places_to_trip',
     description:
-      'Copy one or more saved collection places into a trip (dedup precheck on the server). Ratings (#1435) travel into the trip; trip members keep voting there. Requires edit access to the target trip.',
+      "Copy one or more saved collection places into a trip (dedup precheck on the server). Ratings (#1435) travel into the trip; trip members keep voting there. A saved place's notes and tags stay in the list unless asked for: include_notes: true copies the notes, tag_ids names the tags (of those the places carry) to bring, each as a tag of the trip, reusing a trip tag of the same name. Without either field, neither is copied. The list's own tags (its labels) come along the same way: label_ids names the ones to bring, where the places carry them, each as a tag of the trip; the trip tag and the list tag are separate from then on. Requires edit access to the target trip.",
     inputSchema: collectionCopyToTripRequestSchema.shape,
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
     when: collectionsAddonOn,
@@ -455,6 +446,27 @@ export class CollectionsMcp {
     try {
       // The copies reach every tab of the trip, the asking one included.
       return ok(await this.collections.copyToTrip(ctx.userId, body, this.guards.tripEvents(body.trip_id)));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+
+  @Tool({
+    name: 'reorder_collection_places',
+    description:
+      "Put a list's saved places in a new order, the order every member sees and get_collection and list_collection_places read. Pass the list's place ids (collection place ids) first to last; places left out follow in the order they had. Every id must be a place of that list. Needs edit rights on the list (owner, admin or editor).",
+    inputSchema: { collectionId: idSchema, ...collectionPlacesReorderRequestSchema.shape },
+    annotations: TOOL_ANNOTATIONS_WRITE,
+    when: collectionsAddonOn,
+    access: { group: 'collections', mode: 'write' },
+  })
+  async reorderCollectionPlaces(
+    { collectionId, orderedIds }: { collectionId: number } & CollectionPlacesReorderRequest,
+    ctx: McpContext,
+  ) {
+    try {
+      await this.collections.reorderPlaces(ctx.userId, collectionId, orderedIds);
+      return ok({ success: true });
     } catch (err) {
       return fail(err);
     }

@@ -6,6 +6,7 @@ import {
   filterPlaces,
   sortPlaces,
   statusCounts,
+  distinctStatusCounts,
   presentCategories,
   presentLabels,
   mappablePlaces,
@@ -39,6 +40,7 @@ interface PlaceLike {
   created_at?: string;
   label_ids?: number[];
   rating_avg?: number | null;
+  source_place_id?: number | null;
 }
 function cp(overrides: PlaceLike): CollectionPlace {
   return {
@@ -182,14 +184,14 @@ describe('collectionsModel', () => {
       expect(sortPlaces(places).map(p => p.id)).toEqual([2, 3, 1]);
     });
 
-    it('FE-COLLECTIONS-MODEL-011: ties on sort_order fall back to created_at newest-first', () => {
+    it('FE-COLLECTIONS-MODEL-011: ties on sort_order fall back to oldest first, then id, as the server orders them', () => {
       const places = [
+        cp({ id: 4, name: 'D', status: 'idea', sort_order: 0, created_at: '2025-02-01T00:00:00Z' }),
         cp({ id: 1, name: 'A', status: 'idea', sort_order: 0, created_at: '2025-01-01T00:00:00Z' }),
         cp({ id: 2, name: 'B', status: 'idea', sort_order: 0, created_at: '2025-03-01T00:00:00Z' }),
         cp({ id: 3, name: 'C', status: 'idea', sort_order: 0, created_at: '2025-02-01T00:00:00Z' }),
       ];
-      // newest created_at first
-      expect(sortPlaces(places).map(p => p.id)).toEqual([2, 3, 1]);
+      expect(sortPlaces(places).map(p => p.id)).toEqual([1, 3, 4, 2]);
     });
 
     it('FE-COLLECTIONS-MODEL-012: missing sort_order is treated as 0', () => {
@@ -231,6 +233,19 @@ describe('collectionsModel', () => {
   });
 
   // ── statusCounts ────────────────────────────────────────────────────────────
+  describe('distinctStatusCounts', () => {
+    it('FE-COLLECTIONS-MODEL-047: a place kept in two lists counts once, under each status its copies have', () => {
+      const places = [
+        cp({ id: 9, name: 'Belem', status: 'want', source_place_id: 1 }),
+        cp({ id: 10, name: 'Belem', status: 'visited', source_place_id: 1 }),
+        cp({ id: 11, name: 'Belem', status: 'visited', source_place_id: 1 }),
+        cp({ id: 2, name: 'Senso-ji', status: 'idea' }),
+      ];
+      expect(distinctStatusCounts(places)).toEqual({ all: 2, idea: 1, want: 1, visited: 1, revisit: 0 });
+      expect(distinctStatusCounts([])).toEqual({ all: 0, idea: 0, want: 0, visited: 0, revisit: 0 });
+    });
+  });
+
   describe('statusCounts', () => {
     it('FE-COLLECTIONS-MODEL-014: counts per status plus a total under all', () => {
       const places = [

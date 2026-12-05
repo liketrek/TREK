@@ -1,7 +1,6 @@
 import {
   ASSISTANT_ERROR_CODES,
   type AiStatusResponse,
-  type AssistantActivity,
   type AssistantApplied,
   type AssistantDecision,
   type AssistantErrorCode,
@@ -9,10 +8,10 @@ import {
   type AssistantFoundPlace,
   type AssistantJourneySurface,
   type AssistantMapView,
-  type AssistantMention,
   type AssistantMessage,
   type AssistantMessagePart,
   type AssistantPageRender,
+  type AssistantPlanEdits,
   type AssistantThreadSummary,
   type UiStreamChunk,
 } from '@trek/shared';
@@ -21,12 +20,12 @@ import { AssistantRequestError } from '../api/assistant';
 import { aiConnectionsRepo } from '../repo/aiConnectionsRepo';
 import { assistantRepo } from '../repo/assistantRepo';
 import { OnlineOnlyError } from '../repo/onlineOnly';
-import type { Assignment } from '../types';
 import { browserTimeZone } from '../utils/localDate';
 import { randomId } from '../utils/randomId';
 import type { RouteProfileFocus } from '../utils/routeGeometry';
 import { useAddonStore } from './addonStore';
 import { assistantScopeOf, assistantTargetOf, type AssistantChatKey } from './assistantChatKey';
+import type { AssistantCompare, AssistantMentionItem, AssistantTripChat } from './assistantChatState';
 import {
   blockDays,
   blockKeyOf,
@@ -40,6 +39,8 @@ import { applyChunk, closeUndo, markDecisions } from './assistantMessages';
 import { useAuthStore } from './authStore';
 import { useSettingsStore } from './settingsStore';
 import { useTripStore } from './tripStore';
+
+export type { AssistantMentionItem } from './assistantChatState';
 
 /**
  * The assistant: whether it can run, whether its window is open, and one
@@ -60,55 +61,6 @@ import { useTripStore } from './tripStore';
  * thread.
  */
 
-interface AssistantTripChat {
-  /** The open thread; null for a new one the first message creates. */
-  threadId: number | null;
-  /** The user's latest threads in this trip; null until loaded. */
-  threads: AssistantThreadSummary[] | null;
-  messages: AssistantMessage[];
-  isRunning: boolean;
-  /** A thread is being loaded. */
-  loading: boolean;
-  error: AssistantErrorCode | null;
-  /** What the next message is about: a place the user asked from, or the selected day. */
-  focus: AssistantFocus | null;
-  /** What is typed but not sent, kept while the phone screen hops to the map. */
-  draft: string;
-  /** The text of a message the server refused before answering, sent again by retry(). */
-  unsent: string | null;
-  /** Ends the running stream. */
-  abort: AbortController | null;
-  /** What the running step is doing (the place it searches near, the area); streamed only, never stored. */
-  live: { activity: AssistantActivity | null };
-  /** The applied changes taken back in this session, by call. */
-  undone: Record<string, true>;
-  /** "Before" and "after" of the last block of changes applied here; null when there is none to compare. */
-  compare: AssistantCompare | null;
-  /** The days, places and bookings named with @ in the draft. */
-  mentions: AssistantMentionItem[];
-  /** The way picked among the ways a block of cards offers, by block. */
-  picks: Record<string, string>;
-}
-
-/** A mention as the composer picked it, with the label it wrote into the text. */
-export type AssistantMentionItem = AssistantMention & { label: string };
-
-/**
- * The plan of the days one applied block of changes touched, as it was just
- * before, so the map can show either side. Lives only in this session.
- */
-interface AssistantCompare {
-  /** The block it belongs to, `blockKeyOf` its calls. */
-  blockKey: string;
-  mode: 'before' | 'after';
-  /** The affected days' stops before the block ran, by day. */
-  snapshot: Record<number, Assignment[]>;
-  /** The calls of the block that make a new place. */
-  newPlaceCalls: string[];
-  /** The places those calls made, hidden while "before" is on. */
-  addedPlaceIds: number[];
-}
-
 /** Where a hover on a change came from: its row in the card, its pin on the map, a found place in the strip. */
 type AssistantMapSource = 'card' | 'map' | 'strip';
 
@@ -124,7 +76,7 @@ interface UndoBlockResult {
 interface AssistantState {
   /**
    * What the assistant runs on for this user; null until loaded, while no addon
-   * opens /api/ai (aiRoutesOpen) and on a managed install, and the assistant stays hidden then.
+   * opens /api/ai (aiRoutesOpen). Otherwise the assistant stays hidden.
    */
   status: AiStatusResponse | null;
   window: { open: boolean; minimized: boolean };
@@ -199,6 +151,9 @@ interface AssistantState {
   /** Hands a booking file to a trip's chat, which proposes what it finds in it; does nothing under a journey key. */
   attach: (key: AssistantChatKey, file: File) => Promise<void>;
   decide: (key: AssistantChatKey, decisions: AssistantDecision[]) => Promise<void>;
+  savePlanEdit: (key: AssistantChatKey, toolCallId: string, edits: AssistantPlanEdits) => void;
+  previewPlanEdit: (key: AssistantChatKey, toolCallId: string, edits: AssistantPlanEdits | null) => void;
+  choosePlanChanges: (key: AssistantChatKey, toolCallIds: readonly string[], include: boolean) => void;
   undo: (key: AssistantChatKey, toolCallId: string) => Promise<UndoOutcome>;
   cancel: (key: AssistantChatKey) => void;
   /** Sends the last question again: the refused message, or the one whose answer broke off. */
@@ -311,6 +266,9 @@ const EMPTY_CHAT: AssistantTripChat = {
   compare: null,
   mentions: [],
   picks: {},
+  planEdits: {},
+  planEditPreview: null,
+  changeChoices: {},
 };
 
 /** What the map shows for the cards of a chat, cleared when the chat closes or changes. */
@@ -325,13 +283,13 @@ export function chatOf(state: Pick<AssistantState, 'byTrip'>, key: AssistantChat
  * Whether the addons open /api/ai: the server opens it while the assistant or
  * AI parsing is on, the two sharing one connection, and answers 404 while
  * both are off. Closed until the addon list is in. A selector on the addon
- * store; a managed install refuses /api/ai whatever it says (loadStatus).
+ * store. On managed installs only the assistant addon opens the status route.
  */
-export function aiRoutesOpen({
-  loaded,
-  isEnabled,
-}: Pick<ReturnType<typeof useAddonStore.getState>, 'loaded' | 'isEnabled'>): boolean {
-  return loaded && (isEnabled('ai_assistant') || isEnabled('llm_parsing'));
+export function aiRoutesOpen(
+  { loaded, isEnabled }: Pick<ReturnType<typeof useAddonStore.getState>, 'loaded' | 'isEnabled'>,
+  managed: boolean
+): boolean {
+  return loaded && (isEnabled('ai_assistant') || (!managed && isEnabled('llm_parsing')));
 }
 
 function httpStatus(err: unknown): number | undefined {
@@ -586,9 +544,7 @@ function backToAfter(byTrip: Record<number, AssistantTripChat>): Record<number, 
 function shellActions(ctx: Ctx) {
   return {
     loadStatus: async () => {
-      // While /api/ai is closed the request could only get a 404, or the 403 of a managed install: nothing is asked,
-      // and the assistant stays hidden. The managed flag comes with the app config, which can land after the addons.
-      if (useAuthStore.getState().managed || !aiRoutesOpen(useAddonStore.getState())) {
+      if (!aiRoutesOpen(useAddonStore.getState(), useAuthStore.getState().managed)) {
         ctx.set({ status: null });
         return;
       }
@@ -661,9 +617,18 @@ function threadActions(ctx: Ctx) {
   };
 
   const openThread = async (tripId: number, threadId: number) => {
-    if (chat(ctx, tripId).isRunning) return;
+    const current = chat(ctx, tripId);
+    if (current.isRunning) return;
     ctx.set(NO_ROUTE);
-    patch(ctx, tripId, { threadId, loading: true, error: null, unsent: null });
+    patch(ctx, tripId, {
+      threadId,
+      loading: true,
+      error: null,
+      unsent: null,
+      planEdits: current.threadId === threadId ? current.planEdits : {},
+      planEditPreview: null,
+      changeChoices: current.threadId === threadId ? current.changeChoices : {},
+    });
     try {
       const { messages } = await assistantRepo.thread(assistantTargetOf(tripId), threadId);
       // Another thread may have been opened while this one loaded.
@@ -697,6 +662,9 @@ function threadActions(ctx: Ctx) {
       abort: null,
       live: NO_LIVE,
       compare: null,
+      planEdits: {},
+      planEditPreview: null,
+      changeChoices: {},
     });
   };
 
@@ -923,6 +891,17 @@ function turnActions(ctx: Ctx) {
   return {
     send: (tripId: number, text: string) => sendMessage(ctx, tripId, text),
     attach: (tripId: number, file: File) => attachFile(ctx, tripId, file),
+    savePlanEdit: (tripId: number, toolCallId: string, edits: AssistantPlanEdits) =>
+      patch(ctx, tripId, { planEdits: { ...chat(ctx, tripId).planEdits, [toolCallId]: edits } }),
+    previewPlanEdit: (tripId: number, toolCallId: string, edits: AssistantPlanEdits | null) => {
+      if (edits === null && chat(ctx, tripId).planEditPreview?.toolCallId !== toolCallId) return;
+      patch(ctx, tripId, { planEditPreview: edits === null ? null : { toolCallId, edits } });
+    },
+    choosePlanChanges: (tripId: number, toolCallIds: readonly string[], include: boolean) => {
+      const changeChoices = { ...chat(ctx, tripId).changeChoices };
+      for (const id of toolCallIds) changeChoices[id] = include;
+      patch(ctx, tripId, { changeChoices });
+    },
     decide: async (tripId: number, decisions: AssistantDecision[]) => {
       const c = chat(ctx, tripId);
       const threadId = c.threadId;
@@ -943,7 +922,20 @@ function turnActions(ctx: Ctx) {
         },
       });
       // Refused before anything ran: there is no "after" to compare with.
-      if (chat(ctx, tripId).error) patch(ctx, tripId, { compare: null });
+      const current = chat(ctx, tripId);
+      if (current.threadId !== threadId) return;
+      if (current.error) {
+        patch(ctx, tripId, { compare: null });
+        return;
+      }
+      if (current.messages === c.messages) return;
+      const planEdits = { ...current.planEdits };
+      const changeChoices = { ...current.changeChoices };
+      for (const { toolCallId } of decisions) {
+        delete planEdits[toolCallId];
+        delete changeChoices[toolCallId];
+      }
+      patch(ctx, tripId, { planEdits, changeChoices });
     },
     undo: (tripId: number, toolCallId: string) => undoOne(ctx, tripId, toolCallId),
     cancel: (tripId: number) => chat(ctx, tripId).abort?.abort(),

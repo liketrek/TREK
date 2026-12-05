@@ -82,7 +82,7 @@ export function MPlanFlightLine({
   const stage = card?.view.stage;
   if (!card || stage === 'upcoming') return null;
   return (
-    <div className="mt-[2px] flex min-w-0 items-center gap-[6px] font-geist text-caption">
+    <span className="mt-[2px] flex min-w-0 items-center gap-[6px] font-geist text-caption">
       <span className="min-w-0 truncate font-semibold" style={{ color: card.live ? LIVE : 'var(--m-muted)' }}>
         {card.line}
       </span>
@@ -91,6 +91,6 @@ export function MPlanFlightLine({
           {card.delay.text}
         </span>
       )}
-    </div>
+    </span>
   );
 }

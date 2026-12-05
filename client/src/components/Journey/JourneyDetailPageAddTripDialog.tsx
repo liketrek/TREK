@@ -51,7 +51,7 @@ export function AddTripDialog({ journeyId, existingTripIds, onClose, onAdded }: 
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint" aria-hidden="true" />
         <input
-          autoFocus
+          data-initial-focus
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder={t('journey.trips.searchPlaceholder')}

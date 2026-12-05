@@ -49,6 +49,18 @@ const he: NotificationLocale = {
       title: 'הזמנה לאוסף',
       body: `${p.actor} הזמין/ה אתכם לשתף אוסף. פתחו את TREK כדי לאשר או לדחות.`,
     }),
+    journey_invite: (p) => ({
+      title: `הזמנה ליומן מסע: "${p.journey}"`,
+      body: `${p.actor} הוסיף/ה אותך ליומן המסע "${p.journey}". פתח/י את TREK כדי לצפות בו.`,
+    }),
+    journey_comment: (p) => ({
+      title: `תגובה חדשה ב"${p.journey}"`,
+      body: `${p.actor} הגיב/ה על "${p.entry}" ביומן המסע "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `חדש ב"${p.journey}"`,
+      body: `יש משהו חדש לקרוא ביומן המסע "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'he', {
         one: 'תמונה אחת שותפה',
@@ -126,6 +138,17 @@ const he: NotificationLocale = {
     ctaIntro: 'איפוס סיסמה',
     expiry: 'הקישור יפוג בעוד 60 דקות.',
     ignore: 'אם לא ביקשתם זאת, אפשר להתעלם מהאימייל — הסיסמה שלכם לא תשתנה.',
+  },
+  journeySubscription: {
+    confirmSubject: 'אישור המינוי ל"{journey}"',
+    confirmBody:
+      'ביקשת לקבל אימייל כשמשהו חדש מופיע ביומן המסע "{journey}". אשר/י את הכתובת שלך כדי להתחיל. אם לא ביקשת זאת, התעלם/י מהאימייל הזה ולא יישלח דבר נוסף.',
+    confirmCta: 'אישור המינוי',
+    digestSubject: 'חדש ב"{journey}"',
+    digestIntro: 'יש משהו חדש לקרוא ב"{journey}":',
+    digestCta: 'לקריאת היומן',
+    footer: 'קיבלת אימייל זה כי את/ה עוקב/ת אחרי יומן המסע הזה.',
+    unsubscribe: 'ביטול המינוי',
   },
 };
 

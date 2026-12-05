@@ -298,6 +298,15 @@ export const TREK_WS_EVENTS = {
   // instance setting: every trip addon as the trip now sees it.
   'tripAddons:changed': { scope: 'trip', payload: z.object({ addons: tripAddonListSchema }) },
 
+  // A list was linked to the trip or unlinked. Content-free: who sees which list
+  // is per person, so every member asks again with their own rights.
+  'tripCollections:changed': { scope: 'trip', payload: empty },
+
+  // A booking or tour was linked to a place of the trip or unlinked (PLC-18): the
+  // place detail reads its activities again. Every member sees the trip's
+  // bookings and tours, so the place is all it needs.
+  'placeActivities:changed': { scope: 'trip', payload: z.object({ placeId: id }) },
+
   // ── Notifications (user-scoped) ──────────────────────────────────────────
   'notification:new': { scope: 'user', payload: z.object({ notification: entity }) },
   'notification:updated': { scope: 'user', payload: z.object({ notification: entity }) },
@@ -362,6 +371,18 @@ export const TREK_WS_EVENTS = {
     payload: z.union([z.object({ journeyId: id, entry: entity }), z.object({ journeyId: id, entryId: id })]),
   },
   'journey:entry:deleted': { scope: 'user', payload: z.object({ journeyId: id, entryId: id }) },
+  // A comment under an entry was added, hidden, shown again or deleted (#1702).
+  // Content-free on purpose: whether a hidden comment shows depends on who reads,
+  // so every client reads the journey's comments again with its own rights.
+  'journey:entry:commented': {
+    scope: 'user',
+    payload: z.object({
+      journeyId: id,
+      entryId: id,
+      commentId: id,
+      change: z.enum(['added', 'hidden', 'shown', 'deleted']),
+    }),
+  },
   'journey:entries:reordered': {
     scope: 'user',
     payload: z.object({ journeyId: id, orderedIds: idList }),

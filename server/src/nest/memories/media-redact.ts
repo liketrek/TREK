@@ -1,3 +1,5 @@
+import { isStillImageBrand, readAt, readTiffByteOrder, sniffFormat } from '../../utils/media-format';
+
 import exifr from 'exifr';
 import type { FileHandle } from 'node:fs/promises';
 import fsPromises from 'node:fs/promises';
@@ -37,16 +39,6 @@ const XMP_UUID = Buffer.from('be7acfcb97a942e89c71999491e3afac', 'hex');
 /** The QuickTime user-data atom holding an ISO 6709 location string. */
 const LOCATION_ATOM = '\u00a9xyz';
 
-/**
- * ftyp major brands of a still HEIF/AVIF image. Only these may take the
- * in-memory image path; any other ISO BMFF file is a movie and has to be
- * walked as one, or it is refused.
- */
-const STILL_IMAGE_BRANDS = new Set(['avif', 'heic', 'heim', 'heis', 'heix', 'miaf', 'mif1', 'mif2']);
-
-/** Top-level atoms an old QuickTime file may start with instead of ftyp. */
-const QUICKTIME_LEAD_ATOMS = new Set(['free', 'mdat', 'moov', 'pnot', 'skip', 'wide']);
-
 const MOOV = Buffer.from('moov', 'latin1');
 
 const PHOTOSHOP_MARK = Buffer.from('Photoshop 3.0\0', 'latin1');
@@ -79,32 +71,7 @@ const XMP_LOCATION_FIELDS = new Set([
   'worldregion',
 ]);
 
-type MediaFormat = 'jpeg' | 'png' | 'webp' | 'gif' | 'tiff' | 'isobmff' | 'quicktime' | 'ebml' | 'unknown';
-
-function sniffFormat(head: Buffer): MediaFormat {
-  if (head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return 'jpeg';
-  if (head.length < 8) return 'unknown';
-  if (head.readUInt32BE(0) === 0x89504e47) return 'png';
-  if (head.toString('latin1', 0, 4) === 'GIF8') return 'gif';
-  if (head.toString('latin1', 4, 8) === 'ftyp') return 'isobmff';
-  if (QUICKTIME_LEAD_ATOMS.has(head.toString('latin1', 4, 8))) return 'quicktime';
-  if (head.readUInt32BE(0) === 0x1a45dfa3) return 'ebml';
-  if (readTiffByteOrder(head, 0, head.length) !== null) return 'tiff';
-  if (head.length >= 12 && head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8, 12) === 'WEBP') {
-    return 'webp';
-  }
-  return 'unknown';
-}
-
 // ── EXIF / TIFF ─────────────────────────────────────────────────────────────
-
-/** 'le' or 'be' for a TIFF header at `base`, null when there is none. */
-function readTiffByteOrder(buf: Buffer, base: number, limit: number): 'le' | 'be' | null {
-  if (base + 8 > limit) return null;
-  if (buf[base] === 0x49 && buf[base + 1] === 0x49 && buf.readUInt16LE(base + 2) === 42) return 'le';
-  if (buf[base] === 0x4d && buf[base + 1] === 0x4d && buf.readUInt16BE(base + 2) === 42) return 'be';
-  return null;
-}
 
 /**
  * Empties the GPS IFD of the TIFF structure at `base`: its out-of-line values
@@ -428,12 +395,6 @@ interface Box {
   end: number;
 }
 
-async function readAt(handle: FileHandle, position: number, length: number): Promise<Buffer> {
-  const buf = Buffer.alloc(length);
-  const { bytesRead } = await handle.read(buf, 0, length, position);
-  return buf.subarray(0, bytesRead);
-}
-
 /** Runs `step` on each item in order, stopping at the first false. */
 function everyInOrder<T>(items: readonly T[], step: (item: T) => Promise<boolean>): Promise<boolean> {
   return items.reduce<Promise<boolean>>((done, item) => done.then((ok) => ok && step(item)), Promise.resolve(true));
@@ -525,11 +486,6 @@ async function redactMeta(handle: FileHandle, meta: Box): Promise<boolean> {
 }
 
 const MOVIE_CONTAINERS = new Set(['moov', 'trak', 'udta']);
-
-/** Whether the ftyp box at the start of `head` names a still HEIF/AVIF image. */
-function isStillImageBrand(head: Buffer): boolean {
-  return head.length >= 12 && STILL_IMAGE_BRANDS.has(head.toString('latin1', 8, 12));
-}
 
 async function redactMovieBox(handle: FileHandle, box: Box): Promise<boolean> {
   if (MOVIE_CONTAINERS.has(box.type)) {

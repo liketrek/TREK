@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'הגישה למיקום חסומה. בדקו את הגדרות המכשיר; לאפליקציה מותקנת יש הרשאת מיקום משלה, נפרדת מהדפדפן.',
   'map.location.unavailable': 'לא ניתן היה לקבוע את המיקום שלכם.',
   'map.location.timeout': 'איתור המיקום לקח יותר מדי זמן. נסו שוב עם שמיים פתוחים יותר.',
+  'map.placeNames.show': 'הצגת שמות מקומות',
+  'map.placeNames.hide': 'הסתרת שמות מקומות',
   'map.overview.show': 'הצגת כל הטיול',
   'map.lock.lock': 'נעילת תצוגת המפה',
   'map.lock.unlock': 'לתת למפה לעקוב אחרי הבחירה',
@@ -49,6 +51,7 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'תלת-ממד דורש WebGL2, והדפדפן הזה לא תומך בו. המפה נשארת בדו-ממד.',
   'map.offlineBasemap': 'מפה לא מקוונת',
   'map.offlineShowStored': 'הצגת מפה לא מקוונת',
+  'map.templateClassic': 'תבנית המפה בתצוגת 2D קלאסית',
 };
 
 export default map;

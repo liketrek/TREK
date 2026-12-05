@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isNativeApp, isNativeIos, nativeServerHost } from './platform';
+import { documentPickerAccept, isNativeApp, isNativeIos, nativeServerHost } from './platform';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(), getPlatform: vi.fn() } }));
 
@@ -29,5 +29,14 @@ describe('platform', () => {
     expect(nativeServerHost()).toBe(window.location.host);
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
     expect(nativeServerHost()).toBeNull();
+  });
+
+  it('only relaxes a validated document picker in the Android app', () => {
+    const accept = '.gpx,.kml,.kmz';
+    expect(documentPickerAccept(accept)).toBe(accept);
+    vi.mocked(Capacitor.getPlatform).mockReturnValue('android');
+    expect(documentPickerAccept(accept)).toBe('*/*');
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+    expect(documentPickerAccept(accept)).toBe(accept);
   });
 });

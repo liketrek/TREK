@@ -1,8 +1,13 @@
+import { journeyPublicUnlockRequestSchema } from './journey-public.schema';
 import {
   journeyCreateRequestSchema,
   journeyAddTripRequestSchema,
   journeyReorderEntriesRequestSchema,
   journeyContributorRequestSchema,
+  journeyContributorUpdateRequestSchema,
+  journeyPhotosDeleteToolSchema,
+  journeyEntryPhotoUploadRequestSchema,
+  journeyGalleryPhotoUploadRequestSchema,
   journeyProviderPhotosRequestSchema,
   journeyShareLinkRequestSchema,
   journeyUpdateRequestSchema,
@@ -64,13 +69,54 @@ describe('journeyReorderEntriesRequestSchema', () => {
 });
 
 describe('journeyContributorRequestSchema', () => {
-  it('accepts the roles and leaves an unknown one to the handler', () => {
+  it('accepts the two roles an owner hands out, or none, and leaves user_id to the handler', () => {
     expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'editor' }).success).toBe(true);
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'viewer' }).success).toBe(true);
     expect(journeyContributorRequestSchema.safeParse({ user_id: 3 }).success).toBe(true);
-    // Never validated: the handler casts it.
-    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'admin' }).success).toBe(true);
     // The handler answers 'user_id required'.
     expect(journeyContributorRequestSchema.safeParse({}).success).toBe(true);
+  });
+
+  it('refuses the owner role and any other role', () => {
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'owner' }).success).toBe(false);
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 'admin' }).success).toBe(false);
+    expect(journeyContributorRequestSchema.safeParse({ user_id: 3, role: 1 }).success).toBe(false);
+  });
+});
+
+describe('journeyContributorUpdateRequestSchema', () => {
+  it('takes editor or viewer and nothing else, the owner role included', () => {
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'editor' }).success).toBe(true);
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'viewer' }).success).toBe(true);
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'owner' }).success).toBe(false);
+    expect(journeyContributorUpdateRequestSchema.safeParse({ role: 'Editor' }).success).toBe(false);
+    expect(journeyContributorUpdateRequestSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('photo upload capture fields (#3120)', () => {
+  it('takes the capture fields as strings beside the file, and no body at all', () => {
+    const fields = { taken_at: '2026-05-30T13:52:19.000Z', lat: '64.1466000', lng: '-21.9426000' };
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse(fields).success).toBe(true);
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse(undefined).success).toBe(true);
+    expect(journeyEntryPhotoUploadRequestSchema.safeParse({ caption: 'x', ...fields }).success).toBe(true);
+  });
+
+  it('refuses a field that is not a string or is far too long to be a time or a coordinate', () => {
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse({ lat: 64.1 }).success).toBe(false);
+    expect(journeyGalleryPhotoUploadRequestSchema.safeParse({ taken_at: 'x'.repeat(41) }).success).toBe(false);
+    expect(journeyEntryPhotoUploadRequestSchema.safeParse({ lng: 'y'.repeat(33) }).success).toBe(false);
+  });
+});
+
+describe('journeyPhotosDeleteToolSchema', () => {
+  it('takes one journey and 1 to 100 photo ids', () => {
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: [2, 3] }).success).toBe(true);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: [] }).success).toBe(false);
+    const many = Array.from({ length: 101 }, (_, i) => i + 1);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: many }).success).toBe(false);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journeyId: 1, journey_photo_ids: [1.5] }).success).toBe(false);
+    expect(journeyPhotosDeleteToolSchema.safeParse({ journey_photo_ids: [2] }).success).toBe(false);
   });
 });
 
@@ -99,6 +145,32 @@ describe('journeyShareLinkRequestSchema', () => {
     expect(journeyShareLinkRequestSchema.safeParse({ share_plan: true, share_recordings: false }).success).toBe(true);
     expect(journeyShareLinkRequestSchema.safeParse({ share_plan: 'true' }).success).toBe(false);
     expect(journeyShareLinkRequestSchema.safeParse({ share_recordings: 1 }).success).toBe(false);
+  });
+
+  it('sets, clears or keeps a password, within what bcrypt reads whole (#2553)', () => {
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 'secret' }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ password: null }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ share_map: true }).data).not.toHaveProperty('password');
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 'abc' }).success).toBe(false);
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 'x'.repeat(73) }).success).toBe(false);
+    expect(journeyShareLinkRequestSchema.safeParse({ password: 1234 }).success).toBe(false);
+  });
+
+  it('takes an expiry as an ISO timestamp or null, and nothing else', () => {
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: '2027-01-01T00:00:00Z' }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: '2027-01-01T00:00:00+02:00' }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: null }).success).toBe(true);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: '2027-01-01' }).success).toBe(false);
+    expect(journeyShareLinkRequestSchema.safeParse({ expires_at: 'tomorrow' }).success).toBe(false);
+  });
+});
+
+describe('journeyPublicUnlockRequestSchema', () => {
+  it('needs a password and caps its length', () => {
+    expect(journeyPublicUnlockRequestSchema.safeParse({ password: 'a' }).success).toBe(true);
+    expect(journeyPublicUnlockRequestSchema.safeParse({ password: '' }).success).toBe(false);
+    expect(journeyPublicUnlockRequestSchema.safeParse({}).success).toBe(false);
+    expect(journeyPublicUnlockRequestSchema.safeParse({ password: 'x'.repeat(201) }).success).toBe(false);
   });
 });
 

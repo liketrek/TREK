@@ -29,6 +29,25 @@ const CAPTURE_TAGS = [
 /** When and where an uploaded file says it was taken. */
 type LocalCapture = { takenAt: string | null; lat: number | null; lng: number | null };
 
+/**
+ * The capture time and place a client read from a photo before converting it
+ * (#3120): an iPhone HEIC becomes a JPEG in the browser, without its EXIF.
+ * Used only where the uploaded file has none of its own.
+ */
+export type CaptureHint = LocalCapture;
+
+/** The file's own capture data, with the hint filling in only what the file lacks. */
+function withHint(own: LocalCapture | null, hint: CaptureHint | undefined): LocalCapture | null {
+  if (!hint) return own;
+  if (!own) return hint;
+  const ownPlace = own.lat !== null && own.lng !== null;
+  return {
+    takenAt: own.takenAt ?? hint.takenAt,
+    lat: ownPlace ? own.lat : hint.lat,
+    lng: ownPlace ? own.lng : hint.lng,
+  };
+}
+
 type Exif = Partial<Record<(typeof CAPTURE_TAGS)[number] | 'latitude' | 'longitude', unknown>>;
 
 function coordinate(value: unknown, limit: number): number | null {
@@ -127,13 +146,13 @@ export class PhotoCaptureBackfillService {
    * thousand-photo import, however many batches it arrives in, never has more
    * than BACKFILL_CONCURRENCY lookups open against that user's NAS.
    */
-  async run(trekPhotoIds: number[], userId: number): Promise<boolean> {
+  async run(trekPhotoIds: number[], userId: number, hints?: ReadonlyMap<number, CaptureHint>): Promise<boolean> {
     let next = 0;
     let changed = false;
     const worker = async (): Promise<void> => {
       while (next < trekPhotoIds.length) {
         const id = trekPhotoIds[next++];
-        if (await this.fillOne(id, userId)) changed = true;
+        if (await this.fillOne(id, userId, hints?.get(id))) changed = true;
       }
     };
     const workers = Math.min(BACKFILL_CONCURRENCY, trekPhotoIds.length);
@@ -187,7 +206,7 @@ export class PhotoCaptureBackfillService {
   }
 
   /** One photo; answers whether its row changed. */
-  private async fillOne(id: number, userId: number): Promise<boolean> {
+  private async fillOne(id: number, userId: number, hint?: CaptureHint): Promise<boolean> {
     try {
       const photo = await this.photos.resolve(id);
       // A row that already knows both has nothing to gain, and a provider call
@@ -198,8 +217,10 @@ export class PhotoCaptureBackfillService {
       // getPhotoInfo would only hand back what the DB row already says. Nor does
       // it take a lookup slot, which exists to spare a NAS: a device upload must
       // not wait behind the same user's provider import.
+      // A hint the client read before converting the file fills in what the
+      // file itself no longer says (#3120); the file's own EXIF always wins.
       if (photo.provider === 'local') {
-        const meta = await this.readLocalExif(photo.file_path);
+        const meta = withHint(await this.readLocalExif(photo.file_path), hint);
         return meta ? await this.photos.recordCaptureMetadata(id, meta) : false;
       }
 

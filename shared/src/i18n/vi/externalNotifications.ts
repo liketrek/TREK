@@ -48,6 +48,18 @@ const en: NotificationLocale = {
       title: 'Lời mời bộ sưu tập',
       body: `${p.actor} đã mời bạn chia sẻ một bộ sưu tập. Mở TREK để chấp nhận hoặc từ chối.`,
     }),
+    journey_invite: (p) => ({
+      title: `Lời mời hành trình: "${p.journey}"`,
+      body: `${p.actor} đã thêm bạn vào hành trình "${p.journey}". Mở TREK để xem.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Bình luận mới trong "${p.journey}"`,
+      body: `${p.actor} đã bình luận về "${p.entry}" trong hành trình "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Có điều mới trong "${p.journey}"`,
+      body: `Có điều mới để đọc trong hành trình "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: `Đã chia sẻ ${p.count} ảnh`,
       body: `${p.actor} đã chia sẻ ${p.count} ảnh trong "${p.trip}".`,
@@ -114,6 +126,17 @@ const en: NotificationLocale = {
     expiry: 'Liên kết này sẽ hết hạn sau 60 phút.',
     ignore:
       'Nếu bạn không yêu cầu điều này, bạn có thể bỏ qua email này một cách an toàn — mật khẩu của bạn sẽ không thay đổi.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Xác nhận đăng ký theo dõi "{journey}"',
+    confirmBody:
+      'Bạn đã yêu cầu nhận email khi hành trình "{journey}" có điều mới. Hãy xác nhận địa chỉ của bạn để bắt đầu. Nếu không phải bạn, hãy bỏ qua email này và sẽ không có gì được gửi thêm.',
+    confirmCta: 'Xác nhận đăng ký',
+    digestSubject: 'Có điều mới trong "{journey}"',
+    digestIntro: 'Có điều mới để đọc trong "{journey}":',
+    digestCta: 'Đọc hành trình',
+    footer: 'Bạn nhận được email này vì đang theo dõi hành trình này.',
+    unsubscribe: 'Hủy đăng ký',
   },
 };
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '../../../helpers/render';
 import MNewTripSheet from '../../../../src/mobile/screens/dashboard/MNewTripSheet';
@@ -35,12 +34,15 @@ vi.mock('../../../../src/components/shared/CustomDateTimePicker', () => ({
 }));
 
 vi.mock('../../../../src/components/shared/CustomSelect', () => ({
-  default: ({ value, onChange, disabled }: {
-    value: string; onChange: (v: string) => void; disabled?: boolean
+  default: ({ value, onChange, disabled, ariaLabel, options }: {
+    value: string | number; onChange: (v: string | number) => void; disabled?: boolean
+    ariaLabel?: string; options: { value: string | number; label: string }[]
   }) => (
-    <select aria-label="currency" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
-      <option value="EUR">EUR</option>
-      <option value="USD">USD</option>
+    <select aria-label={ariaLabel ?? 'currency'} value={value} disabled={disabled} onChange={e => {
+      const option = options.find(item => String(item.value) === e.target.value);
+      if (option) onChange(option.value);
+    }}>
+      {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
   ),
 }));
@@ -88,23 +90,25 @@ afterEach(() => {
 });
 
 describe('MNewTripSheet', () => {
-  it('FE-MOB-NTSH-001: create mode shows the empty form plus the no-date hint', () => {
+  it('FE-MOB-NTSH-001: create mode shows the date hint and optional fields immediately', () => {
     render(<MNewTripSheet open trip={null} onClose={() => {}} onSave={() => {}} />);
 
     expect(screen.getByRole('dialog', { name: 'Create New Trip' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('e.g. Summer in Japan')).toHaveValue('');
     expect(screen.getByText(/7 default days will be created/)).toBeInTheDocument();
-    expect(screen.getByText('Add cover image')).toBeInTheDocument();
+    expect(screen.getByText('Add cover image')).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Description' })).toBeVisible();
+    expect(screen.queryByText('More details')).not.toBeInTheDocument();
   });
 
-  it('FE-MOB-NTSH-095: the form uses the shared form chrome: icon header, flat fields, no frame on the focused sheet', () => {
+  it('FE-MOB-NTSH-095: the form uses the shared form chrome and keeps the title field below the header', () => {
     render(<MNewTripSheet open trip={null} onClose={() => {}} onSave={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'Create New Trip' });
     expect(dialog).toHaveClass('m-form-sheet');
     expect(dialog.querySelector('.m-fs-head')).not.toBeNull();
     expect(dialog.querySelector('.m-fs-foot')).not.toBeNull();
-    // No section cards inside the card.
-    expect(dialog.querySelector('section')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Create New Trip' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Title' }).closest('.m-fs-body')).not.toBeNull();
     // Each date has its field to itself: the keyboard entry waits in the picker.
     expect(screen.queryByRole('button', { name: /enter date manually/i })).toBeNull();
   });
@@ -113,7 +117,7 @@ describe('MNewTripSheet', () => {
     useSettingsStore.setState(s => ({ settings: { ...s.settings, default_currency: 'USD' } }));
     render(<MNewTripSheet open trip={null} onClose={() => {}} onSave={() => {}} />);
 
-    expect(screen.getByLabelText('currency')).toHaveValue('USD');
+    expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveValue('USD');
   });
 
   it('FE-MOB-NTSH-002: edit mode preloads the trip and hides the no-date hint', () => {
@@ -130,7 +134,7 @@ describe('MNewTripSheet', () => {
     const onSave = vi.fn(async () => undefined);
     render(<MNewTripSheet open trip={null} onClose={() => {}} onSave={onSave} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(screen.getByText('Title is required')).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
@@ -139,7 +143,7 @@ describe('MNewTripSheet', () => {
   it('FE-MOB-NTSH-003b: typing a title clears the title error (#2604)', () => {
     render(<MNewTripSheet open trip={null} onClose={() => {}} onSave={vi.fn(async () => undefined)} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     expect(screen.getByText('Title is required')).toBeInTheDocument()
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: 'P' } })
@@ -154,7 +158,7 @@ describe('MNewTripSheet', () => {
     fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2026-06-10' } });
     fireEvent.change(screen.getByLabelText('End Date'), { target: { value: '2026-06-01' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
@@ -168,7 +172,7 @@ describe('MNewTripSheet', () => {
     fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2026-01-01' } });
     fireEvent.change(screen.getByLabelText('End Date'), { target: { value: '2036-01-01' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(screen.getByText(`A trip can span at most ${MAX_TRIP_DAYS} days`)).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
@@ -181,8 +185,8 @@ describe('MNewTripSheet', () => {
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: '  Iceland  ' } });
     fireEvent.change(screen.getByPlaceholderText('What is this trip about?'), { target: { value: ' ring road ' } });
-    fireEvent.change(screen.getByLabelText('currency'), { target: { value: 'USD' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Currency' }), { target: { value: 'USD' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       title: 'Iceland',
@@ -219,7 +223,7 @@ describe('MNewTripSheet', () => {
     render(<MNewTripSheet open trip={null} onClose={onClose} onSave={onSave} />);
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: 'Iceland' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(await screen.findByText('Title already used')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
@@ -237,7 +241,7 @@ describe('MNewTripSheet', () => {
     expect(upload).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: 'Iceland' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(upload).toHaveBeenCalledWith(77, expect.any(FormData)));
     expect(onCoverUpdate).toHaveBeenCalledWith(77, '/uploads/covers/new.jpg');
@@ -251,7 +255,7 @@ describe('MNewTripSheet', () => {
     fireEvent.change(fileInput(), { target: { files: [png()] } });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument());
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: 'Iceland' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(toastCalls).toContainEqual(['Failed to upload', 'error']));
     expect(onClose).toHaveBeenCalled();
@@ -322,7 +326,7 @@ describe('MNewTripSheet', () => {
 
   it('FE-MOB-NTSH-017: create mode previews the picked Unsplash photo without a request', async () => {
     vi.spyOn(tripsApi, 'searchCoverImages').mockResolvedValue({
-      photos: [{ id: 'p1', url: 'https://img/full.jpg', thumb: 'https://img/thumb.jpg', photographer: 'Ada' }],
+      photos: [{ id: 'p1', url: 'https://img/full.jpg', thumb: 'https://img/thumb.jpg', description: 'Icelandic waterfall', photographer: 'Ada' }],
     });
     const update = vi.spyOn(tripsApi, 'update');
     render(<MNewTripSheet open trip={null} onClose={() => {}} onSave={() => {}} />);
@@ -331,6 +335,7 @@ describe('MNewTripSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Search Unsplash' }));
 
     const pick = await screen.findByRole('button', { name: 'Use Unsplash photo by Ada' });
+    expect(screen.getByAltText('Icelandic waterfall')).toHaveAttribute('title', 'Icelandic waterfall');
     expect(screen.getByText('Ada')).toBeInTheDocument();
     fireEvent.click(pick);
 
@@ -356,8 +361,11 @@ describe('MNewTripSheet', () => {
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: 'Iceland' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search Unsplash' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Use Unsplash photo by Unsplash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    const pick = await screen.findByRole('button', { name: 'Use Unsplash photo by Unsplash' });
+    expect(pick.querySelector('img')).toHaveAttribute('alt', '');
+    expect(pick.querySelector('img')).not.toHaveAttribute('title');
+    fireEvent.click(pick);
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith(77, { cover_image: 'https://img/full.jpg' }));
     expect(onCoverUpdate).toHaveBeenCalledWith(77, 'https://img/full.jpg');
@@ -373,7 +381,7 @@ describe('MNewTripSheet', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. Summer in Japan'), { target: { value: 'Iceland' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search Unsplash' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use Unsplash photo by Unsplash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create New Trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(toastCalls).toContainEqual(['Failed to save cover image', 'error']));
   });
@@ -491,7 +499,7 @@ describe('MNewTripSheet', () => {
     expect(title).toHaveAttribute('readonly');
     fireEvent.change(title, { target: { value: 'hijacked' } });
     expect(title).toHaveValue('Japan 2026');
-    expect(screen.getByLabelText('currency')).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Currency' })).toBeDisabled();
   });
 
   it('FE-MOB-NTSH-028: without trip_cover_upload the whole cover block is hidden', () => {
@@ -711,15 +719,16 @@ describe('MNewTripSheet day count and reminder', () => {
     const onSave = vi.fn(async (_data: TripCreateRequest) => undefined);
     render(<MNewTripSheet open trip={buildDashTrip({ reminder_days: 3 } as Partial<DashboardTrip>)} onClose={vi.fn()} onSave={onSave} />);
 
-    expect(screen.getByRole('button', { name: '3 days' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
+    const reminder = screen.getByRole('combobox', { name: 'Reminder' });
+    expect(reminder).toHaveValue('3');
+    fireEvent.change(reminder, { target: { value: 'custom' } });
     const days = screen.getByRole('spinbutton', { name: 'days before departure' });
     expect(days).toHaveValue(7);
     fireEvent.change(days, { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reminder_days: 12 })));
 
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
+    fireEvent.change(reminder, { target: { value: '0' } });
     expect(screen.queryByRole('spinbutton', { name: 'days before departure' })).not.toBeInTheDocument();
   });
 

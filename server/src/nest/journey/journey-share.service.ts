@@ -9,16 +9,34 @@ import type {
   JourneyPublicEntryPhotoRow,
 } from '../../db/repositories/JourneyEntryPhotos.repository';
 import type { JourneyPhotosRepository } from '../../db/repositories/JourneyPhotos.repository';
-import type { JourneyShareTokensRepository } from '../../db/repositories/JourneyShareTokens.repository';
+import {
+  UNPROTECTED_JOURNEY_SHARE,
+  type JourneyShareLinkFlagsRow,
+  type JourneyShareProtection,
+  type JourneyShareTokenRow,
+  type JourneyShareTokensRepository,
+} from '../../db/repositories/JourneyShareTokens.repository';
 import type { JourneysRepository } from '../../db/repositories/Journeys.repository';
+import { dbNow, utcSuffix } from '../../db/types';
+import { logWarn } from '../audit/audit-log.logger';
+import { DomainError } from '../common/domain-error';
 import { UnitOfWork } from '../database/unit-of-work';
 import { SettingsService } from '../settings/settings.service';
 import { JourneyDomainService } from './journey-domain.service';
 import { decodeEntryRow } from './journey-entry-row';
 import { publicMapEntry, publicPhoto, publicTimelineEntry } from './journey-public-payload';
+import {
+  checkSharePassword,
+  hashSharePassword,
+  proofUnlocks,
+  shareLinkExpired,
+  unlockProof,
+  viewKey,
+} from './journey-share-access';
+import { JourneyShareViewStore } from './journey-share-views.store';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
-import type { JourneyPublicEntry, JourneyPublicResponse } from '@trek/shared';
+import { JOURNEY_PUBLIC_ERROR_CODES, type JourneyPublicEntry, type JourneyPublicResponse } from '@trek/shared';
 
 import crypto from 'crypto';
 
@@ -32,6 +50,14 @@ interface JourneySharePermissions {
   share_plan?: boolean;
   /** The recorded days on the shared map (JRN-04); off unless asked for. */
   share_recordings?: boolean;
+  /** A new password, or null to take it off; left out keeps the current one (#2553). */
+  password?: string | null;
+  /** When the link stops working (ISO), or null for never; left out keeps the current one. */
+  expires_at?: string | null;
+  /** Readers without an account may comment through the link (#1702); left out keeps it. */
+  allow_comments?: boolean;
+  /** Readers may follow the link by email (#1669); left out keeps it. */
+  allow_subscriptions?: boolean;
 }
 
 interface JourneyShareTokenInfo {
@@ -43,6 +69,40 @@ interface JourneyShareTokenInfo {
   newest_first: boolean;
   share_plan: boolean;
   share_recordings: boolean;
+  has_password: boolean;
+  expires_at: string | null;
+  view_count: number;
+  last_viewed_at: string | null;
+  allow_comments: boolean;
+  allow_subscriptions: boolean;
+}
+
+/**
+ * The password and expiry a save leaves on a link: what it was given, and what
+ * the link had for whatever it was not given, like the flags. Setting or
+ * taking off the password raises its version, which signs every reader who
+ * unlocked the old one out again.
+ */
+function resolveProtection(
+  existing: Pick<JourneyShareLinkFlagsRow, 'password_hash' | 'password_version' | 'expires_at'>,
+  permissions: JourneySharePermissions,
+  newHash: string | null | undefined,
+): JourneyShareProtection {
+  const passwordGiven = newHash !== undefined;
+  let expiresAt = existing.expires_at;
+  if (permissions.expires_at === null) expiresAt = null;
+  else if (permissions.expires_at !== undefined) expiresAt = dbNow(new Date(permissions.expires_at));
+  return {
+    password_hash: passwordGiven ? newHash : existing.password_hash,
+    password_version: passwordGiven ? existing.password_version + 1 : existing.password_version,
+    expires_at: expiresAt,
+  };
+}
+
+/** The hash a save asks for: undefined keeps the current password, null takes it off. */
+function hashFor(password: string | null | undefined): Promise<string | null | undefined> {
+  if (password === undefined || password === null) return Promise.resolve(password);
+  return hashSharePassword(password);
 }
 
 /**
@@ -82,6 +142,8 @@ export class JourneyShareService {
     // module change needed.
     @InjectRepository(JourneyEntries) private readonly entriesRepo: JourneyEntriesRepository,
     @InjectRepository(JourneyEntryPhotos) private readonly entryPhotosRepo: JourneyEntryPhotosRepository,
+    // Which readers already opened a link today, so each is counted once a day.
+    private readonly views: JourneyShareViewStore,
   ) {}
 
   async createOrUpdateJourneyShareLink(
@@ -92,6 +154,10 @@ export class JourneyShareService {
     // Public sharing is an owner-only action — editors/viewers must not be
     // able to publish the journey or change which screens are shared.
     if (!(await this.journey.isOwner(journeyId, createdBy))) return null;
+
+    // Hashed before the transaction: bcrypt takes a noticeable moment on
+    // purpose, and the transaction holds the database's write lock.
+    const newHash = await hashFor(permissions.password);
 
     // L1 (rule 11/24) — the existing-link read and the insert below are
     // separate awaits, so two concurrent first-creates for the same journey
@@ -115,6 +181,8 @@ export class JourneyShareService {
         const newest_first = permissions.newest_first ?? !!existing.newest_first;
         const share_plan = permissions.share_plan ?? !!existing.share_plan;
         const share_recordings = permissions.share_recordings ?? !!existing.share_recordings;
+        const allow_comments = permissions.allow_comments ?? !!existing.allow_comments;
+        const allow_subscriptions = permissions.allow_subscriptions ?? !!existing.allow_subscriptions;
         // JS2 — the SERVICE resolves the final value of every flag (above); the
         // repository writes exactly those already-resolved booleans, a plain
         // UPDATE, not a presence-sentinel one.
@@ -125,7 +193,14 @@ export class JourneyShareService {
           newest_first: newest_first ? 1 : 0,
           share_plan: share_plan ? 1 : 0,
           share_recordings: share_recordings ? 1 : 0,
+          allow_comments: allow_comments ? 1 : 0,
+          allow_subscriptions: allow_subscriptions ? 1 : 0,
         });
+        // The same "keep what was not given" rule for the password and the
+        // expiry: saving a switch never takes either off.
+        if (newHash !== undefined || permissions.expires_at !== undefined) {
+          await this.shareTokensRepo.updateProtection(journeyId, resolveProtection(existing, permissions, newHash));
+        }
         return { token: existing.token, created: false };
       }
 
@@ -136,18 +211,28 @@ export class JourneyShareService {
         newest_first = false,
         share_plan = false,
         share_recordings = false,
+        allow_comments = false,
+        allow_subscriptions = false,
       } = permissions;
 
       const token = crypto.randomBytes(24).toString('base64url');
       // JS3.
-      await this.shareTokensRepo.insertLink(journeyId, token, createdBy, {
-        share_timeline: share_timeline ? 1 : 0,
-        share_gallery: share_gallery ? 1 : 0,
-        share_map: share_map ? 1 : 0,
-        newest_first: newest_first ? 1 : 0,
-        share_plan: share_plan ? 1 : 0,
-        share_recordings: share_recordings ? 1 : 0,
-      });
+      await this.shareTokensRepo.insertLink(
+        journeyId,
+        token,
+        createdBy,
+        {
+          share_timeline: share_timeline ? 1 : 0,
+          share_gallery: share_gallery ? 1 : 0,
+          share_map: share_map ? 1 : 0,
+          newest_first: newest_first ? 1 : 0,
+          share_plan: share_plan ? 1 : 0,
+          share_recordings: share_recordings ? 1 : 0,
+          allow_comments: allow_comments ? 1 : 0,
+          allow_subscriptions: allow_subscriptions ? 1 : 0,
+        },
+        resolveProtection(UNPROTECTED_JOURNEY_SHARE, permissions, newHash),
+      );
       return { token, created: true };
     });
   }
@@ -183,6 +268,14 @@ export class JourneyShareService {
       newest_first: !!row.newest_first,
       share_plan: !!row.share_plan,
       share_recordings: !!row.share_recordings,
+      // Whether there is a password, never the hash: the owner sets a new one
+      // rather than reading the old one back.
+      has_password: !!row.password_hash,
+      expires_at: utcSuffix(row.expires_at),
+      view_count: row.view_count,
+      last_viewed_at: utcSuffix(row.last_viewed_at),
+      allow_comments: !!row.allow_comments,
+      allow_subscriptions: !!row.allow_subscriptions,
     };
   }
 
@@ -191,6 +284,55 @@ export class JourneyShareService {
     // JS5.
     await this.shareTokensRepo.deleteByJourneyId(journeyId);
     return true;
+  }
+
+  /**
+   * The gate in front of every public route of a link (#2553): it exists, it
+   * has not run out, and when it has a password, the browser holds the proof
+   * of having typed it. Refuses with 404 for an unknown token (as every public
+   * route always has), 410 for an expired link and 401 for a locked one, each
+   * with its own `code` so the page knows what to show.
+   *
+   * The expiry is checked first: a link that is gone stays gone whatever
+   * password a reader knows.
+   */
+  async assertPublicAccess(token: string, proof: string | undefined): Promise<JourneyShareTokenRow> {
+    const row = await this.openLink(token);
+    if (row.password_hash && !proofUnlocks(token, row.password_version, proof)) {
+      throw new DomainError(401, 'Password required', {
+        details: { code: JOURNEY_PUBLIC_ERROR_CODES.locked },
+      });
+    }
+    return row;
+  }
+
+  /**
+   * A reader typed the link's password. Answers the proof their browser keeps
+   * (the caller puts it in the link's cookie), or null for a link that has no
+   * password, where there is nothing to unlock. A wrong password is a 401 with
+   * its own `code`; an unknown or expired link refuses as the reads do.
+   */
+  async unlockPublicLink(token: string, password: string): Promise<{ proof: string; expiresAt: string | null } | null> {
+    const row = await this.openLink(token);
+    if (!row.password_hash) return null;
+    if (!(await checkSharePassword(password, row.password_hash))) {
+      throw new DomainError(401, 'Wrong password', {
+        details: { code: JOURNEY_PUBLIC_ERROR_CODES.denied },
+      });
+    }
+    return { proof: unlockProof(token, row.password_version), expiresAt: row.expires_at };
+  }
+
+  /** The link a public request names, refused when there is none (404) or it ran out (410). */
+  private async openLink(token: string): Promise<JourneyShareTokenRow> {
+    const row = await this.shareTokensRepo.findByToken(token);
+    if (!row) throw new DomainError(404, 'Not found');
+    if (shareLinkExpired(row.expires_at)) {
+      throw new DomainError(410, 'This link has expired', {
+        details: { code: JOURNEY_PUBLIC_ERROR_CODES.expired },
+      });
+    }
+    return row;
   }
 
   async validateShareTokenForPhoto(
@@ -233,7 +375,12 @@ export class JourneyShareService {
     return { ownerId: photo.owner_id || photo.journey_owner_id };
   }
 
-  async getPublicJourney(token: string): Promise<JourneyPublicResponse | null> {
+  /**
+   * The shared journey.
+   * `canMail` says whether the instance can send mail at all: a reader is only
+   * offered to follow the link by email when it can (#1669).
+   */
+  async getPublicJourney(token: string, options: { canMail?: boolean } = {}): Promise<JourneyPublicResponse | null> {
     // JS11 — exact-match token lookup, no LIKE/COLLATE (R4).
     const row = await this.shareTokensRepo.findByToken(token);
     if (!row) return null;
@@ -323,6 +470,31 @@ export class JourneyShareService {
         share_map: shareMap,
         newest_first: !!row.newest_first,
       },
+      // What a reader may do besides reading (#1702, #1669). Comments sit under
+      // the timeline's entries, so they need the timeline shared.
+      interaction: {
+        comments: !!row.allow_comments && shareTimeline,
+        subscribe: !!row.allow_subscriptions && options.canMail === true,
+      },
     };
+  }
+
+  /**
+   * One reader opened the link: count them once a day (#2959, #2553). Only the
+   * payload read counts, never a photo or the map layers it pulls in after.
+   *
+   * This is the one write a public GET makes, and it is deliberately one that
+   * cannot change what anybody reads. A count that fails is logged and the
+   * reader still gets the journey.
+   *
+   * @txStandalone a counter bumped in one statement, independent of the read around it.
+   */
+  async recordPublicView(linkId: number, viewer: string): Promise<void> {
+    try {
+      if (!(await this.views.firstToday(viewKey(linkId, viewer), new Date()))) return;
+      await this.shareTokensRepo.recordView(linkId);
+    } catch (err) {
+      logWarn(`[journey-share] the view of link ${linkId} could not be counted: ${(err as Error).message}`);
+    }
   }
 }

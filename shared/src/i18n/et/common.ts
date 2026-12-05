@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Loo',
   'common.save': 'Salvesta',
   'common.showMore': 'Näita rohkem',
   'common.showLess': 'Näita vähem',
@@ -54,7 +55,6 @@ const common: TranslationStrings = {
   'common.change': 'Muuda',
   'common.uploading': 'Üleslaadimine…',
   'common.backToPlanning': 'Tagasi planeerimisse',
-  'common.reset': 'Lähtesta',
   'common.expand': 'Laienda',
   'common.collapse': 'Ahenda',
   'common.copy': 'Kopeeri',

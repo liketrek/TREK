@@ -3,7 +3,7 @@ import React, { useId } from 'react'
 import { useTranslation } from '../../i18n'
 import { useFormatDate } from '../../hooks/useDateFormat'
 import { useToast } from '../shared/Toast'
-import { Trash2, Copy, Terminal, Plus, Check, Key, KeyRound, RefreshCw, AlertTriangle, Link2 } from 'lucide-react'
+import { Trash2, Copy, Terminal, Plus, Check, Key, KeyRound, RefreshCw, AlertTriangle, Link2, LayoutTemplate, ShieldCheck } from 'lucide-react'
 import PhotoProvidersSection from './PhotoProvidersSection'
 import AirTrailConnectionSection from './AirTrailConnectionSection'
 import MailImportSection from './MailImportSection'
@@ -14,8 +14,8 @@ import ApiKeysSection from './ApiKeysSection'
 import ScopeGroupPicker from '../OAuth/ScopeGroupPicker'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import { Tooltip } from '../shared/Tooltip'
-import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
-import { EditorField, INPUT, Segmented, TEXTAREA } from '../shared/dialogParts'
+import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
+import { CardHead, EditorField, INPUT, PANEL, Segmented, TEXTAREA } from '../shared/dialogParts'
 import { SETTINGS_BUTTON, SETTINGS_BUTTON_PRIMARY, SETTINGS_ICON_BUTTON, SettingRows, SettingsColumns, SettingsHint, StatusPill } from './settingsKit'
 import { OAUTH_PRESETS, useMcpIntegration, type OAuthClient } from './useMcpIntegration'
 import { useIntegrationGates } from './useIntegrationGates'
@@ -415,13 +415,15 @@ function CreateTokenDialog({ S }: { S: IntegrationsState }) {
           <CopyValue value={mcpCreatedToken} copied={copiedKey === 'new-token'} label={t('settings.mcp.copy')} onCopy={() => handleCopy(mcpCreatedToken, 'new-token')} wrap />
         </>
       ) : (
+        <div className={PANEL}>
         <EditorField label={t('settings.mcp.modal.tokenName')} htmlFor={`${labelId}-name`}>
           <input id={`${labelId}-name`} type="text" value={mcpNewName} onChange={e => setMcpNewName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleCreateMcpToken()}
             placeholder={t('settings.mcp.modal.tokenNamePlaceholder')}
             className={INPUT}
-            autoFocus />
+            data-initial-focus />
         </EditorField>
+        </div>
       )}
     </DialogShell>
   )
@@ -453,17 +455,17 @@ function McpTokenModals({ S }: { S: IntegrationsState }) {
  */
 function MachineClientSwitch({ checked, onChange, t }: { checked: boolean; onChange: (next: boolean) => void; t: IntegrationsState['t'] }) {
   return (
-    <label htmlFor="oauth-machine-client" className="flex cursor-pointer items-center gap-4 rounded-[12px] border border-edge-faint bg-surface-card px-3.5 py-3">
+    <div className="relative flex items-center gap-4 rounded-[12px] border border-edge-faint bg-surface-card px-3.5 py-3">
       <span className="min-w-0 flex-1">
-        <span className="block font-medium text-content" style={fs(13, 'body')}>{t('settings.oauth.modal.machineClient')}</span>
-        <span className="mt-0.5 block leading-snug text-content-faint" style={fs(11.5)}>{t('settings.oauth.modal.machineClientHint')}</span>
+        <label htmlFor="oauth-machine-client" className="block cursor-pointer font-medium text-content after:absolute after:inset-0" style={fs(13, 'body')}>{t('settings.oauth.modal.machineClient')}</label>
+        <span id="oauth-machine-client-hint" className="mt-0.5 block leading-snug text-content-faint" style={fs(11.5)}>{t('settings.oauth.modal.machineClientHint')}</span>
       </span>
-      <input id="oauth-machine-client" type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="peer sr-only" />
+      <input id="oauth-machine-client" aria-describedby="oauth-machine-client-hint" type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden="true"
         className="relative h-6 w-11 flex-none rounded-full bg-[var(--border-primary)] transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-[color:var(--text-primary)] peer-checked:[&>span]:left-[22px] peer-checked:[&>span]:bg-[var(--accent-text)]">
         <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface-card shadow-sm transition-[left]" />
       </span>
-    </label>
+    </div>
   )
 }
 
@@ -472,7 +474,8 @@ function ClientForm({ S, labelId }: { S: IntegrationsState; labelId: string }) {
   const { t, oauthNewName, setOauthNewName, oauthNewUris, setOauthNewUris, oauthNewScopes, setOauthNewScopes, oauthIsMachine, setOauthIsMachine } = S
   return (
     <>
-      <DialogSection label={t('settings.oauth.modal.presets')}>
+      <div className={PANEL}>
+        <CardHead icon={<LayoutTemplate size={16} aria-hidden />} title={t('settings.oauth.modal.presets')} />
         <div className="flex flex-wrap gap-1.5" style={fs(12.5, 'body')}>
           {OAUTH_PRESETS.map(preset => (
             <button
@@ -488,13 +491,14 @@ function ClientForm({ S, labelId }: { S: IntegrationsState; labelId: string }) {
             </button>
           ))}
         </div>
-      </DialogSection>
+      </div>
 
+      <div className={PANEL}>
       <EditorField label={t('settings.oauth.modal.clientName')} htmlFor={`${labelId}-name`}>
         <input id={`${labelId}-name`} type="text" value={oauthNewName} onChange={e => setOauthNewName(e.target.value)}
           placeholder={t('settings.oauth.modal.clientNamePlaceholder')}
           className={INPUT}
-          autoFocus />
+          data-initial-focus />
       </EditorField>
 
       <MachineClientSwitch checked={oauthIsMachine} onChange={setOauthIsMachine} t={t} />
@@ -507,11 +511,13 @@ function ClientForm({ S, labelId }: { S: IntegrationsState; labelId: string }) {
             className={`${TEXTAREA} font-mono`} />
         </EditorField>
       )}
+      </div>
 
-      <DialogSection label={t('settings.oauth.modal.scopes')}>
-        <SettingsHint className="mb-2.5">{t('settings.oauth.modal.scopesHint')}</SettingsHint>
+      <div className={PANEL}>
+        <CardHead icon={<ShieldCheck size={16} aria-hidden />} title={t('settings.oauth.modal.scopes')} />
         <ScopeGroupPicker selected={oauthNewScopes} onChange={setOauthNewScopes} />
-      </DialogSection>
+        <SettingsHint>{t('settings.oauth.modal.scopesHint')}</SettingsHint>
+      </div>
     </>
   )
 }

@@ -1,0 +1,6 @@
+/* The rating on a map marker's corner: amber with a white figure, like the list's badge. */
+.trek-rating-badge {
+  background: #f59e0b;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}

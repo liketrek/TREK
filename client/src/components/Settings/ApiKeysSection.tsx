@@ -1,11 +1,11 @@
 import React, { useId } from 'react'
-import { KeyRound, Plus, Trash2, Copy, Check, AlertTriangle, type LucideIcon } from 'lucide-react'
+import { KeyRound, Plus, Trash2, Copy, Check, AlertTriangle, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { PUBLIC_API_SCOPES } from '@trek/shared'
 import Section from './Section'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import { Tooltip } from '../shared/Tooltip'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
-import { EditorField, GRID_2, INPUT, LABEL } from '../shared/dialogParts'
+import { CardHead, EditorField, GRID_2, INPUT, LABEL, PANEL } from '../shared/dialogParts'
 import { SETTINGS_BUTTON_PRIMARY, SETTINGS_ICON_BUTTON, SettingsHint, StatusPill } from './settingsKit'
 import { useTranslation } from '../../i18n'
 import { useDateFormat } from '../../hooks/useDateFormat'
@@ -177,20 +177,20 @@ export default function ApiKeysSection(): React.ReactElement {
           </>
         ) : (
           <>
+            <div className={PANEL}>
             <EditorField label={t('settings.apiKeys.modal.name')} htmlFor="api-key-name" hint={t('settings.apiKeys.modal.nameHint')}>
               <input id="api-key-name" type="text" value={newName} onChange={e => setNewName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') void handleCreate() }}
                 placeholder={t('settings.apiKeys.modal.namePlaceholder')}
                 maxLength={100}
                 className={INPUT}
-                autoFocus />
+                data-initial-focus />
             </EditorField>
+            </div>
 
-            <section role="group" aria-labelledby="api-key-scopes-title">
-              <div className="mb-2 flex items-center gap-2">
-                <span id="api-key-scopes-title" className="font-geist font-bold uppercase tracking-[.08em] text-content-faint" style={fs(9.5)}>
-                  {t('settings.apiScopes.title')}
-                </span>
+            <section role="group" aria-label={t('settings.apiScopes.title')} className={PANEL}>
+              <div className="flex items-center gap-2">
+                <CardHead icon={<ShieldCheck size={16} aria-hidden />} title={t('settings.apiScopes.title')} />
                 <button type="button"
                   onClick={() => setNewScopes(allSelected ? new Set() : new Set(PUBLIC_API_SCOPES))}
                   className="ms-auto flex-none rounded-full px-2 py-0.5 font-semibold text-content-muted transition-colors hover:bg-surface-tertiary hover:text-content"
@@ -198,13 +198,13 @@ export default function ApiKeysSection(): React.ReactElement {
                   {allSelected ? t('common.deselectAll') : t('common.selectAll')}
                 </button>
               </div>
-              <SettingsHint className="mb-3">{t('settings.apiScopes.hint')}</SettingsHint>
               <div className={GRID_2}>
                 {PUBLIC_API_SCOPES.map(scope => (
                   <ScopeOption key={scope} icon={API_SCOPE_ICONS[scope]} label={t(`settings.apiScopes.${scope}`)}
                     checked={newScopes.has(scope)} onToggle={() => toggleScope(scope)} />
                 ))}
               </div>
+              <SettingsHint>{t('settings.apiScopes.hint')}</SettingsHint>
               {newScopes.size === 0 && (
                 <p className="m-0 mt-2 text-danger" style={fs(11.5)}>{t('settings.apiScopes.noneSelected')}</p>
               )}

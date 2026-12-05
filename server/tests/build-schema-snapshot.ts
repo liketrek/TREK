@@ -5,7 +5,9 @@
 // transform pipeline, where Node's native resolver rejects the extensionless
 // imports these CommonJS-target modules use ('../migration-utils'). tsx resolves
 // them, and it is already how `gen:plugin-facts` runs TypeScript directly.
+import type { DB } from '../src/db/kysely/db';
 import { schemaSnapshotPath, writeSchemaSnapshot } from '../src/db/schema-snapshot';
+import type { SqlEntityManager } from '@mikro-orm/sql';
 
 import fs from 'node:fs';
 
@@ -27,6 +29,13 @@ async function main(): Promise<void> {
   const orm = await createStandaloneOrm();
   try {
     await runSchemaBootstrap(orm, { snapshot: true });
+    // The snapshot ORM has no entity metadata. Suites opt into defaults themselves.
+    const em = orm.em.fork() as SqlEntityManager;
+    await em
+      .getKysely<Pick<DB, 'app_settings'>>()
+      .deleteFrom('app_settings')
+      .where('key', 'in', ['default_user_setting_map_provider', 'default_user_setting_maplibre_style'])
+      .execute();
     writeSchemaSnapshot(getRawConnection().serialize());
     console.log(`[test-db] schema snapshot written to ${schemaSnapshotPath()}`);
   } finally {

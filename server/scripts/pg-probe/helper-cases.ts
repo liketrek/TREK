@@ -18,6 +18,7 @@
 import {
   castIntegerKysely,
   concatKysely,
+  containsIgnoringCaseKysely,
   currentTimestampKysely,
   integerTextEqualsKysely,
   nowPlusSecondsKysely,
@@ -349,6 +350,28 @@ export const HELPER_CASES: readonly HelperCase[] = [
     kysely: (p, eb) =>
       concatKysely(p, eb, { column: 'a' }, { value: 'T' }, { expression: substringKysely(p, eb, 'b', 3) }),
     expect: { equals: '2026-09-21T10:00' },
+  },
+  ...(
+    [
+      ['Café Central', 'CENTRAL', 'yes'],
+      ['50% off', '50%', 'yes'],
+      ['abc', 'a%', 'no'],
+      ['a_c', 'a_c', 'yes'],
+      ['abc', 'a_c', 'no'],
+    ] as const
+  ).map(
+    ([stored, needle, found]): HelperCase => ({
+      name: `containsIgnoringCaseKysely finds ${JSON.stringify(needle)} in ${JSON.stringify(stored)}: ${found}`,
+      row: { a: stored },
+      kysely: (p, eb) => eb.case().when(containsIgnoringCaseKysely(p, eb, 'a', needle)).then('yes').else('no').end(),
+      expect: { equals: found },
+    }),
+  ),
+  {
+    name: 'containsIgnoringCaseKysely finds nothing in NULL',
+    row: { a: null },
+    kysely: (p, eb) => eb.case().when(containsIgnoringCaseKysely(p, eb, 'a', 'x')).then('yes').else('no').end(),
+    expect: { equals: 'no' },
   },
   {
     name: 'castIntegerKysely',

@@ -901,9 +901,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Щоденник подорожей',
   'admin.addons.catalog.journey.description':
     'Відстеження поїздок і щоденник подорожей з позначками, фото та щоденними історіями',
-  'admin.addons.catalog.collections.name': 'Колекції',
+  'admin.addons.catalog.collections.name': 'Мої місця',
   'admin.addons.catalog.collections.description':
-    'Збирайте місця з будь-яких подорожей у іменовані списки та використовуйте їх знову',
+    'Усі місця з ваших подорожей і списків в одному вигляді, а також іменовані списки, щоб збирати й повторно використовувати місця',
   'admin.passkey.title': 'Вхід за допомогою passkey',
   'admin.passkey.cardHint':
     'Дозволити користувачам входити за допомогою passkey (WebAuthn). За замовчуванням вимкнено.',
@@ -1073,7 +1073,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Одне підключення для асистента й імпорту бронювань. MCP дає іншим ШІ-застосункам працювати з TREK.',
   'admin.addons.ai.setup': 'Налаштувати ШІ',
-  'admin.addons.ai.dialogSub': 'Підключення, спільне для асистента й ШІ-розбору, і що може кожен із них.',
   'admin.addons.ai.tab.connection': 'Підключення',
   'admin.addons.ai.parsing.readsWith': 'Читає бронювання через',
   'admin.addons.ai.parsing.own': 'Власне підключення',
@@ -1182,5 +1181,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Пошук місць і маршрути',
   'admin.servicesCard.hint':
     'Власні сервіси TREK, який постачальник відповідає на пошук і громадський транспорт, та журнал пошуку.',
+  'admin.atlasCompare.subtitle':
+    'Мандрівники цього екземпляра бачать рейтинг Atlas і нагороди одне одного. Кожен користувач усе одно може сховати себе.',
+  'admin.atlasCompare.title': 'Рейтинг і профілі',
 };
 export default admin;

@@ -9,7 +9,7 @@ import { usePlaceSuggestions } from '../../hooks/usePlaceSuggestions';
 import { useTranslation } from '../../i18n';
 import type { GalleryPhoto, JourneyEntry, JourneyPhoto, JourneyTrip } from '../../store/journeyStore';
 import { getApiErrorMessage } from '../../types';
-import { normalizeImageFiles } from '../../utils/convertHeic';
+import { normalizeJourneyPhotos } from '../../utils/convertHeic';
 import { localIsoDate } from '../../utils/localDate';
 import { PlacesSession } from '../../utils/placesSession';
 import type { ResilientResult, UploadProgress } from '../../utils/uploadQueue';
@@ -180,6 +180,26 @@ export function useJourneyEntryForm({
 
   const availableGalleryPhotos = galleryPhotos.filter((gp) => !photos.some((p) => p.id === gp.id));
   const queuedProviderPhotos = pendingProviderGroups.reduce((sum, group) => sum + group.assetIds.length, 0);
+
+  const queueProviderPhotos = (provider: string, groups: ProviderPhotoGroup[]) => {
+    setPendingProviderGroups((previous) => {
+      const next = [...previous];
+      for (const group of groups) {
+        const index = next.findIndex((pick) => pick.provider === provider && pick.passphrase === group.passphrase);
+        const existing = next[index];
+        if (!existing) {
+          next.push({ ...group, provider });
+          continue;
+        }
+        const assets = new Map(existing.assetIds.map((id, i) => [id, existing.mediaTypes?.[i] ?? 'image']));
+        group.assetIds.forEach((id, i) => {
+          if (!assets.has(id)) assets.set(id, group.mediaTypes?.[i] ?? 'image');
+        });
+        next[index] = { ...existing, assetIds: [...assets.keys()], mediaTypes: [...assets.values()] };
+      }
+      return next;
+    });
+  };
 
   /** The provider assets already on the entry or queued for it, so the picker can mark them. */
   const providerAssetIds = (provider: string | null): Set<string> => {
@@ -441,7 +461,7 @@ export function useJourneyEntryForm({
     const files = e.target.files;
     if (!files?.length) return;
     // Queue files locally until Save so cancel and close actually discard.
-    const normalized = await normalizeImageFiles(files);
+    const normalized = await normalizeJourneyPhotos(files);
     setPendingFiles((prev) => [...prev, ...normalized]);
   };
 
@@ -625,6 +645,7 @@ export function useJourneyEntryForm({
     pendingPreviews,
     pendingProviderGroups,
     setPendingProviderGroups,
+    queueProviderPhotos,
     showGalleryPick,
     setShowGalleryPick,
     isDirty,

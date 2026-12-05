@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { journeyApi } from '../api/client'
 import type { ProviderPhotosAdded } from '../api/providerPhotoBatches'
 import { uploadFilesResilient, type ResilientResult, type UploadProgress } from '../utils/uploadQueue'
+import { captureFields } from '../utils/photoCapture'
 import { captureVideoPoster, isVideoFile } from '../utils/videoPoster'
 
 export interface Journey {
@@ -380,6 +381,8 @@ export const useJourneyStore = create<JourneyState>((set, get) => ({
           data = await journeyApi.uploadEntryVideo(entryId, fd, opts)
         } else {
           fd.append('photos', file)
+          // A converted HEIC's capture time and place, which its JPEG lost (#3120).
+          for (const [name, value] of captureFields(file)) fd.append(name, value)
           data = await journeyApi.uploadPhotos(entryId, fd, opts)
         }
         const photos: JourneyPhoto[] = data.photos || []
@@ -418,6 +421,7 @@ export const useJourneyStore = create<JourneyState>((set, get) => ({
           data = await journeyApi.uploadGalleryVideo(journeyId, fd, opts)
         } else {
           fd.append('photos', file)
+          for (const [name, value] of captureFields(file)) fd.append(name, value)
           data = await journeyApi.uploadGalleryPhotos(journeyId, fd, opts)
         }
         const photos: GalleryPhoto[] = data.photos || []

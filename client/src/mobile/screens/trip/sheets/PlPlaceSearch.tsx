@@ -1,8 +1,10 @@
-import { Loader2, RotateCcw, Search } from 'lucide-react'
+import { ArrowRight, ChevronRight, Loader2, RotateCcw, Search } from 'lucide-react'
 import { useEffect, useEffectEvent } from 'react'
 import { offersGoogleRetry } from '../../../../utils/placeSource'
+import { textMatchesSearch } from '../../../../utils/placeSearch'
 import { usePlaceSearch, type MapsPlace } from '../../../../components/Planner/usePlaceSearch'
-import { FIELD_CLS } from './PlSheetChrome'
+import type { Place } from '../../../../types'
+import { AMOUNT_FIELD_CLS } from './PlSheetChrome'
 import type { TripPlanner } from '../MTripShell'
 
 /** Fields a search pick can contribute to the place form. */
@@ -53,6 +55,7 @@ interface PlPlaceSearchProps {
   initialQuery?: string
   /** The starting query was sent, so whoever held it can let it go. */
   onInitialQueryRun?: () => void
+  tripPlaces?: { options: Place[]; onSelect: (id: number) => void; disabled?: boolean }
 }
 
 function placeToPick(place: MapsPlace): PlSearchPick {
@@ -78,7 +81,10 @@ function placeToPick(place: MapsPlace): PlSearchPick {
  * detection — the mobile counterpart of PlaceFormModal's search block, on the
  * same search logic (usePlaceSearch).
  */
-export default function PlPlaceSearch({ planner, locationBias, onPick, onSuggestionName, onResolvingChange, initialQuery, onInitialQueryRun }: PlPlaceSearchProps) {
+const RESULT_LIST = 'divide-y divide-m-rowbr rounded-[14px] border border-m-rowbr bg-m-sheetop'
+const RESULT_ROW = 'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-start active:bg-m-ic'
+
+export default function PlPlaceSearch({ planner, locationBias, onPick, onSuggestionName, onResolvingChange, initialQuery, onInitialQueryRun, tripPlaces }: PlPlaceSearchProps) {
   const { t, toast } = planner
   const {
     query, setQuery, results, suggestions, setSuggestions, acSource, searchSource, searching, googleAnswers,
@@ -114,9 +120,16 @@ export default function PlPlaceSearch({ planner, locationBias, onPick, onSuggest
     if (initialQuery) runInitial(initialQuery)
   }, [initialQuery])
 
+  const tripMatches = query.trim().length >= 2
+    ? tripPlaces?.options.filter(place => textMatchesSearch([place.name, place.address], query)).slice(0, 4)
+    : undefined
+
   return (
-    <div className="relative">
-      <div className="flex items-center gap-2">
+    <div onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setSuggestions([])
+    }}>
+      <div className={`${AMOUNT_FIELD_CLS} pe-1.5 focus-within:ring-1 focus-within:ring-m-muted`}>
+        <Search size={16} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
         <input
           type="text"
           value={query}
@@ -127,61 +140,74 @@ export default function PlPlaceSearch({ planner, locationBias, onPick, onSuggest
               void handleSearch()
             }
           }}
-          onBlur={() => setTimeout(() => setSuggestions([]), 150)}
-          enterKeyHint="search" placeholder={t('places.mapsSearchPlaceholder')}
-          className={`${FIELD_CLS} flex-1`}
+          enterKeyHint="search"
+          placeholder={t('places.mapsSearchPlaceholder')}
+          aria-label={t('places.mapsSearchPlaceholder')}
+          className="min-w-0 flex-1 bg-transparent text-control font-medium text-m-ink outline-none placeholder:text-m-muted"
         />
         <button
           type="button"
           onClick={() => handleSearch()}
           disabled={searching}
           aria-label={t('common.search')}
-          className="flex h-10 w-10 flex-none items-center justify-center rounded-[12px] bg-m-act text-m-actfg disabled:opacity-60"
+          className="m-round-control grid size-8 shrink-0 place-items-center rounded-full bg-m-sheetop text-m-ink disabled:opacity-60"
         >
-          {searching ? <Loader2 size={16} strokeWidth={2.2} className="animate-spin" /> : <Search size={16} strokeWidth={2.2} />}
+          {searching ? <Loader2 size={16} strokeWidth={2.2} className="animate-spin" /> : <ArrowRight size={16} strokeWidth={2.2} className="rtl:rotate-180" />}
         </button>
       </div>
 
+      {tripPlaces && tripMatches && tripMatches.length > 0 && (
+        <section className="mt-2" aria-label={t('collections.picker.title')}>
+          <div className="mb-1 px-2 text-caption font-medium text-m-muted">{t('collections.picker.title')}</div>
+          <div className={RESULT_LIST}>
+            {tripMatches.map(place => (
+              <button
+                key={place.id}
+                type="button"
+                data-no-press
+                disabled={tripPlaces.disabled}
+                onPointerDown={event => event.preventDefault()}
+                onClick={() => tripPlaces.onSelect(place.id)}
+                className={RESULT_ROW}
+              >
+                <ResultName name={place.name} address={place.address} />
+                <ChevronRight size={14} className="shrink-0 text-m-muted rtl:rotate-180" aria-hidden />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {suggestions.length > 0 && (
-        <div className="absolute start-0 end-12 top-[calc(100%+6px)] z-10 max-h-[210px] overflow-y-auto rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] shadow-[0_20px_44px_-18px_rgba(0,0,0,.45)]">
+        <div className={`mt-2 max-h-52 overflow-y-auto ${RESULT_LIST}`}>
           {suggestions.map(s => (
             <button
               key={s.placeId}
               type="button"
+              data-no-press
               onPointerDown={e => e.preventDefault()}
               onClick={() => handleSelectSuggestion(s)}
-              className="block w-full border-t border-[color:var(--m-rowbr)] px-[13px] py-[10px] text-start first:border-t-0"
+              className={RESULT_ROW}
             >
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <div dir="auto" className="truncate text-[0.8125rem] font-semibold text-m-ink">{s.mainText}</div>
-                  {s.secondaryText && (
-                    <div dir="auto" className="truncate font-geist text-[0.65625rem] text-m-muted">{s.secondaryText}</div>
-                  )}
-                </div>
-                <SourceMark label={sourceLabel(s, acSource)} />
-              </div>
+              <ResultName name={s.mainText} address={s.secondaryText} />
+              <SourceMark label={sourceLabel(s, acSource)} />
             </button>
           ))}
         </div>
       )}
 
       {results.length > 0 && (
-        <div className="mt-2 max-h-40 overflow-y-auto rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]">
+        <div className={`mt-2 max-h-52 overflow-y-auto ${RESULT_LIST}`}>
           {results.map((result, idx) => (
             <button
               key={idx}
               type="button"
+              data-no-press
               onClick={() => applyPlace(result, { mode: 'search', rank: idx, count: results.length })}
-              className="block w-full border-t border-[color:var(--m-rowbr)] px-[13px] py-[10px] text-start first:border-t-0"
+              className={RESULT_ROW}
             >
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <div dir="auto" className="truncate text-[0.8125rem] font-semibold text-m-ink">{String(result.name ?? '')}</div>
-                  <div dir="auto" className="truncate font-geist text-[0.65625rem] text-m-muted">{String(result.address ?? '')}</div>
-                </div>
-                <SourceMark label={sourceLabel(result, searchSource)} />
-              </div>
+              <ResultName name={String(result.name ?? '')} address={String(result.address ?? '')} />
+              <SourceMark label={sourceLabel(result, searchSource)} />
             </button>
           ))}
         </div>
@@ -201,5 +227,14 @@ export default function PlPlaceSearch({ planner, locationBias, onPick, onSuggest
         </button>
       )}
     </div>
+  )
+}
+
+function ResultName({ name, address }: { name: string; address?: string | null }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span dir="auto" className="line-clamp-2 block text-control font-semibold leading-tight text-m-ink">{name}</span>
+      {address && <span dir="auto" className="mt-px block truncate text-caption text-m-muted">{address}</span>}
+    </span>
   )
 }

@@ -34,14 +34,33 @@ export async function findOnMap(queries: string[], lang?: string): Promise<MapMa
   for (const query of queries) {
     const res = lang ? await mapsApi.search(query, lang) : await mapsApi.search(query);
     for (const row of res?.places ?? []) {
-      const place = row as { lat?: unknown; lng?: unknown; name?: unknown; address?: unknown };
-      const lat = typeof place.lat === 'number' ? place.lat : NaN;
-      const lng = typeof place.lng === 'number' ? place.lng : NaN;
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-      const parts = [place.name, place.address].filter((v): v is string => typeof v === 'string' && v.trim() !== '');
-      const address = typeof place.address === 'string' && place.address.trim() ? place.address : undefined;
-      return { lat, lng, label: parts.join(', ') || query, ...(address ? { address } : {}) };
+      const match = toMatch(row, query);
+      if (match) return match;
     }
   }
   return null;
+}
+
+/** One search hit as a match, or null when it has no coordinates to put on the map. */
+function toMatch(row: unknown, query: string): MapMatch | null {
+  const place = row as { lat?: unknown; lng?: unknown; name?: unknown; address?: unknown };
+  const lat = typeof place.lat === 'number' ? place.lat : Number.NaN;
+  const lng = typeof place.lng === 'number' ? place.lng : Number.NaN;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const parts = [place.name, place.address].filter((v): v is string => typeof v === 'string' && v.trim() !== '');
+  const address = typeof place.address === 'string' && place.address.trim() ? place.address : undefined;
+  return { lat, lng, label: parts.join(', ') || query, ...(address ? { address } : {}) };
+}
+
+/**
+ * Every spot the map search found for `query` that has coordinates, for a picker
+ * that lets the reader choose the right one. Online only, like findOnMap: offline
+ * the answer is an empty list, not a guess.
+ */
+export async function searchMapSpots(query: string, lang?: string): Promise<MapMatch[]> {
+  const q = query.trim();
+  if (!q || isEffectivelyOffline()) return [];
+  const res = lang ? await mapsApi.search(q, lang) : await mapsApi.search(q);
+  const rows: readonly unknown[] = res?.places ?? [];
+  return rows.map((row: unknown) => toMatch(row, q)).filter((m: MapMatch | null): m is MapMatch => m !== null);
 }

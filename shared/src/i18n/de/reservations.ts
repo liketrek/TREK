@@ -15,6 +15,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Dateien anzeigen',
   'reservations.editTitle': 'Reservierung bearbeiten',
   'reservations.status': 'Status', // same-as-en
+  'reservations.bookingStatus': 'Buchungsstatus',
   'reservations.datetime': 'Datum & Uhrzeit',
   'reservations.startTime': 'Startzeit',
   'reservations.endTime': 'Endzeit',

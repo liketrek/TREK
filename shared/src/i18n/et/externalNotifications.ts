@@ -50,6 +50,18 @@ const et: NotificationLocale = {
       title: 'Kogumiku kutse',
       body: `${p.actor} kutsus sind kogumikku jagama. Nõustumiseks või keeldumiseks ava TREK.`,
     }),
+    journey_invite: (p) => ({
+      title: `Reisiloo kutse: "${p.journey}"`,
+      body: `${p.actor} lisas sind reisiloo "${p.journey}" juurde. Ava TREK, et seda vaadata.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Uus kommentaar: "${p.journey}"`,
+      body: `${p.actor} kommenteeris kirjet "${p.entry}" reisiloos "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Uut: "${p.journey}"`,
+      body: `Reisiloos "${p.journey}" on midagi uut lugeda.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'et', { one: `Jagatud ${p.count} foto`, other: `Jagatud ${p.count} fotot` }),
       body: pluralForm(p.count, 'et', {
@@ -121,6 +133,17 @@ const et: NotificationLocale = {
     ctaIntro: 'Lähtesta parool',
     expiry: 'See link aegub 60 minuti pärast.',
     ignore: 'Kui sa seda ei taotlenud, võid kirja rahulikult eirata — sinu parool ei muutu.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Kinnita tellimus: "{journey}"',
+    confirmBody:
+      'Soovisid e-kirja, kui reisiloos "{journey}" ilmub midagi uut. Alustamiseks kinnita oma aadress. Kui see polnud sina, jäta see kiri tähelepanuta ja rohkem midagi ei saadeta.',
+    confirmCta: 'Kinnita tellimus',
+    digestSubject: 'Uut: "{journey}"',
+    digestIntro: 'Reisiloos "{journey}" on midagi uut lugeda:',
+    digestCta: 'Loe reisilugu',
+    footer: 'Saad selle kirja, sest jälgid seda reisilugu.',
+    unsubscribe: 'Loobu tellimusest',
   },
 };
 

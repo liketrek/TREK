@@ -4,11 +4,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '../../../helper
 import { buildPlanner, buildShell } from '../../../helpers/mobileTrip'
 import { server } from '../../../helpers/msw/server'
 import { seedStore } from '../../../helpers/store'
-import { buildUser } from '../../../helpers/factories'
+import { buildBudgetItem, buildTripFile, buildUser } from '../../../helpers/factories'
 import { useAuthStore } from '../../../../src/store/authStore'
 import { useDocSyncOfferStore } from '../../../../src/store/docSyncOfferStore'
 import type { MTripShellApi, TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
-import type { Day, PackingItem, TodoItem } from '../../../../src/types'
+import type { Day } from '../../../../src/types'
 
 // FE-MOB-SHELL-001 to FE-MOB-SHELL-068
 
@@ -101,7 +101,7 @@ function todayIso(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-function renderShell(overrides: Partial<TripPlanner> = {}) {
+function renderShell(overrides: Partial<TripPlanner> = {}, initialEntries?: NonNullable<Parameters<typeof render>[1]>['initialEntries']) {
   mocks.planner = buildPlanner({
     days: DAYS,
     selectedDayId: 11,
@@ -117,7 +117,7 @@ function renderShell(overrides: Partial<TripPlanner> = {}) {
       Sheets={SheetsSlot}
     />
   )
-  const view = render(<Shell />)
+  const view = render(<Shell />, { initialEntries })
   return { ...view, planner: mocks.planner, rerenderShell: () => view.rerender(<Shell />) }
 }
 
@@ -246,10 +246,27 @@ describe('MTripShell', () => {
     expect(planner.tripActions.setSelectedDay).toHaveBeenCalledWith(11)
   })
 
+  it('reopens the last selected day after returning to the same trip within the session', () => {
+    seedStore(useAuthStore, { user: buildUser({ id: 7 }), isAuthenticated: true })
+    const first = renderShell()
+    first.planner.selectedDayId = 12
+    first.rerenderShell()
+    first.unmount()
+
+    const second = renderShell({ selectedDayId: null })
+    expect(second.planner.tripActions.setSelectedDay).toHaveBeenCalledWith(12)
+  })
+
   it('FE-MOB-SHELL-008: the back button leaves for the dashboard', () => {
     const { planner } = renderShell()
     fireEvent.click(screen.getByRole('button', { name: 'common.back' }))
     expect(planner.navigate).toHaveBeenCalledWith('/dashboard')
+  })
+
+  it('goes back to the place library when a place there opened the trip', () => {
+    const { planner } = renderShell({}, ['/places', { pathname: '/trips/1', state: 'mobile-places' }])
+    fireEvent.click(screen.getByRole('button', { name: 'common.back' }))
+    expect(planner.navigate).toHaveBeenCalledWith(-1)
   })
 
   it('FE-MOB-SHELL-009: the plan tab mounts the map under the timeline and no browser', () => {
@@ -508,19 +525,29 @@ describe('MTripShell', () => {
   })
 
   it('FE-MOB-SHELL-031: the bookings header opens a blank reservation and toggles its own density', () => {
-    const { planner } = renderShell({ activeTab: 'buchungen' } as Partial<TripPlanner>)
-    fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.newReservation' }))
+    const { planner } = renderShell({ activeTab: 'buchungen', bookingImportAvailable: true } as Partial<TripPlanner>)
+    const addBooking = screen.getByRole('button', { name: 'mobileTrip.newReservation' })
+    const importBooking = screen.getByRole('button', { name: 'reservations.import.title' })
+    expect(addBooking.nextElementSibling).toBe(importBooking)
+    fireEvent.click(addBooking)
     expect(planner.setEditingReservation).toHaveBeenCalledWith(null)
     expect(planner.setShowReservationModal).toHaveBeenCalledWith(true)
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.import.title' }))
+    fireEvent.click(importBooking)
+    expect(planner.setBookingImportKind).toHaveBeenCalledWith('bookings')
     expect(planner.setShowBookingImport).toHaveBeenCalledWith(true)
     fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.compactView' }))
     expect(shellApi.bookingsCompact).toBe(true)
     expect(shellApi.transportsCompact).toBe(false)
   })
 
+  it('hides the booking import button when the server does not support booking import', () => {
+    renderShell({ activeTab: 'buchungen', bookingImportAvailable: false } as Partial<TripPlanner>)
+    expect(screen.getByRole('button', { name: 'mobileTrip.newReservation' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'reservations.import.title' })).not.toBeInTheDocument()
+  })
+
   it('FE-MOB-SHELL-032: the costs header raises the add-expense and CSV signals', () => {
-    renderShell({ activeTab: 'finanzplan' } as Partial<TripPlanner>)
+    renderShell({ activeTab: 'finanzplan', budgetItems: [buildBudgetItem()] } as Partial<TripPlanner>)
     expect(shellApi.addExpenseSignal).toBe(0)
     fireEvent.click(screen.getByRole('button', { name: 'costs.addExpense' }))
     fireEvent.click(screen.getByRole('button', { name: 'budget.exportCsv' }))
@@ -529,12 +556,18 @@ describe('MTripShell', () => {
   })
 
   it('FE-MOB-SHELL-033: the files header raises the upload and trash signals', () => {
-    renderShell({ activeTab: 'dateien' } as Partial<TripPlanner>)
+    renderShell({ activeTab: 'dateien', files: [buildTripFile()] })
     fireEvent.click(screen.getByRole('button', { name: 'common.upload' }))
     fireEvent.click(screen.getByRole('button', { name: 'files.trash' }))
     fireEvent.click(screen.getByRole('button', { name: 'common.upload' }))
     expect(shellApi.uploadFilesSignal).toBe(2)
     expect(shellApi.openFilesTrashSignal).toBe(1)
+  })
+
+  it('leaves the first upload in the files empty state instead of duplicating it in the header', () => {
+    renderShell({ activeTab: 'dateien', files: [] })
+    expect(screen.getByText('files.title')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'common.upload' })).not.toBeInTheDocument()
   })
 
   it('FE-MOB-SHELL-067: the files header leaves the sync button out while no provider is on and nothing is bound', async () => {
@@ -546,7 +579,7 @@ describe('MTripShell', () => {
         return HttpResponse.json([])
       }),
     )
-    renderShell({ activeTab: 'dateien' } as Partial<TripPlanner>)
+    renderShell({ activeTab: 'dateien', files: [buildTripFile()] })
 
     await waitFor(() => expect(asked).toContain('links'))
     expect(screen.queryByRole('button', { name: 'docsync.title' })).not.toBeInTheDocument()
@@ -563,15 +596,10 @@ describe('MTripShell', () => {
     expect(shellApi.openDocSyncSignal).toBe(1)
   })
 
-  it('FE-MOB-SHELL-034: the lists header shows packed/open counts and persists the sub-tab', () => {
-    const packingItems = [
-      { id: 1, checked: true }, { id: 2, checked: false }, { id: 3, checked: true },
-    ] as unknown as PackingItem[]
-    const todoItems = [{ id: 1, checked: false }, { id: 2, checked: false }] as unknown as TodoItem[]
-    renderShell({ activeTab: 'listen', packingItems, todoItems } as Partial<TripPlanner>)
-    expect(screen.getByRole('button', { name: /todo\.subtab\.packing/ })).toHaveTextContent('2/3')
-    const todoTab = screen.getByRole('button', { name: /todo\.subtab\.todo/ })
-    expect(todoTab).toHaveTextContent('mobileTrip.todoOpenCount:2')
+  it('FE-MOB-SHELL-034: the list selector names the tabs and persists the sub-tab', () => {
+    renderShell({ activeTab: 'listen' })
+    expect(screen.getByRole('button', { name: 'todo.subtab.packing' })).toHaveAttribute('aria-pressed', 'true')
+    const todoTab = screen.getByRole('button', { name: 'todo.subtab.todo' })
 
     fireEvent.click(todoTab)
     expect(shellApi.listsTab).toBe('todo')
@@ -750,18 +778,45 @@ describe('MTripShell', () => {
     })
   })
 
-  // #2257 — the map filters down to one day, and until now nothing took that
-  // filter back off: the chip rail can only swap one day for another, and the
-  // second tap on the active chip is the day sheet. Its own control, map only.
+  // The trip calendar picks one day in either view and the whole trip on the map.
   describe('the all-days toggle (#2257)', () => {
-    const allDays = () => screen.getByRole('button', { name: 'mobileTrip.allDays' })
+    const openCalendar = () => fireEvent.click(screen.getByRole('button', { name: 'planner.days' }))
+    const allDays = () => {
+      openCalendar()
+      return screen.getByRole('button', { name: 'mobileTrip.allDays' })
+    }
     const enterMap = () => fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.mapView' }))
 
     it('FE-MOB-SHELL-047: stays off the plan view, where nothing is filtered anyway', () => {
       renderShell()
+      openCalendar()
       expect(screen.queryByRole('button', { name: 'mobileTrip.allDays' })).not.toBeInTheDocument()
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'planner.days' })).getByRole('button', { name: 'common.close' }))
       enterMap()
       expect(allDays()).toBeInTheDocument()
+    })
+
+    it('finds a distant day by title and uses normal plan selection', () => {
+      const days = Array.from({ length: 10 }, (_, index) => ({
+        ...DAYS[0], id: 11 + index, day_number: index + 1, date: null,
+        title: index === 8 ? 'Óbidos' : `Stop ${index + 1}`,
+      }))
+      const { planner } = renderShell({ days })
+      openCalendar()
+      const dialog = within(screen.getByRole('dialog', { name: 'planner.days' }))
+      expect(dialog.getByRole('button', { name: 'Stop 1' })).toHaveAttribute('aria-current', 'true')
+      fireEvent.change(dialog.getByRole('searchbox'), { target: { value: 'Obidos' } })
+      expect(dialog.queryByRole('button', { name: 'Stop 1' })).not.toBeInTheDocument()
+      fireEvent.click(dialog.getByRole('button', { name: 'Óbidos' }))
+      expect(planner.handleSelectDay).toHaveBeenLastCalledWith(19, true)
+      expect(shellApi.sheet).toBeNull()
+    })
+
+    it('opens the day manager from the calendar for an editor', () => {
+      renderShell()
+      openCalendar()
+      fireEvent.click(screen.getByRole('button', { name: 'dayplan.reorderDays' }))
+      expect(shellApi.sheet).toEqual({ id: 'days', payload: undefined })
     })
 
     it('FE-MOB-SHELL-048: drops the day and its pin filter so the whole trip comes back', () => {
@@ -928,6 +983,7 @@ describe('MTripShell', () => {
 
       fireEvent.click(rtSwitch())
       vi.mocked(planner.setExpandedDayIds).mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'planner.days' }))
       fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.allDays' }))
 
       // The whole drive in its day colours, off the same handler the plan map uses.
@@ -937,7 +993,9 @@ describe('MTripShell', () => {
 
     it('FE-MOB-SHELL-060: the stage header opens the driving settings', () => {
       renderShell({ TRIP_TABS: RT_TABS, activeTab: 'roadtrip' } as Partial<TripPlanner>)
-      fireEvent.click(screen.getByRole('button', { name: 'roadtrip.title' }))
+      const header = screen.getByRole('button', { name: 'mobileTrip.rtInfoTitle' })
+      expect(header).toHaveAttribute('data-no-press')
+      fireEvent.click(header)
       expect(shellApi.sheet).toEqual({ id: 'rtinfo', payload: undefined })
     })
 
@@ -948,7 +1006,7 @@ describe('MTripShell', () => {
         roadtripRoutes: { days: [stage()], totalDistance: 240000 },
       } as unknown as Partial<TripPlanner>)
       // The stage beats the total: 123 km is today's drive, 240 km is the whole trip.
-      const header = screen.getByRole('button', { name: 'Sat 2, 123 km' })
+      const header = screen.getByRole('button', { name: 'mobileTrip.rtInfoTitle, Sat 2, 123 km' })
       // Two badges rather than one line joined with a dot.
       expect(within(header).getByText('Sat 2')).not.toBe(within(header).getByText('123 km'))
       expect(header.textContent).not.toContain('·')
@@ -961,7 +1019,7 @@ describe('MTripShell', () => {
         selectedDayId: null,
         roadtripRoutes: { days: [stage()], totalDistance: 240000 },
       } as unknown as Partial<TripPlanner>)
-      const header = screen.getByRole('button', { name: '240 km' })
+      const header = screen.getByRole('button', { name: 'mobileTrip.rtInfoTitle, 240 km' })
       // The total alone: without a stage there is no day to badge.
       const badges = header.querySelectorAll('span.rounded-full')
       expect(badges).toHaveLength(1)
@@ -971,10 +1029,10 @@ describe('MTripShell', () => {
     it('FE-MOB-SHELL-063: before anything has routed it falls back to the addon name, and the plan tab never shows it', () => {
       const { planner, rerenderShell } = renderShell({ TRIP_TABS: RT_TABS, activeTab: 'roadtrip' } as Partial<TripPlanner>)
       // Never an empty figure: the header is the only way into the driving settings.
-      expect(screen.getByRole('button', { name: 'roadtrip.title' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'mobileTrip.rtInfoTitle' })).toHaveTextContent('roadtrip.title')
 
       goToTab(planner, rerenderShell, 'plan')
-      expect(screen.queryByRole('button', { name: 'roadtrip.title' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'mobileTrip.rtInfoTitle' })).not.toBeInTheDocument()
     })
 
     it('FE-MOB-SHELL-064: a stage whose day the rail has lost still reads as a day number', () => {
@@ -985,7 +1043,7 @@ describe('MTripShell', () => {
         selectedDayId: 99,
         roadtripRoutes: { days: [stage({ dayId: 99, dayNumber: 4, distance: 50000 })], totalDistance: 240000 },
       } as unknown as Partial<TripPlanner>)
-      expect(screen.getByRole('button', { name: 'planner.dayN:4, 50 km' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'mobileTrip.rtInfoTitle, planner.dayN:4, 50 km' })).toBeInTheDocument()
     })
 
     it('FE-MOB-SHELL-065: a stage the round has not measured yet shows its day badge alone', () => {
@@ -995,10 +1053,7 @@ describe('MTripShell', () => {
         roadtripRoutes: { days: [stage({ distance: 0 })], totalDistance: 240000 },
       } as unknown as Partial<TripPlanner>)
       // Not "Sat 2 · 0 m", and not the whole trip's 240 km standing in for the day either.
-      // The active day chip below shares the name, so the header is the one with the sliders.
-      const header = screen.getAllByRole('button', { name: 'Sat 2' })
-        .find(button => button.querySelector('.lucide-sliders-horizontal')) as HTMLElement
-      expect(header).toBeDefined()
+      const header = screen.getByRole('button', { name: 'mobileTrip.rtInfoTitle, Sat 2' })
       expect(within(header).queryByText('0 m')).toBeNull()
       expect(within(header).queryByText('240 km')).toBeNull()
     })
@@ -1009,7 +1064,7 @@ describe('MTripShell', () => {
         activeTab: 'roadtrip',
         roadtripRoutes: { days: [stage()], totalDistance: 240000 },
       } as unknown as Partial<TripPlanner>)
-      const header = screen.getByRole('button', { name: 'Sat 2, 123 km' })
+      const header = screen.getByRole('button', { name: 'mobileTrip.rtInfoTitle, Sat 2, 123 km' })
       const badges = Array.from(header.children).filter(el => el.tagName === 'SPAN')
       expect(badges.map(b => b.textContent)).toEqual(['Sat 2', '123 km'])
       for (const badge of badges) expect(badge.className).toContain('rounded-full')

@@ -15,6 +15,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Fájlok megjelenítése',
   'reservations.editTitle': 'Foglalás szerkesztése',
   'reservations.status': 'Állapot',
+  'reservations.bookingStatus': 'Foglalás állapota',
   'reservations.datetime': 'Dátum és idő',
   'reservations.startTime': 'Kezdési idő',
   'reservations.endTime': 'Befejezési idő',

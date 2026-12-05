@@ -1,11 +1,11 @@
 import { render } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { closeTopOverlay, hasOpenOverlay } from '../../hooks/overlayStack';
 import { tickHaptic } from '../../native/haptics';
-import { closeTopOverlay, hasOpenOverlay } from '../overlayStack';
 import MEdgeBack from './MEdgeBack';
 
-vi.mock('../overlayStack', () => ({ closeTopOverlay: vi.fn(), hasOpenOverlay: vi.fn(() => false) }));
+vi.mock('../../hooks/overlayStack', () => ({ closeTopOverlay: vi.fn(), hasOpenOverlay: vi.fn(() => false) }));
 vi.mock('../../native/haptics', () => ({ tickHaptic: vi.fn() }));
 
 function Host({ enabled = true }: { enabled?: boolean }) {
@@ -33,11 +33,40 @@ beforeEach(() => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 400 });
 });
 afterEach(() => {
+  document.documentElement.removeAttribute('dir');
   vi.useRealTimers();
   vi.clearAllMocks();
 });
 
 describe('MEdgeBack', () => {
+  it('mirrors the swipe from the right edge in a right-to-left interface', () => {
+    document.documentElement.dir = 'rtl';
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { getByTestId } = render(<Host />);
+
+    touch('touchstart', 395, 300, 0);
+    touch('touchmove', 220, 300, 100);
+    expect(getByTestId('page').style.transform).toBe('translateX(-175px)');
+
+    touch('touchend', 220, 300, 150);
+    vi.advanceTimersByTime(280);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a scheduled back navigation if the history changes first', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { getByTestId } = render(<Host />);
+
+    touch('touchstart', 5, 300, 0);
+    touch('touchmove', 200, 300, 100);
+    touch('touchend', 200, 300, 150);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    vi.advanceTimersByTime(280);
+
+    expect(getByTestId('page').style.transform).toBe('');
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it('drags the page with a finger from the left edge, and goes back past a third', () => {
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
     const { getByTestId } = render(<Host />);
@@ -61,6 +90,37 @@ describe('MEdgeBack', () => {
     vi.advanceTimersByTime(300);
     expect(back).not.toHaveBeenCalled();
     expect(getByTestId('page').style.transform).toBe('');
+  });
+
+  it('cancels a swipe interrupted by the system even past the commit point', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { getByTestId } = render(<Host />);
+
+    touch('touchstart', 5);
+    touch('touchmove', 200, 300, 100);
+    touch('touchcancel', 200, 300, 105);
+    vi.advanceTimersByTime(300);
+
+    expect(getByTestId('page').style.transform).toBe('');
+    expect(back).not.toHaveBeenCalled();
+    expect(tickHaptic).not.toHaveBeenCalled();
+  });
+
+  it('uses the release speed and stops treating a held swipe as a flick', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    render(<Host />);
+
+    touch('touchstart', 5);
+    touch('touchmove', 65, 300, 40);
+    touch('touchend', 65, 300, 700);
+    vi.advanceTimersByTime(300);
+    expect(back).not.toHaveBeenCalled();
+
+    touch('touchstart', 5, 300, 800);
+    touch('touchmove', 65, 300, 840);
+    touch('touchend', 65, 300, 850);
+    vi.advanceTimersByTime(300);
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('closes an open sheet first and leaves the page where it is', () => {

@@ -48,6 +48,18 @@ const id: NotificationLocale = {
       title: 'Undangan koleksi',
       body: `${p.actor} mengundang Anda untuk berbagi koleksi. Buka TREK untuk menerima atau menolak.`,
     }),
+    journey_invite: (p) => ({
+      title: `Undangan jurnal perjalanan: "${p.journey}"`,
+      body: `${p.actor} menambahkan Anda ke jurnal perjalanan "${p.journey}". Buka TREK untuk melihatnya.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Komentar baru di "${p.journey}"`,
+      body: `${p.actor} mengomentari "${p.entry}" di jurnal perjalanan "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Hal baru di "${p.journey}"`,
+      body: `Ada hal baru untuk dibaca di jurnal perjalanan "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: `${p.count} foto dibagikan`,
       body: `${p.actor} membagikan ${p.count} foto di "${p.trip}".`,
@@ -111,6 +123,17 @@ const id: NotificationLocale = {
     ctaIntro: 'Setel ulang kata sandi',
     expiry: 'Tautan ini kedaluwarsa dalam 60 menit.',
     ignore: 'Jika Anda tidak meminta ini, Anda dapat mengabaikan email ini — kata sandi Anda tidak akan berubah.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Konfirmasi langganan Anda ke "{journey}"',
+    confirmBody:
+      'Anda meminta email saat ada hal baru di jurnal perjalanan "{journey}". Konfirmasi alamat Anda untuk memulai. Jika ini bukan Anda, abaikan email ini dan tidak akan ada kiriman lagi.',
+    confirmCta: 'Konfirmasi langganan',
+    digestSubject: 'Hal baru di "{journey}"',
+    digestIntro: 'Ada hal baru untuk dibaca di "{journey}":',
+    digestCta: 'Baca jurnal',
+    footer: 'Anda menerima email ini karena mengikuti jurnal perjalanan ini.',
+    unsubscribe: 'Berhenti berlangganan',
   },
 };
 

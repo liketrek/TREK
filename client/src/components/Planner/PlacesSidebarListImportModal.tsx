@@ -81,7 +81,7 @@ export function ListImportModal(S: SidebarState) {
           onChange={e => setListImportUrl(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !listImportLoading) void handleListImport() }}
           placeholder={google ? 'https://maps.app.goo.gl/...' : 'https://naver.me/...'}
-          autoFocus
+          data-initial-focus
           className={INPUT}
         />
       </EditorField>

@@ -4,6 +4,8 @@ import { DawarichVisitSuggestions } from '../../../src/db/entities/DawarichVisit
 import { JourneyBookRevisions } from '../../../src/db/entities/JourneyBookRevisions.entity';
 import { JourneyBooks } from '../../../src/db/entities/JourneyBooks.entity';
 import { JourneyEntries } from '../../../src/db/entities/JourneyEntries.entity';
+import { JourneyPhotos } from '../../../src/db/entities/JourneyPhotos.entity';
+import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
 import { TripJournalLinks } from '../../../src/db/entities/TripJournalLinks.entity';
 import { VacayHolidayCalendars } from '../../../src/db/entities/VacayHolidayCalendars.entity';
 import { VacayShares } from '../../../src/db/entities/VacayShares.entity';
@@ -15,10 +17,18 @@ import { JourneyDomainService } from '../../../src/nest/journey/journey-domain.s
 import { JourneyRecordedDaysService } from '../../../src/nest/journey/journey-recorded-days.service';
 import { PhotoCaptureBackfillService } from '../../../src/nest/memories/photo-capture-backfill.service';
 import { NotificationsService } from '../../../src/nest/notifications/notifications.service';
+import { PlaceIdentitiesService } from '../../../src/nest/places-library/place-identities.service';
 import { addCollectionMember } from '../../helpers/factories/collections';
 import { inContext } from '../../helpers/factories/context';
+import {
+  makeJourneyComment,
+  makeJourneyShareLink,
+  makeJourneySubscriber,
+} from '../../helpers/factories/journey-social';
 import { addJourneyContributor, linkTripToJourney, makeJourneyEntry } from '../../helpers/factories/journeys';
+import { linkPlaceActivity, makeKeptTour } from '../../helpers/factories/place-activities';
 import { createRow, insertRow, updateRows } from '../../helpers/factories/rows';
+import { linkUserPlace, makeUserPlace } from '../../helpers/factories/user-places';
 import { addVacayPlanMember } from '../../helpers/factories/vacay';
 import { holidayCode } from './harness';
 import type { CaseGroup, ParityCase, RestCall, Scene } from './types';
@@ -35,6 +45,25 @@ import { vi } from 'vitest';
  * that asked, MCP none, so the tab the assistant runs in shows the change.
  */
 const HOLIDAY_CATALOG = "the admin's school holiday catalog is global: no room, and the registry has no event for it";
+const OWN_PLACES =
+  "changes only the caller's own grouping of All places (D5): no trip place or saved place is written and nobody else sees it, so there is nothing to send";
+const placeKeys = (s: Scene) => ({ a: `trip:${s.place.id}`, b: `trip:${s.place2.id}` });
+
+/** The owner's own place holding the scene's first place, for the unlink. */
+async function ownPlace(s: Scene, app: INestApplication): Promise<void> {
+  const own = await makeUserPlace(ormOf(app), s.owner.id);
+  await linkUserPlace(ormOf(app), s.owner.id, own.id, { place: s.place.id });
+}
+
+/** The scene's two places merged by the owner, for the undo. */
+async function mergedPlaces(s: Scene, app: INestApplication): Promise<void> {
+  const merged = await withRequestContext(ormOf(app), () =>
+    app
+      .get(PlaceIdentitiesService)
+      .merge({ id: s.owner.id, role: 'user' }, `trip:${s.place.id}`, `trip:${s.place2.id}`),
+  );
+  keep(s, 'merge', merged.merge_id);
+}
 const TOKEN_ONLY = 'manages a public link token: nothing on any screen follows it live, so there is nothing to send';
 const onJourney = (s: Scene) => ({ journeyId: s.journey.id });
 const WINTER = { name: 'Winter', startDate: '2027-02-01', endDate: '2027-02-12' };
@@ -59,6 +88,19 @@ function kept(s: Scene, key: string): number {
   const id = made.get(`${s.n}:${key}`);
   if (id === undefined) throw new Error(`the setup of scene ${s.n} made no ${key}`);
   return id;
+}
+
+/** A comment under the scene's journey entry (#1702), kept as `comment`. */
+async function journeyComment(s: Scene, app: INestApplication): Promise<void> {
+  const row = await makeJourneyComment(ormOf(app), { id: s.journeyEntry.id, journey_id: s.journey.id }, s.owner.id);
+  keep(s, 'comment', row.id);
+}
+
+/** A confirmed follower of the scene's journey link (#1669), kept as `subscriber`. */
+async function journeyFollower(s: Scene, app: INestApplication): Promise<void> {
+  const link = await makeJourneyShareLink(ormOf(app), s.journey.id, s.owner.id, { allow_subscriptions: 1 });
+  const row = await makeJourneySubscriber(ormOf(app), link.id, { confirmed_at: '2026-11-30 10:00:00' });
+  keep(s, 'subscriber', row.id);
 }
 
 /** A stay Dawarich recorded for the owner on the scene's first day, waiting for review. */
@@ -424,8 +466,57 @@ const journeyCases: ParityCase[] = [
     expect: [{ event: 'journey:updated', user: 'actor' }],
   },
   {
+    // A deleted gallery photo leaves every open tab of the journey (it told nobody before).
+    tool: 'delete_journey_photos',
+    needs: ['journey'],
+    setup: async (s, app) => {
+      const photo = await withRequestContext(ormOf(app), () =>
+        app.get(JourneyDomainService).addProviderPhotoToGallery(s.journey.id, s.owner.id, 'immich', `delete-${s.n}`),
+      );
+      if (!photo) throw new Error('the gallery took no photo');
+      keep(s, 'deletedPhoto', photo.id);
+    },
+    args: (s) => ({ journeyId: s.journey.id, journey_photo_ids: [kept(s, 'deletedPhoto')] }),
+    rest: {
+      method: 'delete',
+      path: (s) => `/api/journeys/${s.journey.id}/gallery/${kept(s, 'deletedPhoto')}`,
+    },
+    expect: [{ event: 'journey:updated', user: 'actor' }],
+  },
+  {
+    tool: 'create_journey_entries_from_photos',
+    needs: ['journey'],
+    setup: async (s, app) => {
+      const photoId = await insertRow(ormOf(app), TrekPhotos, {
+        provider: 'local',
+        owner: s.owner.id,
+        file_path: 'journey/p.jpg',
+        taken_at: `${DAY}T09:00:00Z`,
+        lat: 48.854,
+        lng: 2.3326,
+      });
+      const galleryId = await insertRow(ormOf(app), JourneyPhotos, {
+        journey: s.journey.id,
+        photo: photoId,
+        sort_order: 0,
+        created_at: Date.now(),
+      });
+      keep(s, 'galleryFromPhoto', galleryId);
+    },
+    args: (s) => ({ journeyId: s.journey.id, groups: [{ photoIds: [kept(s, 'galleryFromPhoto')], title: 'Paris' }] }),
+    rest: {
+      method: 'post',
+      path: (s) => `/api/journeys/${s.journey.id}/entries/from-photos`,
+      body: (s) => ({ groups: [{ photoIds: [kept(s, 'galleryFromPhoto')], title: 'Paris' }] }),
+    },
+    // One per draft written, after the commit.
+    expect: [{ event: 'journey:entry:created', user: 'actor' }],
+  },
+  {
     tool: 'add_journey_contributor',
     needs: ['journey', 'member'],
+    // The journey_invite notification (#1669) is held back, like the other invites.
+    stub: quietNotifications,
     args: (s) => ({ journeyId: s.journey.id, targetUserId: s.member.id, role: 'viewer' }),
     rest: {
       method: 'post',
@@ -434,6 +525,39 @@ const journeyCases: ParityCase[] = [
     },
     // To the owner and the new contributor alike; the contributor routes read no X-Socket-Id.
     expect: [{ event: 'journey:contributor:changed', user: 'actor', all: true }],
+  },
+  {
+    // #1702: the owner comments on their own journey, so nobody is notified; the tabs read the comments again.
+    tool: 'add_journey_comment',
+    needs: ['journey'],
+    args: (s) => ({ journeyId: s.journey.id, entryId: s.journeyEntry.id, body: 'Lovely light' }),
+    rest: {
+      method: 'post',
+      path: (s) => `/api/journeys/${s.journey.id}/entries/${s.journeyEntry.id}/comments`,
+      body: () => ({ body: 'Lovely light' }),
+    },
+    expect: [{ event: 'journey:entry:commented', user: 'actor' }],
+  },
+  {
+    // #1702: content-free, every tab on the journey reads its comments again with its own rights.
+    tool: 'set_journey_comment_hidden',
+    needs: ['journey'],
+    setup: journeyComment,
+    args: (s) => ({ journeyId: s.journey.id, commentId: kept(s, 'comment'), hidden: true }),
+    rest: {
+      method: 'patch',
+      path: (s) => `/api/journeys/${s.journey.id}/comments/${kept(s, 'comment')}`,
+      body: () => ({ hidden: true }),
+    },
+    expect: [{ event: 'journey:entry:commented', user: 'actor' }],
+  },
+  {
+    tool: 'delete_journey_comment',
+    needs: ['journey'],
+    setup: journeyComment,
+    args: (s) => ({ journeyId: s.journey.id, commentId: kept(s, 'comment') }),
+    rest: { method: 'delete', path: (s) => `/api/journeys/${s.journey.id}/comments/${kept(s, 'comment')}` },
+    expect: [{ event: 'journey:entry:commented', user: 'actor' }],
   },
   {
     tool: 'update_journey_contributor_role',
@@ -577,6 +701,20 @@ const journeyCases: ParityCase[] = [
     },
     args: (s) => ({ journeyId: s.journey.id, date: DAY }),
     rest: { method: 'delete', path: (s) => `/api/journeys/${s.journey.id}/recordings/${DAY}` },
+    expect: [{ event: 'journey:recording:updated', user: 'actor' }],
+  },
+  {
+    tool: 'import_journey_gpx_days',
+    needs: ['journey'],
+    args: (s) => ({
+      journeyId: s.journey.id,
+      gpx:
+        '<gpx><trk><trkseg>' +
+        `<trkpt lat="48.85" lon="2.35"><time>${DAY}T08:00:00Z</time></trkpt>` +
+        `<trkpt lat="48.86" lon="2.36"><time>${DAY}T08:10:00Z</time></trkpt>` +
+        '</trkseg></trk></gpx>',
+    }),
+    twin: 'POST /api/journeys/:id/recordings/import-gpx, a multipart upload of the same file',
     expect: [{ event: 'journey:recording:updated', user: 'actor' }],
   },
 ];
@@ -800,6 +938,18 @@ const collectionCases: ParityCase[] = [
     needs: ['collection'],
     args: (s) => ({ orderedIds: [s.collection.id] }),
     rest: { method: 'post', path: () => `${COLLECTIONS}/reorder`, body: (s) => ({ orderedIds: [s.collection.id] }) },
+    expect: [{ event: 'collections:updated', user: 'actor' }],
+  },
+  {
+    // PLC-03: the members' tabs reload the list, the asking one left out.
+    tool: 'reorder_collection_places',
+    needs: ['collection'],
+    args: (s) => ({ collectionId: s.collection.id, orderedIds: [s.collectionPlace.id] }),
+    rest: {
+      method: 'put',
+      path: (s) => `${COLLECTIONS}/${s.collection.id}/places/reorder`,
+      body: (s) => ({ orderedIds: [s.collectionPlace.id] }),
+    },
     expect: [{ event: 'collections:updated', user: 'actor' }],
   },
   {
@@ -1034,6 +1184,36 @@ const collectionCases: ParityCase[] = [
       { event: 'collections:left', user: 'others' },
       { event: 'collections:removed', user: 'actor' },
     ],
+  },
+  {
+    // PLC-18: the list's members read the saved place's kept tours again.
+    tool: 'link_saved_place_tour',
+    needs: ['collection'],
+    setup: async (s, app) => {
+      keep(s, 'keptTour', (await makeKeptTour(ormOf(app), s.collection.id, { name: `Kept ridge ${s.n}` })).id);
+    },
+    args: (s) => ({ collection_place_id: s.collectionPlace.id, collection_tour_id: kept(s, 'keptTour') }),
+    rest: {
+      method: 'post',
+      path: (s) => `${COLLECTIONS}/places/${s.collectionPlace.id}/activities`,
+      body: (s) => ({ collection_tour_id: kept(s, 'keptTour') }),
+    },
+    expect: [{ event: 'collections:updated', user: 'actor' }],
+  },
+  {
+    tool: 'unlink_saved_place_tour',
+    needs: ['collection'],
+    setup: async (s, app) => {
+      const tour = await makeKeptTour(ormOf(app), s.collection.id, { name: `Kept ridge ${s.n}` });
+      await linkPlaceActivity(ormOf(app), { collectionPlace: s.collectionPlace.id, collectionTour: tour.id });
+      keep(s, 'keptTour', tour.id);
+    },
+    args: (s) => ({ collection_place_id: s.collectionPlace.id, collection_tour_id: kept(s, 'keptTour') }),
+    rest: {
+      method: 'delete',
+      path: (s) => `${COLLECTIONS}/places/${s.collectionPlace.id}/activities/tours/${kept(s, 'keptTour')}`,
+    },
+    expect: [{ event: 'collections:updated', user: 'actor' }],
   },
 ];
 
@@ -1287,11 +1467,51 @@ export const user: CaseGroup = {
       first: { tool: 'create_journey_share_link', args: onJourney },
     },
     {
+      tool: 'remove_journey_subscriber',
+      reason:
+        "takes an address off the followers of the journey's share link: only the owner's subscriber list shows them, and it reads them when it opens",
+      needs: ['journey'],
+      setup: journeyFollower,
+      args: (s) => ({ journeyId: s.journey.id, subscriberId: kept(s, 'subscriber') }),
+    },
+    {
       tool: 'dismiss_dawarich_suggestion',
       reason:
         "takes a stay out of the caller's own Dawarich review list, for which the registry has no event; the journey day review shows the stay as skipped too, but both read their rows when they open, so only a review left open shows the old state until its next read",
       setup: recordStay,
       args: (s) => ({ suggestionId: kept(s, 'stay') }),
+    },
+    {
+      tool: 'link_library_places',
+      reason: OWN_PLACES,
+      needs: ['place', 'place2'],
+      args: (s) => ({
+        uses: [
+          { kind: 'trip', id: s.place.id },
+          { kind: 'trip', id: s.place2.id },
+        ],
+      }),
+    },
+    {
+      tool: 'unlink_library_place',
+      reason: OWN_PLACES,
+      needs: ['place'],
+      setup: ownPlace,
+      args: (s) => ({ kind: 'trip', id: s.place.id }),
+    },
+    { tool: 'dismiss_library_duplicate', reason: OWN_PLACES, needs: ['place', 'place2'], args: placeKeys },
+    {
+      tool: 'merge_library_places',
+      reason: OWN_PLACES,
+      needs: ['place', 'place2'],
+      args: (s) => ({ leading: `trip:${s.place.id}`, other: `trip:${s.place2.id}` }),
+    },
+    {
+      tool: 'undo_library_merge',
+      reason: OWN_PLACES,
+      needs: ['place', 'place2'],
+      setup: mergedPlaces,
+      args: (s) => ({ merge_id: kept(s, 'merge') }),
     },
     {
       tool: 'create_manual_school_holiday_country',

@@ -48,7 +48,7 @@ function Choice({
 function Choices({ packing }: { packing: TourPackingLinkController }) {
   const { t } = useTranslation();
   return (
-    <DialogSection label={t('tours.packing.choose')}>
+    <DialogSection icon={ListChecks} label={t('tours.packing.choose')}>
       <ChoiceList label={t('tours.packing.choose')} tall>
         <Choice
           selected={packing.choice === null}

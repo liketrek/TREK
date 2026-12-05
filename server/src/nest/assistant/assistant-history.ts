@@ -4,6 +4,12 @@ import type { AssistantToolCallRow } from '../../db/repositories/AssistantToolCa
 import { parseDbTimestamp, utcSuffix } from '../../db/types';
 import { decodeJson } from '../../utils/json-column';
 import type { AiChatMessage, AiProviderState, AiToolCall } from '../ai-connections/ai-chat-client.interface';
+import {
+  bookingConfirmationFrom,
+  createsBooking,
+  withBookingConfirmation,
+  type BookingConfirmation,
+} from './assistant-booking-intent';
 import { tourFileOutcome, tourFileReadNote, tourStopOutcome } from './assistant-history-tours';
 import { fitToSize } from './assistant-output';
 import {
@@ -13,6 +19,7 @@ import {
   ASSISTANT_SERVER_TOOLS,
   IMPORT_BOOKING_TOOL,
   IMPORT_TOUR_FILE_TOOL,
+  isDiagnosticPlaceWrite,
   KEEP_ATTACHED_FILE_TOOL,
   READ_ATTACHED_FILE_TOOL,
   READ_BOOKING_FILE_TOOL,
@@ -109,6 +116,10 @@ function textOf(parts: readonly AssistantMessagePart[]): string {
     .filter((part) => part.type === 'text')
     .map((part) => part.text)
     .join('');
+}
+
+export function messageTextOf(row: AssistantMessageRow): string {
+  return textOf(partsOf(row));
 }
 
 /**
@@ -333,7 +344,9 @@ export function toChatHistory(
     // when a decision on these bookings starts the next answer.
     const note = serverStepsNote(allCalls.filter(serverStep));
     if (note) history.push({ role: 'user', text: note });
-    const calls = allCalls.filter((part) => !serverStep(part));
+    const diagnostic = (part: ToolCallPart) => isDiagnosticPlaceWrite(part.toolName, part.args);
+    const hadDiagnostics = allCalls.some(diagnostic);
+    const calls = allCalls.filter((part) => !serverStep(part) && !diagnostic(part));
     const toolCalls: AiToolCall[] = calls.map((part) => ({
       id: providerIds.get(part.toolCallId) ?? part.toolCallId,
       name: part.toolName,
@@ -346,7 +359,9 @@ export function toChatHistory(
     if (!text && toolCalls.length === 0) return;
     const before = history.at(-1);
     if (before?.role === 'assistant' && before.toolCalls.length === 0) history.push({ role: 'user', text: WENT_ON });
-    const providerState = decodeJson(ASSISTANT_PROVIDER_STATE, row.provider_state, `message ${row.id}`);
+    const providerState = hadDiagnostics
+      ? null
+      : decodeJson(ASSISTANT_PROVIDER_STATE, row.provider_state, `message ${row.id}`);
     // The recorded calls that never ran go into the step's calls as well: an adapter that does not
     // replay this record rebuilds the step from them, and would otherwise find answers to calls it never made.
     const answered = new Set(toolCalls.map((call) => call.id));
@@ -431,6 +446,35 @@ function isPending(part: AssistantMessagePart): boolean {
   );
 }
 
+/** Older pending cards may predate extraction of an explicit booking confirmation. */
+function confirmedPendingParts(
+  parts: AssistantMessagePart[],
+  confirmation: BookingConfirmation | null,
+): AssistantMessagePart[] {
+  if (!confirmation) return parts;
+  const bookings = parts.filter(
+    (part) => part.type === 'tool-call' && createsBooking(part.toolName) && isPending(part),
+  );
+  const confirmed = new Set<string>();
+  const updated = parts.map((part) => {
+    if (part.type !== 'tool-call' || !isPending(part)) return part;
+    const args = withBookingConfirmation(part.toolName, part.args, confirmation, bookings.length === 1);
+    if (args === part.args) return part;
+    confirmed.add(part.toolCallId);
+    return { ...part, args };
+  });
+  if (!confirmed.size) return updated;
+  return updated.map((part) => {
+    if (part.type !== 'data-trek-change' || !confirmed.has(part.data.toolCallId)) return part;
+    const { card } = part.data;
+    if (card?.kind !== 'booking') return part;
+    return {
+      ...part,
+      data: { ...part.data, card: { ...card, items: card.items.map((item) => ({ ...item, status: 'confirmed' })) } },
+    };
+  });
+}
+
 /**
  * The thread as the client shows it: the steps of one answer, which follow
  * each other as rows, are one message under the id of the first. An answer
@@ -443,8 +487,11 @@ export function toThreadMessages(
 ): AssistantMessage[] {
   const messages: AssistantMessage[] = [];
   let previousRole: string | null = null;
+  let bookingConfirmation: BookingConfirmation | null = null;
   for (const row of rows) {
-    const parts = currentParts(partsOf(row), calls, now);
+    const current = currentParts(partsOf(row), calls, now);
+    if (row.role === 'user') bookingConfirmation = bookingConfirmationFrom(textOf(current));
+    const parts = confirmedPendingParts(current, bookingConfirmation);
     const last = messages[messages.length - 1];
     if (row.role === 'assistant' && previousRole === 'assistant' && last) {
       last.parts.push(...parts);

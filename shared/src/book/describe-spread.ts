@@ -138,12 +138,29 @@ function travelWords(el: TravelElement): string {
   return `${travelWhat(el)}; ${set}${stale}`;
 }
 
+/** What a map is of, in the words of its `add` scope; a map from before revision 12 by what it stores. */
+function mapScopeWords(el: Extract<BookElement, { kind: 'map' }>): string {
+  const trip = el.tripId != null ? ` of trip ${el.tripId}` : '';
+  if (el.stop) return el.stop.entryId != null ? `the stop of entry ${el.stop.entryId}` : 'one stop';
+  if (el.country) return `${el.country}${trip}`;
+  if (el.dayDate) return `the day ${el.dayDate}${trip}`;
+  return el.tripId != null ? `trip ${el.tripId}` : 'the whole journey';
+}
+
+/** The ground a map was framed to by hand, and how finely it draws the coast when that was chosen. */
+function mapViewWords(el: Extract<BookElement, { kind: 'map' }>): string {
+  const v = el.view;
+  const framed = v ? `, framed to west ${n(v.west)} south ${n(v.south)} east ${n(v.east)} north ${n(v.north)}` : '';
+  const coast = el.coastDetail && el.coastDetail !== 'auto' ? `, ${el.coastDetail} coast` : '';
+  return framed + coast;
+}
+
 function travelWhat(el: TravelElement): string {
   switch (el.kind) {
     case 'map': {
-      const scope = el.tripId != null ? `trip ${el.tripId}` : 'the whole journey';
       const line = el.path.length ? `, a recorded track of ${el.path.length} segments` : '';
-      return `${el.style} ${el.source} map of ${scope}, ${el.points.length} stops, ${el.countries.length} countries${line}`;
+      const shown = `${el.points.length} stops, ${el.countries.length} countries${line}${mapViewWords(el)}`;
+      return `${el.style} ${el.source} map of ${mapScopeWords(el)}, ${shown}`;
     }
     case 'stats': {
       const figures = el.metrics.map((m) => `${m} ${el.values[m] ?? 0}`).join(', ');

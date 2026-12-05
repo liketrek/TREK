@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { CollectionMember } from '@trek/shared'
-import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { fireEvent, render, screen, waitFor, within } from '../../../helpers/render'
 import MCollShareSheet from '../../../../src/mobile/screens/collections/MCollShareSheet'
 import { collectionsApi } from '../../../../src/api/collections'
 import { useCollectionStore } from '../../../../src/store/collectionStore'
@@ -92,10 +92,10 @@ describe('MCollShareSheet', () => {
 
   it('FE-MOB-CSHARE-003: marks the owner, tags the signed-in user and hides a pending email', () => {
     setup()
-    expect(screen.getByText('OWNER')).toBeInTheDocument()
+    expect(screen.getByText('Owner')).toBeInTheDocument()
     expect(screen.getByText('(you)')).toBeInTheDocument()
     expect(screen.getByText('j@example.com')).toBeInTheDocument()
-    expect(screen.getByText('PENDING INVITE')).toBeInTheDocument()
+    expect(screen.getByText('pending invite')).toBeInTheDocument()
     expect(screen.queryByText('z@example.com')).not.toBeInTheDocument()
   })
 
@@ -109,39 +109,38 @@ describe('MCollShareSheet', () => {
     expect(screen.getByText('Z')).toBeInTheDocument()
   })
 
-  it('FE-MOB-CSHARE-005: the owner cycles a member role viewer → editor → admin → viewer', async () => {
-    const { rerender, props } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Role' }))
-    await waitFor(() => expect(actions.setMemberRole).toHaveBeenCalledWith(7, 2, 'admin'))
+  it('FE-MOB-CSHARE-005: the owner chooses a member role directly', async () => {
+    setup({ members: [OWNER, VIEWER] })
+    const role = screen.getByRole('combobox', { name: 'Role: ada' })
+    expect(role).toHaveValue('viewer')
+    expect(within(role).getAllByRole('option').map(option => option.textContent)).toEqual(['Viewer', 'Editor', 'Admin'])
+    fireEvent.click(role)
+    expect(actions.setMemberRole).not.toHaveBeenCalled()
 
-    rerender(<Harness {...props} members={[OWNER, { ...EDITOR, role: 'admin' }]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Role' }))
-    await waitFor(() => expect(actions.setMemberRole).toHaveBeenCalledWith(7, 2, 'viewer'))
-
-    rerender(<Harness {...props} members={[OWNER, VIEWER]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Role' }))
-    await waitFor(() => expect(actions.setMemberRole).toHaveBeenCalledWith(7, 4, 'editor'))
+    fireEvent.change(role, { target: { value: 'admin' } })
+    await waitFor(() => expect(actions.setMemberRole).toHaveBeenCalledWith(7, 4, 'admin'))
+    expect(actions.setMemberRole).toHaveBeenCalledTimes(1)
   })
 
-  it('FE-MOB-CSHARE-006: without a collection id the role button is inert', () => {
+  it('FE-MOB-CSHARE-006: without a collection id the role picker is disabled', () => {
     setup({ collectionId: null })
-    fireEvent.click(screen.getByRole('button', { name: 'Role' }))
+    expect(screen.getByRole('combobox', { name: 'Role: julien' })).toBeDisabled()
     expect(actions.setMemberRole).not.toHaveBeenCalled()
   })
 
   it('FE-MOB-CSHARE-007: the owner removes an accepted member and cancels a pending invite', async () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove: julien' }))
     await waitFor(() => expect(actions.removeMember).toHaveBeenCalledWith(7, 2))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel: zoe' }))
     await waitFor(() => expect(actions.cancelInvite).toHaveBeenCalledWith(7, 3))
   })
 
   it('FE-MOB-CSHARE-008: a failing member action surfaces the server message', async () => {
     actions.removeMember.mockRejectedValue({ response: { data: { error: 'Not allowed' } } })
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove: julien' }))
     await waitFor(() => expect(addToast).toHaveBeenCalledWith('Not allowed', 'error', undefined))
   })
 
@@ -149,36 +148,33 @@ describe('MCollShareSheet', () => {
     let resolve!: () => void
     actions.removeMember.mockReturnValue(new Promise<void>(r => { resolve = r }))
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
-    expect(screen.getByRole('button', { name: 'Role' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove: julien' }))
+    expect(screen.getByRole('combobox', { name: 'Role: julien' })).toBeDisabled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel: zoe' }))
     expect(actions.cancelInvite).not.toHaveBeenCalled()
 
     resolve()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Role' })).not.toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Role: julien' })).not.toBeDisabled())
   })
 
   it('FE-MOB-CSHARE-010: the owner picks a user and a role, then sends the invite', async () => {
     setup()
     expect(await screen.findByRole('button', { name: 'Send invite' })).toBeDisabled()
 
-    fireEvent.click(screen.getByText('Select a user'))
-    fireEvent.click(screen.getByRole('button', { name: 'omar' }))
-    expect(screen.queryByRole('button', { name: 'nina' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Select a user' }), { target: { value: '10' } })
     fireEvent.click(screen.getByRole('button', { name: 'Admin' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send invite' }))
 
     await waitFor(() => expect(actions.invite).toHaveBeenCalledWith(7, 10, 'admin'))
     expect(addToast).toHaveBeenCalledWith('Invite sent', 'success', undefined)
     // The picker falls back to its placeholder for the next invite.
-    await waitFor(() => expect(screen.getByText('Select a user')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Select a user' })).toHaveValue(''))
   })
 
   it('FE-MOB-CSHARE-011: editor is the preselected invite role', async () => {
     setup()
-    fireEvent.click(await screen.findByText('Select a user'))
-    fireEvent.click(screen.getByRole('button', { name: 'nina' }))
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Select a user' }), { target: { value: '9' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send invite' }))
     await waitFor(() => expect(actions.invite).toHaveBeenCalledWith(7, 9, 'editor'))
   })
@@ -186,11 +182,10 @@ describe('MCollShareSheet', () => {
   it('FE-MOB-CSHARE-012: a failing invite keeps the selection and reports the error', async () => {
     actions.invite.mockRejectedValue(new Error('boom'))
     setup()
-    fireEvent.click(await screen.findByText('Select a user'))
-    fireEvent.click(screen.getByRole('button', { name: 'nina' }))
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Select a user' }), { target: { value: '9' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send invite' }))
     await waitFor(() => expect(addToast).toHaveBeenCalledWith('Could not send invite', 'error', undefined))
-    expect(screen.getByText('nina')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Select a user' })).toHaveValue('9')
   })
 
   it('FE-MOB-CSHARE-013: with nobody left to invite the owner is told so', async () => {
@@ -209,9 +204,9 @@ describe('MCollShareSheet', () => {
   it('FE-MOB-CSHARE-015: members never see the invite form, only the read-only roster', async () => {
     setup({ isOwner: false })
     expect(screen.getByText('Only the list owner can invite or remove people.')).toBeInTheDocument()
-    expect(screen.getByText('EDITOR')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Role' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+    expect(screen.getByText('Editor')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Role: julien' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove: julien' })).not.toBeInTheDocument()
     await waitFor(() => expect(collectionsApi.availableUsers).not.toHaveBeenCalled())
   })
 
@@ -252,14 +247,13 @@ describe('MCollShareSheet', () => {
 
   it('FE-MOB-CSHARE-020: closing resets the picker and the leave confirmation', async () => {
     const { rerender, props, onClose } = setup()
-    fireEvent.click(await screen.findByText('Select a user'))
-    fireEvent.click(screen.getByRole('button', { name: 'nina' }))
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Select a user' }), { target: { value: '9' } })
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalled()
 
     rerender(<Harness {...props} open={false} />)
     rerender(<Harness {...props} open />)
-    expect(await screen.findByText('Select a user')).toBeInTheDocument()
+    expect(await screen.findByRole('combobox', { name: 'Select a user' })).toHaveValue('')
   })
 
   it('FE-MOB-CSHARE-021: a closed sheet renders nothing and asks for no users', () => {

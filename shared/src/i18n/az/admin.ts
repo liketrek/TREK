@@ -917,9 +917,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Səyahət gündəliyi',
   'admin.addons.catalog.journey.description':
     'Qeydiyyatlar, fotolar və gündəlik hekayələrlə səyahət izləmə və səyahət gündəliyi',
-  'admin.addons.catalog.collections.name': 'Kolleksiyalar',
+  'admin.addons.catalog.collections.name': 'Məkanlarım',
   'admin.addons.catalog.collections.description':
-    'İstənilən səyahətdən məkanları adlandırılmış siyahılarda toplayın və yenidən istifadə edin',
+    'Səyahətlərinizdəki və siyahılarınızdakı bütün məkanlar bir görünüşdə, onları toplamaq və təkrar istifadə etmək üçün adlandırılmış siyahılarla',
   'admin.passkey.title': 'Keçid açarı ilə giriş',
   'admin.passkey.cardHint':
     'İstifadəçilərə keçid açarları (WebAuthn) ilə daxil olmağa icazə verin. Standart olaraq deaktivdir.',
@@ -1062,8 +1062,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Assistent və rezervasiya idxalı üçün bir bağlantı. MCP digər süni intellekt tətbiqlərinə TREK-dən istifadə etməyə imkan verir.',
   'admin.addons.ai.setup': 'Süni intellekti qur',
-  'admin.addons.ai.dialogSub':
-    'Assistentin və süni intellekt təhlilinin paylaşdığı bağlantı və hər birinin nə edə biləcəyi.',
   'admin.addons.ai.tab.connection': 'Bağlantı',
   'admin.addons.ai.parsing.readsWith': 'Rezervasiyaları bununla oxuyur',
   'admin.addons.ai.parsing.own': 'Öz bağlantısı',
@@ -1174,6 +1172,9 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Məkan axtarışı və marşrutlaşdırma',
   'admin.servicesCard.hint':
     'TREK-in öz xidmətləri, axtarışa və ictimai nəqliyyata hansı provayderin cavab verdiyi və axtarış jurnalı.',
+  'admin.atlasCompare.subtitle':
+    'Bu instansdakı səyahətçilər Atlas reytinqini və bir-birinin nişanlarını görür. Hər istifadəçi yenə də özünü gizlədə bilər.',
+  'admin.atlasCompare.title': 'Reytinq və profillər',
 };
 
 export default admin;

@@ -20,6 +20,7 @@ import {
   type StepRecord,
 } from '../../../../src/nest/assistant/assistant-agent';
 import { buildTripCard } from '../../../../src/nest/assistant/assistant-context';
+import { appliedPlanPreview, withPlanEdits } from '../../../../src/nest/assistant/assistant-decisions.helpers';
 import { FOLLOW_UPS_ANSWER, followUpsOf } from '../../../../src/nest/assistant/assistant-follow-ups';
 import {
   MAX_CARDS_PER_STEP,
@@ -33,6 +34,7 @@ import { UiStreamWriter } from '../../../../src/nest/assistant/ui-stream.writer'
 import type { SseStream } from '../../../../src/nest/common/sse-stream';
 import {
   ASSISTANT_FOLLOW_UPS_TOOL,
+  assistantPlanEditsSchema,
   type AssistantChangePreview,
   type TrekCard,
   type UiStreamChunk,
@@ -65,6 +67,7 @@ const KINDS: Record<string, AssistantToolKind> = {
   get_weather: 'read',
   get_place_details: 'read',
   create_place: 'write',
+  create_packing_item: 'write',
   open_trip_chat: 'read',
 };
 
@@ -282,6 +285,40 @@ describe('runAgentLoop', () => {
       'finish',
     ]);
     expect(t.chunks.at(-1)).toEqual({ type: 'finish', finishReason: 'tool-calls' });
+  });
+
+  it('holds one proposal when the model repeats the same packing item change in a step', async () => {
+    const t = setup([
+      [
+        {
+          type: 'tool-call',
+          call: { id: 'first', name: 'create_packing_item', args: { name: 'Adapter', quantity: 2 } },
+        },
+        {
+          type: 'tool-call',
+          call: { id: 'repeat', name: 'create_packing_item', args: { quantity: 2, name: 'Adapter' } },
+        },
+        {
+          type: 'tool-call',
+          call: { id: 'other', name: 'create_packing_item', args: { name: 'Adapter', quantity: 3 } },
+        },
+      ],
+    ]);
+
+    const outcome = await runAgentLoop(t.deps, t.input, t.writer, new AbortController().signal);
+
+    expect(outcome.end).toBe('awaiting');
+    expect(t.memory.held[0].held.map((call) => call.providerCallId)).toEqual(['first', 'other']);
+    expect(t.chunks.filter((chunk) => chunk.type === 'tool-approval-request')).toHaveLength(2);
+    expect(t.memory.held[0].step.parts).toContainEqual({
+      type: 'tool-call',
+      toolCallId: 'repeat',
+      toolName: 'create_packing_item',
+      args: { quantity: 2, name: 'Adapter' },
+      result: 'This exact change is already waiting for approval.',
+      isError: true,
+    });
+    expect(t.tools.call).not.toHaveBeenCalled();
   });
 
   it('ASTAGT-004: more changes than a step may hold go back to the model as an error', async () => {
@@ -999,12 +1036,14 @@ describe('runAgentLoop', () => {
   });
 
   it('ASTAGT-039: a provider web search is a step of its own, the cited pages a part after the text, neither sent back as a call', async () => {
+    const exa = 'https://exa.ai/library/places?example=test';
     const t = setup(
       [
         [
           { type: 'web-search', query: 'Rostock harbour restaurants' },
           { type: 'text-delta', delta: 'Eat at the Alter Strom.' },
           { type: 'source', source: { url: 'https://a.example', title: 'A guide' } },
+          { type: 'source', source: { url: exa, title: '{"places":[{"id":"truncated' } },
           { type: 'finish', reason: 'stop' },
         ],
       ],
@@ -1022,7 +1061,15 @@ describe('runAgentLoop', () => {
         result: 'searched',
       },
       { type: 'text', text: 'Eat at the Alter Strom.' },
-      { type: 'data-trek-sources', data: { sources: [{ url: 'https://a.example', title: 'A guide' }] } },
+      {
+        type: 'data-trek-sources',
+        data: {
+          sources: [
+            { url: 'https://a.example', title: 'A guide' },
+            { url: exa, title: '' },
+          ],
+        },
+      },
     ]);
     expect(types(t.chunks)).toEqual(
       expect.arrayContaining(['tool-input-available', 'tool-output-available', 'data-trek-sources']),
@@ -1036,6 +1083,54 @@ describe('runAgentLoop', () => {
     const unable = setup([[{ type: 'finish', reason: 'stop' }]], { webSearch: true }, false);
     await runAgentLoop(unable.deps, unable.input, unable.writer, new AbortController().signal);
     expect(unable.requests[0]?.webSearch).toBe(false);
+  });
+
+  it('applies edited place details without changing the held visit target and reflects them in the receipt', () => {
+    const stored = { dayId: 7, name: 'Old name', address: 'Old address', lat: 35, lng: 139 };
+    const edits = assistantPlanEditsSchema.parse({
+      place: { name: 'New name', address: null, lat: 36, lng: 140 },
+      categoryId: 13,
+      notes: 'Use the side entrance',
+      startTime: '10:00',
+    });
+    expect(assistantPlanEditsSchema.safeParse({ place: { dayId: 42, price: 99 } }).success).toBe(false);
+    expect(withPlanEdits('create_and_assign_place', stored, edits)).toEqual({
+      dayId: 7,
+      name: 'New name',
+      lat: 36,
+      lng: 140,
+      category_id: 13,
+      assignment_notes: 'Use the side entrance',
+      place_time: '10:00',
+    });
+    expect(withPlanEdits('assign_place_to_day', { dayId: 7, placeId: 8 }, edits)).toEqual({
+      dayId: 7,
+      placeId: 8,
+      notes: 'Use the side entrance',
+      place_time: '10:00',
+    });
+    const preview: AssistantChangePreview = {
+      toolCallId: 'w1',
+      verbKey: 'addPlaceToDay',
+      subject: 'Old name',
+      rows: [],
+      dayId: 7,
+      placeIds: [],
+      undoable: true,
+      effect: {
+        kind: 'add',
+        dayId: 7,
+        fromDayId: null,
+        assignmentId: null,
+        placeId: null,
+        place: { name: 'Old name', lat: 35, lng: 139, categoryId: null },
+      },
+    };
+    expect(appliedPlanPreview(preview, edits, { place: { category: { name: 'Garden' } } })).toMatchObject({
+      subject: 'New name',
+      effect: { place: { name: 'New name', lat: 36, lng: 140, categoryId: 13 } },
+      rows: expect.arrayContaining([expect.objectContaining({ labelKey: 'category', after: 'Garden' })]),
+    });
   });
 
   it('ASTAGT-041: a step that searched the web and called a read answers only the read, never the search', async () => {

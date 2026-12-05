@@ -25,8 +25,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * applied there would hold a hung identity provider open for a quarter of an
  * hour on the strength of a model setting.
  */
-const { AgentMock } = vi.hoisted(() => ({ AgentMock: vi.fn() }));
-vi.mock('undici', () => ({ Agent: AgentMock }));
+const { AgentMock } = vi.hoisted(() => ({
+  AgentMock: vi.fn(
+    class {
+      dispatch = vi.fn();
+      constructor(_options: Record<string, unknown>) {}
+    },
+  ),
+}));
+vi.mock('undici', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('undici')>()),
+  Agent: AgentMock,
+}));
 
 vi.mock('dns/promises', () => ({ default: { lookup: vi.fn() }, lookup: vi.fn() }));
 
@@ -81,13 +91,14 @@ describe('createPinnedDispatcher — response ceiling', () => {
     expect(optionsOf().bodyTimeout).toBeUndefined();
   });
 
-  it('still pins the connection to the validated IP', () => {
+  it('still pins the connection to the validated IP', async () => {
     createPinnedDispatcher('10.0.0.5', true, 900_000);
 
     const lookup = (optionsOf().connect as { lookup: (h: string, o: object, cb: (...a: unknown[]) => void) => void })
       .lookup;
-    const seen: unknown[] = [];
-    lookup('evil.example', {}, (...args: unknown[]) => seen.push(...args));
+    const seen = await new Promise<unknown[]>((resolve) =>
+      lookup('evil.example', {}, (...args: unknown[]) => resolve(args)),
+    );
     expect(seen).toContain('10.0.0.5');
   });
 });

@@ -11,8 +11,10 @@ const built = vi.hoisted(() => ({
   closed: [] as unknown[],
 }));
 
-vi.mock('undici', () => ({
+vi.mock('undici', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('undici')>()),
   Agent: class {
+    dispatch = vi.fn();
     constructor(readonly opts: unknown) {
       built.agents.push(opts);
     }
@@ -22,6 +24,7 @@ vi.mock('undici', () => ({
     }
   },
   ProxyAgent: class {
+    dispatch = vi.fn();
     constructor(opts: Record<string, unknown>) {
       built.proxies.push(opts);
     }
@@ -152,8 +155,9 @@ describe('createOutboundDispatcher, connections kept (the routing relay)', () =>
     const lookup = (
       built.agents[1] as { connect: { lookup: (h: string, o: object, cb: (...a: unknown[]) => void) => void } }
     ).connect.lookup;
-    const seen: unknown[] = [];
-    lookup('valhalla.liketrek.com', {}, (...args: unknown[]) => seen.push(...args));
+    const seen = await new Promise<unknown[]>((resolve) =>
+      lookup('valhalla.liketrek.com', {}, (...args: unknown[]) => resolve(args)),
+    );
     expect(seen).toContain('203.0.113.8');
     expect(seen).not.toContain('203.0.113.7');
   });

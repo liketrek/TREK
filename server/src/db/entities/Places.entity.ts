@@ -9,6 +9,8 @@ import { DayAssignments } from './DayAssignments.entity';
 import { FileLinks } from './FileLinks.entity';
 import { JourneyEntries } from './JourneyEntries.entity';
 import { Photos } from './Photos.entity';
+import { PlaceActivityLinks } from './PlaceActivityLinks.entity';
+import { PlaceChangeLog } from './PlaceChangeLog.entity';
 import { PlaceContribOutbox } from './PlaceContribOutbox.entity';
 import { PlaceFieldOrigin } from './PlaceFieldOrigin.entity';
 import { PlaceRatings } from './PlaceRatings.entity';
@@ -20,6 +22,7 @@ import { TourWaypoints } from './TourWaypoints.entity';
 import { Tours } from './Tours.entity';
 import { TripFiles } from './TripFiles.entity';
 import { Trips } from './Trips.entity';
+import { UserPlaceLinks } from './UserPlaceLinks.entity';
 
 export class Places {
   [EntityRepositoryType]?: PlacesRepository;
@@ -67,6 +70,8 @@ export class Places {
   file_links_collection = new Collection<FileLinks>(this);
   journey_entries_collection = new Collection<JourneyEntries>(this);
   photos_collection = new Collection<Photos>(this);
+  place_activity_links_collection = new Collection<PlaceActivityLinks>(this);
+  place_change_log_collection = new Collection<PlaceChangeLog>(this);
   place_contrib_outbox_collection = new Collection<PlaceContribOutbox>(this);
   place_field_origin_collection = new Collection<PlaceFieldOrigin>(this);
   place_ratings_collection = new Collection<PlaceRatings>(this);
@@ -77,6 +82,7 @@ export class Places {
   tours: Ref<Tours> | null = null;
   tours_collection = new Collection<Tours>(this);
   trip_files_collection = new Collection<TripFiles>(this);
+  user_place_links_collection = new Collection<UserPlaceLinks>(this);
 }
 
 export const PlacesSchema = defineEntity({
@@ -127,6 +133,8 @@ export const PlacesSchema = defineEntity({
     file_links_collection: () => p.oneToMany(FileLinks).mappedBy('place').hidden(),
     journey_entries_collection: () => p.oneToMany(JourneyEntries).mappedBy('sourcePlace').hidden(),
     photos_collection: () => p.oneToMany(Photos).mappedBy('place').hidden(),
+    place_activity_links_collection: () => p.oneToMany(PlaceActivityLinks).mappedBy('place').hidden(),
+    place_change_log_collection: () => p.oneToMany(PlaceChangeLog).mappedBy('place').hidden(),
     place_contrib_outbox_collection: () => p.oneToMany(PlaceContribOutbox).mappedBy('place').hidden(),
     place_field_origin_collection: () => p.oneToMany(PlaceFieldOrigin).mappedBy('place').hidden(),
     place_ratings_collection: () => p.oneToMany(PlaceRatings).mappedBy('place').hidden(),
@@ -137,5 +145,6 @@ export const PlacesSchema = defineEntity({
     tours: () => p.oneToOne(Tours).ref().mappedBy('place').hidden(),
     tours_collection: () => p.oneToMany(Tours).mappedBy('derivedFromPlace').hidden(),
     trip_files_collection: () => p.oneToMany(TripFiles).mappedBy('place').hidden(),
+    user_place_links_collection: () => p.oneToMany(UserPlaceLinks).mappedBy('place').hidden(),
   },
 });

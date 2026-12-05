@@ -170,6 +170,11 @@ env:
   # Send the Amap (高德地图) calls through an egress proxy, a cache or a gateway that speaks the same API instead of
   # restapi.amap.com directly. The key itself is a credential and goes under secretEnv.AMAP_API_KEY, or into
   # Admin > Settings > API Keys. Defaults to https://restapi.amap.com.
+  # MAP_EXTRA_CONNECT_HOSTS: ""
+  # Hosts of your own map tiles or vector styles that the GL maps may load, comma-separated, e.g.
+  # "tiles.example.com,*.maps.example.org:8443": a host name, optionally with a port or as a wildcard over
+  # its subdomains; https is implied. They are added to the Content-Security-Policy and told to the app.
+  # An entry that is not a plain host name aborts startup.
   # VAPID_PUBLIC_KEY: ""
   # Web Push key pair, public half (base64url, 65 bytes). Leave both halves empty and TREK generates a pair on
   # first start and keeps it in the database, so it travels with backups. To use your own pair, set this and
@@ -190,7 +195,7 @@ env:
 # starting it on SQLite. The role in the URL owns TREK's database and must not be a superuser
 # (nor a member of one, nor hold a right that reaches the server's files or programs): a
 # restore runs the backup's SQL as that role and refuses one that could reach the database host. The wiki page shows the
-# SQL that creates such a role. PostgreSQL 14 to 18 is supported.
+# SQL that creates such a role. PostgreSQL 14 to 19 is supported.
 #   url: "postgres://trek:<password>@postgres.example.internal:5432/trek?sslmode=require"
 database:
   url: ""

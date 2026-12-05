@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertTriangle, ArrowRight, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Ticket, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '../../i18n/TranslationContext'
 import { Tooltip } from '../shared/Tooltip'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -12,7 +12,7 @@ import type { Reservation, RouteSegment } from '../../types'
 import { bookingOpens, rideReading, terminalReading, type CheckInReading, type RideEnd } from './carrierRide'
 import FigureBadge from './FigureBadge'
 import { tintOf } from '../Planner/planParts'
-import { typeInfo } from '../Planner/bookings/bookingsModel'
+import { displayTitle, typeInfo } from '../Planner/bookings/bookingsModel'
 import { bookingClock, bookingIcon } from './stopBookings'
 import { FS } from './typeScale'
 import { DISC, RAIL_GRID } from './RoadtripSidebar.constants'
@@ -41,10 +41,16 @@ export function TerminalStop({ stop, booking, entry, late, continues, starts, on
   const { t } = useTranslation()
   const is12h = useSettingsStore(s => s.settings.time_format) === '12h'
   const { end, desk, checkIn } = terminalReading(stop, entry, late, t, is12h)
+  // Only ever called for a stop a booking put on the day, which is what carries one.
+  const carrier = stop.carrier!
+  // A place the booking is driven through is that place. The booking's own name belongs
+  // on the desks, where the car changes hands and the name is what the traveller asks
+  // for; on the road between them it says the same thing twice and names no place.
+  const title = carrier.role === 'stop' ? end.place : (booking?.title ?? end.place)
   return (
     <TransportCard
-      type={booking?.type ?? stop.carrier!.type}
-      title={booking?.title ?? end.place}
+      type={booking?.type ?? carrier.type}
+      title={title}
       clock={end.clock ? <TimetableClock end={end} /> : entry?.arrival ? <Arrival entry={entry} /> : null}
       checkIn={checkIn?.state === 'ok' ? checkIn : null}
       starts={starts}
@@ -311,27 +317,34 @@ export function RideBlock({ departure, arrival, booking, entries, late, seg, con
  *
  * Under the stop's button rather than inside it, because a button cannot hold buttons.
  */
-export function BookingChips({ bookings, continues, canEdit, onOpen }: {
+export function DayBookingList({ bookings, canEdit, onOpen }: {
   bookings: Reservation[]
-  continues: boolean
   /** Whether a table's or a ticket's editor opens for this reader; see `bookingOpens`. */
   canEdit: boolean
   onOpen?: (reservationId: number) => void
 }): React.ReactElement {
+  const { t } = useTranslation()
   return (
-    <div className="grid" style={RAIL_GRID}>
-      <span className="flex flex-col items-center" aria-hidden>
-        {continues ? <span className="w-[1.5px] flex-1 rounded-sm bg-edge" /> : null}
-      </span>
-      <div className="flex min-w-0 flex-wrap items-center gap-1 px-1.5 pb-1.5">
-        {bookings.map(r => <ReservationPill key={r.id} booking={r} canEdit={canEdit} onOpen={onOpen} />)}
-      </div>
+    <div className="rounded-xl bg-surface-secondary p-2.5">
+      <h4 className="mb-2 mt-0 flex items-center gap-2 text-control font-semibold text-content">
+        <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-surface-input text-content-muted">
+          <Ticket size={13} aria-hidden />
+        </span>
+        {t('roadtrip.bookings.loose')}
+      </h4>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {bookings.map(r => (
+          <li key={r.id} className="min-w-0 [&>span]:min-h-7">
+            <ReservationPill booking={r} canEdit={canEdit} onOpen={onOpen} />
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
 
 /**
- * A booking on a stop's badge row: the status colour, the booking's icon and the word,
+ * A booking on a stop's badge row: the status colour, its icon and its title,
  * like the day plan's pill under a place, with its time only when that is not already the
  * arrival on the right. A span with the button role, because the stop row around it is a
  * button already.
@@ -345,23 +358,23 @@ export function ReservationPill({ booking, arrival, canEdit, onOpen }: {
 }): React.ReactElement {
   const { t } = useTranslation()
   const is12h = useSettingsStore(s => s.settings.time_format) === '12h'
-  const icon = React.createElement(bookingIcon(booking.type), { size: 10, strokeWidth: 2.2, 'aria-hidden': true })
+  const icon = React.createElement(bookingIcon(booking.type), { size: 12, strokeWidth: 2, className: 'shrink-0', 'aria-hidden': true })
   const confirmed = booking.status === 'confirmed'
   const status = confirmed ? t('reservations.confirmed') : t('reservations.pending')
+  const title = displayTitle(booking) || t('places.formReservation')
   const clock = bookingClock(booking)
   const time = clock ? formatClockTime(clock, is12h) : null
   const shownTime = time && time !== arrival ? time : null
   const open = onOpen && bookingOpens(booking, canEdit) ? () => onOpen(booking.id) : undefined
-  // The same pill as the stay and the check-in: the word in capitals, a straight cut, the time.
   return (
     <FigureBadge
-      caption
+      shrink
       tone={confirmed ? 'success' : 'pending'}
-      lead={<>{icon}{t('places.formReservation')}</>}
+      lead={<>{icon}<span className="truncate font-[family-name:var(--font-system)] text-control font-semibold text-content">{title}</span></>}
       value={shownTime ?? undefined}
-      tooltip={`${booking.title} (${status})`}
+      tooltip={`${title} (${status})`}
       onActivate={open ? () => open() : undefined}
-      ariaLabel={`${booking.title}, ${status}`}
+      ariaLabel={`${title}, ${status}`}
     />
   )
 }

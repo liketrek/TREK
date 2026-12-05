@@ -54,8 +54,10 @@ interface PoolFilterArgs {
   ratingFilter?: PlacesRatingFloor
   search: string
   plannedIds: Set<number>
+  /** The trip's places the reader visited, for the "visited" choice (PLC-23). */
+  visitedIds?: ReadonlySet<number>
 }
 
-export function filterPool(places: Place[], { filter, categoryFilters, ratingFilter = 'all', search, plannedIds }: PoolFilterArgs): Place[] {
-  return places.filter(p => matchesPlacesFilter(p, { filter, categoryFilters, ratingFilter }, { plannedIds }) && matchesSearch(p, search))
+export function filterPool(places: Place[], { filter, categoryFilters, ratingFilter = 'all', search, plannedIds, visitedIds }: PoolFilterArgs): Place[] {
+  return places.filter(p => matchesPlacesFilter(p, { filter, categoryFilters, ratingFilter }, { plannedIds, visitedIds }) && matchesSearch(p, search))
 }

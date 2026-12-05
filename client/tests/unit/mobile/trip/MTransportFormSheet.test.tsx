@@ -34,12 +34,16 @@ const { AIRPORTS, LOCATIONS } = vi.hoisted(() => ({
   } as Record<string, { name: string; lat: number; lng: number; address: null }>,
 }))
 
-vi.mock('../../../../src/components/shared/CustomSelect', () => ({
-  default: ({ value, onChange, options = [] }: {
+vi.mock('../../../../src/components/shared/CustomSelect', async (importOriginal) => {
+  const { default: CustomSelect } = await importOriginal<typeof import('../../../../src/components/shared/CustomSelect')>()
+  return { default: ({ value, onChange, ariaLabel, options = [] }: {
     value: string | number
     onChange: (v: string | number) => void
+    ariaLabel?: string
     options?: { value: string | number; label: string }[]
-  }) => (
+  }) => ariaLabel === 'reservations.bookingType' ? (
+    <CustomSelect ariaLabel={ariaLabel} value={value} onChange={onChange} options={options} />
+  ) : (
     <select
       aria-label="day-select"
       value={String(value)}
@@ -50,8 +54,8 @@ vi.mock('../../../../src/components/shared/CustomSelect', () => ({
     >
       {options.map(o => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}
     </select>
-  ),
-}))
+  ) }
+})
 
 vi.mock('../../../../src/components/shared/CustomTimePicker', () => ({
   default: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
@@ -165,6 +169,13 @@ const setValue = (el: HTMLElement, value: string) => fireEvent.change(el, { targ
 const typeTitle = (value: string) =>
   setValue(screen.getByPlaceholderText('reservations.titlePlaceholder'), value)
 
+const transportTypePicker = () => screen.getByRole('button', { name: 'reservations.bookingType' })
+
+function chooseTransportType(type: string) {
+  fireEvent.click(transportTypePicker())
+  fireEvent.click(screen.getByRole('button', { name: `reservations.type.${type}` }))
+}
+
 async function submit(label = 'common.add') {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: label }))
@@ -199,24 +210,26 @@ describe('MTransportFormSheet', () => {
 
   it('FE-MOB-TRFRM-004: offers every transport type and marks the active one', () => {
     renderSheet(makePlanner())
-    for (const type of ['flight', 'train', 'bus', 'car', 'taxi', 'bicycle', 'cruise', 'ferry', 'transport_other']) {
+    expect(transportTypePicker()).toHaveTextContent('reservations.type.flight')
+    fireEvent.click(transportTypePicker())
+    for (const type of ['flight', 'train', 'bus', 'car', 'taxi', 'bicycle', 'cruise', 'ferry', 'cable_car', 'transport_other']) {
       expect(screen.getByRole('button', { name: `reservations.type.${type}` })).toBeInTheDocument()
     }
     expect(screen.getByRole('button', { name: 'reservations.type.flight' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'reservations.type.bus' }))
-    expect(screen.getByRole('button', { name: 'reservations.type.bus' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'reservations.type.flight' })).toHaveAttribute('aria-pressed', 'false')
+    expect(transportTypePicker()).toHaveTextContent('reservations.type.bus')
+    expect(transportTypePicker()).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('FE-MOB-TRFRM-005: a car booking relabels the date rows as pick-up and return', () => {
     renderSheet(makePlanner())
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.bus' }))
+    chooseTransportType('bus')
     expect(screen.getByText('reservations.date')).toBeInTheDocument()
     expect(screen.getByText('reservations.startTime')).toBeInTheDocument()
     expect(screen.getByText('reservations.endDate')).toBeInTheDocument()
     expect(screen.getByText('reservations.endTime')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.car' }))
+    chooseTransportType('car')
     expect(screen.getByText('reservations.pickupDate')).toBeInTheDocument()
     expect(screen.getByText('reservations.pickupTime')).toBeInTheDocument()
     expect(screen.getByText('reservations.returnDate')).toBeInTheDocument()
@@ -226,7 +239,7 @@ describe('MTransportFormSheet', () => {
   it('FE-MOB-TRFRM-006: saves a simple two-endpoint booking with the day-anchored times', async () => {
     const handleSaveTransport = makeSave()
     renderSheet(makePlanner({ handleSaveTransport }))
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.bus' }))
+    chooseTransportType('bus')
     typeTitle('Bus to Kyoto')
     setValue(locationInputs()[0], 'osaka')
     setValue(locationInputs()[1], 'kyoto')
@@ -264,7 +277,7 @@ describe('MTransportFormSheet', () => {
   it('FE-MOB-TRFRM-007: falls back to the start day for the end date and keeps a bare time', async () => {
     const handleSaveTransport = makeSave()
     renderSheet(makePlanner({ handleSaveTransport, days: [] }))
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.taxi' }))
+    chooseTransportType('taxi')
     typeTitle('Airport transfer')
     setValue(timeInputs()[0], '05:40')
 
@@ -407,7 +420,7 @@ describe('MTransportFormSheet', () => {
   it('FE-MOB-TRFRM-012: saves a single-leg train with train number, platform and seat', async () => {
     const handleSaveTransport = makeSave()
     renderSheet(makePlanner({ handleSaveTransport }))
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.train' }))
+    chooseTransportType('train')
     typeTitle('ICE 599')
     setValue(locationInputs()[0], 'osaka')
     setValue(locationInputs()[1], 'kyoto')
@@ -436,7 +449,7 @@ describe('MTransportFormSheet', () => {
   it('FE-MOB-TRFRM-013: a multi-stop train writes per-leg train numbers and stop endpoints', async () => {
     const handleSaveTransport = makeSave()
     renderSheet(makePlanner({ handleSaveTransport }))
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.train' }))
+    chooseTransportType('train')
     typeTitle('Osaka via Nara')
     fireEvent.click(screen.getByRole('button', { name: 'reservations.layover.addStop' }))
     setValue(locationInputs()[0], 'osaka')
@@ -476,7 +489,7 @@ describe('MTransportFormSheet', () => {
   it('FE-MOB-TRFRM-046: a train row without a picked station no longer anchors the arrival', async () => {
     const handleSaveTransport = makeSave()
     renderSheet(makePlanner({ handleSaveTransport }))
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.train' }))
+    chooseTransportType('train')
     typeTitle('Osaka departure')
     setValue(locationInputs()[0], 'osaka')
     setValue(daySelects()[0], '12')
@@ -497,7 +510,7 @@ describe('MTransportFormSheet', () => {
 
   it('FE-MOB-TRFRM-043: removing a train stop restores the two-station route', () => {
     renderSheet(makePlanner())
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.train' }))
+    chooseTransportType('train')
     fireEvent.click(screen.getAllByRole('button', { name: 'reservations.layover.addStop' })[0])
     expect(locationInputs()).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'common.delete' }))
@@ -536,7 +549,7 @@ describe('MTransportFormSheet', () => {
   it('FE-MOB-TRFRM-014: reports a failing save through the toast', async () => {
     const planner = makePlanner({ handleSaveTransport: vi.fn(async () => { throw new Error('server said no') }) })
     renderSheet(planner)
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.bus' }))
+    chooseTransportType('bus')
     typeTitle('Broken bus')
     await submit()
     expect(planner.toast.error).toHaveBeenCalledWith('server said no')
@@ -747,7 +760,7 @@ describe('MTransportFormSheet', () => {
       id: 46, trip_id: 1, type: 'hotel', title: 'Wrong type', status: 'pending', endpoints: [], metadata: null,
     } as unknown as Reservation
     renderSheet(makePlanner({ editingTransport }))
-    expect(screen.getByRole('button', { name: 'reservations.type.flight' })).toHaveAttribute('aria-pressed', 'true')
+    expect(transportTypePicker()).toHaveTextContent('reservations.type.flight')
   })
 
   it('FE-MOB-TRFRM-026: keeps a transit itinerary and its stops while the endpoints stay put', async () => {
@@ -833,7 +846,7 @@ describe('MTransportFormSheet', () => {
     renderSheet(planner)
 
     expect(screen.getByPlaceholderText('reservations.titlePlaceholder')).toHaveValue('Rental car')
-    expect(screen.getByRole('button', { name: 'reservations.type.car' })).toHaveAttribute('aria-pressed', 'true')
+    expect(transportTypePicker()).toHaveTextContent('reservations.type.car')
     expect(daySelects().map(s => s.value)).toEqual(['12', '13'])
     expect(timeInputs().map(i => i.value)).toEqual(['09:00', '18:00'])
     expect(screen.getByRole('button', { name: 'drop-voucher.pdf' })).toBeInTheDocument()
@@ -927,7 +940,7 @@ describe('MTransportFormSheet', () => {
     const handleSaveTransport = makeSave()
     const onOpenExpense = vi.fn()
     renderSheet(makePlanner({ handleSaveTransport }), onOpenExpense)
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.ferry' }))
+    chooseTransportType('ferry')
     typeTitle('Ferry ticket')
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create expense' }))
@@ -948,7 +961,7 @@ describe('MTransportFormSheet', () => {
 
   it('FE-MOB-TRFRM-038: the automated tab asks for a day before it searches', () => {
     renderSheet(makePlanner({ transportModalAutomated: true }))
-    expect(screen.getByRole('dialog', { name: 'transit.title' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'transit.journey' })).toBeInTheDocument()
     expect(screen.getByText('transit.pickDay')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'common.add' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'common.cancel' })).toBeInTheDocument()
@@ -993,14 +1006,14 @@ describe('MTransportFormSheet', () => {
     expect(screen.getByText('reservations.bookingType')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'transport.modeAutomated' }))
     expect(screen.queryByText('reservations.bookingType')).not.toBeInTheDocument()
-    expect(screen.getByText('transit.searchHint')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'transit.journey' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'transport.modeManual' }))
     expect(screen.getByText('reservations.bookingType')).toBeInTheDocument()
   })
 
   it('FE-MOB-TRFRM-042: a new booking opened from a day preselects that day', () => {
     renderSheet(makePlanner({ transportModalDayId: 13 }))
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.bus' }))
+    chooseTransportType('bus')
     expect(daySelects().map(s => s.value)).toEqual(['13', '13'])
   })
 
@@ -1074,7 +1087,7 @@ describe('MTransportFormSheet', () => {
         { id: 3, name: 'Fushimi Inari', lat: 34.97, lng: 135.77 },
       ],
     }))
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.bus' }))
+    chooseTransportType('bus')
 
     const fields = locationInputs()
     expect(fields).toHaveLength(2)

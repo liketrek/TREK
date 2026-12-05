@@ -3,7 +3,8 @@ import type { JourneyPhoto } from '../../store/journeyStore'
 import { photoUrl, posterlessVideo } from '../../pages/journeyDetail/JourneyDetailPage.helpers'
 
 export function PhotoImg({ photo, className, style }: { photo: JourneyPhoto; className?: string; style?: React.CSSProperties }) {
-  const src = photoUrl(photo, 'thumbnail')
+  // Every tile of the entry grid is a large one (#2874), so it asks for the preview.
+  const src = photoUrl(photo, 'preview')
   const isVideo = photo.media_type === 'video'
 
   return (

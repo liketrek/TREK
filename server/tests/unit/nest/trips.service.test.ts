@@ -149,6 +149,7 @@ import { TripMembershipModule } from '../../../src/nest/trip-membership/trip-mem
 import { TripMembershipService } from '../../../src/nest/trip-membership/trip-membership.service';
 import { createTestModule, type TestModule } from '../../helpers/test-module';
 import { FakeRealtimeService } from '../../helpers/fake-realtime';
+import { passThroughPlaceChanges } from '../../helpers/place-changes';
 
 const realtime = new FakeRealtimeService();
 const broadcast = realtime.broadcastMock;
@@ -276,10 +277,9 @@ beforeAll(async () => {
   await createTestTripMembersRepo(testDb),
   await createTestDayAssignmentsRepo(testDb),
   await createTestCategoriesRepo(testDb),
-  await createTestTripsRepo(testDb),
-  await createTestBudgetItemsRepo(testDb),
+  await createTestTripsRepo(testDb), await createTestBudgetItemsRepo(testDb),
   { releaseValues: async () => [] } as never, // StorageReleaseService
-  buildPlaceImportService(),
+  buildPlaceImportService(), passThroughPlaceChanges(),
 );
   // SettingsService reads the trips a planner view may keep (#2639) through TripMembershipService,
   // which comes out of its own module instead of a constructor call here.

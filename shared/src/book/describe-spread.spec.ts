@@ -483,6 +483,25 @@ describe('describeSpread', () => {
     expect(t).toMatch(/8\. badge b-1 at .*: date mark "13" over "June", plain; /);
     expect(t).toMatch(/9\. list l-1 at .*: list of 2 \(1 pros, 1 others\), columns; /);
   });
+
+  it('BOOKDESC-030: says what a map is of, a country, a day or a stop, and the ground it was framed to', () => {
+    const at = { x: 230, y: 20, w: 40, h: 30 };
+    const map = (id: string, over: Record<string, unknown>) =>
+      bookMapElementSchema.parse({ id, kind: 'map', frame: at, ...over }) as BookElement;
+    const els = [
+      map('m-c', { country: 'IS', view: { west: -25, south: 63, east: -13, north: 67 }, coastDetail: 'detailed' }),
+      map('m-d', { dayDate: '2026-06-06', tripId: 4 }),
+      map('m-s', { stop: { entryId: 7, lat: 64.1, lng: -21.9 }, coastDetail: 'auto' }),
+      map('m-o', { stop: { lat: 64.1, lng: -21.9 } }),
+    ];
+    const t = describeSpread(book(els), 'sp-in', gallery)?.text ?? '';
+    expect(t).toMatch(
+      /map m-c at .*: minimal vector map of IS, 0 stops, 0 countries, framed to west -25 south 63 east -13 north 67, detailed coast;/,
+    );
+    expect(t).toMatch(/map m-d at .*: minimal vector map of the day 2026-06-06 of trip 4, 0 stops/);
+    expect(t).toMatch(/map m-s at .*: minimal vector map of the stop of entry 7, 0 stops, 0 countries;/);
+    expect(t).toMatch(/map m-o at .*: minimal vector map of one stop, /);
+  });
 });
 
 describe('summaries', () => {

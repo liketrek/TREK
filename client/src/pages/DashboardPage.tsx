@@ -29,6 +29,8 @@ import { shortZone, useDashboardTimezones, zoneOptionLabel } from '../components
 import PluginWidgets from '../components/Plugins/PluginWidgets'
 import PluginFrame from '../components/Plugins/PluginFrame'
 import { TripCardBadges } from '../components/Plugins/TripCardBadges'
+import { TripTagChips } from '../components/Trips/TripTagField'
+import TripTagFilter from '../components/Trips/TripTagFilter'
 import type { TripCardBadge } from '../api/client'
 import { usePluginStore } from '../store/pluginStore'
 import { formatTime, splitReservationDateTime } from '../utils/formatters'
@@ -37,6 +39,7 @@ import { useSettingsStore } from '../store/settingsStore'
 import { useAddonStore } from '../store/addonStore'
 import { normalizeAppearance } from '@trek/shared'
 import '../styles/dashboard.css'
+import { PLACES_ROOT } from '../utils/placesRoutes'
 
 const GRADIENTS = [
   'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -103,13 +106,19 @@ function DashboardPageDesktop(): React.ReactElement {
   const {
     demoMode, locale, t, navigate,
     spotlight, heroBundle, stats, upcoming, gridTrips, isLoading,
+    showFirstTripPrompt,
     loadError, retryLoad,
     tripFilter, setTripFilter, viewMode, toggleViewMode,
+    tagOptions, selectedTag, setTripTagFilter,
     showForm, setShowForm, editingTrip, setEditingTrip,
     deleteTrip, setDeleteTrip, copyTrip, setCopyTrip, applyCoverUpdate,
     handleCreate, handleUpdate, confirmDelete, handleArchive, handleUnarchive, confirmCopy,
     allSubOpen, setAllSubOpen, search,
-  } = useDashboard()
+  } = useDashboard();
+  const openCreate = () => {
+    setEditingTrip(null);
+    setShowForm(true);
+  };
 
   // Dashboard widget visibility (from the appearance config). Phones never reach this
   // component — DashboardPage routes them to MDashboard — so only the desktop set applies.
@@ -137,7 +146,7 @@ function DashboardPageDesktop(): React.ReactElement {
           `.trek-dash button` reset (which shifted the bell icon + menu items). */}
       <Navbar />
       <HelpAnchor id="dashboard" />
-      <div className="trek-dash trek-dash-shell">
+      <div className="trek-dash trek-dash-shell trek-desktop-panel">
       {demoMode && <DemoWelcome />}
       <div className="trek-dash-scroll">
         <MobileTopBar />
@@ -198,6 +207,7 @@ function DashboardPageDesktop(): React.ReactElement {
                     <button type="button" className={tripFilter === 'archive' ? 'on' : ''} onClick={() => setTripFilter('archive')}>{t('dashboard.archived')}</button>
                     <button type="button" className={tripFilter === 'completed' ? 'on' : ''} onClick={() => setTripFilter('completed')}>{t('dashboard.mobile.completed')}</button>
                   </div>
+                  <TripTagFilter tags={tagOptions} selected={selectedTag} onChange={setTripTagFilter} className={`dash-tag-filter${selectedTag ? ' on' : ''}`} />
                   <button type="button"
                     className="tool-action"
                     aria-label={t('dashboard.subscribeAllTrips')}
@@ -221,22 +231,18 @@ function DashboardPageDesktop(): React.ReactElement {
                 />
               )}
 
-              {/* "No trips yet" only when there really are none — a user whose trips are
-                  all finished has a hero, and telling them to create their first trip is
-                  simply wrong (#1706). Same condition the mobile dashboard already uses. */}
-              {search.active && gridTrips.length === 0 && (
+                {!isLoading && (search.active || selectedTag) && gridTrips.length === 0 && (
                 <div className="trips-empty">
-                  <EmptyState scene="dashboard" title={t('dashboard.search.empty', { query: search.query.trim() })} />
+                  <EmptyState scene="dashboard" title={selectedTag ? t('dashboard.tags.empty') : t('dashboard.search.empty', { query: search.query.trim() })} />
                 </div>
               )}
 
-              {!search.active && gridTrips.length === 0 && !spotlight && tripFilter === 'planned' && !isLoading && !loadError && (
-                <div className="trips-empty">
-                  <EmptyState scene="dashboard" title={t('dashboard.emptyTitle')} />
-                </div>
-              )}
-
-              <div className={`trips${viewMode === 'list' ? ' list-view' : ''}`}>
+                {showFirstTripPrompt && (
+                  <p className="sr-only" role="status">
+                    {t('dashboard.emptyTitle')}
+                  </p>
+                )}
+                <div className={`trips${viewMode === 'list' ? ' list-view' : ''}`}>
                 {gridTrips.map(trip => (
                   <TripCard
                     key={trip.id}
@@ -259,7 +265,10 @@ function DashboardPageDesktop(): React.ReactElement {
                   </>
                 )}
                 {tripFilter === 'planned' && !search.active && !isLoading && (
-                  <button type="button" className="add-trip-card" onClick={() => { setEditingTrip(null); setShowForm(true) }}>
+                  <button type="button"
+                      className={showFirstTripPrompt ? 'add-trip-card col-span-full' : 'add-trip-card'}
+                      onClick={openCreate}
+                    >
                     <div>
                       <div className="circ"><Plus size={20} /></div>
                       <div className="ttl">{t('dashboard.newTrip')}</div>
@@ -274,7 +283,7 @@ function DashboardPageDesktop(): React.ReactElement {
           {sidebarVisible && (
             <aside className="page-sidebar">
               {showCurrency && <CurrencyTool />}
-              {showCollections && <CollectionsWidget onOpen={() => navigate('/collections')} />}
+              {showCollections && <CollectionsWidget onOpen={() => navigate(PLACES_ROOT)} />}
               {showTimezones && <TimezoneTool locale={locale} />}
               {showUpcoming && <UpcomingTool items={upcoming} locale={locale} onOpen={(tripId) => navigate(`/trips/${tripId}`)} />}
               <PluginWidgets plugins={widgetPlugins} tripId={spotlight ? String(spotlight.id) : null} />
@@ -285,8 +294,8 @@ function DashboardPageDesktop(): React.ReactElement {
 
       <button type="button"
         className="fab-new-trip"
-        onClick={() => { setEditingTrip(null); setShowForm(true) }}
-        aria-label={t('dashboard.newTrip')}
+          onClick={openCreate}
+          aria-label={t('dashboard.newTrip')}
         title={t('dashboard.newTrip')}
       >
         <Plus size={22} strokeWidth={2.4} />
@@ -368,7 +377,7 @@ function BoardingPassHero({ trip, bundle, locale, onOpen, onEdit, onCopy, onArch
     : status === 'today' ? t('dashboard.hero.badgeToday')
     : status === 'tomorrow' ? t('dashboard.hero.badgeTomorrow')
     : status === 'future' ? t('dashboard.hero.badgeNext')
-    : t('dashboard.hero.badgeRecent')
+    : null
 
   const passCells = (
     <>
@@ -440,9 +449,14 @@ function BoardingPassHero({ trip, bundle, locale, onOpen, onEdit, onCopy, onArch
       <div className="scrim" />
       <div className="hero-content">
         <div className="hero-top">
-          <div className="hero-badge">
-            {status === 'ongoing' && <span className="pulse" />}
-            {badge}
+          <div className="hero-labels">
+            {badge && (
+              <span className="hero-badge">
+                {status === 'ongoing' && <span className="pulse" />}
+                {badge}
+              </span>
+            )}
+            <TripTagChips tags={trip.tags} limit={3} chipClassName="hero-badge min-w-0 max-w-full" />
           </div>
           <div className="hero-tools">
             <button type="button" className="hero-tool" aria-label={t('common.edit')} title={t('common.edit')} onClick={(e) => stop(e, onEdit)}><Edit2 size={17} strokeWidth={2.2} /></button>
@@ -597,12 +611,12 @@ function TripCard({ trip, locale, badges, matchedPlaces, onOpen, onEdit, onCopy,
   const end = splitDate(trip.end_date, locale)
   const until = daysUntil(trip.start_date)
 
-  const statusClass = status === 'ongoing' ? '' : status === 'past' ? 'completed' : status === 'future' || status === 'today' || status === 'tomorrow' ? 'upcoming' : 'idea'
+  const statusClass = status === 'ongoing' ? '' : status ? 'upcoming' : 'idea'
   const statusLabel = status === 'ongoing' ? t('dashboard.mobile.liveNow')
     : status === 'today' ? t('dashboard.status.today')
     : status === 'tomorrow' ? t('dashboard.status.tomorrow')
     : status === 'future' && until !== null ? (until > 60 ? t('dashboard.mobile.inMonths', { count: Math.round(until / 30) }) : t('dashboard.mobile.inDays', { count: until }))
-    : status === 'past' ? t('dashboard.mobile.completed')
+    : status === 'past' ? null
     : t('dashboard.card.idea')
 
   const stop = (e: React.MouseEvent, fn: () => void) => { e.stopPropagation(); fn() }
@@ -621,12 +635,20 @@ function TripCard({ trip, locale, badges, matchedPlaces, onOpen, onEdit, onCopy,
         {trip.cover_image
           ? <img src={trip.cover_image} alt={trip.title} />
           : <div style={{ width: '100%', height: '100%', background: tripGradient(trip.id) }} />}
-        <div className={`trip-status ${statusClass}`}><span className="indicator" /> {statusLabel}</div>
-        <div className="trip-actions">
-          <button type="button" className="trip-action-btn" aria-label={t('common.edit')} title={t('common.edit')} onClick={(e) => stop(e, onEdit)}><Edit2 size={17} strokeWidth={2.2} /></button>
-          <button type="button" className="trip-action-btn" aria-label={t('dashboard.aria.duplicate')} title={t('dashboard.aria.duplicate')} onClick={(e) => stop(e, onCopy)}><Copy size={17} strokeWidth={2.2} /></button>
-          <button type="button" className="trip-action-btn" aria-label={archiveLabel} title={archiveLabel} onClick={(e) => stop(e, onArchive)}>{trip.is_archived ? <ArchiveRestore size={17} strokeWidth={2.2} /> : <Archive size={17} strokeWidth={2.2} />}</button>
-          <button type="button" className="trip-action-btn" aria-label={t('common.delete')} title={t('common.delete')} onClick={(e) => stop(e, onDelete)}><Trash2 size={17} strokeWidth={2.2} /></button>
+        <div className="trip-cover-top">
+          <div className="trip-cover-labels">
+            {statusLabel && <div className={`trip-status ${statusClass}`}>
+              <span className="indicator" aria-hidden="true" />
+              {statusLabel}
+            </div>}
+            <TripTagChips tags={trip.tags} limit={3} chipClassName="hero-badge min-w-0 max-w-full" className="trip-card-tags" />
+          </div>
+          <div className="trip-actions">
+            <button type="button" className="trip-action-btn" aria-label={t('common.edit')} title={t('common.edit')} onClick={(e) => stop(e, onEdit)}><Edit2 size={17} strokeWidth={2.2} /></button>
+            <button type="button" className="trip-action-btn" aria-label={t('dashboard.aria.duplicate')} title={t('dashboard.aria.duplicate')} onClick={(e) => stop(e, onCopy)}><Copy size={17} strokeWidth={2.2} /></button>
+            <button type="button" className="trip-action-btn" aria-label={archiveLabel} title={archiveLabel} onClick={(e) => stop(e, onArchive)}>{trip.is_archived ? <ArchiveRestore size={17} strokeWidth={2.2} /> : <Archive size={17} strokeWidth={2.2} />}</button>
+            <button type="button" className="trip-action-btn" aria-label={t('common.delete')} title={t('common.delete')} onClick={(e) => stop(e, onDelete)}><Trash2 size={17} strokeWidth={2.2} /></button>
+          </div>
         </div>
         <div className="trip-cover-content">
           <h3 className="trip-name">{trip.title}</h3>

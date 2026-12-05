@@ -1,6 +1,7 @@
 import React from 'react'
 import type { CollectionStatus } from '@trek/shared'
 import type { TranslationFn } from '../../types'
+import { Tooltip } from '../shared/Tooltip'
 import { STATUS_META, nextStatus } from './collectionStatus'
 
 interface StatusBadgeProps {
@@ -48,7 +49,15 @@ export default function StatusBadge({ status, onChange, showLabel = true, size =
   const className = `inline-flex items-center gap-1.5 rounded-full text-[11px] leading-none border backdrop-blur-md ${showLabel ? 'px-2.5 py-1' : 'p-1.5'} ${skin}`
 
   if (!interactive) {
-    return <span className={className} title={label}>{content}</span>
+    // Without its word the badge is only an icon: name it and say it on hover.
+    if (!showLabel) {
+      return (
+        <Tooltip label={label}>
+          <span className={className} role="img" aria-label={label}>{content}</span>
+        </Tooltip>
+      )
+    }
+    return <span className={className}>{content}</span>
   }
 
   // Rendered as a role=button span (not a native <button type="button">) on purpose: inside
@@ -56,16 +65,17 @@ export default function StatusBadge({ status, onChange, showLabel = true, size =
   // pill's background/border/padding, and the pill also has to sit inside the
   // grid card's own clickable element without nesting one button in another.
   return (
+    <Tooltip label={`${label}, ${t('collections.status.cycleHint')}`}>
     <span
       role="button"
       tabIndex={0}
       onClick={cycle}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') cycle(e) }}
-      title={`${label} — ${t('collections.status.cycleHint')}`}
       aria-label={label}
       className={`${className} transition-transform hover:scale-110 active:scale-95 cursor-pointer select-none`}
     >
       {content}
     </span>
+    </Tooltip>
   )
 }

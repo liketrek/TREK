@@ -113,11 +113,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Zet functies alleen voor deze reis aan of uit. Dit geldt voor iedereen op de reis.',
   'trip.addons.thisTripOnly': 'Alleen deze reis',
   'trip.form.coverTitle': 'Omslagfoto',
-  'trip.form.coverHint': 'Staat op de kaart van de reis en bovenaan de planner.',
   'trip.form.aboutTitle': 'Naam en beschrijving',
-  'trip.form.aboutHint': 'Hoe de reis heet en waar hij over gaat.',
   'trip.form.whenTitle': 'Data en valuta',
-  'trip.form.whenHint': 'Wanneer de reis is, in welke valuta wordt betaald en wanneer je een herinnering krijgt.',
   'trip.tabs.journal': 'Dagboek',
   'trip.journal.title': 'Dagboek',
   'trip.journal.hint':

@@ -59,6 +59,7 @@ import { AirtrailModule } from './integrations/airtrail.module';
 import { DawarichModule } from './integrations/dawarich.module';
 import { JourneyRecordingsModule } from './journey-recordings/journey-recordings.module';
 import { JourneyAccessModule } from './journey/journey-access.module';
+import { JourneyEntriesFromPhotosModule } from './journey/journey-entries-from-photos.module';
 import { JourneyModule } from './journey/journey.module';
 import { TripJournalLinkModule } from './journey/trip-journal-link.module';
 import { LlmParseModule } from './llm-parse/llm-parse.module';
@@ -76,10 +77,15 @@ import { PaddleObstaclesModule } from './paddle-obstacles/paddle-obstacles.modul
 import { PaddleRoutingModule } from './paddle-routing/paddle-routing.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { PhotosModule } from './photos/photos.module';
+import { PlaceActivitiesModule } from './place-activities/place-activities.module';
 import { PlaceContribModule } from './place-contrib/place-contrib.module';
 import { PlaceEnrichmentModule } from './place-enrichment/place-enrichment.module';
 import { PlaceImportModule } from './place-import/place-import.module';
 import { PlaceShadowModule } from './place-shadow/place-shadow.module';
+import { PlaceHistoryModule } from './places-library/place-history.module';
+import { PlaceVisitsModule } from './places-library/place-visits.module';
+import { PlaceVotesModule } from './places-library/place-votes.module';
+import { PlacesLibraryModule } from './places-library/places-library.module';
 import { PlacesModule } from './places/places.module';
 import { PlatformModule } from './platform/platform.module';
 import { SpaFallbackFilter } from './platform/spa-fallback.filter';
@@ -96,6 +102,7 @@ import { RoutingRelayModule } from './routing-relay/routing-relay.module';
 import { SchedulingModule } from './scheduling/scheduling.module';
 import { SchoolHolidaysModule } from './school-holidays/school-holidays.module';
 import { ServiceIdentityModule } from './service-identity/service-identity.module';
+import { SessionActivityModule } from './sessions/session-activity.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { SettingsModule } from './settings/settings.module';
 import { ShareModule } from './share/share.module';
@@ -106,6 +113,7 @@ import { TagsModule } from './tags/tags.module';
 import { TodoModule } from './todo/todo.module';
 import { ToursModule } from './tours/tours.module';
 import { TransitModule } from './transit/transit.module';
+import { TripCollectionsModule } from './trip-collections/trip-collections.module';
 import { TripInviteModule } from './trip-invite/trip-invite.module';
 import { TripAccessService } from './trip-membership/trip-access.service';
 import { TripMembershipModule } from './trip-membership/trip-membership.module';
@@ -130,6 +138,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     RealtimeModule,
     RealtimeGatewayModule,
     JourneyAccessModule,
+    SessionActivityModule,
     SchedulingModule,
     McpModule.forRoot({
       accessPolicy: trekMcpAccessPolicy,
@@ -198,8 +207,15 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     DawarichModule,
     JourneyModule,
     JourneyRecordingsModule,
+    JourneyEntriesFromPhotosModule,
     TripJournalLinkModule,
     CollectionsModule,
+    PlacesLibraryModule,
+    PlaceVisitsModule,
+    PlaceVotesModule,
+    PlaceHistoryModule,
+    PlaceActivitiesModule,
+    TripCollectionsModule,
     ShareModule,
     TripInviteModule,
     TransitModule,

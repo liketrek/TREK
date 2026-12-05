@@ -31,11 +31,9 @@ export interface User {
 }
 
 /**
- * A trips row as the database holds it, derived from the generated table type
- * so it cannot drift from the schema (currency, is_archived and reminder_days
- * are nullable columns, and feed_token and reminder_sent_for exist).
+ * A trip row with its custom tags decoded from storage.
  */
-export type Trip = Selectable<TripsTable>;
+export type Trip = Omit<Selectable<TripsTable>, 'tags_json'> & { tags?: string[] };
 
 export interface Day {
   id: number;

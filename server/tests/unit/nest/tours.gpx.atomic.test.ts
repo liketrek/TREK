@@ -42,6 +42,7 @@ import {
   createTestJourneyEntryPhotosRepo,
 } from '../../helpers/journey-repos';
 import { buildMapsService } from '../../helpers/maps-service';
+import { passThroughPlaceChanges } from '../../helpers/place-changes';
 import { buildPlaceImportService } from '../../helpers/place-import';
 import { makeStorageFixture } from '../../helpers/storage-fixture';
 import { resetTestDb } from '../../helpers/test-db';
@@ -141,6 +142,7 @@ async function makePlacesService(): Promise<PlacesService> {
     await createTestBudgetItemsRepo(testDb),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    passThroughPlaceChanges(),
   );
 }
 

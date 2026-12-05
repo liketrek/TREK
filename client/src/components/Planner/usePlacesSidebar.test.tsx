@@ -1,4 +1,4 @@
-// FE-PLANNER-PSHOOK-001 to FE-PLANNER-PSHOOK-060
+// FE-PLANNER-PSHOOK-001 to FE-PLANNER-PSHOOK-061
 import { http, HttpResponse } from 'msw';
 import userEvent from '@testing-library/user-event';
 import { render, screen, fireEvent, act, waitFor } from '../../../tests/helpers/render';
@@ -10,6 +10,7 @@ import { useTripStore } from '../../store/tripStore';
 import { usePermissionsStore } from '../../store/permissionsStore';
 import { useAddonStore } from '../../store/addonStore';
 import { useSaveToCollectionStore } from '../../store/saveToCollectionStore';
+import { usePlaceVisitsStore } from '../../store/placeVisitsStore';
 import { ContextMenu } from '../shared/ContextMenu';
 import type { Place } from '../../types';
 import { usePlacesSidebar, type PlacesSidebarProps, type SidebarState } from './usePlacesSidebar';
@@ -201,7 +202,7 @@ describe('usePlacesSidebar filtering', () => {
     expect(S.hasTracks).toBe(false);
     expect(names()).toEqual(expect.arrayContaining(['Legacy track', 'Ordinary place']));
     expect(names()).not.toContain('Tour place');
-    expect(S.filterCounts).toEqual({ all: 2, unplanned: 2, planned: 0, tracks: 1 });
+    expect(S.filterCounts).toEqual({ all: 2, unplanned: 2, planned: 0, visited: 0, tracks: 1 });
     expect(S.localities).toEqual([{ country: 'Austria', count: 2, regions: [] }]);
 
     act(() => { S.setRatingFilter(4); });
@@ -219,7 +220,7 @@ describe('usePlacesSidebar filtering', () => {
     })} />);
 
     expect(S.hasTracks).toBe(true);
-    expect(S.filterCounts).toEqual({ all: 2, unplanned: 2, planned: 0, tracks: 2 });
+    expect(S.filterCounts).toEqual({ all: 2, unplanned: 2, planned: 0, visited: 0, tracks: 2 });
     act(() => { S.setFilter('tracks'); });
     expect(names()).toEqual(expect.arrayContaining(['Legacy track', 'Dormant Tour']));
   });
@@ -776,14 +777,14 @@ describe('usePlacesSidebar filter panel', () => {
     const other = buildPlace({ id: 3, name: 'Beta', category_id: null });
     const assignments = { '9': [buildAssignment({ place: planned, day_id: 9 })] };
     render(<Host {...makeProps({ places: [planned, loose, other], assignments })} />);
-    expect(S.filterCounts).toEqual({ all: 3, unplanned: 2, planned: 1, tracks: 1 });
+    expect(S.filterCounts).toEqual({ all: 3, unplanned: 2, planned: 1, visited: 0, tracks: 1 });
 
     act(() => { S.setSearch('alpha'); });
     act(() => { S.setRatingFilter(5); });
-    expect(S.filterCounts).toEqual({ all: 2, unplanned: 1, planned: 1, tracks: 1 });
+    expect(S.filterCounts).toEqual({ all: 2, unplanned: 1, planned: 1, visited: 0, tracks: 1 });
 
     act(() => { S.setCategoryFilters(new Set(['uncategorized'])); });
-    expect(S.filterCounts).toEqual({ all: 0, unplanned: 0, planned: 0, tracks: 0 });
+    expect(S.filterCounts).toEqual({ all: 0, unplanned: 0, planned: 0, visited: 0, tracks: 0 });
   });
 
   it('FE-PLANNER-PSHOOK-054: while a day is open "planned" counts that day only', () => {
@@ -804,6 +805,29 @@ describe('usePlacesSidebar filter panel', () => {
     act(() => { S.pickFilter('planned'); });
     expect(useTripStore.getState().placesFilter).toBe('planned');
     expect(S.selectedIds.size).toBe(0);
+  });
+
+  it('FE-PLANNER-PSHOOK-061: the places the reader visited are counted, offered and filtered (PLC-23)', async () => {
+    const userId = useAuthStore.getState().user?.id;
+    const entry = { placeIds: [2], places: [] };
+    // The answer is held back until the first render is checked: an async mock
+    // that set the store before its first await would answer inside the render.
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => { answer = resolve; });
+    const loadTripVisited = vi.fn(async () => {
+      await answered;
+      usePlaceVisitsStore.setState({ visited: { [`${userId}:1`]: entry } });
+      return entry;
+    });
+    usePlaceVisitsStore.setState({ visited: {}, loadTripVisited });
+    render(<Host {...makeProps({ places: [buildPlace({ id: 1, name: 'Alpha' }), buildPlace({ id: 2, name: 'Beta' })] })} />);
+    expect(S.hasVisited).toBe(false);
+    await act(async () => { answer(); await answered; });
+    await waitFor(() => expect(S.filterCounts.visited).toBe(1));
+    expect(loadTripVisited).toHaveBeenCalledWith(1);
+    expect(S.hasVisited).toBe(true);
+    act(() => { S.pickFilter('visited'); });
+    expect(names()).toEqual(['Beta']);
   });
 
 });

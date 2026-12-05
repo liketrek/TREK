@@ -9,14 +9,23 @@ import {
   type AiToolCall,
   type AiToolSpec,
 } from '../ai-connections/ai-chat-client.interface';
+import { createsBooking, withBookingConfirmation, type BookingConfirmation } from './assistant-booking-intent';
 import { activityOf, foundPlacesOf, googleIdsOf, weatherDayOf, weatherOf } from './assistant-cards.helpers';
 import type { TripCard } from './assistant-context';
 import { FOLLOW_UPS_ANSWER, followUpsOf } from './assistant-follow-ups';
+import { withChallengingHikeLimit } from './assistant-hike-intent';
 import { outputText } from './assistant-history';
 import { OPEN_TRIP_CHAT_TOOL } from './assistant-home';
 import { OPEN_JOURNEY_CHAT_TOOL } from './assistant-home-journeys';
 import { toolOutputForProvider } from './assistant-output';
-import { MAX_CARDS_PER_STEP, MAX_READS_PER_STEP, MAX_STEPS, MAX_WRITES_PER_STEP } from './assistant-tools.constants';
+import {
+  DIAGNOSTIC_PLACE_REFUSAL,
+  isDiagnosticPlaceWrite,
+  MAX_CARDS_PER_STEP,
+  MAX_READS_PER_STEP,
+  MAX_STEPS,
+  MAX_WRITES_PER_STEP,
+} from './assistant-tools.constants';
 import type { AssistantToolKind, ToolRun } from './assistant-tools.service';
 import type { AnswerInput } from './cards/card-types';
 import { answerCardOf } from './cards/registry';
@@ -26,6 +35,7 @@ import {
   ASSISTANT_PAGE_IMAGE,
   ASSISTANT_WEB_SEARCH_STEP,
   MAX_ASSISTANT_SOURCES,
+  assistantSourceTitle,
   type AssistantChangePreview,
   type AssistantErrorCode,
   type AssistantFollowUps,
@@ -34,6 +44,8 @@ import {
   type AssistantWeatherDay,
   type TrekCard,
 } from '@trek/shared';
+
+import { isDeepStrictEqual } from 'node:util';
 
 type ToolArgs = Record<string, unknown>;
 
@@ -113,6 +125,8 @@ export interface AgentDeps {
    * of to the user (a Studio turn's book check); null holds it as usual.
    */
   refusalOf?: (tool: string, args: ToolArgs) => Promise<string | null>;
+  bookingConfirmation?: BookingConfirmation | null;
+  challengingHike?: boolean;
   /** A Studio turn's page images; without it no image ever goes to the model. */
   vision?: AgentVision | null;
   /** Whether the model may search the web with its provider's own search (the admin's switch). */
@@ -139,6 +153,7 @@ interface AgentOutcome {
 }
 
 const TOO_MANY_CHANGES = `Too many changes in one step: propose at most ${MAX_WRITES_PER_STEP} at once.`;
+const CHANGE_ALREADY_PROPOSED = 'This exact change is already waiting for approval.';
 const TOO_MANY_LOOKUPS = `Too many lookups in one step: make at most ${MAX_READS_PER_STEP} at once.`;
 
 /** What a step collects while its calls run: its parts, and the weather its lookups found. */
@@ -454,7 +469,7 @@ async function streamAnswer(turn: Turn, rowId: number): Promise<StepAnswer | Age
       else if (event.type === 'finish') answer.cutOff = event.reason === 'length';
       else if (event.type === 'web-search') answer.searches.push(searchStep(deps, w, event.query));
       else if (event.type === 'source' && answer.sources.length < MAX_ASSISTANT_SOURCES) {
-        answer.sources.push({ url: event.source.url.slice(0, 2000), title: event.source.title.slice(0, 200) });
+        answer.sources.push({ url: event.source.url.slice(0, 2000), title: assistantSourceTitle(event.source.title) });
       }
     }
     return answer;
@@ -486,16 +501,27 @@ async function streamAnswer(turn: Turn, rowId: number): Promise<StepAnswer | Age
 async function runCalls(turn: Turn, calls: AiToolCall[], collected: StepParts): Promise<HeldCall[]> {
   const { deps, w, signal } = turn;
   const writes = calls.filter((call) => deps.tools.kindOf(call.name, call.args) === 'write').length;
+  const onlyBooking = calls.filter((call) => createsBooking(call.name)).length === 1;
   const held: HeldCall[] = [];
   let reads = 0;
   const runOne = async (call: AiToolCall): Promise<void> => {
     if (signal.aborted) return;
     const kind = deps.tools.kindOf(call.name, call.args);
     let prepared = kind ? deps.tools.pinArgs(call.name, call.args) : { error: `Unknown tool: ${call.name}` };
+    if (!('error' in prepared)) {
+      prepared = { args: withChallengingHikeLimit(call.name, prepared.args, deps.challengingHike) };
+    }
     const unknownPlace = 'error' in prepared ? null : placeIdRefusal(call.name, prepared.args, turn.knownPlaceIds);
     if (unknownPlace) prepared = { error: unknownPlace };
     if (kind === 'write' && !('error' in prepared)) {
-      const refused = await deps.refusalOf?.(call.name, prepared.args);
+      const args = withBookingConfirmation(call.name, prepared.args, deps.bookingConfirmation, onlyBooking);
+      prepared = { args };
+      const duplicate = held.some((change) => change.toolName === call.name && isDeepStrictEqual(change.args, args));
+      const refused = isDiagnosticPlaceWrite(call.name, args)
+        ? DIAGNOSTIC_PLACE_REFUSAL
+        : duplicate
+          ? CHANGE_ALREADY_PROPOSED
+          : await deps.refusalOf?.(call.name, args);
       if (refused) prepared = { error: refused };
     }
     if (kind === 'read' && !('error' in prepared)) reads += 1;

@@ -1,7 +1,11 @@
 import {
+  journeyGpxImportRequestSchema,
+  journeyRecordedDaySchema,
   journeyRecordingDateSchema,
+  journeyRecordingDeleteQuerySchema,
   journeyRecordingPreviewRequestSchema,
   journeyRecordingSaveRequestSchema,
+  oneRecordingPerDay,
   recordingStats,
 } from './journey-recordings.schema';
 
@@ -115,5 +119,64 @@ describe('recordingStats', () => {
       firstAt: null,
       lastAt: null,
     });
+  });
+});
+
+describe('journeyRecordedDaySchema', () => {
+  it('JRNREC-SCHEMA-006: reads a day kept from a GPX file, its pieces as tracks', () => {
+    const day = {
+      id: 1,
+      date: '2026-05-14',
+      source: 'gpx',
+      sourceKind: 'tracks',
+      utcOffsetMinutes: 120,
+      window: { from: '2026-05-13T22:00:00.000Z', to: '2026-05-14T22:00:00.000Z' },
+      segments: [],
+      stats: recordingStats([]),
+      truncated: false,
+      provisional: false,
+      fetchedAt: '2026-05-15T08:00:00.000Z',
+      contentHash: HASH,
+      importedBy: null,
+      savedAt: '2026-05-15T08:00:00.000Z',
+    };
+    expect(journeyRecordedDaySchema.safeParse(day).success).toBe(true);
+    expect(journeyRecordedDaySchema.safeParse({ ...day, source: 'strava' }).success).toBe(false);
+  });
+});
+
+describe('oneRecordingPerDay', () => {
+  it('JRNREC-SCHEMA-007: keeps one day per date, the GPX one where both sources kept it, earliest first', () => {
+    const days = [
+      { date: '2026-05-15', source: 'dawarich' as const, id: 1 },
+      { date: '2026-05-14', source: 'gpx' as const, id: 2 },
+      { date: '2026-05-14', source: 'dawarich' as const, id: 3 },
+      { date: '2026-05-16', source: 'gpx' as const, id: 4 },
+      { date: '2026-05-16', source: 'dawarich' as const, id: 5 },
+    ];
+    expect(oneRecordingPerDay(days).map((day) => day.id)).toEqual([2, 1, 4]);
+    expect(oneRecordingPerDay([])).toEqual([]);
+  });
+});
+
+describe('journeyGpxImportRequestSchema', () => {
+  it('JRNREC-SCHEMA-008: reads the multipart fields, the offset as whole minutes within the zones there are', () => {
+    expect(journeyGpxImportRequestSchema.parse({})).toEqual({});
+    expect(journeyGpxImportRequestSchema.parse({ date: '2026-05-14', utcOffsetMinutes: '-300' })).toEqual({
+      date: '2026-05-14',
+      utcOffsetMinutes: -300,
+    });
+    expect(journeyGpxImportRequestSchema.safeParse({ utcOffsetMinutes: '900' }).success).toBe(false);
+    expect(journeyGpxImportRequestSchema.safeParse({ utcOffsetMinutes: '1.5' }).success).toBe(false);
+    expect(journeyGpxImportRequestSchema.safeParse({ utcOffsetMinutes: 'abc' }).success).toBe(false);
+    expect(journeyGpxImportRequestSchema.safeParse({ date: '2026-02-30' }).success).toBe(false);
+  });
+});
+
+describe('journeyRecordingDeleteQuerySchema', () => {
+  it('JRNREC-SCHEMA-009: names a known source or none', () => {
+    expect(journeyRecordingDeleteQuerySchema.parse({})).toEqual({});
+    expect(journeyRecordingDeleteQuerySchema.parse({ source: 'gpx' })).toEqual({ source: 'gpx' });
+    expect(journeyRecordingDeleteQuerySchema.safeParse({ source: 'strava' }).success).toBe(false);
   });
 });

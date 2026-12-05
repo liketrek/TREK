@@ -121,10 +121,14 @@ describe('MCollabChat', () => {
     expect(screen.queryByRole('button', { name: 'collab.chat.messageOptions' })).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-CCHAT-003: falls back to the empty state when the first page fails', async () => {
+  it('FE-MOB-CCHAT-003: distinguishes a failed load from an empty chat and retries', async () => {
     serveMessages([], { initialFails: true })
     await renderChat()
-    expect(screen.getByText('collab.chat.empty')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('common.errorPanelTitle')
+    expect(screen.queryByText('collab.chat.empty')).not.toBeInTheDocument()
+    serveMessages([chatMsg(1)])
+    fireEvent.click(screen.getByRole('button', { name: 'common.errorRetry' }))
+    expect(await screen.findByText('Message 1')).toBeInTheDocument()
   })
 
   it('FE-MOB-CCHAT-004: collapses consecutive messages of one sender into a single group', async () => {
@@ -460,7 +464,9 @@ describe('MCollabChat', () => {
 
     doubleTap(bubble(0))
     expect(screen.queryByRole('button', { name: 'common.delete' })).not.toBeInTheDocument()
-    fireEvent.pointerDown(document.body)
+    const backdrop = screen.getByRole('dialog').closest('[role="presentation"]')
+    if (!backdrop) throw new Error('Expected the dialog backdrop')
+    fireEvent.click(backdrop)
 
     doubleTap(bubble(1))
     fireEvent.click(screen.getByRole('button', { name: 'common.delete' }))
@@ -488,14 +494,14 @@ describe('MCollabChat', () => {
     expect(screen.getByText('Mine')).toBeInTheDocument()
   })
 
-  it('FE-MOB-CCHAT-026: a pointer down outside the popover closes it', async () => {
+  it('FE-MOB-CCHAT-026: tapping outside the action sheet closes it', async () => {
     serveMessages([chatMsg(1)])
     await renderChat()
 
     doubleTap(bubble())
     expect(screen.getByRole('button', { name: 'collab.chat.reply' })).toBeInTheDocument()
 
-    fireEvent.pointerDown(document.body)
+    fireEvent.click(screen.getByRole('dialog').closest('[role="presentation"]')!)
     expect(screen.queryByRole('button', { name: 'collab.chat.reply' })).not.toBeInTheDocument()
   })
 
@@ -506,6 +512,16 @@ describe('MCollabChat', () => {
     doubleTap(bubble())
     fireEvent.pointerDown(screen.getByRole('button', { name: '👏' }))
     expect(screen.getByRole('button', { name: 'collab.chat.reply' })).toBeInTheDocument()
+  })
+
+  it('opens the options with one tap and leaves the keyboard focus in the reply field', async () => {
+    serveMessages([chatMsg(1)])
+    await renderChat()
+    bubble().focus()
+    fireEvent.click(bubble())
+    expect(screen.getByRole('dialog', { name: 'collab.chat.messageOptions' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'collab.chat.reply' }))
+    expect(screen.getByPlaceholderText('collab.chat.placeholder')).toHaveFocus()
   })
 
   it('FE-MOB-CCHAT-028: applies remote create, delete and reaction events once each', async () => {

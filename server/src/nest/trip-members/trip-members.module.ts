@@ -8,6 +8,7 @@ import { BudgetModule } from '../budget/budget.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { RealtimeModule } from '../realtime/realtime.module';
+import { TripMembershipModule } from '../trip-membership/trip-membership.module';
 import { TripMemberWritesService } from './trip-member-writes.service';
 import { TripMembersController } from './trip-members.controller';
 import { TripMembersService } from './trip-members.service';
@@ -37,6 +38,7 @@ import { Module } from '@nestjs/common';
     AuthModule,
     BudgetModule,
     AddonsModule,
+    TripMembershipModule,
     MikroOrmModule.forFeature([Trips, TripMembers, Users]),
   ],
   controllers: [TripMembersController],

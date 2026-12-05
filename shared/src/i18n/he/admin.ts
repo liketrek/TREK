@@ -859,8 +859,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'הרשאות',
   'admin.addons.catalog.journey.name': 'יומן מסע',
   'admin.addons.catalog.journey.description': 'מעקב טיולים ויומן מסע עם צ׳ק-אינים, תמונות וסיפורים יומיים',
-  'admin.addons.catalog.collections.name': 'אוספים',
-  'admin.addons.catalog.collections.description': 'איסוף מקומות מכל טיול לרשימות עם שם ושימוש חוזר בהם',
+  'admin.addons.catalog.collections.name': 'המקומות שלי',
+  'admin.addons.catalog.collections.description':
+    'כל מקום מהטיולים והרשימות שלכם בתצוגה אחת, עם רשימות בשם לאיסוף ולשימוש חוזר',
   'admin.passkey.title': 'התחברות עם מפתח גישה',
   'admin.passkey.cardHint': 'אפשרו למשתמשים להתחבר עם מפתחות גישה (WebAuthn). כבוי כברירת מחדל.',
   'admin.passkey.login': 'הפעלת התחברות עם מפתח גישה',
@@ -995,7 +996,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.name': 'בינה מלאכותית',
   'admin.addons.ai.description': 'חיבור אחד לעוזר ולייבוא הזמנות. MCP מאפשר לאפליקציות AI אחרות להשתמש ב-TREK.',
   'admin.addons.ai.setup': 'הגדרת AI',
-  'admin.addons.ai.dialogSub': 'החיבור שהעוזר והפענוח באמצעות AI חולקים, ומה כל אחד מהם רשאי לעשות.',
   'admin.addons.ai.tab.connection': 'חיבור',
   'admin.addons.ai.parsing.readsWith': 'קורא הזמנות עם',
   'admin.addons.ai.parsing.own': 'חיבור משלו',
@@ -1096,6 +1096,9 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'תודה. פרטי המקומות משותפים עכשיו.',
   'admin.servicesCard.title': 'חיפוש מקומות וניווט',
   'admin.servicesCard.hint': 'השירותים של TREK עצמו, איזה ספק עונה לחיפוש ולתחבורה ציבורית, ויומן החיפוש.',
+  'admin.atlasCompare.subtitle':
+    'מטיילים במופע הזה רואים את דירוג ה-Atlas ואת התגים של כולם. כל משתמש עדיין יכול להסתיר את עצמו.',
+  'admin.atlasCompare.title': 'דירוג ופרופילים',
 };
 
 export default admin;

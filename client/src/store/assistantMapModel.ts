@@ -1,4 +1,11 @@
-import type { AssistantActivityArea, AssistantApplied, AssistantChangeEffect, AssistantMessage } from '@trek/shared';
+import {
+  editedPlaceEffect,
+  type AssistantActivityArea,
+  type AssistantApplied,
+  type AssistantChangeEffect,
+  type AssistantMessage,
+  type AssistantPlanEdits,
+} from '@trek/shared';
 import type { Assignment, AssignmentsMap } from '../types';
 
 /**
@@ -22,11 +29,18 @@ export function blockKeyOf(toolCallIds: readonly string[]): string {
 }
 
 /** The effect each change of the thread has on the day plan, by its call. */
-export function changeEffects(messages: readonly AssistantMessage[]): Map<string, AssistantChangeEffect> {
+export function changeEffects(
+  messages: readonly AssistantMessage[],
+  edits: Readonly<Record<string, AssistantPlanEdits>> = {},
+  live?: { toolCallId: string; edits: AssistantPlanEdits } | null
+): Map<string, AssistantChangeEffect> {
   const effects = new Map<string, AssistantChangeEffect>();
   for (const m of messages) {
     for (const p of m.parts) {
-      if (p.type === 'data-trek-change' && p.data.effect) effects.set(p.data.toolCallId, p.data.effect);
+      if (p.type !== 'data-trek-change') continue;
+      const { toolCallId } = p.data;
+      const effect = editedPlaceEffect(p.data, live?.toolCallId === toolCallId ? live.edits : edits[toolCallId]);
+      if (effect) effects.set(toolCallId, effect);
     }
   }
   return effects;
@@ -58,8 +72,9 @@ export interface GhostCandidate {
  * order of the chat. Discarded, expired and failed changes are not, and
  * neither is a removal: what goes is already on the map.
  */
-export function ghostCandidates(messages: readonly AssistantMessage[]): GhostCandidate[] {
-  const effects = changeEffects(messages);
+export function ghostCandidates(...args: Parameters<typeof changeEffects>): GhostCandidate[] {
+  const [messages] = args;
+  const effects = changeEffects(...args);
   if (effects.size === 0) return [];
   const receipts = receiptsOf(messages);
   const candidates: GhostCandidate[] = [];

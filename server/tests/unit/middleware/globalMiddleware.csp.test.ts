@@ -2,7 +2,7 @@ import { applyGlobalMiddleware, routingCspOrigins } from '../../../src/middlewar
 
 import express from 'express';
 import request from 'supertest';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 
 async function directiveSources(name: string): Promise<string[]> {
   const app = express();
@@ -273,5 +273,89 @@ describe('connect-src with a self-hosted router', () => {
     expect(connect).toContain('https://osrm.example.org');
     // The public hosts stay, so an instance can be switched back without another deploy.
     expect(connect).toContain('https://routing.openstreetmap.de/');
+  });
+});
+
+describe("connect-src with the operator's own map hosts (MAP_EXTRA_CONNECT_HOSTS)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('CSP-MAPHOST-001: names nothing beyond the shipped hosts while the variable is unset', async () => {
+    vi.stubEnv('MAP_EXTRA_CONNECT_HOSTS', '');
+    const sources = await connectSrcSources();
+    expect(sources).not.toContain('https://tiles.example.com');
+    expect(sources).toContain('https://tiles.openfreemap.org');
+  });
+
+  it('CSP-MAPHOST-002: adds every listed host as an https source, ports and wildcards included', async () => {
+    vi.stubEnv('MAP_EXTRA_CONNECT_HOSTS', 'Tiles.Example.com, *.maps.example.org:8443');
+    const sources = await connectSrcSources();
+    expect(sources).toContain('https://tiles.example.com');
+    expect(sources).toContain('https://*.maps.example.org:8443');
+    // The shipped hosts stay, so an operator's list only ever adds.
+    expect(sources).toContain('https://tiles.openfreemap.org');
+  });
+
+  it('CSP-MAPHOST-003: an entry outside the grammar widens nothing, even where the boot check was skipped', async () => {
+    vi.stubEnv('MAP_EXTRA_CONNECT_HOSTS', "tiles.example.com,https://evil.example.com,*.com,'unsafe-inline'");
+    const sources = await connectSrcSources();
+    expect(sources).toContain('https://tiles.example.com');
+    expect(sources.filter((source) => source.includes('evil') || source === 'https://*.com')).toEqual([]);
+    expect(sources).not.toContain("'unsafe-inline'");
+  });
+});
+
+describe('connect-src as shipped', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('CSP-SHIPPED-001: lists exactly the shipped sources, in the order they always had', async () => {
+    // The tile hosts come from the list the client shares (shared/src/maps/map-defaults.ts);
+    // moving them there must not change one byte of the policy an install sends.
+    vi.stubEnv('MAP_EXTRA_CONNECT_HOSTS', '');
+    expect((await connectSrcSources()).join(' ')).toBe(
+      [
+        "'self'",
+        'ws:',
+        'wss:',
+        'https://nominatim.openstreetmap.org',
+        'https://elevation-tiles-prod.s3.amazonaws.com',
+        'https://overpass-api.de',
+        'https://places.googleapis.com',
+        'https://api.openweathermap.org',
+        'https://en.wikipedia.org',
+        'https://commons.wikimedia.org',
+        'https://basemaps.cartocdn.com',
+        'https://*.basemaps.cartocdn.com',
+        'https://tile.openstreetmap.org',
+        'https://*.tile.openstreetmap.org',
+        'https://tile.openstreetmap.de',
+        'https://tiles.stadiamaps.com',
+        'https://tile.opentopomap.org',
+        'https://*.tile.opentopomap.org',
+        'https://server.arcgisonline.com',
+        'https://tiles.openseamap.org',
+        'https://tiles.opensnowmap.org',
+        'https://tile.openmaps.fr',
+        'https://a.tile-cyclosm.openstreetmap.fr',
+        'https://b.tile-cyclosm.openstreetmap.fr',
+        'https://c.tile-cyclosm.openstreetmap.fr',
+        'https://*.is.autonavi.com',
+        'https://unpkg.com',
+        'https://open-meteo.com',
+        'https://api.open-meteo.com',
+        'https://geocoding-api.open-meteo.com',
+        'https://api.frankfurter.dev',
+        'https://router.project-osrm.org/route/v1/',
+        'https://routing.openstreetmap.de/',
+        'https://valhalla1.openstreetmap.de',
+        'https://api.mapbox.com',
+        'https://*.tiles.mapbox.com',
+        'https://events.mapbox.com',
+        'https://tiles.openfreemap.org',
+      ].join(' '),
+    );
   });
 });

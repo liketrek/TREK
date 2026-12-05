@@ -824,10 +824,14 @@ export class ReservationsService {
       if (!accExists) resolvedAccId = null;
     }
     const hadStay = Boolean(resolvedAccId);
+    const referenceOrNull = (value: string | null | undefined) =>
+      typeof value === 'string' && !value.trim() ? null : value;
+    let bookingConfirmation = referenceOrNull(confirmation_number);
     if (type === 'hotel' && create_accommodation) {
       const { place_id: accPlaceId, start_day_id, end_day_id, check_in, check_out, confirmation: accConf } = create_accommodation;
       if (start_day_id && end_day_id) {
         await this.requireResolvableStay(create_accommodation);
+        const stayConfirmation = bookingConfirmation === undefined ? referenceOrNull(accConf) : bookingConfirmation;
         if (resolvedAccId) {
           const resolvedAccIdNum = accIdForRead(resolvedAccId)!;
           const priorCheckIn = await this.dayAccommodationsRepo.getCheckIn(resolvedAccIdNum);
@@ -837,11 +841,9 @@ export class ReservationsService {
             end_day_id,
             check_in: check_in || null,
             check_out: check_out || null,
-            confirmation: accConf || confirmation_number || null,
+            confirmation: stayConfirmation,
           });
-          // The stay just moved. Its stop moves with it, or it is left sitting on a
-          // day nobody sleeps there any more, hidden from the day list because it
-          // still carries this booking's id and stranded in the middle of the drive.
+          // Carry the booking's day stop to the stay's new dates and place.
           stayMirror = await this.accommodations.moveStayStop(resolvedAccIdNum, accPlaceId || null, start_day_id, check_in, {
             checkInChanged: (check_in || null) !== (priorCheckIn ?? null),
           });
@@ -853,10 +855,11 @@ export class ReservationsService {
             end_day_id,
             check_in: check_in || null,
             check_out: check_out || null,
-            confirmation: accConf || confirmation_number || null,
+            confirmation: stayConfirmation === undefined ? current.confirmation_number ?? null : stayConfirmation,
           });
           stayMirror = await this.accommodations.attachStayStop(resolvedAccId, accPlaceId, start_day_id, check_in);
         }
+        if (resolvedAccId) bookingConfirmation = stayConfirmation;
         accommodationChanged = true;
       }
     }
@@ -900,21 +903,14 @@ export class ReservationsService {
     const nextPlaceId = await this.resolvedOrNull('places', place_id !== undefined ? (place_id || null) : (current.place_id ?? null));
     const nextAssignmentId = await this.resolvedOrNull('day_assignments', assignment_id !== undefined ? (assignment_id || null) : (current.assignment_id ?? null));
 
-    // RS41. The `PlacesRepository.updatePlace`/PL11 precedent: the four
-    // legacy `COALESCE(?, col)` keep-if-null columns (`title`/`status`/
-    // `type`/`needs_review`) are resolved to their FINAL value here, in JS,
-    // against the `current` pre-image this method already holds — nothing
-    // else in this same transaction touches those four columns between the
-    // read and this write, so `current`'s snapshot is exactly what the
-    // legacy statement's own SQL-side `COALESCE` against the live row would
-    // have read.
+    // Resolve the update against the current row before writing.
     const idNum = this.rowIdNum(id);
     await this.reservationsRepo.updateReservation(idNum, {
       title: title || current.title,
       reservation_time: nextReservationTime,
       reservation_end_time: nextReservationEndTime,
       location: location !== undefined ? (location || null) : (current.location ?? null),
-      confirmation_number: confirmation_number !== undefined ? (confirmation_number || null) : (current.confirmation_number ?? null),
+      confirmation_number: bookingConfirmation !== undefined ? (bookingConfirmation || null) : (current.confirmation_number ?? null),
       notes: notes !== undefined ? (notes || null) : (current.notes ?? null),
       url: url !== undefined ? (url || null) : ((current as Reservation & { url?: string | null }).url ?? null),
       day_id: nextDayId,
@@ -932,19 +928,19 @@ export class ReservationsService {
       await this.saveEndpoints(idNum, endpoints);
     }
 
-    // Sync check-in/out to accommodation if linked
+    // Sync times and explicit confirmation edits to the linked stay.
     const resolvedMeta = nextMetadata !== undefined ? nextMetadata : (current.metadata ? decodeJson(RESERVATION_METADATA, current.metadata, `reservation ${idNum}`) : null);
-    if (resolvedAccId && resolvedMeta) {
-      const meta = decodeJson(RESERVATION_METADATA, resolvedMeta) as AccommodationTimesMeta;
+    if (resolvedAccId) {
+      const meta = resolvedMeta ? decodeJson(RESERVATION_METADATA, resolvedMeta) as AccommodationTimesMeta : null;
       const resolvedAccIdNum = accIdForRead(resolvedAccId)!;
-      if (meta.check_in_time || meta.check_in_end_time || meta.check_out_time) {
+      if (meta?.check_in_time || meta?.check_in_end_time || meta?.check_out_time) {
         await this.dayAccommodationsRepo.patchTimes(
           resolvedAccIdNum, meta.check_in_time || null, meta.check_in_end_time || null, meta.check_out_time || null,
         );
       }
-      const resolvedConf = confirmation_number !== undefined ? confirmation_number : current.confirmation_number;
-      if (resolvedConf) {
-        await this.dayAccommodationsRepo.patchConfirmation(resolvedAccIdNum, resolvedConf);
+      if (!accommodationChanged && bookingConfirmation !== undefined) {
+        await this.dayAccommodationsRepo.patchConfirmation(resolvedAccIdNum, bookingConfirmation);
+        accommodationChanged = true;
       }
     }
 

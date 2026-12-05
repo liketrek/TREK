@@ -14,6 +14,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Näita faile',
   'reservations.editTitle': 'Muuda broneeringut',
   'reservations.status': 'Olek',
+  'reservations.bookingStatus': 'Broneeringu olek',
   'reservations.datetime': 'Kuupäev ja kellaaeg',
   'reservations.startTime': 'Algusaeg',
   'reservations.endTime': 'Lõpuaeg',

@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'Konum erişimi engellendi. Cihaz ayarlarını kontrol edin; yüklü bir uygulamanın tarayıcıdan ayrı kendi konum izni vardır.',
   'map.location.unavailable': 'Konumunuz belirlenemedi.',
   'map.location.timeout': 'Konum belirleme çok uzun sürdü. Gökyüzünü daha iyi gören bir yerde tekrar deneyin.',
+  'map.placeNames.show': 'Yer adlarını göster',
+  'map.placeNames.hide': 'Yer adlarını gizle',
   'map.overview.show': 'Tüm geziyi göster',
   'map.lock.lock': 'Harita görünümünü kilitle',
   'map.lock.unlock': 'Harita seçimi takip etsin',
@@ -48,5 +50,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D için WebGL2 gerekir, bu tarayıcı ise onu sunmuyor. Harita 2D olarak kalır.',
   'map.offlineBasemap': 'Çevrimdışı harita',
   'map.offlineShowStored': 'Çevrimdışı haritayı göster',
+  'map.templateClassic': 'Klasik 2D harita şablonu',
 };
 export default map;

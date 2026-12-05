@@ -1,4 +1,4 @@
-// FE-COMP-MAP-001 to FE-COMP-MAP-036
+// FE-COMP-MAP-001 to FE-COMP-MAP-037
 import { render, screen, waitFor, within, fireEvent } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
 import { useAuthStore } from '../../store/authStore';
@@ -481,5 +481,29 @@ describe('MapSettingsTab – CARTO key', () => {
 
     await user.click(screen.getByText('Save Map'));
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ map_hide_basemap_pois: true }));
+  });
+
+  it('FE-COMP-MAP-037: MapLibre picks its own map template from the style picker and saves both keys', async () => {
+    const user = userEvent.setup();
+    const updateSettings = vi.fn().mockResolvedValue(undefined);
+    seedStore(useSettingsStore, { settings: buildSettings({ map_provider: 'maplibre-gl', map_tile_url: '' }), updateSettings });
+    render(<MapSettingsTab />);
+    expect(screen.queryByText('Map Template')).not.toBeInTheDocument();
+
+    await user.click(within(styleDropdown()).getByRole('button'));
+    await user.click(await screen.findByText('My map template'));
+    // The URL box goes, the template field and its picker follow the style picker.
+    expect(screen.queryByDisplayValue('trek:template')).not.toBeInTheDocument();
+    expect(screen.getByText('Map Template')).toBeInTheDocument();
+
+    await user.click(screen.getByText('Select template...'));
+    await user.click(await screen.findByText('OpenStreetMap DE'));
+    await user.click(screen.getByText('Save Map'));
+
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      map_provider: 'maplibre-gl',
+      maplibre_style: 'trek:template',
+      map_tile_url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+    }));
   });
 });

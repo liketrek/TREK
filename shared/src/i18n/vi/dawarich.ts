@@ -145,7 +145,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': 'Đã đánh dấu {count} điều mong muốn',
   'dawarich.bucket.skipped': '{count} mục không có tọa độ nên không kiểm tra được.',
   'dawarich.bucket.truncated': 'Chỉ những mục đầu tiên được kiểm tra. Hãy chạy lại để xử lý phần còn lại.',
-  'dawarich.bucket.visitedFrom': 'Được đánh dấu từ các bản ghi Dawarich của bạn',
   'dawarich.bucket.clearVisit': 'Hoàn tác',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -162,8 +161,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Từ Dawarich',
   'dawarich.atlas.range': 'Đã xem từ {from} đến {to}',
 
-  'dawarich.atlas.trigger': 'Điều ước và quốc gia từ bản ghi của bạn',
-  'dawarich.atlas.dialogSubtitle': 'Bản ghi của bạn nói gì về Atlas của bạn',
   'dawarich.atlas.tab.wishes': 'Danh sách điều ước',
   'dawarich.atlas.tab.countries': 'Quốc gia',
   'dawarich.atlas.window': 'Đã xem 12 tháng gần nhất.',

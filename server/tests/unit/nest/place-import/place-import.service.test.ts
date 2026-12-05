@@ -114,6 +114,16 @@ describe('PlaceImportService: files and lists', () => {
     expect(svc.tripGpxFilename('My Trip')).toBe('My-Trip.gpx');
   });
 
+  it('reads the recorded track points of a GPX file for a journey (#3085)', () => {
+    const gpx = Buffer.from(
+      '<gpx><trk><trkseg><trkpt lat="1" lon="2"><time>2026-05-14T08:00:00Z</time></trkpt></trkseg></trk></gpx>',
+    );
+    expect(svc.readGpxTrackPoints(gpx)).toEqual({
+      segments: [[{ lat: 1, lng: 2, at: Date.parse('2026-05-14T08:00:00Z') }]],
+    });
+    expect(svc.readGpxTrackPoints(Buffer.from('<kml/>'))).toBeNull();
+  });
+
   it('writes a list as GPX and reads it back', () => {
     const exported = svc.writeCollectionGpx({
       format: COLLECTION_FILE_FORMAT,

@@ -799,8 +799,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': '通知',
   'admin.addons.catalog.journey.name': '旅程',
   'admin.addons.catalog.journey.description': '旅行追踪与旅行日志，包含签到、照片和每日故事',
-  'admin.addons.catalog.collections.name': '收藏',
-  'admin.addons.catalog.collections.description': '把任意行程的地点收进命名列表，随时再次使用',
+  'admin.addons.catalog.collections.name': '我的地点',
+  'admin.addons.catalog.collections.description':
+    '你的旅行和清单中的每个地点集中在一个视图里，并提供命名清单用于收集和重复使用',
   'admin.passkey.title': '通行密钥登录',
   'admin.passkey.cardHint': '允许用户使用通行密钥（WebAuthn）登录。默认关闭。',
   'admin.passkey.login': '启用通行密钥登录',
@@ -933,7 +934,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.name': 'AI', // same-as-en
   'admin.addons.ai.description': '助手和预订导入共用一个连接。MCP 让其他 AI 应用也能使用 TREK。',
   'admin.addons.ai.setup': '设置 AI',
-  'admin.addons.ai.dialogSub': '助手和 AI 解析共用的连接，以及各自可以做什么。',
   'admin.addons.ai.tab.connection': '连接',
   'admin.addons.ai.parsing.readsWith': '读取预订所用的连接',
   'admin.addons.ai.parsing.own': '专用连接',
@@ -1033,5 +1033,7 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': '谢谢。地点详情现在已开始分享。',
   'admin.servicesCard.title': '地点搜索与路线',
   'admin.servicesCard.hint': 'TREK 自有服务、负责搜索和公共交通的提供方，以及搜索日志。',
+  'admin.atlasCompare.subtitle': '此实例上的旅行者可以看到 Atlas 排行榜和彼此的徽章。每位用户仍可自行隐藏。',
+  'admin.atlasCompare.title': '排行榜与个人资料',
 };
 export default admin;

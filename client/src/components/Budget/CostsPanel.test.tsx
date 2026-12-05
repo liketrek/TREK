@@ -173,7 +173,7 @@ describe('CostsPanel — settlements in the ledger', () => {
     )
     render(<CostsPanel tripId={1} tripMembers={tripMembers} />)
     await screen.findByText('Hotel')
-    expect(screen.getByText('Unfinished')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Unfinished' })).toBeInTheDocument()
   })
 
   // ── Notes on an expense (#1658) ────────────────────────────────────────────
@@ -944,13 +944,13 @@ describe('CostsPanel — overview', () => {
     expect(labels).toEqual(['Food & drink', 'Transport'])
     expect(within(breakdown).getByText('90 €')).toBeInTheDocument()
     expect(within(breakdown).getByText('30 €')).toBeInTheDocument()
-  })
+  });
 
-  it('FE-W5COSTS-006: an empty trip shows the empty ledger and the empty breakdown', async () => {
+  it('FE-W5COSTS-006: an empty trip shows the empty ledger without a total or category breakdown', async () => {
     mount([])
-
-    expect(await screen.findByText('No expenses yet. Add your first one.')).toBeInTheDocument()
-    expect(screen.getByText('No expenses yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No expenses yet. Add your first one.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Total trip spend' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'By category' })).toBeNull();
     expect(screen.getByText("Everyone's square")).toBeInTheDocument()
   })
 
@@ -2138,7 +2138,7 @@ describe('CostsPanel — negative amounts (#2176)', () => {
     mount([expense({ id: 320, name: 'Pending refund', category: 'misc', total_price: -50, payers: [], members: [{ user_id: 1, username: 'alice' }] })])
 
     await screen.findByText('Pending refund')
-    expect(screen.getByText('Unfinished')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Unfinished' })).toBeInTheDocument()
   })
 
   it('FE-W5COSTS-070: the category breakdown nets refunds and keeps a net-negative category listed', async () => {
@@ -2443,7 +2443,7 @@ describe('CostsPanel: a bill entered in the display currency (#2525)', () => {
 
     const card = (await screen.findByRole('region', { name: 'Final budget' })) as HTMLElement
     await user.click(await within(card).findByRole('button', { name: /You/ }))
-    expect(within(card).getAllByText('+$791.55')).toHaveLength(2)
+    await waitFor(() => expect(within(card).getAllByText('+$791.55')).toHaveLength(2))
     expect(within(card).getByText('Aparthotel Silver')).toBeInTheDocument()
     expect(within(card).getByText('$801.76')).toBeInTheDocument()
   })

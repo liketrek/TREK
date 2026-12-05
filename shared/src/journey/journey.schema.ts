@@ -1,4 +1,4 @@
-import { idSchema } from '../common/primitives.schema';
+import { idSchema, isoDateTime } from '../common/primitives.schema';
 import { journeyRecordingDateSchema } from './journey-recordings.schema';
 
 import { z } from 'zod';
@@ -126,15 +126,24 @@ export const journeyReorderEntryPhotosRequestSchema = z.object({
 });
 export type JourneyReorderEntryPhotosRequest = z.infer<typeof journeyReorderEntryPhotosRequestSchema>;
 
+/**
+ * The roles an owner hands out. 'owner' is not one of them: a journey has
+ * exactly one owner, set when it is created, and the contributor routes and
+ * tools never give that role or take it away.
+ */
+const JOURNEY_CONTRIBUTOR_ROLES = ['editor', 'viewer'] as const;
+export const journeyContributorRoleSchema = z.enum(JOURNEY_CONTRIBUTOR_ROLES);
+export type JourneyContributorRole = z.infer<typeof journeyContributorRoleSchema>;
+
 export const journeyContributorRequestSchema = z.looseObject({
-  // Handler answers 'user_id required'; role is cast, never validated.
+  // Handler answers 'user_id required'. A missing role adds a viewer.
   user_id: z.unknown().optional(),
-  role: z.unknown().optional(),
+  role: journeyContributorRoleSchema.optional(),
 });
 export type JourneyContributorRequest = z.infer<typeof journeyContributorRequestSchema>;
 
 export const journeyContributorUpdateRequestSchema = z.looseObject({
-  role: z.unknown().optional(),
+  role: journeyContributorRoleSchema,
 });
 export type JourneyContributorUpdateRequest = z.infer<typeof journeyContributorUpdateRequestSchema>;
 
@@ -205,6 +214,21 @@ export const journeyPhotoCaptionToolSchema = z.strictObject({
   caption: z.string().max(500).nullable(),
 });
 export type JourneyPhotoCaptionTool = z.infer<typeof journeyPhotoCaptionToolSchema>;
+
+/**
+ * The MCP tool `delete_journey_photos`: photos taken out of one journey for
+ * good, from the gallery and from every entry they sit on. Every id must be a
+ * photo of that journey, or nothing is deleted.
+ */
+export const journeyPhotosDeleteToolSchema = z.strictObject({
+  journeyId: idSchema,
+  journey_photo_ids: z
+    .array(idSchema)
+    .min(1)
+    .max(100)
+    .describe('The journey photo ids (from the gallery or an entry in get_journey) to delete, all of this journey'),
+});
+export type JourneyPhotosDeleteTool = z.infer<typeof journeyPhotosDeleteToolSchema>;
 
 /** Free-form: forwarded to the service as-is. */
 export const journeyPhotoUpdateRequestSchema = z.looseObject({});
@@ -343,6 +367,22 @@ export const journeyEntryUpdateRequestSchema = z.looseObject({});
 export type JourneyEntryUpdateRequest = z.infer<typeof journeyEntryUpdateRequestSchema>;
 
 /**
+ * When and where an uploaded photo was taken, as the client read it from a HEIC
+ * before converting it to a JPEG that no longer carries it (#3120). Multipart
+ * text fields: `taken_at` an ISO instant, `lat` and `lng` decimal degrees. Kept
+ * loose on purpose, as strings within a length: the server reads them with
+ * `captureHintFrom` and quietly drops one that is not a real time or place, so
+ * a bad hint never costs the photo its upload. The file's own EXIF wins over
+ * them, and a stored value is never replaced.
+ */
+export const journeyPhotoCaptureFieldsSchema = z.object({
+  taken_at: z.string().max(40).optional(),
+  lat: z.string().max(32).optional(),
+  lng: z.string().max(32).optional(),
+});
+export type JourneyPhotoCaptureFields = z.infer<typeof journeyPhotoCaptureFieldsSchema>;
+
+/**
  * Multipart field alongside the uploaded files.
  *
  * `.optional()` is not decoration: a multipart request with files and no text
@@ -353,9 +393,14 @@ export type JourneyEntryUpdateRequest = z.infer<typeof journeyEntryUpdateRequest
 export const journeyEntryPhotoUploadRequestSchema = z
   .looseObject({
     caption: z.unknown().optional(),
+    ...journeyPhotoCaptureFieldsSchema.shape,
   })
   .optional();
 export type JourneyEntryPhotoUploadRequest = z.infer<typeof journeyEntryPhotoUploadRequestSchema>;
+
+/** The text fields beside a gallery photo upload: only its capture hint. Absent body, as above. */
+export const journeyGalleryPhotoUploadRequestSchema = journeyPhotoCaptureFieldsSchema.optional();
+export type JourneyGalleryPhotoUploadRequest = z.infer<typeof journeyGalleryPhotoUploadRequestSchema>;
 
 /** Multipart field alongside the uploaded video — absent body for the same reason. */
 export const journeyGalleryVideoRequestSchema = z
@@ -369,6 +414,13 @@ export type JourneyGalleryVideoRequest = z.infer<typeof journeyGalleryVideoReque
 export const journeyPreferencesRequestSchema = z.looseObject({});
 export type JourneyPreferencesRequest = z.infer<typeof journeyPreferencesRequestSchema>;
 
+export const JOURNEY_SHARE_PASSWORD_MIN_LENGTH = 4;
+export const JOURNEY_SHARE_PASSWORD_MAX_LENGTH = 72;
+export const journeySharePasswordSchema = z
+  .string()
+  .min(JOURNEY_SHARE_PASSWORD_MIN_LENGTH)
+  .max(JOURNEY_SHARE_PASSWORD_MAX_LENGTH);
+
 export const journeyShareLinkRequestSchema = z.looseObject({
   share_timeline: z.unknown().optional(),
   share_gallery: z.unknown().optional(),
@@ -379,6 +431,20 @@ export const journeyShareLinkRequestSchema = z.looseObject({
   share_plan: z.boolean().optional(),
   /** Put the recorded days on the shared map, on days with a published entry (JRN-04). */
   share_recordings: z.boolean().optional(),
+  /**
+   * Ask a reader for this password before the link shows anything (#2553).
+   * A string sets or replaces it, null takes it off, leaving it out keeps it.
+   */
+  password: journeySharePasswordSchema.nullable().optional(),
+  /**
+   * When the link stops working, as an ISO timestamp. Null means never (the
+   * default), leaving it out keeps what the link had.
+   */
+  expires_at: isoDateTime.nullable().optional(),
+  /** Let readers without an account comment on the shared entries (#1702). Left out keeps what the link has. */
+  allow_comments: z.boolean().optional(),
+  /** Let readers follow the link by email and hear about new entries once a day (#1669). Left out keeps it. */
+  allow_subscriptions: z.boolean().optional(),
 });
 export type JourneyShareLinkRequest = z.infer<typeof journeyShareLinkRequestSchema>;
 
@@ -465,6 +531,18 @@ export const journeyShareLinkSchema = z.object({
   newest_first: z.boolean(),
   share_plan: z.boolean(),
   share_recordings: z.boolean(),
+  /** Whether a reader has to enter a password first. The password itself never leaves the server. */
+  has_password: z.boolean(),
+  /** When the link stops working (ISO, UTC), or null when it never does. */
+  expires_at: z.string().nullable(),
+  /** How many readers opened the link, each counted once a day. Only the owner sees it. */
+  view_count: z.number(),
+  /** When a reader last opened the link (ISO, UTC), or null before the first one. */
+  last_viewed_at: z.string().nullable(),
+  /** Readers without an account may comment through the link. */
+  allow_comments: z.boolean(),
+  /** Readers may follow the link by email. */
+  allow_subscriptions: z.boolean(),
 });
 export type JourneyShareLink = z.infer<typeof journeyShareLinkSchema>;
 

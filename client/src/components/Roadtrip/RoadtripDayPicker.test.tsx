@@ -1,4 +1,3 @@
-import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '../../../tests/helpers/render'
 import RoadtripDayPicker from './RoadtripDayPicker'

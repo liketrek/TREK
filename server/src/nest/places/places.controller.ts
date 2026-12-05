@@ -20,7 +20,6 @@ import {
   PlaceImportGpxDto,
   PlaceImportListDto,
   PlaceImportMapDto,
-  PlaceRatingDto,
   PlaceImageFromFileDto,
   PlaceUpdateDto,
 } from './places.dto';
@@ -426,7 +425,13 @@ export class PlacesController {
     if (!('category_id' in body)) {
       throw new HttpException({ error: 'Provide at least one field to update' }, 400);
     }
-    const updated = await this.places.updateMany(tripId, ids, { category_id: body.category_id as number | null });
+    const updated = await this.places.updateMany(
+      tripId,
+      ids,
+      { category_id: body.category_id as number | null },
+      user.id,
+      { editor: user },
+    );
     for (const place of updated) {
       this.places.broadcast(tripId, 'place:updated', { place }, socketId);
       await this.places.onUpdated(place.id);
@@ -470,7 +475,14 @@ export class PlacesController {
     await this.storage.put('places', file.filename, { tmpPath: file.path });
     // Reuse the existing image_url slot (the top-precedence thumbnail source); the
     // update path reclaims any previously uploaded file it replaces.
-    const result = await this.places.update(tripId, id, { image_url: placeImageUrl(file.filename) } as never);
+    const result = await this.places.update(
+      tripId,
+      id,
+      { image_url: placeImageUrl(file.filename) } as never,
+      undefined,
+      user.id,
+      { editor: user },
+    );
     if (!result || isUpdateConflict(result)) {
       throw new HttpException({ error: 'Place not found' }, 404);
     }
@@ -494,7 +506,7 @@ export class PlacesController {
     if (isDemoWriteBlocked(this.env, user.email)) {
       throw new HttpException(DEMO_WRITE_ERROR, 403);
     }
-    const result = await this.places.setImageFromFile(tripId, id, body.file_id);
+    const result = await this.places.setImageFromFile(tripId, id, body.file_id, user.id, { editor: user });
     if (result === 'not_found') throw new HttpException({ error: 'File not found' }, 404);
     if (result === 'not_image') throw new HttpException({ error: 'Only jpg, png, gif, webp images allowed' }, 400);
     if (result === 'too_large') throw new HttpException({ error: 'Image too large' }, 400);
@@ -502,41 +514,6 @@ export class PlacesController {
     this.places.broadcast(tripId, 'place:updated', { place: result }, socketId);
     await this.places.onUpdated(result.id);
     return { place: result };
-  }
-
-  @Put(':id/rating')
-  async rate(
-    @CurrentUser() user: User,
-    @Param('tripId') tripId: string,
-    @Param('id') id: string,
-    @Body() body: PlaceRatingDto,
-    @Headers('x-socket-id') socketId?: string,
-  ) {
-    // Deliberately no place_edit check: every trip member may cast their own
-    // vote (#1435), even when an admin restricts place editing.
-    await this.requireTrip(tripId, user);
-    const place = await this.places.rate(tripId, id, user.id, body.rating);
-    if (!place) {
-      throw new HttpException({ error: 'Place not found' }, 404);
-    }
-    this.places.broadcast(tripId, 'place:updated', { place }, socketId);
-    return { place };
-  }
-
-  @Delete(':id/rating')
-  @UseGuards(TripAccessGuard)
-  async unrate(
-    @CurrentUser() user: User,
-    @Param('tripId') tripId: string,
-    @Param('id') id: string,
-    @Headers('x-socket-id') socketId?: string,
-  ) {
-    const place = await this.places.rate(tripId, id, user.id, null);
-    if (!place) {
-      throw new HttpException({ error: 'Place not found' }, 404);
-    }
-    this.places.broadcast(tripId, 'place:updated', { place }, socketId);
-    return { place };
   }
 
   @Get(':id/image')
@@ -567,7 +544,7 @@ export class PlacesController {
     validateRouteColor(body);
     validateUrlFields(body);
     await this.requireEdit(trip, user);
-    const result = await this.places.update(tripId, id, body as never, ifMatch);
+    const result = await this.places.update(tripId, id, body as never, ifMatch, user.id, { editor: user });
     if (!result) {
       throw new HttpException({ error: 'Place not found' }, 404);
     }

@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    'ルートの計算後に{provider}が利用上限に達しました。ルートのプレビューは引き続き表示できます。',
+  'assistant.card.tour.longDetour': 'このルートは大きく迂回しています。追加する前に地図で経路を確認してください。',
   'assistant.step.planningWalk': '散策を計画中',
   'assistant.step.planningRoute': 'ルートを計画中',
   'assistant.step.readingTour': 'ツアーを読み込み中',

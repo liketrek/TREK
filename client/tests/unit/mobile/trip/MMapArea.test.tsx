@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '../../../helpers/render'
+import { act, fireEvent, render, screen, within } from '../../../helpers/render'
 import { buildPlanner, buildShell } from '../../../helpers/mobileTrip'
 import { buildAssignment, buildPlace } from '../../../helpers/factories'
 import type { AccessSpur, RoadtripDay } from '@trek/shared/roadtrip'
@@ -189,11 +189,14 @@ beforeEach(() => {
 })
 
 describe('MMapArea', () => {
-  it('FE-MOB-MAPAREA-001: the POI bar takes the full width between the screen margins', () => {
+  it('FE-MOB-MAPAREA-001: nearby search opens a picker instead of taking up a row of icons', () => {
     renderArea()
 
-    const segment = screen.getAllByRole('button')[0]
-    expect(segment.style.flexGrow).toBe('1')
+    const search = screen.getByRole('button', { name: 'Search this area' })
+    expect(screen.queryByRole('button', { name: 'poi.cat.cafes' })).not.toBeInTheDocument()
+    fireEvent.click(search)
+    const dialog = within(screen.getByRole('dialog', { name: 'Search this area' }))
+    expect(dialog.getByRole('button', { name: 'poi.cat.cafes' })).toBeVisible()
   })
 
   it('FE-MOB-MAPAREA-002: the compass stands on top of the base-layer switcher', () => {
@@ -250,14 +253,14 @@ describe('MMapArea', () => {
     useSettingsStore.setState(s => ({ settings: { ...s.settings, map_poi_pill_enabled: false } }))
     const { container } = renderArea()
 
-    expect(screen.queryByLabelText('Cafés')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Search this area' })).not.toBeInTheDocument()
     expect(compassBand(container)).not.toBeNull()
   })
 
   it('FE-MOB-MAPAREA-006: no floating chrome while the timeline covers the map', () => {
     const { container } = renderArea({ view: 'plan', mapFront: false })
 
-    expect(screen.queryByLabelText('Cafés')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Search this area' })).not.toBeInTheDocument()
     expect(compassBand(container)).toBeNull()
     // The renderer itself stays mounted so tiles and markers keep their warmth.
     expect(screen.getByTestId('map-renderer')).toBeInTheDocument()
@@ -939,7 +942,7 @@ describe('MMapArea and a booked night at the edge of the stage', () => {
     expect(only.handleMarkerClick).toHaveBeenCalledWith(99)
   })
 
-  it('FE-MOB-MAPAREA-044: the POI bar offers the plugin categories after its divider, without shrinking a segment', () => {
+  it('FE-MOB-MAPAREA-044: the POI picker offers named plugin categories in their own section', () => {
     const plugin = pluginPoiCategories([{
       id: 'trail-finder', name: 'Trail finder', type: 'integration', icon: null,
       poiCategories: [{ id: 'trailheads', label: 'Trailheads', icon: 'Signpost', color: '#2f855a' }],
@@ -947,21 +950,19 @@ describe('MMapArea and a booked night at the edge of the stage', () => {
     mocks.poi = { ...mocks.poi, categories: { core: corePoiCategories(key => key), plugin } }
     renderArea()
 
-    const divider = screen.getByRole('separator')
-    const trailheads = screen.getByRole('button', { name: 'Trailheads' })
-    expect(divider.nextElementSibling).toBe(trailheads)
-    expect(trailheads.style.minWidth).toBe('34px')
-    expect((divider.parentElement as HTMLElement).style.overflowX).toBe('auto')
-    trailheads.click()
+    fireEvent.click(screen.getByRole('button', { name: 'Search this area' }))
+    const plugins = within(screen.getByRole('region', { name: 'Categories from plugins' }))
+    fireEvent.click(plugins.getByRole('button', { name: 'Trailheads' }))
     expect(mocks.poi.toggle).toHaveBeenCalledWith('plugin:trail-finder/trailheads')
   })
 })
 
 describe('MMapArea — places filter', () => {
-  it('FE-MOB-MAPAREA-046: the map has no filter button of its own; the places tab sets the filter its pins follow', () => {
+  it('FE-MOB-MAPAREA-046: the map shows filters already applied by the places list', () => {
     seedStore(useTripStore, { placesFilter: 'unplanned', placesRatingFilter: 4 })
     renderArea({ trTab: 'plan' })
-    expect(screen.queryByTestId('places-filter-pill')).not.toBeInTheDocument()
+    const filter = screen.getByRole('button', { name: 'Filters' })
+    expect(filter.parentElement).toHaveTextContent('2')
   })
 })
 

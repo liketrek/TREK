@@ -22,6 +22,23 @@ export interface TransitLegDisplay {
   to?: { name?: string; time?: string | null; track?: string | null }
 }
 
+/** Limit the line badge when it shares a row with stop or headsign text. */
+export function TransitLineBadge({ label, besideText = false, wrap = besideText, icon, className = '', style }: {
+  label?: string
+  besideText?: boolean
+  wrap?: boolean
+  icon?: React.ReactNode
+  className?: string
+  style?: React.CSSProperties
+}) {
+  return (
+    <span className={`inline-flex items-center overflow-hidden ${className}`} style={{ ...style, maxInlineSize: besideText ? '40%' : '100%' }}>
+      {icon}
+      <span className={wrap ? 'min-w-0 [overflow-wrap:anywhere]' : 'min-w-0 truncate'} dir="auto" title={label}>{label}</span>
+    </span>
+  )
+}
+
 
 /**
  * A walk leg as a one-line centred divider — dashed rules left and right,
@@ -77,14 +94,12 @@ export function TransitItineraryInline({ legs, t }: {
               <span>{leg.from?.time || ''}</span>
               {leg.to?.time && <span className="text-content-faint">{leg.to.time}</span>}
             </span>
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', borderRadius: 4, padding: '0 5px',
+            <TransitLineBadge label={leg.line || leg.mode} besideText style={{
+              borderRadius: 4, padding: '0 5px',
               fontSize: 'calc(9.5px * var(--fs-scale-caption, 1))', fontWeight: 700, lineHeight: '15px', flexShrink: 0,
               background: leg.line_color || 'var(--bg-tertiary)',
               color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--text-primary)',
-            }}>
-              {leg.line || leg.mode}
-            </span>
+            }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               {/* The folded-out itinerary is where a journey is read in full: stop names wrap (#3139). */}
               <div className="text-content" style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))', fontWeight: 500, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, minWidth: 0 }}>
@@ -185,7 +200,7 @@ export function TransitLegChips({ legs, transfers, size = 'sm', t }: {
   const walkIcon = size === 'sm' ? 10 : 12
   const shown = legs.filter(l => l.mode !== 'WALK' || (l.duration || 0) >= 60)
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: size === 'sm' ? 4 : 5, flexWrap: 'wrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: size === 'sm' ? 4 : 5, flexWrap: 'wrap', minInlineSize: 0, maxInlineSize: '100%' }}>
       {shown.map((leg, i) => (
         <React.Fragment key={i}>
           {i > 0 && <span className="text-content-faint" style={{ fontSize: size === 'sm' ? 9 : 10 }}>›</span>}
@@ -195,15 +210,13 @@ export function TransitLegChips({ legs, transfers, size = 'sm', t }: {
               {Math.round((leg.duration || 0) / 60)}
             </span>
           ) : (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', borderRadius: size === 'sm' ? 4 : 5,
+            <TransitLineBadge label={leg.line || leg.mode} style={{
+              borderRadius: size === 'sm' ? 4 : 5,
               padding: size === 'sm' ? '0 5px' : '1px 7px', lineHeight: size === 'sm' ? '15px' : undefined,
               fontSize: badgeFont, fontWeight: 700,
               background: leg.line_color || 'var(--bg-tertiary)',
               color: leg.line_color ? (leg.line_text_color || '#fff') : 'var(--text-primary)',
-            }}>
-              {leg.line || leg.mode}
-            </span>
+            }} />
           )}
         </React.Fragment>
       ))}

@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': '導覽',
   'mobileNav.railSettings': '設定',
   'mobileNav.railAdmin': '管理',
-  'mobileNav.railCollections': '收藏',
+  'mobileNav.railCollections': '我的地點',
 };
 
 export default mobileNav;

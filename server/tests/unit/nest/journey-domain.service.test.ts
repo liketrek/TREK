@@ -1178,15 +1178,10 @@ describe('addContributor / updateContributorRole / removeContributor', () => {
     expect(result).toBe(false);
   });
 
-  // JG118 (task-5-review.md, user decision: pin, do NOT fix) — a PRE-EXISTING
-  // hole preserved on purpose (also present at legacy base): nothing here or
-  // in SQL stops the owner from writing `role = 'owner'` through this path —
-  // only the TypeScript parameter type discourages it, and that boundary is
-  // bypassable from a raw HTTP/MCP body. The hardening line (refuse unless
-  // `role === 'editor' || role === 'viewer'`) goes in the report FOR THE
-  // USER; this test pins today's behaviour so a future fix is a deliberate
-  // change, not a silent one.
-  it('JOURNEY-SVC-JG118-PIN: updateContributorRole still accepts role "owner" through the typed path (pre-existing, not fixed by this wave)', async () => {
+  // JG118: the hole this used to pin is closed. Only editor and viewer are
+  // handed out, and the owner's own row is never changed, so a raw HTTP/MCP
+  // body can neither make a second owner nor demote the one there is.
+  it('JOURNEY-SVC-JG118: updateContributorRole refuses role "owner" and leaves the row as it was', async () => {
     const { user: owner } = createUser(testDb);
     const { user: target } = createUser(testDb);
     const journey = createJourney(testDb, owner.id);
@@ -1194,9 +1189,12 @@ describe('addContributor / updateContributorRole / removeContributor', () => {
 
     const result = await svc.updateContributorRole(journey.id, owner.id, target.id, 'owner' as unknown as 'editor' | 'viewer');
 
-    expect(result).toBe(true);
+    expect(result).toBe(false);
     const row = await pickOne(JourneyContributors, { journey: journey.id, user: target.id }, ['role']) as { role: string };
-    expect(row.role).toBe('owner');
+    expect(row.role).toBe('editor');
+    expect(await svc.updateContributorRole(journey.id, owner.id, owner.id, 'viewer')).toBe(false);
+    const own = await pickOne(JourneyContributors, { journey: journey.id, user: owner.id }, ['role']) as { role: string };
+    expect(own.role).toBe('owner');
   });
 
   it('JOURNEY-SVC-050: owner can remove contributor', async () => {

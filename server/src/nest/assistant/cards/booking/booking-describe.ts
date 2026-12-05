@@ -118,7 +118,7 @@ function describeImport(ctx: PreviewContext, args: ToolArgs): Described {
   const venue = recordOf(args._venue);
   const meta = recordOf(args.metadata);
   const amount = typeof meta.price === 'number' ? meta.price : Number(meta.price);
-  const dayId = dayOn(ctx, args.reservation_time ?? stay.check_in);
+  const dayId = args.type === 'hotel' ? null : dayOn(ctx, args.reservation_time);
   const rows = new Rows()
     .add('type', text(args.type))
     .add('route', routeText(args.endpoints))
@@ -130,7 +130,8 @@ function describeImport(ctx: PreviewContext, args: ToolArgs): Described {
     .add('location', text(args.location ?? venue.name))
     .add('address', text(venue.address))
     .add('confirmation', text(args.confirmation_number ?? stay.confirmation))
-    .add('price', price(ctx, Number.isFinite(amount) ? amount : null, meta.priceCurrency));
+    .add('price', price(ctx, Number.isFinite(amount) ? amount : null, meta.priceCurrency))
+    .add('attachedTo', text(args.receiptName));
   return { subject: text(args.title), rows, dayId, placeIds: [] };
 }
 

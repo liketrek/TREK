@@ -1,6 +1,5 @@
 // FE-PAGE-PUBLICJOURNEY-001 to FE-PAGE-PUBLICJOURNEY-023
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import React from 'react';
 import { render, screen, waitFor, fireEvent, within } from '../../tests/helpers/render';
 import { Routes, Route } from 'react-router';
 import { http, HttpResponse } from 'msw';
@@ -11,9 +10,11 @@ import userEvent from '@testing-library/user-event';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
+const publicRoute = vi.hoisted(() => ({ token: 'test-share-token' }));
+
 vi.mock('react-router', async () => {
   const actual = await vi.importActual('react-router');
-  return { ...actual, useParams: () => ({ token: 'test-share-token' }) };
+  return { ...actual, useParams: () => publicRoute };
 });
 
 vi.mock('react-leaflet', () => ({
@@ -151,6 +152,7 @@ beforeEach(() => {
   resetAllStores();
   vi.clearAllMocks();
   mockIsMobile.value = false;
+  publicRoute.token = 'test-share-token';
 });
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -247,6 +249,21 @@ describe('JourneyPublicPage', () => {
         expect(grid).toBeInTheDocument();
       });
     }
+  });
+
+  it.each([
+    ['desktop', false],
+    ['mobile', true],
+  ] as const)('FE-PAGE-PUBLICJOURNEY-008b: gives the gallery frame a definite width on %s', async (_screen, isMobile) => {
+    mockIsMobile.value = isMobile;
+    setupSuccess();
+    render(<JourneyPublicPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Gallery' }));
+
+    // An auto-width, centered flex item can shrink to the intrinsic width of
+    // its lazy thumbnails before they have loaded.
+    const tile = document.querySelector('button > img[src="/api/public/journey/test-share-token/photos/100/thumbnail"]');
+    expect(tile?.closest('.mx-auto')?.classList.contains('w-full')).toBe(true);
   });
 
   it('FE-PAGE-PUBLICJOURNEY-009: map is always visible in desktop two-column layout', async () => {
@@ -433,6 +450,79 @@ describe('JourneyPublicPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Shibuya Crossing')).toBeInTheDocument();
     });
+  });
+
+  it('loads a protected journey after a correct password and keeps it locked after a wrong one', async () => {
+    let unlocked = false;
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/public/journey/test-share-token', () => unlocked
+        ? HttpResponse.json(mockJourneyData)
+        : HttpResponse.json({ code: 'JOURNEY_PASSWORD_REQUIRED' }, { status: 401 })),
+      http.post('/api/public/journey/test-share-token/unlock', async ({ request }) => {
+        const body = await request.json() as { password: string };
+        unlocked = body.password === 'trail guide';
+        return unlocked
+          ? HttpResponse.json({ success: true })
+          : HttpResponse.json({ code: 'JOURNEY_PASSWORD_INVALID' }, { status: 401 });
+      }),
+    );
+    render(<JourneyPublicPage />);
+
+    const password = await screen.findByLabelText('Password');
+    const submit = screen.getByRole('button', { name: 'Unlock' });
+    expect(submit).toBeDisabled();
+    await user.type(password, 'incorrect');
+    await user.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent('That password is incorrect.');
+    expect(screen.queryByText('Shibuya Crossing')).not.toBeInTheDocument();
+
+    await user.clear(password);
+    await user.type(password, 'trail guide');
+    await user.click(submit);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tokyo 2026' })).toBeInTheDocument();
+  });
+
+  it('offers email subscriptions and confirms receipt of the request', async () => {
+    const user = userEvent.setup();
+    const subscribe = vi.fn();
+    server.use(
+      http.get('/api/public/journey/test-share-token', () =>
+        HttpResponse.json({ ...mockJourneyData, interaction: { comments: false, subscribe: true } })),
+      http.post('/api/public/journey/test-share-token/subscribe', async ({ request }) => {
+        subscribe(await request.json());
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    render(<JourneyPublicPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Subscribe' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByLabelText(/e.?mail/i), 'reader@example.com');
+    await user.click(dialog.getByRole('button', { name: 'Subscribe' }));
+
+    expect(await dialog.findByText('Check your inbox')).toBeInTheDocument();
+    expect(subscribe).toHaveBeenCalledWith(expect.objectContaining({ email: 'reader@example.com' }));
+  });
+
+  it('closes an open entry when the reader navigates to another shared journey', async () => {
+    mockIsMobile.value = true;
+    setupSuccess();
+    server.use(http.get('/api/public/journey/next-share', () => HttpResponse.json({
+      ...mockJourneyData,
+      journey: { ...mockJourneyData.journey, title: 'Next journey' },
+      entries: [],
+    })));
+    const { rerender } = render(<JourneyPublicPage />);
+
+    fireEvent.click(await screen.findByText('Open Entry'));
+    expect(await screen.findByText('The most famous crossing in the world.')).toBeInTheDocument();
+
+    publicRoute.token = 'next-share';
+    rerender(<JourneyPublicPage />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Next journey' })).toBeInTheDocument();
+    expect(screen.queryByText('The most famous crossing in the world.')).not.toBeInTheDocument();
   });
 
   // FE-PAGE-PUBLICJOURNEY-016

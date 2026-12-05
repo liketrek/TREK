@@ -1,8 +1,8 @@
-// FE-JRN-PUBHOOK-001 to FE-JRN-PUBHOOK-003
+// FE-JRN-PUBHOOK-001 to FE-JRN-PUBHOOK-007
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { server } from '../../../tests/helpers/msw/server';
-import { renderHook, waitFor } from '../../../tests/helpers/render';
+import { act, renderHook, waitFor } from '../../../tests/helpers/render';
 import type { PublicEntry } from './journeyPublicModel';
 import { useJourneyPublic } from './useJourneyPublic';
 
@@ -107,5 +107,89 @@ describe('useJourneyPublic', () => {
     result.current.setNewestFirst(false);
     // A journey that ended long ago, read oldest-first, starts at the beginning.
     await waitFor(() => expect(result.current.openAtEntryId).toBeNull());
+  });
+
+  it('FE-JRN-PUBHOOK-004: a link with a password reads as locked, not as broken (#2553)', async () => {
+    server.use(
+      http.get('/api/public/journey/tok-1', () =>
+        HttpResponse.json({ error: 'Password required', code: 'JOURNEY_PASSWORD_REQUIRED' }, { status: 401 })
+      )
+    );
+    const { result } = renderHook(() => useJourneyPublic());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.access).toBe('locked');
+    expect(result.current.error).toBe(false);
+  });
+
+  it('FE-JRN-PUBHOOK-005: a link past its date reads as expired', async () => {
+    server.use(
+      http.get('/api/public/journey/tok-1', () =>
+        HttpResponse.json({ error: 'This link has expired', code: 'JOURNEY_LINK_EXPIRED' }, { status: 410 })
+      )
+    );
+    const { result } = renderHook(() => useJourneyPublic());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.access).toBe('expired');
+    expect(result.current.error).toBe(false);
+  });
+
+  it('FE-JRN-PUBHOOK-006: the right password loads the journey', async () => {
+    let unlocked = false;
+    const sent: unknown[] = [];
+    server.use(
+      http.get('/api/public/journey/tok-1', () =>
+        unlocked
+          ? HttpResponse.json({
+              journey: { title: 'Japan' },
+              entries: [buildEntry({ id: 1 })],
+              gallery: [],
+              permissions: { share_timeline: true, share_gallery: true, share_map: false },
+              stats: {},
+            })
+          : HttpResponse.json({ error: 'Password required', code: 'JOURNEY_PASSWORD_REQUIRED' }, { status: 401 })
+      ),
+      http.post('/api/public/journey/tok-1/unlock', async ({ request }) => {
+        sent.push(await request.json());
+        unlocked = true;
+        return HttpResponse.json({ success: true });
+      })
+    );
+    const { result } = renderHook(() => useJourneyPublic());
+    await waitFor(() => expect(result.current.access).toBe('locked'));
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.unlock('secret');
+    });
+
+    expect(outcome).toBe('ok');
+    expect(sent).toEqual([{ password: 'secret' }]);
+    await waitFor(() => expect(result.current.access).toBe('open'));
+    await waitFor(() => expect(result.current.timelineEntries).toHaveLength(1));
+  });
+
+  it('FE-JRN-PUBHOOK-007: a wrong password, too many tries and a dead link each say so', async () => {
+    let answer = HttpResponse.json({ error: 'Wrong password', code: 'JOURNEY_PASSWORD_INVALID' }, { status: 401 });
+    server.use(
+      http.get('/api/public/journey/tok-1', () =>
+        HttpResponse.json({ error: 'Password required', code: 'JOURNEY_PASSWORD_REQUIRED' }, { status: 401 })
+      ),
+      http.post('/api/public/journey/tok-1/unlock', () => answer)
+    );
+    const { result } = renderHook(() => useJourneyPublic());
+    await waitFor(() => expect(result.current.access).toBe('locked'));
+
+    expect(await result.current.unlock('nope')).toBe('wrong');
+    answer = HttpResponse.json({ error: 'Too many attempts. Please try again later.' }, { status: 429 });
+    expect(await result.current.unlock('nope')).toBe('rate_limited');
+    answer = HttpResponse.json({ error: 'boom' }, { status: 500 });
+    expect(await result.current.unlock('nope')).toBe('failed');
+    answer = HttpResponse.json({ error: 'This link has expired', code: 'JOURNEY_LINK_EXPIRED' }, { status: 410 });
+    await act(async () => {
+      expect(await result.current.unlock('nope')).toBe('expired');
+    });
+    expect(result.current.access).toBe('expired');
   });
 });

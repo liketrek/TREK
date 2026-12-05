@@ -1,5 +1,4 @@
 // FE-ADMUSR-001 to FE-ADMUSR-024
-import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '../../../tests/helpers/render';
 import { buildAdminHook, buildAdminUser, type AdminHook } from '../../../tests/helpers/mobileAdmin';

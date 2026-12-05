@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': '설명 및 메모',
+  'places.formContactSection': '연락처 및 파일',
   'places.addPlace': '장소/활동 추가',
   'places.addToSelectedDay': '열린 날짜에 추가',
   'places.addPlaceShort': '새 장소',
@@ -50,6 +52,7 @@ const places: TranslationStrings = {
   'places.dayScoped': '열린 날짜만 표시 중',
   'places.dayScopedClear': '전체 여행 보기',
   'places.filterTracks': '트랙',
+  'places.filterVisited': '방문함',
   'places.filterByRating': '평점으로 필터링',
   'places.sortBy': '정렬',
   'places.sortNewest': '최근 추가순',

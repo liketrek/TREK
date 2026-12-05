@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Navigasi',
   'mobileNav.railSettings': 'Pengaturan',
   'mobileNav.railAdmin': 'Admin', // same-as-en
-  'mobileNav.railCollections': 'Koleksi',
+  'mobileNav.railCollections': 'Tempatku',
 };
 
 export default mobileNav;

@@ -15,6 +15,8 @@ import type { JourneyEntriesRepository } from '../../../src/db/repositories/Jour
 import type { JourneyEntryPhotosRepository } from '../../../src/db/repositories/JourneyEntryPhotos.repository';
 import type { JourneyShareTokensRepository } from '../../../src/db/repositories/JourneyShareTokens.repository';
 import { JourneyDomainService } from '../../../src/nest/journey/journey-domain.service';
+import { unlockProof } from '../../../src/nest/journey/journey-share-access';
+import { InMemoryJourneyShareViewStore } from '../../../src/nest/journey/journey-share-views.store';
 import { JourneyShareService } from '../../../src/nest/journey/journey-share.service';
 import { TrekPhotoRegistrationService } from '../../../src/nest/photos/trek-photo-registration.service';
 import { RealtimeService } from '../../../src/nest/realtime/realtime.service';
@@ -66,6 +68,7 @@ vi.mock('../../../src/db/database', async () => {
 });
 
 let svc: JourneyShareService;
+let views: InMemoryJourneyShareViewStore;
 let t: TestOrm;
 let membership: TestModule;
 
@@ -121,6 +124,8 @@ beforeAll(async () => {
     // `JourneyShareTokensRepository`'s own fallback stub.
     await createTestJourneyEntriesRepo(testDb),
     await createTestJourneyEntryPhotosRepo(testDb),
+    // #2553: who opened a link today, for its view count.
+    (views = new InMemoryJourneyShareViewStore()),
   );
 });
 
@@ -1042,7 +1047,7 @@ describe('parity — JourneyShareTokensRepository reads match the legacy stateme
     const legacy = testDb
       // test-sql-allow: the legacy statement is the oracle the repository read is held to.
       .prepare(
-        'SELECT token, share_timeline, share_gallery, share_map, newest_first, share_plan, share_recordings FROM journey_share_tokens WHERE journey_id = ?',
+        'SELECT token, share_timeline, share_gallery, share_map, newest_first, share_plan, share_recordings, password_hash, password_version, expires_at, allow_comments, allow_subscriptions FROM journey_share_tokens WHERE journey_id = ?',
       )
       .get(journey.id);
 
@@ -1215,6 +1220,12 @@ describe('parity — JourneyShareTokensRepository reads match the legacy stateme
               newest_first,
               share_plan: false,
               share_recordings: false,
+              has_password: false,
+              expires_at: null,
+              view_count: 0,
+              last_viewed_at: null,
+              allow_comments: false,
+              allow_subscriptions: false,
             });
           }
         }
@@ -1343,4 +1354,191 @@ describe('R4 — JS6/JS9/JS11 are exact-match token lookups (revoked / wrong-cas
 function flipCase(token: string): string {
   const upper = token.toUpperCase();
   return upper !== token ? upper : token.toLowerCase();
+}
+
+// -- Password, expiry and views (#2553, #1702, #2959) ---------------------------
+
+/** The DomainError a call refuses with, as status, body and nothing else. */
+async function refusal(call: () => Promise<unknown>): Promise<{ status: number; body: unknown }> {
+  try {
+    await call();
+  } catch (err) {
+    const e = err as { getStatus: () => number; getResponse: () => unknown };
+    return { status: e.getStatus(), body: e.getResponse() };
+  }
+  throw new Error('expected a refusal');
+}
+
+describe('a protected share link', () => {
+  it('JOURNEY-SHARE-PW-001: a new link is open, never expires and has no views; the owner sees all of it', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, {});
+
+    const link = await svc.getJourneyShareLink(journey.id);
+    expect(link).toMatchObject({ has_password: false, expires_at: null, view_count: 0, last_viewed_at: null });
+    expect((await svc.assertPublicAccess(token, undefined)).journey_id).toBe(journey.id);
+  });
+
+  it('JOURNEY-SHARE-PW-002: a password is stored only as a bcrypt hash and locks every public read', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { password: 'open sesame' });
+
+    const row = await findRow(t, JourneyShareTokens, { token });
+    expect(row?.password_hash).toMatch(/^\$2[aby]\$12\$/);
+    expect(row?.password_hash).not.toContain('open sesame');
+    expect(row?.password_version).toBe(1);
+    expect((await svc.getJourneyShareLink(journey.id))?.has_password).toBe(true);
+    expect(JSON.stringify(await svc.getJourneyShareLink(journey.id))).not.toContain('$2');
+
+    expect(await refusal(() => svc.assertPublicAccess(token, undefined))).toEqual({
+      status: 401,
+      body: { error: 'Password required', code: 'JOURNEY_PASSWORD_REQUIRED' },
+    });
+    expect(await refusal(() => svc.assertPublicAccess(token, 'forged'))).toMatchObject({ status: 401 });
+  });
+
+  it('JOURNEY-SHARE-PW-003: the right password unlocks, the proof opens the link, a wrong one is refused', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { password: 'open sesame' });
+
+    expect(await refusal(() => svc.unlockPublicLink(token, 'wrong'))).toEqual({
+      status: 401,
+      body: { error: 'Wrong password', code: 'JOURNEY_PASSWORD_INVALID' },
+    });
+    const unlocked = await svc.unlockPublicLink(token, 'open sesame');
+    if (!unlocked) throw new Error('Expected a proof for the protected link');
+    expect(unlocked).toEqual({ proof: unlockProof(token, 1), expiresAt: null });
+    expect((await svc.assertPublicAccess(token, unlocked.proof)).journey_id).toBe(journey.id);
+    // A proof is only good for its own link.
+    const other = await svc.createOrUpdateJourneyShareLink(createJourney(testDb, user.id).id, user.id, {
+      password: 'open sesame',
+    });
+    expect(await refusal(() => svc.assertPublicAccess(other.token, unlocked.proof))).toMatchObject({ status: 401 });
+  });
+
+  it('JOURNEY-SHARE-PW-004: changing or removing the password signs every unlocked reader out again', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { password: 'first one' });
+    const before = unlockProof(token, 1);
+
+    await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { password: 'second one' });
+    expect(await refusal(() => svc.assertPublicAccess(token, before))).toMatchObject({ status: 401 });
+    expect((await findRow(t, JourneyShareTokens, { token }))?.password_version).toBe(2);
+
+    await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { password: null });
+    const row = await findRow(t, JourneyShareTokens, { token });
+    expect(row?.password_hash).toBeNull();
+    expect(row?.password_version).toBe(3);
+    // Open again for everybody, and an unlock of an open link has nothing to do.
+    expect((await svc.assertPublicAccess(token, undefined)).journey_id).toBe(journey.id);
+    expect(await svc.unlockPublicLink(token, 'anything')).toBeNull();
+  });
+
+  it('JOURNEY-SHARE-PW-005: saving the switches keeps the password and the expiry', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, {
+      password: 'keep me',
+      expires_at: '2099-06-01T12:00:00Z',
+    });
+
+    await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { share_gallery: false });
+    await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { share_map: false, newest_first: true });
+
+    const row = await findRow(t, JourneyShareTokens, { token });
+    expect(row?.password_hash).toBeTruthy();
+    expect(row?.password_version).toBe(1);
+    expect(row?.expires_at).toBe('2099-06-01 12:00:00');
+    const link = await svc.getJourneyShareLink(journey.id);
+    expect(link).toMatchObject({
+      has_password: true,
+      expires_at: '2099-06-01T12:00:00Z',
+      share_gallery: false,
+      share_map: false,
+      newest_first: true,
+    });
+  });
+
+  it('JOURNEY-SHARE-PW-006: an expiry is stored as UTC text, cleared with null, and a past one answers 410', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, {
+      expires_at: '2099-06-01T14:00:00+02:00',
+    });
+    expect((await findRow(t, JourneyShareTokens, { token }))?.expires_at).toBe('2099-06-01 12:00:00');
+
+    await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { expires_at: '2020-01-01T00:00:00Z' });
+    const gone = { status: 410, body: { error: 'This link has expired', code: 'JOURNEY_LINK_EXPIRED' } };
+    expect(await refusal(() => svc.assertPublicAccess(token, undefined))).toEqual(gone);
+    // Gone is gone, whatever password a reader knows.
+    expect(await refusal(() => svc.unlockPublicLink(token, 'x'))).toEqual(gone);
+
+    await svc.createOrUpdateJourneyShareLink(journey.id, user.id, { expires_at: null });
+    expect((await findRow(t, JourneyShareTokens, { token }))?.expires_at).toBeNull();
+    expect((await svc.assertPublicAccess(token, undefined)).journey_id).toBe(journey.id);
+  });
+
+  it('JOURNEY-SHARE-PW-007: an unknown token is the 404 every public route always gave', async () => {
+    expect(await refusal(() => svc.assertPublicAccess('nope', undefined))).toEqual({
+      status: 404,
+      body: { error: 'Not found' },
+    });
+    expect(await refusal(() => svc.unlockPublicLink('nope', 'x'))).toMatchObject({ status: 404 });
+  });
+
+  it("JOURNEY-SHARE-PW-008: a contributor cannot set a password on the owner's link", async () => {
+    const { user: owner } = createUser(testDb);
+    const { user: editor } = createUser(testDb);
+    const journey = createJourney(testDb, owner.id);
+    addJourneyContributor(testDb, journey.id, editor.id, 'editor');
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, owner.id, {});
+
+    expect(await svc.createOrUpdateJourneyShareLink(journey.id, editor.id, { password: 'mine now' })).toBeNull();
+    expect((await findRow(t, JourneyShareTokens, { token }))?.password_hash).toBeNull();
+  });
+});
+
+describe('the view count of a share link', () => {
+  it('JOURNEY-SHARE-VIEW-001: counts a reader once a day, and every other reader too', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, {});
+
+    await publicJourneyAs(token, '203.0.113.1|Firefox');
+    await publicJourneyAs(token, '203.0.113.1|Firefox');
+    await publicJourneyAs(token, '203.0.113.2|Safari');
+    // A read that names no reader (an internal caller) counts nothing.
+    await svc.getPublicJourney(token);
+
+    const link = await svc.getJourneyShareLink(journey.id);
+    expect(link?.view_count).toBe(2);
+    expect(link?.last_viewed_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    // Never in what a reader gets.
+    expect(JSON.stringify(await publicJourneyAs(token, 'x'))).not.toContain('view_count');
+  });
+
+  it('JOURNEY-SHARE-VIEW-002: a count that cannot be stored still hands the reader the journey', async () => {
+    const { user } = createUser(testDb);
+    const journey = createJourney(testDb, user.id);
+    const { token } = await svc.createOrUpdateJourneyShareLink(journey.id, user.id, {});
+    const firstToday = vi.spyOn(views, 'firstToday').mockRejectedValueOnce(new Error('store down'));
+    try {
+      expect(await publicJourneyAs(token, 'reader')).not.toBeNull();
+    } finally {
+      firstToday.mockRestore();
+    }
+    expect((await svc.getJourneyShareLink(journey.id))?.view_count).toBe(0);
+  });
+});
+
+async function publicJourneyAs(token: string, viewer: string) {
+  const link = await svc.assertPublicAccess(token, undefined);
+  await svc.recordPublicView(link.id, viewer);
+  const result = await svc.getPublicJourney(token);
+  if (!result) throw new Error('no public payload for the share link');
+  return result;
 }

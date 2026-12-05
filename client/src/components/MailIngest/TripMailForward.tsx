@@ -14,7 +14,13 @@ import { useToast } from '../shared/Toast';
  * own address; it is the person's own, so a fellow traveller gets another.
  * Nothing where the import is off for the person.
  */
-export default function TripMailForward({ tripId }: { tripId: number }): ReactElement | null {
+export default function TripMailForward({
+  tripId,
+  mobile = false,
+}: {
+  tripId: number;
+  mobile?: boolean;
+}): ReactElement | null {
   const { t } = useTranslation();
   const toast = useToast();
   const settings = useMailIngestStore((s) => s.settings);
@@ -62,7 +68,7 @@ export default function TripMailForward({ tripId }: { tripId: number }): ReactEl
   };
 
   return (
-    <div className="mt-1 flex flex-col gap-2 rounded-xl bg-surface-tertiary px-3.5 py-3">
+    <div className={`mt-1 flex flex-col gap-2 rounded-xl px-3.5 py-3 ${mobile ? 'bg-m-ic' : 'bg-surface-tertiary'}`}>
       <div className="flex items-center gap-2 text-body font-semibold text-content">
         <Mail size={15} strokeWidth={2} className="text-content-muted" />
         {t('mailInbox.trip.title')}
@@ -72,7 +78,7 @@ export default function TripMailForward({ tripId }: { tripId: number }): ReactEl
         <div className="flex min-w-0 items-center gap-2">
           <code
             dir="ltr"
-            className="min-w-0 flex-1 truncate rounded-lg bg-surface-card px-2.5 py-1.5 font-geist text-caption text-content"
+            className={`min-w-0 flex-1 truncate rounded-lg px-2.5 py-1.5 font-geist text-caption text-content ${mobile ? 'bg-m-sheetop' : 'bg-surface-card'}`}
           >
             {address.address}
           </code>
@@ -80,7 +86,7 @@ export default function TripMailForward({ tripId }: { tripId: number }): ReactEl
             type="button"
             onClick={() => void copy()}
             aria-label={t('mailInbox.settings.copy')}
-            className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-surface-card text-content-muted hover:text-content"
+            className={`grid flex-none place-items-center rounded-lg text-content-muted hover:text-content ${mobile ? 'size-11 bg-m-sheetop' : 'size-8 bg-surface-card'}`}
           >
             <Copy size={14} strokeWidth={2} />
           </button>
@@ -90,7 +96,7 @@ export default function TripMailForward({ tripId }: { tripId: number }): ReactEl
           type="button"
           onClick={() => void create()}
           disabled={creating}
-          className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-surface-card px-3 py-1.5 text-caption font-semibold text-content hover:bg-surface-hover disabled:opacity-50"
+          className={`inline-flex w-fit items-center gap-1.5 rounded-lg px-3 py-1.5 text-caption font-semibold text-content hover:bg-surface-hover disabled:opacity-50 ${mobile ? 'min-h-11 bg-m-sheetop' : 'bg-surface-card'}`}
         >
           <Plus size={13} strokeWidth={2.2} />
           {t('mailInbox.trip.create')}

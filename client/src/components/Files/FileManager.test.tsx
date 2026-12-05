@@ -530,7 +530,7 @@ describe('FileManager', () => {
     const onUpload = vi.fn().mockResolvedValue({ file: { id: 56 } });
     render(<FileManager {...defaultProps} onUpload={onUpload} />);
 
-    const zone = document.querySelector('[role="presentation"]') as HTMLElement;
+    const zone = screen.getByRole('button', { name: 'Upload' });
     const file = new File(['data'], 'pasted.png', { type: 'image/png' });
     const pasteEvent = new Event('paste', { bubbles: true, cancelable: true });
     Object.defineProperty(pasteEvent, 'clipboardData', {

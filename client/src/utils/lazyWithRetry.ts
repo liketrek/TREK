@@ -46,9 +46,9 @@ export function retryUrlFor(error: unknown): string | null {
 
 export function lazyWithRetry<T extends ComponentType<any>>(
   load: () => Promise<{ default: T }>
-): LazyExoticComponent<T> {
-  return lazy(() =>
-    load()
+): LazyExoticComponent<T> & { preload: () => Promise<void> } {
+  let pending: Promise<{ default: T }> | undefined;
+  const start = () => (pending ??= load()
       .catch((error: unknown) => {
         const url = retryUrlFor(error);
         // Rethrown on purpose: React.lazy hands the rejection to the nearest
@@ -64,6 +64,14 @@ export function lazyWithRetry<T extends ComponentType<any>>(
         // missing could put the tab in the reload loop the marker exists to prevent.
         clearChunkReloadMarker();
         return module;
-      })
-  );
+      }));
+  const preload = async () => {
+    try {
+      await start();
+    } catch {
+      // A failed speculative load leaves the actual navigation free to try again.
+      pending = undefined;
+    }
+  };
+  return Object.assign(lazy(start), { preload });
 }

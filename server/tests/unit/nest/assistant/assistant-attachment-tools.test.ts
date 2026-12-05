@@ -115,8 +115,11 @@ describe('attachedPort', () => {
 
   it('ASTATL-005: the standing instructions say how an attached file is read and booked', () => {
     const prompt = systemPrompt('English');
-    expect(prompt).toContain('read it with read_attached_file');
-    expect(prompt).toContain('proposed with create_reservation');
+    expect(prompt).toContain('Read its content with read_attached_file');
+    expect(prompt).toContain(
+      'If TREK already offered or saved a booking from the file, reuse that proposal or booking.',
+    );
+    expect(prompt).toContain('Only propose create_reservation for a booking that has neither been offered nor saved.');
   });
 
   it('ASTATL-006: a keep is always held, checked, and names the file; an attachment of no one here is refused alike', () => {

@@ -1,4 +1,4 @@
-// FE-COMP-LISTEDITORHOOK-001 to FE-COMP-LISTEDITORHOOK-011: the list create / edit logic
+// FE-COMP-LISTEDITORHOOK-001 to FE-COMP-LISTEDITORHOOK-012: the list create / edit logic
 // behind both the desktop dialog and the phone sheet.
 import { act, renderHook } from '@testing-library/react';
 import type { Collection } from '@trek/shared';
@@ -136,6 +136,7 @@ describe('useListEditor', () => {
     expect(actions.createCollection).toHaveBeenCalledWith({
       name: 'Rome',
       color: '#6366f1',
+      icon: 'Bookmark',
       description: null,
       links: [{ label: 'Map', url: 'https://maps.example' }],
     });
@@ -153,6 +154,7 @@ describe('useListEditor', () => {
     expect(actions.updateCollection).toHaveBeenCalledWith(4, {
       name: 'Tokyo',
       color: '#ec4899',
+      icon: 'Bookmark',
       description: 'Food spots',
       links: [{ label: 'Blog', url: 'https://a.example' }],
       cover_image: 'https://img.example/u.jpg',
@@ -239,5 +241,15 @@ describe('useListEditor', () => {
     act(() => result.current.setLink(0, { url: 'x' }));
     unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+  });
+
+  it('FE-COMP-LISTEDITORHOOK-012: a list keeps the symbol it was given, and a picked one is saved', async () => {
+    const { result } = setup({ target: { ...LIST, icon: 'Wine' } });
+    expect(result.current.icon).toBe('Wine');
+    act(() => result.current.setIcon('Heart'));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(actions.updateCollection).toHaveBeenCalledWith(4, expect.objectContaining({ icon: 'Heart' }));
   });
 });

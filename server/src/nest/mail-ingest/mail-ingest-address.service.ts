@@ -193,7 +193,10 @@ export function hashToken(token: string): string {
  * Null for an address that holds none.
  */
 export function tokenOf(recipient: string, template: string | null): string | null {
-  const address = recipient.replace(/^.*</, '').replace(/>.*$/, '').trim().toLowerCase();
+  const lines = recipient.replace(/^.*</, '').split(/([\r\n\u2028\u2029])/);
+  const last = lines.length - 1;
+  lines[last] = lines[last].split('>', 1)[0];
+  const address = lines.join('').trim().toLowerCase();
   const local = address.split('@')[0] ?? '';
   if (template) {
     const [prefix, suffix] = template.toLowerCase().split('@')[0].split('{token}');

@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useLocation } from 'react-router';
 import { render, screen, fireEvent } from '../../helpers/render';
@@ -89,30 +88,30 @@ describe('MBottomNav', () => {
     expect(screen.getByRole('button', { name: 'Manual Booking' })).toBeInTheDocument();
   });
 
-  it('FE-MOB-NAV-006: atlas and collections live in the More popover, not the dock', () => {
+  it('FE-MOB-NAV-006: Vacay and Atlas are reachable through More when all four add-ons are enabled', () => {
     seedAddons(['vacay', 'atlas', 'journey', 'collections']);
     render(<MBottomNav />, { initialEntries: ['/dashboard'] });
 
     expect(screen.queryByRole('button', { name: 'Atlas' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { expanded: false }));
     expect(screen.getByRole('button', { name: /Atlas/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Collections/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Vacay/ })).toBeInTheDocument();
   });
 
-  it('FE-MOB-NAV-006b: the dock keeps Journey next to Vacay when both are enabled', () => {
+  it('FE-MOB-NAV-006b: Places and Journey take the default dock slots', () => {
     seedAddons(['vacay', 'atlas', 'journey', 'collections']);
     render(<MBottomNav />, { initialEntries: ['/dashboard'] });
 
     expect(screen.getByRole('button', { name: 'Journey' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Vacay' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Places' })).toBeInTheDocument();
   });
 
-  it('FE-MOB-NAV-006c: an instance without the journey addon keeps the Vacay/Atlas dock', () => {
+  it('FE-MOB-NAV-006c: Vacay takes the free dock slot when Journey is unavailable', () => {
     seedAddons(['vacay', 'atlas', 'collections']);
     render(<MBottomNav />, { initialEntries: ['/dashboard'] });
 
     expect(screen.getByRole('button', { name: 'Vacay' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Atlas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Places' })).toBeInTheDocument();
   });
 
   it('FE-MOB-NAV-007: no More slot without popover entries', () => {
@@ -151,31 +150,38 @@ describe('MBottomNav', () => {
 
   it('FE-MOB-NAV-012: tapping the scrim closes the More popover again', () => {
     seedAddons(['vacay', 'atlas', 'journey', 'collections']);
-    const { container } = render(<MBottomNav />, { initialEntries: ['/dashboard'] });
+    render(<MBottomNav />, { initialEntries: ['/dashboard'] });
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    const scrim = container.querySelector('.fixed.inset-0') as HTMLElement;
+    const scrim = screen.getByRole('dialog', { name: 'More' }).closest('[role="presentation"]') as HTMLElement;
 
     fireEvent.click(scrim);
 
     expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('button', { name: /Collections/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'More' })).not.toBeInTheDocument();
   });
 
-  it('FE-MOB-NAV-013: a click inside the popover does not close it', () => {
+  it('FE-MOB-NAV-013: the More sheet takes focus and Escape returns it to the dock', () => {
     seedAddons(['vacay', 'atlas', 'journey', 'collections']);
-    const { container } = render(<MBottomNav />, { initialEntries: ['/dashboard'] });
+    render(<MBottomNav />, { initialEntries: ['/dashboard'] });
 
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(container.querySelector('.fixed.inset-0 > div') as HTMLElement);
+    const trigger = screen.getByRole('button', { name: 'More' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'More' });
+    expect(dialog).toHaveFocus();
 
-    expect(screen.getByRole('button', { name: /Journey/ })).toBeInTheDocument();
+    fireEvent.click(dialog);
+    expect(dialog).toBeVisible();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
   });
 
   it.each([
     ['/journey', 'New Journey', '/journey?create=1'],
     ['/journey/4', 'Add Entry', '/journey/4?create=entry'],
-    ['/collections', 'Add a place', '/collections?create=place'],
+    ['/places', 'Add a place', '/places?create=place'],
     ['/trips/7', 'Add Place/Activity', '/trips/7?create=place'],
     ['/dashboard', 'New Trip', '/dashboard?create=1'],
     ['/atlas', 'Search a country...', '/atlas?search=1'],
@@ -215,9 +221,9 @@ describe('MBottomNav', () => {
     nav('/dashboard');
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: /Collections/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Places/ }));
 
-    expect(at()).toBe('/collections');
+    expect(at()).toBe('/places');
   });
 
   it('FE-MOB-NAV-018: vacay owns its centre slot, so the dock offers no create action (#1811)', () => {
@@ -260,13 +266,15 @@ describe('MBottomNav', () => {
     expect([placeholder.left.children.length, placeholder.right.children.length]).toEqual(groups);
   });
 
-  it("FE-MOB-NAV-020: More is marked for its screens with a ring, not the centre button's fill", () => {
+  it('FE-MOB-NAV-020: More represents the current page and indicates whether its menu is open', () => {
     seedAddons(['vacay', 'atlas', 'journey', 'collections']);
     nav('/atlas');
     const more = screen.getByRole('button', { name: 'More' });
     expect(more).toHaveAttribute('aria-current', 'page');
-    expect(more.className).toContain('ring-[color:var(--m-act)]');
-    expect(more.className).not.toContain('bg-m-act');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Atlas' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('FE-MOB-NAV-021: a list fades out under the dock, a map runs to the edge', () => {

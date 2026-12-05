@@ -14,6 +14,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'แสดงไฟล์',
   'reservations.editTitle': 'แก้ไขการจอง',
   'reservations.status': 'สถานะ',
+  'reservations.bookingStatus': 'สถานะการจอง',
   'reservations.datetime': 'วันที่และเวลา',
   'reservations.startTime': 'เวลาเริ่มต้น',
   'reservations.endTime': 'เวลาสิ้นสุด',

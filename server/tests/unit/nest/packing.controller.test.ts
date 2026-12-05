@@ -434,6 +434,19 @@ describe('PackingController (parity with the legacy /api/trips/:tripId/packing r
   });
 
   describe('sharing, contributors, clone (#858 three-tier)', () => {
+    it('sends a restricted contributor update only to the item viewers', async () => {
+      const item = { id: 9, is_private: 1, owner_id: 1, recipients: [{ user_id: 2 }] };
+      const removeContributor = vi.fn().mockResolvedValue(item);
+      const broadcast = vi.fn();
+      const broadcastToViewers = vi.fn();
+      const svc = makeService({ removeContributor, broadcast, broadcastToViewers });
+
+      expect(await new PackingController(svc).removeContributor(user, '5', '9', '1', 'sock')).toEqual({ item });
+      expect(broadcast).not.toHaveBeenCalled();
+      expect(broadcastToViewers).toHaveBeenCalledOnce();
+      expect(broadcastToViewers).toHaveBeenCalledWith('5', 'packing:updated', { item }, [1, 2], 'sock');
+    });
+
     // The invalid-visibility 400 moved into the ZodValidationPipe
     // (packingSetSharingRequestSchema requires the enum) — direct method calls
     // bypass parameter pipes, so that path is covered by the e2e suite and the

@@ -9,11 +9,14 @@ import { useInAppNotificationStore } from '../../src/store/inAppNotificationStor
 import { useMailIngestStore } from '../../src/store/mailIngestStore';
 import { usePaddleObstacleStore } from '../../src/store/paddleObstacleStore';
 import { usePermissionsStore } from '../../src/store/permissionsStore';
+import { usePlaceActivitiesStore } from '../../src/store/placeActivitiesStore';
+import { usePlaceVisitsStore } from '../../src/store/placeVisitsStore';
 import { useSettingsStore } from '../../src/store/settingsStore';
 import { useTourMapViewportStore } from '../../src/store/tourMapViewportStore';
 import { useTourMapVisibilityStore } from '../../src/store/tourMapVisibilityStore';
 import { useTrackMarkToolStore } from '../../src/store/trackMarkToolStore';
 import { useTripAddonsStore } from '../../src/store/tripAddonsStore';
+import { useTripCollectionsStore } from '../../src/store/tripCollectionsStore';
 import { useTripStore } from '../../src/store/tripStore';
 import { useVacayStore } from '../../src/store/vacayStore';
 
@@ -57,6 +60,12 @@ export const RESET_STORES: Record<string, ResettableStore> = {
   useMailIngestStore,
   // The trip addons per trip, which every trip view reads: a list one test loaded must not decide the next one's tabs.
   useTripAddonsStore,
+  // The lists linked to each trip: one test's links must not show on the next test's trip.
+  useTripCollectionsStore,
+  // The visited places per trip: one test's confirmed visits must not mark the next test's places.
+  usePlaceVisitsStore,
+  // The bookings and tours per place and account: one test's links must not show on the next test's place.
+  usePlaceActivitiesStore,
 };
 
 /** Not reset so far; moving one into RESET_STORES changes what every file that resets starts from. */

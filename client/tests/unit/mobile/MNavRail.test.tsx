@@ -39,7 +39,7 @@ describe('MNavRail', () => {
     seedAddons(['vacay', 'journey', 'atlas', 'collections']);
     render(<MNavRail />, { initialEntries: ['/dashboard'] });
 
-    for (const name of ['My Trips', 'Vacay', 'Journey', 'Atlas', 'Collections', 'Settings']) {
+    for (const name of ['My Trips', 'Vacay', 'Journey', 'Atlas', 'Places', 'Settings']) {
       expect(within(rail()).getByRole('button', { name })).toBeInTheDocument();
     }
     expect(within(rail()).queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
@@ -243,7 +243,7 @@ describe('MobileShell on a wide window', () => {
     fireEvent.change(field, { target: { value: 'typed before the fold' } });
 
     setSizeClass('compact');
-    expect(screen.queryByRole('navigation', { name: 'Navigation' })).not.toBeInTheDocument();
+    expect(rail()).toHaveClass('m-labelled-dock');
     expect(screen.getByRole('button', { name: 'My Trips' })).toBeInTheDocument();
     expect((screen.getByLabelText('note') as HTMLInputElement).value).toBe('typed before the fold');
     expect(screen.getByLabelText('note')).toBe(field);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Outlet, useSearchParams } from 'react-router'
-import { BookOpen, ChevronLeft, MapPin, Grid3x3, Map as MapIcon, MoreHorizontal, Play, Image, Camera, EyeOff, Satellite, Settings2, X, Route, ListChecks } from 'lucide-react'
+import { BookOpen, ChevronLeft, Map as MapIcon, MoreHorizontal, Play, Image, Camera, EyeOff, Satellite, Settings2, X, Route, ListChecks, FileUp, Trash2, NotebookPen } from 'lucide-react'
 import JourneyLayeredMap from '../../../components/Journey/JourneyLayeredMap'
 import type { BaseLayer } from '../../../components/Map/MapLayerSwitcher'
 import PhotoLightbox from '../../../components/Journey/PhotoLightbox'
@@ -19,7 +19,7 @@ import { useAuthStore } from '../../../store/authStore'
 import { journeyApi, addonsApi, memoriesApi } from '../../../api/client'
 import MSheet from '../../components/MSheet'
 import MDancingTrek from '../../components/MDancingTrek'
-import MListRow from '../../components/MListRow'
+import MMenuRow from '../../components/MMenuRow'
 import MToggle from '../../components/MToggle'
 import JourneyEntryCover from '../../../components/Journey/JourneyEntryCover'
 import JourneyDayScrubber from '../../../components/Journey/JourneyDayScrubber'
@@ -28,8 +28,11 @@ import { useJourneyCarouselSync } from '../../../components/Journey/useJourneyCa
 import { useGalleryUpload } from '../../../components/Journey/useGalleryUpload'
 import { dayPrepText, dayPrepUnsettled } from '../../../components/Journey/journeyRecordingPrepModel'
 import MJourneyEntrySheet from './MJourneyEntrySheet'
+import MJourneyInviteFrame from './MJourneyInviteFrame'
 import { useIsSplit, useIsWide } from '../../../hooks/sizeClass'
+import { MemberEntryComments } from '../../../components/Journey/JourneyEntryComments'
 import MJourneyFeed from './MJourneyFeed'
+import MJourneyFromPhotosSheet from './MJourneyFromPhotosSheet'
 import MJourneySettingsSheet from './MJourneySettingsSheet'
 import MJourneyDayImportSheet from './MJourneyDayImportSheet'
 import MJourneyRecordingSheet from './MJourneyRecordingSheet'
@@ -73,7 +76,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
   const [railInset, setRailInset] = useState(0)
   useLayoutEffect(() => {
     const root = rootRef.current
-    if (root) setRailInset(Math.max(0, -parseFloat(getComputedStyle(root).marginInlineStart) || 0))
+    if (root) setRailInset(Math.max(0, -Number.parseFloat(getComputedStyle(root).marginInlineStart) || 0))
   }, [wide])
   const {
     id, navigate, toast, t, locale,
@@ -86,9 +89,10 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
     showSettings, setShowSettings,
     hideSkeletons, setHideSkeletons,
     sidebarMapItems, tracks, mapLayers, entryTitleOf, mapPhotos, openMapPhotos, recordings, canTakeOverRecording, dayImport, dayImportDates, dawarichByDate, recordingPrep,
+    gpxImport, canImportGpx,
     dismissSuggestion, restoreSuggestions, openAtEntryId,
     loadJourney, updateEntry, deleteEntry, reorderEntries, uploadPhotos,
-    addPickedProviderPhotos, addEntryProviderPhotos, writeAboutPlace,
+    addPickedProviderPhotos, addEntryProviderPhotos, writeAboutPlace, comments,
   } = useJourneyDetail({ journeyId, embedded })
   // A trip tab: the header goes into the trip shell's top row (tabHeadSlot.ts).
   const shellSlot = useTabHeadSlot()
@@ -108,7 +112,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
     const prep = recordingPrep.dayPrep(date)
     const unsettled = dayPrepUnsettled(prep)
     return (
-      <MListRow
+      <MMenuRow
         key={date}
         icon={ListChecks}
         label={t('journey.dayImport.openOn', {
@@ -138,20 +142,25 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
     [current?.entries, hideSkeletons],
   )
 
-  // An existing entry opens to be read, also for those who may edit it (#3007);
-  // the pencil in its sheet switches to the editor. New entries and suggestions
-  // open in the editor straight away.
+  // Both written entries and trip suggestions open in the reader first.
   const [editEntryId, setEditEntryId] = useState<number | null>(null)
-  const readingEntry = !!editingEntry && canEditEntries && editingEntry.id !== 0
-    && editingEntry.type !== 'skeleton' && editEntryId !== editingEntry.id
+  const readingEntry = !!editingEntry && editingEntry.id !== 0 && editEntryId !== editingEntry.id
 
   const {
     mapRef, carouselRef, cardRefs, activeIndex, focusIndex, setActiveIndex, scrubberDays,
-    syncMapToCard, handleMarkerClick, handleCardTap, openEntryById, jumpToDay,
+    syncMapToCard, handleMarkerClick, openEntryById, jumpToDay,
   } = useJourneyCarouselSync<JourneyEntry>({
-    entries, mapEntries: sidebarMapItems, onOpenEntry: setEditingEntry, syncMapOnTap: true, layoutKey: split,
+    entries, mapEntries: sidebarMapItems, onOpenEntry: setEditingEntry, layoutKey: split,
   })
   const feed = split && view === 'timeline' && entries.length > 0
+
+  const openCard = (entry: JourneyEntry, index: number) => {
+    if (index !== activeIndex) {
+      handleMarkerClick(String(entry.id))
+      syncMapToCard(index)
+    }
+    setEditingEntry(entry)
+  }
 
   // The map's box changes when the feed comes or goes (a rotation, Split View).
   useEffect(() => {
@@ -216,6 +225,15 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
   // The map's base, switched from the bar: the satellite imagery or the map (#2594).
   const [mapBase, setMapBase] = useState<BaseLayer>('default')
   const [showActionMenu, setShowActionMenu] = useState(false)
+  // #3085: the day a GPX file is being picked for, and the hidden picker itself.
+  const gpxFileRef = useRef<HTMLInputElement>(null)
+  const gpxDateRef = useRef<string | null>(null)
+  const pickGpxFor = (date: string) => {
+    setShowActionMenu(false)
+    gpxDateRef.current = date
+    gpxFileRef.current?.click()
+  }
+  const [showFromPhotos, setShowFromPhotos] = useState(false)
   const [pickerProvider, setPickerProvider] = useState<string | null>(null)
   // The gallery photo waiting on its delete confirm; entries have their own deleteTarget.
   const [photoDeleteTarget, setPhotoDeleteTarget] = useState<GalleryPhoto | null>(null)
@@ -453,7 +471,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
             days={scrubberDays}
             activeIndex={activeIndex}
             cardRefs={cardRefs}
-            onCardTap={handleCardTap}
+            onCardTap={openCard}
             showMood={current.show_mood !== 0}
             showWeather={current.show_weather !== 0}
             t={t}
@@ -478,31 +496,30 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
           </button>
         )}
         <div
-          data-view-switch
-          className="absolute left-1/2 top-0 flex -translate-x-1/2 rounded-full wide:static wide:translate-x-0 bg-[color:var(--m-sheet)] p-[3px] shadow-[0_5px_14px_-6px_rgba(0,0,0,.3)]"
+          className="flex min-w-0 items-center rounded-full bg-m-sheetop p-1 shadow-sm"
         >
           <button
             type="button"
             onClick={() => setView('timeline')}
-            className={`flex items-center gap-[5px] rounded-full px-[13px] py-[6px] text-[0.75rem] font-bold ${
+            aria-pressed={view === 'timeline'}
+            className={`flex min-h-9 min-w-0 items-center rounded-full px-2.5 text-caption font-semibold ${
               view === 'timeline' ? 'bg-m-act text-m-actfg' : 'text-m-muted'
             }`}
           >
-            <MapPin size={13} strokeWidth={2.2} />
-            {t('journey.detail.journeyTab')}
+            <span className="truncate">{t('journey.detail.journeyTab')}</span>
           </button>
           <button
             type="button"
             onClick={() => setView('gallery')}
-            className={`flex items-center gap-[5px] rounded-full px-[13px] py-[6px] text-[0.75rem] font-bold ${
+            aria-pressed={view === 'gallery'}
+            className={`flex min-h-9 min-w-0 items-center rounded-full px-2.5 text-caption font-semibold ${
               view === 'gallery' ? 'bg-m-act text-m-actfg' : 'text-m-muted'
             }`}
           >
-            <Grid3x3 size={13} strokeWidth={2.2} />
-            {t('journey.share.gallery')}
+            <span className="truncate">{t('journey.share.gallery')}</span>
           </button>
         </div>
-        <span className="ms-auto flex flex-none items-center gap-2">
+        <span className="flex flex-none items-center gap-2.5">
           {/* Uploading lives on the dock's FAB while the Gallery is open — the
               one big action on the screen. A second button up here would be the
               same thing twice, so it only appears while an upload is running,
@@ -616,7 +633,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
         </div>
         <div
           ref={carouselRef}
-          className={`flex items-end gap-[22px] overflow-x-auto px-6 pb-1 ${short ? 'pt-[22px]' : 'pt-[30px]'} [-webkit-overflow-scrolling:touch] [scrollbar-width:none]`}
+          className="flex items-end gap-3 overflow-x-auto px-4 pb-2 pt-2 [-webkit-overflow-scrolling:touch] [scrollbar-width:none]"
           style={{ scrollSnapType: 'x mandatory' }}
         >
           {entries.map((entry, i) => (
@@ -629,7 +646,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
                 entry={entry}
                 dayColor={dayColorOf(scrubberDays, entry.entry_date)}
                 isActive={i === focusIndex}
-                onClick={() => handleCardTap(entry, i)}
+                onClick={() => openCard(entry, i)}
                 showMood={current.show_mood !== 0}
                 showWeather={current.show_weather !== 0}
                 tone="mobile"
@@ -648,15 +665,15 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
       {/* Opaque, not the glass default: these two sit over a full-screen map whose
           card carousel is bright and busy, and the frosted material let the titles
           behind read straight through the menu. */}
-      <MSheet open={showUploadMenu} onClose={() => setShowUploadMenu(false)} variant="bottom" material="glass" ariaLabel={t('common.upload')}>
-        <div className="flex flex-col gap-2 p-[10px]">
-          <MListRow
+      <MSheet open={showUploadMenu} covered={!showUploadMenu} onClose={() => setShowUploadMenu(false)} variant="bottom" dimTransparent ariaLabel={t('common.upload')}>
+        <div className="min-h-0 divide-y divide-m-rowbr overflow-y-auto overscroll-contain p-2">
+          <MMenuRow
             icon={Camera}
             label={t('mobileJourney.uploadFromDevice')}
             onClick={() => { setShowUploadMenu(false); galleryFileRef.current?.click() }}
           />
           {availableProviders.map(p => (
-            <MListRow
+            <MMenuRow
               key={p.id}
               icon={Image}
               label={t('mobileJourney.browseProvider', { name: p.name })}
@@ -667,18 +684,18 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
       </MSheet>
 
       {/* Journey actions: book export, suggestions switch, settings */}
-      <MSheet open={showActionMenu} onClose={() => setShowActionMenu(false)} variant="bottom" material="glass" ariaLabel={t('files.menu')}>
-        <div className="flex flex-col gap-1 p-[10px]">
-          <div className="flex items-center gap-[11px] px-[10px] py-[11px]">
-            <EyeOff size={16} strokeWidth={2} className="flex-none text-m-muted" />
-            <span className="min-w-0 flex-1 truncate text-[0.84375rem] font-semibold">{t('journey.skeletons.hide')}</span>
+      <MSheet open={showActionMenu} covered={!showActionMenu} onClose={() => setShowActionMenu(false)} variant="bottom" dimTransparent ariaLabel={t('files.menu')}>
+        <div className="min-h-0 divide-y divide-m-rowbr overflow-y-auto overscroll-contain p-2">
+          <div className="flex min-h-12 items-center gap-3 px-3 py-2">
+            <span className="grid size-8 flex-none place-items-center rounded-lg bg-m-ic text-m-muted" aria-hidden><EyeOff size={17} strokeWidth={2} /></span>
+            <span className="min-w-0 flex-1 break-words text-body font-semibold">{t('journey.skeletons.hide')}</span>
             <MToggle checked={hideSkeletons} onChange={toggleSkeletons} ariaLabel={t('journey.skeletons.hide')} />
           </div>
           {/* The recorded route of the day the card rail is on (JRN-01): taking it
               over, or checking, replacing or dropping the one kept. */}
           {canEditEntries && view === 'timeline' && entries[activeIndex] &&
-            (canTakeOverRecording || recordings.byDate.has(entries[activeIndex].entry_date)) && (
-            <MListRow
+            (canTakeOverRecording || recordings.bySource.dawarich.has(entries[activeIndex].entry_date)) && (
+            <MMenuRow
               icon={Route}
               label={t('journey.recording.takeOverDay', {
                 date: new Date(entries[activeIndex].entry_date + 'T00:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
@@ -686,11 +703,42 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
               onClick={() => { setShowActionMenu(false); recordings.open(entries[activeIndex].entry_date) }}
             />
           )}
+          {/* #1920: the gallery's loose photos as drafts. */}
+          {canEditEntries && view === 'gallery' && gallery.length > 0 && (
+            <MMenuRow
+              icon={NotebookPen}
+              label={t('journey.fromPhotos.title')}
+              onClick={() => { setShowActionMenu(false); setShowFromPhotos(true) }}
+            />
+          )}
+          {/* The day's route from a GPX file (#3085), with or without Dawarich. */}
+          {canEditEntries && canImportGpx && !gpxImport.busy && view === 'timeline' && entries[activeIndex] && (
+            recordings.bySource.gpx.has(entries[activeIndex].entry_date) ? (
+              <>
+                <MMenuRow
+                  icon={FileUp}
+                  label={t('journey.recording.replace')}
+                  onClick={() => pickGpxFor(entries[activeIndex].entry_date)}
+                />
+                <MMenuRow
+                  icon={Trash2}
+                  label={t('journey.recording.remove')}
+                  onClick={() => { setShowActionMenu(false); void gpxImport.removeDay(entries[activeIndex].entry_date) }}
+                />
+              </>
+            ) : (
+              <MMenuRow
+                icon={FileUp}
+                label={t('journey.recording.gpx.import')}
+                onClick={() => pickGpxFor(entries[activeIndex].entry_date)}
+              />
+            )
+          )}
           {/* The same day with its stays (JRN-02), counting the ones still waiting. */}
           {canEditEntries && canTakeOverRecording && view === 'timeline' && entries[activeIndex] &&
             dayImportRow(entries[activeIndex].entry_date, () => setShowActionMenu(false))}
           {canEditJourney && (
-            <MListRow
+            <MMenuRow
               icon={Settings2}
               label={t('journey.settings.title')}
               onClick={() => { setShowActionMenu(false); setShowSettings(true) }}
@@ -699,14 +747,42 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
         </div>
       </MSheet>
 
+      <input
+        ref={gpxFileRef}
+        type="file"
+        accept=".gpx,application/gpx+xml"
+        className="hidden"
+        onChange={e => {
+          const file = e.target.files?.[0]
+          const date = gpxDateRef.current
+          gpxDateRef.current = null
+          e.target.value = ''
+          if (file && date) void gpxImport.importDayFile(file, date)
+        }}
+      />
+
+      {showFromPhotos && (
+        <MJourneyFromPhotosSheet
+          journeyId={current.id}
+          coverOf={id => {
+            const photo = gallery.find(p => p.id === id)
+            return photo && !posterlessVideo(photo) ? photoUrl(photo, 'thumbnail') : null
+          }}
+          onCreated={() => { void loadJourney(current.id) }}
+          onClose={() => setShowFromPhotos(false)}
+        />
+      )}
+
       {/* Entry sheet (new / edit / read-only) */}
       {editingEntry && (
         <MJourneyEntrySheet
+          key={`${editingEntry.id}:${readingEntry}`}
           entry={editingEntry}
           galleryPhotos={gallery}
           quickCapture={editingEntry.id === 0}
           readOnly={!canEditEntries || readingEntry}
-          onEdit={readingEntry ? () => setEditEntryId(editingEntry.id) : undefined}
+          comments={editingEntry.id > 0 && editingEntry.type !== 'skeleton' ? <MemberEntryComments entryId={editingEntry.id} thread={comments} mobile /> : undefined}
+          onEdit={readingEntry && canEditEntries ? () => setEditEntryId(editingEntry.id) : undefined}
           showVerdict={current.show_verdict !== 0}
           showMood={current.show_mood !== 0}
           showWeather={current.show_weather !== 0}
@@ -725,10 +801,13 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
           }
           onDismiss={
             canEditEntries && editingEntry.type === 'skeleton' && editingEntry.id !== 0
-              ? () => { setEditingEntry(null); void dismissSuggestion(editingEntry) }
+              ? () => { setEditEntryId(null); setEditingEntry(null); void dismissSuggestion(editingEntry) }
               : undefined
           }
-          onClose={() => { setEditingEntry(null); setEditEntryId(null) }}
+          onClose={() => {
+            setEditEntryId(null)
+            if (editingEntry.id === 0 || readingEntry) setEditingEntry(null)
+          }}
           onSave={async (data, existingEntryId) => {
             // existingEntryId is what the sheet already persisted in an earlier
             // save attempt — without it a retry would create a second entry.
@@ -745,9 +824,10 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
           onUploadPhotos={uploadPhotos}
           onAddProviderPhotos={addEntryProviderPhotos}
           onDelete={editingEntry.id > 0 && canEditEntries
-            ? () => { const target = editingEntry; setEditingEntry(null); setDeleteTarget(target) }
+            ? () => { setEditEntryId(null); setEditingEntry(null); setDeleteTarget(editingEntry) }
             : undefined}
           onDone={() => {
+            setEditEntryId(null)
             setEditingEntry(null)
             loadJourney(Number(id))
           }}
@@ -764,6 +844,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
           onClose={() => setShowSettings(false)}
           onSaved={() => { setShowSettings(false); loadJourney(Number(id)) }}
           onOpenInvite={() => setShowInvite(true)}
+          inviteOpen={showInvite}
           onRefresh={() => loadJourney(Number(id))}
           onRestoreSuggestions={canEditEntries ? restoreSuggestions : undefined}
           recordingPrep={recordingPrep.prep ? recordingPrep : undefined}
@@ -773,6 +854,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
       {/* Contributor invite */}
       {showInvite && (
         <ContributorInviteDialog
+          Frame={MJourneyInviteFrame}
           journeyId={current.id}
           existingUserIds={current.contributors.map(c => c.user_id)}
           onClose={() => setShowInvite(false)}
@@ -863,7 +945,7 @@ const IN_SHELL_ROW = { '--m-safe-top': 'calc(var(--m-safe-t, env(safe-area-inset
 function HeaderFrame({ slot, feed, children }: { slot: HTMLElement | null; feed: boolean; children: ReactNode }) {
   if (slot) {
     return createPortal(
-      <div className="flex min-w-0 flex-1 items-center gap-2 [&>span:first-child]:hidden [&>span:last-child]:ms-0 [&_[data-view-switch]]:static [&_[data-view-switch]]:translate-x-0">
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-2.5 [&>span:first-child]:hidden">
         {children}
       </div>,
       slot
@@ -871,7 +953,7 @@ function HeaderFrame({ slot, feed, children }: { slot: HTMLElement | null; feed:
   }
   return (
     <div
-      className="m-bar-x absolute top-[var(--m-safe-top,12px)] z-10 flex items-center justify-between gap-2"
+      className="m-bar-x absolute top-[var(--m-safe-top,12px)] z-10 flex items-center justify-between gap-2.5"
       style={feed ? { insetInlineEnd: 'calc(100% - var(--m-rail-w, 0px) - var(--m-pane-aside-w) + 16px)' } : undefined}
     >
       {children}

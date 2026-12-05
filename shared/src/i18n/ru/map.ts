@@ -32,6 +32,8 @@ const map: TranslationStrings = {
   'map.location.unavailable': 'Не удалось определить ваше местоположение.',
   'map.location.timeout':
     'Определение местоположения заняло слишком много времени. Попробуйте ещё раз под открытым небом.',
+  'map.placeNames.show': 'Показать названия мест',
+  'map.placeNames.hide': 'Скрыть названия мест',
   'map.overview.show': 'Показать всю поездку',
   'map.lock.lock': 'Зафиксировать вид карты',
   'map.lock.unlock': 'Карта следует за выбором',
@@ -54,5 +56,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'Для 3D нужен WebGL2, а этот браузер его не поддерживает. Карта остаётся в 2D.',
   'map.offlineBasemap': 'Офлайн-карта',
   'map.offlineShowStored': 'Показать офлайн-карту',
+  'map.templateClassic': 'Шаблон карты в классическом 2D',
 };
 export default map;

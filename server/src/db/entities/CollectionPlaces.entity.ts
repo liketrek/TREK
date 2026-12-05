@@ -5,7 +5,10 @@ import { Categories } from './Categories.entity';
 import { CollectionLabels } from './CollectionLabels.entity';
 import { CollectionPlaceRatings } from './CollectionPlaceRatings.entity';
 import { Collections } from './Collections.entity';
+import { PlaceActivityLinks } from './PlaceActivityLinks.entity';
+import { PlaceChangeLog } from './PlaceChangeLog.entity';
 import { Tags } from './Tags.entity';
+import { UserPlaceLinks } from './UserPlaceLinks.entity';
 import { Users } from './Users.entity';
 
 export class CollectionPlaces {
@@ -43,6 +46,9 @@ export class CollectionPlaces {
   collection_place_labels = new Collection<CollectionLabels>(this);
   collection_place_tags = new Collection<Tags>(this);
   collection_place_ratings_collection = new Collection<CollectionPlaceRatings>(this);
+  place_activity_links_collection = new Collection<PlaceActivityLinks>(this);
+  place_change_log_collection = new Collection<PlaceChangeLog>(this);
+  user_place_links_collection = new Collection<UserPlaceLinks>(this);
 }
 
 export const CollectionPlacesSchema = defineEntity({
@@ -82,5 +88,8 @@ export const CollectionPlacesSchema = defineEntity({
     collection_place_labels: () => p.manyToMany(CollectionLabels).pivotTable('collection_place_labels').joinColumn('collection_place_id').inverseJoinColumn('label_id').hidden(),
     collection_place_tags: () => p.manyToMany(Tags).pivotTable('collection_place_tags').joinColumn('collection_place_id').inverseJoinColumn('tag_id').hidden(),
     collection_place_ratings_collection: () => p.oneToMany(CollectionPlaceRatings).mappedBy('collectionPlace').hidden(),
+    place_activity_links_collection: () => p.oneToMany(PlaceActivityLinks).mappedBy('collectionPlace').hidden(),
+    place_change_log_collection: () => p.oneToMany(PlaceChangeLog).mappedBy('collectionPlace').hidden(),
+    user_place_links_collection: () => p.oneToMany(UserPlaceLinks).mappedBy('collectionPlace').hidden(),
   },
 });

@@ -12,6 +12,8 @@ export default defineConfig({
     alias: [plyrSpriteAlias],
     root: '.',
     globals: true,
+    // Vitest 5 clears every mock's call history before each test; keep 4's behaviour.
+    clearMocks: false,
     environment: './tests/environment/jsdom-native-abort.ts',
     include: [
       'tests/**/*.test.{ts,tsx}',

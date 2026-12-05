@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'ナビゲーション',
   'mobileNav.railSettings': '設定',
   'mobileNav.railAdmin': '管理',
-  'mobileNav.railCollections': 'コレクション',
+  'mobileNav.railCollections': 'マイプレイス',
 };
 
 export default mobileNav;

@@ -49,6 +49,18 @@ const br: NotificationLocale = {
       title: 'Convite para coleção',
       body: `${p.actor} convidou você para compartilhar uma coleção. Abra o TREK para aceitar ou recusar.`,
     }),
+    journey_invite: (p) => ({
+      title: `Convite para jornada: "${p.journey}"`,
+      body: `${p.actor} adicionou você à jornada "${p.journey}". Abra o TREK para acompanhar.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Novo comentário em "${p.journey}"`,
+      body: `${p.actor} comentou "${p.entry}" na jornada "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Novidade em "${p.journey}"`,
+      body: `Há algo novo para ler na jornada "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'pt-BR', {
         one: `${p.count} foto compartilhada`,
@@ -123,6 +135,17 @@ const br: NotificationLocale = {
     ctaIntro: 'Redefinir senha',
     expiry: 'Este link expira em 60 minutos.',
     ignore: 'Se você não solicitou isto, pode ignorar este e-mail — sua senha não será alterada.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Confirme sua inscrição em "{journey}"',
+    confirmBody:
+      'Você pediu para receber um e-mail quando houver algo novo na jornada "{journey}". Confirme seu endereço para começar. Se não foi você, ignore este e-mail e nada mais será enviado.',
+    confirmCta: 'Confirmar inscrição',
+    digestSubject: 'Novidade em "{journey}"',
+    digestIntro: 'Há algo novo para ler em "{journey}":',
+    digestCta: 'Ler a jornada',
+    footer: 'Você recebe este e-mail porque segue esta jornada.',
+    unsubscribe: 'Cancelar inscrição',
   },
 };
 

@@ -1,5 +1,5 @@
 import type { AutoEntry } from '../auto/auto-types';
-import type { BookTravelContext } from '../book-travel';
+import { refreshPatch, type BookTravelContext } from '../book-travel';
 import { bookElementSchema, bookPageSetupSchema, type BookElement } from '../book.schema';
 import type { JourneyStats } from '../journey-stats.schema';
 import { bookThemeColor, bookThemeOf } from '../theme/book-theme';
@@ -161,6 +161,10 @@ describe('the travel looks', () => {
     expect(map.points).toHaveLength(2);
     expect(map).toMatchObject({ clip: 'country', style: 'dark', pinStyle: 'numbered' });
     expect(looks.countryMapEl('IS', 'box')).toMatchObject({ clip: 'rect', style: 'minimal' });
+    // It says it is of the country, so bringing it up to date keeps the country (revision 12).
+    expect(map).toMatchObject({ country: 'IS', countries: ['IS'], tripId: null, path: [] });
+    expect(refreshPatch(map, stats)).toMatchObject({ countries: ['IS'] });
+    expect((refreshPatch(map, stats) as { points: unknown[] }).points).toHaveLength(2);
     expect(looks.countryName('PT')).toBe('Portugal');
   });
 });

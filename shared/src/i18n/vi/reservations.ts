@@ -15,6 +15,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Hiển thị tệp',
   'reservations.editTitle': 'Chỉnh sửa đặt chỗ',
   'reservations.status': 'Trạng thái',
+  'reservations.bookingStatus': 'Trạng thái đặt chỗ',
   'reservations.datetime': 'Ngày & Giờ',
   'reservations.startTime': 'Thời gian bắt đầu',
   'reservations.endTime': 'Thời gian kết thúc',

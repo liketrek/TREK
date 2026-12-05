@@ -148,7 +148,9 @@ export type PlacePrefill = {
   phone?: string
   osm_id?: string
   /** A place Google knows, such as one the assistant found: the details column reads it by this id. */
-  google_place_id?: string
+  google_place_id?: string;
+  google_ftid?: string;
+  amap_poi_id?: string;
 }
 
 /** A blank form at a prefilled position, with what the POI already knew. */
@@ -163,6 +165,8 @@ export function prefillForm(prefill: PlacePrefill, extra: Partial<PlaceFormData>
     phone: prefill.phone || '',
     osm_id: prefill.osm_id,
     google_place_id: prefill.google_place_id,
+    google_ftid: prefill.google_ftid,
+    amap_poi_id: prefill.amap_poi_id,
     ...extra,
   }
 }
@@ -184,7 +188,9 @@ export function openingDetailsSelection(
     }
   }
   if (prefill) {
-    return { placeId: prefill.google_place_id || prefill.osm_id || undefined, lat: prefill.lat, lng: prefill.lng, name: prefill.name || '' }
+    return {
+      placeId: prefill.google_place_id || prefill.amap_poi_id || prefill.osm_id || undefined,
+      lat: prefill.lat, lng: prefill.lng, name: prefill.name || '' }
   }
   return null
 }
@@ -198,11 +204,7 @@ export function openingDetailsSelection(
  */
 export function openingAutoFilled(place: unknown, prefill: PlacePrefill | null | undefined): Set<ResultField> {
   return new Set(
-    !place && prefill
-      ? (['name', 'address', 'lat', 'lng', 'website', 'phone', 'osm_id'] as ResultField[]).filter(
-          (field) => !!prefill[field as keyof PlacePrefill],
-        )
-      : [],
+    !place && prefill ? RESULT_FIELDS.filter((field) => prefill[field] !== undefined && prefill[field] !== '') : []
   )
 }
 

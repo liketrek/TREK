@@ -1,6 +1,6 @@
 import { createGeometryNamer } from '../geometry-names';
 import { coord, gpxGeometryParser, writeGpx } from '../gpx.codec';
-import type { GpxImportOptions, PreparedGpxPlace } from '../place-import.types';
+import type { GpxImportOptions, GpxTrackPoint, GpxTrackRead, PreparedGpxPlace } from '../place-import.types';
 import { Injectable } from '@nestjs/common';
 
 /**
@@ -217,6 +217,13 @@ export function gpxFilename(tripTitle: string, fallback = 'trip'): string {
 /** A time written with its zone (`Z` or an offset); one without is local to an unknown clock and reads as none. */
 const ZONED_TIME = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
+/** A point's `<time>` in ms since the epoch, only when it is written with its zone. */
+function zonedInstant(raw: unknown): number | null {
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  const at = ZONED_TIME.test(text) ? Date.parse(text) : Number.NaN;
+  return Number.isFinite(at) ? at : null;
+}
+
 /**
  * ACT-01: when a track was recorded, from the times on its points: the first
  * and the last, only when every point carries one with its zone and they never
@@ -227,9 +234,8 @@ export function trackTimeSpan(times: readonly unknown[]): { startedAt: string; e
   let first: number | undefined;
   let last = Number.NEGATIVE_INFINITY;
   for (const raw of times) {
-    const text = typeof raw === 'string' ? raw.trim() : '';
-    const at = ZONED_TIME.test(text) ? Date.parse(text) : Number.NaN;
-    if (!Number.isFinite(at) || at < last) return undefined;
+    const at = zonedInstant(raw);
+    if (at === null || at < last) return undefined;
     first ??= at;
     last = at;
   }
@@ -327,6 +333,40 @@ function prepareGpxRows(fileBuffer: Buffer, opts: GpxImportOptions = {}): Prepar
   return waypoints;
 }
 
+/**
+ * The recording a GPX file holds (#3085): every `<trkseg>` of every `<trk>` as
+ * its points in file order, each with its time where it carries one with a
+ * zone. Waypoints and routes are planned, not recorded, and are left out.
+ * Null for a document that is not GPX, or that declares a DOCTYPE, whose
+ * entities are never expanded here.
+ */
+export function readGpxTrackPoints(fileBuffer: Buffer): GpxTrackRead | null {
+  const xml = fileBuffer.toString('utf-8');
+  if (/<!(?:DOCTYPE|ENTITY)/i.test(xml)) return null;
+  let parsed: { gpx?: { trk?: Array<{ trkseg?: Array<{ trkpt?: Array<Record<string, unknown>> }> }> } } | undefined;
+  try {
+    parsed = gpxGeometryParser.parse(xml);
+  } catch {
+    return null;
+  }
+  const gpx = parsed?.gpx;
+  if (!gpx || typeof gpx !== 'object') return null;
+  const segments: GpxTrackPoint[][] = [];
+  for (const trk of gpx.trk ?? []) {
+    for (const seg of trk?.trkseg ?? []) {
+      const points: GpxTrackPoint[] = [];
+      for (const pt of seg?.trkpt ?? []) {
+        const lat = Number.parseFloat(String(pt['@_lat']));
+        const lng = Number.parseFloat(String(pt['@_lon']));
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+        points.push({ lat, lng, at: zonedInstant(pt.time) });
+      }
+      if (points.length > 0) segments.push(points);
+    }
+  }
+  return { segments };
+}
+
 /** The times as a row carries them: left out, not undefined, when the track has none. */
 function withTrackTimes(span: ReturnType<typeof trackTimeSpan>): Pick<PreparedGpxPlace, 'trackTimes'> {
   return span ? { trackTimes: span } : {};
@@ -337,6 +377,11 @@ function withTrackTimes(span: ReturnType<typeof trackTimeSpan>): Pick<PreparedGp
 export class GpxProvider {
   read(fileBuffer: Buffer, opts: GpxImportOptions = {}): PreparedGpxPlace[] {
     return prepareGpxRows(fileBuffer, opts);
+  }
+
+  /** The track points a journey cuts its recorded days from, or null for a file that is not GPX. */
+  readTrackPoints(fileBuffer: Buffer): GpxTrackRead | null {
+    return readGpxTrackPoints(fileBuffer);
   }
 
   write(input: GpxExportInput, opts: GpxExportOptions = {}): string | null {

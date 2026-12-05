@@ -1,6 +1,8 @@
 import React, { ChangeEvent } from 'react'
 import { Mail, ArrowLeft, CheckCircle2, Terminal } from 'lucide-react'
 import { useTranslation } from '../i18n'
+import { isNativeApp } from '../native/platform'
+import AppForgotPassword from './forgotPassword/AppForgotPassword'
 import { useForgotPassword } from './forgotPassword/useForgotPassword'
 
 const inputBase: React.CSSProperties = {
@@ -13,7 +15,9 @@ const inputBase: React.CSSProperties = {
 function ForgotPasswordPage() {
   const { t } = useTranslation()
   // Page = wiring container: form state, the SMTP probe and submit live in the hook.
-  const { navigate, email, setEmail, submitted, isLoading, smtpConfigured, handleSubmit } = useForgotPassword()
+  const forgot = useForgotPassword()
+  const { navigate, email, setEmail, submitted, isLoading, smtpConfigured, handleSubmit } = forgot
+  if (isNativeApp()) return <AppForgotPassword forgot={forgot} />
 
   return (
     <div style={{

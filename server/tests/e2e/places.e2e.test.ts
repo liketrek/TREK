@@ -18,7 +18,6 @@ import { db } from '../../src/db/database';
 import { BudgetItems } from '../../src/db/entities/BudgetItems.entity';
 import { DayAssignments } from '../../src/db/entities/DayAssignments.entity';
 import { Days } from '../../src/db/entities/Days.entity';
-import { PlaceRatings } from '../../src/db/entities/PlaceRatings.entity';
 import { Places } from '../../src/db/entities/Places.entity';
 import { Tours } from '../../src/db/entities/Tours.entity';
 import { Trips } from '../../src/db/entities/Trips.entity';
@@ -341,26 +340,8 @@ describe('Places e2e (real auth guard + temp SQLite)', () => {
     expect((await findRow(orm, Places, { id: 9 }))!.name).toBe('Walk');
   });
 
-  it("PUT/DELETE :id/rating stores and clears the caller's vote", async () => {
-    await insertRow(orm, Places, { id: 9, trip: 5, name: 'Rated' });
-
-    const rated = await request(server)
-      .put('/api/trips/5/places/9/rating')
-      .set('Cookie', sessionCookie(1))
-      .send({ rating: 4 });
-    expect(rated.status).toBe(200);
-    expect(
-      (await findRows(orm, PlaceRatings, { place: 9 }, { id: 'asc' })).map((r) => ({
-        user_id: r.user_id,
-        rating: r.rating,
-      })),
-    ).toEqual([{ user_id: 1, rating: 4 }]);
-
-    const cleared = await request(server).delete('/api/trips/5/places/9/rating').set('Cookie', sessionCookie(1));
-    expect(cleared.status).toBe(200);
-    expect(await countRows(orm, PlaceRatings, { place: 9 })).toBe(0);
-  });
-
+  // The vote routes of a trip place live in PlaceVotesModule now (one vote per person across
+  // copies); tests/e2e/place-votes.e2e.test.ts runs them on the whole app.
   it('DELETE :id removes the row, 404 for a foreign place', async () => {
     await insertRow(orm, Places, { id: 9, trip: 5, name: 'Gone' });
     await insertRow(orm, Places, { id: 10, trip: 6, name: 'Foreign' });

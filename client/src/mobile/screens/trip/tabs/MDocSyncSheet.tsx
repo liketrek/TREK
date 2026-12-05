@@ -7,7 +7,8 @@ import MSheet from '../../../components/MSheet'
 import MIconBtn from '../../../components/MIconBtn'
 import MToggle from '../../../components/MToggle'
 import MConfirmSheet from '../../settings/MConfirmSheet'
-import { TileHeader } from '../sheets/MTripSheetUi'
+import { DETAIL_SECTION_TITLE, SHEET_PRIMARY, SHEET_SECONDARY } from '../sheets/MTripSheetUi'
+import { FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetHeader, FormSheetSection } from '../sheets/PlSheetChrome'
 import { useTranslation } from '../../../../i18n'
 import { DOCUMENT_PROVIDER_ICONS } from '../../../../components/shared/documentProviderIconMap'
 import TrekIcon from '../../../../components/shared/TrekIcon'
@@ -116,27 +117,22 @@ export default function MDocSyncSheet({
 
   return (
     <>
-      <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={t('docsync.title')}>
-        <div className="flex-none px-[18px] pt-4">
-          <div className="flex items-center gap-2">
-            {view !== 'list' && (
-              <MIconBtn variant="neutral" size={34} onClick={back} ariaLabel={t('common.back')}>
-                <ChevronLeft size={16} strokeWidth={2.2} />
-              </MIconBtn>
-            )}
-            <div className="min-w-0 flex-1">
-              <TileHeader
-                icon={<FolderSync size={19} strokeWidth={1.8} />}
-                title={title}
-                sub={view === 'list' ? tripTitle : undefined}
-                onClose={onClose}
-                closeLabel={t('common.close')}
-              />
-            </div>
-          </div>
-        </div>
+      <MSheet open={open} onClose={view === 'list' ? onClose : back} variant="card" material="glass"
+        ariaLabel={t('docsync.title')} covered={confirmUnlink} form>
+        <FormSheetHeader
+          icon={FolderSync}
+          leading={view !== 'list' && (
+            <MIconBtn variant="neutral" size={40} onClick={back} ariaLabel={t('common.back')}>
+              <ChevronLeft size={19} className="rtl:rotate-180" aria-hidden />
+            </MIconBtn>
+          )}
+          title={title}
+          subtitle={view === 'list' ? tripTitle : undefined}
+          onClose={onClose}
+          closeLabel={t('common.close')}
+        />
 
-        <div className="m-scroll-fade mt-2 min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
+        <FormSheetBody>
           {sync.loading ? (
             <div className="flex justify-center py-12">
               <Loader2 size={20} className="animate-spin text-m-faint" />
@@ -179,7 +175,7 @@ export default function MDocSyncSheet({
               onAdd={openStore}
             />
           )}
-        </div>
+        </FormSheetBody>
       </MSheet>
 
       <MConfirmSheet
@@ -302,7 +298,7 @@ function DetailView({
     if (next) void sync.updateLink(link.id, { direction: next })
   }
 
-  const ranAt = link.lastSyncAt ? Date.parse(link.lastSyncAt) : NaN
+  const ranAt = link.lastSyncAt ? Date.parse(link.lastSyncAt) : Number.NaN
   const notice = bindingNotice(link, t)
 
   return (
@@ -472,44 +468,48 @@ function ConnectView({
   const [confirmRemove, setConfirmRemove] = useState(false)
 
   return (
-    <div className="mt-3 flex flex-col gap-3">
-      <p className="font-geist text-[0.71875rem] leading-snug text-m-muted">{t(`docsync.connect.about.${provider.id}`)}</p>
+    <div className="space-y-4">
+      <p className="text-caption leading-snug text-m-muted">{t(`docsync.connect.about.${provider.id}`)}</p>
 
-      {form.fields.map(f => (
-        <label key={f.field_key} className="flex flex-col gap-[6px]">
-          <span className="font-geist text-[0.6875rem] font-bold text-m-muted">
-            {t(form.labelKey(f))}
-            {f.required && <span className="text-[color:var(--m-st-danger)]"> *</span>}
-          </span>
-          <input
-            type={f.input_type === 'password' ? 'password' : 'text'}
-            value={form.valueOf(f.field_key)}
-            onChange={e => { form.setValue(f.field_key, e.target.value); setVerdict(null) }}
-            placeholder={form.placeholderOf(f)}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="h-11 rounded-2xl border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)] px-3 text-[0.8125rem] text-m-ink outline-none"
-          />
-          {form.hintKey(f) && (
-            <span className="font-geist text-[0.625rem] text-m-faint">{t(form.hintKey(f) as string)}</span>
-          )}
-        </label>
-      ))}
+      <FormSheetSection>
+        <div className="space-y-3">
+          {form.fields.map(f => (
+            <label key={f.field_key} className="flex flex-col gap-[6px]">
+              <span className={FORM_LABEL_CLS}>
+                {t(form.labelKey(f))}
+                {f.required && <span className="text-[color:var(--m-st-danger)]"> *</span>}
+              </span>
+              <input
+                type={f.input_type === 'password' ? 'password' : 'text'}
+                value={form.valueOf(f.field_key)}
+                onChange={e => { form.setValue(f.field_key, e.target.value); setVerdict(null) }}
+                placeholder={form.placeholderOf(f)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className={FIELD_CLS}
+              />
+              {form.hintKey(f) && (
+                <span className="text-caption text-m-muted">{t(form.hintKey(f) as string)}</span>
+              )}
+            </label>
+          ))}
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[color:var(--m-rowbr)] bg-m-sheetop px-3 py-[9px]">
-        <span className="min-w-0 flex-1">
-          <span className="block text-[0.78125rem] font-semibold text-m-ink">{t('docsync.allowInsecureTls')}</span>
-          <span className="mt-[2px] block font-geist text-[0.625rem] leading-snug text-m-faint">
-            {t('docsync.connect.insecureHint')}
-          </span>
-        </span>
-        <MToggle
-          checked={form.insecureTls}
-          ariaLabel={t('docsync.allowInsecureTls')}
-          onChange={form.setInsecureTls}
-        />
-      </div>
+          <div className="flex items-center justify-between gap-3 border-t border-m-rowbr pt-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-control font-medium text-m-ink">{t('docsync.allowInsecureTls')}</span>
+              <span className="mt-1 block text-caption leading-snug text-m-muted">
+                {t('docsync.connect.insecureHint')}
+              </span>
+            </span>
+            <MToggle
+              checked={form.insecureTls}
+              ariaLabel={t('docsync.allowInsecureTls')}
+              onChange={form.setInsecureTls}
+            />
+          </div>
+        </div>
+      </FormSheetSection>
 
       {verdict && (
         <p
@@ -540,7 +540,7 @@ function ConnectView({
           type="button"
           onClick={() => void form.probe().then(setVerdict)}
           disabled={!form.complete || sync.busy === 'test'}
-          className="h-11 flex-1 rounded-2xl border border-[color:var(--m-rowbr)] text-[0.8125rem] font-bold text-m-ink disabled:opacity-50"
+          className={`${SHEET_SECONDARY} !h-auto min-h-11 flex-1 py-2`}
         >
           {sync.busy === 'test' ? <Loader2 size={15} className="mx-auto animate-spin" /> : t('docsync.test')}
         </button>
@@ -548,7 +548,7 @@ function ConnectView({
           type="button"
           onClick={() => void form.save().then(ok => { if (ok) onDone() })}
           disabled={!form.complete || sync.busy === 'save'}
-          className="h-11 flex-1 rounded-2xl bg-m-act text-[0.8125rem] font-bold text-m-actfg disabled:opacity-50"
+          className={`${SHEET_PRIMARY} !h-auto min-h-11 !flex-1 justify-center py-2`}
         >
           {sync.busy === 'save' ? <Loader2 size={15} className="mx-auto animate-spin" /> : t('common.save')}
         </button>
@@ -607,30 +607,31 @@ function ScopeView({
   })
 
   return (
-    <div className="mt-3 flex flex-col gap-3">
-      <p className="font-geist text-[0.71875rem] leading-snug text-m-muted">{t('docsync.scope.intro')}</p>
+    <div className="flex flex-col gap-3">
+      <p className="text-caption leading-snug text-m-muted">{t('docsync.scope.intro')}</p>
 
       <button
         type="button"
         onClick={onEditConnection}
-        className="flex h-9 items-center justify-center gap-1.5 self-start rounded-full bg-[color:var(--m-ic)] px-3 font-geist text-caption font-bold text-m-ink"
+        className={`${SHEET_SECONDARY} !h-auto min-h-11 self-start py-2`}
       >
         <KeyRound size={12} strokeWidth={2.2} />
         {t('docsync.connection.edit')}
       </button>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input
           value={name}
           onChange={e => setName(e.target.value)}
           placeholder={t('docsync.newFolderPlaceholder')}
-          className="h-11 min-w-0 flex-1 rounded-2xl border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)] px-3 text-[0.8125rem] text-m-ink outline-none"
+          aria-label={t('docsync.newFolderPlaceholder')}
+          className={`${FIELD_CLS} basis-36 flex-1`}
         />
         <button
           type="button"
           onClick={() => void createAndBind()}
           disabled={!name.trim() || working !== null}
-          className="flex h-11 flex-none items-center gap-2 rounded-2xl bg-m-act px-4 text-[0.8125rem] font-bold text-m-actfg disabled:opacity-50"
+          className={`${SHEET_PRIMARY} !h-auto min-h-11 max-w-full py-2`}
         >
           {working === NEW_SCOPE ? <Loader2 size={15} className="animate-spin" /> : <FolderPlus size={15} strokeWidth={2.2} />}
           {t('docsync.scope.createAction')}
@@ -643,7 +644,7 @@ function ScopeView({
         </p>
       )}
 
-      <SectionLabel>{t('docsync.scope.pickTitle')}</SectionLabel>
+      <h3 className={DETAIL_SECTION_TITLE}>{t('docsync.scope.pickTitle')}</h3>
 
       {scopes === null ? (
         <div className="flex justify-center py-8"><Loader2 size={18} className="animate-spin text-m-faint" /></div>
@@ -654,24 +655,24 @@ function ScopeView({
       ) : scopes.length === 0 ? (
         <Empty text={t('docsync.noFolders')} />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="divide-y divide-m-rowbr rounded-[14px] bg-m-ic px-3">
           {scopes.map(s => (
             <button
               key={s.scopeKey}
               type="button"
               onClick={() => void bind(s)}
               disabled={working !== null}
-              className="flex items-center gap-[10px] rounded-2xl border border-[color:var(--m-rowbr)] bg-m-sheetop px-3 py-[9px] text-start disabled:opacity-50"
+              className="flex min-h-12 w-full items-center gap-3 py-2 text-start disabled:opacity-50"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[0.78125rem] font-semibold text-m-ink">{s.label}</span>
+                <span className="block break-words text-control font-medium text-m-ink">{s.label}</span>
                 {s.remoteRootPath && (
-                  <span className="mt-[2px] block truncate font-geist text-[0.625rem] text-m-faint">{s.remoteRootPath}</span>
+                  <span className="mt-0.5 block truncate text-caption text-m-muted">{s.remoteRootPath}</span>
                 )}
               </span>
               {working === s.scopeKey
                 ? <Loader2 size={14} className="flex-none animate-spin text-m-faint" />
-                : <ChevronRight size={15} strokeWidth={2} className="flex-none text-m-faint" />}
+                : <ChevronRight size={15} strokeWidth={2} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />}
             </button>
           ))}
         </div>

@@ -31,6 +31,8 @@ const map: TranslationStrings = {
     'L’accés a la ubicació està bloquejat. Revisa la configuració del dispositiu; una app instal·lada té el seu propi permís d’ubicació, separat del navegador.',
   'map.location.unavailable': 'No s’ha pogut determinar la teva ubicació.',
   'map.location.timeout': 'La localització ha trigat massa. Torna-ho a provar amb una vista més clara del cel.',
+  'map.placeNames.show': 'Mostra els noms dels llocs',
+  'map.placeNames.hide': 'Amaga els noms dels llocs',
   'map.overview.show': 'Mostra tot el viatge',
   'map.lock.lock': 'Bloqueja la vista del mapa',
   'map.lock.unlock': 'Deixa que el mapa segueixi la selecció',
@@ -49,5 +51,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'El 3D necessita WebGL2, que aquest navegador no ofereix. El mapa es queda en 2D.',
   'map.offlineBasemap': 'Mapa fora de línia',
   'map.offlineShowStored': 'Mostra el mapa fora de línia',
+  'map.templateClassic': 'Plantilla del mapa en 2D clàssic',
 };
 export default map;

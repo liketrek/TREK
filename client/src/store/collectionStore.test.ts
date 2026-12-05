@@ -1,4 +1,4 @@
-// FE-STORE-COLLECTION-001 to FE-STORE-COLLECTION-063
+// FE-STORE-COLLECTION-001 to FE-STORE-COLLECTION-067
 //
 // The store owns the optimistic updates (status, labels, reorder, bulk delete) and the
 // reload chains that follow every mutation, so the API layer is mocked here and the
@@ -20,6 +20,7 @@ vi.mock('../api/collections', () => ({
     uploadCover: vi.fn(),
     remove: vi.fn(),
     reorder: vi.fn(),
+    reorderPlaces: vi.fn(),
     savePlace: vi.fn(),
     updatePlace: vi.fn(),
     uploadPlaceImage: vi.fn(),
@@ -76,6 +77,7 @@ beforeEach(() => {
   vi.mocked(collectionsApi.uploadCover).mockResolvedValue(listA)
   vi.mocked(collectionsApi.remove).mockResolvedValue({ success: true })
   vi.mocked(collectionsApi.reorder).mockResolvedValue({ success: true })
+  vi.mocked(collectionsApi.reorderPlaces).mockResolvedValue({ success: true })
   vi.mocked(collectionsApi.savePlace).mockResolvedValue({ place: buildPlace() })
   vi.mocked(collectionsApi.updatePlace).mockResolvedValue(buildPlace())
   vi.mocked(collectionsApi.uploadPlaceImage).mockResolvedValue(buildPlace())
@@ -1054,5 +1056,60 @@ describe('collectionStore — "All saved" load pressure (#2559)', () => {
     await Promise.all([list, union])
 
     expect(store().activeId).toBe(ALL_SAVED)
+  })
+})
+
+describe('collectionStore: copy notes and tags, place order (D9, PLC-03)', () => {
+  it('FE-STORE-COLLECTION-064: copyToTrip() sends the notes and tags the copy takes along', async () => {
+    await store().copyToTrip(7, [10], undefined, { include_notes: true, tag_ids: [4] })
+
+    expect(collectionsApi.copyToTrip).toHaveBeenCalledWith({
+      trip_id: 7,
+      place_ids: [10],
+      force: undefined,
+      include_notes: true,
+      tag_ids: [4],
+    })
+  })
+
+  it('FE-STORE-COLLECTION-068: copyToTrip() sends the list tags (labels) the copy takes along', async () => {
+    await store().copyToTrip(7, [10], true, { label_ids: [5, 6] })
+
+    expect(collectionsApi.copyToTrip).toHaveBeenCalledWith({ trip_id: 7, place_ids: [10], force: true, label_ids: [5, 6] })
+  })
+
+  it('FE-STORE-COLLECTION-065: reorderPlaces() moves the rows and their positions before the request answers', async () => {
+    useCollectionStore.setState({
+      activeId: 1,
+      places: [buildPlace({ id: 10 }), buildPlace({ id: 11 }), buildPlace({ id: 12 })],
+    })
+    let during: Array<[number, number | undefined]> = []
+    vi.mocked(collectionsApi.reorderPlaces).mockImplementation(async () => {
+      during = store().places.map((p): [number, number | undefined] => [p.id, p.sort_order])
+      return { success: true }
+    })
+
+    await store().reorderPlaces([12, 10])
+
+    expect(collectionsApi.reorderPlaces).toHaveBeenCalledWith(1, [12, 10])
+    // The place the order left out follows the named ones.
+    expect(during).toEqual([[12, 0], [10, 1], [11, 2]])
+    expect(collectionsApi.get).not.toHaveBeenCalled()
+  })
+
+  it('FE-STORE-COLLECTION-066: a refused reorder reloads the list and reaches the caller', async () => {
+    useCollectionStore.setState({ activeId: 1, places: [buildPlace({ id: 10 }), buildPlace({ id: 11 })] })
+    vi.mocked(collectionsApi.reorderPlaces).mockRejectedValue(new Error('403'))
+
+    await expect(store().reorderPlaces([11, 10])).rejects.toThrow('403')
+    expect(collectionsApi.get).toHaveBeenCalledWith(1)
+  })
+
+  it('FE-STORE-COLLECTION-067: reorderPlaces() does nothing on the "All saved" union', async () => {
+    useCollectionStore.setState({ activeId: ALL_SAVED, places: [buildPlace({ id: 10 })] })
+
+    await store().reorderPlaces([10])
+
+    expect(collectionsApi.reorderPlaces).not.toHaveBeenCalled()
   })
 })

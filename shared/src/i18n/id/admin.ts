@@ -875,9 +875,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': 'Izin',
   'admin.addons.catalog.journey.name': 'Jurnal perjalanan',
   'admin.addons.catalog.journey.description': 'Pelacakan perjalanan & jurnal dengan check-in, foto, dan cerita harian',
-  'admin.addons.catalog.collections.name': 'Koleksi',
+  'admin.addons.catalog.collections.name': 'Tempatku',
   'admin.addons.catalog.collections.description':
-    'Kumpulkan tempat dari perjalanan mana pun ke dalam daftar bernama dan gunakan lagi',
+    'Setiap tempat dari perjalanan dan daftarmu dalam satu tampilan, dengan daftar bernama untuk mengumpulkan dan memakainya lagi',
   'admin.passkey.title': 'Login dengan passkey',
   'admin.passkey.cardHint': 'Izinkan pengguna masuk dengan passkey (WebAuthn). Nonaktif secara default.',
   'admin.passkey.login': 'Aktifkan login dengan passkey',
@@ -1025,8 +1025,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Satu koneksi untuk asisten dan impor pemesanan. MCP memungkinkan aplikasi AI lain memakai TREK.',
   'admin.addons.ai.setup': 'Atur AI',
-  'admin.addons.ai.dialogSub':
-    'Koneksi yang dipakai bersama oleh asisten dan penguraian AI, serta apa yang boleh dilakukan masing-masing.',
   'admin.addons.ai.tab.connection': 'Koneksi',
   'admin.addons.ai.parsing.readsWith': 'Membaca pemesanan dengan',
   'admin.addons.ai.parsing.own': 'Koneksi sendiri',
@@ -1135,5 +1133,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Pencarian tempat dan rute',
   'admin.servicesCard.hint':
     'Layanan milik TREK sendiri, penyedia yang menjawab pencarian dan transportasi umum, serta log pencarian.',
+  'admin.atlasCompare.subtitle':
+    'Pelancong di instans ini melihat peringkat Atlas dan lencana satu sama lain. Setiap pengguna tetap bisa menyembunyikan dirinya.',
+  'admin.atlasCompare.title': 'Peringkat dan profil',
 };
 export default admin;

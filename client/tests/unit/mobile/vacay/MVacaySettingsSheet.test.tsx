@@ -1,5 +1,4 @@
 // FE-MOB-MVACSET-001 to FE-MOB-MVACSET-030
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { render, screen, fireEvent, waitFor, within } from '../../../helpers/render';
@@ -72,7 +71,8 @@ async function waitForCountries() {
 // The hire date is the shared date picker (#2971): typed through its manual
 // field, cleared from its calendar.
 function typeDate(trigger: HTMLElement, value: string) {
-  fireEvent.click(within(trigger.parentElement as HTMLElement).getByRole('button', { name: /enterManually|Enter date manually/ }))
+  fireEvent.click(trigger)
+  fireEvent.click(screen.getByRole('button', { name: /enterManually|Enter date manually/ }))
   const input = screen.getByRole('textbox', { name: /enterManually|Enter date manually/ })
   fireEvent.change(input, { target: { value } })
   fireEvent.keyDown(input, { key: 'Enter' })
@@ -348,7 +348,7 @@ describe('MVacaySettingsSheet', () => {
 
     // The sheet renders through a portal, so the palette lives outside `container`.
     fireEvent.click(screen.getByRole('button', { name: 'Color' }));
-    const swatches = document.querySelectorAll('.rounded-md');
+    const swatches = screen.getAllByRole('button', { name: /^#[0-9a-f]{6}$/ });
     expect(swatches).toHaveLength(8);
 
     // Re-picking the current color is a no-op; a different one saves.
@@ -356,9 +356,9 @@ describe('MVacaySettingsSheet', () => {
     expect(updateHolidayCalendar).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Color' }));
-    fireEvent.click(document.querySelectorAll('.rounded-md')[3]);
+    fireEvent.click(screen.getByRole('button', { name: '#bbf7d0' }));
     expect(updateHolidayCalendar).toHaveBeenCalledWith(3, { color: '#bbf7d0' });
-    expect(document.querySelectorAll('.rounded-md')).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: /^#[0-9a-f]{6}$/ })).toHaveLength(0);
   });
 
   it('FE-MOB-MVACSET-020: a calendar can change country and, once regional, its region', async () => {

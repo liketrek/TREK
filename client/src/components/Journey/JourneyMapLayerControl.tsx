@@ -278,7 +278,7 @@ export default function JourneyMapLayerControl({
       style={FROSTED_SHELL}
       role="group"
       aria-label={t('journey.map.layers')}
-      className="max-w-full gap-0.5 overflow-x-auto"
+      className="max-w-full gap-1 overflow-x-auto"
     >
       {layers.controls.map((control) => (
         <LayerToggle
@@ -289,7 +289,7 @@ export default function JourneyMapLayerControl({
           compact={compact}
         />
       ))}
-      <span aria-hidden className="mx-0.5 h-5 w-px flex-none bg-edge" />
+      <span aria-hidden className="h-5 w-px flex-none bg-edge" />
       <KeyButton />
       <span role="status" aria-live="polite" className="sr-only">
         {live}

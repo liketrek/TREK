@@ -21,6 +21,7 @@ import { JourneySettingsService } from './journey-settings.service';
 import { JourneyShareService } from './journey-share.service';
 import {
   idSchema,
+  journeyContributorRoleSchema,
   journeyCreateToolSchema,
   journeyEntriesRangeSchema,
   journeyEntryUpdateToolSchema,
@@ -30,6 +31,7 @@ import {
   journeyEntryVisibilitySchema,
   journeyShareLinkRequestSchema,
   journeyUpdateToolSchema,
+  type JourneyContributorRole,
   type JourneyCreateTool,
   type JourneyEntryType,
   type JourneyEntryUpdateTool,
@@ -504,14 +506,14 @@ export class JourneyMcp {
     inputSchema: {
       journeyId: idSchema,
       targetUserId: idSchema,
-      role: z.enum(['editor', 'viewer']),
+      role: journeyContributorRoleSchema,
     },
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
     when: journeyAddonOn,
     access: { group: 'journey', mode: 'write' },
   })
   async addJourneyContributor(
-    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: 'editor' | 'viewer' },
+    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: JourneyContributorRole },
     ctx: McpContext,
   ) {
     if (!(await this.journey.addContributor(journeyId, ctx.userId, targetUserId, role)))
@@ -525,14 +527,14 @@ export class JourneyMcp {
     inputSchema: {
       journeyId: idSchema,
       targetUserId: idSchema,
-      role: z.enum(['editor', 'viewer']),
+      role: journeyContributorRoleSchema,
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: journeyAddonOn,
     access: { group: 'journey', mode: 'write' },
   })
   async updateJourneyContributorRole(
-    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: 'editor' | 'viewer' },
+    { journeyId, targetUserId, role }: { journeyId: number; targetUserId: number; role: JourneyContributorRole },
     ctx: McpContext,
   ) {
     if (!(await this.journey.updateContributorRole(journeyId, ctx.userId, targetUserId, role)))
@@ -675,7 +677,8 @@ export class JourneyMcp {
 
   @Tool({
     name: 'get_journey_share_link',
-    description: 'Get the current public share link for a journey. Owner only. Returns null if none exists.',
+    description:
+      'Get the current public share link for a journey. Owner only. Returns null if none exists. has_password says whether readers must enter a password (the password itself is never returned); expires_at is when the link stops working (null: never); view_count counts readers once a day; allow_comments and allow_subscriptions say whether readers may comment and follow the link by email.',
     inputSchema: { journeyId: idSchema },
     annotations: TOOL_ANNOTATIONS_READONLY,
     when: journeyAddonOn,
@@ -692,7 +695,7 @@ export class JourneyMcp {
   @Tool({
     name: 'create_journey_share_link',
     description:
-      'Create or update the public share link for a journey. Owner only. Flags left out keep their current value on an existing link; a new link defaults to timeline/gallery/map on and plan/recordings off. share_plan puts the planned places and GPX tracks on the shared map, share_recordings the recorded days that have a published entry and the stays of published entries; neither shows anything while share_map is off.',
+      'Create or update the public share link for a journey. Owner only. Flags left out keep their current value on an existing link; a new link defaults to timeline/gallery/map on and plan/recordings off. share_plan puts the planned places and GPX tracks on the shared map, share_recordings the recorded days that have a published entry and the stays of published entries; neither shows anything while share_map is off. password (4 to 72 characters) makes readers enter it before the link shows anything, null removes it; expires_at (ISO timestamp) is when the link stops working, null means never. Both keep their current value when left out; changing or removing the password signs out every reader who unlocked the old one. allow_comments lets readers without an account comment under the shared entries (it needs the timeline shared); allow_subscriptions lets them follow the link by email and get a daily mail about new entries. Both are off on a new link and keep their value when left out.',
     inputSchema: {
       journeyId: idSchema,
       share_timeline: z.boolean().optional(),
@@ -701,6 +704,10 @@ export class JourneyMcp {
       newest_first: z.boolean().optional(),
       share_plan: journeyShareLinkRequestSchema.shape.share_plan,
       share_recordings: journeyShareLinkRequestSchema.shape.share_recordings,
+      password: journeyShareLinkRequestSchema.shape.password,
+      expires_at: journeyShareLinkRequestSchema.shape.expires_at,
+      allow_comments: journeyShareLinkRequestSchema.shape.allow_comments,
+      allow_subscriptions: journeyShareLinkRequestSchema.shape.allow_subscriptions,
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: journeyAddonOn,
@@ -718,6 +725,10 @@ export class JourneyMcp {
       newest_first?: boolean;
       share_plan?: boolean;
       share_recordings?: boolean;
+      password?: string | null;
+      expires_at?: string | null;
+      allow_comments?: boolean;
+      allow_subscriptions?: boolean;
     },
     ctx: McpContext,
   ) {

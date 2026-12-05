@@ -59,7 +59,7 @@ describe('EntryCard', () => {
   it('FE-JRN-CARD-002: renders the photo hero with the title overlaid', () => {
     const { container } = mountCard(buildEntry({ photos: [buildPhoto(100)] }))
 
-    const img = container.querySelector('img[src="/api/photos/100/thumbnail"]')
+    const img = container.querySelector('img[src="/api/photos/100/preview"]')
     expect(img).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Arrived in Rome' })).toBeInTheDocument()
   })
@@ -69,7 +69,7 @@ describe('EntryCard', () => {
     const photos = [buildPhoto(100), buildPhoto(101)]
     const { container, onPhotoClick } = mountCard(buildEntry({ photos }))
 
-    await user.click(container.querySelector('img[src="/api/photos/101/thumbnail"]') as HTMLElement)
+    await user.click(container.querySelector('img[src="/api/photos/101/preview"]') as HTMLElement)
 
     expect(onPhotoClick).toHaveBeenCalledWith(photos, 1)
   })

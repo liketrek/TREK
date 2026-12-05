@@ -58,7 +58,9 @@ test('desktop: a stay booked in another session shows in the day plan without a 
   const hotel = `Mercure Hotel ${Date.now()}`;
   const { tripId, dayIds } = await seedTrip(page.request, `Stay live ${Date.now()}`);
   await openPlanner(page, tripId);
-  await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.leaflet-container, .maplibregl-canvas, .mapboxgl-canvas').first()).toBeVisible({
+    timeout: 20_000,
+  });
 
   await bookElsewhere(browser, tripId, dayIds, hotel);
 

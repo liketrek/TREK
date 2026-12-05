@@ -5,6 +5,7 @@ import { BudgetItems } from './BudgetItems.entity';
 import { DayAssignments } from './DayAssignments.entity';
 import { Days } from './Days.entity';
 import { FileLinks } from './FileLinks.entity';
+import { PlaceActivityLinks } from './PlaceActivityLinks.entity';
 import { Places } from './Places.entity';
 import { ReservationDayPositions } from './ReservationDayPositions.entity';
 import { ReservationEndpoints } from './ReservationEndpoints.entity';
@@ -48,6 +49,7 @@ export class Reservations {
   ingest_state: string & Opt = 'live';
   budget_items_collection = new Collection<BudgetItems>(this);
   file_links_collection = new Collection<FileLinks>(this);
+  place_activity_links_collection = new Collection<PlaceActivityLinks>(this);
   reservation_day_positions_collection = new Collection<ReservationDayPositions>(this);
   reservation_endpoints_collection = new Collection<ReservationEndpoints>(this);
   reservation_travelers_collection = new Collection<ReservationTravelers>(this);
@@ -98,6 +100,7 @@ export const ReservationsSchema = defineEntity({
     ingest_state: p.text().default('live'),
     budget_items_collection: () => p.oneToMany(BudgetItems).mappedBy('reservation').hidden(),
     file_links_collection: () => p.oneToMany(FileLinks).mappedBy('reservation').hidden(),
+    place_activity_links_collection: () => p.oneToMany(PlaceActivityLinks).mappedBy('reservation').hidden(),
     reservation_day_positions_collection: () => p.oneToMany(ReservationDayPositions).mappedBy('reservation').hidden(),
     reservation_endpoints_collection: () => p.oneToMany(ReservationEndpoints).mappedBy('reservation').hidden(),
     reservation_travelers_collection: () => p.oneToMany(ReservationTravelers).mappedBy('reservation').hidden(),

@@ -3,15 +3,19 @@ import {
   journeyContributorRequestSchema,
   journeyContributorUpdateRequestSchema,
   journeyCreateRequestSchema,
+  journeyEntriesFromPhotosCreateRequestSchema,
+  journeyEntriesFromPhotosPreviewRequestSchema,
   journeyEntryCreateRequestSchema,
   journeyEntryPhotoUploadRequestSchema,
   journeyEntryUpdateRequestSchema,
+  journeyGalleryPhotoUploadRequestSchema,
   journeyGalleryVideoRequestSchema,
   journeyLinkPhotoRequestSchema,
   journeyPhotoUpdateRequestSchema,
   journeyPhotosMoveRequestSchema,
   journeyPreferencesRequestSchema,
   journeyProviderPhotosRequestSchema,
+  journeyPublicUnlockRequestSchema,
   journeyReorderEntriesRequestSchema,
   journeyReorderEntryPhotosRequestSchema,
   journeyShareLinkRequestSchema,
@@ -49,13 +53,19 @@ export class JourneyContributorAddDto extends createZodDto(journeyContributorReq
 export class JourneyContributorUpdateDto extends createZodDto(journeyContributorUpdateRequestSchema) {}
 export class JourneyPreferencesDto extends createZodDto(journeyPreferencesRequestSchema) {}
 export class JourneyShareLinkDto extends createZodDto(journeyShareLinkRequestSchema) {}
+/** The password a reader typed for a protected public link (#2553): strict, a new route. */
+export class JourneyPublicUnlockDto extends createZodDto(journeyPublicUnlockRequestSchema) {}
 export class JourneyProviderPhotosDto extends createZodDto(journeyProviderPhotosRequestSchema) {}
 export class JourneyLinkPhotoDto extends createZodDto(journeyLinkPhotoRequestSchema) {}
 export class JourneyPhotoUpdateDto extends createZodDto(journeyPhotoUpdateRequestSchema) {}
 /** Photos of an entry moved to another entry: strict, a new route with nothing older to keep answering. */
 export class JourneyPhotosMoveDto extends createZodDto(journeyPhotosMoveRequestSchema) {}
 export class JourneyEntryPhotoUploadDto extends createZodDto(journeyEntryPhotoUploadRequestSchema) {}
+export class JourneyGalleryPhotoUploadDto extends createZodDto(journeyGalleryPhotoUploadRequestSchema.default({})) {}
 export class JourneyGalleryVideoDto extends createZodDto(journeyGalleryVideoRequestSchema) {}
+/** Draft entries from gallery photos (#1920): strict, new routes with nothing older to keep answering. */
+export class JourneyEntriesFromPhotosPreviewDto extends createZodDto(journeyEntriesFromPhotosPreviewRequestSchema) {}
+export class JourneyEntriesFromPhotosCreateDto extends createZodDto(journeyEntriesFromPhotosCreateRequestSchema) {}
 
 /** A Studio book save — the whole document, plus the version it was made against. */
 export class BookSaveDto extends createZodDto(bookSaveRequestSchema) {}

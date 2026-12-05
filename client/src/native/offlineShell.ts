@@ -22,7 +22,8 @@ const MANIFEST_URL = '/asset-manifest.json';
  */
 const CONCURRENCY = 2;
 /** The build whose files are all in the cache; a launch on the same build skips the walk. */
-const WARMED_KEY = 'trek.offlineShellBuild';
+// Older iOS builds counted an HTTP error page as a cached asset. Warm those builds once more.
+const WARMED_KEY = 'trek.offlineShellBuild.v2';
 const LOCALE_KEY = /\/i18n\/([^/]+)\/index\.[cm]?js$/;
 
 interface ManifestChunk {
@@ -93,9 +94,10 @@ function warmedBuild(): string | null {
   }
 }
 
-function rememberWarmed(build: string): void {
+function recordWarmedBuild(build: string | null): void {
   try {
-    window.localStorage.setItem(WARMED_KEY, build);
+    if (build === null) window.localStorage.removeItem(WARMED_KEY);
+    else window.localStorage.setItem(WARMED_KEY, build);
   } catch {
     // Not remembered: the next launch walks the files again, from the cache.
   }
@@ -104,23 +106,39 @@ function rememberWarmed(build: string): void {
 export async function keepOfflineShellFresh(
   fetchImpl: typeof fetch = fetch,
   language?: string,
-  nativeStore = false
-): Promise<void> {
-  if (!nativeStore) await TrekShell.refreshOfflineCopy();
+  { nativeStore = false, verifyAssets = false }: { nativeStore?: boolean; verifyAssets?: boolean } = {}
+): Promise<boolean> {
   const response = await fetchImpl(MANIFEST_URL, { cache: 'no-store' });
-  if (!response.ok) return;
+  if (!response.ok) return false;
   const files = manifestFiles(await response.json(), language);
+  if (!files.length) return false;
   // The build and the language together: a new language needs its own chunk.
   const build = `${[...files].sort((a, b) => a.localeCompare(b)).find((f) => /index-[^/]+\.js$/.test(f)) ?? files.length}:${language ?? 'en'}`;
   if (nativeStore) {
     // The native side fetches only what its store lacks, and keeps the start page fresh each time.
     const { complete } = await TrekShell.refreshOfflineCopy({ files: [...new Set([...files, ...pageScripts()])] });
-    if (complete) rememberWarmed(build);
-    return;
+    if (complete) recordWarmedBuild(build);
+    return complete === true;
   }
-  if (warmedBuild() === build) return;
-  const complete = await warmCache(files, (path) =>
-    fetchImpl(path, { priority: 'low' } as RequestInit).then((r) => r.blob())
-  );
-  if (complete) rememberWarmed(build);
+  const marked = warmedBuild() === build;
+  if (marked && !verifyAssets) return (await TrekShell.refreshOfflineCopy()).saved;
+
+  // WebKit can evict an asset independently of localStorage. An explicit
+  // download visits every file again, reusing cached responses and filling misses.
+  const assets = verifyAssets ? [...new Set([...files, ...pageScripts()])] : files;
+  const request = { priority: 'low', ...(verifyAssets ? { cache: 'force-cache' } : {}) } as RequestInit;
+  const complete = await warmCache(assets, async (path) => {
+    const asset = await fetchImpl(path, request);
+    if (!asset.ok) throw new Error(`Could not cache ${path}: HTTP ${asset.status}`);
+    await asset.blob();
+  });
+  if (!complete) {
+    if (marked) recordWarmedBuild(null);
+    return false;
+  }
+
+  // Keep the previous start page until all assets of the current build are available.
+  const { saved } = await TrekShell.refreshOfflineCopy();
+  if (saved) recordWarmedBuild(build);
+  return saved;
 }

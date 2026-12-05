@@ -8,9 +8,16 @@ import type {
 import type { JourneysRepository } from '../../db/repositories/Journeys.repository';
 import { parseDbTimestamp } from '../../db/types';
 import { decodeJson } from '../../utils/json-column';
+import { UnitOfWork } from '../database/unit-of-work';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
-import { recordingStats, type DawarichTrackSegment, type JourneyRecordedDay } from '@trek/shared';
+import {
+  recordingStats,
+  type DawarichTrackSegment,
+  type JourneyGpxImportResult,
+  type JourneyRecordedDay,
+  type JourneyRecordingSource,
+} from '@trek/shared';
 
 import crypto from 'crypto';
 
@@ -26,18 +33,22 @@ interface RecordingToKeep {
   contentHash: string;
 }
 
-const SOURCE = 'dawarich';
+/** The source a day is read, kept and dropped for when the caller names none: the first there was. */
+const DEFAULT_SOURCE: JourneyRecordingSource = 'dawarich';
 
 /**
  * The recorded days a journey keeps (JRN-01). The journey owns them, so its
  * map can draw them without the integration they came from; taking a day
- * over from Dawarich is `journey-recordings`' part.
+ * over from Dawarich or reading it from a GPX file is `journey-recordings`'
+ * part. A journey keeps one version of a day per source; each source reads,
+ * replaces and drops only its own.
  */
 @Injectable()
 export class JourneyRecordedDaysService {
   constructor(
     @InjectRepository(JourneyRecordedDays) private readonly days: JourneyRecordedDaysRepository,
     @InjectRepository(Journeys) private readonly journeys: JourneysRepository,
+    private readonly uow: UnitOfWork,
   ) {}
 
   /**
@@ -55,8 +66,12 @@ export class JourneyRecordedDaysService {
     return (await this.days.listForJourney(journeyId)).map(toRecordedDay);
   }
 
-  async find(journeyId: number, date: string): Promise<JourneyRecordedDay | null> {
-    const row = await this.days.findDay(journeyId, date, SOURCE);
+  async find(
+    journeyId: number,
+    date: string,
+    source: JourneyRecordingSource = DEFAULT_SOURCE,
+  ): Promise<JourneyRecordedDay | null> {
+    const row = await this.days.findDay(journeyId, date, source);
     return row ? toRecordedDay(row) : null;
   }
 
@@ -71,23 +86,7 @@ export class JourneyRecordedDaysService {
     recording: RecordingToKeep,
     replace: boolean,
   ): Promise<JourneyRecordedDay | null> {
-    const stats = recordingStats(recording.segments);
-    const row = {
-      journey_id: journeyId,
-      local_date: recording.date,
-      source: SOURCE,
-      source_kind: recording.sourceKind,
-      utc_offset_minutes: recording.utcOffsetMinutes,
-      window_from: recording.window.from,
-      window_to: recording.window.to,
-      segments: JSON.stringify(recording.segments),
-      point_count: stats.pointCount,
-      distance_m: stats.distanceMeters,
-      content_hash: recording.contentHash,
-      truncated: recording.truncated ? 1 : 0,
-      fetched_at: recording.fetchedAt,
-      imported_by: userId,
-    };
+    const row = rowOf(journeyId, userId, DEFAULT_SOURCE, recording);
     if (replace) await this.days.upsertDay(row);
     else if ((await this.days.insertDayIfAbsent(row)) === undefined) return null;
     const kept = await this.find(journeyId, recording.date);
@@ -95,8 +94,42 @@ export class JourneyRecordedDaysService {
     return kept;
   }
 
-  async remove(journeyId: number, date: string): Promise<boolean> {
-    return await this.days.deleteDay(journeyId, date, SOURCE);
+  /**
+   * Keeps the days read from one GPX file (#3085), all or none: each replaces
+   * the GPX version the journey kept for its date, a day kept already exactly
+   * so is left as it was, and a day another source keeps is never touched.
+   * Answers every day as kept, in the order given.
+   */
+  async keepGpxDays(
+    journeyId: number,
+    userId: number,
+    recordings: RecordingToKeep[],
+  ): Promise<JourneyGpxImportResult['days']> {
+    const outcomes = await this.uow.transactional(async () => {
+      const stored = new Map(
+        (await this.days.listForJourney(journeyId))
+          .filter((row) => row.source === 'gpx')
+          .map((row) => [row.local_date, row.content_hash]),
+      );
+      const changed = recordings.filter((recording) => stored.get(recording.date) !== recording.contentHash);
+      await this.days.upsertDays(changed.map((recording) => rowOf(journeyId, userId, 'gpx', recording)));
+      return recordings.map(({ date, contentHash }) => ({ date, outcome: outcomeOf(stored.get(date), contentHash) }));
+    });
+    const kept = new Map(
+      (await this.days.listForJourney(journeyId))
+        .filter((row) => row.source === 'gpx')
+        .map((row) => [row.local_date, toRecordedDay(row)]),
+    );
+    return outcomes.map(({ date, outcome }) => {
+      const day = kept.get(date);
+      if (!day) throw new Error(`Recorded day ${date} of journey ${journeyId} vanished after its write`);
+      return { day, outcome };
+    });
+  }
+
+  /** Drops the day a journey keeps from one source; false when it kept none. */
+  async remove(journeyId: number, date: string, source: JourneyRecordingSource = DEFAULT_SOURCE): Promise<boolean> {
+    return await this.days.deleteDay(journeyId, date, source);
   }
 
   /** How many people besides `userId` can open the journey, and so would see its map. */
@@ -105,12 +138,39 @@ export class JourneyRecordedDaysService {
   }
 }
 
+/** What keeping a day did, given the hash the journey kept for its date and source before. */
+function outcomeOf(storedHash: string | undefined, hash: string): JourneyGpxImportResult['days'][number]['outcome'] {
+  if (storedHash === undefined) return 'created';
+  return storedHash === hash ? 'unchanged' : 'replaced';
+}
+
+function rowOf(journeyId: number, userId: number, source: JourneyRecordingSource, recording: RecordingToKeep) {
+  const stats = recordingStats(recording.segments);
+  return {
+    journey_id: journeyId,
+    local_date: recording.date,
+    source,
+    source_kind: recording.sourceKind,
+    utc_offset_minutes: recording.utcOffsetMinutes,
+    window_from: recording.window.from,
+    window_to: recording.window.to,
+    segments: JSON.stringify(recording.segments),
+    point_count: stats.pointCount,
+    distance_m: stats.distanceMeters,
+    content_hash: recording.contentHash,
+    truncated: recording.truncated ? 1 : 0,
+    fetched_at: recording.fetchedAt,
+    imported_by: userId,
+  };
+}
+
 function toRecordedDay(row: JourneyRecordedDayRow): JourneyRecordedDay {
   const segments = decodeJson(JOURNEY_RECORDED_DAY_SEGMENTS, row.segments, `recorded day ${row.id}`);
   return {
     id: row.id,
     date: row.local_date,
-    source: SOURCE,
+    // A row of a source this build does not know reads as the first one, as every row did before there were two.
+    source: row.source === 'gpx' ? 'gpx' : DEFAULT_SOURCE,
     sourceKind: row.source_kind === 'tracks' ? 'tracks' : 'points',
     utcOffsetMinutes: row.utc_offset_minutes,
     window: { from: row.window_from, to: row.window_to },

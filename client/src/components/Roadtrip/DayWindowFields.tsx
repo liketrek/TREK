@@ -54,7 +54,7 @@ export default function DayWindowFields({ start, end, endMode = 'route', onSave 
         <span className="text-body text-content-secondary">{t('roadtrip.window.endAt')}</span>
         <div className="flex flex-wrap gap-2">
           {(['route', 'stop'] as const).map(mode => (
-            <label key={mode} className={`relative flex min-h-9 flex-1 cursor-pointer items-center rounded-lg border px-3 py-2 text-caption has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${endMode === mode ? 'border-accent bg-accent-subtle text-accent-on' : 'border-edge bg-surface-input text-content-secondary'}`}>
+            <label key={mode} className={`relative flex min-h-9 flex-1 cursor-pointer items-center rounded-lg border px-3 py-2 text-caption has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${endMode === mode ? 'border-transparent bg-accent text-accent-text' : 'border-edge bg-surface-input text-content-secondary'}`}>
               <input type="radio" name="roadtrip-day-end-mode" value={mode} checked={endMode === mode} disabled={!onSave}
                 onChange={() => onSave?.('roadtrip_day_end_mode', mode)}
                 aria-describedby="roadtrip-end-mode-hint" className="sr-only" />

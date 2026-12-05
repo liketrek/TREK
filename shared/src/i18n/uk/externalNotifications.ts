@@ -49,6 +49,18 @@ const uk: NotificationLocale = {
       title: 'Запрошення до колекції',
       body: `${p.actor} запрошує вас поділитися колекцією. Відкрийте TREK, щоб прийняти або відхилити.`,
     }),
+    journey_invite: (p) => ({
+      title: `Запрошення до щоденника: «${p.journey}»`,
+      body: `${p.actor} додав(ла) вас до щоденника подорожей «${p.journey}». Відкрийте TREK, щоб переглянути.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Новий коментар у «${p.journey}»`,
+      body: `${p.actor} прокоментував(ла) «${p.entry}» у щоденнику подорожей «${p.journey}».`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Новинка в «${p.journey}»`,
+      body: `У щоденнику подорожей «${p.journey}» є щось нове для читання.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'uk', {
         one: `${p.count} нове фото`,
@@ -124,6 +136,17 @@ const uk: NotificationLocale = {
     ctaIntro: 'Скинути пароль',
     expiry: 'Це посилання дійсне протягом 60 хвилин.',
     ignore: 'Якщо ви не надсилали цей запит, просто проігноруйте цей лист — ваш пароль залишиться незмінним.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Підтвердьте підписку на «{journey}»',
+    confirmBody:
+      'Ви попросили надсилати лист, коли у щоденнику подорожей «{journey}» з’являється щось нове. Підтвердьте адресу, щоб почати. Якщо це були не ви, проігноруйте цей лист, і більше нічого не надійде.',
+    confirmCta: 'Підтвердити підписку',
+    digestSubject: 'Новинка в «{journey}»',
+    digestIntro: 'У «{journey}» є щось нове:',
+    digestCta: 'Читати щоденник',
+    footer: 'Ви отримуєте цей лист, бо стежите за цим щоденником.',
+    unsubscribe: 'Відписатися',
   },
 };
 

@@ -1,5 +1,5 @@
 import { RealtimeService } from '../realtime/realtime.service';
-import { SettingsService } from './settings.service';
+import { SettingsService, isServerOwnedSetting } from './settings.service';
 import { Injectable } from '@nestjs/common';
 import { MASKED_SETTING_VALUE } from '@trek/shared';
 
@@ -24,12 +24,15 @@ export class SettingsWritesService {
     this.announce(userId, [key], socketId);
   }
 
-  /** Answers how many rows were written. A masked secret echoed back is skipped, and named in no event. */
+  /**
+   * Answers how many rows were written. A masked secret echoed back, and a key
+   * only the server writes, are skipped and named in no event.
+   */
   async saveMany(userId: number, values: Record<string, unknown>, socketId: string | undefined): Promise<number> {
     const written = await this.settings.bulkUpsertSettings(userId, values);
     this.announce(
       userId,
-      Object.keys(values).filter((key) => values[key] !== MASKED_SETTING_VALUE),
+      Object.keys(values).filter((key) => values[key] !== MASKED_SETTING_VALUE && !isServerOwnedSetting(key)),
       socketId,
     );
     return written;

@@ -146,6 +146,7 @@ describe('describeToolCall', () => {
     });
     expect(describe_('create_day_note', { dayId: 33, text: 'Laundry', icon: '🧺' }).rows).toEqual([
       { op: 'add', labelKey: 'day', before: null, after: 'Spare day' },
+      { op: 'add', labelKey: 'title', before: null, after: 'Laundry' },
       { op: 'add', labelKey: 'icon', before: null, after: '🧺' },
     ]);
   });
@@ -345,7 +346,7 @@ describe('describeToolCall', () => {
       endpoints: [{ role: 'from', sequence: 0, name: 'Gion' }],
       source: { fileName: 'stay.eml', index: 0 },
     });
-    expect(stay.dayId).toBe(32);
+    expect(stay.dayId).toBeNull();
     const after = Object.fromEntries(stay.rows.map((row) => [row.labelKey, row.after]));
     expect(after).toMatchObject({ checkIn: 'Fri 12 Jun', checkOut: 'Sun 14 Jun', confirmation: 'H-9' });
     expect(after).toMatchObject({ location: 'Hotel Gion', address: 'Gion 1' });

@@ -1,4 +1,3 @@
-import React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Footprints } from 'lucide-react'
@@ -11,11 +10,11 @@ const classes = (el: Element | null): string[] => (el?.getAttribute('class') ?? 
 const of = (list: string): string[] => list.split(' ').sort()
 
 describe('FigureBadge', () => {
-  it('FE-FIGURE-BADGE-001: the neutral badge is the white pill of the day plan, the word and the figure split by a hairline', () => {
+  it('FE-FIGURE-BADGE-001: the neutral badge separates its lead and figure with a hairline', () => {
     const { container } = render(<FigureBadge lead={<Footprints size={10} aria-hidden />} value="240 m" />)
     const pill = container.firstElementChild!
     expect(classes(pill)).toEqual(of(
-      'inline-flex h-[20px] flex-none items-center gap-1 self-start whitespace-nowrap rounded-full bg-surface-card px-2 font-geist font-normal leading-none tabular-nums shadow-sm ring-1 ring-inset ring-edge-faint',
+      'inline-flex min-h-6 max-w-full flex-none items-center gap-1 self-start whitespace-nowrap rounded-full bg-surface-input px-2 font-geist font-normal leading-none tabular-nums shadow-sm ring-1 ring-inset ring-edge-faint',
     ))
     expect(classes(pill.children[0])).toEqual(of('flex min-w-0 items-center gap-1 text-content-faint'))
     expect(pill.children[1]).toHaveAttribute('aria-hidden')

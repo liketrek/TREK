@@ -112,6 +112,7 @@ function buildTl(over: Record<string, unknown> = {}): MPlanTimelineController {
     addBooking: vi.fn(),
     addTransport: vi.fn(),
     optimize: vi.fn(async () => undefined),
+    canOptimizeRoute: true,
     canExportRoute: true,
     exportGoogleMaps: vi.fn(),
     exportCoMaps: vi.fn(),
@@ -243,7 +244,6 @@ describe('MPlanTimeline', () => {
 
       // echoT renders t('day.weatherFor', { name }) as 'day.weatherFor:Shibuya'.
       expect(screen.getByRole('button', { name: 'day.overview · day.weatherFor:Shibuya' })).toBeInTheDocument()
-      expect(screen.getByTitle('Shibuya')).toBeInTheDocument()
     })
 
     it('FE-MOB-PLTL-006: a stay chip opens the overview of its booking, not the editor (#2210)', () => {
@@ -338,7 +338,7 @@ describe('MPlanTimeline', () => {
       const rows: PlanRow[] = [{ key: 'pl-13', kind: 'place', item: M_PLACE, assignment: orphan, linkedReservations: [] }]
       const { planner, container } = renderTimeline({ rows })
 
-      fireEvent.click(container.querySelector('.cursor-pointer.items-center') as HTMLElement)
+      fireEvent.click(within(card(container)).getByRole('button', { name: '' }))
 
       expect(planner.handlePlaceClick).toHaveBeenCalledWith(null, 13)
     })
@@ -371,6 +371,8 @@ describe('MPlanTimeline', () => {
 
       expect(screen.getByText('Shibuya Sta. → Asakusa Sta.')).toBeInTheDocument()
       expect(screen.getByText('transit.min:15')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'transit.journey' }))
+      expect(mocks.tl.openTransitJourney).toHaveBeenCalledWith(TRANSIT_RES)
     })
 
     it('FE-MOB-PLTL-014b: a transit row says when it now arrives after the next city walk starts (CW-08)', () => {
@@ -388,22 +390,33 @@ describe('MPlanTimeline', () => {
       expect(shell.openSheet).toHaveBeenCalledWith('note', { dayId: 2, note: NOTE })
     })
 
-    it('FE-MOB-PLTL-016: the reorder arrows move the merged item they belong to', () => {
+    it('FE-MOB-PLTL-016: each place menu moves its own item in the merged timeline', () => {
       renderTimeline({}, {}, { mode: 'edit' })
 
-      const ups = screen.getAllByLabelText('dayplan.moveUp')
-      const downs = screen.getAllByLabelText('dayplan.moveDown')
+      // Automatic transit and notes keep the inline reorder controls.
+      expect(screen.getAllByLabelText('dayplan.moveUp')).toHaveLength(2)
+      expect(screen.getAllByLabelText('dayplan.moveDown')).toHaveLength(2)
+      fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more: Museum' }))
+      const first = within(screen.getByRole('dialog', { name: 'Museum' }))
+      expect(first.queryByRole('button', { name: 'dayplan.moveUp' })).not.toBeInTheDocument()
+      fireEvent.click(first.getByRole('button', { name: 'dayplan.moveDown' }))
 
-      // one stack per reorderable row: place, transport, transit, note, place
-      expect(ups).toHaveLength(5)
-      expect(ups[0]).toBeDisabled()
-      expect(downs[4]).toBeDisabled()
-
-      fireEvent.click(downs[0])
-      fireEvent.click(ups[4])
+      fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more: Ueno Park' }))
+      const last = within(screen.getByRole('dialog', { name: 'Ueno Park' }))
+      expect(last.queryByRole('button', { name: 'dayplan.moveDown' })).not.toBeInTheDocument()
+      fireEvent.click(last.getByRole('button', { name: 'dayplan.moveUp' }))
 
       expect(mocks.tl.moveRow).toHaveBeenNthCalledWith(1, M_PLACE, 'down')
       expect(mocks.tl.moveRow).toHaveBeenNthCalledWith(2, M_PLACE2, 'up')
+    })
+
+    it('moves a booking from its own menu without opening the booking editor', () => {
+      renderTimeline({}, {}, { mode: 'edit' })
+      fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more: LH 714 to Tokyo' }))
+      const menu = within(screen.getByRole('dialog', { name: 'LH 714 to Tokyo' }))
+      fireEvent.click(menu.getByRole('button', { name: 'dayplan.moveUp' }))
+      expect(mocks.tl.moveRow).toHaveBeenCalledWith(expect.objectContaining({ type: 'transport' }), 'up')
+      expect(mocks.tl.editTransport).not.toHaveBeenCalled()
     })
   })
 
@@ -631,7 +644,7 @@ describe('MPlanTimeline', () => {
       renderTimeline({ rows: [], merged: [], upNext: null }, {}, { mode: 'edit' })
 
       expect(screen.queryByText('dayplan.emptyDay')).not.toBeInTheDocument()
-      expect(screen.getByText('mobileTrip.addPlaceShort')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'dayplan.addPlaceHere' })).toBeInTheDocument()
     })
   })
 
@@ -696,12 +709,9 @@ describe('MPlanTimeline', () => {
       expect(mocks.tl.renameDay).not.toHaveBeenCalled()
     })
 
-    it('FE-MOB-PLTL-031: the calendar button opens the day reorder sheet', () => {
-      const { shell } = renderTimeline({}, {}, { mode: 'edit' })
-
-      fireEvent.click(screen.getByLabelText('dayplan.reorderDays'))
-
-      expect(shell.openSheet).toHaveBeenCalledWith('days')
+    it('FE-MOB-PLTL-031: the edit header leaves day management to the trip calendar', () => {
+      renderTimeline({}, {}, { mode: 'edit' })
+      expect(screen.queryByLabelText('dayplan.reorderDays')).not.toBeInTheDocument()
     })
 
     it('FE-MOB-PLTL-032: undo is disabled until there is something to undo', () => {
@@ -720,14 +730,20 @@ describe('MPlanTimeline', () => {
       expect(planner.handleUndo).toHaveBeenCalledTimes(1)
     })
 
-    it('FE-MOB-PLTL-033: every action tile fires its planner action', () => {
-      const { shell } = renderTimeline({}, {}, { mode: 'edit' })
+    it('FE-MOB-PLTL-033: day actions retain their planner targets', () => {
+      const { shell, container } = renderTimeline({}, {}, { mode: 'edit' })
 
-      fireEvent.click(screen.getByText('mobileTrip.addPlaceShort'))
-      fireEvent.click(screen.getByText('mobileTrip.addNoteShort'))
-      fireEvent.click(screen.getByText('mobileTrip.addBookingShort'))
-      fireEvent.click(screen.getByText('mobileTrip.addTransportShort'))
-      fireEvent.click(screen.getByText('dayplan.optimize'))
+      const addPlace = screen.getByRole('button', { name: 'dayplan.addPlaceHere' })
+      const route = screen.getByRole('button', { name: 'dayplan.route' })
+      expect(card(container)).not.toContainElement(addPlace)
+      expect(card(container)).not.toContainElement(route)
+      fireEvent.click(addPlace)
+      for (const label of ['mobileTrip.addNoteShort', 'mobileTrip.addBookingShort', 'mobileTrip.addTransportShort']) {
+        fireEvent.click(screen.getByRole('button', { name: 'common.add' }))
+        fireEvent.click(within(screen.getByRole('dialog', { name: 'common.add' })).getByRole('button', { name: label }))
+      }
+      fireEvent.click(route)
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'dayplan.route' })).getByRole('button', { name: 'dayplan.optimize' }))
 
       expect(mocks.tl.addPlace).toHaveBeenCalledTimes(1)
       expect(shell.openSheet).toHaveBeenCalledWith('note', { dayId: 2 })
@@ -736,11 +752,11 @@ describe('MPlanTimeline', () => {
       expect(mocks.tl.optimize).toHaveBeenCalledTimes(1)
     })
 
-    it('FE-MOB-PLTL-033b: one Maps tile asks which app gets the day, and the pick opens it', async () => {
+    it('FE-MOB-PLTL-033b: Travel opens the map app picker directly', async () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(null)
-      renderTimeline({}, {}, { mode: 'edit' })
+      renderTimeline()
 
-      fireEvent.click(screen.getByText('mobileTrip.maps'))
+      fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.maps' }))
       const sheet = await screen.findByRole('dialog', { name: 'mobileTrip.openRouteIn' })
       // The app that only takes one place says so.
       expect(within(sheet).getByText('mobileTrip.firstStopOnly')).toBeInTheDocument()
@@ -750,33 +766,32 @@ describe('MPlanTimeline', () => {
       open.mockRestore()
     })
 
-    it('FE-MOB-PLTL-033c: with a preferred map app set, the Maps tile opens it straight away (#2423)', () => {
+    it('FE-MOB-PLTL-033c: Maps in the Route menu respects the preferred app (#2423)', () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(null)
       seedStore(useSettingsStore, { settings: { preferred_nav_app: 'comaps' } })
       renderTimeline({}, {}, { mode: 'edit' })
 
-      fireEvent.click(screen.getByText('mobileTrip.maps'))
+      fireEvent.click(screen.getByRole('button', { name: 'dayplan.route' }))
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'dayplan.route' })).getByRole('button', { name: 'mobileTrip.maps' }))
 
       expect(open).toHaveBeenCalledWith('https://comaps.at/route?x', '_blank', 'noopener,noreferrer')
       expect(screen.queryByRole('dialog', { name: 'mobileTrip.openRouteIn' })).not.toBeInTheDocument()
       open.mockRestore()
     })
 
-    it('FE-MOB-PLTL-049: a day with no route to hand over offers no Maps tile (#2476)', () => {
+    it('FE-MOB-PLTL-049: a day with no route to hand over or optimize offers no Route menu (#2476)', () => {
       // A moving day whose only content is the flight: the export would be a drive
       // from one hotel to the other, so the tile is left out, not left dead.
-      renderTimeline({ canExportRoute: false }, {}, { mode: 'edit' })
+      renderTimeline({ canExportRoute: false, canOptimizeRoute: false }, {}, { mode: 'edit' })
 
-      expect(screen.queryByText('mobileTrip.maps')).not.toBeInTheDocument()
-      expect(screen.getByText('dayplan.optimize')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'dayplan.route' })).not.toBeInTheDocument()
     })
 
-    it('FE-MOB-PLTL-034: the note tile is inert while no day is selected', () => {
-      const { shell } = renderTimeline({ day: undefined, rows: [], merged: [] }, {}, { mode: 'edit' })
+    it('FE-MOB-PLTL-034: day-specific creation is unavailable without a day', () => {
+      renderTimeline({ day: undefined, rows: [], merged: [] }, {}, { mode: 'edit' })
 
-      fireEvent.click(screen.getByText('mobileTrip.addNoteShort'))
-
-      expect(shell.openSheet).not.toHaveBeenCalled()
+      expect(screen.queryByRole('button', { name: 'common.add' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'dayplan.addPlaceHere' })).not.toBeInTheDocument()
     })
 
     it('FE-MOB-PLTL-038: renaming starts from an empty draft while no day is loaded', () => {
@@ -795,39 +810,50 @@ describe('MPlanTimeline', () => {
     it('FE-MOB-PLTL-035: read-only members never enter edit mode', () => {
       renderTimeline({}, { can: vi.fn(() => false) }, { mode: 'edit' })
 
-      expect(screen.queryByText('mobileTrip.addPlaceShort')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'dayplan.addPlaceHere' })).not.toBeInTheDocument()
       expect(screen.getByText('mobileTrip.upNext')).toBeInTheDocument()
     })
 
-    it('FE-MOB-PLTL-036: place rows expose edit and remove in edit mode', () => {
+    it('shows only day-level creation actions to a member who cannot create places or bookings', () => {
+      renderTimeline({}, { can: vi.fn(permission => permission === 'day_edit') }, { mode: 'edit' })
+      expect(screen.queryByRole('button', { name: 'dayplan.addPlaceHere' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'common.add' }))
+
+      const menu = within(screen.getByRole('dialog', { name: 'common.add' }))
+      expect(menu.getByRole('button', { name: 'mobileTrip.addNoteShort' })).toBeInTheDocument()
+      expect(menu.getByRole('button', { name: 'mobileTrip.addTransportShort' })).toBeInTheDocument()
+      expect(menu.queryByRole('button', { name: 'mobileTrip.addBookingShort' })).not.toBeInTheDocument()
+    })
+
+    it('FE-MOB-PLTL-036: the place menu can edit and remove an assignment', () => {
       renderTimeline({}, {}, { mode: 'edit' })
 
-      const edits = screen.getAllByLabelText('common.edit')
-      fireEvent.click(edits[0])
-      fireEvent.click(screen.getAllByLabelText('planner.removeFromDay')[0])
+      const menu = screen.getByRole('button', { name: 'mobileNav.more: Museum' })
+      fireEvent.click(menu)
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Museum' })).getByRole('button', { name: 'common.edit' }))
+      fireEvent.click(menu)
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Museum' })).getByRole('button', { name: 'planner.removeFromDay' }))
 
       expect(mocks.tl.editAssignment).toHaveBeenCalledWith(MUSEUM)
       expect(mocks.tl.removeAssignment).toHaveBeenCalledWith(MUSEUM)
     })
 
-    it('FE-MOB-PLTL-048: without place_edit a place row keeps remove and reorder but loses its edit circle (#2446)', () => {
+    it('FE-MOB-PLTL-048: day editors without place_edit can remove and move a place (#2446)', () => {
       renderTimeline({}, { can: vi.fn((action: string) => action !== 'place_edit') as TripPlanner['can'] }, { mode: 'edit' })
 
-      // the place row keeps its remove circle and loses the edit one; the
-      // transport and note rows keep theirs, editing those is a day right
-      const row = screen.getByText('Museum').closest('[role="button"]') as HTMLElement
-      expect(within(row).getByLabelText('planner.removeFromDay')).toBeInTheDocument()
-      expect(within(row).queryByLabelText('common.edit')).not.toBeInTheDocument()
-      fireEvent.click(within(row).getByLabelText('planner.removeFromDay'))
+      fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more: Museum' }))
+      const menu = within(screen.getByRole('dialog', { name: 'Museum' }))
+      expect(menu.getByRole('button', { name: 'dayplan.moveDown' })).toBeInTheDocument()
+      expect(menu.queryByRole('button', { name: 'common.edit' })).not.toBeInTheDocument()
+      fireEvent.click(menu.getByRole('button', { name: 'planner.removeFromDay' }))
       expect(mocks.tl.removeAssignment).toHaveBeenCalledWith(MUSEUM)
       expect(mocks.tl.editAssignment).not.toHaveBeenCalled()
     })
 
-    it('FE-MOB-PLTL-037: the transit row opens the journey view from its edit circle', () => {
+    it('FE-MOB-PLTL-037: the transit row opens the journey view from the route shortcut in edit mode', () => {
       renderTimeline({}, {}, { mode: 'edit' })
 
-      const transitCard = screen.getByText('Shibuya → Asakusa').closest('.mt-1\\.5') as HTMLElement
-      fireEvent.click(within(transitCard).getByLabelText('common.edit'))
+      fireEvent.click(screen.getByRole('button', { name: 'transit.journey' }))
 
       expect(mocks.tl.openTransitJourney).toHaveBeenCalledWith(TRANSIT_RES)
     })

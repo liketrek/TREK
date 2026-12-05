@@ -142,6 +142,10 @@ export const STEP_LOOKS: Readonly<Partial<Record<string, StepLook>>> = {
     stepKey: 'assistant.step.searching',
     live: { liveKey: 'assistant.step.searchingFor', param: 'query' },
   },
+  search_places_via_plugins: {
+    stepKey: 'assistant.step.searching',
+    live: { liveKey: 'assistant.step.searchingFor', param: 'query' },
+  },
   search_pois: { stepKey: 'assistant.step.searching', live: { liveKey: 'assistant.step.nearbyAt', param: 'place' } },
   get_place_details: { stepKey: 'assistant.step.details' },
   search_nearby_places: {

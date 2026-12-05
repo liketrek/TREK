@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import { useState } from 'react'
 import { Plus, X, MapPin } from 'lucide-react'
 import { useTranslation } from '../../i18n'
@@ -40,7 +41,7 @@ export function MobileAddPlaceButton({ dayId, places, assignments, onAssign, onA
         <div style={{ borderRadius: 14, border: '1px solid var(--border-primary)', background: 'var(--bg-card)', overflow: 'hidden' }}>
           <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border-faint)', display: 'flex', gap: 6 }}>
             <input
-              autoFocus
+              ref={focusRevealedEditor}
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={t('dayplan.mobile.searchPlaces')}

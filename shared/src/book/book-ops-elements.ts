@@ -28,6 +28,7 @@ import {
   bookCountryMark,
   bookCountryName,
   bookEntryListItems,
+  bookMapStopFor,
   bookTravelBadge,
   bookTravelCountries,
   bookTravelList,
@@ -35,6 +36,7 @@ import {
   bookTravelSize,
   bookTravelStats,
   refreshPatch,
+  type BookMapScope,
   type BookTravelContext,
 } from './book-travel';
 import type {
@@ -364,7 +366,8 @@ function newTravel(spec: TravelSpec, at: At, env: ElementOpEnv): BookElement {
   switch (spec.kind) {
     case 'map': {
       const frame = at(bookTravelSize('map', page));
-      const el = bookTravelMap(travelOf(env), statsOf(env), { id, frame, scope: spec.scope, source: spec.source });
+      const scope = mapScopeOf(spec.scope, env);
+      const el = bookTravelMap(travelOf(env), statsOf(env), { id, frame, scope, source: spec.source });
       if (el.points.length === 0) {
         throw failOp('travel_unavailable', 'no stops of the journey fall in that scope', env.opIndex);
       }
@@ -385,6 +388,20 @@ function newTravel(spec: TravelSpec, at: At, env: ElementOpEnv): BookElement {
     case 'list':
       return newList(spec, id, at, env);
   }
+}
+
+/** The scope a new map asked for, as the engine places it: an entry's stop found where the journey has it. */
+function mapScopeOf(scope: Extract<TravelSpec, { kind: 'map' }>['scope'], env: ElementOpEnv): BookMapScope {
+  if (scope === 'journey') return scope;
+  if (scope.entryId !== undefined) {
+    const stop = bookMapStopFor(statsOf(env), travelOf(env).entries, scope.entryId);
+    if (!stop) throw failOp('entry_not_found', `entry ${scope.entryId} is not a stop of this journey`, env.opIndex);
+    return { stop };
+  }
+  if (scope.country !== undefined) return { country: scope.country.toUpperCase(), tripId: scope.tripId ?? null };
+  if (scope.date !== undefined) return { dayDate: scope.date, tripId: scope.tripId ?? null };
+  // The schema lets no scope through that names nothing; a trip is what is left.
+  return scope.tripId === undefined ? 'journey' : { tripId: scope.tripId };
 }
 
 /** The journey's figures when an entry is named (an entry needs them to be found), else whatever is known. */

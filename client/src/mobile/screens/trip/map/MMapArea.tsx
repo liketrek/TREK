@@ -3,8 +3,12 @@ import { MapViewAuto } from '../../../../components/Map/MapViewAuto'
 import { MapCompassPill, type CompassMap } from '../../../../components/Map/MapCompassPill'
 import { MAP_LAYER_SWITCHER_INSET, MAP_ROUND_CONTROL_SIZE } from '../../../../components/Map/MapLayerSwitcher'
 import { TripRouteOverviewPill, TripRouteOverviewPanel } from '../../../../components/Map/TripRouteOverview'
+import MMapPlaceFilters from './MMapPlaceFilters'
+import { TripListsPill } from '../../../../components/Collections/TripListsPill'
+import { useTripLists } from '../../../../components/Collections/useTripLists'
+import { useTranslation } from '../../../../i18n'
 import { DawarichTrailPill } from '../../../../components/Map/DawarichTrailPill'
-import PoiCategoryPill from '../../../../components/Map/PoiCategoryPill'
+import MMapExplore from './MMapExplore'
 import { usePoiExplore } from '../../../../components/Map/usePoiExplore'
 import { useMergedMapPois } from '../../../../components/Map/useMergedMapPois'
 import { firstStopOfPlace, stageOf } from '../../../../components/Roadtrip/roadtripRowModel'
@@ -156,7 +160,7 @@ function holdFocus(
  * setting) with the full desktop feature set: clusters, photo/icon markers,
  * day-order badges, dashed day route, transport overlays per booking, POI
  * explore markers and long-press → add place. Only the floating chrome is
- * mobile: the POI bar spans the full width below the day-chip rail, and the round
+ * mobile: the POI chooser sits below the day-chip rail, and the round
  * controls share one band above the dock: the map's own base-layer switcher
  * with the compass beside it on the left, the map's built-in three-state locate
  * button on the right, all riding the --bottom-nav-h contract the map already reads
@@ -341,11 +345,23 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
     return vias.filter(v => !v.nightPause || v.nightPause.day === stage.dayNumber)
   }, [onStage, planner.roadtripMapVias, planner.routeVias, stage])
 
-  const pois = useMergedMapPois(
+  const merged = useMergedMapPois(
     onStage ? planner.roadtripCorridor.visible : null,
     onStage ? NO_POIS : poi.pois,
     planner.refuel.offered,
   )
+  // PLC-15/16: the lists the trip draws on, their places as pins beside the POIs.
+  const { t } = useTranslation()
+  const lists = useTripLists({ tripId: Number(planner.tripId), canEdit: planner.can('place_edit', planner.trip), t })
+  const pois = useMemo(() => (lists.pois.length ? [...merged, ...lists.pois] : merged), [merged, lists.pois])
+  const { claim } = lists
+  const { handlePoiClick, openAddPlaceFromPoi, selectedDayId } = planner
+  // Stable, so neither renderer rebuilds every POI pin on each render.
+  const onPoiClick = useCallback((marker: Poi) => {
+    if (claim(marker)) return
+    if (onStage) handlePoiClick(marker)
+    else openAddPlaceFromPoi(marker, selectedDayId)
+  }, [claim, onStage, handlePoiClick, openAddPlaceFromPoi, selectedDayId])
 
   return (
     // `isolate` keeps the map's internal z-indexes (Leaflet panes, the z-1000
@@ -388,6 +404,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
         className="pointer-events-none invisible absolute start-0 top-0 pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)]"
       />
       <MapViewAuto
+        placeNames
         tripId={planner.tripId}
         dawarichTrack={planner.dawarichTrail.track}
         places={stageMap ? stagePlaces : planner.mapPlaces}
@@ -441,9 +458,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
         // the distance it carries and sends it to the draft sheet with the stop kind, the
         // stay and the position in the chain already worked out. The plan tab has no
         // chain to place anything in, so there it stays the plain place form.
-        onPoiClick={onStage
-          ? planner.handlePoiClick
-          : marker => planner.openAddPlaceFromPoi(marker, planner.selectedDayId)}
+        onPoiClick={onPoiClick}
         onViewportChange={onViewportChange}
         onMapReady={setGlMap}
         // Other ways of driving the leg the stage asked about, and the one lit up.
@@ -465,10 +480,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
         onAssistantRouteHover={undefined}
       />
 
-      {/* Floating map chrome — only while the map view is front-most. The POI bar
-          sits below the day-chip rail (safe-top + 50px + ~42px chip height) and
-          takes the full width between the screen margins, so its segments are
-          the same size as everything else the thumb aims at on this screen. */}
+      {/* Nearby search sits below the day rail on phones and beside the pane on wide screens. */}
       {mapActive && !onStage && poiPillEnabled && (
         <div
           // Beside the trip's pane nothing lies over the map, so the bar takes the
@@ -477,17 +489,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
             shell.paneOpen ? 'top-[var(--m-safe-top,12px)]' : 'top-[calc(var(--m-safe-top,12px)+96px)]'
           }`}
         >
-          <PoiCategoryPill
-            fullWidth
-            phoneChrome
-            categories={poi.categories}
-            active={poi.active}
-            onToggle={poi.toggle}
-            loadingKeys={poi.loadingKeys}
-            errorKeys={poi.errorKeys}
-            moved={poi.moved}
-            onSearchArea={poi.searchArea}
-          />
+          <MMapExplore poi={poi} />
         </div>
       )}
 
@@ -514,13 +516,7 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
         </div>
       )}
 
-      {/* The right column: the whole-trip overview (#1736) over the locate button, its
-          stages stacking above their toggle. 20px off the edge and 8px over the locate
-          button, mirroring the left column. The places filter has no button here: it
-          is set in the places tab, whose filter the map's pins follow. The offset is
-          Tailwind rather than inline because the compass band is identified by being
-          the one element with an inline --bottom-nav-h, and a second would make that
-          ambiguous. */}
+      {/* Overview, linked lists and visibility filters above the locate button. */}
       {mapActive && !onStage && (
         <div className="pointer-events-none absolute inset-x-5 z-[25] flex flex-col items-end gap-2 bottom-[calc(var(--bottom-nav-h,84px)+62px)]">
           {!planner.roadtripActive && planner.overviewActive && (
@@ -537,6 +533,8 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
           {!planner.roadtripActive && (
             <TripRouteOverviewPill active={planner.overviewShown} onToggle={planner.toggleOverview} />
           )}
+          <TripListsPill lists={lists} t={t} />
+          <MMapPlaceFilters tripId={Number(planner.tripId)} categories={planner.categories} places={tripPlaces} />
         </div>
       )}
     </div>

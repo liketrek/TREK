@@ -550,6 +550,12 @@ describe('CustomTimePicker honours the configured time format', () => {
     expect(screen.getByRole('textbox')).toHaveProperty('value', '14:30');
   });
 
+  it('keeps an explicitly empty placeholder in 12h mode', () => {
+    use('12h');
+    render(<CustomTimePicker value="" placeholder="" onChange={onChange} />);
+    expect(screen.getByRole('textbox')).toHaveProperty('placeholder', '');
+  });
+
   // Display alone is not enough: a value stored as "3:00 PM" stays that way in the
   // database until someone edits the field. The picker hands the parsed HH:MM back to
   // the form instead, so the next save writes a clean value.

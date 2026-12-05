@@ -11,7 +11,8 @@ import { getApiErrorMessage } from '../../types'
 import { localIsoToday } from './dashboardModel'
 import { heroTrip } from '../../utils/heroTrip'
 import { useTripSearch } from './useTripSearch'
-import type { TripCreateRequest } from '@trek/shared'
+import { tripTagKey, type TripCreateRequest } from '@trek/shared'
+import { tripTagOptions } from '../../components/Trips/tripTags'
 import {
   type DashboardTrip,
   type TravelStats,
@@ -38,6 +39,7 @@ export function useDashboard() {
   const [deleteTrip, setDeleteTrip] = useState<DashboardTrip | null>(null)
   const [copyTrip, setCopyTrip] = useState<DashboardTrip | null>(null)
   const [tripFilter, setTripFilter] = useState<'planned' | 'archive' | 'completed'>('planned')
+  const [tripTagFilter, setTripTagFilter] = useState('')
   const [allSubOpen, setAllSubOpen] = useState<boolean>(false)
   const [loadError, setLoadError] = useState<boolean>(false)
 
@@ -155,7 +157,9 @@ export function useDashboard() {
     if (!editingTrip) return
     try {
       const data = await tripRepo.update(editingTrip.id, tripData)
-      setTrips(prev => sortTrips(prev.map(t => t.id === editingTrip.id ? data.trip : t)))
+      const replaceTrip = (list: DashboardTrip[]) => sortTrips(list.map(t => t.id === editingTrip.id ? data.trip : t))
+      setTrips(replaceTrip)
+      setArchivedTrips(replaceTrip)
       toast.success(t('dashboard.toast.updated'))
       loadSideData()
     } catch (err: unknown) {
@@ -229,21 +233,39 @@ export function useDashboard() {
 
   // While a search runs it spans every trip, archived ones included (#2190).
   const search = useTripSearch(trips, archivedTrips, locale)
-  const gridTrips = search.active ? search.results
+  const tagOptions = tripTagOptions([...trips, ...archivedTrips], locale)
+  const selectedTag = tagOptions.some(tag => tripTagKey(tag) === tripTagFilter) ? tripTagFilter : ''
+  // The hero lives above My Trips, so include its trip in the filtered list too.
+  const statusTrips = selectedTag ? trips : rest
+  const visibleTrips = search.active ? search.results
     : tripFilter === 'archive' ? archivedTrips
-    : tripFilter === 'completed' ? rest.filter(t => getTripStatus(t) === 'past')
-    : rest.filter(t => getTripStatus(t) !== 'past')
+    : tripFilter === 'completed' ? statusTrips.filter(t => getTripStatus(t) === 'past')
+    : statusTrips.filter(t => getTripStatus(t) !== 'past')
+  const gridTrips = selectedTag
+    ? visibleTrips.filter(trip => trip.tags?.some(tag => tripTagKey(tag) === selectedTag))
+    : visibleTrips
+  const showFirstTripPrompt =
+    tripFilter === 'planned' &&
+    !search.active &&
+    !isLoading &&
+    !loadError &&
+    !authCheckFailed &&
+    trips.length === 0 &&
+    archivedTrips.length === 0;
 
   return {
     // cross-cutting
     demoMode, locale, t, navigate,
     // data + derived
     spotlight, heroBundle, stats, upcoming, gridTrips, isLoading,
+    showFirstTripPrompt,
+    hasTrips: trips.length > 0 || archivedTrips.length > 0,
     loadError: loadError || authCheckFailed, retryLoad,
     // Pull-to-refresh on mobile: the same quiet read, no loading state.
     refreshQuietly,
     // ui state
     tripFilter, setTripFilter, viewMode, toggleViewMode,
+    tagOptions, selectedTag, setTripTagFilter,
     showForm, setShowForm, editingTrip, setEditingTrip,
     deleteTrip, setDeleteTrip, copyTrip, setCopyTrip, applyCoverUpdate,
     allSubOpen, setAllSubOpen,

@@ -2,18 +2,18 @@ import React, { useId, useRef } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
-import { Bookmark, Search, MapPin, MapPinned, Loader2, Trash2, Check, X } from 'lucide-react'
+import { Text, Link, Bookmark, Search, MapPin, MapPinned, Loader2, Trash2, Check, X } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
-import { AddRowButton, EditorField, GRID_2, INPUT, PANEL, Segmented, TEXTAREA } from '../shared/dialogParts'
-import { NumericInput } from '../shared/NumericInput'
+import { AddRowButton, EditorField, INPUT, Segmented, TEXTAREA } from '../shared/dialogParts'
 import NoteFormatToolbar from '../shared/NoteFormatToolbar'
 import { Tooltip } from '../shared/Tooltip'
-import { getCategoryIcon } from '../shared/categoryIcons'
 import { normalizeLinkUrl, STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { Category, TranslationFn } from '../../types'
 import type { CollectionStatus } from '@trek/shared'
 import { str } from './addPlaceModel'
 import { useAddPlaceToCollection } from './useAddPlaceToCollection'
+import { PlaceFormLocation } from '../Planner/PlaceFormLocation'
+import CategoryTileMenu from './CategoryTileMenu'
 
 /**
  * The search row, pinned to the top of the scrolling body. The dialog stays open
@@ -22,10 +22,6 @@ import { useAddPlaceToCollection } from './useAddPlaceToCollection'
  * margins let its background cover the body's padding while it is stuck.
  */
 const STICKY_SEARCH = 'sticky top-0 z-20 -mx-6 -mt-5 bg-surface-card px-6 pb-4 pt-5'
-/** A chip of the category row; the picked one wears the category's own colour. */
-const CHIP = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold'
-const CHIP_OFF = 'border-edge-faint bg-surface-card text-content-muted hover:text-content'
-const CHIP_NONE_ON = 'border-content bg-surface-card text-content'
 const ROW_ACTION = 'grid h-8 w-8 flex-none place-items-center rounded-[9px] text-content-faint hover:bg-surface-secondary'
 
 interface AddPlaceToCollectionModalProps {
@@ -50,7 +46,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
   const {
     query, setQuery, results, searching, noResults, setNoResults, dismissResults, name, setName, address, setAddress,
     lat, setLat, lng, setLng, categoryId, setCategoryId, description, setDescription, links, setLinks, setLink,
-    status, setStatus, saving, search, pick, coordPaste, save,
+    status, setStatus, saving, search, pick, save,
   } = useAddPlaceToCollection({
     variant: 'dialog', open: isOpen, collectionId, collectionName, t, onClose, onAdded, normalizeLinkUrl,
     // The dialog stays open for the next place, so hand the caret back to the
@@ -65,7 +61,10 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
 
   const header = (
     <DialogHeader
-      tile={<DialogTile><MapPinned size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
+      // The category is the tile in front of the name: one tap picks it, no chip row below.
+      tile={categories.length > 0
+        ? <CategoryTileMenu categories={categories} value={categoryId} onChange={setCategoryId} t={t} />
+        : <DialogTile><MapPinned size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
       tint={NEUTRAL_TINT}
       labelId={labelId}
       onClose={onClose}
@@ -103,7 +102,6 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint" aria-hidden="true" />
             <input
-              autoFocus
               data-initial-focus
               ref={searchRef}
               type="text"
@@ -159,26 +157,12 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
 
       {/* Where it is: filled in by a picked result, but also typeable, so a place
           can be added by GPS alone (#1435). */}
-      <div className={PANEL}>
-        <EditorField label={t('places.formAddress')} htmlFor={`${fieldId}-address`}>
-          <input
-            id={`${fieldId}-address`}
-            type="text"
-            value={address}
-            onChange={e => setAddress(e.target.value)}
-            placeholder={t('places.formAddressPlaceholder')}
-            className={INPUT}
-          />
-        </EditorField>
-        <div role="group" aria-label={t('collections.coordinates')} className={GRID_2}>
-          <EditorField label={t('places.formLatLabel')} htmlFor={`${fieldId}-lat`}>
-            <NumericInput id={`${fieldId}-lat`} mode="signed" value={lat} onValueChange={setLat} onPaste={coordPaste} placeholder={t('places.formLat')} className={INPUT} />
-          </EditorField>
-          <EditorField label={t('places.formLngLabel')} htmlFor={`${fieldId}-lng`}>
-            <NumericInput id={`${fieldId}-lng`} mode="signed" value={lng} onValueChange={setLng} onPaste={coordPaste} placeholder={t('places.formLng')} className={INPUT} />
-          </EditorField>
-        </div>
-      </div>
+      <PlaceFormLocation
+        fieldId={fieldId}
+        form={{ address, lat, lng }}
+        onChange={(field, value) => ({ address: setAddress, lat: setLat, lng: setLng })[field](value)}
+        warnWithoutCoordinates
+      />
 
       <EditorField label={t('mobileCollections.status')}>
         <Segmented<CollectionStatus>
@@ -192,40 +176,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
         />
       </EditorField>
 
-      {categories.length > 0 && (
-        <EditorField label={t('collections.category')}>
-          <div role="group" aria-label={t('collections.category')} className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCategoryId(null)}
-              aria-pressed={categoryId == null}
-              className={`${CHIP} ${categoryId == null ? CHIP_NONE_ON : CHIP_OFF}`}
-              style={fs(12, 'body')}
-            >
-              {t('collections.noCategory')}
-            </button>
-            {categories.map(cat => {
-              const Icon = getCategoryIcon(cat.icon ?? undefined)
-              const on = categoryId === cat.id
-              const col = cat.color || '#6366f1' // theme-lint-disable: the category's own colour, and the default one without a colour is drawn in
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryId(cat.id)}
-                  aria-pressed={on}
-                  className={`${CHIP} ${CHIP_OFF}`}
-                  style={{ ...fs(12, 'body'), ...(on ? { color: col, background: `color-mix(in oklch, ${col} 15%, transparent)`, borderColor: `color-mix(in oklch, ${col} 40%, transparent)` } : {}) }}
-                >
-                  <Icon size={13} /> {cat.name}
-                </button>
-              )
-            })}
-          </div>
-        </EditorField>
-      )}
-
-      <DialogSection
+      <DialogSection icon={Text}
         label={<label htmlFor={`${fieldId}-description`}>{t('collections.description')}</label>}
         action={<NoteFormatToolbar textareaRef={descRef} onChange={setDescription} compact customTooltips />}
       >
@@ -245,7 +196,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
         )}
       </DialogSection>
 
-      <DialogSection label={t('collections.links')}>
+      <DialogSection icon={Link} label={t('collections.links')}>
         <div className="flex flex-col gap-2">
           {links.map((l, i) => (
             <div key={i} className="flex items-center gap-2">

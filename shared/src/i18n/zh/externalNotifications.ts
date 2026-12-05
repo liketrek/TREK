@@ -49,6 +49,18 @@ const zh: NotificationLocale = {
       title: '收藏邀请',
       body: `${p.actor} 邀请你共享收藏。打开 TREK 接受或拒绝。`,
     }),
+    journey_invite: (p) => ({
+      title: `旅程邀请：“${p.journey}”`,
+      body: `${p.actor} 将你添加到旅程“${p.journey}”。打开 TREK 查看。`,
+    }),
+    journey_comment: (p) => ({
+      title: `“${p.journey}”有新评论`,
+      body: `${p.actor} 评论了旅程“${p.journey}”中的“${p.entry}”。`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `“${p.journey}”有新内容`,
+      body: `旅程“${p.journey}”有新内容可读。`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'zh', { other: `${p.count} 张照片已分享` }),
       body: pluralForm(p.count, 'zh', { other: `${p.actor} 在"${p.trip}"中分享了 ${p.count} 张照片。` }),
@@ -99,7 +111,7 @@ const zh: NotificationLocale = {
     }),
     mail_booking_pending: (p) => ({
       title: '待查看的转发预订',
-      body: `TREK 中等待你处理的转发预订：${p.count}。每一条都说明了为什么没有自动添加。`,
+      body: `TREK 中共有 ${p.count} 条等待你处理的转发预订。每一条都说明了为什么没有自动添加。`,
     }),
     mail_ingest_paused: () => ({
       title: '邮件导入已暂停',
@@ -114,6 +126,17 @@ const zh: NotificationLocale = {
     ctaIntro: '重置密码',
     expiry: '此链接将在 60 分钟后失效。',
     ignore: '如果这不是您本人的请求，可以忽略本邮件 — 您的密码不会改变。',
+  },
+  journeySubscription: {
+    confirmSubject: '请确认订阅“{journey}”',
+    confirmBody:
+      '你请求在旅程“{journey}”有新内容时收到邮件。请确认你的邮箱地址以开始接收。如果这不是你本人的操作，请忽略此邮件，之后不会再发送任何内容。',
+    confirmCta: '确认订阅',
+    digestSubject: '“{journey}”有新内容',
+    digestIntro: '“{journey}”有新内容可读：',
+    digestCta: '阅读旅程',
+    footer: '你收到此邮件是因为你关注了这段旅程。',
+    unsubscribe: '退订',
   },
 };
 

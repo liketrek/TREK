@@ -1,6 +1,18 @@
 import type { PaddleRegion, PaddleRegionCatalogEntry } from '@trek/shared';
-import { Check, ChevronRight, Loader2, Plus, RefreshCw, Search, Trash2, Waves, WifiOff } from 'lucide-react';
-import { useId, useState } from 'react';
+import {
+  Check,
+  ChevronRight,
+  Info,
+  Loader2,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Waves,
+  WifiOff,
+} from 'lucide-react';
+import { useState } from 'react';
 import { useDateFormat } from '../../../hooks/useDateFormat';
 import { useTranslation } from '../../../i18n';
 import { formatDisplayDate } from '../../../utils/dateFormat';
@@ -12,8 +24,8 @@ import {
   StatusPill,
 } from '../../Settings/settingsKit';
 import ConfirmDialog from '../../shared/ConfirmDialog';
-import { EditorField, INPUT } from '../../shared/dialogParts';
-import { fs } from '../../shared/DialogShell';
+import { INPUT } from '../../shared/dialogParts';
+import { DialogSection, fs } from '../../shared/DialogShell';
 import ErrorBoundary from '../../shared/ErrorBoundary';
 import { Tooltip } from '../../shared/Tooltip';
 import AddonSetupDialog from '../AddonSetupDialog';
@@ -64,7 +76,6 @@ function Panel() {
           icon={<Waves size={20} strokeWidth={2} />}
           eyebrow={t('admin.addons.catalog.tours.name')}
           title={title}
-          sub={t('admin.paddleRegions.hint')}
           onClose={close}
           blocked={admin.removing !== null}
         >
@@ -105,10 +116,20 @@ function PanelBody({ admin }: { admin: Admin }) {
       <fieldset disabled={admin.offline} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         <AutoLoadSettings admin={admin} />
         <RequestList admin={admin} />
-        <CatalogSearch admin={admin} />
-        <RegionList admin={admin} />
+        <DialogSection icon={MapPin} label={t('admin.paddleRegions.search')}>
+          <div className="flex flex-col gap-3">
+            <CatalogSearch admin={admin} />
+            <RegionList admin={admin} />
+          </div>
+        </DialogSection>
       </fieldset>
-      <SettingsHint>{t('admin.paddleRegions.attribution')}</SettingsHint>
+      <div role="note" className="flex items-start gap-2.5 px-1">
+        <Info size={15} className="mt-0.5 shrink-0 text-content-muted" aria-hidden />
+        <div className="flex flex-col gap-1">
+          <SettingsHint>{t('admin.paddleRegions.hint')}</SettingsHint>
+          <SettingsHint>{t('admin.paddleRegions.attribution')}</SettingsHint>
+        </div>
+      </div>
       <ConfirmDialog
         isOpen={admin.removing !== null}
         onClose={admin.cancelRemove}
@@ -138,28 +159,25 @@ function RegionPath({ hit }: { hit: PaddleRegionCatalogEntry }) {
 
 function CatalogSearch({ admin }: { admin: Admin }) {
   const { t } = useTranslation();
-  const id = useId();
   const { search } = admin;
   return (
     <div className="flex flex-col gap-2">
-      <EditorField label={t('admin.paddleRegions.search')} htmlFor={id}>
-        <div className="relative">
-          <Search
-            size={14}
-            className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint"
-            aria-hidden="true"
-          />
-          <input
-            id={id}
-            type="search"
-            className={`${INPUT} ps-9`}
-            value={search.query}
-            onChange={(event) => search.setQuery(event.target.value)}
-            placeholder={t('admin.paddleRegions.searchPlaceholder')}
-            autoComplete="off"
-          />
-        </div>
-      </EditorField>
+      <div className="relative">
+        <Search
+          size={14}
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          aria-label={t('admin.paddleRegions.search')}
+          className={`${INPUT} ps-9`}
+          value={search.query}
+          onChange={(event) => search.setQuery(event.target.value)}
+          placeholder={t('admin.paddleRegions.searchPlaceholder')}
+          autoComplete="off"
+        />
+      </div>
       {search.searching && (
         <p role="status" className="m-0 flex items-center gap-2 text-content-muted" style={fs(12.5, 'body')}>
           <Loader2 size={14} className="flex-none animate-spin" />
@@ -219,7 +237,7 @@ function RegionList({ admin }: { admin: Admin }) {
   }
   if (admin.regions.length === 0) {
     return (
-      <div className="rounded-[12px] border border-dashed border-edge px-4 py-5 text-center">
+      <div className="rounded-xl border border-edge-faint bg-surface-input px-3 py-3">
         <SettingsHint>{t('admin.paddleRegions.empty')}</SettingsHint>
       </div>
     );

@@ -8,7 +8,7 @@ import type { Category } from '../../../../src/types'
 import { resetAllStores } from '../../../helpers/store'
 import { useTranslation } from '../../../../src/i18n'
 
-// FE-MOB-CPLSH-001 to FE-MOB-CPLSH-041
+// FE-MOB-CPLSH-001 to FE-MOB-CPLSH-046
 
 // react-markdown ships ESM-only chunks jsdom chokes on; the sheet only needs
 // the raw description text to reach the renderer.
@@ -17,6 +17,15 @@ vi.mock('react-markdown', () => ({
 }))
 vi.mock('remark-gfm', () => ({ default: () => ({}) }))
 vi.mock('remark-breaks', () => ({ default: () => ({}) }))
+
+// What All places reads of the place fills the tabs; those have their own tests, here the list's own part.
+const library = vi.hoisted(() => ({ reload: vi.fn(), calls: [] as unknown[][] }))
+vi.mock('../../../../src/components/Collections/useLibraryPlace', () => ({
+  useLibraryPlace: (...args: unknown[]) => {
+    library.calls.push(args)
+    return { data: null, reload: library.reload }
+  },
+}))
 
 type Props = ComponentProps<typeof MCollPlaceSheet>
 
@@ -94,11 +103,11 @@ describe('MCollPlaceSheet', () => {
     delete window.__addToast
   })
 
-  it('FE-MOB-CPLSH-001: heads the sheet with the place, its category chip and address', () => {
+  it('FE-MOB-CPLSH-001: heads the sheet with the place, its category icon and address', () => {
     setup()
     expect(screen.getByRole('dialog', { name: 'Narisawa' })).toBeInTheDocument()
     expect(screen.getByText('Narisawa')).toBeInTheDocument()
-    expect(screen.getByText('Restaurant')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Restaurant' })).toBeInTheDocument()
     expect(screen.getByText('2-6-15 Minami-Aoyama')).toBeInTheDocument()
   })
 
@@ -131,9 +140,9 @@ describe('MCollPlaceSheet', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-CPLSH-006: assigned labels are shown, unassigned ones are not', () => {
+  it('FE-MOB-CPLSH-006: the labels are the tags of the place, not chips beside the description', () => {
     setup()
-    expect(screen.getByText('Must see')).toBeInTheDocument()
+    expect(screen.queryByText('Must see')).not.toBeInTheDocument()
     expect(screen.queryByText('Rainy day')).not.toBeInTheDocument()
   })
 
@@ -178,18 +187,17 @@ describe('MCollPlaceSheet', () => {
     expect(screen.getByDisplayValue('Narisawa')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Two stars, book early')).toBeInTheDocument()
     expect(screen.getByDisplayValue('https://narisawa.example/menu')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Must see' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Rainy day' })).toHaveAttribute('aria-pressed', 'false')
+    // The labels are tags now, set in the tags card, not in the form.
+    expect(screen.queryByRole('button', { name: 'Rainy day' })).not.toBeInTheDocument()
     // The read-only address line gives way to the editable field (#1870).
     expect(screen.queryByText('2-6-15 Minami-Aoyama')).not.toBeInTheDocument()
     expect(screen.getByDisplayValue('2-6-15 Minami-Aoyama')).toBeInTheDocument()
   })
 
-  it('FE-MOB-CPLSH-013: saving sends the trimmed name, labels, category and normalised links', async () => {
+  it('FE-MOB-CPLSH-013: saving sends the trimmed name, category and normalised links, never the tags or notes', async () => {
     const { onSave } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     fireEvent.change(screen.getByDisplayValue('Narisawa'), { target: { value: '  Narisawa Tokyo ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rainy day' }))
     fireEvent.change(screen.getByDisplayValue('https://www.booking.example/x'), { target: { value: 'booking.example/y' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -202,10 +210,8 @@ describe('MCollPlaceSheet', () => {
         { label: 'Menu', url: 'https://narisawa.example/menu' },
         { label: undefined, url: 'https://booking.example/y' },
       ],
+      // Tags and notes are written by their own tabs, so the form leaves them alone.
       category_id: 3,
-      label_ids: [11, 12],
-      // No notes on this place, and none written (#3168).
-      notes: null,
     }))
     // Back to the read view.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument())
@@ -252,11 +258,13 @@ describe('MCollPlaceSheet', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument())
   })
 
-  it('FE-MOB-CPLSH-018: cancel throws the edits away and returns to the read view', () => {
+  it('FE-MOB-CPLSH-018: Escape dismisses the focused editor and returns to the read view', () => {
     const { onSave } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const editor = screen.getByRole('dialog', { name: 'Edit Place' })
+    expect(editor).toHaveFocus()
     fireEvent.change(screen.getByDisplayValue('Narisawa'), { target: { value: 'Something else' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.keyDown(editor, { key: 'Escape' })
     expect(onSave).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
@@ -426,17 +434,15 @@ describe('MCollPlaceSheet', () => {
 
   // ── Cover controls beside the close button ─────────────────────────────────
 
-  it('FE-MOB-CPLSH-038: the camera sits in the top right row, just left of close, and looks like it', () => {
+  it('FE-MOB-CPLSH-038: the camera sits beside the close control in the detail header', () => {
     setup({ onUploadImage: vi.fn() })
     const camera = screen.getByRole('button', { name: 'Upload image' })
     const close = screen.getByRole('button', { name: 'Close' })
 
     const row = close.parentElement as HTMLElement
-    expect(camera.parentElement).toBe(row)
-    expect(camera.nextElementSibling).toBe(close)
-    expect(camera.className).toBe(close.className)
-    // The category chip has the top left corner to itself again.
-    expect(row.contains(screen.getByText('Restaurant'))).toBe(false)
+    expect(row).toContainElement(camera)
+    expect(camera.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(camera).toHaveClass('rounded-full', 'bg-m-ic')
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
     const clicked = vi.fn()
@@ -451,37 +457,29 @@ describe('MCollPlaceSheet', () => {
     const change = screen.getByRole('button', { name: 'Change image' })
     const close = screen.getByRole('button', { name: 'Close' })
 
-    expect(Array.from((close.parentElement as HTMLElement).querySelectorAll('button'))).toEqual([remove, change, close])
-    expect(remove.className).toBe(close.className)
+    const buttons = Array.from((close.parentElement as HTMLElement).querySelectorAll('button'))
+    expect(buttons.slice(-3)).toEqual([remove, change, close])
+    expect(remove.className).toBe(change.className)
   })
 
-  it('FE-MOB-CPLSH-040: without a category chip the name still starts below the full control row', () => {
+  it('FE-MOB-CPLSH-040: the title and cover are in the same header when there is no category', () => {
     setup({ onUploadImage: vi.fn(), place: place({ category: undefined, category_id: null, image_url: '/uploads/places/n.jpg' }) })
-    const controls = screen.getByRole('button', { name: 'Close' }).parentElement as HTMLElement
-    const top = controls.parentElement as HTMLElement
-
-    expect(controls.querySelectorAll('button')).toHaveLength(3)
-    // The row is in flow rather than pinned over the hero, and the name follows it.
-    expect(top).not.toHaveClass('absolute')
-    expect(controls).not.toHaveClass('absolute')
-    expect(Array.from(top.children)).toEqual([controls])
-    expect(top.nextElementSibling).toBe(screen.getByText('Narisawa'))
+    const header = screen.getByRole('button', { name: 'Close' }).closest('header')
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Cover image' }))
+    expect(header).toContainElement(screen.getByRole('heading', { name: 'Narisawa' }))
   })
 
-  it('FE-MOB-CPLSH-041: a long category ellipsizes against the controls instead of running under them', () => {
+  it('FE-MOB-CPLSH-041: a long category stays an icon alongside the title', () => {
     const long = 'Restaurants, cafes and late night bars'
     setup({
       onUploadImage: vi.fn(),
       place: place({ category: { id: 3, name: long, color: '#E8843D', icon: 'Utensils' }, image_url: '/uploads/places/n.jpg' }),
     })
-    const controls = screen.getByRole('button', { name: 'Close' }).parentElement as HTMLElement
-    const text = screen.getByText(long)
-    const chip = text.parentElement as HTMLElement
+    const heading = screen.getByRole('heading', { name: 'Narisawa' })
+    const icon = screen.getByRole('img', { name: long })
 
-    expect(Array.from((controls.parentElement as HTMLElement).children)).toEqual([chip, controls])
-    expect(controls).toHaveClass('ms-auto', 'flex-none')
-    expect(chip).toHaveClass('min-w-0')
-    expect(text).toHaveClass('truncate')
+    expect(heading.parentElement).toContainElement(icon)
+    expect(screen.queryByText(long)).not.toBeInTheDocument()
   })
 })
 
@@ -508,5 +506,19 @@ describe('MCollPlaceSheet navigation (#2091)', () => {
   it('FE-MOB-CPLSH-044: a place with nowhere to navigate to shows no button', () => {
     setup({ place: place({ lat: null, lng: null, address: null, name: '' }) })
     expect(screen.queryByRole('button', { name: /Navigation|Google Maps/ })).toBeNull()
+  })
+
+  it('FE-MOB-CPLSH-045: reads the saved place as All places does, again whenever the list changes it', () => {
+    library.calls = []
+    const shown = place()
+    setup({ place: shown })
+    expect(library.calls[library.calls.length - 1]).toEqual(['list', 7, shown])
+    expect(screen.getAllByRole('tab')).toHaveLength(5)
+  })
+
+  it('FE-MOB-CPLSH-046: a closed sheet reads no place', () => {
+    library.calls = []
+    setup({ place: null })
+    expect(library.calls[library.calls.length - 1]).toEqual(['list', null, null])
   })
 })

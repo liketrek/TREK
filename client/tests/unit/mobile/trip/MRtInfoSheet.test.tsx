@@ -84,7 +84,9 @@ describe('MRtInfoSheet', () => {
 
   it('FE-MOB-RTINFO-004: explains the fill, the block size and the battery wear under the bar', () => {
     renderSheet()
-    expect(screen.getByText('A 80 % stop gives 315.2 km · One block = 50 km · 8 % lost to age')).toBeInTheDocument()
+    expect(screen.getByText('A 80 % stop gives 315.2 km')).toBeInTheDocument()
+    expect(screen.getByText('One block = 50 km')).toBeInTheDocument()
+    expect(screen.getByText('8 % lost to age')).toBeInTheDocument()
   })
 
   it('FE-MOB-RTINFO-005: reads the range in miles on an imperial account', () => {
@@ -98,55 +100,53 @@ describe('MRtInfoSheet', () => {
     renderSheet()
     expect(limitValue('Longest drive at once')).toBe('4 h')
     expect(limitValue('Driving per day')).toBe('8 h')
-    expect(limitValue('Daily travel times')).toBe('08:00 · 19:00')
+    expect(limitValue('Daily travel times')).toBe('08:00 → 19:00')
     expect(limitValue('Fill up to')).toBe('80 %')
     expect(limitValue('Avoid where possible')).toBe('2 avoided')
   })
 
-  it('FE-MOB-RTINFO-007: an unset limit reads "off" rather than zero', () => {
+  it('FE-MOB-RTINFO-007: leaves unset limits out of the overview', () => {
     renderSheet({})
-    expect(limitValue('Longest drive at once')).toBe('off')
-    expect(limitValue('Driving per day')).toBe('off')
-    expect(limitValue('Daily travel times')).toBe('off')
-    expect(limitValue('Avoid where possible')).toBe('off')
+    expect(screen.queryByText('Longest drive at once')).not.toBeInTheDocument()
+    expect(screen.queryByText('Driving per day')).not.toBeInTheDocument()
+    expect(screen.queryByText('Daily travel times')).not.toBeInTheDocument()
+    expect(screen.queryByText('Avoid where possible')).not.toBeInTheDocument()
     expect(screen.queryByText('0')).not.toBeInTheDocument()
     expect(screen.queryByText('0 min')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTINFO-008: an unset fill reads "full", because not saying means filling right up', () => {
+  it('FE-MOB-RTINFO-008: leaves the default fill out of the overview', () => {
     renderSheet({})
-    expect(limitValue('Fill up to')).toBe('full')
+    expect(screen.queryByText('Fill up to')).not.toBeInTheDocument()
     expect(screen.queryByText('100 %')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTINFO-009: with no range the figure is a dash and the hint says where to set one', () => {
+  it('FE-MOB-RTINFO-009: shows no empty gauge when a vehicle has no range', () => {
     renderSheet({})
-    expect(screen.getByText('-')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'No range set' })).toBeInTheDocument()
-    expect(screen.getByText('Type a range, or fill in the figures below and TREK works it out.')).toBeInTheDocument()
+    expect(screen.getByText('No range set')).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
   it('FE-MOB-RTINFO-010: a half-set day window counts as no window at all', () => {
     renderSheet({ ...FULL, roadtrip_day_end: '' })
-    expect(limitValue('Daily travel times')).toBe('off')
+    expect(screen.queryByText('Daily travel times')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTINFO-011: stored avoidance reads "off" when no second routing engine can honour it', () => {
+  it('FE-MOB-RTINFO-011: hides stored avoidance when no second routing engine can honour it', () => {
     // A self-hosted router and no Valhalla: the classes are stored but nothing applies them.
     seedStore(useSettingsStore, {
       settings: { ...useSettingsStore.getState().settings, routing_base_url: 'https://osrm.example', valhalla_base_url: '' },
     })
     renderSheet()
-    expect(limitValue('Avoid where possible')).toBe('off')
+    expect(screen.queryByText('Avoid where possible')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTINFO-012: carries no control but the stay switch and the way out', () => {
+  it('FE-MOB-RTINFO-012: keeps the edit fields out of the overview', () => {
     renderSheet()
     const dialog = screen.getByRole('dialog', { name: 'Driving figures' })
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Driving settings' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
     expect(dialog.querySelectorAll('input, select, textarea')).toHaveLength(0)
-    // The figures stay a desktop matter; the one switch here is no figure.
     expect(screen.getAllByRole('switch')).toHaveLength(1)
     expect(screen.getByRole('switch', { name: 'Start and end each day at your stay' })).toBeInTheDocument()
     for (const role of ['textbox', 'spinbutton', 'slider', 'checkbox', 'combobox', 'radio'] as const) {
@@ -154,9 +154,12 @@ describe('MRtInfoSheet', () => {
     }
   })
 
-  it('FE-MOB-RTINFO-013: carries the footnote that names the desktop as the place to change them', () => {
-    renderSheet()
-    expect(screen.getByText(/These figures are set on the desktop/)).toBeInTheDocument()
+  it('FE-MOB-RTINFO-013: opens the mobile editor from the overview and returns with Back', () => {
+    renderSheet({}, {}, { saveRoadtripLimit: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: 'Driving settings' }))
+    expect(screen.getByTestId('rt-edit-range')).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('dialog', { name: 'Driving figures' })).toBeInTheDocument()
   })
 
   it('FE-MOB-RTINFO-014: a combustion car reads per tank, out of tank size and consumption', () => {
@@ -180,8 +183,8 @@ describe('MRtInfoSheet', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     expect(toggle).toBeEnabled()
     expect(
-      screen.getByText('After a booked night the day starts at that stay, and before one it ends at the stay booked for that night.'),
-    ).toBeInTheDocument()
+      screen.queryByText('After a booked night the day starts at that stay, and before one it ends at the stay booked for that night.'),
+    ).not.toBeInTheDocument()
     fireEvent.click(toggle)
     expect(saveRoadtripLimit).toHaveBeenCalledWith('roadtrip_hotel_bookends', true)
     expect(saveRoadtripLimit).toHaveBeenCalledTimes(1)
@@ -192,17 +195,15 @@ describe('MRtInfoSheet', () => {
     renderSheet({ ...FULL, roadtrip_hotel_bookends: true }, {}, { saveRoadtripLimit })
     const toggle = screen.getByRole('switch', { name: 'Start and end each day at your stay' })
     expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('After a booked night the day starts at that stay, and before one it ends at the stay booked for that night.')).toBeInTheDocument()
     fireEvent.click(toggle)
     expect(saveRoadtripLimit).toHaveBeenCalledWith('roadtrip_hotel_bookends', false)
   })
 
-  it('FE-MOB-RTINFO-019: the footnote about figures set on the desktop stands under the figures, above the switch that is set here', () => {
-    renderSheet()
-    const note = screen.getByText(/These figures are set on the desktop/)
-    const limits = screen.getByText('Longest drive at once')
-    const toggle = screen.getByRole('switch', { name: 'Start and end each day at your stay' })
-    expect(limits.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(note.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  it('FE-MOB-RTINFO-019: a reader can open the settings without editable fields', () => {
+    renderSheet(FULL, {}, { saveRoadtripLimit: undefined })
+    fireEvent.click(screen.getByRole('button', { name: 'Driving settings' }))
+    expect(screen.getByTestId('rt-edit-range')).toBeDisabled()
   })
 
   it('FE-MOB-RTINFO-018: a reader who may not edit days sees the switch, disabled', () => {

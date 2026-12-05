@@ -1,4 +1,5 @@
 import {
+  stripTrailingSlashes,
   resolveValhallaProvider,
   VALHALLA_COSTING,
   VALHALLA_RELAY_MAX_LOCATIONS,
@@ -11,6 +12,8 @@ import { useSettingsStore } from '../../store/settingsStore'
 import { decodePolyline } from './transitGeometry'
 import { ferrySpansOf, type ValhallaManeuver } from './valhallaFerries'
 import { haversineKm } from '../../utils/geo'
+import { routerAnswer } from './routerAsks'
+import { keepRelayRest, keptRelayRest } from './valhallaRelayRest'
 import type { Waypoint, SnappedWaypoint, RouteAvoidClass } from '../../types'
 
 /**
@@ -211,7 +214,13 @@ export interface ValhallaRun {
 }
 
 /** Until when this tab asks FOSSGIS instead of a relay that could not answer. */
-let relayRestingUntil = 0
+let relayRestingUntil = keptRelayRest()
+
+/** Rests the relay until then, on this page and on the device (valhallaRelayRest). */
+function restRelay(until: number): void {
+  relayRestingUntil = until
+  keepRelayRest(until)
+}
 
 /**
  * The instance's Valhalla, or null when it should not ask one.
@@ -237,7 +246,7 @@ export function valhallaBase(): string | null {
  */
 function currentProvider(ignoreRest = false): { provider: ValhallaProvider | null; own: string } {
   const settings = useSettingsStore.getState().settings
-  const own = settings.valhalla_base_url?.trim().replace(/\/+$/, '') ?? ''
+  const own = stripTrailingSlashes(settings.valhalla_base_url?.trim() ?? '')
   const provider = resolveValhallaProvider({
     provider: settings.routing_valhalla_provider,
     valhallaUrl: own,
@@ -503,7 +512,7 @@ export async function valhallaTurn(base: string, signal?: AbortSignal): Promise<
 /** Forget the last turn and a resting relay, for tests that start from a quiet host. */
 export function resetValhallaTurns(): void {
   lastPublicAskAt = 0
-  relayRestingUntil = 0
+  restRelay(0)
 }
 
 /**
@@ -544,13 +553,13 @@ function withDeadline(action: ValhallaRelayAction, signal?: AbortSignal): AbortS
 async function askRelay(action: ValhallaRelayAction, body: object, signal?: AbortSignal): Promise<Response | null> {
   let wait = RELAY_REST_MS
   try {
-    const response = await valhallaRelayRepo.ask(action, body, withDeadline(action, signal))
+    const response = await routerAnswer(valhallaRelayRepo.ask(action, body, withDeadline(action, signal)))
     if (!(await relayCannotAnswer(response))) return response
     wait = Math.min(relayWait(response) ?? RELAY_REST_MS, RELAY_MAX_WAIT_MS)
   } catch (err) {
     if (signal?.aborted) throw err
   }
-  relayRestingUntil = Date.now() + wait
+  restRelay(Date.now() + wait)
   return null
 }
 
@@ -575,7 +584,7 @@ export async function valhallaPost(
   if (base === TREK_VALHALLA && (!publicFallback || overPublicLimit(action, body))) return new Response(null, { status: 503 })
   const host = base === TREK_VALHALLA ? FOSSGIS_VALHALLA : base
   await valhallaTurn(host, signal)
-  return fetch(`${host}/${action}`, {
+  return routerAnswer(fetch(`${host}/${action}`, {
     method: 'POST',
     // A browser cannot set User-Agent, so this is the whole of what FOSSGIS asks a
     // client to identify itself with. It costs a preflight, which is answered.
@@ -583,7 +592,7 @@ export async function valhallaPost(
     body: JSON.stringify(body),
     // An own Valhalla routes every day, so one that hangs would hold each of them up.
     signal: host === FOSSGIS_VALHALLA ? signal : withDeadline(action, signal),
-  })
+  }))
 }
 
 /** Whether a route carries more locations than the public instance takes, so it cannot stand in for the relay. */

@@ -117,11 +117,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'הפעלה או כיבוי של תכונות לטיול הזה בלבד. זה חל על כל מי שבטיול.',
   'trip.addons.thisTripOnly': 'לטיול הזה בלבד',
   'trip.form.coverTitle': 'תמונת שער',
-  'trip.form.coverHint': 'מוצגת בכרטיס הטיול ובראש המתכנן.',
   'trip.form.aboutTitle': 'שם ותיאור',
-  'trip.form.aboutHint': 'איך הטיול נקרא ובמה הוא עוסק.',
   'trip.form.whenTitle': 'תאריכים ומטבע',
-  'trip.form.whenHint': 'מתי הטיול, באיזה מטבע משלמים ומתי תקבל תזכורת.',
   'trip.tabs.journal': 'יומן',
   'trip.journal.title': 'יומן',
   'trip.journal.hint':

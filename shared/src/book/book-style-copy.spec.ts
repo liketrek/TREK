@@ -54,6 +54,11 @@ describe('copy style', () => {
     expect(bookElementStyle(route).props).not.toHaveProperty('points');
   });
 
+  it("BKSTY-006: takes a map's coast with its look and never its own view, which is the ground it shows", () => {
+    expect(bookStyleKeys('map')).toContain('coastDetail');
+    expect(bookStyleKeys('map')).not.toContain('view');
+  });
+
   it('BKSTY-003: pastes all of it onto the same kind, and what both have onto another', () => {
     const style = bookElementStyle(text({ size: 24, color: '#ff0000', opacity: 0.5 }));
     expect(pastableStyle(style, 'text')).toMatchObject({ kind: 'text', size: 24, color: '#ff0000' });

@@ -1,5 +1,4 @@
 // FE-COMP-VCYSTAT-001 to FE-COMP-VCYSTAT-002
-import React from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen } from '../../../tests/helpers/render'
 import { resetAllStores } from '../../../tests/helpers/store'

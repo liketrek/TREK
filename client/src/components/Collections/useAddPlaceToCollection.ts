@@ -1,5 +1,4 @@
 import type { CollectionLink, CollectionStatus } from '@trek/shared';
-import type React from 'react';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { mapsApi } from '../../api/client';
@@ -7,7 +6,6 @@ import { collectionsApi } from '../../api/collections';
 import { usePlaceLanguage } from '../../hooks/usePlaceLanguage';
 import { getApiErrorMessage as errorWithMessage, type TranslationFn } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
-import { parseCoordinatePair } from '../Planner/PlaceFormModal.helpers';
 import { useToast } from '../shared/Toast';
 import { type MapsPlace, num, str } from './addPlaceModel';
 
@@ -162,15 +160,9 @@ export function useAddPlaceToCollection(options: AddPlaceToCollectionOptions) {
   const setLink = (i: number, patch: Partial<CollectionLink>) =>
     setLinks(links.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
-  /** "48.85, 2.35" pasted into either coordinate fills both halves. */
-  const coordPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pair = parseCoordinatePair(e.clipboardData.getData('text'));
-    if (pair) {
-      e.preventDefault();
-      setLat(pair[0]);
-      setLng(pair[1]);
-    }
-  };
+  // The phone sheet takes coordinates from a picked hit only, so a typed address
+  // alone saves a place that will not be on the map; the sheet says so (#2837).
+  const positionMissing = sheet && !!address.trim() && !(picked && num(picked.lat) != null && num(picked.lng) != null);
 
   const save = async () => {
     const cleanName = name.trim();
@@ -252,7 +244,7 @@ export function useAddPlaceToCollection(options: AddPlaceToCollectionOptions) {
     setTargetId,
     search,
     pick,
-    coordPaste,
     save,
+    positionMissing,
   };
 }

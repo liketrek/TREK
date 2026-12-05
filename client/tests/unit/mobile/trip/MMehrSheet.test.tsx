@@ -65,7 +65,7 @@ describe('MMehrSheet', () => {
     expect(screen.getByRole('dialog', { name: 'More' })).toBeInTheDocument()
   })
 
-  it('FE-MOB-MEHR-003: only tiles the sections that are not in the dock', () => {
+  it('FE-MOB-MEHR-003: lists only the sections that are not in the dock', () => {
     renderSheet()
     expect(screen.getByRole('button', { name: /Files/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Collaboration/ })).toBeInTheDocument()
@@ -74,29 +74,27 @@ describe('MMehrSheet', () => {
     }
   })
 
-  it('FE-MOB-MEHR-004: counts only the files that are not in the trash', () => {
+  it('FE-MOB-MEHR-004: lists Files as a single navigation label', () => {
     renderSheet()
-    expect(screen.getByText('2 files')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Files' })).toBeVisible()
   })
 
-  it('FE-MOB-MEHR-005: counts the trip members on the collab tile', () => {
+  it('FE-MOB-MEHR-005: lists Collaboration as a single navigation label', () => {
     renderSheet()
-    expect(screen.getByText('3 people')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Collaboration' })).toBeVisible()
   })
 
-  it('FE-MOB-MEHR-006: a plugin tile gets the neutral tint and no stat line', () => {
+  it('FE-MOB-MEHR-006: a plugin row exposes its label without a made-up stat', () => {
     renderSheet({
       TRIP_TABS: [...TABS, { id: 'plugin:todos', label: 'Trip To-Dos', icon: FolderOpen }] as TripPlanner['TRIP_TABS'],
     })
-    const tile = screen.getByRole('button', { name: /Trip To-Dos/ })
-    expect(tile.textContent).toBe('Trip To-Dos')
-    expect(tile.querySelector('[style]')).toHaveStyle({ color: '#68686F' })
+    expect(screen.getByRole('button', { name: 'Trip To-Dos' })).toHaveTextContent('Trip To-Dos')
   })
 
   it('FE-MOB-MEHR-007: survives a tab entry without an icon component', () => {
     renderSheet({ TRIP_TABS: [{ id: 'plugin:bare', label: 'Bare Plugin', icon: undefined }] as unknown as TripPlanner['TRIP_TABS'] })
-    const tile = screen.getByRole('button', { name: 'Bare Plugin' })
-    expect(tile.querySelector('svg')).toBeNull()
+    const row = screen.getByRole('button', { name: 'Bare Plugin' })
+    expect(row.querySelectorAll('svg')).toHaveLength(1)
   })
 
   it('FE-MOB-MEHR-008: opening a section closes the sheet and switches the trip tab', () => {
@@ -106,36 +104,32 @@ describe('MMehrSheet', () => {
     expect(shell.setTrTab).toHaveBeenCalledWith('dateien')
   })
 
-  it('FE-MOB-MEHR-009: the action rows open the share, export and edit sheets', () => {
+  it('FE-MOB-MEHR-009: trip actions have one entry through Trip settings', () => {
     const { shell } = renderSheet()
+    for (const label of ['Export', 'Edit Trip', 'Offline']) {
+      expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument()
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Trip settings' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Trip' }))
-    expect(shell.openSheet).toHaveBeenNthCalledWith(1, 'members')
-    expect(shell.openSheet).toHaveBeenNthCalledWith(2, 'export')
-    expect(shell.openSheet).toHaveBeenNthCalledWith(3, 'tripedit')
+    expect(shell.openSheet).toHaveBeenCalledWith('members')
   })
 
-  it('FE-MOB-MEHR-010: drops the edit row without the trip_edit permission', () => {
-    const { planner } = renderSheet({ can: vi.fn(() => false) })
-    expect(planner.can).toHaveBeenCalledWith('trip_edit', planner.trip)
-    expect(screen.queryByRole('button', { name: 'Edit Trip' })).not.toBeInTheDocument()
+  it('FE-MOB-MEHR-010: viewers can reach Trip settings', () => {
+    renderSheet({ can: vi.fn(() => false) })
     expect(screen.getByRole('button', { name: 'Trip settings' })).toBeInTheDocument()
   })
 
-  it('FE-MOB-MEHR-011: renders only the action rows when every section sits in the dock', () => {
+  it('FE-MOB-MEHR-011: only Trip settings remains when every section sits in the dock', () => {
     renderSheet({
       TRIP_TABS: TABS.filter(tab => tab.id !== 'dateien' && tab.id !== 'collab') as TripPlanner['TRIP_TABS'],
     })
     expect(screen.queryByText(/files$/)).not.toBeInTheDocument()
-    const rows = screen.getByRole('button', { name: 'Trip settings' }).parentElement
-    expect(rows).not.toHaveClass('mt-2')
+    expect(within(screen.getByRole('dialog')).getAllByRole('button')).toHaveLength(1)
   })
 
-  it('FE-MOB-MEHR-012: separates the action rows from the tile grid when both are present', () => {
+  it('FE-MOB-MEHR-012: Trip settings follows the overflow destinations', () => {
     renderSheet()
-    const rows = screen.getByRole('button', { name: 'Trip settings' }).parentElement
-    expect(rows).toHaveClass('mt-2')
+    const buttons = within(screen.getByRole('dialog')).getAllByRole('button')
+    expect(buttons.map(button => button.textContent)).toEqual(['Files', 'Collaboration', 'Trip settings'])
   })
 
   // Both sides read the same priority list (dockTabs.ts). They used to be two
@@ -161,9 +155,8 @@ describe('MMehrSheet', () => {
       expect(screen.getByRole('button', { name: 'Lists' })).toBeInTheDocument()
       // The drive itself never overflows: it sits second in the priority list.
       expect(screen.queryByRole('button', { name: 'Road trip' })).not.toBeInTheDocument()
-      // Exactly the three the dock could not seat, nothing shown twice.
-      const grid = screen.getByRole('button', { name: 'Lists' }).parentElement
-      expect(within(grid as HTMLElement).getAllByRole('button')).toHaveLength(3)
+      const buttons = within(screen.getByRole('dialog')).getAllByRole('button')
+      expect(buttons.map(button => button.textContent)).toEqual(['Lists', 'Files', 'Collaboration', 'Trip settings'])
     })
 
     it('FE-MOB-MEHR-014: a dock with room keeps the packing list, addon or no addon', () => {
@@ -176,7 +169,7 @@ describe('MMehrSheet', () => {
       // Five sections still fit beside the More button, so nothing overflows and the
       // sheet is the action rows alone.
       expect(screen.queryByRole('button', { name: 'Lists' })).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Trip settings' }).parentElement).not.toHaveClass('mt-2')
+      expect(within(screen.getByRole('dialog')).getAllByRole('button')).toHaveLength(1)
     })
   })
 
@@ -189,7 +182,7 @@ describe('MMehrSheet', () => {
       expect(screen.queryByRole('button', { name: /Ask TREK/ })).not.toBeInTheDocument()
     })
 
-    it('FE-MOB-MEHR-016: leads the sheet and opens the chat in place of it', () => {
+    it('FE-MOB-MEHR-016: opens the chat in place of the sheet', () => {
       useAssistantStore.setState({ status: { available: true } as AiStatusResponse })
       const { shell } = renderSheet()
       fireEvent.click(screen.getByRole('button', { name: /Ask TREK/ }))

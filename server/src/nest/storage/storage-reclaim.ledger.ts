@@ -1,6 +1,7 @@
 import type { StorageReclaimableCategory, StorageReferenceSourceId } from './storage-reclaim.types';
 import type { BackendSnapshot, StorageRegistryService } from './storage-registry.service';
 import { SERVED_CATEGORIES, type ServedCategory } from './storage.types';
+import { stripTrailingSlashes } from '@trek/shared';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -177,7 +178,7 @@ function realOrNull(target: string): string | null {
 
 /** A resolved folder with forward slashes and one trailing slash. */
 function slashed(folder: string): string {
-  return `${folder.replace(/\\/g, '/').replace(/\/+$/, '')}/`;
+  return `${stripTrailingSlashes(folder.replace(/\\/g, '/'))}/`;
 }
 
 function asList(value: string | number | string[] | undefined): string[] {

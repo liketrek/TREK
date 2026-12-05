@@ -878,8 +878,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Jornada',
   'admin.addons.catalog.journey.description':
     'Rastreamento de viagens e diário de viajante com check-ins, fotos e histórias diárias',
-  'admin.addons.catalog.collections.name': 'Coleções',
-  'admin.addons.catalog.collections.description': 'Reúna lugares de qualquer viagem em listas nomeadas e reutilize-os',
+  'admin.addons.catalog.collections.name': 'Meus lugares',
+  'admin.addons.catalog.collections.description':
+    'Todos os lugares das suas viagens e listas em uma só visão, com listas nomeadas para reunir e reutilizar',
   'admin.passkey.title': 'Login com passkey',
   'admin.passkey.cardHint': 'Permite que os usuários entrem com passkeys (WebAuthn). Desativado por padrão.',
   'admin.passkey.login': 'Ativar login com passkey',
@@ -1036,8 +1037,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Uma conexão para o assistente e a importação de reservas. Com o MCP, outros apps de IA podem usar o TREK.',
   'admin.addons.ai.setup': 'Configurar IA',
-  'admin.addons.ai.dialogSub':
-    'A conexão que o assistente e a análise por IA compartilham, e o que cada um deles pode fazer.',
   'admin.addons.ai.tab.connection': 'Conexão',
   'admin.addons.ai.parsing.readsWith': 'Lê reservas com',
   'admin.addons.ai.parsing.own': 'Conexão própria',
@@ -1149,5 +1148,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Busca de lugares e rotas',
   'admin.servicesCard.hint':
     'Os serviços próprios do TREK, qual provedor responde à busca e ao transporte público, e o registro de buscas.',
+  'admin.atlasCompare.subtitle':
+    'Os viajantes desta instância veem o ranking do Atlas e os emblemas uns dos outros. Cada usuário ainda pode se ocultar.',
+  'admin.atlasCompare.title': 'Ranking e perfis',
 };
 export default admin;

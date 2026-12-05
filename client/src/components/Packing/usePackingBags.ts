@@ -14,6 +14,27 @@ interface Toaster {
 }
 
 /**
+ * Bags a trip read ahead while it sat open (warmPackingBags), waiting for the
+ * packing list to open. The list takes them once as its first state, so it
+ * opens with its bag sidebar in place instead of drawing it a moment later;
+ * its own read follows and refreshes them. Taken, not kept: a list opened
+ * later reads afresh rather than starting from an old answer.
+ */
+const warmBags = new Map<number, { bags: PackingBag[]; unassigned: number | null }>();
+
+/** Reads a trip's bags ahead, while it sits open, for the packing list to start with. */
+export async function warmPackingBags(tripId: number): Promise<void> {
+  const r = await packingApi.listBags(tripId);
+  warmBags.set(tripId, { bags: r.bags || [], unassigned: r.unassigned_weight_grams ?? null });
+}
+
+function takeWarmBags(tripId: number, enabled: boolean): { bags: PackingBag[]; unassigned: number | null } {
+  const warm = enabled ? warmBags.get(tripId) : undefined;
+  warmBags.delete(tripId);
+  return warm ?? { bags: [], unassigned: null };
+}
+
+/**
  * The trip's bags behind both packing lists: the bags with their server-summed
  * weights, kept fresh by the room's totals ping, and the bag writes. The desktop
  * panel and the phone tab draw their own bag sidebar, modal or sheet over it.
@@ -29,9 +50,10 @@ export function usePackingBags({
   t: Translate;
   toast: Toaster;
 }) {
-  const [bags, setBags] = useState<PackingBag[]>([]);
+  const [warm] = useState(() => takeWarmBags(tripId, bagTrackingEnabled));
+  const [bags, setBags] = useState<PackingBag[]>(warm.bags);
   /** Server-summed weight of everything in no bag (#2191); null until the first load. */
-  const [unassignedWeightGrams, setUnassignedWeightGrams] = useState<number | null>(null);
+  const [unassignedWeightGrams, setUnassignedWeightGrams] = useState<number | null>(warm.unassigned);
 
   const reloadBags = useCallback(async () => {
     if (!bagTrackingEnabled) return;

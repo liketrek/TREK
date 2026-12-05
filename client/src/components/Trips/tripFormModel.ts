@@ -2,6 +2,21 @@ import { MAX_TRIP_DAYS, addIsoDays, tripSpanDays } from '@trek/shared';
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
+export const REMINDER_PRESETS = [0, 1, 3, 9];
+
+export function tripReminderOptions(t: T) {
+  return [
+    ...REMINDER_PRESETS.map((value) => ({
+      value: String(value),
+      label:
+        value === 0
+          ? t('trips.reminderNone')
+          : `${value} ${t(value === 1 ? 'trips.reminderDay' : 'trips.reminderDays')}`,
+    })),
+    { value: 'custom', label: t('trips.reminderCustom') },
+  ];
+}
+
 interface TripFormFields {
   title: string;
   startDate: string;

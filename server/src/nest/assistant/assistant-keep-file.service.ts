@@ -91,13 +91,20 @@ export class AssistantKeepFileService {
     const row = await this.rows.findInThread(parsed.data.attachmentId, at.threadId, at.userId);
     if (!row || row.trip_id !== at.tripId) return { ok: false, value: NO_SUCH_ATTACHMENT };
     const already = row.file_id === null ? undefined : await this.files.getFileById(row.file_id, at.tripId);
-    if (already && !already.deleted_at) return { ok: true, value: { file: keptOf(already) } };
+    const links = linksOf(parsed.data);
+    const wantsLink = Object.values(links).some((id) => id !== null);
+    const foreign = wantsLink ? await this.files.findForeignLinkTarget(at.tripId, links) : null;
+    if (foreign) return { ok: false, value: `Linked item does not belong to this trip (${foreign}).` };
+    if (already && !already.deleted_at) {
+      if (wantsLink) {
+        await this.files.linkFile(already.id, links, await this.guards.tripWriter(at.tripId, at.userId));
+        return { ok: true, value: { file: keptOf({ ...already, ...links }) } };
+      }
+      return { ok: true, value: { file: keptOf(already) } };
+    }
     if (!isUploadTypeAllowed(row.name, row.mime, await this.allowedTypes.get())) {
       return { ok: false, value: TYPE_NOT_ALLOWED };
     }
-    const links = linksOf(parsed.data);
-    const foreign = await this.files.findForeignLinkTarget(at.tripId, links);
-    if (foreign) return { ok: false, value: `Linked item does not belong to this trip (${foreign}).` };
     const bytes = await this.bytesOf(row.storage_key);
     if (!bytes) return { ok: false, value: GONE };
     const upload = { originalname: row.name, mimetype: row.mime, bytes };

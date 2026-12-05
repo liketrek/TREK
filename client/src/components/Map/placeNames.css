@@ -1,0 +1,29 @@
+/* Place names beside the trip map's markers (#2796). The label hangs off the marker
+   element, so it pans with it; placeNameLabels.ts decides which ones stay visible. */
+.trek-place-name {
+  position: absolute;
+  /* After the pin in the reading direction, so an Arabic map reads the name from the pin outward. */
+  inset-inline-start: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 13em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sidebar-bg);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: var(--sidebar-shadow);
+  color: var(--text-primary);
+  font-family: var(--font-system);
+  font-size: calc(11.5px * var(--fs-scale-caption, 1));
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.trek-place-name[data-hidden] {
+  visibility: hidden;
+}

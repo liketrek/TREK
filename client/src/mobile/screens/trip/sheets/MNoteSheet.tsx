@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import MSheet from '../../../components/MSheet'
-import { ChevronDown } from 'lucide-react'
-import { NOTE_COLORS } from '@trek/shared'
+import { ChevronDown, FileText, X } from 'lucide-react'
+import MIconBtn from '../../../components/MIconBtn'
 import { DAY_NOTE_DETAIL_MAX, NOTE_ICONS, dayNoteNearLimit, getNoteIcon } from '../../../../components/Planner/DayPlanSidebar.constants'
 import { noteSurface } from '../../../../components/Planner/noteSurface'
+import NoteColorPicker from '../../../../components/shared/NoteColorPicker'
 import NoteFormatToolbar from '../../../../components/shared/NoteFormatToolbar'
 import { useTripStore } from '../../../../store/tripStore'
 import { dayNoteDraft, writeDayNote } from '../../../../hooks/useDayNotes'
-import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader } from './PlSheetChrome'
+import { splitNoteTime, writeNoteTime } from '../../../../utils/dayNoteTime'
+import MConfirmSheet from '../../settings/MConfirmSheet'
+import { FIELD_AREA_CLS, FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetDisclosure, FormSheetFooter, FormSheetHeader, FormSheetSection } from './PlSheetChrome'
 import type { DayNote } from '../../../../types'
 import type { TripPlanner } from '../MTripShell'
 
@@ -25,21 +28,21 @@ export interface MNoteSheetProps {
 }
 
 /**
- * Day-note sheet: the demo's icon grid over title + detail. Persists through
- * the trip store's day-note actions — `text` is the title, the `time` column
- * doubles as the free-text detail (max 250, a leading HH:MM sorts the note
- * chronologically in the timeline), `icon` is one of the shared NOTE_ICONS.
+ * The day-note fields are entered separately and saved through the shared day-note write.
  */
 export default function MNoteSheet({ planner, open, payload, onClose }: MNoteSheetProps) {
-  const { t, toast, tripId, selectedDayId, tripActions } = planner
+  const { t, toast, tripId, selectedDayId, tripActions, days } = planner
+  const id = useId()
 
   const [icon, setIcon] = useState('FileText')
   const [color, setColor] = useState<string | null>(null)
-  // Thirty-two icons in a six-wide grid is most of a phone screen, so the grid
-  // is folded behind the chosen one, which doubles as the colour preview.
   const [iconOpen, setIconOpen] = useState(false)
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
+  const [formatOpen, setFormatOpen] = useState(false)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [detail, setDetail] = useState('')
+  const [time, setTime] = useState('')
   const detailRef = useRef<HTMLTextAreaElement | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   // Open-time snapshot — the payload disappears with shell.sheet on close, but
@@ -54,26 +57,35 @@ export default function MNoteSheet({ planner, open, payload, onClose }: MNoteShe
   useEffect(() => {
     if (!open) return
     const draft = dayNoteDraft(payload?.note)
+    const fields = splitNoteTime(draft.time)
     setSheetPayload(payload)
     setIcon(draft.icon)
     setColor(draft.color)
     setIconOpen(false)
+    setAppearanceOpen(false)
+    setFormatOpen(false)
+    setConfirmDeleteOpen(false)
     setTitle(draft.text)
-    setDetail(draft.time)
+    setDetail(fields.detail)
+    setTime(fields.time ?? '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, payloadNoteId, payloadDayId])
 
   const note = sheetPayload?.note ?? null
   const dayId = sheetPayload?.dayId ?? selectedDayId
+  const day = days.find(entry => entry.id === dayId)
+  const storedDetail = writeNoteTime(time, detail, note?.time)
+  const tooLong = storedDetail.length > DAY_NOTE_DETAIL_MAX
   const skin = noteSurface(color)
   const ChosenIcon = getNoteIcon(icon)
 
   const handleSubmit = async () => {
-    if (!title.trim() || !dayId || isSaving) return
+    if (!title.trim() || !dayId || isSaving || tooLong) return
     setIsSaving(true)
     try {
+      const fields = { text: title, time: storedDetail, icon, color }
       if (note) {
-        await writeDayNote(tripActions, tripId, dayId, { add: false, noteId: note.id }, { text: title, time: detail, icon, color })
+        await writeDayNote(tripActions, tripId, dayId, { add: false, noteId: note.id }, fields)
       } else {
         // Append at the end of the day timeline: after the last assignment or note.
         const state = useTripStore.getState()
@@ -82,7 +94,7 @@ export default function MNoteSheet({ planner, open, payload, onClose }: MNoteShe
           ...(state.assignments[String(dayId)] ?? []).map(a => a.order_index ?? 0),
           ...(state.dayNotes[String(dayId)] ?? []).map(n => n.sort_order ?? 0),
         )
-        await writeDayNote(tripActions, tripId, dayId, { add: true, sortOrder: maxKey + 1 }, { text: title, time: detail, icon, color })
+        await writeDayNote(tripActions, tripId, dayId, { add: true, sortOrder: maxKey + 1 }, fields)
       }
       onClose()
     } catch (err: unknown) {
@@ -93,130 +105,132 @@ export default function MNoteSheet({ planner, open, payload, onClose }: MNoteShe
   }
 
   const handleDelete = async () => {
-    if (!note || !dayId) return
+    if (!note || !dayId || isSaving) return
+    setIsSaving(true)
     try {
       await tripActions.deleteDayNote(tripId, dayId, note.id)
+      setConfirmDeleteOpen(false)
       onClose()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('common.unknownError'))
+    } finally {
+      setIsSaving(false)
     }
   }
 
+  const renderNoteFields = () => (
+    <FormSheetSection>
+      <label htmlFor={`${id}-title`} className={`mb-1.5 block ${FORM_LABEL_CLS}`}>{t('common.title')}</label>
+      <input id={`${id}-title`} type="text" value={title} onChange={e => setTitle(e.target.value)}
+        required maxLength={500} className={FIELD_CLS} />
+
+      <div className="mt-2 flex min-h-11 items-center justify-between gap-2">
+        <label htmlFor={`${id}-detail`} className={FORM_LABEL_CLS}>{t('dayplan.noteSubtitle')}</label>
+        <button type="button" onMouseDown={e => e.preventDefault()}
+          onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen} aria-controls={`${id}-format`}
+          className="flex min-h-10 items-center gap-1.5 rounded-full border border-m-rowbr bg-m-sheetop px-3 text-caption font-medium text-m-ink">
+          {t('notes.format.toolbar')}
+          <ChevronDown size={14} aria-hidden className={formatOpen ? 'rotate-180' : ''} />
+        </button>
+      </div>
+      <div id={`${id}-format`} hidden={!formatOpen}
+        className="mb-2 [&>div]:grid [&>div]:grid-cols-4 [&_button]:!size-10 [&_button]:justify-self-center [@container(min-width:344px)]:[&>div]:grid-cols-8">
+        <NoteFormatToolbar textareaRef={detailRef} onChange={setDetail} variant="mobile" />
+      </div>
+      <textarea id={`${id}-detail`} ref={detailRef} value={detail} onChange={e => setDetail(e.target.value)}
+        rows={3} maxLength={DAY_NOTE_DETAIL_MAX} placeholder={t('notes.bodyPlaceholder')}
+        aria-invalid={tooLong || undefined} aria-describedby={dayNoteNearLimit(storedDetail.length) ? `${id}-count` : undefined}
+        className={FIELD_AREA_CLS} />
+      {dayNoteNearLimit(storedDetail.length) && (
+        <p id={`${id}-count`} className="mt-1 text-end text-caption tabular-nums text-[color:var(--m-st-pending)]">
+          {storedDetail.length}/{DAY_NOTE_DETAIL_MAX}
+        </p>
+      )}
+
+      <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-m-rowbr pt-3">
+        <label htmlFor={`${id}-time`} className={FORM_LABEL_CLS}>{t('planner.noteTimePlaceholder')}</label>
+        <div className="flex items-center gap-1">
+          <input id={`${id}-time`} type="time" dir="ltr" value={time} onChange={e => setTime(e.target.value)}
+            className={`${FIELD_CLS} !w-auto max-w-full`} />
+          {time && (
+            <MIconBtn ariaLabel={t('common.clear')} onClick={() => setTime('')} variant="neutral" size={44}>
+              <X size={15} aria-hidden />
+            </MIconBtn>
+          )}
+        </div>
+      </div>
+    </FormSheetSection>
+  )
+
+  const renderAppearance = () => (
+    <FormSheetDisclosure label={t('notes.appearance')} open={appearanceOpen} onOpenChange={setAppearanceOpen}>
+      <div className="px-2 py-2">
+        <button type="button" onClick={() => setIconOpen(v => !v)} aria-expanded={iconOpen}
+          className="flex min-h-11 items-center gap-2 rounded-full border px-3 text-caption font-medium"
+          style={{ borderColor: skin.border, background: skin.iconBackground }}>
+          <ChosenIcon size={19} strokeWidth={1.9} style={{ color: skin.iconColor }} aria-hidden />
+          {t('dayplan.noteIcon')}
+          <ChevronDown size={14} aria-hidden className={iconOpen ? 'rotate-180' : ''} />
+        </button>
+      </div>
+
+      {iconOpen && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1.5 px-2 pb-3">
+          {NOTE_ICONS.map(({ id, Icon }) => (
+            <button key={id} type="button" onClick={() => { setIcon(id); setIconOpen(false) }}
+              aria-label={id} aria-pressed={icon === id}
+              className={`flex min-h-11 items-center justify-center rounded-xl border border-[color:var(--m-rowbr)] ${
+                icon === id ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'
+              }`}>
+              <Icon size={17} strokeWidth={1.8} />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="space-y-2 px-2 pb-2" role="group" aria-labelledby={`${id}-color`}>
+        <div id={`${id}-color`} className="text-caption font-medium text-m-muted">{t('notes.color.label')}</div>
+        <div className="[&>div]:grid [&>div]:grid-cols-4 [&_button]:size-10 [&_button]:justify-self-center [@container(min-width:400px)]:[&>div]:grid-cols-8">
+          <NoteColorPicker value={color} onChange={setColor} />
+        </div>
+      </div>
+    </FormSheetDisclosure>
+  )
+
+  const renderNoteFooter = () => (
+    <FormSheetFooter
+      onDelete={note && !isSaving ? () => setConfirmDeleteOpen(true) : undefined}
+      deleteLabel={t('common.delete')}
+      onCancel={onClose}
+      cancelLabel={t('common.cancel')}
+      onSubmit={() => { void handleSubmit() }}
+      submitLabel={note ? t('common.save') : t('common.add')}
+      submitDisabled={!title.trim() || !dayId || isSaving || tooLong}
+    />
+  )
+
   return (
-    <MSheet open={open} onClose={onClose} form ariaLabel={note ? t('dayplan.noteEdit') : t('dayplan.noteAdd')}>
+    <>
+    <MSheet open={open} onClose={onClose} form ariaLabel={note ? t('dayplan.noteEdit') : t('dayplan.noteAdd')}
+      covered={open && confirmDeleteOpen} discardGuard={open ? { title, detail, time, icon, color } : undefined}>
       <FormSheetHeader
+        icon={FileText}
         title={note ? t('dayplan.noteEdit') : t('dayplan.noteAdd')}
+        subtitle={day?.title || (day?.day_number != null ? t('planner.dayN', { n: day.day_number }) : undefined)}
         onClose={onClose}
         closeLabel={t('common.close')}
       />
 
       <FormSheetBody>
-        <Eyebrow className="mb-[7px] uppercase">{t('notes.appearance')}</Eyebrow>
-        <div className="flex items-center gap-[10px]">
-          {/* The chosen icon in the chosen colour: the picker and the preview
-              are the same control, which is the only way both fit above the
-              fold on a phone. */}
-          <button
-            type="button"
-            onClick={() => setIconOpen(v => !v)}
-            aria-expanded={iconOpen}
-            aria-label={t('dayplan.noteIcon')}
-            className="relative flex h-[46px] w-[46px] flex-none items-center justify-center rounded-[14px] border"
-            style={{ borderColor: skin.border, background: skin.iconBackground }}
-          >
-            <ChosenIcon size={19} strokeWidth={1.9} style={{ color: skin.iconColor }} />
-            <ChevronDown
-              size={11}
-              strokeWidth={2.4}
-              className={`absolute bottom-[3px] end-[3px] text-m-faint transition-transform duration-200 ${iconOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[7px]">
-            <button
-              type="button"
-              onClick={() => setColor(null)}
-              aria-pressed={color === null}
-              aria-label={t('notes.color.none')}
-              className={`h-[26px] w-[26px] rounded-full border-2 border-dashed border-[color:var(--m-rowbr)] ${
-                color === null ? 'ring-2 ring-[color:var(--m-act)] ring-offset-2 ring-offset-[color:var(--m-card)]' : ''
-              }`}
-            />
-            {NOTE_COLORS.map(c => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColor(c)}
-                aria-pressed={color === c}
-                aria-label={c}
-                className={`h-[26px] w-[26px] rounded-full ${
-                  color === c ? 'ring-2 ring-[color:var(--m-act)] ring-offset-2 ring-offset-[color:var(--m-card)]' : ''
-                }`}
-                style={{ background: c }}
-              />
-            ))}
-          </div>
-        </div>
-
-        {iconOpen && (
-          <div className="mt-[9px] grid grid-cols-6 gap-[7px]">
-            {NOTE_ICONS.map(({ id, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => { setIcon(id); setIconOpen(false) }}
-                aria-label={id}
-                aria-pressed={icon === id}
-                className={`flex h-[42px] items-center justify-center rounded-[12px] border border-[color:var(--m-rowbr)] ${
-                  icon === id ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'
-                }`}
-              >
-                <Icon size={17} strokeWidth={1.8} />
-              </button>
-            ))}
-          </div>
-        )}
-
-        <Eyebrow className="mb-[5px] mt-[14px] uppercase">{t('dayplan.noteTitle')} *</Eyebrow>
-        <input
-          type="text"
-          value={title}
-          onChange={e => setTitle(e.target.value)}
-          maxLength={500}
-          placeholder={`${t('dayplan.noteTitle')} *`}
-          className={FIELD_CLS}
-        />
-
-        <div className="mb-[6px] mt-3 flex items-center justify-between gap-2">
-          <Eyebrow className="uppercase">{t('dayplan.noteSubtitle')}</Eyebrow>
-          <NoteFormatToolbar textareaRef={detailRef} onChange={setDetail} compact variant="mobile" />
-        </div>
-        <textarea
-          ref={detailRef}
-          value={detail}
-          onChange={e => setDetail(e.target.value)}
-          rows={4}
-          maxLength={DAY_NOTE_DETAIL_MAX}
-          placeholder={t('notes.bodyPlaceholder')}
-          className={FIELD_AREA_CLS}
-        />
-        <div className="mt-1 flex items-center justify-between gap-2 font-geist text-[0.59375rem]">
-          <span className="text-m-faint">{t('notes.markdownHint')}</span>
-          <span className={dayNoteNearLimit(detail.length) ? 'text-[color:var(--m-st-pending)]' : 'text-m-faint'}>
-            {detail.length}/{DAY_NOTE_DETAIL_MAX}
-          </span>
-        </div>
+        {renderNoteFields()}
+        {renderAppearance()}
       </FormSheetBody>
 
-      <FormSheetFooter
-        onDelete={note ? handleDelete : undefined}
-        deleteLabel={t('common.delete')}
-        onCancel={onClose}
-        cancelLabel={t('common.cancel')}
-        onSubmit={handleSubmit}
-        submitLabel={note ? t('common.save') : t('common.add')}
-        submitDisabled={!title.trim() || isSaving}
-      />
+      {renderNoteFooter()}
     </MSheet>
+    <MConfirmSheet open={open && confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)}
+      title={t('dayplan.confirmDeleteNoteTitle')} message={t('dayplan.confirmDeleteNoteBody')}
+      confirmLabel={t('common.delete')} cancelLabel={t('common.cancel')} danger busy={isSaving}
+      onConfirm={() => { void handleDelete() }} />
+    </>
   )
 }

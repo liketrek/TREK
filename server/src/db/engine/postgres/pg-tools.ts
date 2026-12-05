@@ -363,11 +363,14 @@ function migrationNamesFromCopy(script: string): string[] {
     return match !== null && !isPluginSchemaName(match[1] ?? '');
   });
   if (copy < 0) return [];
-  const columns =
-    /\(([^)]*)\)/
-      .exec(lines[copy])?.[1]
-      .split(',')
-      .map((column) => column.trim()) ?? [];
+  const header = lines[copy];
+  const start = header.indexOf('(') + 1;
+  const end = header.indexOf(')', start);
+  if (end === -1) return [];
+  const columns = header
+    .slice(start, end)
+    .split(',')
+    .map((column) => column.trim());
   const nameAt = columns.indexOf('name');
   if (nameAt < 0) return [];
   const names: string[] = [];

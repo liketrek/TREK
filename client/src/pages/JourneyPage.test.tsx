@@ -1,6 +1,5 @@
 // FE-PAGE-JOURNEY-001 to FE-PAGE-JOURNEY-010
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import React from 'react';
 import { render, screen, waitFor, within } from '../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';

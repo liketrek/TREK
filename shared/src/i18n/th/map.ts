@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'การเข้าถึงตำแหน่งถูกบล็อก ตรวจสอบการตั้งค่าอุปกรณ์ของคุณ แอพที่ติดตั้งจะมีสิทธิ์เข้าถึงตำแหน่งของตัวเอง แยกจากเบราว์เซอร์',
   'map.location.unavailable': 'ไม่สามารถระบุตำแหน่งของคุณได้',
   'map.location.timeout': 'การค้นหาของคุณใช้เวลานานเกินไป ลองอีกครั้งด้วยมุมมองท้องฟ้าที่ชัดเจนยิ่งขึ้น',
+  'map.placeNames.show': 'แสดงชื่อสถานที่',
+  'map.placeNames.hide': 'ซ่อนชื่อสถานที่',
   'map.overview.show': 'แสดงทั้งทริป',
   'map.lock.lock': 'ล็อกมุมมองแผนที่',
   'map.lock.unlock': 'ให้แผนที่ติดตามรายการที่เลือก',
@@ -45,5 +47,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'โหมด 3D ต้องใช้ WebGL2 ซึ่งเบราว์เซอร์นี้ไม่รองรับ แผนที่จึงยังคงเป็น 2D',
   'map.offlineBasemap': 'แผนที่ออฟไลน์',
   'map.offlineShowStored': 'แสดงแผนที่ออฟไลน์',
+  'map.templateClassic': 'แม่แบบแผนที่แบบ 2D คลาสสิก',
 };
 export default map;

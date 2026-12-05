@@ -207,3 +207,49 @@ describe('readCollectionFile with a GPX (#2301)', () => {
     expect(await readCollectionFile(broken, noGpx)).toEqual({ file: null, error: 'unreadable' })
   })
 })
+
+describe('readCollectionFile with a map (PLC-22)', () => {
+  const mapResult = {
+    file: { format: 'trek.collection', version: 1, name: 'Lisbon', places: [{ name: 'Belem', lat: 38.69, lng: -9.21 }] },
+    folders: ['Sights'],
+    skipped: [{ name: 'Tram 28', folder: null, reason: 'line' as const }],
+  }
+
+  it('FE-COLL-FILE-101: a .kml, a .kmz and a KML by its root element go to the map reader', async () => {
+    const reader = vi.fn(async () => mapResult as never)
+    for (const f of [
+      new File(['<kml></kml>'], 'trip.kml'),
+      new File([new Uint8Array([0x50, 0x4b, 3, 4])], 'trip.kmz'),
+      new File(['<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"></kml>'], 'export.xml'),
+    ]) {
+      const result = await readCollectionFile(f, noGpx, reader)
+      expect(result).toEqual({ file: mapResult.file, error: null, map: { skipped: mapResult.skipped, folders: ['Sights'] } })
+    }
+    expect(reader).toHaveBeenCalledTimes(3)
+  })
+
+  it('FE-COLL-FILE-102: a GPX still goes to the GPX reader when a map reader is there', async () => {
+    const gpx = vi.fn(async () => ({ file: mapResult.file, skipped: 0, track_points: 0 }) as never)
+    const reader = vi.fn()
+    await readCollectionFile(new File(['<gpx version="1.1"></gpx>'], 'walk.gpx'), gpx, reader)
+    expect(gpx).toHaveBeenCalled()
+    expect(reader).not.toHaveBeenCalled()
+  })
+
+  it('FE-COLL-FILE-103: the server refusing a map is said in the dialog words; other failures pass on', async () => {
+    expect(await readCollectionFile(new File(['x'], 'a.kml'), noGpx, () => Promise.reject(refused('not-map'))))
+      .toEqual({ file: null, error: 'not-map', map: null })
+    expect(await readCollectionFile(new File(['x'], 'a.kml'), noGpx, () => Promise.reject(refused('no-file'))))
+      .toEqual({ file: null, error: 'unreadable', map: null })
+    await expect(readCollectionFile(new File(['x'], 'a.kml'), noGpx, () => Promise.reject(new Error('offline')))).rejects.toThrow('offline')
+  })
+
+  it('FE-COLL-FILE-104: a map past the upload limit is not sent at all', async () => {
+    const reader = vi.fn()
+    const big = new File(['<kml/>'], 'big.kml')
+    Object.defineProperty(big, 'size', { value: 50 * 1024 * 1024 })
+    expect(await readCollectionFile(big, noGpx, reader)).toEqual({ file: null, error: 'too-large' })
+    expect(reader).not.toHaveBeenCalled()
+  })
+})
+

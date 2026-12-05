@@ -1,4 +1,4 @@
-import { Check, CheckCheck, ListChecks, LoaderCircle, MapPin, Undo2 } from 'lucide-react';
+import { Check, CheckCheck, ChevronDown, ListChecks, LoaderCircle, MapPin, Undo2 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { useTranslation } from '../../i18n';
@@ -78,13 +78,21 @@ function dayChangesOf(items: readonly ChangeItem[], excluded: ReadonlySet<string
 /** The change card's band: tinted green once everything in it is decided, what it holds and its actions. */
 function CardHead({ open, count, actions }: { open: boolean; count: number; actions?: ReactNode }) {
   const { t } = useTranslation();
+  const Icon = open ? ListChecks : CheckCheck;
   return (
     <CardHeader
-      icon={open ? ListChecks : CheckCheck}
+      icon={Icon}
       tone={open ? 'info' : 'success'}
       tint={open ? NEUTRAL_TINT : DONE_TINT}
       title={t(open ? 'assistant.change.title' : 'assistant.change.doneTitle')}
-      count={count}
+      tile={
+        <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-surface-card shadow-sm">
+          <Icon size={15} strokeWidth={2} className={open ? 'text-info' : 'text-success'} aria-hidden="true" />
+          <span className="absolute -end-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-surface-card px-1 font-geist text-caption font-bold tabular-nums leading-none text-content-secondary shadow-sm ring-1 ring-edge">
+            {count}
+          </span>
+        </span>
+      }
       actions={actions}
     />
   );
@@ -186,11 +194,23 @@ export default function AssistantChangeCard({ items }: { items: ChangeItem[] }) 
   const undone = useAssistantStore((s) => chatOf(s, tripId).undone);
   const decide = useAssistantStore((s) => s.decide);
   const undo = useAssistantStore((s) => s.undo);
-  const [excluded, setExcluded] = useChangeExclusions(items);
+  const choices = useAssistantStore((s) => chatOf(s, tripId).changeChoices);
+  const choosePlanChanges = useAssistantStore((s) => s.choosePlanChanges);
+  const excluded = useChangeExclusions(items, choices);
+  const planEdits = useAssistantStore((s) => chatOf(s, tripId).planEdits);
+  const savePlanEdit = useAssistantStore((s) => s.savePlanEdit);
   const now = useUndoClock(items);
 
   const pending = items.filter((i) => i.state === 'pending');
   const chosen = pending.filter((i) => !excluded.has(i.toolCallId)).length;
+  const invalid = pending.some((i) => !excluded.has(i.toolCallId) && planEdits[i.toolCallId]?.noteTitle?.trim() === '');
+  const planDayId = pending[0]?.preview?.dayId;
+  const planDay = useTripStore((s) => (s.trip?.id === tripId ? s.days.find((day) => day.id === planDayId) : undefined));
+  const groupedDay =
+    pending.length > 1 &&
+    pending.length === items.length &&
+    !!planDay &&
+    pending.every((i) => i.preview?.dayId === planDayId);
   const changes = useMemo(() => dayChangesOf(items, excluded), [items, excluded]);
   const undoable = items.filter((i) => undoableNow(i, undone, now)).map((i) => i.toolCallId);
 
@@ -199,27 +219,17 @@ export default function AssistantChangeCard({ items }: { items: ChangeItem[] }) 
   // A plan over a week reads from its grid; the single changes wait behind one line.
   const folded = week.length > 0 && !showAll;
 
-  const toggleDay = (ids: readonly string[], include: boolean) =>
-    setExcluded((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) {
-        if (include) next.delete(id);
-        else next.add(id);
-      }
-      return next;
-    });
-
-  const toggle = (toolCallId: string) =>
-    setExcluded((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(toolCallId)) next.add(toolCallId);
-      return next;
-    });
+  const toggleDay = (ids: readonly string[], include: boolean) => choosePlanChanges(tripId, ids, include);
+  const toggle = (toolCallId: string) => toggleDay([toolCallId], excluded.has(toolCallId));
 
   const submit = (applyChosen: boolean) =>
     decide(
       tripId,
-      pending.map((i) => ({ toolCallId: i.toolCallId, approved: applyChosen && !excluded.has(i.toolCallId) }))
+      pending.map((i) => {
+        const approved = applyChosen && !excluded.has(i.toolCallId);
+        const edits = approved ? planEdits[i.toolCallId] : undefined;
+        return { toolCallId: i.toolCallId, approved, ...(edits ? { planEdits: edits } : {}) };
+      })
     );
 
   // An undone change reads as undone from the store; only what stays needs a word.
@@ -230,6 +240,21 @@ export default function AssistantChangeCard({ items }: { items: ChangeItem[] }) 
   };
 
   const open = pending.length > 0;
+  const rows = (
+    <ChangeRows
+      items={items}
+      folded={folded}
+      excluded={excluded}
+      disabled={isRunning}
+      undone={undone}
+      undoable={undoable}
+      onToggle={toggle}
+      onUndo={(toolCallId) => void runUndo(toolCallId)}
+      groupedDay={groupedDay}
+      planEdits={planEdits}
+      onEdit={(id, patch) => savePlanEdit(tripId, id, patch)}
+    />
+  );
   return (
     <section className="trek-popover-enter overflow-hidden rounded-[16px] border border-edge-faint bg-surface-card px-3.5 pb-3 pt-3 shadow-card">
       <CardHead
@@ -249,16 +274,31 @@ export default function AssistantChangeCard({ items }: { items: ChangeItem[] }) 
           {t('assistant.week.showAll', { count: pending.length })}
         </button>
       )}
-      <ChangeRows
-        items={items}
-        folded={folded}
-        excluded={excluded}
-        disabled={isRunning}
-        undone={undone}
-        undoable={undoable}
-        onToggle={toggle}
-        onUndo={(toolCallId) => void runUndo(toolCallId)}
-      />
+      {!folded && groupedDay && planDay ? (
+        <details open className="group/day mt-1">
+          <summary className="-mx-1.5 flex min-w-0 cursor-pointer list-none items-center gap-2.5 rounded-xl bg-surface-tertiary py-2 pe-3.5 ps-1.5 text-start hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-surface-card font-geist text-caption font-bold tabular-nums text-content-muted shadow-sm"
+            >
+              {planDay.day_number}
+            </span>
+            <span className="shrink-0 text-body font-bold text-content">
+              {t('assistant.week.day')} {planDay.day_number}
+            </span>
+            {planDay.title && <bdi className="min-w-0 truncate text-caption text-content-muted">{planDay.title}</bdi>}
+            <ChevronDown
+              size={15}
+              strokeWidth={2}
+              aria-hidden="true"
+              className="ms-auto shrink-0 -rotate-90 text-content-muted group-open/day:rotate-0"
+            />
+          </summary>
+          {rows}
+        </details>
+      ) : (
+        rows
+      )}
       {open && (
         <>
           <p className="sr-only" role="status">
@@ -270,7 +310,7 @@ export default function AssistantChangeCard({ items }: { items: ChangeItem[] }) 
             </DialogButton>
             <DialogButton
               variant="primary"
-              disabled={isRunning || chosen === 0}
+              disabled={isRunning || chosen === 0 || invalid}
               onClick={() => void submit(true)}
               icon={<Check size={14} aria-hidden="true" />}
             >

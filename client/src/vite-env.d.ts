@@ -4,6 +4,9 @@
 /** The version this bundle was built as (client/package.json), set by `define` in vite.config.js. */
 declare const __TREK_UI_VERSION__: string;
 
+/** Defined only for the native store-sandbox build. */
+declare const __TREK_STORE_SANDBOX_ORIGIN__: string | undefined;
+
 /**
  * Big Shoulders Display's weights, imported for their stylesheets alone
  * (components/Studio/bookFontFaces.ts). Its package maps `./*` to `./*.css`

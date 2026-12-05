@@ -4,20 +4,21 @@ import { useTranslation } from '../../../i18n'
 import { useCanDo } from '../../../store/permissionsStore'
 import { useSettingsStore } from '../../../store/settingsStore'
 import { useAuthStore } from '../../../store/authStore'
-import MChip from '../../components/MChip'
 import CustomSelect from '../../../components/shared/CustomSelect'
 import { currenciesWith, SYMBOLS } from '../../../components/Budget/BudgetPanel.constants'
 import type { DashboardTrip } from '../../../pages/dashboard/dashboardModel'
 import { MAX_TRIP_DAYS, type Trip, type TripCreateRequest } from '@trek/shared'
 import MSheet from '../../components/MSheet'
-import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, SheetDateField } from '../trip/sheets/PlSheetChrome'
-import { SHEET_FIELD, SHEET_ROUND_PRIMARY, SHEET_SECONDARY } from '../trip/sheets/MTripSheetUi'
+import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FORM_LABEL_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS, SheetDateField } from '../trip/sheets/PlSheetChrome'
+import { SHEET_ROUND_PRIMARY, SHEET_SECONDARY } from '../trip/sheets/MTripSheetUi'
 import MDayImpactList from '../../components/MDayImpactList'
 import MConfirmSheet from '../settings/MConfirmSheet'
 import { useTripRangeGuard, type RangeRemoval } from '../../../hooks/useTripRangeGuard'
 import { dayChips, shrinkTripLines } from '../../../utils/dayImpactLines'
 import { useTripCoverPicker } from '../../../components/Trips/useTripCoverPicker'
-import { endDateForNewStart, tripFormError } from '../../../components/Trips/tripFormModel'
+import { TripTagField } from '../../../components/Trips/TripTagField'
+import { tripTagsToSave } from '../../../components/Trips/tripTags'
+import { endDateForNewStart, REMINDER_PRESETS, tripFormError, tripReminderOptions } from '../../../components/Trips/tripFormModel'
 
 interface MNewTripSheetProps {
   open: boolean
@@ -30,8 +31,6 @@ interface MNewTripSheetProps {
   onArchive?: () => void
 }
 
-/** The reminder presets the desktop form offers; anything else is a custom number of days. */
-const REMINDER_PRESETS = [0, 1, 3, 9]
 
 
 /**
@@ -56,6 +55,8 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [tags, setTags] = useState<string[]>([])
+  const [tagDraft, setTagDraft] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [currency, setCurrency] = useState('EUR')
@@ -75,6 +76,8 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
     if (!open) return
     setTitle(trip?.title || '')
     setDescription(trip?.description || '')
+    setTags(trip?.tags ?? [])
+    setTagDraft('')
     setStartDate(trip?.start_date || '')
     setEndDate(trip?.end_date || '')
     setCurrency(trip?.currency || defaultCurrency)
@@ -110,6 +113,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
     return {
       title: title.trim(),
       description: description.trim() || null,
+      ...tripTagsToSave(tags, tagDraft, trip?.tags),
       start_date: startDate || null,
       end_date: endDate || null,
       currency,
@@ -147,17 +151,14 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
 
   return (
     <>
-    <MSheet open={open} onClose={onClose} form ariaLabel={isEditing ? t('dashboard.editTrip') : t('dashboard.createTrip')}>
+    <MSheet open={open} covered={!open} onClose={onClose} form ariaLabel={isEditing ? t('dashboard.editTrip') : t('dashboard.createTrip')}>
       <FormSheetHeader
         icon={Luggage}
         title={isEditing ? t('dashboard.editTrip') : t('dashboard.createTrip')}
-        subtitle={isEditing ? trip?.title : undefined}
         onClose={onClose}
         closeLabel={t('common.cancel')}
       />
 
-      {/* Flat fields under their labels, as in every other form sheet: no
-          cards inside the card. */}
       <FormSheetBody>
         {error && (
           <div className="mt-2 rounded-[14px] bg-[color:var(--m-ic)] px-3 py-[10px] text-caption font-semibold text-[color:var(--m-st-danger)]">
@@ -165,99 +166,122 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
           </div>
         )}
 
-        <Eyebrow className="mb-[5px] mt-2 uppercase">{t('dashboard.tripTitle')}</Eyebrow>
-        <input
-          value={title}
-          onChange={e => { if (canEditTrip) { setError(''); setTitle(e.target.value) } }}
-          readOnly={!canEditTrip}
-          placeholder={t('dashboard.tripTitlePlaceholder')}
-          aria-label={t('dashboard.tripTitle')}
-          className={`${FIELD_CLS} font-semibold`}
-        />
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('dashboard.tripDescription')}</Eyebrow>
-        <textarea
-          value={description}
-          onChange={e => { if (canEditTrip) { setError(''); setDescription(e.target.value) } }}
-          readOnly={!canEditTrip}
-          placeholder={t('dashboard.tripDescriptionPlaceholder')}
-          aria-label={t('dashboard.tripDescription')}
-          rows={2}
-          className={FIELD_AREA_CLS}
-        />
-
-        {/* Side by side. A placeholder longer than its field ("Дата окончания")
-            ends in an ellipsis inside it rather than running past its edge. */}
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="min-w-0">
-            <Eyebrow className="mb-[5px] truncate uppercase">{t('dashboard.startDate')}</Eyebrow>
-            <SheetDateField
-              value={startDate}
-              onChange={v => { if (canEditTrip) changeStart(v) }}
-              placeholder={t('dashboard.startDate')}
-            />
-          </div>
-          <div className="min-w-0">
-            <Eyebrow className="mb-[5px] truncate uppercase">{t('dashboard.endDate')}</Eyebrow>
-            <SheetDateField
-              value={endDate}
-              onChange={v => { if (canEditTrip) { setError(''); setEndDate(v) } }}
-              placeholder={t('dashboard.endDate')}
-            />
-          </div>
-        </div>
-        {!startDate && !endDate && (
-          <>
-            <Eyebrow className="mb-[5px] mt-3 uppercase">{t('dashboard.dayCount')}</Eyebrow>
+        <FormSheetSection>
+          <label className="block space-y-1.5">
+            <span className={FORM_LABEL_CLS}>{t('dashboard.tripTitle')}</span>
             <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_TRIP_DAYS}
-              value={dayCount}
-              onChange={e => {
-                if (!canEditTrip) return
-                setError('')
-                const raw = e.target.value
-                setDayCount(raw === '' ? '' : Math.min(MAX_TRIP_DAYS, Math.max(1, Math.floor(Number(raw)) || 1)))
-              }}
+              value={title}
+              onChange={e => { if (canEditTrip) { setError(''); setTitle(e.target.value) } }}
               readOnly={!canEditTrip}
-              aria-label={t('dashboard.dayCount')}
+              placeholder={t('dashboard.tripTitlePlaceholder')}
+              aria-required="true"
               className={FIELD_CLS}
+              onKeyDown={e => {
+                if (!canEditTrip || busy || e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                void handleSave()
+              }}
             />
-            {!isEditing && <p className="mt-[6px] px-1 font-geist text-[length:calc(10px*var(--fs-scale-caption,1))] text-m-faint">{t('dashboard.noDateHint')}</p>}
-          </>
-        )}
-
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('dashboard.currency')}</Eyebrow>
-        <CustomSelect
-          value={currency}
-          onChange={v => { if (canEditTrip) { setError(''); setCurrency(String(v)) } }}
-          disabled={!canEditTrip}
-          searchable
-          size="sm"
-          options={currenciesWith(currency).map(c => ({ value: c, label: `${c} (${SYMBOLS[c] || c})` }))}
-          style={{ width: '100%' }}
-        />
-
-        {showReminder && (
-          <div className="mt-3">
-            <ReminderField
-              enabled={remindersEnabled}
-              days={reminderDays}
-              custom={customReminder}
-              onPreset={days => { setError(''); setReminderDays(days); setCustomReminder(false) }}
-              onCustom={() => { setCustomReminder(true); if (REMINDER_PRESETS.includes(reminderDays)) setReminderDays(7) }}
-              onDays={setReminderDays}
+          </label>
+          <label className="mt-3 block space-y-1.5">
+            <span className={FORM_LABEL_CLS}>{t('dashboard.tripDescription')}</span>
+            <textarea
+              value={description}
+              onChange={e => { if (canEditTrip) { setError(''); setDescription(e.target.value) } }}
+              readOnly={!canEditTrip}
+              placeholder={t('dashboard.tripDescriptionPlaceholder')}
+              rows={2}
+              className={FIELD_AREA_CLS}
             />
+          </label>
+          <TripTagField
+            tags={tags}
+            draft={tagDraft}
+            onChange={setTags}
+            onDraftChange={setTagDraft}
+            readOnly={!canEditTrip}
+            inputClass={FIELD_CLS}
+            labelClass={`block ${FORM_LABEL_CLS}`}
+            className="mt-3"
+          />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+              <Eyebrow className="mb-[5px] truncate uppercase">{t('dashboard.startDate')}</Eyebrow>
+              <SheetDateField
+                value={startDate}
+                onChange={v => { if (canEditTrip) changeStart(v) }}
+                placeholder={t('dashboard.startDate')}
+              />
+            </div>
+            <div className="min-w-0">
+              <Eyebrow className="mb-[5px] truncate uppercase">{t('dashboard.endDate')}</Eyebrow>
+              <SheetDateField
+                value={endDate}
+                onChange={v => { if (canEditTrip) { setError(''); setEndDate(v) } }}
+                placeholder={t('dashboard.endDate')}
+              />
+            </div>
           </div>
-        )}
+          {!isEditing && !startDate && !endDate && dayCount === 7 && (
+            <p className="mt-2 text-caption leading-normal text-m-muted">{t('dashboard.noDateHint')}</p>
+          )}
+        </FormSheetSection>
 
         {canUploadCover && (
-          <>
-            <Eyebrow className="mt-3 uppercase">{t('dashboard.coverImage')}</Eyebrow>
+          <FormSheetSection title={t('dashboard.coverImage')} className="mt-4">
             <CoverField cover={cover} title={title} />
-          </>
+          </FormSheetSection>
         )}
+
+        <FormSheetSection className="mt-4">
+          {!startDate && !endDate && (
+            <>
+              <Eyebrow className="mb-[5px] mt-3 uppercase">{t('dashboard.dayCount')}</Eyebrow>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_TRIP_DAYS}
+                value={dayCount}
+                onChange={e => {
+                  if (!canEditTrip) return
+                  setError('')
+                  const raw = e.target.value
+                  setDayCount(raw === '' ? '' : Math.min(MAX_TRIP_DAYS, Math.max(1, Math.floor(Number(raw)) || 1)))
+                }}
+                readOnly={!canEditTrip}
+                aria-label={t('dashboard.dayCount')}
+                className={FIELD_CLS}
+              />
+            </>
+          )}
+
+          <Eyebrow className="mb-1.5">{t('dashboard.currency')}</Eyebrow>
+          <CustomSelect
+            ariaLabel={t('dashboard.currency')}
+            value={currency}
+            onChange={v => { if (canEditTrip) { setError(''); setCurrency(String(v)) } }}
+            disabled={!canEditTrip}
+            searchable
+            size="sm"
+            options={currenciesWith(currency).map(c => ({ value: c, label: `${c} (${SYMBOLS[c] || c})` }))}
+            style={{ width: '100%' }}
+          />
+
+          {showReminder && (
+            <div className="mt-3">
+              <ReminderField
+                enabled={remindersEnabled}
+                days={reminderDays}
+                custom={customReminder}
+                onPreset={days => { setError(''); setReminderDays(days); setCustomReminder(false) }}
+                onCustom={() => { setCustomReminder(true); if (REMINDER_PRESETS.includes(reminderDays)) setReminderDays(7) }}
+                onDays={setReminderDays}
+              />
+            </div>
+          )}
+
+        </FormSheetSection>
 
         {isEditing && onArchive && (
           <button
@@ -275,7 +299,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
         onCancel={onClose}
         cancelLabel={t('common.cancel')}
         onSubmit={handleSave}
-        submitLabel={busy ? t('common.saving') : isEditing ? t('common.update') : t('dashboard.createTrip')}
+        submitLabel={busy ? t('common.saving') : isEditing ? t('common.update') : t('common.create')}
         submitDisabled={busy}
       />
     </MSheet>
@@ -319,25 +343,19 @@ function ReminderField({ enabled, days, custom, onPreset, onCustom, onDays }: {
   onDays: (days: number) => void
 }): React.ReactElement {
   const { t } = useTranslation()
+  const options = tripReminderOptions(t)
   return (
     <div>
-      <Eyebrow className="uppercase">
-        <span className="inline-flex items-center gap-1"><Bell size={10} strokeWidth={2.4} />{t('trips.reminder')}</span>
+      <Eyebrow className="mb-1.5">
+        <span className="inline-flex items-center gap-1.5"><Bell size={14} aria-hidden />{t('trips.reminder')}</span>
       </Eyebrow>
       {!enabled ? (
         <p className="mt-1 font-geist text-[length:calc(11px*var(--fs-scale-caption,1))] leading-snug text-m-muted">{t('trips.reminderDisabledHint')}</p>
       ) : (
         <>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {REMINDER_PRESETS.map(preset => (
-              <MChip key={preset} pressable active={!custom && days === preset} onClick={() => onPreset(preset)}>
-                {preset === 0 ? t('trips.reminderNone') : `${preset} ${t(preset === 1 ? 'trips.reminderDay' : 'trips.reminderDays')}`}
-              </MChip>
-            ))}
-            <MChip pressable active={custom} onClick={onCustom}>
-              {t('trips.reminderCustom')}
-            </MChip>
-          </div>
+          <CustomSelect ariaLabel={t('trips.reminder')} value={custom ? 'custom' : String(days)} options={options}
+            onChange={value => { if (value === 'custom') onCustom(); else onPreset(Number(value)) }}
+            size="sm" style={{ width: '100%' }} />
           {custom && (
             <div className="mt-2 flex items-center gap-2">
               <input
@@ -348,7 +366,7 @@ function ReminderField({ enabled, days, custom, onPreset, onCustom, onDays }: {
                 value={days}
                 onChange={e => onDays(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
                 aria-label={t('trips.reminderDaysBefore')}
-                className="h-[34px] w-16 rounded-full border border-[color:var(--m-rowbr)] bg-transparent px-3 text-center text-[length:calc(13px*var(--fs-scale-body,1))] font-semibold text-m-ink outline-none"
+                className={`${FIELD_CLS} !w-20`}
               />
               <span className="font-geist text-[length:calc(11px*var(--fs-scale-caption,1))] text-m-muted">{t('trips.reminderDaysBefore')}</span>
             </div>
@@ -365,7 +383,7 @@ function CoverField({ cover, title }: { cover: ReturnType<typeof useTripCoverPic
   const fileRef = useRef<HTMLInputElement>(null)
   const { coverPreview, uploadingCover, searchQuery, setSearchQuery, searchResults, searchError, searching } = cover
   return (
-    <div className="mt-2">
+    <div>
       <input
         ref={fileRef}
         type="file"
@@ -401,7 +419,7 @@ function CoverField({ cover, title }: { cover: ReturnType<typeof useTripCoverPic
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={uploadingCover}
-          className="flex w-full items-center justify-center gap-[6px] rounded-[14px] border border-dashed border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-[18px] text-[0.8125rem] font-medium text-m-muted"
+          className={`${SELECT_FIELD_CLS} justify-center gap-2 py-2 text-m-muted disabled:opacity-40`}
         >
           <Camera size={15} strokeWidth={2} />
           {uploadingCover ? t('common.uploading') : t('dashboard.mobile.addCoverImage')}
@@ -415,14 +433,14 @@ function CoverField({ cover, title }: { cover: ReturnType<typeof useTripCoverPic
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void cover.search() } }}
           enterKeyHint="search" placeholder={t('dashboard.unsplashSearchPlaceholder')}
           aria-label={t('dashboard.unsplashSearchPlaceholder')}
-          className={SHEET_FIELD}
+          className={`${FIELD_CLS} flex-1`}
         />
         <button
           type="button"
           onClick={cover.search}
           disabled={searching || (!searchQuery.trim() && !title.trim())}
           aria-label={t('dashboard.searchUnsplash')}
-          className={SHEET_ROUND_PRIMARY}
+          className={`${SHEET_ROUND_PRIMARY} !size-11`}
         >
           <Search size={15} strokeWidth={2.2} />
         </button>
@@ -440,7 +458,13 @@ function CoverField({ cover, title }: { cover: ReturnType<typeof useTripCoverPic
                 coverPreview === photo.url ? 'border-[color:var(--m-act)]' : 'border-[color:var(--m-rowbr)]'
               }`}
             >
-              <img src={photo.thumb} alt={photo.description || ''} loading="lazy" className="h-full w-full object-cover" />
+              <img
+                src={photo.thumb}
+                alt={photo.description || ''}
+                title={photo.description || undefined}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
               {photo.photographer && (
                 <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-[6px] py-1 text-start font-geist text-[0.625rem] text-white">
                   {photo.photographer}

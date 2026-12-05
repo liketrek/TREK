@@ -112,6 +112,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Viktgräns',
   'packing.setBagLimit': 'Ange gräns',
   'packing.hideDone': 'Dölj packat',
+  'packing.showDone': 'Visa packat',
   'packing.detail.list': 'Lista',
   'packing.detail.bag': 'Väska',
   'packing.detail.visibility': 'Synlig för',

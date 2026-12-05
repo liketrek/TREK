@@ -23,10 +23,15 @@ const NO_VIAS: Record<number, RoadtripVia[]> = {}
  * `roadtripVias` are the road trip's vias by day: a road picked there is the road this
  * day drives too (#2580). Absent, or empty while the road trip addon is off.
  */
-export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments'> & { roadtripVias?: Record<number, RoadtripVia[]>; tourStageStops?: DayRouteInputs['tourStageStops'] }, selectedDayId: number | null, enabled: boolean = true, profile: RouteProfileKey = 'driving', accommodations: Accommodation[] = NO_ACCOMMODATIONS) {
+export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments'> & {
+  roadtripVias?: Record<number, RoadtripVia[]>
+  tourStageStops?: DayRouteInputs['tourStageStops']
+  includeLocatedBookings?: boolean
+}, selectedDayId: number | null, enabled: boolean = true, profile: RouteProfileKey = 'driving', accommodations: Accommodation[] = NO_ACCOMMODATIONS) {
   const viasByDay = tripStore.roadtripVias ?? NO_VIAS
   // MDT-02: a day holding one stage of a multi-day tour routes to that stage.
   const tourStageStops = tripStore.tourStageStops
+  const includeLocatedBookings = tripStore.includeLocatedBookings
   const [route, setRoute] = useState<[number, number][][] | null>(null)
   const [routeInfo, setRouteInfo] = useState<RouteResult | null>(null)
   const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([])
@@ -71,6 +76,7 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
       toursEnabled,
       places,
       tourStageStops,
+      includeLocatedBookings,
     })
     const day = allDays.find(d => d.id === dayId)
     // Anchors count the stored list, the hidden lodging and service rows included.
@@ -159,23 +165,9 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
       // Aborted (day changed) — newer call owns the state. Anything else: keep straight lines.
       if (!(err instanceof Error) || err.name !== 'AbortError') { setRouteSegments([]); setRouteVias([]) }
     }
-  }, [enabled, profile, accommodations, optimizeFromAccommodation, distanceUnit, selectedDayDefaultMode, mirrorServiceStops, toursEnabled, places, viasByDay, tourStageStops])
+  }, [enabled, profile, accommodations, optimizeFromAccommodation, distanceUnit, selectedDayDefaultMode, mirrorServiceStops, toursEnabled, places, viasByDay, tourStageStops, includeLocatedBookings])
 
-  // Stable signature for transport reservations on the selected day — changes when a transport
-  // is added, removed, or repositioned, ensuring route recalc fires even on transport-only reorders.
-  const transportSignature = useMemo(() => {
-    if (!selectedDayId) return ''
-    return reservationsForSignature
-      .filter(r => TRANSPORT_TYPES.includes(r.type))
-      .map(r => {
-        const pos = r.day_positions?.[selectedDayId] ?? r.day_positions?.[String(selectedDayId)] ?? r.day_plan_position
-        // Include endpoints so adding/moving a departure/arrival location re-routes.
-        const eps = (r.endpoints || []).map(e => `${e.role}@${e.lat ?? ''},${e.lng ?? ''}`).join(';')
-        return `${r.id}:${r.day_id ?? ''}:${r.end_day_id ?? ''}:${r.reservation_time ?? ''}:${pos ?? ''}:${eps}`
-      })
-      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-      .join('|')
-  }, [reservationsForSignature, selectedDayId])
+  const transportSignature = useTransportSignature(reservationsForSignature, selectedDayId, includeLocatedBookings)
 
   // Recalculate when assignments or transport positions for the SELECTED day change
   const selectedDayAssignments = selectedDayId ? tripStore.assignments?.[String(selectedDayId)] : null
@@ -183,7 +175,25 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
     if (!selectedDayId) { setRoute(null); setRouteWalking([]); setRouteSegments([]); setRouteVias([]); return }
     updateRouteForDay(selectedDayId)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDayId, selectedDayAssignments, transportSignature, enabled, profile, accommodations, optimizeFromAccommodation, distanceUnit, selectedDayDefaultMode, mirrorServiceStops, toursEnabled, places, viaKey, tourStageStops])
+  }, [selectedDayId, selectedDayAssignments, transportSignature, enabled, profile, accommodations, optimizeFromAccommodation, distanceUnit, selectedDayDefaultMode, mirrorServiceStops, toursEnabled, places, viaKey, tourStageStops, includeLocatedBookings])
 
   return { route, routeWalking, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay }
+}
+
+function useTransportSignature(reservationsForSignature: TripStoreState['reservations'], selectedDayId: number | null, includeLocatedBookings?: boolean) {
+  // Stable signature for transport reservations on the selected day — changes when a transport
+  // is added, removed, or repositioned, ensuring route recalc fires even on transport-only reorders.
+  return useMemo(() => {
+    if (!selectedDayId) return ''
+    return reservationsForSignature
+      .filter(r => TRANSPORT_TYPES.includes(r.type) || (includeLocatedBookings && r.place_id != null))
+      .map(r => {
+        const pos = r.day_positions?.[selectedDayId] ?? r.day_positions?.[String(selectedDayId)] ?? r.day_plan_position
+        // Include endpoints so adding/moving a departure/arrival location re-routes.
+        const eps = (r.endpoints || []).map(e => `${e.role}@${e.lat ?? ''},${e.lng ?? ''}`).join(';')
+        return `${r.id}:${r.type}:${r.place_id ?? ''}:${r.assignment_id ?? ''}:${r.day_id ?? ''}:${r.end_day_id ?? ''}:${r.reservation_time ?? ''}:${r.reservation_end_time ?? ''}:${pos ?? ''}:${eps}`
+      })
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .join('|')
+  }, [reservationsForSignature, selectedDayId, includeLocatedBookings])
 }

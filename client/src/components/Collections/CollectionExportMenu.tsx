@@ -126,7 +126,6 @@ export default function CollectionExportMenu({ onExport, exporting, t }: Collect
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={t('collections.file.export')}
-        title={t('collections.file.exportTitle')}
         className="col-glass-btn"
       >
         {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
@@ -137,6 +136,7 @@ export default function CollectionExportMenu({ onExport, exporting, t }: Collect
           ref={menuRef}
           id={menuId}
           role="menu"
+          tabIndex={-1}
           aria-label={t('collections.file.exportTitle')}
           onKeyDown={onMenuKeyDown}
           className="trek-popover-enter fixed z-[var(--z-toast)] p-1.5 rounded-xl border border-edge bg-surface-card shadow-dropdown"

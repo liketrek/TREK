@@ -23,11 +23,8 @@ type PackingItemContributorsKyselyDB = Pick<DB, 'packing_item_contributors' | 'u
  * `Migration20200101022900_three_tier_packing_sharing.ts:23-30`'s own
  * `PRIMARY KEY (item_id, user_id)`), the only join table in this cluster
  * shaped that way (every sibling uses a surrogate `id` PK + a `uniques`
- * array instead). So it gets a normal, entity-backed repository, and its
- * writes use the composite-key form of `em.upsert`/`nativeDelete` (the
- * conflict/match target is the two-column PK, not a synthetic id) — the
- * `ReservationDayPositionsRepository`/`ReservationDayPositions.entity.ts`
- * precedent for a genuine composite-PK relation table.
+ * array instead). Both columns identify a contribution, including when a
+ * bulk write keeps an existing person's record.
  */
 export class PackingItemContributorsRepository extends TrekRepository<PackingItemContributors> {
   /**
@@ -52,20 +49,28 @@ export class PackingItemContributorsRepository extends TrekRepository<PackingIte
       .execute();
   }
 
-  /**
-   * PK20 (`addContributor`) — `INSERT OR IGNORE INTO
-   * packing_item_contributors (item_id, user_id, status) VALUES (?, ?,
-   * 'accepted')`. `em.upsert` with the composite-PK conflict target
-   * (`onConflictFields: ['item', 'user']`, the entity's real `PRIMARY KEY
-   * (item_id, user_id)` — R5/§16, NOT a synthetic-id workaround), named by
-   * entity property (the `AssignmentParticipantsRepository.insertIgnore`
-   * precedent).
-   */
+  /** Keep an existing bringer's record when the same person is selected again. */
   async insertIgnore(item_id: number, user_id: number): Promise<void> {
-    await this.upsert(
-      { item: item_id, user: user_id, status: 'accepted' },
-      { onConflictFields: ['item', 'user'], onConflictAction: 'ignore' },
-    );
+    await this.insertManyIgnore(item_id, [user_id]);
+  }
+
+  async insertManyIgnore(item_id: number, user_ids: number[]): Promise<void> {
+    if (user_ids.length === 0) return;
+    await this.kysely<PackingItemContributorsKyselyDB>()
+      .insertInto('packing_item_contributors')
+      .values(user_ids.map((user_id) => ({ item_id, user_id, status: 'accepted' })))
+      .onConflict((conflict) => conflict.columns(['item_id', 'user_id']).doNothing())
+      .execute();
+  }
+
+  /** Remove former bringers when an editor replaces the whole selection. */
+  async deleteExcept(item_id: number, user_ids: number[]): Promise<void> {
+    if (user_ids.length === 0) return this.deleteForItem(item_id);
+    await this.kysely<PackingItemContributorsKyselyDB>()
+      .deleteFrom('packing_item_contributors')
+      .where('item_id', '=', item_id)
+      .where('user_id', 'not in', user_ids)
+      .execute();
   }
 
   /** PK18 (`setItemSharing`'s leaving-Common cleanup) — `DELETE FROM packing_item_contributors WHERE item_id = ?`. */

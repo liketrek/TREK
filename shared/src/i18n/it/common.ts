@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Crea',
   'common.save': 'Salva',
   'common.showMore': 'Mostra di più',
   'common.showLess': 'Mostra meno',
@@ -51,7 +52,6 @@ const common: TranslationStrings = {
   'common.change': 'Cambia',
   'common.uploading': 'Caricamento…',
   'common.backToPlanning': 'Torna al Programma',
-  'common.reset': 'Reimposta',
   'common.copy': 'Copia',
   'common.copied': 'Copiato',
   'common.justNow': 'proprio ora',

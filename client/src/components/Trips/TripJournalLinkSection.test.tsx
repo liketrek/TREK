@@ -128,6 +128,21 @@ describe('TripJournalLinkSection', () => {
     expect(await screen.findByText('Link a journal')).toBeInTheDocument();
   });
 
+  it('lets the mobile settings confirm unlinking before sending the request', async () => {
+    const user = userEvent.setup();
+    const requestUnlink = vi.fn<(confirm: () => void) => void>();
+    answer = LINKED;
+    render(<TripJournalLinkSection tripId={TRIP} requestUnlink={requestUnlink} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Unlink' }));
+    expect(requestUnlink).toHaveBeenCalledOnce();
+    expect(deletes).toBe(0);
+    expect(screen.queryByText('Unlink this journal?')).not.toBeInTheDocument();
+
+    requestUnlink.mock.calls[0][0]();
+    await waitFor(() => expect(deletes).toBe(1));
+  });
+
   it('FE-TJL-SECTION-006: editing access lists the trip with each one as the link holds them', async () => {
     const user = userEvent.setup();
     answer = { ...LINKED, link: LINKED.link && { ...LINKED.link, members: [] } };

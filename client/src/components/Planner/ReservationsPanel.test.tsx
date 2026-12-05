@@ -848,7 +848,7 @@ describe('ReservationsPanel', () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
     render(<ReservationsPanel {...defaultProps} reservations={[transitJourney()]} onEdit={onEdit} />);
-    await user.click(screen.getByRole('article', { name: /Hamburg Hbf/ }));
+    await user.click(screen.getByRole('button', { name: /Hamburg Hbf/ }));
     const detail = await screen.findByRole('dialog');
     expect(onEdit).not.toHaveBeenCalled();
     await user.click(within(detail).getByRole('button', { name: 'Edit' }));

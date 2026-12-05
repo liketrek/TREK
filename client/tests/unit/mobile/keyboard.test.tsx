@@ -45,10 +45,10 @@ vi.mock('../../../src/native/trekShell', () => ({
   },
 }));
 
+import { _resetOverlayStack } from '../../../src/hooks/overlayStack';
 import MSheet from '../../../src/mobile/components/MSheet';
 import MKeyboardHost from '../../../src/mobile/keyboard/MKeyboardHost';
 import MShellShortcuts from '../../../src/mobile/keyboard/MShellShortcuts';
-import { _resetOverlayStack } from '../../../src/mobile/overlayStack';
 
 /** The iPad app; without the keyCommands feature (an older binary) the page answers every key. */
 function asIpadApp(features: string[] = []) {

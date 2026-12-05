@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Añadir una etiqueta…',
+  'dashboard.tags.existing': 'Etiquetas existentes',
+  'dashboard.tags.filter': 'Filtrar por etiqueta',
+  'dashboard.tags.all': 'Todas las etiquetas',
+  'dashboard.tags.empty': 'No hay viajes con esta etiqueta en esta vista.',
   'dashboard.title': 'Mis viajes',
   'dashboard.subtitle.loading': 'Cargando viajes...',
   'dashboard.subtitle.trips': '{count} viajes (archivados: {archived})',
@@ -169,7 +174,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'EMPIEZA HOY',
   'dashboard.hero.badgeTomorrow': 'MAÑANA',
   'dashboard.hero.badgeNext': 'SIGUIENTE',
-  'dashboard.hero.badgeRecent': 'RECIENTE',
   'dashboard.hero.tripDates': 'Fechas del viaje',
   'dashboard.hero.noDates': 'Sin fechas',
   'dashboard.hero.travelers': '{count} viajeros',

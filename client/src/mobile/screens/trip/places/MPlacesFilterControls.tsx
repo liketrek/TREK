@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
-import { Check, MapPin, Star, Tag as TagIcon } from 'lucide-react'
+import { Check, MapPin, Search, SlidersHorizontal, Star, Tag as TagIcon } from 'lucide-react'
 import MChip from '../../../components/MChip'
+import { DETAIL_SECTION_TITLE } from '../sheets/MTripSheetUi'
 import { useTripStore } from '../../../../store/tripStore'
 import { getCategoryIcon } from '../../../../components/shared/categoryIcons'
 import { RATING_FLOORS, UNCATEGORIZED, tagFilterKey } from '../../../../utils/placesFilter'
@@ -9,7 +10,7 @@ import { usePlacesCategoryFilter, usePlacesFilterTags } from '../../../../compon
 import type { Category, Place } from '../../../../types'
 
 /**
- * The phone's places filter controls, shared by the places browser's filter panel
+ * The phone's places filter controls, shared by the places browser's filter sheet
  * and the map's filter sheet. Both read and write the trip store, so whichever one
  * the user touches, the list and the map markers follow (#1541).
  */
@@ -99,7 +100,7 @@ export function MCategoryFilterList({ categories, places }: { categories: Catego
  * (#1435). `onPick` runs after a floor is chosen: the places browser drops its
  * selection then, as it does for a new pool.
  */
-export function MRatingFloorChips({ onPick }: { onPick?: () => void } = {}) {
+function MRatingFloorChips({ onPick }: { onPick?: () => void } = {}) {
   const { t } = useTranslation()
   const ratingFilter = useTripStore(s => s.placesRatingFilter)
   const setRatingFilter = useTripStore(s => s.setPlacesRatingFilter)
@@ -115,6 +116,67 @@ export function MRatingFloorChips({ onPick }: { onPick?: () => void } = {}) {
           )}
         </MChip>
       ))}
+    </div>
+  )
+}
+
+export function MPlacesAdvancedFilters({ categories, places, onRatingPick }: {
+  categories: Category[]
+  places: Place[]
+  onRatingPick?: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <section>
+        <h3 className={`mb-2 ${DETAIL_SECTION_TITLE}`}>{t('places.filterByRating')}</h3>
+        <MRatingFloorChips onPick={onRatingPick} />
+      </section>
+      <div className="overflow-hidden rounded-[14px] bg-m-ic empty:hidden">
+        <MCategoryFilterList categories={categories} places={places} />
+      </div>
+    </>
+  )
+}
+
+export function MPlacesSearch({ value, label, filterLabel, filterCount, filterOpen, onChange, onOpenFilters }: {
+  value: string
+  label: string
+  filterLabel: string
+  filterCount: number
+  filterOpen: boolean
+  onChange: (value: string) => void
+  onOpenFilters: () => void
+}) {
+  return (
+    <div role="search" className="flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-m-sheetop ps-3 pe-0.5 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-m-act">
+      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-m-muted">
+        <Search size={16} aria-hidden className="shrink-0" />
+        <input
+          type="search"
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          enterKeyHint="search"
+          aria-label={label}
+          placeholder={label}
+          className="min-w-0 flex-1 bg-transparent py-2 text-body text-m-ink outline-none placeholder:text-m-faint"
+        />
+      </label>
+      <button
+        type="button"
+        onClick={onOpenFilters}
+        aria-haspopup="dialog"
+        aria-expanded={filterOpen}
+        aria-label={filterLabel}
+        className={`m-round-control relative grid size-10 shrink-0 place-items-center rounded-full ${filterCount > 0 ? 'bg-m-act text-m-actfg' : 'bg-m-ic text-m-muted'}`}
+      >
+        <SlidersHorizontal size={16} strokeWidth={2} aria-hidden />
+        {filterCount > 0 && (
+          <span className="absolute end-0 top-0 grid min-h-4 min-w-4 place-items-center rounded-full bg-m-actfg px-1 text-caption font-semibold leading-none text-m-act">
+            {filterCount}
+          </span>
+        )}
+      </button>
     </div>
   )
 }

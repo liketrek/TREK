@@ -70,4 +70,14 @@ export const dawarichRepo = {
     requireOnline()
     return dawarichAtlasSuggestionsSchema.parse(await dawarichApi.atlasSuggestions(from, to))
   },
+
+  /** Ticks wishes off as reached on the day a recording put the user there; online only, the caller checks. */
+  async confirmBucketVisits(itemIds: number[], visitedAt?: string): Promise<{ updated: number }> {
+    return await dawarichApi.confirmBucketVisits(itemIds, visitedAt)
+  },
+
+  /** Marks the countries Dawarich saw as visited in the Atlas; online only, the caller checks. */
+  async acceptAtlasCountries(countryCodes: string[]): Promise<{ marked: number }> {
+    return await dawarichApi.acceptAtlasCountries(countryCodes)
+  },
 }

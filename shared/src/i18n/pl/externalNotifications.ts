@@ -49,6 +49,18 @@ const pl: NotificationLocale = {
       title: 'Zaproszenie do kolekcji',
       body: `${p.actor} zaprosił Cię do udostępnienia kolekcji. Otwórz TREK, aby zaakceptować lub odrzucić.`,
     }),
+    journey_invite: (p) => ({
+      title: `Zaproszenie do dziennika podróży: "${p.journey}"`,
+      body: `${p.actor} dodał(a) Cię do dziennika podróży "${p.journey}". Otwórz TREK, aby go zobaczyć.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Nowy komentarz w dzienniku "${p.journey}"`,
+      body: `${p.actor} skomentował(a) "${p.entry}" w dzienniku podróży "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Nowość w dzienniku "${p.journey}"`,
+      body: `W dzienniku podróży "${p.journey}" jest coś nowego do przeczytania.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'pl', {
         one: `Udostępniono ${p.count} zdjęcie`,
@@ -129,6 +141,17 @@ const pl: NotificationLocale = {
     ctaIntro: 'Zresetuj hasło',
     expiry: 'Link wygaśnie za 60 minut.',
     ignore: 'Jeśli to nie Ty, zignoruj tę wiadomość — Twoje hasło pozostanie bez zmian.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Potwierdź subskrypcję dziennika "{journey}"',
+    confirmBody:
+      'Poprosiłeś(-aś) o e-mail, gdy w dzienniku podróży "{journey}" pojawi się coś nowego. Potwierdź swój adres, aby zacząć. Jeśli to nie Ty, zignoruj tę wiadomość, a nic więcej nie zostanie wysłane.',
+    confirmCta: 'Potwierdź subskrypcję',
+    digestSubject: 'Nowość w dzienniku "{journey}"',
+    digestIntro: 'W dzienniku "{journey}" jest coś nowego do przeczytania:',
+    digestCta: 'Czytaj dziennik',
+    footer: 'Otrzymujesz tę wiadomość, bo obserwujesz ten dziennik podróży.',
+    unsubscribe: 'Wypisz się',
   },
 };
 

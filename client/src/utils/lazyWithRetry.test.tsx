@@ -43,6 +43,25 @@ describe('retryUrlFor', () => {
 })
 
 describe('lazyWithRetry', () => {
+  it('shares the preloaded promise with the lazy component', async () => {
+    const load = vi.fn(async () => ({ default: () => <div>Map view</div> }))
+    const Page = lazyWithRetry(load)
+    await Promise.all([Page.preload(), Page.preload()])
+    render(<Suspense><Page /></Suspense>)
+    expect(await screen.findByText('Map view')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets navigation retry after a speculative preload fails', async () => {
+    const load = vi.fn(async () => ({ default: () => <div>Loaded after navigation</div> }))
+    load.mockRejectedValueOnce(new Error('preload was interrupted'))
+    const Page = lazyWithRetry(load)
+    await Page.preload()
+    render(<Suspense><Page /></Suspense>)
+    expect(await screen.findByText('Loaded after navigation')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
   it('FE-UTIL-LAZYRETRY-006: renders the default export once the chunk arrives', async () => {
     const Page = lazyWithRetry(async () => ({ default: () => <div>Atlas</div> }))
     render(

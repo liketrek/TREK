@@ -30,7 +30,7 @@ import {
   resolveSessionTtlMs,
   stripTrailingSlashes,
 } from './parsers';
-import { SUPPORTED_LANGUAGE_CODES } from '@trek/shared';
+import { SUPPORTED_LANGUAGE_CODES, parseMapConnectHosts } from '@trek/shared';
 
 export type RawEnv = Record<string, string | undefined>;
 
@@ -122,17 +122,18 @@ function flagText(raw: string | undefined): 'true' | 'false' | undefined {
  * Whether this instance is centrally administered: somebody other than its
  * admin user owns the configuration, the credentials and the upgrade schedule.
  *
- * Only a boolean, on purpose. It answers "who configures this install", and the
- * surfaces that care read it themselves rather than being listed here, so adding
- * one never touches this file.
- *
  * `=== true` so an unset, empty or unparseable value means off. A managed
  * install sets it deliberately; nothing should be able to switch it on by
  * accident, and a typo must not silently take settings away from an admin.
  */
 export function deriveManaged(raw: RawEnv) {
+  const enabled = parseBool(raw.TREK_MANAGED) === true;
+  const baseUrl = raw.TREK_MANAGED_ASSISTANT_URL?.trim();
+  const token = raw.TREK_MANAGED_ASSISTANT_TOKEN?.trim();
+  const model = raw.TREK_MANAGED_ASSISTANT_MODEL?.trim();
   return {
-    enabled: parseBool(raw.TREK_MANAGED) === true,
+    enabled,
+    assistant: enabled && baseUrl && token && model ? { baseUrl, token, model } : null,
   };
 }
 
@@ -193,6 +194,13 @@ export function deriveMaps(raw: RawEnv) {
     mapboxToken: raw.MAPBOX_ACCESS_TOKEN || undefined,
     /** CARTO basemap key; without one the tiles come back watermarked (#2054). Public too. */
     cartoKey: raw.CARTO_API_KEY || undefined,
+    /**
+     * MAP_EXTRA_CONNECT_HOSTS: the tile and style hosts a GL map may fetch from
+     * beyond the ones TREK ships, added to the CSP connect-src and handed to the
+     * client in the app config, so both read one list. The boot refuses a bad
+     * entry; read without that check (tests), a bad entry is left out, never kept.
+     */
+    extraConnectHosts: parseMapConnectHosts(raw.MAP_EXTRA_CONNECT_HOSTS).hosts,
   };
 }
 
@@ -319,6 +327,7 @@ export function deriveIntegrations(raw: RawEnv) {
      * request whose prompt plus cap overruns its context (#2677).
      */
     llmMaxOutputTokens: positiveIntOr(raw.LLM_MAX_OUTPUT_TOKENS, 0) || undefined,
+    openRouterProvider: raw.OPENROUTER_PROVIDER?.trim() || undefined,
     /**
      * The operator's word on live flight status, as the admin setting spells it
      * ('true'/'false'), or undefined when unset or not a boolean: then the admin

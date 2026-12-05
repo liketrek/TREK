@@ -258,7 +258,44 @@ describe('useRoadtripStopEdits', () => {
     const third = renderEdits({ poi: hit({ category: 'hotel' }), dayId: 1, position: 1, dayNumber: 1 })
     await act(async () => { await third.result.current.saveStopDraftAsNight({ endDayId: 2, checkIn: '', checkOut: '' }) })
     expect(create).toHaveBeenCalledTimes(2)
-    expect(third.result.current.stopDraft).toBeNull()
+    expect(third.result.current.stopDraft).not.toBeNull()
+    expect(toast.error).toHaveBeenLastCalledWith('common.unknownError')
+  })
+
+  it('reuses the inserted stop when saving an overnight stay is retried', async () => {
+    const create = vi.spyOn(accommodationsApi, 'create')
+      .mockRejectedValueOnce(new Error('Stay could not be saved'))
+      .mockResolvedValueOnce({})
+    const draft = { poi: hit({ category: 'hotel' }), dayId: 1, position: 1, dayNumber: 1 }
+    const { result } = renderEdits(draft)
+    const night = { endDayId: 2, checkIn: '15:00', checkOut: '' }
+
+    await act(async () => { await result.current.saveStopDraftAsNight(night) })
+    expect(result.current.stopDraft).toBe(draft)
+    expect(toast.error).toHaveBeenCalledWith('Stay could not be saved')
+
+    await act(async () => { await result.current.saveStopDraftAsNight(night) })
+    expect(actions.addPlace).toHaveBeenCalledTimes(1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledTimes(1)
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(create).toHaveBeenLastCalledWith(42, { place_id: 900, start_day_id: 1, end_day_id: 2, check_in: '15:00' })
+    expect(result.current.stopDraft).toBeNull()
+  })
+
+  it('keeps the saved night when a later route write has to be retried', async () => {
+    const create = vi.spyOn(accommodationsApi, 'create').mockResolvedValue({})
+    vias.reanchor.mockRejectedValueOnce(new Error('Route could not be saved'))
+    const draft = { poi: hit({ category: 'hotel' }), dayId: 1, position: 1, dayNumber: 1 }
+    const { result } = renderEdits(draft)
+    const night = { endDayId: 2, checkIn: '', checkOut: '' }
+
+    await act(async () => { await result.current.saveStopDraftAsNight(night) })
+    expect(result.current.stopDraft).toBe(draft)
+
+    await act(async () => { await result.current.saveStopDraftAsNight(night) })
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(vias.reanchor).toHaveBeenCalledTimes(2)
+    expect(result.current.stopDraft).toBeNull()
   })
 
   it('FE-TP-STOPEDITS-008: an existing stop kept as a night books it, or moves the booking it has', async () => {

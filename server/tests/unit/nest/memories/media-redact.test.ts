@@ -8,6 +8,7 @@
  * kept, a PNG whose checksums still hold and still decodes).
  */
 import { redactLocationInBuffer, redactLocationInFile } from '../../../../src/nest/memories/media-redact';
+import { fileMatchesRasterType } from '../../../../src/utils/media-format';
 import { jpegWithExif } from '../../../helpers/exif-jpeg';
 
 import exifr from 'exifr';
@@ -101,6 +102,28 @@ function box(type: string, ...parts: Buffer[]): Buffer {
   head.write(type, 4, 'latin1');
   return Buffer.concat([head, body]);
 }
+
+describe('fileMatchesRasterType', () => {
+  it.each([
+    ['image/jpeg', 'ffd8ff'],
+    ['image/png', '89504e470d0a1a0a'],
+    ['image/apng', '89504e470d0a1a0a'],
+    ['image/gif', '4749463839610000'],
+    ['image/webp', '524946460000000057454250'],
+    ['image/avif', '00000010667479706176696600000000'],
+    ['image/heic', '00000010667479706865696300000000'],
+    ['image/bmp', '424d000000000000000000000000'],
+    ['image/vnd.microsoft.icon', '000001000100'],
+  ])('recognizes a %s header', async (contentType, hex) => {
+    const file = writeTemp('raster-header', Buffer.from(hex, 'hex'));
+    await expect(fileMatchesRasterType(file, contentType)).resolves.toBe(true);
+  });
+
+  it('distinguishes an image header from bytes of a different format', async () => {
+    const file = writeTemp('wrong-image-format', phonePhoto());
+    await expect(fileMatchesRasterType(file, 'image/png')).resolves.toBe(false);
+  });
+});
 
 /** A QuickTime movie as an iPhone lays out its location: udta location atom and the mdta keys of moov/meta. */
 function iphoneMovie(): Buffer {

@@ -122,6 +122,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': '{distance} od posledního tankování',
   'roadtrip.limit.none': 'Nenastaveno',
   'roadtrip.line.section': 'Čára trasy',
+  'roadtrip.line.hotelBookendsShort': 'Start a cíl u ubytování',
   'roadtrip.line.connect': 'Propojit dny',
   'roadtrip.line.dayColors': 'Barva na den',
   'roadtrip.line.hint': 'Spočítá i úsek mezi dvěma dny a připočte ho ke dni příjezdu.',
@@ -270,6 +271,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Sbalit',
   'roadtrip.day.folded': 'Sbaleno',
   'roadtrip.stop.stayShort': 'Pobyt',
+  'roadtrip.stop.dwellDuration': '{duration} na místě',
   'roadtrip.stop.fillTitle': 'Natankuje na',
   'roadtrip.stop.fillGives': 'asi {distance} odsud',
   'roadtrip.stop.fillNoRange': 'Zadej dojezd, ať je vidět, co to vynese.',
@@ -322,6 +324,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.open': 'Otevřít rezervaci',
   'roadtrip.ride.undated': 'Rezervace {title} nepatří k žádnému dni této cesty, proto s ní jízda nepočítá.',
   'roadtrip.bookings.loose': 'Také rezervováno na tento den',
+  'roadtrip.bookings.additional': 'Další rezervace',
   'roadtrip.ride.departureFlight': 'Odlet {time}',
   'roadtrip.ride.checkIn': 'Check-in', // same-as-en
   'roadtrip.ride.boarding': 'Nástup',

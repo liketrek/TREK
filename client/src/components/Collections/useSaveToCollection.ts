@@ -12,6 +12,7 @@ import { useTranslation } from '../../i18n';
 import { useSaveToCollectionStore } from '../../store/saveToCollectionStore';
 import { useServerPing } from '../../sync/useServerPing';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { PLACES_SAVED } from '../../utils/placesRoutes';
 import { useToast } from '../shared/Toast';
 
 type MembershipEntry = CollectionMembership['lists'][number];
@@ -193,7 +194,7 @@ export function useSaveToCollection() {
 
   const openCollections = () => {
     close();
-    navigate('/collections');
+    navigate(PLACES_SAVED);
   };
 
   return {

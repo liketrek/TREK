@@ -691,6 +691,15 @@ describe('PhotosController', () => {
     expect(stream).toHaveBeenCalledWith(res, 1, 5, 'original', undefined);
   });
 
+  it('streams the preview a large tile asks for, behind the same id and access checks (#2874)', async () => {
+    const stream = vi.fn().mockResolvedValue(undefined);
+    await new PhotosController(psvc({ stream })).preview(user2, '5', res);
+    expect(stream).toHaveBeenCalledWith(res, 1, 5, 'preview');
+    await expect(new PhotosController(psvc()).preview(user2, '0x5', res)).rejects.toMatchObject({ status: 400 });
+    const denied = new PhotosController(psvc({ canAccess: vi.fn().mockReturnValue(false) }));
+    await expect(denied.preview(user2, '5', res)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('info writes the data, maps a service error', async () => {
     const okRes = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Response;
     await new PhotosController(psvc({ info: vi.fn().mockResolvedValue({ data: { id: '5' } }) })).info(

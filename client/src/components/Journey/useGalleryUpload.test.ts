@@ -13,7 +13,7 @@ vi.mock('../../i18n', () => ({
   }),
 }));
 vi.mock('../../utils/convertHeic', () => ({
-  normalizeImageFiles: (files: File[]) => Promise.resolve(files.map((f) => new File([f], `${f.name}.jpg`))),
+  normalizeJourneyPhotos: (files: File[]) => Promise.resolve(files.map((f) => new File([f], `${f.name}.jpg`))),
 }));
 
 let addToast: Mock<NonNullable<Window['__addToast']>>;

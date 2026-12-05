@@ -14,7 +14,7 @@ import Section from './Section'
 import ToggleSwitch from './ToggleSwitch'
 import { SETTINGS_BUTTON_PRIMARY, SettingRow, SettingRows, SettingsHint, StatusPill } from './settingsKit'
 import { withTileApiKey } from '../../utils/tileUrl'
-import { defaultStyleForProvider, getStylePresets, type GlMapProvider } from '../Map/glProviders'
+import { defaultStyleForProvider, type GlMapProvider, type GlStylePreset } from '../Map/glProviders'
 import { PREVIEW_CENTER, PREVIEW_ZOOM } from './mapSettingsModel'
 import { useMapSettingsForm } from './useMapSettingsForm'
 
@@ -30,11 +30,15 @@ function TagChip({ tag }: { tag: string }) {
   )
 }
 
-function StyleDropdown({ value, provider, onChange }: { value: string; provider: GlMapProvider; onChange: (v: string) => void }) {
+function StyleDropdown({ value, provider, presets, onChange }: {
+  value: string
+  provider: GlMapProvider
+  presets: GlStylePreset[]
+  onChange: (v: string) => void
+}) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const presets = getStylePresets(provider)
 
   useEffect(() => {
     if (!open) return
@@ -130,8 +134,9 @@ function ProviderTile({ active, onClick, icon: Icon, name, subtitle, badge }: {
 export default function MapSettingsTab(): React.ReactElement {
   const { t } = useTranslation()
   const {
-    managed, presets, canMapbox, saving, provider, changeProvider, mapTileUrl, setMapTileUrl, mapboxToken, setMapboxToken,
-    cartoKey, setCartoKey, cartoNeedsKey, mapboxStyle, setMapboxStyle, mapbox3d, setMapbox3d,
+    managed, presets, stylePresets, canMapbox, saving, provider, changeProvider, mapTileUrl, setMapTileUrl,
+    templateMode, templateNeedsClassic, showCartoKey, mapboxToken, setMapboxToken,
+    cartoKey, setCartoKey, cartoNeedsKey, mapboxStyle, setMapboxStyle, showStyleUrl, previewStyle, mapbox3d, setMapbox3d,
     mapboxQuality, setMapboxQuality, hideBasemapPois, setHideBasemapPois, mapboxPreview, previewPlaces, glPreview,
     webgl2Missing, save: saveMapSettings,
   } = useMapSettingsForm()
@@ -144,6 +149,60 @@ export default function MapSettingsTab(): React.ReactElement {
   // mapbox-streets-v8 tileset as a fallback building source.
   const supports3d = true
   const link = 'font-medium text-content-secondary underline decoration-edge underline-offset-2 hover:text-content'
+
+  // The map template and its CARTO key: right under the provider on Leaflet, under the
+  // style picker on MapLibre once its own map template is picked there.
+  const templateFields = (
+    <>
+      <EditorField label={t('settings.mapTemplate')} htmlFor={`${fieldId}-tile`} hint={t('settings.mapDefaultHint')}>
+        <div className="flex flex-col gap-2">
+          <CustomSelect
+            value={mapTileUrl}
+            onChange={(value: string) => { if (value) setMapTileUrl(value) }}
+            placeholder={t('settings.mapTemplatePlaceholder.select')}
+            options={presets.map(p => ({ value: p.url, label: p.name }))}
+          />
+          <input
+            id={`${fieldId}-tile`}
+            type="text"
+            value={mapTileUrl}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMapTileUrl(e.target.value)}
+            placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            className={CODE_INPUT}
+          />
+        </div>
+      </EditorField>
+      {templateNeedsClassic && <SettingsHint>{t('settings.mapTemplateClassicHint')}</SettingsHint>}
+      {/* Same deal as the Mapbox token: a managed install brings its own key. */}
+      {showCartoKey && (
+        <EditorField
+          label={t('settings.mapCartoKey')}
+          htmlFor={`${fieldId}-carto`}
+          hint={
+            <>
+              {t('settings.mapCartoKeyHint')}{' '}
+              <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noreferrer" className={link}>
+                {t('settings.mapCartoKeyLink')}
+              </a>
+              {cartoNeedsKey && (
+                <span className="mt-1 block font-medium text-warning">{t('settings.mapCartoKeyMissing')}</span>
+              )}
+            </>
+          }
+        >
+          <input
+            id={`${fieldId}-carto`}
+            type="text"
+            value={cartoKey}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCartoKey(e.target.value)}
+            spellCheck={false}
+            autoComplete="off"
+            className={CODE_INPUT}
+          />
+        </EditorField>
+      )}
+    </>
+  )
 
   return (
     <Section title={t('settings.map')} icon={Map}>
@@ -179,55 +238,7 @@ export default function MapSettingsTab(): React.ReactElement {
       </SettingRows>
 
       {/* Leaflet settings */}
-      {provider === 'leaflet' && (
-        <EditorField label={t('settings.mapTemplate')} htmlFor={`${fieldId}-tile`} hint={t('settings.mapDefaultHint')}>
-          <div className="flex flex-col gap-2">
-            <CustomSelect
-              value={mapTileUrl}
-              onChange={(value: string) => { if (value) setMapTileUrl(value) }}
-              placeholder={t('settings.mapTemplatePlaceholder.select')}
-              options={presets.map(p => ({ value: p.url, label: p.name }))}
-            />
-            <input
-              id={`${fieldId}-tile`}
-              type="text"
-              value={mapTileUrl}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMapTileUrl(e.target.value)}
-              placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-              className={CODE_INPUT}
-            />
-          </div>
-        </EditorField>
-      )}
-
-      {/* Same deal as the Mapbox token: a managed install brings its own key. */}
-      {provider === 'leaflet' && !managed && (
-        <EditorField
-          label={t('settings.mapCartoKey')}
-          htmlFor={`${fieldId}-carto`}
-          hint={
-            <>
-              {t('settings.mapCartoKeyHint')}{' '}
-              <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noreferrer" className={link}>
-                {t('settings.mapCartoKeyLink')}
-              </a>
-              {cartoNeedsKey && (
-                <span className="mt-1 block font-medium text-warning">{t('settings.mapCartoKeyMissing')}</span>
-              )}
-            </>
-          }
-        >
-          <input
-            id={`${fieldId}-carto`}
-            type="text"
-            value={cartoKey}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCartoKey(e.target.value)}
-            spellCheck={false}
-            autoComplete="off"
-            className={CODE_INPUT}
-          />
-        </EditorField>
-      )}
+      {provider === 'leaflet' && templateFields}
 
       {/* GL settings */}
       {provider !== 'leaflet' && (
@@ -264,17 +275,22 @@ export default function MapSettingsTab(): React.ReactElement {
             hint={provider === 'maplibre-gl' ? t('settings.mapOpenFreeMapStyleHint') : t('settings.mapStyleHint')}
           >
             <div className="flex flex-col gap-2">
-              <StyleDropdown value={mapboxStyle} provider={provider} onChange={setMapboxStyle} />
-              <input
-                id={`${fieldId}-style`}
-                type="text"
-                value={mapboxStyle}
-                onChange={(e) => setMapboxStyle(e.target.value)}
-                placeholder={defaultStyleForProvider(provider)}
-                className={CODE_INPUT}
-              />
+              <StyleDropdown value={mapboxStyle} provider={provider} presets={stylePresets} onChange={setMapboxStyle} />
+              {showStyleUrl && (
+                <input
+                  id={`${fieldId}-style`}
+                  type="text"
+                  value={mapboxStyle}
+                  onChange={(e) => setMapboxStyle(e.target.value)}
+                  placeholder={defaultStyleForProvider(provider)}
+                  className={CODE_INPUT}
+                />
+              )}
             </div>
           </EditorField>
+
+          {/* MapLibre drawing the user's own template: its fields follow the picker. */}
+          {templateMode && templateFields}
 
           {provider === 'mapbox-gl' && (
             <>
@@ -333,7 +349,7 @@ export default function MapSettingsTab(): React.ReactElement {
             <GlMapPreview
               provider={provider}
               token={mapboxToken}
-              style={mapboxStyle}
+              style={previewStyle}
               lat={PREVIEW_CENTER[0]}
               lng={PREVIEW_CENTER[1]}
               // Zoom in close so the style's character (3D buildings,

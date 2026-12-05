@@ -6,6 +6,7 @@ import HelpAnchor from '../components/Help/HelpAnchor'
 import EmptyState from '../components/shared/EmptyState'
 import ConfirmDialog from '../components/shared/ConfirmDialog'
 import { Spinner } from '../components/shared/Spinner'
+import { Segmented } from '../components/shared/dialogParts'
 import NotificationDayList from '../components/Notifications/NotificationDayList'
 import { useInAppNotifications } from './inAppNotifications/useInAppNotifications'
 
@@ -27,14 +28,14 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
   return (
     <PageShell background="var(--bg-primary)">
       <HelpAnchor id="notifications" />
-      <div className="max-w-2xl mx-auto px-4 py-8">
+      <div className="trek-desktop-panel mx-auto max-w-3xl px-4 py-8">
           {/* Header: a tile, the name with how many are unread, the count under it, the bulk tools at the end. */}
-          <div className="flex items-center gap-4 mb-6">
-            <span className="grid place-items-center w-12 h-12 rounded-2xl bg-accent-subtle text-accent flex-shrink-0">
-              <Bell className="w-5 h-5" />
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-edge-faint bg-surface-secondary p-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-input text-content-muted">
+              <Bell size={18} aria-hidden />
             </span>
             <div className="flex-1 min-w-0">
-              <h1 className="flex items-center gap-2 text-title font-semibold text-content">
+              <h1 className="m-0 flex items-center gap-2 text-subtitle font-semibold text-content">
                 {t('notifications.title')}
                 {unreadCount > 0 && (
                   <span className="px-2 h-6 inline-flex items-center rounded-full text-caption font-semibold tabular-nums bg-accent text-accent-text">
@@ -42,7 +43,7 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
                   </span>
                 )}
               </h1>
-              <p className="text-body mt-0.5 text-content-muted">
+              <p className="mb-0 mt-0.5 text-caption text-content-muted">
                 {total} {t('notifications.countLabel', { count: total })}
               </p>
             </div>
@@ -52,7 +53,8 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
               {unreadCount > 0 && (
                 <button type="button"
                   onClick={markAllRead}
-                  className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-body font-medium transition-colors text-content bg-surface-card border border-edge hover:bg-surface-hover focus-visible:bg-surface-hover"
+                  aria-label={t('notifications.markAllRead')}
+                  className="flex min-h-9 items-center gap-1.5 rounded-full border border-edge-faint bg-surface-input px-3 text-control font-semibold text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover"
                 >
                   <CheckCheck className="w-4 h-4" />
                   <span className="hidden sm:inline">{t('notifications.markAllRead')}</span>
@@ -61,7 +63,8 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
               {notifications.length > 0 && (
                 <button type="button"
                   onClick={requestDeleteAll}
-                  className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-body font-medium transition-colors text-danger bg-surface-card border border-edge hover:bg-danger-soft focus-visible:bg-danger-soft"
+                  aria-label={t('notifications.deleteAll')}
+                  className="flex min-h-9 items-center gap-1.5 rounded-full border border-edge-faint bg-surface-input px-3 text-control font-semibold text-danger transition-colors hover:bg-danger-soft focus-visible:bg-danger-soft"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span className="hidden sm:inline">{t('notifications.deleteAll')}</span>
@@ -71,21 +74,13 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
           </div>
 
           {/* Filter: one segmented control rather than two loose buttons. */}
-          <div className="inline-flex gap-1 p-1 mb-4 rounded-xl bg-surface-secondary" role="group" aria-label={t('notifications.title')}>
-            <button type="button"
-              onClick={() => setUnreadOnly(false)}
-              aria-pressed={!unreadOnly}
-              className={`h-8 px-3.5 rounded-lg text-body font-medium transition-colors ${!unreadOnly ? 'bg-surface-card text-content shadow-sm' : 'text-content-muted hover:text-content'}`}
-            >
-              {t('notifications.all')}
-            </button>
-            <button type="button"
-              onClick={() => setUnreadOnly(true)}
-              aria-pressed={unreadOnly}
-              className={`h-8 px-3.5 rounded-lg text-body font-medium transition-colors ${unreadOnly ? 'bg-surface-card text-content shadow-sm' : 'text-content-muted hover:text-content'}`}
-            >
-              {t('notifications.unreadOnly')}
-            </button>
+          <div className="mb-4">
+            <Segmented
+              label={t('notifications.title')}
+              value={unreadOnly ? 'unread' : 'all'}
+              onChange={value => setUnreadOnly(value === 'unread')}
+              options={[{ value: 'all', label: t('notifications.all') }, { value: 'unread', label: t('notifications.unreadOnly') }]}
+            />
           </div>
 
           {/* The list, one card per day. */}
@@ -94,8 +89,8 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
               <Spinner className="w-6 h-6 border-2 border-edge border-t-current" />
             </div>
           ) : displayed.length === 0 ? (
-            <div className="rounded-2xl border border-edge bg-surface-card">
-              <EmptyState scene="notifications" title={t('notifications.empty')} />
+            <div className="rounded-2xl border border-edge-faint bg-surface-secondary">
+              <EmptyState scene="notifications" size={96} surface="var(--bg-secondary)" title={t('notifications.empty')} />
             </div>
           ) : (
             <NotificationDayList notifications={displayed} />

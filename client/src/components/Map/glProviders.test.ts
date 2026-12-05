@@ -6,6 +6,8 @@ import {
   normalizeStyleForProvider,
   styleForActiveProvider,
   basemapLanguage,
+  isMapLibreKeyword,
+  normalizeMapLibreSelection,
 } from './glProviders'
 
 describe('glProviders', () => {
@@ -68,5 +70,22 @@ describe('glProviders', () => {
     // Falls back to English when unset.
     expect(basemapLanguage(undefined)).toBe('en')
     expect(basemapLanguage('')).toBe('en')
+  })
+
+  it('keeps the MapLibre keywords in the forms and nowhere else', () => {
+    expect(isMapLibreKeyword('trek:template')).toBe(true)
+    expect(isMapLibreKeyword(' trek:ofm-auto ')).toBe(true)
+    expect(isMapLibreKeyword('trek:other')).toBe(false)
+    expect(isMapLibreKeyword(undefined)).toBe(false)
+    expect(normalizeMapLibreSelection('trek:template')).toBe('trek:template')
+    expect(normalizeMapLibreSelection(' trek:ofm-auto ')).toBe('trek:ofm-auto')
+    expect(normalizeMapLibreSelection('https://tiles.openfreemap.org/styles/bright')).toBe(
+      'https://tiles.openfreemap.org/styles/bright',
+    )
+    expect(normalizeMapLibreSelection('mapbox://styles/mapbox/streets-v12')).toBe(OPENFREEMAP_DEFAULT_STYLE)
+    expect(normalizeMapLibreSelection('')).toBe(OPENFREEMAP_DEFAULT_STYLE)
+    // The render paths that cannot draw a keyword still read it as the default.
+    expect(normalizeStyleForProvider('maplibre-gl', 'trek:template')).toBe(OPENFREEMAP_DEFAULT_STYLE)
+    expect(styleForActiveProvider('maplibre-gl', null, 'trek:ofm-auto')).toBe(OPENFREEMAP_DEFAULT_STYLE)
   })
 })

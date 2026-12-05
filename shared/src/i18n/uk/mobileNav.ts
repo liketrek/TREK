@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Навігація',
   'mobileNav.railSettings': 'Налаштування',
   'mobileNav.railAdmin': 'Адмін',
-  'mobileNav.railCollections': 'Колекції',
+  'mobileNav.railCollections': 'Мої місця',
 };
 
 export default mobileNav;

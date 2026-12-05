@@ -33,6 +33,8 @@ const map: TranslationStrings = {
   'map.location.unavailable': 'Dein Standort konnte nicht ermittelt werden.',
   'map.location.timeout':
     'Die Standortbestimmung hat zu lange gedauert. Versuche es mit freier Sicht zum Himmel erneut.',
+  'map.placeNames.show': 'Ortsnamen anzeigen',
+  'map.placeNames.hide': 'Ortsnamen ausblenden',
   'map.overview.show': 'Ganze Reise anzeigen',
   'map.lock.lock': 'Kartenansicht fixieren',
   'map.lock.unlock': 'Karte der Auswahl folgen lassen',
@@ -51,5 +53,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D braucht WebGL2, das dieser Browser nicht bietet. Die Karte bleibt in 2D.',
   'map.offlineBasemap': 'Offline-Karte',
   'map.offlineShowStored': 'Offline-Karte zeigen',
+  'map.templateClassic': 'Karten-Vorlage in klassischem 2D',
 };
 export default map;

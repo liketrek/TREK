@@ -49,6 +49,18 @@ const ar: NotificationLocale = {
       title: 'دعوة إلى مجموعة',
       body: `${p.actor} يدعوك لمشاركة مجموعة. افتح TREK للقبول أو الرفض.`,
     }),
+    journey_invite: (p) => ({
+      title: `دعوة إلى يوميات: "${p.journey}"`,
+      body: `${p.actor} أضافك إلى اليوميات "${p.journey}". افتح TREK لتطّلع عليها.`,
+    }),
+    journey_comment: (p) => ({
+      title: `تعليق جديد في "${p.journey}"`,
+      body: `علّق ${p.actor} على "${p.entry}" في اليوميات "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `جديد في "${p.journey}"`,
+      body: `هناك جديد للقراءة في اليوميات "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'ar', {
         zero: 'لم تتم مشاركة أي صورة',
@@ -135,6 +147,17 @@ const ar: NotificationLocale = {
     ctaIntro: 'إعادة تعيين كلمة المرور',
     expiry: 'تنتهي صلاحية هذا الرابط خلال 60 دقيقة.',
     ignore: 'إذا لم تطلب هذا، يمكنك تجاهل هذه الرسالة — لن تتغير كلمة المرور الخاصة بك.',
+  },
+  journeySubscription: {
+    confirmSubject: 'أكّد اشتراكك في "{journey}"',
+    confirmBody:
+      'طلبت تلقي بريد إلكتروني عند ظهور جديد في اليوميات "{journey}". أكّد عنوانك للبدء. إن لم تكن أنت من طلب ذلك، فتجاهل هذه الرسالة ولن يُرسل إليك شيء آخر.',
+    confirmCta: 'تأكيد الاشتراك',
+    digestSubject: 'جديد في "{journey}"',
+    digestIntro: 'هناك جديد للقراءة في "{journey}":',
+    digestCta: 'قراءة اليوميات',
+    footer: 'تصلك هذه الرسالة لأنك تتابع هذه اليوميات.',
+    unsubscribe: 'إلغاء الاشتراك',
   },
 };
 

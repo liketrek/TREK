@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'การนำทาง',
   'mobileNav.railSettings': 'การตั้งค่า',
   'mobileNav.railAdmin': 'ผู้ดูแลระบบ',
-  'mobileNav.railCollections': 'คอลเลกชัน',
+  'mobileNav.railCollections': 'สถานที่ของฉัน',
 };
 
 export default mobileNav;

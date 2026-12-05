@@ -69,10 +69,10 @@ export function TripSummary({ routes, narrow }: { routes: RoadtripRoutes; narrow
       <div className="grid gap-1.5 p-1.5" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
         {cells.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col gap-1.5 rounded-xl px-2.5 pb-2 pt-2" style={{ background: NEUTRAL_TINT }}>
-            <span className={`${STAT_LABEL} truncate`} style={fs(9.5)}>{label}</span>
+            <span className={`${STAT_LABEL} truncate text-caption`} title={label}>{label}</span>
             <span
               className="whitespace-nowrap font-semibold leading-none tracking-[-0.03em] tabular-nums text-content"
-              style={fs(17, 'subtitle')}
+              style={{ fontSize: FS.total }}
             >
               {splitValue(value)}
             </span>
@@ -112,7 +112,7 @@ function shortDate(iso: string, is12h: boolean, format?: string | null): string 
 
 /**
  * Roughly how wide a day head pill is: its padding, its icon and the gap after it, and
- * its text in uppercase Geist at 10px with the pill's letter-spacing.
+ * its text in the same Geist caption as the day plan's pills.
  */
 function pillWidth(text: string): number {
   return 16 + 11 + 4 + text.length * 6.6
@@ -165,7 +165,7 @@ export function DayTile({ day, tint }: { day: RoadtripDay; tint: string | null }
       {day.date ? (
         <>
           <span aria-hidden className="h-px w-[60%] flex-none bg-current opacity-25" />
-          <time dateTime={day.date} aria-label={formatDate(day.date, language)} className="grid h-6 w-full place-items-center font-semibold" style={{ ...fs(9.5), lineHeight: 1 }}>
+          <time dateTime={day.date} aria-label={formatDate(day.date, language)} className="grid h-6 w-full place-items-center font-semibold" style={{ ...fs(11), lineHeight: 1 }}>
             {shortDate(day.date, is12h, dateFormat)}
           </time>
         </>
@@ -312,10 +312,10 @@ export function DayHeader({ day, collapsed, onToggle, onFollowTrack, viaCount, t
       <DayTile day={day} tint={tint} />
 
       <div className="min-w-0 flex-1 pt-px">
-        <h3 className="m-0 min-w-0 truncate font-bold text-content" style={fs(13.5, 'body')}>
+        <h3 className="m-0 min-w-0 truncate font-bold text-content" style={{ fontSize: FS.dayTitle }}>
           {day.title || dayName}
         </h3>
-        <div ref={rowRef} className="mt-1.5 flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden" style={{ fontSize: FS.meta }}>
+        <div ref={rowRef} className="mt-1.5 flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden" style={{ fontSize: FS.time }}>
           {/* A day that is only the night booked for it has no drive to sum up and no
               stop to count; the hotel row below says everything it has to say. */}
           {day.legs.length > 0 ? (

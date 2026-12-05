@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Təsvir və qeydlər',
+  'places.formContactSection': 'Əlaqə və fayllar',
   'places.addPlace': 'Məkan/Fəaliyyət əlavə et',
   'places.addToSelectedDay': 'Açıq günə əlavə et',
   'places.addPlaceShort': 'Yeni məkan',
@@ -66,6 +68,7 @@ const places: TranslationStrings = {
   'places.dayScopedClear': 'Bütün səyahəti göstər',
 
   'places.filterTracks': 'İzlər',
+  'places.filterVisited': 'Ziyarət edilib',
   'places.filterByRating': 'Reytinqə görə filtrlə',
   'places.sortBy': 'Sıralama',
   'places.sortNewest': 'Son əlavə edilənlər',

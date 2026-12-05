@@ -1,318 +1,547 @@
-import React, { useRef, useState } from 'react'
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkBreaks from 'remark-breaks'
-import { markdownLinkComponents } from '../shared/markdownLink'
-import { X, Pencil, Copy, Trash2, MapPin, Link2, Plus, ExternalLink, Check, Tag, Tags, Camera, Loader2, Navigation } from 'lucide-react'
-import type { CollectionPlace, CollectionStatus, CollectionLink, CollectionLabel } from '@trek/shared'
-import type { Category, TranslationFn } from '../../types'
-import MarkdownToolbar from '../Journey/MarkdownToolbar'
-import { NumericInput } from '../shared/NumericInput'
-import { entityGradient } from '../../utils/gradients'
-import { getCategoryIcon } from '../shared/categoryIcons'
-import { NavigationMenu } from '../shared/NavigationMenu'
-import { navigationTargetLabel, getNavigationTargets, openNavigationTarget } from '../Planner/placeNavigation'
-import { STATUS_META, STATUS_ORDER, normalizeLinkUrl } from '../../pages/collections/collectionsModel'
-import { Tooltip } from '../shared/Tooltip'
-import PlaceRating from '../shared/StarRating'
-import { useCollectionPlaceForm } from './useCollectionPlaceForm'
+import type { CollectionLabel, CollectionLink, CollectionPlace, CollectionStatus } from '@trek/shared';
+import {
+  Camera,
+  Check,
+  Copy,
+  ExternalLink,
+  Link2,
+  Loader2,
+  MapPin,
+  Navigation,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import React, { useId, useRef, useState } from 'react';
+import Markdown from 'react-markdown';
+import { useNavigate } from 'react-router';
+import remarkBreaks from 'remark-breaks';
+import remarkGfm from 'remark-gfm';
+import { useTranslation } from '../../i18n';
+import { STATUS_META, STATUS_ORDER, normalizeLinkUrl } from '../../pages/collections/collectionsModel';
+import type { Category, TranslationFn } from '../../types';
+import { entityGradient } from '../../utils/gradients';
+import { placesPath } from '../../utils/placesRoutes';
+import MarkdownToolbar from '../Journey/MarkdownToolbar';
+import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
+import { getCategoryIcon } from '../shared/categoryIcons';
+import { focusRevealedEditor } from '../shared/dialogFocus';
+import { DialogShell } from '../shared/DialogShell';
+import { markdownLinkComponents } from '../shared/markdownLink';
+import { NavigationMenu } from '../shared/NavigationMenu';
+import { NumericInput } from '../shared/NumericInput';
+import PlaceRating from '../shared/StarRating';
+import { Tooltip } from '../shared/Tooltip';
+import CategoryTileMenu from './CategoryTileMenu';
+import { CollectionLocationSearch } from './CollectionLocationSearch';
+import { originPairs } from './libraryPairs';
+import PlaceLocationBadge from './PlaceLocationBadge';
+import PlaceOrigins from './PlaceOrigins';
+import './placeSheet.css';
+import PlaceSheetTabs from './PlaceSheetTabs';
+import PlaceTagsCard from './PlaceTagsCard';
+import { useCollectionPlaceForm } from './useCollectionPlaceForm';
+import { useLibraryPlace } from './useLibraryPlace';
+import { usePlaceSheet } from './usePlaceSheet';
+import { usePlaceTags } from './usePlaceTags';
 
 function linkHost(url: string): string {
-  try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
 }
+
+type PlacePatch = {
+  name?: string;
+  description?: string | null;
+  notes?: string | null;
+  links?: CollectionLink[];
+  category_id?: number | null;
+  label_ids?: number[];
+  image_url?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  address?: string | null;
+};
 
 interface CollectionPlaceDetailProps {
-  place: CollectionPlace
-  canEdit: boolean
-  canDelete: boolean
-  categories: Category[]
-  /** The active list's custom labels, for the assign chips. */
-  labels: CollectionLabel[]
-  /** When set, dock the sheet over that column (desktop split) instead of centred. */
-  anchorRect?: { left: number; width: number } | null
-  onClose: () => void
-  onSetStatus: (status: CollectionStatus) => void
-  onSave: (patch: { name?: string; description?: string | null; notes?: string | null; links?: CollectionLink[]; category_id?: number | null; label_ids?: number[]; image_url?: string | null; lat?: number | null; lng?: number | null; address?: string | null }) => Promise<void>
+  place: CollectionPlace;
+  canEdit: boolean;
+  canDelete: boolean;
+  categories: Category[];
+  /** The active list's tags, which the edit form keeps as they are. */
+  labels: CollectionLabel[];
+  /** True while a dialog opened from here is open: Escape and the backdrop leave this one alone. */
+  blocked?: boolean;
+  onClose: () => void;
+  onSetStatus: (status: CollectionStatus) => void;
+  onSave: (patch: PlacePatch) => Promise<void>;
   /** Upload a custom cover image (#1136); enables the cover change/remove controls. */
-  onUploadImage?: (file: File) => Promise<void>
-  onCopyToTrip: () => void
-  onRemove: () => void
+  onUploadImage?: (file: File) => Promise<void>;
+  onCopyToTrip: () => void;
+  onRemove: () => void;
   /** Cast/clear the current user's star vote (#1435); every member may vote. */
-  onRate?: (rating: number | null) => Promise<void> | void
-  t: TranslationFn
+  onRate?: (rating: number | null) => Promise<void> | void;
+  t: TranslationFn;
 }
 
-function StatusSegment({ status, onSet, t }: { status: CollectionStatus; onSet: (s: CollectionStatus) => void; t: TranslationFn }): React.ReactElement {
+function StatusSegment({
+  status,
+  onSet,
+  t,
+}: {
+  status: CollectionStatus;
+  onSet: (s: CollectionStatus) => void;
+  t: TranslationFn;
+}): React.ReactElement {
   return (
     <div className="col-detail-seg" role="group">
-      {STATUS_ORDER.map(s => {
-        const Icon = STATUS_META[s].icon
-        const on = status === s
+      {STATUS_ORDER.map((s) => {
+        const Icon = STATUS_META[s].icon;
+        const on = status === s;
         return (
           <button key={s} type="button" aria-pressed={on} onClick={() => onSet(s)} className={on ? 'on' : ''}>
             <Icon size={14} style={{ color: on ? STATUS_META[s].color : undefined }} /> {t(STATUS_META[s].labelKey)}
           </button>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
-/**
- * Bottom detail sheet for a saved place — an opaque, clearly-sectioned card
- * (cover → meta → status → description → links) docked over the list column.
- * Read mode renders the description as markdown + link chips; edit mode swaps in
- * name / category / markdown description / links, saving via updatePlace. Status
- * is an always-live segmented control (auto-saves).
- */
-export default function CollectionPlaceDetail({
-  place, canEdit, canDelete, categories, labels, anchorRect, onClose, onSetStatus, onSave, onUploadImage, onCopyToTrip, onRemove, onRate, t,
-}: CollectionPlaceDetailProps): React.ReactElement {
-  const coverInputRef = useRef<HTMLInputElement>(null)
-  const [navOpen, setNavOpen] = useState(false)
-  const navBtnRef = useRef<HTMLButtonElement>(null)
-  const navigationTargets = getNavigationTargets(place)
-  const descRef = useRef<HTMLTextAreaElement>(null)
-  const {
-    editing, setEditing, name, setName, categoryId, setCategoryId, description, setDescription, notes, setNotes, links, setLinks, setLink,
-    labelIds, toggleLabel, address, setAddress, lat, setLat, lng, setLng, saving, imgBusy, cover: banner, assignedLabels,
-    handleImagePick: handleCoverPick, handleImageRemove, cancelEdit: resetForm, save,
-  } = useCollectionPlaceForm({ place, labels, onSave, onUploadImage, t, normalizeLinkUrl, withCoordinates: true })
+type Form = ReturnType<typeof useCollectionPlaceForm>;
 
-  const coordPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const text = e.clipboardData.getData('text').trim()
-    const match = text.match(/^(-?\d+(?:\.\d*)?)(?:\s*[,;]\s*|\s+)(-?\d+(?:\.\d*)?)$/)
-    if (match) { e.preventDefault(); setLat(match[1]); setLng(match[2]) }
-  }
-
-  const dockStyle = anchorRect ? { left: anchorRect.left, width: anchorRect.width, transform: 'none' as const } : undefined
-  const CatIcon = getCategoryIcon(place.category?.icon)
-
+/** The cover: the picture or a gradient, the category, the picture controls and the name. */
+function Cover({
+  place,
+  form,
+  canEdit,
+  categories,
+  labelId,
+  onUploadImage,
+  t,
+}: {
+  place: CollectionPlace;
+  form: Form;
+  canEdit: boolean;
+  categories: Category[];
+  labelId: string;
+  onUploadImage?: (file: File) => Promise<void>;
+  t: TranslationFn;
+}) {
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const CatIcon = getCategoryIcon(place.category?.icon);
+  const banner = form.cover;
   return (
-    <div className={`col-detail${anchorRect ? ' docked' : ''}`} style={dockStyle} role="presentation" onClick={e => e.stopPropagation()}>
-      <div className="col-detail-cover" style={banner ? undefined : { backgroundImage: entityGradient(place.id) }}>
-        {banner && <img src={banner} alt="" />}
-        <div className="col-detail-cover-scrim" />
-        {/* Chip and cover controls share the top bar. The controls keep the end and
-            never shrink, so a long category name ellipsizes instead of sliding under
-            them, however many buttons there are and whatever size phones give them. */}
-        <div className="absolute start-[14px] end-[12px] top-[12px] z-[2] flex items-center gap-[8px]">
-          {place.category?.name && (
-            <span className="col-detail-cover-cat min-w-0" style={{ ['--cat' as string]: place.category.color || '#6366f1' }}>
-              <CatIcon size={12} className="flex-none" />
-              <span className="truncate">{place.category.name}</span>
-            </span>
-          )}
-          {/* The cover controls wear the close button's class, so they get its look,
-              hover and phone size. */}
-          <div className="ms-auto flex flex-none gap-[6px]">
-            {canEdit && onUploadImage && (
-              <>
-                <input ref={coverInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp,.heic,.heif" style={{ display: 'none' }} onChange={handleCoverPick} />
-                {place.image_url && !imgBusy && (
-                  <Tooltip label={t('places.removeImage')} placement="bottom">
-                    <button type="button" className="col-detail-close" onClick={handleImageRemove} aria-label={t('places.removeImage')}>
-                      <Trash2 size={16} />
-                    </button>
-                  </Tooltip>
-                )}
-                <Tooltip label={place.image_url ? t('places.changeImage') : t('places.uploadImage')} placement="bottom">
+    <div className="col-detail-cover" style={banner ? undefined : { backgroundImage: entityGradient(place.id) }}>
+      {banner && <img src={banner} alt="" />}
+      <div className="col-detail-cover-scrim" />
+      <div className="absolute end-[12px] start-[14px] top-[12px] z-[2] flex items-center gap-[8px]">
+        {place.category?.name && (
+          <span
+            className="col-detail-cover-cat min-w-0"
+            style={{ ['--cat' as string]: place.category.color || 'var(--accent)' }}
+          >
+            <CatIcon size={12} className="flex-none" />
+            <span className="truncate">{place.category.name}</span>
+          </span>
+        )}
+        <div className="ms-auto flex flex-none gap-[6px]">
+          {canEdit && onUploadImage && (
+            <>
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp,.heic,.heif"
+                className="hidden"
+                onChange={form.handleImagePick}
+              />
+              {place.image_url && !form.imgBusy && (
+                <Tooltip label={t('places.removeImage')} placement="bottom">
                   <button
                     type="button"
                     className="col-detail-close"
-                    style={imgBusy ? { cursor: 'default' } : undefined}
-                    onClick={() => { if (!imgBusy) coverInputRef.current?.click() }}
-                    aria-label={place.image_url ? t('places.changeImage') : t('places.uploadImage')}
+                    onClick={form.handleImageRemove}
+                    aria-label={t('places.removeImage')}
                   >
-                    {imgBusy ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
+                    <Trash2 size={16} />
                   </button>
                 </Tooltip>
-              </>
-            )}
-            <button type="button" className="col-detail-close" onClick={onClose} aria-label={t('common.close')}><X size={16} /></button>
-          </div>
-        </div>
-        <div className="col-detail-head">
-          {editing
-            ? <input value={name} onChange={e => setName(e.target.value)} className="col-detail-name-input" autoFocus aria-label={t('collections.listName')} />
-            : <h2 className="col-detail-name">{place.name}</h2>}
-        </div>
-      </div>
-
-      <div className="col-detail-body">
-        {/* Meta (view only) */}
-        {!editing && place.address && (
-          <div className="col-detail-meta">
-            {place.address && <span className="col-detail-addr"><MapPin size={12} /> {place.address}</span>}
-            {/* Same picker as inside a trip (#1455). A saved place is somewhere
-                you intend to go, and until now the only way to get directions
-                was to add it to a trip first. */}
-          </div>
-        )}
-
-        {/* Status — live for editors, read-only for viewers */}
-        <StatusSegment status={place.status} onSet={canEdit ? onSetStatus : () => {}} t={t} />
-
-        {/* Collaborative rating (#1435) — every member votes; the average shows. */}
-        {/* Rating and labels on one line, each on its own ground.
-            A bare line of stars read as another row of text, and the labels tried the
-            cover photo first — where a blue chip on a blue sky is simply not there.
-            Side by side they are two badges answering two questions about the place. */}
-        {(onRate || assignedLabels.length > 0) && (
-          <div className="col-detail-badges">
-            {onRate && (
-              <div className="col-detail-rating">
-                <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={onRate} />
-              </div>
-            )}
-            {!editing && assignedLabels.map(l => (
-              <span key={l.id} className="col-labelchip on static big" style={{ ['--label' as string]: l.color || 'var(--accent)' }}>
-                <span className="col-labelchip-dot" /> {l.name}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {editing ? (
-          <div className="col-detail-edit">
-            {/* Category */}
-            <div className="col-detail-field">
-              <div className="col-detail-label"><Tag size={12} /> {t('collections.category')}</div>
-              <div className="col-detail-cats">
-                <button type="button" onClick={() => setCategoryId(null)} className={`col-detail-cat${categoryId == null ? ' on' : ''}`}>{t('collections.noCategory')}</button>
-                {categories.map(cat => {
-                  const Icon = getCategoryIcon(cat.icon ?? undefined)
-                  const on = categoryId === cat.id
-                  return (
-                    <button key={cat.id} type="button" onClick={() => setCategoryId(cat.id)} className={`col-detail-cat${on ? ' on' : ''}`} style={{ ['--cat' as string]: cat.color || '#6366f1' }}>
-                      <Icon size={12} /> {cat.name}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            {/* Address (#1870): free text, the coordinates stay separate */}
-            <div className="col-detail-field">
-              <div className="col-detail-label"><MapPin size={12} /> {t('places.formAddress')}</div>
-              <input value={address} onChange={e => setAddress(e.target.value)} placeholder={t('places.formAddressPlaceholder')} className="col-detail-input" />
-            </div>
-            {/* Coordinates */}
-            <div className="col-detail-field">
-              <div className="col-detail-label"><MapPin size={12} /> {t('collections.coordinates')}</div>
-              <div className="col-detail-link-row">
-                <NumericInput mode="signed" value={lat} onValueChange={setLat} onPaste={coordPaste} placeholder={t('places.formLat')} className="col-detail-input flex-1" />
-                <NumericInput mode="signed" value={lng} onValueChange={setLng} placeholder={t('places.formLng')} className="col-detail-input flex-1" />
-              </div>
-            </div>
-            {/* Labels */}
-            {labels.length > 0 && (
-              <div className="col-detail-field">
-                <div className="col-detail-label"><Tags size={12} /> {t('collections.labels.title')}</div>
-                <div className="col-detail-cats">
-                  {labels.map(l => {
-                    const on = labelIds.includes(l.id)
-                    return (
-                      <button key={l.id} type="button" onClick={() => toggleLabel(l.id)} className={`col-detail-cat${on ? ' on' : ''}`} style={{ ['--cat' as string]: l.color || '#6366f1' }}>
-                        <span className="col-labelchip-dot" /> {l.name}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            {/* Description */}
-            <div className="col-detail-field">
-              <div className="col-detail-label">{t('collections.description')}</div>
-              <MarkdownToolbar textareaRef={descRef} onUpdate={setDescription} />
-              <textarea ref={descRef} value={description} onChange={e => setDescription(e.target.value)} rows={4} placeholder={t('collections.descriptionPlaceholder')} className="col-detail-textarea" />
-            </div>
-            {/* Notes: the traveller's own, apart from the description (#3168) */}
-            <div className="col-detail-field">
-              <div className="col-detail-label">{t('collections.notes')}</div>
-              <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder={t('collections.notesPlaceholder')} className="col-detail-textarea" />
-            </div>
-            {/* Links */}
-            <div className="col-detail-field">
-              <div className="col-detail-label">{t('collections.links')}</div>
-              <div className="col-detail-links-edit">
-                {links.map((l, i) => (
-                  <div key={i} className="col-detail-link-row">
-                    <input value={l.label ?? ''} onChange={e => setLink(i, { label: e.target.value })} placeholder={t('collections.linkLabel')} className="col-detail-input w-28" />
-                    <input value={l.url} onChange={e => setLink(i, { url: e.target.value })} placeholder="https://…" className="col-detail-input flex-1" />
-                    <button type="button" onClick={() => setLinks(links.filter((_, idx) => idx !== i))} className="col-detail-icon-btn" aria-label={t('common.delete')}><Trash2 size={14} /></button>
-                  </div>
-                ))}
-                <button type="button" onClick={() => setLinks([...links, { url: '' }])} className="col-detail-add-link"><Plus size={13} /> <Link2 size={12} /> {t('collections.addLink')}</button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <>
-            {place.description && (
-              <div className="col-detail-md collab-note-md">
-                <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownLinkComponents}>{place.description}</Markdown>
-              </div>
-            )}
-            {place.notes?.trim() && (
-              <div className="col-detail-field">
-                <div className="col-detail-label">{t('collections.notes')}</div>
-                <p className="m-0 whitespace-pre-wrap text-body text-content-muted [overflow-wrap:anywhere]">{place.notes}</p>
-              </div>
-            )}
-            {place.links && place.links.length > 0 && (
-              <div className="col-detail-links">
-                {place.links.map((l, i) => (
-                  <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className="col-detail-link">
-                    <ExternalLink size={13} /> {l.label || linkHost(l.url)}
-                  </a>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      <div className="col-detail-footer">
-        {editing ? (
-          <>
-            <button type="button" onClick={resetForm} className="col-detail-btn">{t('common.cancel')}</button>
-            <button type="button" onClick={save} disabled={saving} className="col-detail-btn primary"><Check size={14} /> {t('common.save')}</button>
-          </>
-        ) : (
-          <>
-            {canEdit && <button type="button" onClick={() => setEditing(true)} className="col-detail-btn"><Pencil size={14} /> {t('common.edit')}</button>}
-            <button type="button" onClick={onCopyToTrip} className="col-detail-btn"><Copy size={14} /> {t('collections.copyToTrip')}</button>
-            {/* Beside the other two rather than up by the address: getting directions is
-                something you DO with the place, like editing it or copying it into a
-                trip, and the row of things you do belongs in one place. */}
-            {navigationTargets.length > 0 && (
-              <>
+              )}
+              <Tooltip label={place.image_url ? t('places.changeImage') : t('places.uploadImage')} placement="bottom">
                 <button
-                  ref={navBtnRef}
                   type="button"
-                  className="col-detail-btn"
+                  className="col-detail-close"
                   onClick={() => {
-                    if (navigationTargets.length === 1) openNavigationTarget(navigationTargets[0])
-                    else setNavOpen(o => !o)
+                    if (!form.imgBusy) coverInputRef.current?.click();
                   }}
+                  aria-label={place.image_url ? t('places.changeImage') : t('places.uploadImage')}
                 >
-                  <Navigation size={14} />
-                  {navigationTargets.length === 1 ? navigationTargetLabel(navigationTargets[0], t) : t('inspector.navigation')}
+                  {form.imgBusy ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
                 </button>
-                {navOpen && (
-                  <NavigationMenu
-                    targets={navigationTargets}
-                    anchor={navBtnRef.current}
-                    onClose={() => setNavOpen(false)}
-                  />
-                )}
-              </>
+              </Tooltip>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="col-detail-head">
+        {form.editing ? (
+          // The category rides in front of the name instead of a chip row in the form.
+          <div className="flex items-center gap-2.5">
+            {categories.length > 0 && (
+              <CategoryTileMenu
+                categories={categories}
+                value={form.categoryId}
+                onChange={form.setCategoryId}
+                size={40}
+                t={t}
+              />
             )}
-            <div className="col-detail-footer-spacer" />
-            {canDelete && <button type="button" onClick={onRemove} className="col-detail-btn danger"><Trash2 size={14} /> {t('collections.removeFromList')}</button>}
+            <input
+              value={form.name}
+              onChange={(e) => form.setName(e.target.value)}
+              className="col-detail-name-input min-w-0 flex-1"
+              ref={focusRevealedEditor}
+              aria-label={t('common.name')}
+            />
+          </div>
+        ) : (
+          <>
+            <h2 id={labelId} className="col-detail-name">
+              {place.name}
+            </h2>
+            <PlaceLocationBadge address={place.address} lat={place.lat} lng={place.lng} t={t} />
           </>
         )}
       </div>
     </div>
-  )
+  );
+}
+
+/** The edit form beside the cover: position, address, description and links. */
+function EditForm({ form, t }: { form: Form; t: TranslationFn }) {
+  const descRef = useRef<HTMLTextAreaElement>(null);
+  const coordPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text').trim();
+    const match = text.match(/^(-?\d+(?:\.\d*)?)(?:\s*[,;]\s*|\s+)(-?\d+(?:\.\d*)?)$/);
+    if (match) {
+      e.preventDefault();
+      form.setLat(match[1]);
+      form.setLng(match[2]);
+    }
+  };
+  return (
+    <div className="col-detail-edit">
+      {/* A place that has no position yet can be looked up here (#2837). */}
+      {form.needsPosition && <CollectionLocationSearch picked={form.positionPicked} onPick={form.pickPosition} t={t} />}
+      <div className="col-detail-field">
+        <div className="col-detail-label">
+          <MapPin size={12} /> {t('places.formAddress')}
+        </div>
+        <input
+          value={form.address}
+          onChange={(e) => form.setAddress(e.target.value)}
+          placeholder={t('places.formAddressPlaceholder')}
+          className="col-detail-input"
+        />
+      </div>
+      <div className="col-detail-field">
+        <div className="col-detail-label">
+          <MapPin size={12} /> {t('collections.coordinates')}
+        </div>
+        <div className="col-detail-link-row">
+          <NumericInput
+            mode="signed"
+            value={form.lat}
+            onValueChange={form.setLat}
+            onPaste={coordPaste}
+            placeholder={t('places.formLat')}
+            className="col-detail-input flex-1"
+          />
+          <NumericInput
+            mode="signed"
+            value={form.lng}
+            onValueChange={form.setLng}
+            placeholder={t('places.formLng')}
+            className="col-detail-input flex-1"
+          />
+        </div>
+      </div>
+      <div className="col-detail-field">
+        <div className="col-detail-label">{t('collections.description')}</div>
+        <MarkdownToolbar textareaRef={descRef} onUpdate={form.setDescription} />
+        <textarea
+          ref={descRef}
+          value={form.description}
+          onChange={(e) => form.setDescription(e.target.value)}
+          rows={5}
+          placeholder={t('collections.descriptionPlaceholder')}
+          className="col-detail-textarea"
+        />
+      </div>
+      <div className="col-detail-field">
+        <div className="col-detail-label">{t('collections.links')}</div>
+        <div className="col-detail-links-edit">
+          {form.links.map((l, i) => (
+            <div key={i} className="col-detail-link-row">
+              <input
+                value={l.label ?? ''}
+                onChange={(e) => form.setLink(i, { label: e.target.value })}
+                placeholder={t('collections.linkLabel')}
+                className="col-detail-input w-28"
+              />
+              <input
+                value={l.url}
+                onChange={(e) => form.setLink(i, { url: e.target.value })}
+                placeholder="https://…"
+                className="col-detail-input flex-1"
+              />
+              <button
+                type="button"
+                onClick={() => form.setLinks(form.links.filter((_, idx) => idx !== i))}
+                className="col-detail-icon-btn"
+                aria-label={t('common.delete')}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => form.setLinks([...form.links, { url: '' }])}
+            className="col-detail-add-link"
+          >
+            <Plus size={13} /> <Link2 size={12} /> {t('collections.addLink')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The row of things to do with the place: edit, copy into a trip, get there, take it off the list. */
+function Footer({
+  place,
+  form,
+  canEdit,
+  canDelete,
+  onCopyToTrip,
+  onRemove,
+  t,
+}: {
+  place: CollectionPlace;
+  form: Form;
+  canEdit: boolean;
+  canDelete: boolean;
+  onCopyToTrip: () => void;
+  onRemove: () => void;
+  t: TranslationFn;
+}) {
+  const [navOpen, setNavOpen] = useState(false);
+  const navBtnRef = useRef<HTMLButtonElement>(null);
+  const targets = getNavigationTargets(place);
+  if (form.editing) {
+    return (
+      <div className="col-detail-footer">
+        <div className="col-detail-footer-spacer" />
+        <button type="button" onClick={form.cancelEdit} className="col-detail-btn">
+          {t('common.cancel')}
+        </button>
+        <button
+          type="button"
+          onClick={() => void form.save()}
+          disabled={form.saving}
+          className="col-detail-btn primary"
+        >
+          <Check size={14} /> {t('common.save')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="col-detail-footer">
+      {canEdit && (
+        <Tooltip label={t('common.edit')}>
+          <button
+            type="button"
+            onClick={() => form.setEditing(true)}
+            aria-label={t('common.edit')}
+            className="place-icon-btn"
+          >
+            <Pencil size={15} />
+          </button>
+        </Tooltip>
+      )}
+      {targets.length > 0 && (
+        <>
+          <button
+            ref={navBtnRef}
+            type="button"
+            className="col-detail-btn"
+            onClick={() => {
+              if (targets.length === 1) openNavigationTarget(targets[0]);
+              else setNavOpen((o) => !o);
+            }}
+          >
+            <Navigation size={14} />
+            {targets.length === 1 ? navigationTargetLabel(targets[0], t) : t('inspector.navigation')}
+          </button>
+          {navOpen && <NavigationMenu targets={targets} anchor={navBtnRef.current} onClose={() => setNavOpen(false)} />}
+        </>
+      )}
+      <button type="button" onClick={onCopyToTrip} className="col-detail-btn">
+        <Copy size={14} /> {t('collections.copyToTrip')}
+      </button>
+      {canDelete && (
+        <Tooltip label={t('collections.removeFromList')}>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={t('collections.removeFromList')}
+            className="place-icon-btn danger ms-auto"
+          >
+            <Trash2 size={15} />
+          </button>
+        </Tooltip>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A place of a list, in the one place view All places opens too: a wide dialog
+ * with the place on the start side (its picture, name and position, the list's
+ * status and votes for it, the description and links, the things to do with it)
+ * and the same tabs beside it as anywhere else: where the place is kept and the
+ * tags it carries there, its notes, tours and bookings, pictures, and changes.
+ */
+export default function CollectionPlaceDetail({
+  place,
+  canEdit,
+  canDelete,
+  categories,
+  labels,
+  blocked,
+  onClose,
+  onSetStatus,
+  onSave,
+  onUploadImage,
+  onCopyToTrip,
+  onRemove,
+  onRate,
+  t,
+}: CollectionPlaceDetailProps): React.ReactElement {
+  const labelId = useId();
+  const navigate = useNavigate();
+  const { language } = useTranslation();
+  // The list's own change (status, votes, an edit, a remote one) shows in the tabs too.
+  const library = useLibraryPlace('list', place.id, place);
+  const { reload } = library;
+  const save = async (patch: PlacePatch) => {
+    await onSave(patch);
+    reload();
+  };
+  const form = useCollectionPlaceForm({
+    place,
+    labels,
+    onSave: save,
+    onUploadImage,
+    t,
+    normalizeLinkUrl,
+    withCoordinates: true,
+  });
+  const sheet = usePlaceSheet({ data: library.data, onChanged: reload, t });
+  const tags = usePlaceTags({ data: library.data, onChanged: reload, t });
+  const { trips, lists } = originPairs(library.data);
+  const entry = library.data?.entry ?? null;
+
+  return (
+    <DialogShell
+      onClose={onClose}
+      labelledBy={labelId}
+      width="wide"
+      blocked={blocked}
+      header={null}
+      bodyClassName="trek-dash place-sheet"
+      discardGuard={
+        form.editing ? [form.name, form.description, form.address, form.lat, form.lng, form.links] : undefined
+      }
+    >
+      <aside className="place-aside">
+        <Cover
+          place={place}
+          form={form}
+          canEdit={canEdit}
+          categories={categories}
+          labelId={labelId}
+          onUploadImage={onUploadImage}
+          t={t}
+        />
+        <div className="place-aside-body">
+          <StatusSegment status={place.status} onSet={canEdit ? onSetStatus : () => {}} t={t} />
+          {/* Collaborative rating (#1435): every member votes, the average shows. */}
+          {onRate && (
+            <div className="place-rating">
+              <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={onRate} />
+            </div>
+          )}
+          {form.editing ? (
+            <EditForm form={form} t={t} />
+          ) : (
+            <>
+              {place.description ? (
+                <div className="col-detail-md collab-note-md">
+                  <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownLinkComponents}>
+                    {place.description}
+                  </Markdown>
+                </div>
+              ) : null}
+              {place.links && place.links.length > 0 && (
+                <div className="col-detail-links">
+                  {place.links.map((l, i) => (
+                    <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className="col-detail-link">
+                      <ExternalLink size={13} /> {l.label || linkHost(l.url)}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <Footer
+          place={place}
+          form={form}
+          canEdit={canEdit}
+          canDelete={canDelete}
+          onCopyToTrip={onCopyToTrip}
+          onRemove={onRemove}
+          t={t}
+        />
+      </aside>
+      <PlaceSheetTabs
+        sheet={sheet}
+        onClose={onClose}
+        language={language}
+        t={t}
+        overview={
+          entry && (
+            <>
+              <PlaceTagsCard tags={tags} t={t} />
+              <PlaceOrigins
+                entry={entry}
+                trips={trips}
+                lists={lists}
+                language={language}
+                onOpenTrip={(tripId, placeId) => void navigate(`/trips/${tripId}?place=${placeId}`)}
+                onOpenList={(collectionId, placeId) => void navigate(`${placesPath(collectionId)}?place=${placeId}`)}
+                t={t}
+              />
+            </>
+          )
+        }
+      />
+    </DialogShell>
+  );
 }

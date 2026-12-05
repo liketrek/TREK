@@ -18,7 +18,7 @@ export interface AtlasCountry {
   status?: VisitStatus
 }
 
-export interface AtlasStats {
+interface AtlasStats {
   totalTrips: number
   totalPlaces: number
   totalCountries: number
@@ -97,14 +97,6 @@ export function withCountryMarkedVisited(prev: AtlasData, code: string): AtlasDa
       ? { continentsPlanned: { ...prev.continentsPlanned, [cont]: Math.max(0, (prev.continentsPlanned?.[cont] || 0) - 1) } }
       : {}),
   }
-}
-
-/** A geocoded hit in the atlas search box (#1115), before it is resolved to a region. */
-export interface AtlasPlaceHit {
-  name: string
-  address: string | null
-  lat: number
-  lng: number
 }
 
 export interface BucketItem {

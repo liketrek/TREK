@@ -1,4 +1,3 @@
-import React from 'react'
 import { selectionHaptic } from '../../native/haptics'
 
 /** The track and the knob glide with the same easing the planner's panels use. */

@@ -48,7 +48,7 @@ function setup(over: Partial<Props> = {}) {
 describe('MCollLabelsSheet', () => {
   it('FE-MOB-CLBLS-001: manage mode heads the sheet and lists every label with its usage count', () => {
     setup()
-    expect(screen.getByRole('dialog', { name: 'Manage labels' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Manage tags' })).toBeInTheDocument()
     expect(screen.getByText('Food')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.getByText('Museums')).toBeInTheDocument()
@@ -57,7 +57,7 @@ describe('MCollLabelsSheet', () => {
 
   it('FE-MOB-CLBLS-002: the add button stays disabled until the name has content', () => {
     setup()
-    const add = screen.getByRole('button', { name: /Add label/ })
+    const add = screen.getByRole('button', { name: /Add tag/ })
     expect(add).toBeDisabled()
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Berlin'), { target: { value: '  ' } })
@@ -70,7 +70,7 @@ describe('MCollLabelsSheet', () => {
   it('FE-MOB-CLBLS-003: creating a label trims the name and sends the default swatch', async () => {
     const { onCreate } = setup()
     fireEvent.change(screen.getByPlaceholderText('e.g. Berlin'), { target: { value: '  Bars ' } })
-    fireEvent.click(screen.getByRole('button', { name: /Add label/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add tag/ }))
     await waitFor(() => expect(onCreate).toHaveBeenCalledWith('Bars', SWATCH_COLORS[0]))
     // The form resets for the next label.
     await waitFor(() => expect(screen.getByPlaceholderText('e.g. Berlin')).toHaveValue(''))
@@ -83,7 +83,7 @@ describe('MCollLabelsSheet', () => {
     expect(screen.getByRole('button', { name: SWATCH_COLORS[0] })).toHaveAttribute('aria-pressed', 'false')
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Berlin'), { target: { value: 'Bars' } })
-    fireEvent.click(screen.getByRole('button', { name: /Add label/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add tag/ }))
     await waitFor(() => expect(onCreate).toHaveBeenCalledWith('Bars', SWATCH_COLORS[3]))
   })
 
@@ -115,7 +115,7 @@ describe('MCollLabelsSheet', () => {
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(1, { name: 'Eating', color: '#EF4444' }))
     expect(onCreate).not.toHaveBeenCalled()
     // Back to create mode once the save has settled.
-    await waitFor(() => expect(screen.getByRole('button', { name: /Add label/ })).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add tag/ })).toBeInTheDocument())
   })
 
   it('FE-MOB-CLBLS-008: editing a colourless label starts from the first swatch', () => {
@@ -136,8 +136,8 @@ describe('MCollLabelsSheet', () => {
     const onCreate = vi.fn<Props['onCreate']>().mockReturnValue(new Promise<void>(r => { resolve = r }))
     setup({ onCreate })
     fireEvent.change(screen.getByPlaceholderText('e.g. Berlin'), { target: { value: 'Bars' } })
-    fireEvent.click(screen.getByRole('button', { name: /Add label/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Add label/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add tag/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add tag/ }))
     expect(onCreate).toHaveBeenCalledTimes(1)
 
     resolve()
@@ -146,15 +146,15 @@ describe('MCollLabelsSheet', () => {
 
   it('FE-MOB-CLBLS-011: manage mode with no labels shows the empty line without the assign hint', () => {
     setup({ labels: [] })
-    expect(screen.getByText('No labels yet')).toBeInTheDocument()
-    expect(screen.queryByText('Create a label first to group places in this list.')).not.toBeInTheDocument()
+    expect(screen.getByText('No tags yet')).toBeInTheDocument()
+    expect(screen.queryByText('Create a tag first to group places in this list.')).not.toBeInTheDocument()
   })
 
   it('FE-MOB-CLBLS-012: assign mode titles with the selection size and drops the create form', () => {
     setup({ mode: 'assign' })
-    expect(screen.getByRole('dialog', { name: 'Add labels to 2 places' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Add tags to 2 places' })).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('e.g. Berlin')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Assign label/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Assign tag/ })).toBeDisabled()
   })
 
   it('FE-MOB-CLBLS-013: assign mode toggles labels as checkboxes and sends the checked ids', async () => {
@@ -171,26 +171,26 @@ describe('MCollLabelsSheet', () => {
     fireEvent.click(boxes[1])
     expect(boxes[1]).toHaveAttribute('aria-checked', 'false')
 
-    fireEvent.click(screen.getByRole('button', { name: /Assign label/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Assign tag/ }))
     await waitFor(() => expect(onAssign).toHaveBeenCalledWith([1]))
   })
 
   it('FE-MOB-CLBLS-014: assigning nothing never reaches the callback', () => {
     const { onAssign } = setup({ mode: 'assign' })
-    fireEvent.click(screen.getByRole('button', { name: /Assign label/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Assign tag/ }))
     expect(onAssign).not.toHaveBeenCalled()
   })
 
   it('FE-MOB-CLBLS-015: the footer link switches over to label management', () => {
     const { onSwitchToManage } = setup({ mode: 'assign' })
-    fireEvent.click(screen.getByRole('button', { name: 'Manage labels' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Manage tags' }))
     expect(onSwitchToManage).toHaveBeenCalled()
   })
 
   it('FE-MOB-CLBLS-016: assign mode with no labels adds the "create one first" hint', () => {
     setup({ mode: 'assign', labels: [] })
-    expect(screen.getByText('No labels yet')).toBeInTheDocument()
-    expect(screen.getByText('Create a label first to group places in this list.')).toBeInTheDocument()
+    expect(screen.getByText('No tags yet')).toBeInTheDocument()
+    expect(screen.getByText('Create a tag first to group places in this list.')).toBeInTheDocument()
   })
 
   it('FE-MOB-CLBLS-017: closing the sheet clears the draft, and the header close hands back', () => {
@@ -215,7 +215,7 @@ describe('MCollLabelsSheet', () => {
     const onCreate = vi.fn<Props['onCreate']>().mockReturnValue(new Promise<void>(r => { resolve = r }))
     const { onDelete } = setup({ onCreate })
     fireEvent.change(screen.getByPlaceholderText('e.g. Berlin'), { target: { value: 'Bars' } })
-    fireEvent.click(screen.getByRole('button', { name: /Add label/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add tag/ }))
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0])
     expect(onDelete).not.toHaveBeenCalled()

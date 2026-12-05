@@ -1,7 +1,8 @@
-import { EntityRepositoryType, type Opt, type Ref, defineEntity, p } from '@mikro-orm/core';
+import { Collection, EntityRepositoryType, type Opt, type Ref, defineEntity, p } from '@mikro-orm/core';
 import { CollectionToursRepository } from '../repositories/CollectionTours.repository';
 import { DbTimestampType } from '../types';
 import { Collections } from './Collections.entity';
+import { PlaceActivityLinks } from './PlaceActivityLinks.entity';
 import { TourTypes } from './TourTypes.entity';
 import { Users } from './Users.entity';
 
@@ -49,6 +50,7 @@ export class CollectionTours {
   ski_options?: string | null;
   tourTypeRef!: Ref<TourTypes>;
   savedByRef?: Ref<Users> | null;
+  place_activity_links_collection = new Collection<PlaceActivityLinks>(this);
 }
 
 export const CollectionToursSchema = defineEntity({
@@ -97,5 +99,6 @@ export const CollectionToursSchema = defineEntity({
     ski_options: p.text().nullable(),
     tourTypeRef: () => p.manyToOne(TourTypes).ref().joinColumn('tour_type').hidden().index('idx_collection_tours_tour_type'),
     savedByRef: () => p.manyToOne(Users).ref().joinColumn('saved_by').nullable().hidden().index('idx_collection_tours_saved_by'),
+    place_activity_links_collection: () => p.oneToMany(PlaceActivityLinks).mappedBy('collectionTour').hidden(),
   },
 });

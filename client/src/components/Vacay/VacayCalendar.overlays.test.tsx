@@ -1,7 +1,6 @@
 // FE-COMP-VCYCAL-001 to FE-COMP-VCYCAL-010
 // Covers what the mocked month card in VacayCalendar.test.tsx cannot reach: the
 // trip overlay, the per-day maps handed down to the cards, and the hover tooltip.
-import React from 'react'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render'

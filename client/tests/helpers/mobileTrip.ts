@@ -121,6 +121,7 @@ export function buildPlanner(overrides: Partial<TripPlanner> = {}): TripPlanner 
     setDayDetailCollapsed: vi.fn(),
     showPlaceForm: false,
     setShowPlaceForm: vi.fn(),
+    openNewPlaceForDay: vi.fn(),
     editingPlace: null,
     setEditingPlace: vi.fn(),
     prefillCoords: null,

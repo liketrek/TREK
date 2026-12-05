@@ -55,7 +55,8 @@ coverage
 coverage-*/
 *.lcov
 .nyc_output
-# Blob reports of a sharded vitest run (test.yml)
+# Blob reports of a sharded vitest run (test.yml) and the other files vitest writes
+.vitest
 .vitest-reports
 
 # Cache
@@ -73,3 +74,6 @@ minio-licence.key
 
 .run
 .full-review
+
+# Built by server/scripts/build-atlas-mesh.mjs (npm run dev/build, Docker build)
+server/assets/atlas-mesh/

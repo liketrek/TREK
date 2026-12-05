@@ -6,6 +6,7 @@ import { mapsApi } from '../../api/client';
 import type { TranslationFn } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { normalizeImageFile } from '../../utils/convertHeic';
+import { hasCoordinates } from '../Planner/placeCoordinates';
 import { useToast } from '../shared/Toast';
 import { cleanListLinks } from './useListEditor';
 
@@ -85,13 +86,13 @@ export function useCollectionPlaceForm({
   const [name, setName] = useState(shown?.name ?? '');
   const [categoryId, setCategoryId] = useState<number | null>(shown?.category_id ?? null);
   const [description, setDescription] = useState(shown?.description ?? '');
-  // The traveller's own notes on the place (#3168), apart from its description.
-  const [notes, setNotes] = useState(shown?.notes ?? '');
   const [links, setLinks] = useState<CollectionLink[]>(shown?.links ?? []);
-  const [labelIds, setLabelIds] = useState<number[]>(shown?.label_ids ?? []);
   const [address, setAddress] = useState(shown?.address ?? '');
   const [lat, setLat] = useState(coordText(shown?.lat));
   const [lng, setLng] = useState(coordText(shown?.lng));
+  // A position picked from the map search (#2837). The phone form has no coordinate
+  // fields, so its save only sends coordinates once one was picked here.
+  const [positionPicked, setPositionPicked] = useState(false);
   const [saving, setSaving] = useState(false);
   // A higher res photo pulled from the maps provider when the place has none of
   // its own; the list avatar's little thumbnail is too low res for the cover.
@@ -104,13 +105,20 @@ export function useCollectionPlaceForm({
     setName(p.name);
     setCategoryId(p.category_id ?? null);
     setDescription(p.description ?? '');
-    setNotes(p.notes ?? '');
     setLinks(p.links ?? []);
-    setLabelIds(p.label_ids ?? []);
     setAddress(p.address ?? '');
     setLat(coordText(p.lat));
     setLng(coordText(p.lng));
+    setPositionPicked(false);
   }, []);
+
+  /** Takes a hit of the position search: its coordinates, and its address only where the form has none. */
+  const pickPosition = (spot: { lat: number; lng: number; address?: string }) => {
+    setLat(String(spot.lat));
+    setLng(String(spot.lng));
+    if (!address.trim() && spot.address) setAddress(spot.address);
+    setPositionPicked(true);
+  };
 
   // Reseed the form and fetch the cover only when a DIFFERENT place opens (keyed on
   // the id, not on every field).
@@ -181,8 +189,6 @@ export function useCollectionPlaceForm({
 
   const setLink = (i: number, patch: Partial<CollectionLink>) =>
     setLinks(links.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
-  const toggleLabel = (id: number) =>
-    setLabelIds(labelIds.includes(id) ? labelIds.filter((x) => x !== id) : [...labelIds, id]);
   const cancelEdit = () => {
     if (shown) resetForm(shown);
   };
@@ -190,18 +196,20 @@ export function useCollectionPlaceForm({
 
   const save = async () => {
     if (!shown) return;
+    // Notes and tags are written by their own tabs (PlaceTagsCard, the notes section),
+    // so the form sends only the fields it shows and never lays an old copy over them.
     const base = {
       name: name.trim() || shown.name,
       description: description.trim() || null,
-      notes: notes.trim() || null,
       links: cleanListLinks(links, normalizeLinkUrl),
       category_id: categoryId,
-      label_ids: labelIds,
       address: address.trim() || null,
     };
     setSaving(true);
     try {
-      await onSave(withCoordinates ? { ...base, lat: parseCoordinate(lat), lng: parseCoordinate(lng) } : base);
+      await onSave(
+        withCoordinates || positionPicked ? { ...base, lat: parseCoordinate(lat), lng: parseCoordinate(lng) } : base
+      );
       setEditing(false);
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')));
@@ -220,16 +228,16 @@ export function useCollectionPlaceForm({
     setCategoryId,
     description,
     setDescription,
-    notes,
-    setNotes,
     links,
     setLinks,
     setLink,
-    labelIds,
-    toggleLabel,
     address,
     setAddress,
     lat,
+    pickPosition,
+    positionPicked,
+    // The search row is for places saved without a position, not for moving one that has it.
+    needsPosition: !!shown && !hasCoordinates(shown),
     setLat,
     lng,
     setLng,

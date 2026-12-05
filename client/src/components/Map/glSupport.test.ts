@@ -9,7 +9,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasWebGL, resetWebGLProbe } from '../../utils/webgl';
+import { GL_BASEMAP_SOURCE, mapLibreBasemap } from './glBasemap';
 import { buildGlMap, initialMapStyle, isGpuInitFailure, pickGlRenderer, useGlRenderer, useWebGL2 } from './glSupport';
+import { rasterTemplateFailed, resetRasterHealth } from './rasterHealth';
 
 const realGetContext = HTMLCanvasElement.prototype.getContext;
 
@@ -102,6 +104,29 @@ describe('buildGlMap', () => {
       })
     ).toThrow('style is undefined');
     expect(hasWebGL()).toBe(true);
+  });
+
+  it('FE-MAP-GLSUP-010: a map built on a raster template has its first tiles watched', () => {
+    const template = 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
+    const style = mapLibreBasemap('trek:template', template, false, []).style;
+    const errors: ((event: { sourceId?: string }) => void)[] = [];
+    const map = {
+      on: vi.fn((type: string, fn: (event: { sourceId?: string }) => void) => type === 'error' && errors.push(fn)),
+      once: vi.fn(),
+    };
+    try {
+      buildGlMap(() => map, style);
+      for (let i = 0; i < 12; i++) errors.forEach((fn) => fn({ sourceId: GL_BASEMAP_SOURCE }));
+      expect(rasterTemplateFailed(template)).toBe(true);
+    } finally {
+      resetRasterHealth();
+    }
+  });
+
+  it('FE-MAP-GLSUP-011: a style URL adds no listener', () => {
+    const map = { on: vi.fn(), once: vi.fn() };
+    buildGlMap(() => map, 'https://tiles.openfreemap.org/styles/liberty');
+    expect(map.on).not.toHaveBeenCalled();
   });
 });
 

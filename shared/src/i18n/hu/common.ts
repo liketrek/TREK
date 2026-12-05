@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Létrehozás',
   'common.save': 'Mentés',
   'common.showMore': 'Továbbiak',
   'common.showLess': 'Kevesebb',
@@ -51,7 +52,6 @@ const common: TranslationStrings = {
   'common.change': 'Módosítás',
   'common.uploading': 'Feltöltés…',
   'common.backToPlanning': 'Vissza a tervezéshez',
-  'common.reset': 'Visszaállítás',
   'common.copy': 'Másolás',
   'common.copied': 'Másolva',
   'common.justNow': 'az imént',

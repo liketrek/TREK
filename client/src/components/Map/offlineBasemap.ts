@@ -1,6 +1,7 @@
 import { OFM_DARK, OFM_POSITRON } from '../../constants/mapDefaults';
 import { isNativeIos } from '../../native/platform';
 import { isOfflineForbiddenTemplate, isVectorStyle } from '../../utils/tileUrl';
+import { isGlRasterStyle, type GlStyle } from './glBasemap';
 import { normalizeStyleForProvider, type GlMapProvider } from './glProviders';
 
 /**
@@ -22,12 +23,16 @@ export function offlineStyleFor(dark: boolean): string {
 }
 
 /**
- * Whether a GL map can be drawn offline as configured. Only MapLibre on one of
- * the stored styles can: Mapbox has nothing stored to draw from, and another
- * OpenFreeMap style lacks its sprite and glyphs offline.
+ * Whether a GL map can be drawn offline as configured. Only MapLibre can, on
+ * one of the stored styles (another OpenFreeMap style lacks its sprite and
+ * glyphs offline) or on a raster template whose tiles the prefetch stored the
+ * way Leaflet's are; Mapbox has nothing stored to draw from. `style` is what the
+ * map draws: the slot's value, or the style a keyword resolved to.
  */
-export function glWorksOffline(provider: GlMapProvider, maplibreStyle: string | null | undefined): boolean {
-  return provider === 'maplibre-gl' && OFFLINE_STYLES.includes(normalizeStyleForProvider('maplibre-gl', maplibreStyle));
+export function glWorksOffline(provider: GlMapProvider, style: GlStyle | null | undefined): boolean {
+  if (provider !== 'maplibre-gl') return false;
+  if (isGlRasterStyle(style)) return leafletWorksOffline(style.metadata['trek:template']);
+  return OFFLINE_STYLES.includes(normalizeStyleForProvider('maplibre-gl', style));
 }
 
 /**

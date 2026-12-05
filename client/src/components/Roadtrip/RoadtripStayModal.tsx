@@ -33,7 +33,7 @@ interface RoadtripStayModalProps {
    * Zero clears it: the rail reads "no stay" and "nothing planned" as the same thing.
    * The visit rides along, so the stay lands on it and not on every visit of the place.
    */
-  onSave: (placeId: number, minutes: number, assignmentId?: number) => Promise<void> | void
+  onSave: (placeId: number, minutes: number, assignmentId?: number) => Promise<boolean | void> | boolean | void
 }
 
 /** The round minus and plus beside the number. */
@@ -90,8 +90,7 @@ export default function RoadtripStayModal({ stop, onClose, onSave }: RoadtripSta
     if (saving) return
     setSaving(true)
     try {
-      await onSave(stop.placeId, value, stop.assignmentId)
-      onClose()
+      if (await onSave(stop.placeId, value, stop.assignmentId) !== false) onClose()
     } finally {
       setSaving(false)
     }

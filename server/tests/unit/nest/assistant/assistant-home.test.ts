@@ -261,7 +261,8 @@ describe('the tools the home chat keeps', () => {
 
   it("ASTHOME-031: a journey's writes stay with the journey, also those that name only an entry", () => {
     expect(keptAtHome('read', ['entryId'], 'JourneyMcp')).toBe(true);
-    for (const className of ['JourneyMcp', 'JourneyRecordingsMcp', 'JourneyDayImportMcp']) {
+    const journeyWriters = ['JourneyMcp', 'JourneyRecordingsMcp', 'JourneyDayImportMcp', 'JourneyEntriesFromPhotosMcp'];
+    for (const className of journeyWriters) {
       expect(keptAtHome('write', ['entryId'], className), className).toBe(false);
     }
     // A Dawarich stay taken into a journal names the journey as `journalId`; one marked on the bucket list stays.

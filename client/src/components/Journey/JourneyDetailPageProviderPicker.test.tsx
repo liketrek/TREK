@@ -392,11 +392,10 @@ describe('ProviderPicker', () => {
     }
   })
 
-  it('FE-JRN-PICKER-018: the embedded variant drops the header, the add-to bar and the date captions', async () => {
-    mountPicker({ embedded: true, initialDate: '2026-03-15' })
+  it('FE-JRN-PICKER-018: entry mode opens a taller picker and keeps the entry as its target', async () => {
+    mountPicker({ entryPicker: { providers: [{ id: 'immich', name: 'Immich' }], onSelectProvider: vi.fn() }, initialDate: '2026-03-15' })
 
-    expect(await screen.findByTestId('journey-provider-picker-embedded')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Immich' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Immich' })).toHaveClass('h-full')
     expect(screen.queryByText('Add to')).not.toBeInTheDocument()
     expect(screen.queryByText('March 15, 2026')).not.toBeInTheDocument()
   })

@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'Přístup k poloze je zablokován. Zkontrolujte nastavení zařízení; nainstalovaná aplikace má vlastní oprávnění k poloze, nezávislé na prohlížeči.',
   'map.location.unavailable': 'Vaši polohu se nepodařilo zjistit.',
   'map.location.timeout': 'Zjišťování polohy trvalo příliš dlouho. Zkuste to znovu s volným výhledem na oblohu.',
+  'map.placeNames.show': 'Zobrazit názvy míst',
+  'map.placeNames.hide': 'Skrýt názvy míst',
   'map.overview.show': 'Zobrazit celou cestu',
   'map.lock.lock': 'Uzamknout zobrazení mapy',
   'map.lock.unlock': 'Nechat mapu sledovat výběr',
@@ -50,5 +52,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D potřebuje WebGL2, které tento prohlížeč nenabízí. Mapa zůstává ve 2D.',
   'map.offlineBasemap': 'Offline mapa',
   'map.offlineShowStored': 'Zobrazit offline mapu',
+  'map.templateClassic': 'Šablona mapy v klasickém 2D',
 };
 export default map;

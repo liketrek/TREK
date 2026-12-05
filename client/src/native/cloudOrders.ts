@@ -24,3 +24,42 @@ export function opensSoon(opts: { available: boolean; closed: boolean; sandbox: 
 export function refundedBeforeOpening(code: string | undefined, onPlay: boolean): boolean {
   return onPlay && code === 'ordering-closed';
 }
+
+export function isNewCloudPlan(id: string): boolean {
+  return id === 'start' || id === 'plus';
+}
+
+export interface CloudPurchaseAgreement {
+  version: string;
+  text: string;
+}
+
+/** Recheck the agreement before opening the store sheet. No agreement means no new purchase. */
+export function matchesPurchaseAgreement(
+  accepted: CloudPurchaseAgreement | null,
+  current: CloudPurchaseAgreement | null
+): boolean {
+  return (
+    accepted !== null && current !== null && accepted.version === current.version && accepted.text === current.text
+  );
+}
+
+const PLAN_NAMES: Record<string, string> = { start: 'Start', basis: 'Basis', plus: 'Plus', pro: 'Pro' };
+
+/** A verified purchase can predate the current offer and still need its instance set up. */
+export function planForUnclaimedPurchase(productId: string, code: string | undefined) {
+  if (
+    code !== 'email-invalid' &&
+    code !== 'consent-deviations' &&
+    code !== 'consent-outdated' &&
+    !code?.startsWith('slug-')
+  ) {
+    return null;
+  }
+  const match = /^cloud\.(start|basis|plus|pro)\.(monthly|yearly)$/.exec(productId);
+  const id = match?.[1];
+  if (!id) return null;
+  const name = PLAN_NAMES[id] ?? id;
+  const interval = match?.[2] === 'yearly' ? 'year' : 'month';
+  return { plan: { id, name }, interval } as const;
+}

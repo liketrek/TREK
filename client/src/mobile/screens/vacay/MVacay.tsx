@@ -1,10 +1,11 @@
-import { useRef } from 'react'
-import { Building2, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Minus, PenLine, Pencil, Plus, Settings2, Share2, ShieldCheck, Trash2, Unlink, UserPlus, Users, Palette } from 'lucide-react'
+import { useCallback, useRef } from 'react'
+import { Building2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Minus, Pencil, Plus, Settings2, Share2, ShieldCheck, Trash2, Unlink, UserPlus, Users, Palette } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import MSheet from '../../components/MSheet'
 import MIconBtn from '../../components/MIconBtn'
 import MProgress from '../../components/MProgress'
 import MDayPager from '../../components/MDayPager'
+import MFab from '../../components/MFab'
 import { useActivePill } from '../../components/useActivePill'
 import { useTranslation } from '../../../i18n'
 import { useMVacay } from './useMVacay'
@@ -26,44 +27,20 @@ const SHEET_ROW = 'flex items-center gap-3 rounded-[16px] border border-[color:v
 const WEEKDAY_KEYS_MONDAY = ['vacay.mon', 'vacay.tue', 'vacay.wed', 'vacay.thu', 'vacay.fri', 'vacay.sat', 'vacay.sun'] as const
 const WEEKDAY_KEYS_SUNDAY = ['vacay.sun', 'vacay.mon', 'vacay.tue', 'vacay.wed', 'vacay.thu', 'vacay.fri', 'vacay.sat'] as const
 
-/**
- * The seven columns of a month in the year grid, as single letters in the
- * reader's language (M T W T F S S, П В С Ч П С В), from the week's first day.
- * Narrow forms, because a column of the year grid is a few points wide and the
- * edit view's day names (Arabic spells them out) do not fit there.
- */
-function narrowWeekdays(locale: string, weekStart: number): string[] {
-  const format = new Intl.DateTimeFormat(locale, { weekday: 'narrow' })
-  // 2023-01-01 was a Sunday: day 0 of the week.
-  return Array.from({ length: 7 }, (_, i) => format.format(new Date(2023, 0, 1 + ((weekStart + i) % 7))))
-}
-
-/**
- * Mobile Vacay screen: year pill header, person card with inline entitlement
- * stepper, member/legend chips and the 12-month grid — or, in edit mode, the
- * single-month editor with quick month nav and the person/company mode
- * switch. The grid navigates (month chip or day cell open that month's editor),
- * the editor logs; the screen's own FAB in the dock centre flips back.
- */
+/** Mobile leave calendar with month navigation and direct day editing. */
 export default function MVacay() {
-  const { t, locale } = useTranslation()
+  const { t } = useTranslation()
   const v = useMVacay()
   const wide = useIsWide()
-  const edit = v.view === 'edit'
+  const calendarScroll = useRef<HTMLDivElement>(null)
+  const { goToToday } = v
+  const showToday = useCallback(() => {
+    goToToday()
+    calendarScroll.current?.scrollTo?.({ top: 0 })
+  }, [goToToday])
+  const todayLabel = t('mobileTrip.today')
 
-  // On a wide window there is no dock to hold the year/editor switch, and a
-  // circle floating over the calendar hid the days under it: it goes to the head
-  // of the rail instead, where the "+" stands on the other screens.
-  useScreenRailAction(
-    wide && !v.loading
-      ? {
-          label: edit ? t('mobileVacay.viewYear') : t('mobileVacay.editCalendar'),
-          icon: edit ? Eye : PenLine,
-          pressed: edit,
-          run: v.toggleView,
-        }
-      : null
-  )
+  useScreenRailAction(wide && !v.loading ? { label: todayLabel, icon: CalendarDays, run: showToday } : null)
 
   if (v.loading) {
     return (
@@ -75,18 +52,13 @@ export default function MVacay() {
 
   const stat = v.selectedStat
   const pct = stat && stat.total_available > 0 ? Math.round((stat.used / stat.total_available) * 100) : 0
-  const leftColor = stat && stat.remaining <= 0
-    ? (stat.remaining < 0 ? 'var(--m-st-danger)' : 'var(--m-st-pending)')
-    : v.selectedColor
   const weekdayKeys = v.weekStart === 0 ? WEEKDAY_KEYS_SUNDAY : WEEKDAY_KEYS_MONDAY
-  const weekdayLetters = narrowWeekdays(locale, v.weekStart)
   // People to pick between: fused members, or shared calendars to show or hide.
   const peopleChoosable = v.users.length > 1 || v.incomingShares.length > 0
   const legendItems = [
     ...(v.companyHolidaysEnabled ? [{ key: 'company', color: COMPANY_COLOR, label: t('mobileVacay.companyLegend') }] : []),
     ...(v.holidaysEnabled ? (v.plan?.holiday_calendars ?? []).map(cal => ({ key: `cal-${cal.id}`, color: cal.color, label: cal.label || cal.region })) : []),
   ]
-  const yearPages = v.years.map(year => ({ id: year }))
   const monthPages = v.months.map((_, slot) => ({ id: slot }))
 
   return (
@@ -104,7 +76,7 @@ export default function MVacay() {
           <button type="button" onClick={v.prevYear} aria-label={t('mobileVacay.prevYear')} className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full">
             <ChevronLeft size={17} strokeWidth={2.2} />
           </button>
-          <span className="text-[1rem] font-extrabold tabular-nums">{v.selectedYear}</span>
+          <span className="text-body font-extrabold tabular-nums">{v.selectedYear}</span>
           <button type="button" onClick={v.nextYear} aria-label={t('mobileVacay.nextYear')} className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full">
             <ChevronRight size={17} strokeWidth={2.2} />
           </button>
@@ -115,31 +87,26 @@ export default function MVacay() {
       </div>
 
       {/* Scroll container */}
-      <div className={`absolute inset-0 overflow-y-auto px-4 pt-[calc(var(--m-safe-top,12px)+44px)] pb-[calc(var(--bottom-nav-h,84px)+12px)] ${edit ? 'wide:pb-[calc(env(safe-area-inset-bottom,0px)+84px)]' : ''}`}>
+      <div ref={calendarScroll} className="absolute inset-0 overflow-y-auto px-4 pt-[calc(var(--m-safe-top,12px)+44px)] pb-[calc(var(--bottom-nav-h,84px)+68px)] wide:pb-[calc(env(safe-area-inset-bottom,0px)+84px)]">
         {/* Selected person card */}
         {v.selectedUser && stat && (
           <div className="mt-2 flex items-center gap-3 rounded-[18px] border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-[14px] py-[9px]">
             <span
-              className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-[0.875rem] font-extrabold text-white"
+              className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-body font-extrabold text-white"
               style={{ background: v.selectedColor }}
             >
               {v.selectedUser.username?.[0]?.toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[0.875rem] font-extrabold">{v.selectedUser.username}</div>
-              <MProgress value={pct} color={v.selectedColor} className="mt-[6px]" />
-              {/* Used, carried over and comp days all fit on a desktop sidebar; on a
-                  phone they turn into four scraps of 9px text. Only the number you
-                  act on stays — the rest is a tap away in the entitlement view. */}
-              <div className="mt-[6px] flex items-center">
-                <span
-                  className="inline-flex items-center gap-[3px] rounded-full px-[8px] py-[2px] font-geist text-[0.625rem] font-bold"
-                  style={{ background: `${leftColor}1f`, border: `1px solid ${leftColor}47`, color: leftColor }}
-                >
-                  <span className="font-extrabold tabular-nums">{fmtDays(stat.remaining)}</span>
-                  {t('mobileVacay.left')}
+              <div className="truncate text-body font-bold" title={v.selectedUser.username}>{v.selectedUser.username}</div>
+              <p className="mt-0.5 text-caption text-m-muted">
+                <span className={`font-semibold tabular-nums ${stat.remaining < 0 ? 'text-danger' : 'text-m-ink'}`}>
+                  {fmtDays(stat.remaining)}
                 </span>
-              </div>
+                <span className="tabular-nums"> / {fmtDays(stat.total_available)}</span>
+                {' '}{t('mobileVacay.left')}
+              </p>
+              <MProgress value={pct} color={v.selectedColor} className="mt-1.5" />
             </div>
             <div className="flex flex-none items-center gap-1">
               <button
@@ -151,8 +118,8 @@ export default function MVacay() {
                 <Minus size={15} strokeWidth={2.4} />
               </button>
               <div className="min-w-[40px] text-center">
-                <div className="text-[1.1875rem] font-extrabold leading-none tabular-nums">{stat.vacation_days}</div>
-                <div className="font-geist text-[0.5rem] font-bold uppercase tracking-[.06em] text-m-faint">
+                <div className="text-subtitle font-extrabold leading-none tabular-nums">{stat.vacation_days}</div>
+                <div className="font-geist text-caption font-bold uppercase tracking-[.06em] text-m-faint">
                   {t('vacay.entitlementDays')}
                 </div>
               </div>
@@ -211,114 +178,57 @@ export default function MVacay() {
           </div>
         )}
 
-        {/* Year grid */}
-        {/* Swipe between the plan's years, like pages. The neighbouring year
-            draws its calendar at once; its entries arrive once it lands. */}
-        {!edit && (
-          <MDayPager
-            inFlow
-            days={yearPages}
-            selectedDayId={v.selectedYear}
-            onSelectDay={v.selectYear}
-            describeDay={i => String(v.years[i] ?? '')}
-            renderDay={pageYear => (
-          <div className="grid grid-cols-2 gap-[10px] wide:grid-cols-3 split:grid-cols-4">
-            {/* Twelve months from the window start (#737) — Jan–Dec on a calendar
-                year, Jul–Jun once the leave year is shifted. */}
-            {v.monthsFor(pageYear ?? v.selectedYear).map(({ year, month }, slot) => (
-              <div key={`${year}-${month}`} className="rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] p-2">
-                {/* The month name is the comfortable way into the editor: the mini
-                    cells below it are ~21px on a phone, precise enough to navigate
-                    with but not to aim at (#1811). Same chip as the edit view's
-                    month nav, so it reads as tappable. */}
-                <button
-                  type="button"
-                  onClick={() => v.openMonthSlot(slot)}
-                  className="mb-[6px] w-full rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] py-[6px] text-center text-[length:calc(12px*var(--fs-scale-body,1))] font-extrabold capitalize shadow-[0_4px_12px_-8px_rgba(0,0,0,.25)] backdrop-blur-[24px] backdrop-saturate-[1.7] transition-transform active:scale-[.97]"
-                >
-                  {v.monthNamesShort[slot]}
-                </button>
-                {/* The columns named, where a wide window gives them room for it. */}
-                <div aria-hidden="true" className="mb-[2px] hidden grid-cols-7 gap-[2px] wide:grid">
-                  {weekdayLetters.map((letter, i) => (
-                    <span key={i} className="text-center font-geist text-[length:calc(8px*var(--fs-scale-caption,1))] font-bold uppercase text-m-faint">{letter}</span>
-                  ))}
+        <MonthQuickNav names={v.monthNamesShort} slot={v.monthSlot} onPick={v.setMonthSlot} />
+        {/* Swipe between the months of the window, like pages. */}
+        <MDayPager
+          inFlow
+          days={monthPages}
+          selectedDayId={v.monthSlot}
+          onSelectDay={v.setMonthSlot}
+          describeDay={i => v.monthNameLongFor(i)}
+          renderDay={pageSlot => {
+            const slot = pageSlot ?? v.monthSlot
+            const m = v.months[slot] ?? v.activeMonth
+            return (
+              <div className="rounded-[18px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] p-[11px]">
+                <div className="mb-3 flex items-center gap-2 pb-1">
+                  <button type="button" onClick={v.prevMonth} aria-label={t('mobileVacay.prevMonth')} className="m-round-control flex size-10 items-center justify-center rounded-full bg-m-ic">
+                    <ChevronLeft size={19} strokeWidth={2.2} className="rtl:rotate-180" />
+                  </button>
+                  <span className="flex-1 text-center text-[length:calc(16px*var(--fs-scale-body,1))] font-extrabold capitalize">{v.monthNameLongFor(slot)}</span>
+                  <button type="button" onClick={v.nextMonth} aria-label={t('mobileVacay.nextMonth')} className="m-round-control flex size-10 items-center justify-center rounded-full bg-m-ic">
+                    <ChevronRight size={19} strokeWidth={2.2} className="rtl:rotate-180" />
+                  </button>
                 </div>
-                <MVacayMonth
-                  year={year}
-                  month={month}
-                  variant="mini"
-                  weekStart={v.weekStart}
-                  ctx={v.dayCtx}
-                  tripDates={v.tripDates}
-                  tripDotColor={v.tripDotColor}
-                  onDayTap={v.handleDayTap}
-                />
-              </div>
+                <div className="mb-[5px] grid grid-cols-7 gap-[2px]">
+                  {weekdayKeys.map(key => (
+                    <span key={key} className="min-w-0 truncate text-center text-caption font-semibold uppercase tracking-wide text-m-muted">{t(key)}</span>
             ))}
           </div>
-            )}
+          <MVacayMonth
+            year={m.year}
+            month={m.month}
+            variant="full"
+            weekStart={v.weekStart}
+            ctx={v.dayCtx}
+            tripDates={v.tripDates}
+            tripDotColor={v.tripDotColor}
+            onDayTap={v.handleDayTap}
           />
-        )}
-
-        {/* Edit view: month quick nav + single month */}
-        {edit && (
-          <>
-            {/* One glass surface for the twelve months, the picked one under a pill
-                that glides to it, across the rows too. */}
-            <MonthQuickNav names={v.monthNamesShort} slot={v.monthSlot} onPick={v.setMonthSlot} />
-            {/* Swipe between the months of the window, like pages. */}
-            <MDayPager
-              inFlow
-              days={monthPages}
-              selectedDayId={v.monthSlot}
-              onSelectDay={v.setMonthSlot}
-              describeDay={i => v.monthNameLongFor(i)}
-              renderDay={pageSlot => {
-                const slot = pageSlot ?? v.monthSlot
-                const m = v.months[slot] ?? v.activeMonth
-                return (
-            <div className="rounded-[18px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] p-[11px]">
-              <div className="mb-[7px] flex items-center gap-2">
-                <button type="button" onClick={v.prevMonth} aria-label={t('mobileVacay.prevMonth')} className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[color:var(--m-ic)]">
-                  <ChevronLeft size={16} strokeWidth={2.2} />
-                </button>
-                <span className="flex-1 text-center text-[length:calc(16px*var(--fs-scale-body,1))] font-extrabold capitalize">{v.monthNameLongFor(slot)}</span>
-                <button type="button" onClick={v.nextMonth} aria-label={t('mobileVacay.nextMonth')} className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[color:var(--m-ic)]">
-                  <ChevronRight size={16} strokeWidth={2.2} />
-                </button>
-              </div>
-              <div className="mb-[5px] grid grid-cols-7 gap-[2px]">
-                {weekdayKeys.map(key => (
-                  <span key={key} className="text-center font-geist text-[0.53125rem] font-bold text-m-faint">{t(key)}</span>
-                ))}
-              </div>
-              <MVacayMonth
-                year={m.year}
-                month={m.month}
-                variant="full"
-                weekStart={v.weekStart}
-                ctx={v.dayCtx}
-                tripDates={v.tripDates}
-                tripDotColor={v.tripDotColor}
-                onDayTap={v.handleDayTap}
-              />
-            </div>
-                )
-              }}
-            />
-          </>
-        )}
+        </div>
+            )
+          }}
+        />
       </div>
 
-      {/* Mode switch (edit only) */}
-      {edit && v.selectedUser && (
+      {/* Day entry modes */}
+      {v.selectedUser && (
         <div className="m-span-x fixed z-[30] flex justify-center bottom-[calc(var(--bottom-nav-h,84px)+2px)] wide:bottom-[calc(env(safe-area-inset-bottom,0px)+16px)]">
           <div className="flex items-center gap-[5px] rounded-full border border-[color:var(--m-shbr)] bg-[color:var(--m-sheet)] p-[5px] shadow-[0_12px_30px_-12px_rgba(0,0,0,.4)]">
             <button
               type="button"
               onClick={() => v.setMode('vacation')}
-              className={`flex items-center gap-[6px] whitespace-nowrap rounded-full px-[14px] py-2 text-[0.78125rem] font-bold ${
+              className={`flex items-center gap-[6px] whitespace-nowrap rounded-full px-[14px] py-2 text-control font-bold ${
                 v.mode === 'vacation' ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'
               }`}
             >
@@ -329,7 +239,7 @@ export default function MVacay() {
               <button
                 type="button"
                 onClick={() => v.setMode('company')}
-                className={`flex items-center gap-[6px] whitespace-nowrap rounded-full px-[14px] py-2 text-[0.78125rem] font-bold ${
+                className={`flex items-center gap-[6px] whitespace-nowrap rounded-full px-[14px] py-2 text-control font-bold ${
                   v.mode === 'company' ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'
                 }`}
               >
@@ -371,32 +281,20 @@ export default function MVacay() {
               }`}
             >
               {/* The orange corner dot a half day carries in the grid (#552). */}
-              <span className="rounded-full bg-[#f97316]" style={{ width: 15, height: 15 }} />
+              <span className="rounded-full bg-[color:var(--m-st-pending)]" style={{ width: 15, height: 15 }} />
             </button>
           </div>
         </div>
       )}
 
-      {/* View/edit FAB. It sits in the dock's centre slot, which MBottomNav leaves
-          empty on /vacay so this stays the only action there (#1811). A wide
-          window has the rail instead, and the switch stands at its head. */}
       {!wide && (
-      <button
-        type="button"
-        onClick={v.toggleView}
-        aria-label={edit ? t('mobileVacay.viewYear') : t('mobileVacay.editCalendar')}
-        className={`fixed start-[calc(50%+var(--m-rail-w,0px)/2-28px)] z-50 flex h-14 w-14 items-center justify-center rounded-full transition-[background,color] duration-300 ease-in-out bottom-[calc(env(safe-area-inset-bottom,0px)+15px)] ${
-          edit
-            ? 'border-2 border-[color:var(--m-act)] bg-[color:var(--m-sheetop)] text-m-ink'
-            : 'bg-m-act text-m-actfg shadow-[0_8px_20px_-6px_rgba(0,0,0,.4)]'
-        }`}
-      >
-        <span className={`flex transition-transform duration-[380ms] ease-[cubic-bezier(.34,1.56,.64,1)] ${edit ? 'rotate-180' : 'rotate-0'}`}>
-          {edit
-            ? <Eye size={24} strokeWidth={2.3} />
-            : <PenLine size={24} strokeWidth={2.3} />}
-        </span>
-      </button>
+        <MFab
+          onClick={showToday}
+          ariaLabel={todayLabel}
+          className="fixed start-[calc(50%-28px)] bottom-[calc(env(safe-area-inset-bottom,0px)+15px)] z-50"
+        >
+          <CalendarDays size={23} strokeWidth={2.3} aria-hidden />
+        </MFab>
       )}
 
       {/* Sheets */}
@@ -500,11 +398,11 @@ function MVacayIncomingInvite({ invites, onAccept, onDecline }: {
     <MSheet open={Boolean(inv)} onClose={() => {}} variant="card" material="glass" ariaLabel={t('vacay.inviteTitle')}>
       {inv && (
         <div className="px-[18px] pb-[18px] pt-5 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[color:var(--m-ic)] text-[1.125rem] font-extrabold">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[color:var(--m-ic)] text-subtitle font-extrabold">
             {inv.owner_username?.[0]?.toUpperCase()}
           </span>
-          <div className="mt-3 text-[1.0625rem] font-bold">{t('vacay.inviteTitle')}</div>
-          <div className="mt-1 font-geist text-[0.75rem] text-m-muted">
+          <div className="mt-3 text-subtitle font-bold">{t('vacay.inviteTitle')}</div>
+          <div className="mt-1 font-geist text-caption text-m-muted">
             <span className="font-bold text-m-ink">{inv.owner_username}</span> {t('vacay.inviteWantsToFuse')}
           </div>
           <div className="mt-3 flex flex-col gap-[6px] text-start">
@@ -518,14 +416,14 @@ function MVacayIncomingInvite({ invites, onAccept, onDecline }: {
             <button
               type="button"
               onClick={() => onDecline(inv.plan_id)}
-              className="flex-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] py-[10px] text-[0.78125rem] font-semibold"
+              className="flex-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] py-[10px] text-control font-semibold"
             >
               {t('vacay.decline')}
             </button>
             <button
               type="button"
               onClick={() => onAccept(inv.plan_id)}
-              className="flex-1 rounded-full bg-m-act py-[10px] text-[0.78125rem] font-semibold text-m-actfg"
+              className="flex-1 rounded-full bg-m-act py-[10px] text-control font-semibold text-m-actfg"
             >
               {t('vacay.acceptFusion')}
             </button>
@@ -540,12 +438,12 @@ function FuseInfo({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
     <div className="flex items-start gap-[9px] rounded-xl bg-[color:var(--m-ic)] px-3 py-2">
       <Icon size={14} strokeWidth={2} className="mt-[1px] flex-none text-m-muted" />
-      <span className="font-geist text-[0.6875rem] leading-snug">{text}</span>
+      <span className="font-geist text-caption leading-snug">{text}</span>
     </div>
   )
 }
 
-/** The editor's month picker: the window's twelve months on one glass surface. */
+/** The leave year's twelve months on one glass surface. */
 function MonthQuickNav({ names, slot, onPick }: { names: string[]; slot: number; onPick: (slot: number) => void }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const pill = useActivePill(trackRef, '[data-active="true"]', `${slot}:${names.length}`, true)

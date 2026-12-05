@@ -310,6 +310,32 @@ describe('journeyStore', () => {
     spy.mockRestore();
   });
 
+  it('FE-STORE-JOURNEY-013c: a converted HEIC sends the capture it held beside the file, a plain JPEG nothing (#3120)', async () => {
+    useJourneyStore.setState({ current: buildJourneyDetail({ id: 50, entries: [buildEntry({ id: 100, photos: [] })] }) });
+    const entrySpy = vi.spyOn(journeyApi, 'uploadPhotos').mockResolvedValue({ photos: [] } as never);
+    const gallerySpy = vi.spyOn(journeyApi, 'uploadGalleryPhotos').mockResolvedValue({ photos: [] } as never);
+    const converted = Object.assign(new File(['x'], 'IMG_1.jpg', { type: 'image/jpeg' }), {
+      capture: { takenAt: '2026-05-30T13:52:19.000Z', lat: 64.1466, lng: -21.9426 },
+    });
+    const plain = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
+
+    await useJourneyStore.getState().uploadPhotos(100, [converted]);
+    await useJourneyStore.getState().uploadGalleryPhotos(50, [converted, plain]);
+
+    const sent = [entrySpy.mock.calls[0][1], ...gallerySpy.mock.calls.map(call => call[1])] as FormData[];
+    const nameOf = (fd: FormData) => (fd.get('photos') as File).name;
+    for (const fd of sent.filter(fd => nameOf(fd) === 'IMG_1.jpg')) {
+      expect(fd.get('taken_at')).toBe('2026-05-30T13:52:19.000Z');
+      expect(fd.get('lat')).toBe('64.1466000');
+      expect(fd.get('lng')).toBe('-21.9426000');
+    }
+    expect(sent.filter(fd => nameOf(fd) === 'IMG_1.jpg')).toHaveLength(2);
+    const plainSent = sent.find(fd => nameOf(fd) === 'p.jpg');
+    expect(plainSent && [...plainSent.keys()]).toEqual(['photos']);
+    entrySpy.mockRestore();
+    gallerySpy.mockRestore();
+  });
+
   /*
    * A picture uploaded onto an entry is a gallery row as well: the entry only
    * holds a link to it. Studio's content browser reads the gallery, so without

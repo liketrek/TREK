@@ -120,7 +120,7 @@ describe('MToursSelectionList', () => {
   it('says once that tours are planned on a bigger screen, and counts in German', () => {
     render(<List planner={planner({ t: translate(de) })} shell={shell()} />)
     // The badge reads the app's language, English in this suite.
-    expect(screen.getByText('Planned on desktop')).toBeInTheDocument()
+    expect(screen.getByText('Plan tours on desktop')).toBeInTheDocument()
     expect(screen.getByText('1 Tour')).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/\b(tours|mobileTrip)\.[a-zA-Z]/)
   })
@@ -129,13 +129,14 @@ describe('MToursSelectionList', () => {
     render(<List planner={planner({ tours: [], t: translate(de) })} shell={shell()} />)
     expect(screen.getByText('Noch keine Touren')).toBeInTheDocument()
     expect(screen.getByText(de['mobileTrip.toursEmptyBody'] as string)).toBeInTheDocument()
-    expect(screen.getByText('Planned on desktop')).toBeInTheDocument()
+    expect(screen.getByText('Plan tours on desktop')).toBeInTheDocument()
   })
 
   it('narrows the list by a facet and widens it again', () => {
     const other = { ...tour, place_id: 43, name: 'Other', max_hiking_difficulty: 4 }
     render(<List planner={planner({ tours: [tour, other] })} shell={shell()} />)
 
+    fireEvent.click(screen.getByRole('button', { name: en['places.filters'] as string }))
     fireEvent.click(screen.getByRole('button', { name: /^T4\s*\d+$/ }))
     expect(screen.getByText('Other')).toBeInTheDocument()
     expect(screen.queryByText(tour.name)).not.toBeInTheDocument()

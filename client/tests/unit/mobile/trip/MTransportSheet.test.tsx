@@ -65,10 +65,10 @@ describe('MTransportSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-TRSH-003: shows title, airline meta and the endpoint route in the subline', () => {
+  it('FE-MOB-TRSH-003: shows the airline and flight number under the title, with endpoints in the schedule', () => {
     render(<MTransportSheet planner={makePlanner()} shell={makeShell()} />)
     expect(screen.getByRole('dialog', { name: 'FRA → HND' })).toBeInTheDocument()
-    expect(screen.getByText('Lufthansa · LH 716 · Frankfurt (FRA) → Tokyo (HND)')).toBeInTheDocument()
+    expect(screen.getByText('Lufthansa, LH 716')).toBeInTheDocument()
   })
 
   it('FE-MOB-TRSH-004: falls back to the formatted date when the booking has no endpoints', () => {
@@ -85,6 +85,21 @@ describe('MTransportSheet', () => {
     expect(screen.getByText('Tokyo (HND)')).toBeInTheDocument()
     expect(screen.getByText('31A')).toBeInTheDocument()
     expect(screen.getByText('Seat')).toBeInTheDocument()
+  })
+
+  it('shows a restaurant booking’s location, date, time and confirmation together', () => {
+    const res = {
+      ...FLIGHT, type: 'restaurant', title: 'Dinner booking', location: 'Shibuya, Tokyo',
+      status: 'confirmed', endpoints: [], metadata: null, reservation_time: '2026-05-01T19:00',
+      reservation_end_time: null, confirmation_number: 'ABCDefg',
+    } as unknown as Reservation
+    render(<MTransportSheet planner={makePlanner({ reservations: [res] })} shell={makeShell()} />)
+    expect(screen.getByText('Shibuya, Tokyo')).toBeInTheDocument()
+    expect(screen.getByText('19:00').parentElement).toHaveTextContent('Fri, May 1')
+    expect(screen.getByText('Confirmed')).toBeInTheDocument()
+    expect(screen.getByText('Booking status')).toBeInTheDocument()
+    expect(screen.getByText('Booking Code')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '#ABCDefg' })).toBeInTheDocument()
   })
 
   it('FE-MOB-TRSH-006: renders the ISO reservation time in the 12h format and the generic time label', () => {
@@ -609,7 +624,7 @@ describe('MTransportSheet', () => {
     it('FE-MOB-TRSH-041: a flight with an airline but no route and no time names its date in the subline', () => {
       const res = { ...FLIGHT, endpoints: [], reservation_time: '2026-05-01', reservation_end_time: null } as unknown as Reservation
       render(<MTransportSheet planner={makePlanner({ days: DAYS, reservations: [res] })} shell={makeShell()} />)
-      expect(screen.getByText('Lufthansa · LH 716 · Fri, May 1')).toBeInTheDocument()
+      expect(screen.getByText('Lufthansa, LH 716, Fri, May 1')).toBeInTheDocument()
     })
 
     it('FE-MOB-TRSH-042: a transport with a route but no times yet names the date of its linked day', () => {
@@ -622,7 +637,7 @@ describe('MTransportSheet', () => {
         ],
       } as unknown as Reservation
       render(<MTransportSheet planner={makePlanner({ days: DAYS, reservations: [res] })} shell={makeShell()} />)
-      expect(screen.getByText('Piraeus → Naxos · Sat, May 2')).toBeInTheDocument()
+      expect(screen.getByText('Piraeus → Naxos, Sat, May 2')).toBeInTheDocument()
     })
 
     it('FE-MOB-TRSH-043: with the live card in place of the time boxes, the subline names the date', () => {
@@ -639,7 +654,7 @@ describe('MTransportSheet', () => {
       useFlightLiveStore.setState({ trips: { 1: { enabled: true, attribution: null, legs: { [legKey(7, 0)]: soon } } } })
       render(<MTransportSheet planner={makePlanner({ days: DAYS })} shell={makeShell()} />)
       expect(screen.queryByText('10:20')).not.toBeInTheDocument()
-      expect(screen.getByText(/Frankfurt \(FRA\) → Tokyo \(HND\) · Fri, May 1/)).toBeInTheDocument()
+      expect(screen.getByText(/Frankfurt \(FRA\) → Tokyo \(HND\), Fri, May 1/)).toBeInTheDocument()
     })
 
     // Each box stands on its own in the row, so a same-day trip keeps the date on both

@@ -106,11 +106,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'この旅行だけで機能をオンまたはオフにします。旅行の全員に適用されます。',
   'trip.addons.thisTripOnly': 'この旅行のみ',
   'trip.form.coverTitle': 'カバー画像',
-  'trip.form.coverHint': '旅行のカードとプランナーの上部に表示されます。',
   'trip.form.aboutTitle': '名前と説明',
-  'trip.form.aboutHint': '旅行の名前と内容。',
   'trip.form.whenTitle': '日付と通貨',
-  'trip.form.whenHint': '旅行の期間、支払う通貨、リマインドのタイミング。',
   'trip.tabs.journal': 'ジャーナル',
   'trip.journal.title': 'ジャーナル',
   'trip.journal.hint':

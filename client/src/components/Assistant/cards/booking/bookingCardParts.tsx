@@ -15,6 +15,7 @@ import {
   LogOut,
   MapPin,
   Moon,
+  Paperclip,
   Route,
   Ticket,
   Wallet,
@@ -23,7 +24,16 @@ import {
 import { useRef, type ReactNode } from 'react';
 
 import { useTranslation } from '../../../../i18n';
-import { ReviewPill, toneColor, toneTint, TypeTile } from '../../../Planner/bookings/bookingParts';
+import {
+  Block,
+  BOX,
+  Eyebrow,
+  fs,
+  ReviewPill,
+  toneColor,
+  toneTint,
+  TypeTile,
+} from '../../../Planner/bookings/bookingParts';
 import { typeInfo } from '../../../Planner/bookings/bookingsModel';
 import { SoftPill, TimePill, type PillTone } from '../../../Planner/planParts';
 import { Tooltip } from '../../../shared/Tooltip';
@@ -101,13 +111,13 @@ function StayPhoto({ item, body, size, tile }: { item: BookingItem; body: Bookin
 }
 
 /** The lead of the head band: a stay's photo (56, 44 when compact), else the type tile. */
-function HeadLead({ item }: { item: BookingItem }) {
+function HeadLead({ item, proposal }: { item: BookingItem; proposal: boolean }) {
   const { density } = useAssistantView();
   const compact = density === 'compact';
   if (item.body.shape === 'stay') {
     return <StayPhoto item={item} body={item.body} size={compact ? 44 : 56} tile={compact ? 32 : 40} />;
   }
-  return <TypeTile type={item.type} size={compact ? 24 : 28} />;
+  return <TypeTile type={item.type} size={proposal ? 34 : compact ? 24 : 28} />;
 }
 
 /**
@@ -115,22 +125,39 @@ function HeadLead({ item }: { item: BookingItem }) {
  * title), the title, the review mark, the status dot and the card's actions,
  * on the tint of the status as on the planner's booking cards.
  */
-export function BookingHead({ item, card, actions }: { item: BookingItem; card: Card; actions?: ReactNode }) {
+export function BookingHead({
+  item,
+  card,
+  actions,
+  actionLabel,
+}: {
+  item: BookingItem;
+  card: Card;
+  actions?: ReactNode;
+  actionLabel?: string;
+}) {
   const { t } = useTranslation();
   const tone = toneOfItem(item);
   const removed = card.change === 'remove';
-  const address = item.body.shape === 'stay' ? item.body.address : null;
+  const proposal = !!actionLabel;
+  const address =
+    item.body.shape === 'stay'
+      ? item.body.address
+      : proposal && item.body.shape === 'venue'
+        ? item.body.location
+        : null;
   return (
     <div
-      className="flex items-center gap-2 border-b border-edge-faint px-3 py-2"
+      className={`flex items-center gap-2.5 border-b border-edge-faint px-3 ${actionLabel ? 'py-3' : 'py-2'}`}
       style={{ background: tone ? toneTint(tone) : undefined }}
     >
-      <HeadLead item={item} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <HeadLead item={item} proposal={proposal} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {actionLabel && <Eyebrow>{actionLabel}</Eyebrow>}
         <span className="flex min-w-0 items-center gap-1.5">
           <bdi
             title={item.title}
-            className={`line-clamp-2 text-body font-semibold leading-tight text-content ${removed ? 'line-through' : ''}`}
+            className={`line-clamp-2 text-body leading-tight text-content ${proposal ? 'font-bold' : 'font-semibold'} ${removed ? 'line-through' : ''}`}
           >
             {item.title}
           </bdi>
@@ -138,16 +165,189 @@ export function BookingHead({ item, card, actions }: { item: BookingItem; card: 
           {isChanged(card, item, 'title') && <ChangedDot />}
           {removed && <span className="sr-only">{t('assistant.card.common.willDelete')}</span>}
         </span>
-        {address && (
-          <bdi title={address} className="line-clamp-2 text-caption text-content-muted">
-            {address}
-          </bdi>
-        )}
-      </span>
-      <StatusMark item={item} />
+        {address &&
+          (proposal ? (
+            <span className="mt-0.5 flex items-start gap-1.5 text-caption text-content-muted">
+              <MapPin size={12} className="mt-0.5 flex-none" aria-hidden="true" />
+              <bdi title={address} className="line-clamp-2 break-words">
+                {address}
+              </bdi>
+            </span>
+          ) : (
+            <bdi title={address} className="line-clamp-2 text-caption text-content-muted">
+              {address}
+            </bdi>
+          ))}
+      </div>
+      {!actionLabel && <StatusMark item={item} />}
       {isChanged(card, item, 'status') && <ChangedDot />}
       {actions}
     </div>
+  );
+}
+
+/** A proposal shows the facts in the same order as the booking editor. */
+const PROPOSAL_FACTS = 'm-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2';
+const PROPOSAL_FIELD_TEXT = fs(12.5, 'body');
+
+function ProposalFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="mb-[3px]">
+        <Eyebrow>{label}</Eyebrow>
+      </dt>
+      <dd
+        className={`${BOX} m-0 flex min-h-9 flex-wrap items-center gap-x-1.5 gap-y-0.5 break-words px-2.5 py-[7px] font-semibold tabular-nums text-content`}
+        style={PROPOSAL_FIELD_TEXT}
+      >
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+export function VenueProposalBody({ body }: { body: BookingVenue }) {
+  const { t } = useTranslation();
+  const format = useBookingFormat();
+  const day = format.day(body.day);
+  const dayNumber = format.dayNumber(body.day);
+  return (
+    (day || body.starts || body.ends) && (
+      <dl className={PROPOSAL_FACTS}>
+        {day && (
+          <ProposalFact label={t(body.day?.date ? 'reservations.date' : 'reservations.timeline.day')}>
+            <bdi>{day}</bdi>
+            {dayNumber && <span className="text-caption font-normal text-content-muted">{dayNumber}</span>}
+          </ProposalFact>
+        )}
+        {body.starts && (
+          <ProposalFact label={t('reservations.startTime')}>
+            <bdi>{format.clock(body.starts)}</bdi>
+          </ProposalFact>
+        )}
+        {body.ends && (
+          <ProposalFact label={t('reservations.endTime')}>
+            <bdi>{format.clock(body.ends)}</bdi>
+          </ProposalFact>
+        )}
+      </dl>
+    )
+  );
+}
+
+export function StayProposalBody({ body }: { body: BookingStay }) {
+  const { t } = useTranslation();
+  const format = useBookingFormat();
+  const checkIn = body.checkIn;
+  const checkOut = body.checkOut;
+  return (
+    <>
+      {(checkIn || checkOut) && (
+        <dl className={PROPOSAL_FACTS}>
+          {checkIn && (
+            <ProposalFact label={t('assistant.change.label.checkIn')}>
+              <bdi>{format.day(checkIn.day)}</bdi>
+              {checkIn.from && (
+                <bdi className="text-caption">
+                  {format.clock(checkIn.from)}
+                  {checkIn.until ? ` – ${format.clock(checkIn.until)}` : ''}
+                </bdi>
+              )}
+            </ProposalFact>
+          )}
+          {checkOut && (
+            <ProposalFact label={t('assistant.change.label.checkOut')}>
+              <bdi>{format.day(checkOut.day)}</bdi>
+              {checkOut.by && <bdi className="text-caption">{format.clock(checkOut.by)}</bdi>}
+            </ProposalFact>
+          )}
+        </dl>
+      )}
+      {!!body.nights && (
+        <p className="m-0 flex items-center gap-1.5 text-body text-content-secondary">
+          <Moon size={14} aria-hidden="true" />
+          {t('assistant.card.booking.nights', { count: body.nights })}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function BookingProposalFooter({
+  item,
+  notes,
+  reference,
+  receipt,
+}: {
+  item: BookingItem;
+  notes?: string;
+  reference?: string;
+  receipt?: string;
+}) {
+  const { t } = useTranslation();
+  const format = useBookingFormat();
+  const tone = toneOfItem(item);
+  return (
+    <>
+      {reference && (
+        <dl className="m-0">
+          <ProposalFact label={t('reservations.confirmationCode')}>
+            <bdi dir="ltr" className="min-w-0 break-all font-geist">
+              {reference}
+            </bdi>
+          </ProposalFact>
+        </dl>
+      )}
+      {notes && (
+        <Block label={t('assistant.change.label.notes')}>
+          <p
+            className={`${BOX} m-0 whitespace-pre-wrap break-words px-2.5 py-[7px] text-content-secondary`}
+            style={PROPOSAL_FIELD_TEXT}
+          >
+            <bdi>{notes}</bdi>
+          </p>
+        </Block>
+      )}
+      {receipt && (
+        <Block label={t('assistant.change.label.attachedTo')}>
+          <span
+            className={`${BOX} flex min-w-0 items-center gap-1.5 px-2.5 py-[7px] text-content-secondary`}
+            style={PROPOSAL_FIELD_TEXT}
+          >
+            <Paperclip size={14} aria-hidden="true" className="flex-none" />
+            <bdi className="min-w-0 break-words">{receipt}</bdi>
+          </span>
+        </Block>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-edge-faint pt-2.5 text-caption text-content-secondary">
+        <span className="font-semibold">{t(typeInfo(item.type).labelKey)}</span>
+        {item.status && tone && (
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2 w-2 flex-none rounded-full"
+              style={{ background: toneColor(tone) }}
+              aria-hidden="true"
+            />
+            {t(STATUS_LABEL[item.status].labelKey)}
+          </span>
+        )}
+        {item.hasReference && !reference && (
+          <span className="inline-flex items-center gap-1.5">
+            <BadgeCheck size={14} aria-hidden="true" className="flex-none text-success" />
+            {t('reservations.confirmationCode')}
+          </span>
+        )}
+        {item.price && (
+          <bdi className="ms-auto font-semibold tabular-nums text-content">{format.money(item.price)}</bdi>
+        )}
+        {item.travelers.length > 0 && (
+          <span className="flex flex-none items-center gap-1">
+            <PeopleStack people={item.travelers} />
+            {item.moreTravelers > 0 && <span className="font-semibold tabular-nums">+{item.moreTravelers}</span>}
+          </span>
+        )}
+      </div>
+    </>
   );
 }
 

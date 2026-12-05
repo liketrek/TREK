@@ -4,7 +4,7 @@ import {
   Sun, CloudSun, Cloud, CloudRain, CloudLightning, Snowflake,
   ThumbsUp, ThumbsDown,
 } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import JournalBody from './JournalBody'
 import { useTranslation } from '../../i18n'
 import { formatLocationName } from '../../utils/formatters'
@@ -67,9 +67,11 @@ interface Props {
   onEdit: () => void
   onDelete: () => void
   onPhotoClick: (photos: JourneyPhoto[], index: number) => void
+  /** The comment thread under the entry (#1702), drawn by the screen that opened it. */
+  comments?: ReactNode
 }
 
-export default function MobileEntryView({ entry, readOnly, publicPhotoUrl, onClose, onEdit, onDelete, onPhotoClick }: Props) {
+export default function MobileEntryView({ entry, readOnly, publicPhotoUrl, onClose, onEdit, onDelete, onPhotoClick, comments }: Props) {
   const { t, locale } = useTranslation()
   const photos = entry.photos || []
   const mood = entry.mood ? MOOD_CONFIG[entry.mood] : null
@@ -102,6 +104,7 @@ export default function MobileEntryView({ entry, readOnly, publicPhotoUrl, onClo
             </button>
             <button type="button"
               onClick={() => { onClose(); onDelete(); }}
+              aria-label={t('common.delete')}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400 transition-colors"
             >
               <Trash2 size={15} />
@@ -292,6 +295,8 @@ export default function MobileEntryView({ entry, readOnly, publicPhotoUrl, onClo
               )}
             </div>
           )}
+
+          {comments && <div className="mt-6 border-t border-edge-faint pt-4">{comments}</div>}
         </div>
       </div>
     </div >

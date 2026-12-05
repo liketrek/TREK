@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Skapa',
   'common.datepicker.prevMonth': 'Föregående månad',
   'common.datepicker.nextMonth': 'Nästa månad',
   'common.datepicker.prevYear': 'Föregående år',
@@ -66,7 +67,6 @@ const common: TranslationStrings = {
   'common.change': 'Ändra',
   'common.uploading': 'Laddar upp…',
   'common.backToPlanning': 'Tillbaka till planering',
-  'common.reset': 'Återställ',
   'common.expand': 'Expandera',
   'common.collapse': 'Dölj',
   'common.copy': 'Kopiera',

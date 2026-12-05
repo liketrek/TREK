@@ -14,6 +14,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': '파일 보기',
   'reservations.editTitle': '예약 편집',
   'reservations.status': '상태',
+  'reservations.bookingStatus': '예약 상태',
   'reservations.datetime': '날짜 및 시간',
   'reservations.startTime': '시작 시간',
   'reservations.endTime': '종료 시간',

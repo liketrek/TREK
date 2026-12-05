@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Vytvořit',
   'common.save': 'Uložit',
   'common.showMore': 'Zobrazit více',
   'common.showLess': 'Zobrazit méně',
@@ -51,7 +52,6 @@ const common: TranslationStrings = {
   'common.change': 'Změnit',
   'common.uploading': 'Nahrávání…',
   'common.backToPlanning': 'Zpět k plánování',
-  'common.reset': 'Resetovat',
   'common.copy': 'Kopírovat',
   'common.copied': 'Zkopírováno',
   'common.justNow': 'právě teď',

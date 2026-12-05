@@ -48,6 +48,18 @@ const th: NotificationLocale = {
       title: 'คำเชิญให้แชร์คอลเลกชัน',
       body: `${p.actor} เชิญคุณให้แชร์คอลเลกชัน เปิด TREK เพื่อยอมรับหรือปฏิเสธ`,
     }),
+    journey_invite: (p) => ({
+      title: `คำเชิญเข้าร่วมการเดินทาง: "${p.journey}"`,
+      body: `${p.actor} เพิ่มคุณในการเดินทาง "${p.journey}" แล้ว เปิด TREK เพื่อดู`,
+    }),
+    journey_comment: (p) => ({
+      title: `ความคิดเห็นใหม่ใน "${p.journey}"`,
+      body: `${p.actor} แสดงความคิดเห็นใน "${p.entry}" ของการเดินทาง "${p.journey}"`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `มีสิ่งใหม่ใน "${p.journey}"`,
+      body: `มีสิ่งใหม่ให้อ่านในการเดินทาง "${p.journey}"`,
+    }),
     photos_shared: (p) => ({
       title: `แชร์รูปภาพ ${p.count} รูปแล้ว`,
       body: `${p.actor} แชร์รูปภาพ ${p.count} รูปใน "${p.trip}"`,
@@ -111,6 +123,17 @@ const th: NotificationLocale = {
     ctaIntro: 'รีเซ็ตรหัสผ่าน',
     expiry: 'ลิงก์นี้จะหมดอายุใน 60 นาที',
     ignore: 'หากคุณไม่ได้ส่งคำขอนี้ คุณสามารถละเว้นอีเมลนี้ได้อย่างปลอดภัย — รหัสผ่านของคุณจะไม่เปลี่ยนแปลง',
+  },
+  journeySubscription: {
+    confirmSubject: 'ยืนยันการติดตาม "{journey}"',
+    confirmBody:
+      'คุณขอรับอีเมลเมื่อมีสิ่งใหม่ในการเดินทาง "{journey}" ยืนยันที่อยู่อีเมลของคุณเพื่อเริ่มต้น หากไม่ใช่คุณ โปรดเพิกเฉยต่ออีเมลนี้ แล้วจะไม่มีการส่งอะไรอีก',
+    confirmCta: 'ยืนยันการติดตาม',
+    digestSubject: 'มีสิ่งใหม่ใน "{journey}"',
+    digestIntro: 'มีสิ่งใหม่ให้อ่านใน "{journey}":',
+    digestCta: 'อ่านการเดินทาง',
+    footer: 'คุณได้รับอีเมลนี้เพราะคุณติดตามการเดินทางนี้',
+    unsubscribe: 'เลิกติดตาม',
   },
 };
 

@@ -82,4 +82,39 @@ describe('journeyRecordingsApi', () => {
     expect(await journeyRecordingsApi.prep(7)).toEqual(answer);
     expect(calls).toEqual([{ method: 'GET', path: `${BASE}/prep`, body: null }]);
   });
+
+  it('FE-API-JOURNEY-RECORDINGS-004: sends a GPX file with its fields and drops the day of one source (#3085)', async () => {
+    const sent: Array<{ contentType: string | null; body: string }> = [];
+    const deleted: string[] = [];
+    server.use(
+      http.post(`${BASE}/import-gpx`, async ({ request }) => {
+        sent.push({ contentType: request.headers.get('content-type'), body: await request.text() });
+        return HttpResponse.json({ days: [], untimedPoints: 0 });
+      }),
+      http.delete(`${BASE}/2026-05-14`, ({ request }) => {
+        deleted.push(new URL(request.url).search);
+        return HttpResponse.json({ success: true });
+      })
+    );
+    const file = new Blob(['<gpx></gpx>'], { type: 'application/gpx+xml' });
+
+    expect(await journeyRecordingsApi.importGpx(7, file, { date: '2026-05-14', utcOffsetMinutes: -300 })).toEqual({
+      days: [],
+      untimedPoints: 0,
+    });
+    await journeyRecordingsApi.importGpx(7, file);
+    await journeyRecordingsApi.remove(7, '2026-05-14', 'gpx');
+    await journeyRecordingsApi.remove(7, '2026-05-14');
+
+    expect(sent).toHaveLength(2);
+    for (const part of sent) {
+      expect(part.contentType).toMatch(/^multipart\/form-data;\s*boundary=/i);
+      expect(part.body).toContain('name="file"');
+      expect(part.body).toContain('<gpx></gpx>');
+    }
+    expect(sent[0]?.body).toMatch(/name="date"\s+2026-05-14/);
+    expect(sent[0]?.body).toMatch(/name="utcOffsetMinutes"\s+-300/);
+    expect(sent[1]?.body).not.toMatch(/name="(?:date|utcOffsetMinutes)"/);
+    expect(deleted).toEqual(['?source=gpx', '']);
+  });
 });

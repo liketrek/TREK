@@ -128,14 +128,14 @@ export interface TrekShellPlugin {
   /** Feature storeKit (iOS) or playBilling (Android): the store's price strings for the products it knows. */
   storeProducts(options: {
     ids: string[];
-  }): Promise<{ products: { id: string; displayPrice: string }[]; sandbox?: boolean }>;
+  }): Promise<{ products: { id: string; displayPrice: string; freeTrial?: boolean }[]; sandbox?: boolean }>;
   /**
    * The purchase sheet. Set when bought: on iOS `jws`, the signed transaction; on
    * Android `purchaseToken`, which the control plane verifies with Google Play.
    */
-  storePurchase(options: { productId: string }): Promise<{
+  storePurchase(options: { productId: string; trialRenewalPrice?: string }): Promise<{
     /** `subscribed`: this store account already holds a delivered subscription, so nothing was bought. */
-    kind: 'bought' | 'cancelled' | 'pending' | 'failed' | 'subscribed';
+    kind: 'bought' | 'cancelled' | 'pending' | 'failed' | 'subscribed' | 'offer-changed';
     jws?: string;
     purchaseToken?: string;
     productId?: string;

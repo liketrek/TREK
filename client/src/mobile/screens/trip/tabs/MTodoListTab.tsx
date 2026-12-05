@@ -19,6 +19,7 @@ import { PRIORITY_COLOR, PRIORITY_LABEL } from './listsModel'
 import { TODO_SMART_FILTERS, isTodoOverdue, type TodoSmartFilter } from '../../../../components/Todo/todoListModel'
 import { useTodoView } from '../../../../components/Todo/useTodoList'
 import MTaskSheet from './MTaskSheet'
+import MChecklistCheck, { MChecklistProgress } from './MChecklistCheck'
 import MarkdownText from '../../../../components/shared/MarkdownText'
 
 /**
@@ -43,7 +44,6 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
   // With room for two panes the filters become a pane of their own (MTodoSidebar).
   const split = useIsSplit()
 
-  const pct = items.length > 0 ? Math.round((counts.done / items.length) * 100) : 0
   const defaultCategoryForNew = active.kind === 'category' ? active.name : null
 
   const openCreate = () => { setEditingItemId(null); setCreatingTask(true) }
@@ -51,7 +51,7 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
   const closeSheet = () => { setCreatingTask(false); setEditingItemId(null) }
   const toggleItem = (id: number, checked: boolean) => {
     selectionHaptic()
-    return tripActions.toggleTodoItem(tripId, id, checked)
+    void tripActions.toggleTodoItem(tripId, id, checked).catch(() => toast.error(t('common.error')))
   }
   // The task sheet deletes the same way, without asking first.
   const deleteItem = (id: number) => {
@@ -64,7 +64,7 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
     }`
   // The switch above the list: segments in one track, like Shared | My list.
   const segment = (on: boolean) =>
-    `flex flex-none items-center gap-[5px] whitespace-nowrap rounded-full px-[12px] py-[6px] text-caption font-semibold ${
+    `flex min-h-9 min-w-max flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold ${
       on ? 'bg-m-act text-m-actfg' : 'text-m-ink'
     }`
 
@@ -96,17 +96,24 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
     </>
   )
 
-  const progressCard = (
+  const renderEmptyTasks = () => (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-10 text-center">
+      <MDancingTrek scene="tasks" className="mb-2" />
+      <p className="text-body font-medium text-m-muted">{t('todo.empty')}</p>
+      {canEdit && (
+        <button type="button" onClick={openCreate}
+          className="mt-4 flex min-h-11 items-center gap-2 rounded-full bg-m-act px-4 text-body font-semibold text-m-actfg">
+          <Plus size={17} aria-hidden />
+          {t('todo.newItem')}
+        </button>
+      )}
+    </div>
+  )
+
+  const progressCard = items.length > 0 && (
     // The packing list's card: how far along, a slim bar, the rest and the add.
     <div className="flex items-center gap-[10px] rounded-2xl border border-m-rowbr bg-m-sheetop px-[14px] py-[12px]">
-      <div className="min-w-0 flex-1">
-        <div className="text-caption font-semibold tabular-nums text-m-ink">
-          {progressLabel(t, counts.done, items.length)}
-        </div>
-        <div className="mt-[7px] h-[5px] overflow-hidden rounded-full bg-m-ic">
-          <div className="h-full rounded-full bg-m-act" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
+      <MChecklistProgress label={progressLabel(t, counts.done, items.length)} done={counts.done} total={items.length} />
       {items.length > 0 && !split && (
         <button
           type="button"
@@ -166,18 +173,28 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
       {/* ── Which tasks: one track, like the packing list's switch ── */}
       {!split && items.length > 0 && (
         <MChipStrip className="mt-[10px] gap-[2px] whitespace-nowrap rounded-full bg-m-ic p-[3px]">
-          {TODO_SMART_FILTERS.map(f => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={active.kind === 'smart' && active.id === f}
-              onClick={() => setActive({ kind: 'smart', id: f })}
-              className={segment(active.kind === 'smart' && active.id === f)}
-            >
-              {f === 'my' ? t('todo.filter.myShort') : filterLabel(f)}
-              <span className="text-caption tabular-nums opacity-60">{filterCount(f)}</span>
-            </button>
-          ))}
+          {TODO_SMART_FILTERS.map(f => {
+            const isActive = active.kind === 'smart' && active.id === f
+            const count = filterCount(f)
+            const label = f === 'my' ? t('todo.filter.myShort') : filterLabel(f)
+            return (
+              <button
+                key={f}
+                type="button"
+                aria-label={count ? `${label} ${count}` : label}
+                aria-pressed={isActive}
+                onClick={() => setActive({ kind: 'smart', id: f })}
+                className={segment(isActive)}
+              >
+                {label}
+                {count > 0 && (
+                  <span className="grid h-4 min-w-4 flex-none place-items-center rounded-full bg-m-sheetop px-1 text-caption leading-none tabular-nums text-m-ink">
+                    {count}
+                  </span>
+                )}
+              </button>
+            )
+          })}
           {active.kind === 'category' && (
             <button type="button" aria-pressed onClick={() => setOptionsOpen(true)} className={segment(true)}>{active.name}</button>
           )}
@@ -186,10 +203,7 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
 
       {/* ── Task cards (spec §4.7) ── */}
       {items.length === 0 ? (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-10 text-center">
-          <MDancingTrek scene="tasks" className="mb-2" />
-          <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('todo.empty')}</p>
-        </div>
+        renderEmptyTasks()
       ) : rows.length === 0 ? (
         <div className="px-[30px] py-[26px] text-center font-geist text-[0.6875rem] leading-relaxed text-m-faint">
           {t('todo.emptyFiltered')}
@@ -202,6 +216,7 @@ export default function MTodoListTab({ planner }: { planner: TripPlanner }) {
               item={item}
               members={tripMembers}
               today={today}
+              canEdit={canEdit}
               onToggle={toggleItem}
               onOpen={openEdit}
               onDelete={canEdit ? deleteItem : undefined}
@@ -284,10 +299,11 @@ function taskSwipeActions(
   return { leading, trailing }
 }
 
-function TaskCard({ item, members, today, onToggle, onOpen, onDelete }: {
+function TaskCard({ item, members, today, canEdit, onToggle, onOpen, onDelete }: {
   item: TodoItem
   members: TripMember[]
   today: string
+  canEdit: boolean
   onToggle: (id: number, checked: boolean) => void
   onOpen: (id: number) => void
   /** Only for those who may edit the list. */
@@ -308,25 +324,15 @@ function TaskCard({ item, members, today, onToggle, onOpen, onDelete }: {
   const { leading, trailing } = taskSwipeActions(item, t, onToggle, onOpen, onDelete)
 
   return (
-    <MSwipeRow leading={leading} trailing={trailing} surface="bg-m-sheetop" inset={4} className="border-t border-m-rowbr first:border-t-0">
-      <div className="flex items-start gap-[10px] py-[10px]">
-        <button
-          type="button"
-          onClick={() => onToggle(item.id, !done)}
-          aria-label={item.name}
-          aria-pressed={done}
-          className={`flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[7px] border-[1.5px] ${
-            done ? 'border-m-act bg-m-act text-m-actfg' : 'border-[color:var(--m-checkbr)] text-transparent'
-          }`}
-        >
-          <Check size={12} strokeWidth={3} />
-        </button>
+    <MSwipeRow leading={canEdit ? leading : undefined} trailing={canEdit ? trailing : undefined} surface="bg-m-sheetop" inset={4} className="border-t border-m-rowbr first:border-t-0">
+      <div className="-ms-1 flex items-start gap-0.5">
+        <MChecklistCheck label={item.name} checked={done} onToggle={() => onToggle(item.id, !done)} disabled={!canEdit} />
 
         {/* The rest of the row opens the task sheet, like a packing row opens its item. */}
         <button type="button" onClick={() => onOpen(item.id)} aria-haspopup="dialog"
-          className="flex min-w-0 flex-1 items-start gap-[8px] rounded-[10px] text-start outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-m-act">
+          className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-xl py-2.5 text-start outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-m-act">
           <div className="min-w-0 flex-1">
-            <div className={`truncate pt-[1px] text-body font-medium ${done ? 'text-m-faint line-through opacity-45' : 'text-m-ink'}`}>
+            <div dir="auto" className={`line-clamp-2 [overflow-wrap:anywhere] text-body font-medium ${done ? 'text-m-muted line-through' : 'text-m-ink'}`}>
               {item.name}
             </div>
             {item.description && (

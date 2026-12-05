@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useImperativeHandle, useCallback, type Ref } from 'react'
 import type mapboxgl from 'mapbox-gl'
 import { useSettingsStore } from '../../store/settingsStore'
-import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from '../Map/mapboxSetup'
-import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, basemapLanguage, type GlMapProvider } from '../Map/glProviders'
+import { isStandardFamily } from '../Map/mapboxSetup'
+import { applyGl3d, glMapOptions } from '../Map/glMapOptions'
+import { basemapLanguage, type GlMapProvider } from '../Map/glProviders'
+import type { GlStyle } from '../Map/glBasemap'
+import { useGlStyle } from '../Map/useGlStyle'
 import { buildGlMap, initialMapStyle } from '../Map/glSupport'
 import { applySatellite } from '../Map/glRasterLayers'
 import type { BaseLayer } from '../Map/MapLayerSwitcher'
-import { mapboxTileCacheRequest, tileCacheActive } from '../../native/tileCache'
 import type { JourneyTrack } from '@trek/shared'
 import { SHOT_INDEX_ATTR, ensureJourneyPopupStyle, formatMarkerDate, journeyPopupHtml } from './journeyMapPopup'
 import { clusterPhotos, photoMarkerHtml, type MapPhoto } from './journeyPhotoLayer'
@@ -75,6 +77,8 @@ interface Props {
   /** See the Leaflet twin (#2594): the imagery goes on under the journey's own layers. */
   baseLayer?: BaseLayer
   glProvider?: GlMapProvider
+  /** Draws this style instead of the user's own: the offline basemap or a resolved keyword (useGlStyle). */
+  styleOverride?: GlStyle
   /**
    * The GL engine, injected instead of imported. Both SDKs used to be pulled in
    * statically here, so a single 2.8 MB chunk carried mapbox-gl and maplibre-gl
@@ -221,7 +225,7 @@ function fitOptions(paddingBottom: number | undefined, tilted: boolean | undefin
 }
 
 function JourneyMapGL(
-  { entries, trail, tracks, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, paddingStart = 0, glProvider = 'mapbox-gl', gl, onMarkerCardClick, onMarkerPhotoClick, photos, onPhotoClick, layerVisibility = EVERY_LAYER, marks, onMarksPick, plannedEntryIds = NO_PLANNED, baseLayer = 'default', ref }: Props,
+  { entries, trail, tracks, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, paddingStart = 0, glProvider = 'mapbox-gl', styleOverride, gl, onMarkerCardClick, onMarkerPhotoClick, photos, onPhotoClick, layerVisibility = EVERY_LAYER, marks, onMarksPick, plannedEntryIds = NO_PLANNED, baseLayer = 'default', ref }: Props,
 ) {
   // The leading inset is read when the map frames, not a reason to rebuild it.
   const paddingStartRef = useRef(paddingStart)
@@ -236,18 +240,16 @@ function JourneyMapGL(
   const popupItemIdRef = useRef<string | null>(null)
   const stableTrail = trail || EMPTY_TRAIL
   const stableTracks = tracks || EMPTY_TRACKS
-  const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
-  const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
   const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token || '')
   const mapbox3d = useSettingsStore(s => s.settings.mapbox_3d_enabled !== false)
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const mapLang = useSettingsStore(s => s.settings.language)
   const isMapLibre = glProvider === 'maplibre-gl'
-  const glStyle = styleForActiveProvider(glProvider, rawMapboxStyle, rawMaplibreStyle)
   const enableMapbox3d = !isMapLibre && mapbox3d
   const containerRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any | null>(null)
+  const { style: glStyle, latestStyle, rebuildKey } = useGlStyle(glProvider, styleOverride, mapRef)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markersRef = useRef<Map<string, any>>(new Map())
   const itemsRef = useRef<Item[]>([])
@@ -412,6 +414,7 @@ function JourneyMapGL(
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !mapboxToken)) return
     if (!isMapLibre) gl.accessToken = mapboxToken
+    const styleAtCreation = latestStyle.current
 
     const items = buildItems(entries)
     itemsRef.current = items
@@ -420,9 +423,10 @@ function JourneyMapGL(
     const bounds = markBounds(gl, [], entryPoints)
     const hasPoints = items.length > 0 || stableTrail.length > 0
 
-    const mapOptions: Record<string, unknown> = {
+    const mapOptions = glMapOptions({
+      provider: glProvider,
       container: containerRef.current,
-      style: initialMapStyle(glProvider, glStyle),
+      style: initialMapStyle(glProvider, styleAtCreation),
       center: hasPoints ? bounds.getCenter() : [0, 30],
       zoom: hasPoints ? 2 : 1,
       pitch: enableMapbox3d && fullScreen ? 45 : 0,
@@ -430,18 +434,12 @@ function JourneyMapGL(
       // carousel across the bottom of this map and the strip read through it. The
       // credit stays one tap away, which is what the OSM licence asks for.
       attributionControl: { compact: true },
-      antialias: mapboxQuality,
-    }
-    if (!isMapLibre) mapOptions.projection = mapboxQuality ? 'globe' : 'mercator'
-    // In the iOS app, Mapbox's own resources go through the app's tile store, so
-    // what was viewed stays on the device for up to 30 days (native/tileCache.ts).
-    if (!isMapLibre && tileCacheActive()) mapOptions.transformRequest = mapboxTileCacheRequest
-    // MapLibre's around-center mouse rotate ping-pongs near mid-screen (#1545)
-    // — see MapViewGL. Keep the plain dx-based rotate everywhere.
-    if (isMapLibre) mapOptions.aroundCenter = false
+      quality: mapboxQuality,
+      appTileStore: true,
+    })
 
     // Null when the GPU refused WebGL2: JourneyMapAuto has switched to Leaflet by then.
-    const map = buildGlMap(() => new gl.Map(mapOptions as any))
+    const map = buildGlMap(() => new gl.Map(mapOptions as any), styleAtCreation, glProvider)
     if (!map) return
     mapRef.current = map
     marksFramedRef.current = false
@@ -457,18 +455,10 @@ function JourneyMapGL(
       visibilityRef.current[kind] ? base : { ...base, visibility: 'none' }
 
     map.on('load', () => {
-      if (enableMapbox3d) {
-        if (!isStandardFamily(glStyle) && wantsTerrain(glStyle)) addTerrainAndSky(map)
-        if (supportsCustom3d(glStyle)) addCustom3dBuildings(map, !!darkRef.current)
-      }
-      // Flatten Mapbox Standard's built-in DEM so HTML markers (at Z=0)
-      // stay pinned to their coordinates at every zoom and pitch.
-      if (glStyle === MAPBOX_DEFAULT_STYLE) {
-        try { map.setTerrain(null) } catch { /* noop */ }
-      }
+      applyGl3d(map, styleAtCreation, enableMapbox3d, !!darkRef.current)
       // Pin the basemap label language to the UI language so labels don't fall back to the
       // browser/OS locale and stack multiple scripts per place (#1299).
-      if (!isMapLibre && isStandardFamily(glStyle)) {
+      if (!isMapLibre && isStandardFamily(styleAtCreation)) {
         try { map.setConfigProperty('basemap', 'language', basemapLanguage(mapLangRef.current)) } catch { /* style/SDK may not support it */ }
       }
 
@@ -585,7 +575,7 @@ function JourneyMapGL(
       try { map.remove() } catch { /* noop */ }
       mapRef.current = null
     }
-  }, [entries, stableTrail, stableTracks, glProvider, glStyle, mapboxToken, enableMapbox3d, mapboxQuality, fullScreen, paddingBottom])
+  }, [entries, stableTrail, stableTracks, glProvider, rebuildKey, latestStyle, mapboxToken, enableMapbox3d, mapboxQuality, fullScreen, paddingBottom])
 
   // Photo layer (#2453), the GL twin of the Leaflet one: its own effect so photos
   // arriving do not rebuild the map. Redrawn after every move, but the clusters

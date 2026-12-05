@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
+import { isNativeApp } from '../native/platform'
 import { useTripStore } from '../store/tripStore'
+import { localIsoDate } from './localDate'
 
 /**
  * Where the installed app was when it went to the background (#1024).
@@ -16,6 +18,23 @@ import { useTripStore } from '../store/tripStore'
 const KEY = 'trek:resume-route'
 const CHECKED_KEY = 'trek:resume-checked'
 const DAY_KEY = 'trek:resume-day-'
+
+const lastDayKey = (userId: number, tripId: number) => `trek:last-plan-day:${userId}:${tripId}`
+
+/** Within a session, reopen the last day from today. Tomorrow starts with the itinerary's default again. */
+export function recentTripDay(userId: number, tripId: number, today = localIsoDate()): number | null {
+  try {
+    const [date, id] = (sessionStorage.getItem(lastDayKey(userId, tripId)) ?? '').split(':')
+    const day = Number(id)
+    return date === today && Number.isSafeInteger(day) && day > 0 ? day : null
+  } catch {
+    return null
+  }
+}
+
+export function rememberTripDay(userId: number, tripId: number, dayId: number, today = localIsoDate()): void {
+  try { sessionStorage.setItem(lastDayKey(userId, tripId), `${today}:${dayId}`) } catch { /* storage is optional */ }
+}
 
 /**
  * The day the plan was on when the app went away (#666), handed over once to
@@ -49,7 +68,7 @@ export function isInstalledApp(): boolean {
 
 /** Routes that are a place to come back to; the root, auth pages and settings are not. */
 function resumable(path: string): boolean {
-  return /^\/(trips\/\d+|journey(\/\d+)?|collections|vacay|atlas|files)(\/|\?|$)/.test(path)
+  return /^\/(trips\/\d+|journey(\/\d+)?|collections|places|vacay|atlas|files)(\/|\?|$)/.test(path)
 }
 
 const tripIdOf = (path: string): string | null => /^\/trips\/(\d+)/.exec(path)?.[1] ?? null
@@ -86,7 +105,7 @@ export function rememberRoute(path: string, now = Date.now(), day: number | null
  * The route to resume on this launch, or null. A trip's tab is put back where
  * the planner reads it, so the tab opens rather than the plan.
  */
-export function takeResumeRoute(now = Date.now(), installed = isInstalledApp()): string | null {
+export function takeResumeRoute(now = Date.now(), installed = isNativeApp() || isInstalledApp()): string | null {
   if (!installed) return null
   try {
     // Once per launch. sessionStorage dies with the app the system threw away and

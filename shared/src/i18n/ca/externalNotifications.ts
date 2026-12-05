@@ -87,6 +87,18 @@ const ca: NotificationLocale = {
       title: 'Invitació a una col·lecció',
       body: `${p.actor} t'ha convidat a compartir una col·lecció. Obre TREK per acceptar-la o rebutjar-la.`,
     }),
+    journey_invite: (p) => ({
+      title: `Invitació a una travesia: "${p.journey}"`,
+      body: `${p.actor} t'ha afegit a la travesia "${p.journey}". Obre TREK per veure-la.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Comentari nou a "${p.journey}"`,
+      body: `${p.actor} ha comentat "${p.entry}" a la travesia "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Novetats a "${p.journey}"`,
+      body: `Hi ha alguna cosa nova per llegir a la travesia "${p.journey}".`,
+    }),
     wanderer_source_hint: (p) => ({
       title: `Camí de wanderer: ${p.tour}`,
       body:
@@ -120,6 +132,17 @@ const ca: NotificationLocale = {
     ctaIntro: 'Restableix la contrasenya',
     expiry: 'Aquest enllaç caduca en 60 minuts.',
     ignore: 'Si no ho vas sol·licitar tu, pots ignorar aquest correu — la teva contrasenya no canviarà.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Confirma la teva subscripció a "{journey}"',
+    confirmBody:
+      'Has demanat rebre un correu quan hi hagi alguna cosa nova a la travesia "{journey}". Confirma la teva adreça per començar. Si no has estat tu, ignora aquest correu i no rebràs res més.',
+    confirmCta: 'Confirma la subscripció',
+    digestSubject: 'Novetats a "{journey}"',
+    digestIntro: 'Hi ha alguna cosa nova per llegir a "{journey}":',
+    digestCta: 'Llegeix la travesia',
+    footer: 'Reps aquest correu perquè segueixes aquesta travesia.',
+    unsubscribe: 'Cancel·la la subscripció',
   },
 };
 

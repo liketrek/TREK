@@ -1,7 +1,8 @@
-import React, { useEffect, useCallback } from 'react'
-import { createPortal } from 'react-dom'
-import { Check, X } from 'lucide-react'
+import { useId } from 'react'
+import { Check, Copy, X } from 'lucide-react'
+import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from './DialogShell'
 import { useTranslation } from '../../i18n'
+import { CardHead, PANEL } from './dialogParts'
 
 interface CopyTripDialogProps {
   isOpen: boolean
@@ -29,88 +30,46 @@ const WONT_COPY_KEYS = [
 export default function CopyTripDialog({ isOpen, tripTitle, onClose, onConfirm }: CopyTripDialogProps) {
   const { t } = useTranslation()
 
-  const handleEsc = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape') onClose()
-  }, [onClose])
+  const labelId = useId()
 
-  useEffect(() => {
-    if (isOpen) document.addEventListener('keydown', handleEsc)
-    return () => document.removeEventListener('keydown', handleEsc)
-  }, [isOpen, handleEsc])
-
-  if (!isOpen) return null
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center px-4 trek-backdrop-enter bg-[rgba(15,23,42,0.5)]"
-      style={{ paddingBottom: 'var(--bottom-nav-h)' }}
-      role="button"
-      tabIndex={0}
-      aria-label={t('common.close')}
-      onClick={onClose}
-      onKeyDown={e => {
-        if (e.target !== e.currentTarget) return
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose() }
-      }}
-    >
-      <div
-        role="presentation"
-        className="trek-modal-enter rounded-2xl shadow-2xl w-full max-w-md p-6 bg-surface-card"
-        onClick={e => e.stopPropagation()}
-      >
-        <h3 className="text-base font-semibold mb-1 text-content">
-          {t('dashboard.confirm.copy.title')}
-        </h3>
-        <p className="text-sm mb-4 text-content-secondary">
-          {tripTitle}
-        </p>
-
-        <div className="flex flex-col gap-3">
-          <div className="rounded-xl p-3 border border-edge-secondary" style={{ background: 'var(--bg-subtle)' }}>
-            <p className="text-xs font-semibold uppercase tracking-wide mb-2 text-[#16a34a]">
-              {t('dashboard.confirm.copy.willCopy')}
-            </p>
-            <ul className="flex flex-col gap-1">
-              {WILL_COPY_KEYS.map(key => (
-                <li key={key} className="flex items-center gap-2 text-sm text-content-secondary">
-                  <Check size={13} className="flex-shrink-0 text-[#16a34a]" />
-                  {t(key)}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-xl p-3 border border-edge-secondary" style={{ background: 'var(--bg-subtle)' }}>
-            <p className="text-xs font-semibold uppercase tracking-wide mb-2 text-content-muted">
-              {t('dashboard.confirm.copy.wontCopy')}
-            </p>
-            <ul className="flex flex-col gap-1">
-              {WONT_COPY_KEYS.map(key => (
-                <li key={key} className="flex items-center gap-2 text-sm text-content-secondary">
-                  <X size={13} className="flex-shrink-0 text-content-muted" />
-                  {t(key)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 mt-5">
-          <button type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-medium rounded-lg transition-colors text-content-secondary border border-edge-secondary"
-          >
-            {t('common.cancel')}
-          </button>
-          <button type="button"
-            onClick={() => { onConfirm(); onClose() }}
-            className="px-4 py-2 text-sm font-medium rounded-lg transition-opacity hover:opacity-90 bg-content text-surface-card"
-          >
+  return (
+    <DialogShell
+      open={isOpen}
+      onClose={onClose}
+      labelledBy={labelId}
+      width="narrow"
+      header={(
+        <DialogHeader
+          tile={<DialogTile><Copy size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
+          tint={NEUTRAL_TINT}
+          labelId={labelId}
+          onClose={onClose}
+          title={t('dashboard.confirm.copy.title')}
+        />
+      )}
+      footer={(
+        <DialogFooter>
+          <FooterSpacer />
+          <DialogButton onClick={onClose}>{t('common.cancel')}</DialogButton>
+          <DialogButton variant="primary" onClick={() => { onConfirm(); onClose() }}>
             {t('dashboard.confirm.copy.confirm')}
-          </button>
-        </div>
+          </DialogButton>
+        </DialogFooter>
+      )}
+    >
+      <p dir="auto" className="m-0 break-words text-body font-medium text-content">{tripTitle}</p>
+      <div className={PANEL}>
+        <CardHead icon={<Check size={16} aria-hidden />} title={t('dashboard.confirm.copy.willCopy')} />
+        <ul role="list" className="m-0 flex list-none flex-col gap-1.5 p-0 text-body text-content-secondary">
+          {WILL_COPY_KEYS.map(key => <li key={key}>{t(key)}</li>)}
+        </ul>
       </div>
-    </div>,
-    document.body
+      <div className={PANEL}>
+        <CardHead icon={<X size={16} aria-hidden />} title={t('dashboard.confirm.copy.wontCopy')} />
+        <ul role="list" className="m-0 flex list-none flex-col gap-1.5 p-0 text-body text-content-secondary">
+          {WONT_COPY_KEYS.map(key => <li key={key}>{t(key)}</li>)}
+        </ul>
+      </div>
+    </DialogShell>
   )
 }

@@ -14,7 +14,12 @@ import { RateLimitModule } from '../common/rate-limit.module';
 import { ApiTokenGuard } from '../public-api/api-token.guard';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { SchedulingModule } from '../scheduling/scheduling.module';
+import { SettingsModule } from '../settings/settings.module';
 import { TokensModule } from '../tokens/tokens.module';
+import { AtlasFlightsService } from './atlas-flights.service';
+import { AtlasGlobeMcp } from './atlas-globe.mcp';
+import { AtlasMeshController } from './atlas-mesh.controller';
+import { AtlasPeopleService } from './atlas-people.service';
 import { AtlasWritesService } from './atlas-writes.service';
 import { AtlasController } from './atlas.controller';
 import { AtlasMcp } from './atlas.mcp';
@@ -57,10 +62,13 @@ import { Module } from '@nestjs/common';
  * followed by `atlas:changed` to the user; it is exported for the Dawarich
  * confirmations, which announce through it after their own commit. RealtimeModule
  * is imported for it, so the module boots on its own (atlas.e2e) as in the app.
+ *
+ * AtlasGlobeMcp is the MCP twin of the flights, badges and travellers.
  */
 @Module({
   imports: [
     PluginGuardsModule,
+    SettingsModule,
     AddonsModule,
     TokensModule,
     RateLimitModule,
@@ -79,8 +87,18 @@ import { Module } from '@nestjs/common';
       AppSettings,
     ]),
   ],
-  controllers: [AtlasController, TravelStatsController, PublicStatsController],
-  providers: [AtlasService, AtlasWritesService, AtlasMcp, AtlasRpc, ApiTokenGuard, PlaceRegionsRepairJob],
+  controllers: [AtlasController, AtlasMeshController, TravelStatsController, PublicStatsController],
+  providers: [
+    AtlasFlightsService,
+    AtlasGlobeMcp,
+    AtlasPeopleService,
+    AtlasService,
+    AtlasWritesService,
+    AtlasMcp,
+    AtlasRpc,
+    ApiTokenGuard,
+    PlaceRegionsRepairJob,
+  ],
   exports: [AtlasService, AtlasWritesService],
 })
 export class AtlasModule {}

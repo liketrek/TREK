@@ -104,6 +104,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Giới hạn cân nặng',
   'packing.setBagLimit': 'Đặt giới hạn',
   'packing.hideDone': 'Ẩn đồ đã xếp',
+  'packing.showDone': 'Hiện đồ đã xếp',
   'packing.detail.list': 'Danh sách',
   'packing.detail.bag': 'Túi',
   'packing.detail.visibility': 'Ai thấy được',

@@ -5,7 +5,7 @@ import { TabScroller } from './tabChrome'
 import MCollabChat from './MCollabChat'
 import MCollabNotes from './MCollabNotes'
 import MCollabPolls from './MCollabPolls'
-import CollabLinks from '../../../../components/Collab/CollabLinks'
+import MCollabLinks from './MCollabLinks'
 import { useIsSplit } from '../../../../hooks/sizeClass'
 import { collabBoardFor, collabSideBySide, isCollabBoard } from './collabPanes'
 
@@ -101,15 +101,7 @@ function CollabPanel({ planner, tab }: { planner: MTabScreenProps['planner']; ta
         </TabScroller>
       )
     }
-    // On a wide window the card is as tall as its links: a page-high card with
-    // four rows at its top read as a list that failed to fill.
-    return (
-      <TabScroller>
-        <div className="min-h-[70vh] overflow-hidden rounded-[18px] bg-[color:var(--m-card)] wide:min-h-0">
-          <CollabLinks tripId={planner.tripId} />
-        </div>
-      </TabScroller>
-    )
+    return <MCollabLinks key={planner.tripId} planner={planner} />
   }
 
   if (tab === 'polls') {

@@ -60,14 +60,21 @@ describe('ALL_ENTITIES', () => {
    * + assistant_attachments, the files attached in the trip chat, kept with their conversation
    * + mail_ingest_addresses, _prefs, _cursor, _messages and _candidates, the forwarded
    *   booking mails, the bookings read from them and the switches and addresses behind them
-   * + trip_addon_overrides, the owner's per-trip on or off for a trip addon)
+   * + trip_addon_overrides, the owner's per-trip on or off for a trip addon
+   * + user_places, user_place_links, user_place_merges and user_place_merge_dismissals,
+   *   a user's own place identities, the uses they group, the merges and the dismissed pairs
+   * + trip_collection_links, the lists a trip links
+   * + place_change_log, what changed in the details of a trip place or a saved place
+   * + place_activity_links, the bookings and tours a trip place or a saved place names
+   * + journey_entry_comments and journey_share_subscribers, the comments under a journey's
+   *   entries and the addresses that follow its share link)
    * is registered, and no two share a class name (a silent duplicate would
    * shadow one of them in `orm.getMetadata()`, exactly the kind of drift
    * `entity-schema-parity.test.ts` can't see — it iterates the metadata map,
    * which de-duplicates by class name).
    */
-  it('ENT-003: exactly 174 entities, every class name unique', () => {
-    expect(ALL_ENTITIES.length).toBe(174);
+  it('ENT-003: exactly 183 entities, every class name unique', () => {
+    expect(ALL_ENTITIES.length).toBe(183);
     const names = ALL_ENTITIES.map((s) => s.meta.className);
     expect(new Set(names).size).toBe(names.length);
   });

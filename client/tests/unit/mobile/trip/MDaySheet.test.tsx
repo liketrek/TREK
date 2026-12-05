@@ -151,6 +151,16 @@ describe('MDaySheet', () => {
     expect(screen.getByText('Friday, May 1')).toBeInTheDocument()
   })
 
+  it('lets roadtrip editors add a stop from the day sheet', async () => {
+    const openNewPlaceForDay = vi.fn()
+    const shell = makeShell({ trTab: 'roadtrip', sheet: { id: 'day', payload: { dayId: 2 } } })
+    await renderSheet(makePlanner({ openNewPlaceForDay }), shell)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add place to this day' }))
+    expect(shell.closeSheet).toHaveBeenCalledOnce()
+    expect(openNewPlaceForDay).toHaveBeenCalledWith(2)
+  })
+
   it('FE-MOB-DAYSH-003: renders the day title and its formatted date', async () => {
     await renderSheet()
     expect(screen.getByRole('dialog', { name: 'Old Town' })).toBeInTheDocument()
@@ -162,7 +172,7 @@ describe('MDaySheet', () => {
     await renderSheet()
     expect(weatherApi.getDetailed).toHaveBeenCalledWith(48.21, 16.36, '2026-05-02', 'en')
     expect(screen.getByText('20°')).toBeInTheDocument()
-    expect(screen.getByRole('dialog').textContent).toContain('24° / 12° ·')
+    expect(screen.getByText('24° / 12°')).toBeInTheDocument()
     expect(screen.getByText('light rain')).toBeInTheDocument()
     // #2167 (mrwulf) — the block names the place the forecast is anchored to.
     expect(screen.getByText('Forecast for Museum')).toBeInTheDocument()
@@ -176,11 +186,11 @@ describe('MDaySheet', () => {
     expect(screen.getByText('68°')).toBeInTheDocument()
   })
 
-  it('FE-MOB-DAYSH-006: marks a climate fallback with the average sign and the hint', async () => {
+  it('FE-MOB-DAYSH-006: marks a climate fallback with the average sign in the mobile summary', async () => {
     vi.mocked(weatherApi.getDetailed).mockResolvedValue({ ...FORECAST, type: 'climate' })
     await renderSheet()
     expect(screen.getByText('Ø 20°')).toBeInTheDocument()
-    expect(screen.getByText(/Historical averages/)).toBeInTheDocument()
+    expect(screen.queryByText(/Historical averages/)).not.toBeInTheDocument()
   })
 
   it('FE-MOB-DAYSH-007: shows the empty state when the service reports an error', async () => {
@@ -266,6 +276,7 @@ describe('MDaySheet', () => {
       }],
     })
     const { planner } = await renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     expect(screen.getByRole('button', { name: 'Driving' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Walking' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(screen.getByRole('button', { name: 'Bike' }))
@@ -274,7 +285,8 @@ describe('MDaySheet', () => {
 
   it('FE-MOB-DAYSH-016: exports the day stops plus the evening hotel to Google Maps', async () => {
     await renderSheet()
-    fireEvent.click(screen.getByRole('button', { name: 'Open in Google Maps' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Maps' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Google Maps' }))
     expect(window.open).toHaveBeenCalledTimes(1)
     const url = String(vi.mocked(window.open).mock.calls[0][0])
     expect(url).toContain('https://www.google.com/maps/dir/48.21,16.36/48.22,16.37/48.23,16.38')
@@ -283,6 +295,7 @@ describe('MDaySheet', () => {
 
   it('FE-MOB-DAYSH-017: optimizes the day order and toasts the hotel variant', async () => {
     const { planner } = await renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     fireEvent.click(screen.getByRole('button', { name: 'Optimize' }))
     expect(planner.handleReorder).toHaveBeenCalledTimes(1)
     const [dayId, order] = vi.mocked(planner.handleReorder).mock.calls[0]
@@ -291,14 +304,25 @@ describe('MDaySheet', () => {
     expect(planner.toast.success).toHaveBeenCalledWith('Route optimized from your accommodation')
   })
 
-  it('FE-MOB-DAYSH-018: hides Optimize below three stops but keeps the route pill', async () => {
-    await renderSheet(makePlanner({ assignments: { '2': [MUSEUM, PARK] } }))
-    expect(screen.queryByRole('button', { name: 'Optimize' })).not.toBeInTheDocument()
+  it('can optimize exactly two flexible stops from the overview', async () => {
+    const planner = makePlanner({ assignments: { '2': [PARK, MUSEUM] } })
+    await renderSheet(planner)
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Optimize' }))
+    expect(planner.handleReorder).toHaveBeenCalledWith(2, expect.arrayContaining([11, 12]))
+  })
+
+  it('FE-MOB-DAYSH-018: keeps the route visible when fewer than two stops can be moved', async () => {
+    const timed = { ...MUSEUM, place: { ...MUSEUM.place, place_time: '10:00' } }
+    await renderSheet(makePlanner({ assignments: { '2': [timed, PARK] } }))
     expect(screen.getByRole('button', { name: 'Route' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.queryByRole('button', { name: 'Optimize' })).not.toBeInTheDocument()
   })
 
   it('FE-MOB-DAYSH-019: opens the automated transport modal for public transit', async () => {
     const { planner, shell } = await renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     fireEvent.click(screen.getByRole('button', { name: 'Public transit' }))
     expect(planner.setTransportModalDayId).toHaveBeenCalledWith(2)
     expect(planner.setEditingTransport).toHaveBeenCalledWith(null)
@@ -429,12 +453,13 @@ describe('MDaySheet', () => {
   it('FE-MOB-DAYSH-027: hides every editing affordance for a read-only member', async () => {
     await renderSheet(makePlanner({ can: () => false }))
     expect(screen.queryByRole('button', { name: 'Rename day' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Optimize' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Public transit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add Note' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add accommodation/ })).not.toBeInTheDocument()
     // The route pill is a view toggle, not an edit — it survives.
     expect(screen.getByRole('button', { name: 'Route' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.queryByRole('button', { name: 'Optimize' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Public transit' })).not.toBeInTheDocument()
   })
 
   it('FE-MOB-DAYSH-028: numbers an untitled day by its position when day_number is 0', async () => {

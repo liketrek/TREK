@@ -162,6 +162,10 @@ test('the saved hike difficulty dropdown fits above the field and keeps alpine c
   const difficulty = page.getByRole('button', { name: 'Maximum trail difficulty', exact: true });
   const difficultyMenu = page.getByRole('group', { name: 'Maximum trail difficulty', exact: true });
   await difficulty.scrollIntoViewIfNeeded();
+  await difficulty.evaluate((button) => {
+    const rail = button.closest('[data-testid="tour-planner-editor-scroll"]');
+    if (rail) rail.scrollTop += button.getBoundingClientRect().bottom - rail.getBoundingClientRect().bottom + 12;
+  });
   await difficulty.click();
   await expectInside(difficultyMenu, scrollArea);
   await expect(difficultyMenu).toHaveCSS('transform-origin', /px [1-9][0-9.]*px$/);

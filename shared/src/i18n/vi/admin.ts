@@ -890,8 +890,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Hành trình',
   'admin.addons.catalog.journey.description':
     'Theo dõi chuyến đi & nhật ký du lịch với nhận phòng, ảnh và câu chuyện hàng ngày',
-  'admin.addons.catalog.collections.name': 'Bộ sưu tập',
-  'admin.addons.catalog.collections.description': 'Gom địa điểm từ mọi chuyến đi vào danh sách có tên và dùng lại',
+  'admin.addons.catalog.collections.name': 'Địa điểm của tôi',
+  'admin.addons.catalog.collections.description':
+    'Mọi địa điểm từ các chuyến đi và danh sách của bạn trong một chế độ xem, kèm danh sách đặt tên để thu thập và dùng lại',
   'admin.passkey.title': 'Đăng nhập bằng mật mã',
   'admin.passkey.cardHint': 'Cho phép người dùng đăng nhập bằng mật mã (WebAuthn). Tắt theo mặc định.',
   'admin.passkey.login': 'Kích hoạt đăng nhập bằng mật mã',
@@ -1023,7 +1024,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Một kết nối cho trợ lý và việc nhập đặt chỗ. MCP cho phép các ứng dụng AI khác dùng TREK.',
   'admin.addons.ai.setup': 'Thiết lập AI',
-  'admin.addons.ai.dialogSub': 'Kết nối mà trợ lý và phân tích bằng AI dùng chung, và những gì mỗi bên được làm.',
   'admin.addons.ai.tab.connection': 'Kết nối',
   'admin.addons.ai.parsing.readsWith': 'Đọc đặt chỗ bằng',
   'admin.addons.ai.parsing.own': 'Kết nối riêng',
@@ -1133,5 +1133,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Tìm kiếm địa điểm và chỉ đường',
   'admin.servicesCard.hint':
     'Các dịch vụ riêng của TREK, nhà cung cấp trả lời tìm kiếm và giao thông công cộng, và nhật ký tìm kiếm.',
+  'admin.atlasCompare.subtitle':
+    'Du khách trên phiên bản này thấy bảng xếp hạng Atlas và huy hiệu của nhau. Mỗi người dùng vẫn có thể tự ẩn mình.',
+  'admin.atlasCompare.title': 'Xếp hạng và hồ sơ',
 };
 export default admin;

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useId, type ReactNode, type Ref } from 'react'
-import { X, CloudRain, Wind, Droplets, Sunrise, Sunset, Hotel, Calendar, MapPin, LogIn, LogOut, Pencil, ChevronsDown, ChevronsUp, ArrowRight, Check, Moon, type LucideIcon } from 'lucide-react'
+import { Bed, Ticket, X, CloudRain, Wind, Droplets, Sunrise, Sunset, Hotel, Calendar, MapPin, LogIn, LogOut, Pencil, ChevronsDown, ChevronsUp, ArrowRight, Check, Moon, type LucideIcon } from 'lucide-react'
 import type { WeatherResult } from '@trek/shared'
 import { usePluginViewContributions, PluginCardFooter } from '../Plugins/PluginContributions'
 import { usePluginStore } from '../../store/pluginStore'
@@ -251,7 +251,7 @@ export default function DayDetailPanel({ day, days, places, categories = [], tri
 
           <DayReservations day={day} days={days} assignments={assignments} reservations={reservations} is12h={is12h} onOpen={onOpenBooking} />
 
-          <DialogSection label={t('day.accommodation')}>
+          <DialogSection icon={Bed} label={t('day.accommodation')}>
             <div className="flex flex-col gap-2">
               {dayAccommodations.map(acc => (
                 <AccommodationCard key={acc.id} acc={acc} day={day}
@@ -399,7 +399,7 @@ function DayReservations({ day, days, assignments, reservations, is12h, onOpen }
   const dayReservations = dayBookings(day.id, dayAssignments, reservations, pinnedAwayIn(assignments, days))
   if (dayReservations.length === 0) return null
   return (
-    <DialogSection label={t('day.reservations')}>
+    <DialogSection icon={Ticket} label={t('day.reservations')}>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {dayReservations.map(r => {
           const linkedAssignment = dayAssignments.find(a => a.id === r.assignment_id)
@@ -615,7 +615,7 @@ function HotelPickerModal({ mode, onClose, onSave, days, categories, places, hot
         </DialogFooter>
       )}
     >
-      <DialogSection label={t('day.hotelDayRange')}>
+      <DialogSection icon={Bed} label={t('day.hotelDayRange')}>
         <div className={PANEL}>
           <div className="grid grid-cols-[1fr_auto_1fr_auto] items-end gap-2 max-sm:grid-cols-1">
             <EditorField label={t('reservations.start')} htmlFor={startId}>
@@ -660,7 +660,7 @@ function HotelPickerModal({ mode, onClose, onSave, days, categories, places, hot
         </div>
       </DialogSection>
 
-      <DialogSection label={t('reservations.meta.pickHotel')}
+      <DialogSection icon={Bed} label={t('reservations.meta.pickHotel')}
         action={categories.length > 0 ? (
           <PillSelect<string>
             value={hotelCategoryFilter ? String(hotelCategoryFilter) : ''}

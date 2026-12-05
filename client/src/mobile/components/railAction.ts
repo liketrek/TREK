@@ -4,13 +4,13 @@ import { create } from 'zustand';
 
 /**
  * A screen's own action at the head of the navigation rail, in the place the
- * "+" holds elsewhere: the vacation calendar's switch between the year and the
- * editor. On the phone the same screen draws it into the dock's centre slot.
+ * "+" holds elsewhere, such as the vacation calendar's jump to today.
+ * On the phone the same screen draws it into the dock's centre slot.
  */
 export interface RailAction {
   label: string;
   icon: LucideIcon;
-  /** On: drawn as a ring rather than filled (the editor is open). */
+  /** An active toggle is drawn as a ring rather than a filled button. */
   pressed?: boolean;
   run: () => void;
 }

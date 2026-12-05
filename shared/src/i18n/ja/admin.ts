@@ -836,8 +836,9 @@ const admin: TranslationStrings = {
   'admin.tabs.permissions': '権限',
   'admin.addons.catalog.journey.name': '日記',
   'admin.addons.catalog.journey.description': 'チェックイン、写真、日ごとのストーリーで旅を記録',
-  'admin.addons.catalog.collections.name': 'コレクション',
-  'admin.addons.catalog.collections.description': 'どの旅行の場所も名前付きリストにまとめて再利用',
+  'admin.addons.catalog.collections.name': 'マイプレイス',
+  'admin.addons.catalog.collections.description':
+    '旅行とリストにあるすべての場所を一か所にまとめ、名前付きリストで集めて再利用できます',
   'admin.passkey.title': 'パスキーログイン',
   'admin.passkey.cardHint': 'ユーザーがパスキー（WebAuthn）でサインインできるようにします。既定では無効です。',
   'admin.passkey.login': 'パスキーログインを有効化',
@@ -985,7 +986,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'アシスタントと予約の取り込みに使う接続を一つに。MCP を使うと他の AI アプリから TREK を使えます。',
   'admin.addons.ai.setup': 'AI を設定',
-  'admin.addons.ai.dialogSub': 'アシスタントと AI 解析が共有する接続と、それぞれに許可すること。',
   'admin.addons.ai.tab.connection': '接続',
   'admin.addons.ai.parsing.readsWith': '予約の読み取りに使う接続',
   'admin.addons.ai.parsing.own': '専用の接続',
@@ -1092,5 +1092,8 @@ const admin: TranslationStrings = {
   'admin.contribute.prompt.thanks': 'ありがとうございます。場所の詳細の共有を開始しました。',
   'admin.servicesCard.title': '場所検索とルート案内',
   'admin.servicesCard.hint': 'TREK独自のサービス、検索と公共交通に応答するプロバイダー、そして検索ログ。',
+  'admin.atlasCompare.subtitle':
+    'このインスタンスの旅行者は、Atlasのランキングと互いのバッジを見ることができます。各ユーザーは引き続き自分を非表示にできます。',
+  'admin.atlasCompare.title': 'ランキングとプロフィール',
 };
 export default admin;

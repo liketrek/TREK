@@ -275,6 +275,15 @@ export function canWrite(scopes: string[] | null, group: ScopeGroup): boolean {
   return scopes.includes(`${group}:write`);
 }
 
+/**
+ * The kinds of a person's copies of a place an edit or a vote through this
+ * token may reach: trip places with `places:write`, saved places with
+ * `collections:write` (place-copies.port.ts).
+ */
+export function placeCopyReach(scopes: string[] | null): { trips: boolean; lists: boolean } {
+  return { trips: canWrite(scopes, 'places'), lists: canWrite(scopes, 'collections') };
+}
+
 /** group:read OR group:write grant read access */
 export function canRead(scopes: string[] | null, group: ScopeGroup): boolean {
   if (!scopes) return true;

@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Navigering',
   'mobileNav.railSettings': 'Inställningar',
   'mobileNav.railAdmin': 'Admin', // same-as-en
-  'mobileNav.railCollections': 'Samlingar',
+  'mobileNav.railCollections': 'Mina platser',
 };
 
 export default mobileNav;

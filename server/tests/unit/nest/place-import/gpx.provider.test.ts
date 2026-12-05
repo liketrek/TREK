@@ -9,6 +9,7 @@ import {
   buildTourGpx,
   GpxProvider,
   gpxFilename,
+  readGpxTrackPoints,
   trackTimeSpan,
   type GpxExportPlace,
   type GpxExportDay,
@@ -387,5 +388,49 @@ describe('track times (ACT-01)', () => {
       endedAt: '2026-07-02T08:30:00.000Z',
     });
     expect(byName.get('Drawn')).not.toHaveProperty('trackTimes');
+  });
+});
+
+describe('recorded track points (#3085)', () => {
+  const doc = (body: string) => Buffer.from(`<?xml version="1.0"?><gpx version="1.1">${body}</gpx>`);
+
+  it('GPX-REC-001: every track segment apart, its points in file order with the times that carry a zone', () => {
+    const read = readGpxTrackPoints(
+      doc(
+        '<wpt lat="1" lon="1"><name>Pin</name></wpt>' +
+          '<rte><rtept lat="2" lon="2"/></rte>' +
+          '<trk><trkseg>' +
+          '<trkpt lat="45.43" lon="12.33"><time>2026-05-14T08:00:00Z</time></trkpt>' +
+          '<trkpt lat="45.44" lon="12.34"><time>2026-05-14T10:00:00+02:00</time></trkpt>' +
+          '<trkpt lat="45.45" lon="12.35"><time>2026-05-14T08:10:00</time></trkpt>' +
+          '<trkpt lat="45.46" lon="12.36"/>' +
+          '</trkseg><trkseg>' +
+          '<trkpt lat="45.47" lon="12.37"><time>2026-05-14T09:00:00Z</time></trkpt>' +
+          '<trkpt lat="95" lon="12.38"><time>2026-05-14T09:01:00Z</time></trkpt>' +
+          '<trkpt lat="x" lon="12.38"><time>2026-05-14T09:01:00Z</time></trkpt>' +
+          '</trkseg><trkseg/></trk>',
+      ),
+    );
+    expect(read).toEqual({
+      segments: [
+        [
+          { lat: 45.43, lng: 12.33, at: Date.parse('2026-05-14T08:00:00Z') },
+          { lat: 45.44, lng: 12.34, at: Date.parse('2026-05-14T08:00:00Z') },
+          { lat: 45.45, lng: 12.35, at: null },
+          { lat: 45.46, lng: 12.36, at: null },
+        ],
+        [{ lat: 45.47, lng: 12.37, at: Date.parse('2026-05-14T09:00:00Z') }],
+      ],
+    });
+  });
+
+  it('GPX-REC-002: a file that is not GPX, or declares a DOCTYPE, reads as nothing; one without tracks as no segments', () => {
+    expect(readGpxTrackPoints(Buffer.from('<kml><Placemark/></kml>'))).toBeNull();
+    expect(readGpxTrackPoints(Buffer.from('not xml at all'))).toBeNull();
+    expect(
+      readGpxTrackPoints(Buffer.from('<?xml version="1.0"?><!DOCTYPE gpx [<!ENTITY a "b">]><gpx><trk/></gpx>')),
+    ).toBeNull();
+    expect(readGpxTrackPoints(doc('<wpt lat="1" lon="1"/>'))).toEqual({ segments: [] });
+    expect(new GpxProvider().readTrackPoints(doc('<trk/>'))).toEqual({ segments: [] });
   });
 });

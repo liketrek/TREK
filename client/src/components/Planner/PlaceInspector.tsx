@@ -6,9 +6,8 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { markdownLinkComponents } from '../shared/markdownLink'
-import { Clock, MapPin, ExternalLink, Pencil, Plus, Minus, ChevronDown, ChevronUp, ChevronRight, FileText, Upload, File, FileImage, Navigation, Mountain, Bookmark, BookmarkCheck, Copy, Trash2 } from 'lucide-react'
+import { Star, Text, NotebookPen, Ticket, Users, Palette, ChartBar, Paperclip, Clock, MapPin, ExternalLink, Pencil, Plus, Minus, ChevronDown, ChevronUp, FileText, Upload, File, FileImage, Navigation, Mountain, Bookmark, BookmarkCheck, Copy, Trash2 } from 'lucide-react'
 import { hoursLines, periodsFromWeek } from './placeHours'
-import { BlurredCode } from '../shared/BookingCode'
 import PlaceRating from '../shared/StarRating'
 import TrackColorPicker from '../shared/TrackColorPicker'
 import { resolveTrackColor, inheritedTrackColor } from '../Map/trackColors'
@@ -28,7 +27,7 @@ import { usePluginStore } from '../../store/pluginStore'
 import PluginFrame from '../Plugins/PluginFrame'
 import type { Place, Category, Day, Reservation, TripFile, AssignmentsMap, DistanceUnit } from '../../types'
 import type { CollectionStatus } from '@trek/shared'
-import { splitReservationDateTime, formatTime, formatMoney } from '../../utils/formatters'
+import { formatTime, formatMoney } from '../../utils/formatters'
 import { useTripStore } from '../../store/tripStore'
 import { useCanDo } from '../../store/permissionsStore'
 import { formatDistance, formatElevation } from '../../utils/units'
@@ -37,17 +36,19 @@ import { TRANSPORT_TYPES, getPlaceBookings } from '../../utils/dayMerge'
 import { NavigationMenu } from '../shared/NavigationMenu'
 import { centredMapCard, type MapCardPlacement } from '../Map/centredMapCard'
 import { resolveOpenNow, resolvePlaceTimeZone, getWeekdayIndex, type OpeningPeriod } from './placeOpenState'
-import { convertHoursLine } from './placeHoursFormat'
+import { closedHoursLines, convertHoursLine } from './placeHoursFormat'
 import type { EndDayControlProps } from '../Roadtrip/EndDayControl'
 import VisitControls, { type RoadtripStayControl } from '../Roadtrip/VisitControls'
 import { DialogButton, DialogIconButton, DialogSection, DeleteButton, FooterSpacer, fs } from '../shared/DialogShell'
-import { BOX, Field, TypeTile, toneOf, toneTint, useOpenFile } from './bookings/bookingParts'
-import { parseMeta } from './bookings/bookingsModel'
+import { BOX, useOpenFile } from './bookings/bookingParts'
+import TripPlaceVisits from '../Collections/TripPlaceVisits'
 import { MoreButton, SoftPill } from './planParts'
 import { InspectorHead } from './PlaceInspectorHead'
+import LinkedBookingCard from './PlaceLinkedBookingCard'
 import { usePlaceLanguage } from '../../hooks/usePlaceLanguage'
 import { participantsWith, participantsWithout, splitParticipants, usePlaceFileUpload } from './usePlaceActions'
 
+const DETAIL_GRID = 'grid min-w-0 flex-none grid-cols-[repeat(auto-fit,minmax(min(100%,208px),1fr))] gap-3'
 const detailsCache = new Map()
 
 function getSessionCache(key) {
@@ -234,7 +235,7 @@ export default function PlaceInspector({
       .catch(() => { if (!cancelled) setProviderDetails([]) })
     return () => { cancelled = true }
   }, [placeIdForDetails])
-  const { t, locale, language } = useTranslation()
+  const { t, locale } = useTranslation()
   const placeLang = usePlaceLanguage()
   // Currency-less prices mean "the trip's currency"; null in collection mode (EUR fallback below).
   const tripCurrency = useTripStore(s => s.trip?.currency)
@@ -331,7 +332,7 @@ export default function PlaceInspector({
   // Hours the traveller typed in win over looked-up ones (#2472): they are what
   // somebody actually checked, and a place nobody listed has no other source.
   const ownHours = hoursLines(place.opening_hours, locale, t('places.hoursClosed'), t('places.hoursAllDay'))
-  const openingHours = ownHours ?? googleDetails?.opening_hours ?? null
+  const openingHours = ownHours ?? closedHoursLines(googleDetails?.opening_hours, t('places.hoursClosed'))
   const detailLat = place.lat ?? googleDetails?.lat
   const detailLng = place.lng ?? googleDetails?.lng
   const placeTimeZone = resolvePlaceTimeZone(detailLat, detailLng)
@@ -363,6 +364,10 @@ export default function PlaceInspector({
   const phone = place.phone || googleDetails?.phone
   const description = place.description || googleDetails?.summary
   const showRating = (mode === 'trip' && !!onRate) || !!shortReview
+  const showParticipants = mode === 'trip' && !!selectedAssignmentId && tripMembers.length > 1
+  const participantIds = assignmentInDay?.id === selectedAssignmentId
+    ? assignmentInDay?.participants?.map(participant => participant.user_id) ?? []
+    : []
   const mapCard = centredMapCard(leftWidth, rightWidth, { clearPill: clearMapPill })
 
   return (
@@ -389,55 +394,47 @@ export default function PlaceInspector({
           onClose={onClose} />
 
         {/* The body scrolls inside the capped card; each block keeps its natural height (#1195). */}
-        <div data-testid="inspector-scroll" className={`${collapsed ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 py-3.5 empty:hidden`}>
-
-          {/* Collaborative rating (#1435): every member's own vote, shown as the
-              average, and the first review worth quoting. */}
-          {showRating && (
-            // The review alone is a desktop extra, as it always was; without the vote row the block goes with it below md.
-            <DialogSection className={mode === 'trip' && onRate ? 'flex-none' : 'hidden flex-none md:block'} label={t('places.details.fact.rating')}>
-              <div className="flex flex-col gap-1.5">
-                {mode === 'trip' && onRate && (
-                  <div className={`${BOX} px-3 py-2`}>
-                    <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={rating => onRate(place.id, rating)} />
-                  </div>
-                )}
-                {shortReview && (
-                  <p className="m-0 hidden italic text-content-muted md:block" style={{ ...fs(12, 'body'), overflowWrap: 'anywhere' }}>„{shortReview.text}"</p>
-                )}
-              </div>
-            </DialogSection>
+        <div data-testid="inspector-scroll" className={`trek-desktop-panel trek-place-inspector-body ${collapsed ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-surface-card px-4 py-3 empty:hidden`}>
+          {(showRating || showParticipants) && (
+            <div className={DETAIL_GRID}>
+              {showRating && <InspectorRating place={place} review={shortReview?.text} onRate={mode === 'trip' ? onRate : undefined} />}
+              {showParticipants && (
+                <ParticipantsBox tripMembers={tripMembers} participantIds={participantIds} allJoined={participantIds.length === 0}
+                  onSetParticipants={onSetParticipants} selectedAssignmentId={selectedAssignmentId} selectedDayId={selectedDayId} />
+              )}
+            </div>
           )}
-
+          {(roadtripEndDay || roadtripStay) && (
+            <div className={`${DETAIL_GRID} items-start`}>
+              <VisitControls endDay={roadtripEndDay} stay={roadtripStay} />
+            </div>
+          )}
           {roadtripActive && place.stop_type === 'charging' && <ChargingInfo placeId={place.id} />}
-          {(roadtripEndDay || roadtripStay) && <VisitControls endDay={roadtripEndDay} stay={roadtripStay} />}
 
           {description && (
-            <DialogSection className="flex-none" label={t('places.formDescription')}>
+            <DialogSection icon={Text} className="flex-none" label={t('places.formDescription')}>
               <MarkdownBox>{description}</MarkdownBox>
             </DialogSection>
           )}
 
-          {place.notes && (
-            <DialogSection className="flex-none" label={t('places.formNotes')}>
-              <MarkdownBox>{place.notes}</MarkdownBox>
-            </DialogSection>
+          {(place.notes || assignmentInDay?.notes) && (
+            <div className={`${DETAIL_GRID} items-start`}>
+              {place.notes && (
+                <DialogSection icon={NotebookPen} label={t('places.formNotes')}>
+                  <MarkdownBox>{place.notes}</MarkdownBox>
+                </DialogSection>
+              )}
+              {assignmentInDay?.notes && (
+                <DialogSection icon={NotebookPen} label={t('places.assignmentNotes')}>
+                  <MarkdownBox>{assignmentInDay.notes}</MarkdownBox>
+                </DialogSection>
+              )}
+            </div>
           )}
 
-          {/* Day-specific assignment note (#2163) — written via MCP/API or the
-              edit form; distinct from the pool-wide place.notes above, so its
-              label says which day-scope it belongs to. */}
-          {assignmentInDay?.notes && (
-            <DialogSection className="flex-none" label={t('places.assignmentNotes')}>
-              <MarkdownBox>{assignmentInDay.notes}</MarkdownBox>
-            </DialogSection>
-          )}
-
-          {/* Bookings + participants — trip-only (collections have no days) */}
           {mode === 'trip' && (
-            <PlaceBookingsAndPeople selectedAssignmentId={selectedAssignmentId} placeId={place.id} reservations={reservations}
-              assignments={assignments} selectedDayId={selectedDayId} tripMembers={tripMembers}
-              timeFormat={timeFormat} onSetParticipants={onSetParticipants}
+            <PlaceBookings selectedAssignmentId={selectedAssignmentId} placeId={place.id} reservations={reservations}
+              timeFormat={timeFormat}
               onEditTransport={onEditTransport} onEditReservation={onEditReservation} onOpenBooking={onOpenBooking} />
           )}
 
@@ -445,7 +442,8 @@ export default function PlaceInspector({
             setHoursExpanded={setHoursExpanded} timeFormat={timeFormat} place={place} placeFiles={placeFiles}
             onFileUpload={onFileUpload} filesExpanded={filesExpanded} setFilesExpanded={setFilesExpanded}
             fileInputRef={fileInputRef} handleFileUpload={handleFileUpload} isUploading={isUploading}
-            distanceUnit={distanceUnit} onUpdatePlace={onUpdatePlace} />
+            distanceUnit={distanceUnit} onUpdatePlace={onUpdatePlace}
+            visits={mode === 'trip' && trip ? <TripPlaceVisits trip={trip} place={place} language={locale} t={t} /> : null} />
 
           {/* Extra native rows from placeDetailProvider plugins (#1429). */}
           {mode === 'trip' && providerDetails.length > 0 && (
@@ -478,7 +476,7 @@ export default function PlaceInspector({
 
         {/* Footer: the day action and the ways out on the left, the "…" and edit on the right. */}
         {/* A container: squeezed between the sidebars, the buttons drop their words before wrapping. */}
-        <footer className={`${collapsed ? 'hidden' : 'flex'} flex-none flex-wrap items-center gap-2 border-t border-edge-faint px-4 py-2.5 [container-type:inline-size]`}>
+        <footer className={`trek-desktop-panel trek-dialog-footer ${collapsed ? 'hidden' : 'flex'} flex-none flex-wrap items-center gap-2 border-t border-edge-faint bg-surface-card px-4 py-2.5 [container-type:inline-size]`}>
           {/* Collection mode — copy to trip + per-place status */}
           {mode === 'collection' && onCopyToTrip && (
             <DialogButton variant="primary" onClick={onCopyToTrip} icon={<Copy size={14} strokeWidth={2} />} aria-label={t('collections.copyToTrip')}>
@@ -538,8 +536,8 @@ export default function PlaceInspector({
             ? (onRemoveFromList && <DeleteButton onClick={onRemoveFromList} label={t('collections.removeFromList')} />)
             : (
               // The rare and the destructive behind one "…", so the row holds what is used.
-              <MoreButton label={t('files.menu')} size={36} alwaysVisible
-                className="!rounded-[10px] bg-surface-card !text-content shadow-sm ring-1 ring-edge-faint hover:!bg-surface-secondary"
+              <MoreButton label={t('files.menu')} size={40} alwaysVisible
+                className="bg-surface-card !text-content ring-1 ring-edge-faint hover:!bg-surface-secondary"
                 items={[
                   mode === 'trip' && !!selectedDayId && !bookedNight && assignmentInDay && {
                     label: t('inspector.removeFromDay'), icon: Minus,
@@ -559,6 +557,24 @@ export default function PlaceInspector({
   )
 }
 
+function InspectorRating({ place, review, onRate }: { place: Place; review?: string | null; onRate?: PlaceInspectorProps['onRate'] }) {
+  const { t } = useTranslation()
+  return (
+    <DialogSection icon={Star} className={onRate ? undefined : 'hidden md:block'} label={t('places.details.fact.rating')}>
+      <div className="flex flex-col gap-1.5">
+        {onRate && (
+          <div className={`${BOX} px-3 py-2`}>
+            <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={rating => onRate(place.id, rating)} />
+          </div>
+        )}
+        {review && (
+          <p className="m-0 hidden italic text-content-muted md:block" style={{ ...fs(12, 'body'), overflowWrap: 'anywhere' }}>„{review}"</p>
+        )}
+      </div>
+    </DialogSection>
+  )
+}
+
 /** Markdown in a framed box; it wraps long words instead of pushing the card wider. */
 function MarkdownBox({ children }: { children: string }) {
   return (
@@ -569,156 +585,33 @@ function MarkdownBox({ children }: { children: string }) {
   )
 }
 
-interface PlaceBookingsAndPeopleProps {
+interface PlaceBookingsProps {
   selectedAssignmentId: number | null
   placeId: number
   reservations: Reservation[]
-  assignments: AssignmentsMap
-  selectedDayId: number | null
-  tripMembers: TripMember[]
   timeFormat: string
-  onSetParticipants?: (assignmentId: number, dayId: number, participantIds: number[]) => void
   onEditTransport?: (reservation: Reservation) => void
   onEditReservation?: (reservation: Reservation) => void
   onOpenBooking?: (reservation: Reservation) => void
 }
 
-/** The bookings pinned to this stop and who joins it, side by side from sm up. */
-function PlaceBookingsAndPeople({ selectedAssignmentId, placeId, reservations, assignments, selectedDayId,
-  tripMembers, timeFormat, onSetParticipants, onEditTransport, onEditReservation, onOpenBooking }: PlaceBookingsAndPeopleProps) {
+/** The bookings pinned to this stop. */
+function PlaceBookings({ selectedAssignmentId, placeId, reservations, timeFormat,
+  onEditTransport, onEditReservation, onOpenBooking }: PlaceBookingsProps) {
   const { t } = useTranslation()
   const linked = getPlaceBookings<Reservation>(reservations, selectedAssignmentId, placeId)
-  const assignment = selectedAssignmentId ? (assignments[String(selectedDayId)] || []).find(a => a.id === selectedAssignmentId) : null
-  const currentParticipants = assignment?.participants || []
-  const participantIds = currentParticipants.map(p => p.user_id)
-  const allJoined = currentParticipants.length === 0
-  const showParticipants = !!selectedAssignmentId && tripMembers.length > 1
-  if (linked.length === 0 && !showParticipants) return null
+  if (linked.length === 0) return null
   return (
-    <div className={`grid flex-none items-start gap-3 ${linked.length > 0 && showParticipants ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-      {/* Bookings pinned to this stop; several can share one (#2201) */}
-      {linked.length > 0 && (
-        <DialogSection label={t('reservations.title')}>
-          <div className="flex flex-col gap-2">
-            {linked.map(res => {
-              // The strip summarised the booking but went nowhere, so its
-              // attachments and fields had no route from the map (#2012).
-              // A transport has its own form; picking by type is what the day
-              // sidebar does, and an absent handler means this user may not
-              // open this one, so the strip stays inert rather than lying.
-              // With a detail to show, the card is the booking itself and opens it;
-              // the editor is one Edit further, under the same rights as before.
-              if (onOpenBooking) return <LinkedBookingCard key={res.id} res={res} timeFormat={timeFormat} open={() => onOpenBooking(res)} opens="detail" />
-              const editor = TRANSPORT_TYPES.has(res.type) ? onEditTransport : onEditReservation
-              return <LinkedBookingCard key={res.id} res={res} timeFormat={timeFormat} open={editor ? () => editor(res) : undefined} />
-            })}
-          </div>
-        </DialogSection>
-      )}
-
-      {showParticipants && (
-        <ParticipantsBox
-          tripMembers={tripMembers}
-          participantIds={participantIds}
-          allJoined={allJoined}
-          onSetParticipants={onSetParticipants}
-          selectedAssignmentId={selectedAssignmentId}
-          selectedDayId={selectedDayId}
-        />
-      )}
-    </div>
-  )
-}
-
-/** The facts of a booking's metadata that the card has no field for, one pill each. */
-function bookingMetaParts(res: Reservation, t: (key: string) => string): string[] {
-  const meta = parseMeta(res)
-  const parts: string[] = []
-  if (meta.airline && meta.flight_number) parts.push(`${meta.airline} ${meta.flight_number}`)
-  else if (meta.flight_number) parts.push(meta.flight_number)
-  if (meta.departure_airport && meta.arrival_airport) parts.push(`${meta.departure_airport} → ${meta.arrival_airport}`)
-  if (meta.train_number) parts.push(meta.train_number)
-  if (meta.platform) parts.push(`${t('reservations.meta.platform')} ${meta.platform}`)
-  if (meta.check_in_time) parts.push(`${t('reservations.meta.checkIn')} ${meta.check_in_time}`)
-  if (meta.check_out_time) parts.push(`${t('reservations.meta.checkOut')} ${meta.check_out_time}`)
-  return parts
-}
-
-/**
- * A booking on this stop as a small booking card: the head band tinted by its
- * status, then its date, time and code as fields. With `open` it opens the
- * booking's detail or its editor (`opens`) on a click, Enter or Space; without
- * it the card is a read-only summary.
- */
-function LinkedBookingCard({ res, timeFormat, open, opens = 'editor' }: { res: Reservation; timeFormat: string; open?: () => void; opens?: 'detail' | 'editor' }) {
-  const { t, locale } = useTranslation()
-  const openLabel = t(opens === 'detail' ? 'roadtrip.ride.open' : 'inspector.editRes')
-  // A stop can carry several bookings (#2201), so a card that opens its booking is
-  // named by it; the editor's card keeps its old name.
-  const cardName = opens === 'detail' ? `${openLabel}: ${res.title}` : openLabel
-  const OpenGlyph = opens === 'detail' ? ChevronRight : Pencil
-  const confirmed = res.status === 'confirmed'
-  const { date, time: startTime } = splitReservationDateTime(res.reservation_time)
-  const { time: endTime } = splitReservationDateTime(res.reservation_end_time)
-  const metaParts = bookingMetaParts(res, t)
-  const hasFields = !!(date || startTime || endTime || res.confirmation_number)
-  const card = (
-    <div
-      role={open ? 'button' : undefined}
-      // No press-scale on the composite card: shrinking it mid-click slides the
-      // links inside out from under the pointer (#2158).
-      data-no-press
-      aria-label={open ? cardName : undefined}
-      tabIndex={open ? 0 : undefined}
-      onClick={open}
-      onKeyDown={open ? (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() }
-      } : undefined}
-      className={`group flex flex-col overflow-hidden rounded-xl border border-edge-faint bg-surface-secondary text-start ${open ? 'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--text-primary)]' : ''}`}
-    >
-      <div className="flex items-center gap-2 px-2.5 py-1.5" style={{ background: toneTint(toneOf(res)) }}>
-        <TypeTile type={res.type} size={24} />
-        <span className="min-w-0 flex-1 truncate font-bold text-content" style={fs(12.5, 'body')}>{res.title}</span>
-        <SoftPill tone={confirmed ? 'success' : 'warning'} caps>{confirmed ? t('reservations.confirmed') : t('reservations.pending')}</SoftPill>
-        {open && <OpenGlyph size={12} strokeWidth={2} aria-hidden className="flex-none text-content-faint opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />}
+    <DialogSection icon={Ticket} className="flex-none" label={t('reservations.title')}>
+      <div className="flex flex-col gap-2">
+        {linked.map(res => {
+          if (onOpenBooking) return <LinkedBookingCard key={res.id} res={res} timeFormat={timeFormat} open={() => onOpenBooking(res)} opens="detail" />
+          const editor = TRANSPORT_TYPES.has(res.type) ? onEditTransport : onEditReservation
+          return <LinkedBookingCard key={res.id} res={res} timeFormat={timeFormat} open={editor ? () => editor(res) : undefined} />
+        })}
       </div>
-      {(hasFields || metaParts.length > 0 || res.notes) && (
-        <div className="flex flex-col gap-2 border-t border-edge-faint px-2.5 pb-2.5 pt-2">
-          {hasFields && (
-            <div className="flex gap-2">
-              {date && (
-                <Field label={t('reservations.date')} className="flex-1">
-                  {new Date(date + 'T00:00:00Z').toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}
-                </Field>
-              )}
-              {(startTime || endTime) && (
-                <Field label={t('reservations.time')} className="flex-1" tabular>
-                  {startTime ? formatTime(startTime, locale, timeFormat) : ''}
-                  {endTime ? ` – ${formatTime(endTime, locale, timeFormat)}` : ''}
-                </Field>
-              )}
-              {res.confirmation_number && (
-                <Field label={t('reservations.confirmationCode')} className="flex-1" tabular>
-                  <BlurredCode className="font-geist">{res.confirmation_number}</BlurredCode>
-                </Field>
-              )}
-            </div>
-          )}
-          {metaParts.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {metaParts.map((part, i) => <SoftPill key={i}>{part}</SoftPill>)}
-            </div>
-          )}
-          {res.notes && (
-            <div className="collab-note-md text-content-muted" style={{ ...fs(11.5, 'body'), lineHeight: 1.45, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
-              <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownLinkComponents}>{res.notes}</Markdown>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+    </DialogSection>
   )
-  return open ? <Tooltip label={openLabel} placement="top">{card}</Tooltip> : card
 }
 
 function MemberAvatar({ member, size }: { member: TripMember; size: number }) {
@@ -777,7 +670,7 @@ function ParticipantsBox({ tripMembers, participantIds, allJoined, onSetParticip
   }
 
   return (
-    <DialogSection label={t('inspector.participants')}>
+    <DialogSection icon={Users} label={t('inspector.participants')}>
       <div className="flex flex-wrap items-center gap-1.5">
         {activeMembers.map(member => (
           <button type="button" key={member.id} disabled={!canRemove}
@@ -826,7 +719,7 @@ function TrackColorRow({ place, trackColor, onUpdatePlace }: { place: Place; tra
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
-    <DialogSection className="flex-none" label={t('inspector.trackColor')}>
+    <DialogSection icon={Palette} className="flex-none" label={t('inspector.trackColor')}>
       <div className={BOX}>
         <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
           className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-start transition-colors hover:bg-surface-hover">
@@ -919,7 +812,7 @@ function TrackStatsSection({ place, trackColor, distanceUnit }: { place: Place; 
   const stats = computeTrackStats(place.route_geometry)
   if (!stats) return null
   return (
-    <DialogSection className="flex-none" label={t('inspector.trackStats')}>
+    <DialogSection icon={ChartBar} className="flex-none" label={t('inspector.trackStats')}>
       <div className={`${BOX} flex flex-col gap-2 px-3 py-2.5`}>
         <div className="flex flex-wrap items-center gap-1.5">
           <SoftPill icon={<MapPin size={11} strokeWidth={2} className="flex-none" style={{ color: trackColor }} />}>
@@ -967,22 +860,22 @@ interface PlaceExtrasProps {
   isUploading: boolean
   distanceUnit: DistanceUnit
   onUpdatePlace?: (placeId: number, data: Partial<Place>) => void
+  visits: React.ReactNode
 }
 
-/** Opening hours, the track of a GPX place and the files, side by side from sm up when there are hours. */
+/** Opening hours, track details, attached files and visit history. */
 function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpanded, timeFormat, place,
   placeFiles, onFileUpload, filesExpanded, setFilesExpanded, fileInputRef, handleFileUpload, isUploading, distanceUnit,
-  onUpdatePlace }: PlaceExtrasProps) {
+  onUpdatePlace, visits }: PlaceExtrasProps) {
   const { t } = useTranslation()
   const openFile = useOpenFile()
   const hasHours = !!openingHours && openingHours.length > 0
   const showFiles = placeFiles.length > 0 || !!onFileUpload
-  if (!hasHours && !place.route_geometry && !showFiles) return null
   const trackColor = resolveTrackColor(place)
   return (
-    <div className={`grid flex-none grid-cols-1 items-start gap-3 ${hasHours ? 'sm:grid-cols-2' : ''}`}>
+    <div className={place.route_geometry ? 'grid flex-none gap-3' : `${DETAIL_GRID} items-start empty:hidden`}>
       {hasHours && (
-        <DialogSection label={t('inspector.openingHours')}>
+        <DialogSection icon={Clock} label={t('inspector.openingHours')}>
           <div className={`${BOX} relative`}>
             {hoursExpanded ? (
               <>
@@ -1018,12 +911,13 @@ function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpand
       {place.route_geometry && <TrackStatsSection place={place} trackColor={trackColor} distanceUnit={distanceUnit} />}
 
       {showFiles && (
-        <DialogSection
+        <DialogSection icon={Paperclip}
           label={t('inspector.files')}
           action={onFileUpload && (
-            <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-card px-2 py-[2px] font-geist font-semibold text-content-muted shadow-sm transition-colors focus-within:ring-2 focus-within:ring-accent hover:text-content" style={fs(10.5)}>
+            <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-3 font-semibold text-accent-text transition-colors focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 hover:bg-accent-hover" style={fs(12, 'body')}>
               <input ref={fileInputRef} type="file" multiple className="sr-only" onChange={handleFileUpload} />
-              {isUploading ? <span aria-live="polite">…</span> : <><Upload size={11} strokeWidth={2} />{t('common.upload')}</>}
+              <Upload size={14} strokeWidth={2} aria-hidden />
+              <span aria-live="polite">{t(isUploading ? 'files.uploading' : 'common.upload')}</span>
             </label>
           )}
         >
@@ -1032,7 +926,7 @@ function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpand
               disabled={!placeFiles.length} className="group flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-start transition-colors enabled:hover:bg-surface-hover">
               <FileText size={13} strokeWidth={2} className="flex-none text-content-faint" />
               <span className="min-w-0 flex-1 truncate font-medium text-content-secondary" style={fs(12, 'body')}>
-                {placeFiles.length > 0 ? t('inspector.filesCount', { count: placeFiles.length }) : t('inspector.files')}
+                {placeFiles.length > 0 ? t('inspector.filesCount', { count: placeFiles.length }) : t('files.empty')}
               </span>
               {filesExpanded ? <ChevronUp size={13} className="flex-none text-content-faint group-disabled:hidden" /> : <ChevronDown size={13} className="flex-none text-content-faint group-disabled:hidden" />}
             </button>
@@ -1053,6 +947,7 @@ function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpand
           </div>
         </DialogSection>
       )}
+      {visits}
     </div>
   )
 }

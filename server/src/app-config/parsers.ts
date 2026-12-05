@@ -1,6 +1,6 @@
 /**
  * Pure env-string coercion helpers shared by the whole config layer (derive.ts,
- * env.schema.ts). Kept free of imports so units can test them in isolation.
+ * env.schema.ts). Kept free of environment access so units can test them in isolation.
  *
  * Each helper reproduces a coercion family that already exists in the codebase.
  * Parity is law: do NOT "fix" a family's quirks here (e.g. `numberOr` treating
@@ -67,14 +67,7 @@ export function csvListFiltered(raw: string | undefined): string[] | null {
     : null;
 }
 
-/** Strip ALL trailing slashes (`/\/+$/`) — app-url.getAppUrl / TRANSIT_API_URL variant.
- *  Scanned rather than replaced: `/\/+$/` re-walks the slash run from every start
- *  position, which is quadratic on a slash-heavy value. Same result, same quirk. */
-export function stripTrailingSlashes(value: string): string {
-  let end = value.length;
-  while (end > 0 && value.charCodeAt(end - 1) === 47 /* '/' */) end--;
-  return value.slice(0, end);
-}
+export { stripTrailingSlashes } from '@trek/shared';
 
 const DURATION_UNITS_MS: Record<string, number> = {
   ms: 1,

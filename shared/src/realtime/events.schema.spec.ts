@@ -23,6 +23,8 @@ const FIXTURES: Record<TrekWsEventName, Record<string, unknown>> = {
   'place:updated': { place: { id: 3, name: 'Louvre' } },
   'place:deleted': { placeId: 3 },
   'tripTags:changed': {},
+  'tripCollections:changed': {},
+  'placeActivities:changed': { placeId: 3 },
   'tours:changed': { placeIds: [3] },
   'tours:visits': { assignmentId: 9, visits: [{ assignment_id: 9, station_key: 'abcdef', status: 'visited' }] },
   'assignment:created': { assignment: { id: 9, day_id: 2 } },
@@ -169,6 +171,7 @@ const FIXTURES: Record<TrekWsEventName, Record<string, unknown>> = {
   'journey:entry:created': { journeyId: 3, entry: { id: 5 } },
   'journey:entry:updated': { journeyId: 3, entry: { id: 5 } },
   'journey:entry:deleted': { journeyId: 3, entryId: 5 },
+  'journey:entry:commented': { journeyId: 3, entryId: 5, commentId: 9, change: 'added' },
   'journey:entries:reordered': { journeyId: 3, orderedIds: [5, 4] },
   'journey:book:saved': { journeyId: 7, version: 4, savedBy: 1 },
   'journey:book:peers': {
@@ -203,7 +206,7 @@ const DRIFT_VARIANTS: Partial<Record<TrekWsEventName, Record<string, unknown>[]>
 };
 
 describe('@trek/shared realtime event registry', () => {
-  it('WSEVT-REG-001: pins the authoritative inventory counts (82 trip + 43 user = 125)', () => {
+  it('WSEVT-REG-001: pins the authoritative inventory counts (84 trip + 44 user = 128)', () => {
     // 67th to 69th trip event: the three collab:link:* a shared link emits.
     // 70th and 71st: the road trip's vias and tracks, which used to be written silently.
     // 74th: docsync:changed, so a sync run that moved documents refreshes the
@@ -227,9 +230,15 @@ describe('@trek/shared realtime event registry', () => {
     // renames or deletes shows the same for everyone on it.
     // 82nd trip event: tripAddons:changed, so a trip addon its owner switches on
     // or off for the trip shows or hides for every member at once.
-    expect(TREK_WS_TRIP_EVENT_NAMES).toHaveLength(82);
-    expect(TREK_WS_USER_EVENT_NAMES).toHaveLength(43);
-    expect(TREK_WS_EVENT_NAMES).toHaveLength(125);
+    // 83rd trip event: tripCollections:changed, so the lists a trip draws on
+    // follow a link or unlink for every member, each with their own rights.
+    // 84th trip event: placeActivities:changed, so a booking or tour linked to a
+    // place of the trip or unlinked shows in its place detail for every member.
+    // 44th user event: journey:entry:commented, so a comment under a journal
+    // entry shows for everyone on the journey with their own rights (#1702).
+    expect(TREK_WS_TRIP_EVENT_NAMES).toHaveLength(84);
+    expect(TREK_WS_USER_EVENT_NAMES).toHaveLength(44);
+    expect(TREK_WS_EVENT_NAMES).toHaveLength(128);
   });
 
   it('WSEVT-REG-002: every name is domain:action shaped and outside the reserved plugin: namespace', () => {

@@ -2,8 +2,9 @@ import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
 import { useTranslation } from '../../i18n';
+import { POI_CATEGORIES } from '../Map/poiCategories';
 import AssistantLiveStep from './AssistantLiveStep';
-import { toolStepKey } from './assistantModel';
+import { liveStepText } from './assistantModel';
 import type { ToolStep } from './assistantParts';
 
 /**
@@ -37,9 +38,20 @@ export default function AssistantToolSteps({ steps }: { steps: ToolStep[] }) {
       </button>
       {open && (
         <ul className="m-0 mt-1 list-none space-y-0.5 border-s border-edge-faint ps-3">
-          {steps.map((step) => (
-            <li key={step.toolCallId}>{t(toolStepKey(step.toolName))}</li>
-          ))}
+          {steps.map((step) => {
+            const labels = step.categories?.flatMap((key) => {
+              const category = POI_CATEGORIES.find((entry) => entry.key === key);
+              return category ? [t(category.labelKey)] : [];
+            });
+            const { key, params } = labels?.length
+              ? { key: 'assistant.step.searchingFor', params: { query: labels.join(', ') } }
+              : liveStepText(step.toolName, step.query ?? null);
+            return (
+              <li key={step.toolCallId} dir="auto" className="break-words">
+                {t(key, params)}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

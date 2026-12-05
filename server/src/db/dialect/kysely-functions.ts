@@ -299,3 +299,24 @@ export function currentTimestampKysely(platform: Platform): RawBuilder<string> {
   if (isPostgres(platform)) return sql.raw<string>(pgTimestampText(PG_UTC_NOW));
   return unsupported(platform);
 }
+
+/**
+ * Whether the text `<ref>` holds `needle`, case ignored: `instr(lower(<ref>),
+ * lower(CAST(? AS text))) > 0` on SQLite, `strpos(...)` on Postgres. A plain
+ * substring search, so `%`, `_` and `\` in the needle are characters and need
+ * no escaping, unlike a LIKE pattern. `lower()` folds ASCII letters only on
+ * SQLite, as its LIKE does, and every letter on Postgres. A NULL column holds
+ * nothing. The needle is cast to text, since `pg` sends parameters untyped and
+ * `lower` has overloads besides the one for text.
+ */
+export function containsIgnoringCaseKysely<DB, TB extends keyof DB>(
+  platform: Platform,
+  eb: ExpressionBuilder<DB, TB>,
+  ref: ReferenceExpression<DB, TB>,
+  needle: string,
+): ExpressionWrapper<DB, TB, SqlBool> {
+  const position = isSqlite(platform) ? 'instr' : isPostgres(platform) ? 'strpos' : unsupported(platform);
+  const haystack = eb.fn<string>('lower', [ref]);
+  const wanted = eb.fn<string>('lower', [eb.cast<string>(eb.val(needle), 'text')]);
+  return eb(eb.fn<number>(position, [haystack, wanted]), '>', eb.lit(0));
+}

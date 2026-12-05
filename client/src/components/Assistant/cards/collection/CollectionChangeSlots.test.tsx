@@ -94,7 +94,7 @@ describe('collection change cards', () => {
     const view = draw([applied(pending('save_place_to_collection', 'Septime', card), 'collection_place', [77])]);
     expect(screen.queryByRole('button', { name: 'Show on map' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open in Collections' }));
-    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/collections/12?place=77' });
+    expect(view.onOpen).toHaveBeenCalledWith({ kind: 'page', path: '/places/12?place=77' });
   });
 
   it('FE-AI-COLL-023: a save the place matched already says where it is saved', () => {

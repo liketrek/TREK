@@ -114,11 +114,8 @@ const trip: TranslationStrings = {
     'Lülita funktsioone sisse või välja ainult selle reisi jaoks. See kehtib kõigile reisil osalejatele.',
   'trip.addons.thisTripOnly': 'Ainult see reis',
   'trip.form.coverTitle': 'Kaanepilt',
-  'trip.form.coverHint': 'Kuvatakse reisi kaardil ja planeerija ülaosas.',
   'trip.form.aboutTitle': 'Nimi ja kirjeldus',
-  'trip.form.aboutHint': 'Kuidas reis on nimetatud ja millest see räägib.',
   'trip.form.whenTitle': 'Kuupäevad ja valuuta',
-  'trip.form.whenHint': 'Millal reis toimub, mis valuutas makstakse ja millal sulle meelde tuletatakse.',
   'trip.tabs.journal': 'Päevik',
   'trip.journal.title': 'Päevik',
   'trip.journal.hint':

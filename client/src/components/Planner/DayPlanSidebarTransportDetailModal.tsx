@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { CalendarDays, Clock, ExternalLink, FileText, Pencil } from 'lucide-react'
+import { Route, NotebookPen, Paperclip, CalendarDays, Clock, ExternalLink, FileText, Pencil } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
@@ -133,13 +133,13 @@ function TransportDetailDialog({ res, setTransportDetail, onNavigateToFiles, onE
 
       {/* Public-transit itinerary (#1065): the legs the transit search stored. */}
       {transit && transit.legs.length > 0 && (
-        <DialogSection label={t('transit.itinerary')}>
+        <DialogSection icon={Route} label={t('transit.itinerary')}>
           <TransitLegs legs={transit.legs} />
         </DialogSection>
       )}
 
       {res.notes && (
-        <DialogSection label={t('reservations.notes')}>
+        <DialogSection icon={NotebookPen} label={t('reservations.notes')}>
           <div className={`${BOX} collab-note-md px-3.5 py-3 text-content-secondary`} style={{ ...fs(13, 'body'), wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
             <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownLinkComponents}>{res.notes}</Markdown>
           </div>
@@ -147,7 +147,7 @@ function TransportDetailDialog({ res, setTransportDetail, onNavigateToFiles, onE
       )}
 
       {files.length > 0 && (
-        <DialogSection label={t('files.title')}>
+        <DialogSection icon={Paperclip} label={t('files.title')}>
           <div className="flex flex-col gap-1.5">
             {files.map(f => (
               <button key={f.id} type="button" onClick={() => { close(); onNavigateToFiles?.() }}

@@ -4,7 +4,13 @@
  * Both halves matter and neither is covered by the load event: a photograph
  * still decoding prints as an empty box, and a face still loading prints in the
  * fallback, the exact substitution the bundled typefaces exist to prevent.
+ * A third is the finer coastline a map draws where it has it, which has to be
+ * in before the sheets are rendered at all (`mapDetailReady`).
  */
+import type { BookDocument } from '@trek/shared';
+
+import { countryDetailSettled, preloadCountryDetail } from './countryDetail';
+import { mapWantsDetail } from './travel/mapFit';
 
 /** How long the print view waits at most, and the photo count past which a book gets the longer wait. */
 const PRINT_READY = {
@@ -20,6 +26,38 @@ const PRINT_READY = {
  */
 export function printReadyCeilingMs(photos: number): number {
   return photos > PRINT_READY.largeBookPhotos ? PRINT_READY.largeCeilingMs : PRINT_READY.ceilingMs;
+}
+
+/** The countries whose finer outline some map of the book draws, each once. */
+export function bookMapDetailCountries(doc: Pick<BookDocument, 'spreads'>): string[] {
+  const codes = new Set<string>();
+  for (const spread of doc.spreads) {
+    for (const el of spread.elements) {
+      if (el.kind === 'map' && mapWantsDetail(el)) for (const code of el.countries) codes.add(code.toUpperCase());
+    }
+  }
+  return [...codes];
+}
+
+/** Whether some finer outline the book's maps draw is still to come. */
+export function mapDetailPending(doc: Pick<BookDocument, 'spreads'>): boolean {
+  return bookMapDetailCountries(doc).some((code) => !countryDetailSettled(code));
+}
+
+/**
+ * Wait until the finer country outlines the book's maps draw are in, or until
+ * the ceiling. The sheets are rendered to markup once and printed from it, so
+ * a map whose islands had not arrived yet would print without them; with
+ * them loaded first, every map draws them on its first render. A file that
+ * cannot be fetched leaves its map on the coarse outline, never the export
+ * waiting.
+ */
+export async function mapDetailReady(
+  doc: Pick<BookDocument, 'spreads'>,
+  ceilingMs: number = PRINT_READY.ceilingMs
+): Promise<void> {
+  const codes = bookMapDetailCountries(doc);
+  if (codes.length) await preloadCountryDetail(codes, ceilingMs);
 }
 
 /** What `whenReady` reads off the print document: its `<img>` elements, its SVG and its fonts. */
@@ -60,18 +98,22 @@ function settle(el: Element): Promise<void> {
  * worse than a marker that prints blank.
  */
 export async function whenReady(iframe: HTMLIFrameElement): Promise<void> {
-  const win = iframe.contentWindow;
   const doc = iframe.contentDocument as PrintDocument | null;
-  if (!win || !doc) return;
+  if (!doc) return;
 
   const imgs = Array.from(doc.images);
   const svg = svgImagesToWait(doc);
   const images = imgs.map((img) => (img.complete ? Promise.resolve() : settle(img)));
 
-  const wait = win.setTimeout?.bind(win) ?? setTimeout;
+  // The sandbox blocks the frame's timer callbacks. Keep the deadline in the app.
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   const ceiling = new Promise<void>((resolve) => {
-    wait(resolve, printReadyCeilingMs(imgs.length + svg.length));
+    timeout = setTimeout(resolve, printReadyCeilingMs(imgs.length + svg.length));
   });
 
-  await Promise.race([Promise.all([...images, ...svg.map(settle), doc.fonts?.ready ?? Promise.resolve()]), ceiling]);
+  try {
+    await Promise.race([Promise.all([...images, ...svg.map(settle), doc.fonts?.ready ?? Promise.resolve()]), ceiling]);
+  } finally {
+    clearTimeout(timeout);
+  }
 }

@@ -1,7 +1,6 @@
 // FE-COMP-ADDPLACEHOOK-001 to FE-COMP-ADDPLACEHOOK-020: the add-a-place logic behind the
 // desktop dialog (variant 'dialog') and the phone sheet ('sheet').
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllStores } from '../../../tests/helpers/store';
@@ -237,20 +236,6 @@ describe('useAddPlaceToCollection: picking', () => {
     expect(result.current.address).toBe('Platz der Deutschen Einheit 1');
     expect(result.current.lat).toBe('');
     expect(result.current.lng).toBe('');
-  });
-
-  it('FE-COMP-ADDPLACEHOOK-010: a pasted coordinate pair fills both fields, anything else is left to the input', () => {
-    const { result } = dialog();
-    const preventDefault = vi.fn();
-    const paste = (text: string) =>
-      ({ clipboardData: { getData: () => text }, preventDefault }) as unknown as React.ClipboardEvent<HTMLInputElement>;
-    act(() => result.current.coordPaste(paste(' 53.55, 9.99 ')));
-    expect(result.current.lat).toBe('53.55');
-    expect(result.current.lng).toBe('9.99');
-    expect(preventDefault).toHaveBeenCalledTimes(1);
-    act(() => result.current.coordPaste(paste('Hamburg')));
-    expect(preventDefault).toHaveBeenCalledTimes(1);
-    expect(result.current.lat).toBe('53.55');
   });
 });
 

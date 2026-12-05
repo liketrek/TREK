@@ -155,7 +155,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} kirjel pole koordinaate ja neid ei saanud kontrollida.',
   'dawarich.bucket.skipped.one': '{count} kirjel pole koordinaate ja seda ei saanud kontrollida.',
   'dawarich.bucket.truncated': 'Kontrolliti ainult esimesi kirjeid. Ülejäänute jaoks käivita uuesti.',
-  'dawarich.bucket.visitedFrom': 'Täidetuks märgitud sinu Dawarichi salvestuste põhjal',
   'dawarich.bucket.clearVisit': 'Võta tagasi',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -175,8 +174,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Dawarichist',
   'dawarich.atlas.range': 'Vaadatud ajavahemik {from} kuni {to}',
 
-  'dawarich.atlas.trigger': 'Soovid ja riigid sinu salvestustest',
-  'dawarich.atlas.dialogSubtitle': 'Mida salvestused sinu Atlase kohta näitavad',
   'dawarich.atlas.tab.wishes': 'Soovinimekiri',
   'dawarich.atlas.tab.countries': 'Riigid',
   'dawarich.atlas.window': 'Vaadati viimast 12 kuud.',

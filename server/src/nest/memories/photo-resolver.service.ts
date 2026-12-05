@@ -3,7 +3,7 @@ import { decrypt_api_key } from '../common/crypto/apiKeyCrypto';
 import { TrekPhotoRegistrationService } from '../photos/trek-photo-registration.service';
 import { StorageService } from '../storage/storage.service';
 import { fail, success, type AssetInfo, type ServiceResult } from './memories.helpers';
-import type { PhotoAssetRef } from './photo-provider';
+import type { PhotoAssetKind, PhotoAssetRef } from './photo-provider';
 import { PhotoProviderRegistry } from './photo-provider.registry';
 import { answerRenditionPending, pendingOrNone, PublicMediaService, RENDITION_PENDING } from './public-media.service';
 import { ThumbnailService } from './thumbnail.service';
@@ -96,7 +96,7 @@ export class PhotoResolverService {
     res: Response,
     userId: number,
     photoId: number,
-    kind: 'thumbnail' | 'original',
+    kind: PhotoAssetKind,
     range?: string,
   ): Promise<void> {
     await this.stream(res, userId, photoId, kind, range, 'owner');
@@ -109,12 +109,7 @@ export class PhotoResolverService {
    * told the asset goes to the public, so it can send a rendition without the
    * stored location in place of the original file.
    */
-  async streamPublicPhoto(
-    res: Response,
-    ownerId: number,
-    photoId: number,
-    kind: 'thumbnail' | 'original',
-  ): Promise<void> {
+  async streamPublicPhoto(res: Response, ownerId: number, photoId: number, kind: PhotoAssetKind): Promise<void> {
     await this.stream(res, ownerId, photoId, kind, undefined, 'public');
   }
 
@@ -163,7 +158,7 @@ export class PhotoResolverService {
     res: Response,
     userId: number,
     photoId: number,
-    kind: 'thumbnail' | 'original',
+    kind: PhotoAssetKind,
     range: string | undefined,
     audience: Audience,
   ): Promise<void> {
@@ -174,7 +169,9 @@ export class PhotoResolverService {
     }
 
     if (photo.file_path) {
-      if (kind === 'thumbnail') {
+      // A local photo's thumbnail is already the medium size (ThumbnailService,
+      // 800 px), so it is the preview too.
+      if (kind === 'thumbnail' || kind === 'preview') {
         const thumbRel = await this.localThumbnail(photo);
         if (thumbRel && (await this.sendLocal(res, thumbRel, audience, THUMB_CACHE))) return;
         // A poster-less video must NOT fall through to streaming the whole file as a
@@ -220,7 +217,8 @@ export class PhotoResolverService {
       );
       return;
     }
-    await provider.streamAsset(res, { ...ref, range, audience }, kind);
+    // Only the original is seekable: a preview is one image and carries no Range.
+    await provider.streamAsset(res, { ...ref, range: kind === 'original' ? range : undefined, audience }, kind);
   }
 
   /**

@@ -895,9 +895,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Reisilugu',
   'admin.addons.catalog.journey.description':
     'Reisi jälgimine ja reisipäevik registreerimiste, fotode ning igapäevaste lugudega',
-  'admin.addons.catalog.collections.name': 'Kogumikud',
+  'admin.addons.catalog.collections.name': 'Minu kohad',
   'admin.addons.catalog.collections.description':
-    'Kogu eri reiside kohti nimelistesse nimekirjadesse ja kasuta neid uuesti',
+    'Kõik kohad sinu reisidest ja nimekirjadest ühes vaates, koos nimega nimekirjadega kogumiseks ja taaskasutamiseks',
   'admin.passkey.title': 'Pääsuvõtmega sisselogimine',
   'admin.passkey.cardHint': 'Luba kasutajatel pääsuvõtmetega (WebAuthn) sisse logida. Vaikimisi välja lülitatud.',
   'admin.passkey.login': 'Luba pääsuvõtmega sisselogimine',
@@ -1035,7 +1035,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Üks ühendus assistendile ja broneeringute impordile. MCP laseb teistel TI-rakendustel TREKi kasutada.',
   'admin.addons.ai.setup': 'Seadista TI',
-  'admin.addons.ai.dialogSub': 'Ühendus, mida jagavad assistent ja TI-analüüs, ning mida kumbki teha tohib.',
   'admin.addons.ai.tab.connection': 'Ühendus',
   'admin.addons.ai.parsing.readsWith': 'Loeb broneeringuid ühendusega',
   'admin.addons.ai.parsing.own': 'Oma ühendus',
@@ -1143,5 +1142,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Kohtade otsing ja marsruutimine',
   'admin.servicesCard.hint':
     'TREKi enda teenused, milline teenusepakkuja vastab otsingule ja ühistranspordile, ning otsingulogi.',
+  'admin.atlasCompare.subtitle':
+    'Selle instantsi reisijad näevad Atlase edetabelit ja üksteise märke. Iga kasutaja saab end siiski peita.',
+  'admin.atlasCompare.title': 'Edetabel ja profiilid',
 };
 export default admin;

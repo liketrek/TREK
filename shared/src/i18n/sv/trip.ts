@@ -113,11 +113,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Slå på eller av funktioner bara för den här resan. Det gäller alla på resan.',
   'trip.addons.thisTripOnly': 'Bara den här resan',
   'trip.form.coverTitle': 'Omslagsbild',
-  'trip.form.coverHint': 'Visas på resans kort och högst upp i planeraren.',
   'trip.form.aboutTitle': 'Namn och beskrivning',
-  'trip.form.aboutHint': 'Vad resan heter och vad den handlar om.',
   'trip.form.whenTitle': 'Datum och valuta',
-  'trip.form.whenHint': 'När resan är, vilken valuta ni betalar i och när du påminns.',
   'trip.tabs.journal': 'Dagbok',
   'trip.journal.title': 'Dagbok',
   'trip.journal.hint':

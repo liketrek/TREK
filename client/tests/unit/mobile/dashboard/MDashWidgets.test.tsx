@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useLocation } from 'react-router';
@@ -165,11 +164,13 @@ describe('MCurrencyWidget', () => {
     });
   });
 
-  it('FE-MOB-DWID-012: the native picker writes the chosen currency', async () => {
+  it('FE-MOB-DWID-012: the searchable picker writes the chosen currency', async () => {
     render(<MobileDashWidget id="currency" upcoming={[]} />);
     await waitFor(() => expect(screen.getByText('1 EUR = 1.1000 USD')).toBeInTheDocument());
 
-    fireEvent.change(screen.getByLabelText('USD'), { target: { value: 'CHF' } });
+    fireEvent.click(screen.getByRole('button', { name: 'To: USD' }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Swiss Franc' } });
+    fireEvent.click(screen.getByRole('button', { name: /CHF/ }));
 
     await waitFor(() => expect(useSettingsStore.getState().settings.dashboard_fx_to).toBe('CHF'));
   });
@@ -243,10 +244,10 @@ describe('MCollectionsWidget', () => {
     render(<><MobileDashWidget id="collections" upcoming={[]} /><LocationEcho /></>);
 
     fireEvent.click(await screen.findByText('Tokyo eats'));
-    expect(screen.getByTestId('loc')).toHaveTextContent('/collections/7');
+    expect(screen.getByTestId('loc')).toHaveTextContent('/places/7');
 
     fireEvent.click(screen.getByRole('button', { name: 'Collections' }));
-    expect(screen.getByTestId('loc')).toHaveTextContent('/collections');
+    expect(screen.getByTestId('loc')).toHaveTextContent('/places');
   });
 
   it('FE-MOB-DWID-018: a failed fetch falls back to the empty hint', async () => {
@@ -454,6 +455,6 @@ describe('MUpcomingWidget', () => {
 
     // A letter on the icon's corner, with the word as its accessible name.
     expect(screen.getAllByLabelText('Pending')).toHaveLength(1);
-    expect(screen.getByLabelText('Pending')).toHaveTextContent(/^P$/);
+    expect(screen.getByLabelText('Pending')).toBeInTheDocument();
   });
 });

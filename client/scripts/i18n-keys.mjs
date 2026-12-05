@@ -72,8 +72,8 @@ const UNUSED_BASELINE = join(HERE, 'i18n-unused-baseline.json');
 /**
  * Where else a translation key can be named: the server sends keys for the
  * client to translate (system notices, notification channels), the plugin
- * SDK names the ones plugin surfaces use, and the shared book engine names
- * its layout templates. Read only to find which en keys are reached.
+ * SDK names the ones plugin surfaces use, the shared book engine names
+ * its layout templates and the Atlas badge rules their titles. Read only to find which en keys are reached.
  */
 export const REFERENCE_ROOTS = [
   // The address screen the native apps ship (vite.native.config.js): its own
@@ -82,6 +82,8 @@ export const REFERENCE_ROOTS = [
   join(HERE, '..', '..', 'server', 'src'),
   join(HERE, '..', '..', 'plugin-sdk', 'src'),
   join(HERE, '..', '..', 'shared', 'src', 'book'),
+  // The Atlas badge rules name each badge's title and description keys.
+  join(HERE, '..', '..', 'shared', 'src', 'atlas'),
 ];
 
 /** How many en keys a template may reach and still pass without an entry below. */

@@ -7,6 +7,7 @@ import type { MergedItem } from '../../../../utils/dayMerge'
 import type { TransitLegDisplay } from '../../../../components/Planner/transitDisplay'
 import { transportSubtitle as dayPlanTransportSubtitle, type TransportLegDetail } from '../../../../components/Planner/transportDetailModel'
 import { projectDayItinerary } from '../../../../components/Map/dayTourProjection'
+import { locatedBookingWaypoint } from '../../../../components/Map/dayRoutePlan'
 import type { Accommodation, Assignment, Day, DayNote, Place, Reservation, RouteSegment, TranslationFn } from '../../../../types'
 
 /**
@@ -200,6 +201,14 @@ export function buildPlanTimeline(opts: PlanRowsOptions): { rows: PlanRow[]; boo
       // that id for the tap-to-change menu.
       prev = { at, row: i, assignmentId: row.assignment.id }
     } else if (row.kind === 'transport' || row.kind === 'transit') {
+      const booking = locatedBookingWaypoint(row.res, dayId, opts.places)
+      if (booking) {
+        const at: [number, number] = [booking.lat, booking.lng]
+        first ??= {}
+        connect(prev, at, true)
+        prev = { at, row: i }
+        continue
+      }
       const { from, to } = TRANSPORT_TYPES.has(row.res.type)
         ? getTransportRouteEndpoints(row.res, dayId)
         : { from: null, to: null }

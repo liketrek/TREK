@@ -1,6 +1,7 @@
 import { Collection, EntityRepositoryType, type Opt, PrimaryKeyProp, type Ref, defineEntity, p } from '@mikro-orm/core';
 import { ToursRepository } from '../repositories/Tours.repository';
 import { DbTimestampType } from '../types';
+import { PlaceActivityLinks } from './PlaceActivityLinks.entity';
 import { Places } from './Places.entity';
 import { TourActivities } from './TourActivities.entity';
 import { TourActivityExclusions } from './TourActivityExclusions.entity';
@@ -52,6 +53,7 @@ export class Tours {
   ski_discipline?: TToursSkiDiscipline | null;
   ski_options?: string | null;
   tourTypeRef!: Ref<TourTypes>;
+  place_activity_links_collection = new Collection<PlaceActivityLinks>(this);
   tour_activities_collection = new Collection<TourActivities>(this);
   tour_activities_collection1 = new Collection<TourActivities>(this);
   tour_activity_exclusions_collection = new Collection<TourActivityExclusions>(this);
@@ -184,6 +186,7 @@ export const ToursSchema = defineEntity({
     ski_discipline: p.enum(() => ToursSkiDiscipline).nullable(),
     ski_options: p.text().nullable(),
     tourTypeRef: () => p.manyToOne(TourTypes).ref().joinColumn('tour_type').hidden().index('idx_tours_tour_type'),
+    place_activity_links_collection: () => p.oneToMany(PlaceActivityLinks).mappedBy('tourPlace').hidden(),
     tour_activities_collection: () => p.oneToMany(TourActivities).mappedBy('place').hidden(),
     tour_activities_collection1: () => p.oneToMany(TourActivities).mappedBy('trackPlace').hidden(),
     tour_activity_exclusions_collection: () => p.oneToMany(TourActivityExclusions).mappedBy('place').hidden(),

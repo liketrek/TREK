@@ -17,11 +17,13 @@ import { SettingsModule } from '../settings/settings.module';
 import { StorageModule } from '../storage/storage.module';
 import { JourneyDomainService } from './journey-domain.service';
 import { JourneyEntryStaysService } from './journey-entry-stays.service';
+import { JourneyGalleryService } from './journey-gallery.service';
 import { JourneyMapService } from './journey-map.service';
 import { JourneyPhotoLinksService } from './journey-photo-links.service';
 import { JourneyRecordedDaysService } from './journey-recorded-days.service';
 import { JourneyRecordingPrepService } from './journey-recording-prep.service';
 import { JourneySettingsService } from './journey-settings.service';
+import { InMemoryJourneyShareViewStore, JourneyShareViewStore } from './journey-share-views.store';
 import { JourneyShareService } from './journey-share.service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
@@ -82,6 +84,8 @@ import { Module } from '@nestjs/common';
  * `JourneyMapService` (JRN-04) reads what the journey map shows besides its
  * entries and photos, for the journey's people and for its share link, from
  * the tables already registered here.
+ * `JourneyGalleryService` deletes a journey's photos for the REST routes and
+ * the MCP tool alike, and releases their files once the rows are gone.
  */
 @Module({
   imports: [
@@ -89,7 +93,8 @@ import { Module } from '@nestjs/common';
     TrekPhotosModule,
     PluginGuardsModule,
     SettingsModule,
-    // JourneySettingsService releases a replaced cover's object after the write.
+    // JourneySettingsService releases a replaced cover's object after the write,
+    // JourneyGalleryService a deleted photo's file.
     StorageModule,
     MikroOrmModule.forFeature([
       Journeys,
@@ -115,6 +120,9 @@ import { Module } from '@nestjs/common';
     JourneyMapService,
     JourneySettingsService,
     JourneyPhotoLinksService,
+    JourneyGalleryService,
+    // Who opened a share link today, for its view count: in memory, like the rate limits.
+    { provide: JourneyShareViewStore, useFactory: () => new InMemoryJourneyShareViewStore() },
   ],
   exports: [
     JourneyDomainService,
@@ -125,6 +133,7 @@ import { Module } from '@nestjs/common';
     JourneyMapService,
     JourneySettingsService,
     JourneyPhotoLinksService,
+    JourneyGalleryService,
   ],
 })
 export class JourneyDomainModule {}

@@ -87,6 +87,8 @@ interface Props {
   paddingStart?: number
   /** CARTO key from the share payload: the public journey has no settings store to read. */
   cartoApiKey?: string
+  /** Draws this basemap instead of the user's template: the stored offline one (useEffectiveMapEngine). */
+  basemapOverride?: string
   /**
    * Which drawn layers the reader shows (JRN-04). A hidden one is taken off the
    * map and put back as it was, never rebuilt, so the view stays where it is.
@@ -381,7 +383,7 @@ function useJourneyBase(satellite: boolean, { mapRef, tileUrlRef, tileLayerRef, 
 }
 
 function JourneyMap(
-  { entries, photos, onPhotoClick, trail, tracks, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, paddingStart = 0, cartoApiKey, onMarkerCardClick, layerVisibility = EVERY_LAYER, marks, onMarksPick, plannedEntryIds = NO_PLANNED, baseLayer = 'default', ref }: Props,
+  { entries, photos, onPhotoClick, trail, tracks, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, paddingStart = 0, cartoApiKey, basemapOverride, onMarkerCardClick, layerVisibility = EVERY_LAYER, marks, onMarksPick, plannedEntryIds = NO_PLANNED, baseLayer = 'default', ref }: Props,
 ) {
   // The leading inset is read when the map frames, not a reason to rebuild it.
   const paddingStartRef = useRef(paddingStart)
@@ -397,7 +399,7 @@ function JourneyMap(
   const mapTileUrl = useSettingsStore(s => s.settings.map_tile_url)
   const storedCartoKey = useCartoApiKey()
   const cartoKey = cartoApiKey || storedCartoKey
-  const tileUrl = resolveTileUrl(mapTileUrl, dark ? OFM_DARK : OFM_POSITRON, cartoKey)
+  const tileUrl = basemapOverride ?? resolveTileUrl(mapTileUrl, dark ? OFM_DARK : OFM_POSITRON, cartoKey)
   // Amap's tiles are GCJ-02 (see gcj02Crs.ts), the same shift the planner map
   // applies. Leaflet fixes a map's CRS at construction, so this one value is
   // allowed to rebuild the map where a template change only retiles it.

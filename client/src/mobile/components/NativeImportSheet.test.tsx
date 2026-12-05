@@ -60,7 +60,8 @@ describe('NativeImportSheet', () => {
     act(() => useSharedImportStore.getState().setFile(new File(['x'], 'booking.pdf', { type: 'application/pdf' })));
 
     const rows = await screen.findAllByRole('button', { name: /Japan|Past trip/ });
-    expect(rows.map((r) => r.textContent)).toEqual(['Japan', 'Past trip']);
+    expect(rows[0]).toHaveAccessibleName(/^Japan/);
+    expect(rows[1]).toHaveAccessibleName(/^Past trip/);
     expect(screen.getByText('booking.pdf')).toBeInTheDocument();
 
     fireEvent.click(rows[0]);
@@ -77,6 +78,59 @@ describe('NativeImportSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(navigate).toHaveBeenCalledWith('/trips/2');
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the selected trip even if the current trip has the same ID prefix', () => {
+    render(<NativeImportSheet />, { initialEntries: ['/trips/10/files'] });
+    act(() => {
+      useSharedImportStore.getState().setFile(new File(['x'], 'booking.pdf', { type: 'application/pdf' }));
+      useSharedImportStore.getState().chooseTrip(1);
+    });
+    expect(navigate).toHaveBeenCalledWith('/trips/1');
+  });
+
+  it('can retry loading trips without losing the shared document', async () => {
+    vi.mocked(tripRepo.list).mockRejectedValueOnce(new Error('offline'));
+    const document = new File(['x'], 'booking.pdf', { type: 'application/pdf' });
+    render(<NativeImportSheet />);
+    act(() => useSharedImportStore.getState().setFile(document));
+
+    expect(await screen.findByText('Failed to load trips')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^Japan/ })).toBeInTheDocument();
+    expect(useSharedImportStore.getState().file).toBe(document);
+  });
+
+  it('takes back a choice of link action without discarding the shared link', async () => {
+    const source = page();
+    render(<NativeImportSheet />);
+    act(() => useSharedImportStore.getState().setFile(source, link()));
+
+    fireEvent.click(await screen.findByRole('button', { name: /Read a booking from it/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('button', { name: /Save to the trip's links/ })).toBeInTheDocument();
+    expect(useSharedImportStore.getState().file).toBe(source);
+  });
+
+  it('keeps a second shared document if the previous link finishes saving', async () => {
+    let finish = () => {};
+    vi.mocked(saveSharedLink).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    render(<NativeImportSheet />);
+    act(() => useSharedImportStore.getState().setFile(bareLink(), link(2)));
+    await waitFor(() => expect(saveSharedLink).toHaveBeenCalled());
+
+    const next = new File(['x'], 'booking.pdf', { type: 'application/pdf' });
+    act(() => useSharedImportStore.getState().setFile(next));
+    await act(async () => finish());
+
+    expect(useSharedImportStore.getState().file).toBe(next);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByText('booking.pdf')).toBeInTheDocument();
   });
 
   it('asks what a shared page is for, and keeps it among the links of the trip picked', async () => {

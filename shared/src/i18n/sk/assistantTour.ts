@@ -1,6 +1,9 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    '{provider} po výpočte trasy dosiahol limit. Náhľad trasy je stále k dispozícii.',
+  'assistant.card.tour.longDetour': 'Táto trasa vedie veľkou okľukou. Pred pridaním skontrolujte jej priebeh na mape.',
   'assistant.step.planningWalk': 'Plánujem prechádzku',
   'assistant.step.planningRoute': 'Plánujem trasu',
   'assistant.step.readingTour': 'Čítam túru',

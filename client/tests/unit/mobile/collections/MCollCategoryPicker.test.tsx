@@ -5,7 +5,7 @@ import MCollCategoryPicker from '../../../../src/mobile/screens/collections/MCol
 import type { Category } from '../../../../src/types'
 import { useTranslation } from '../../../../src/i18n'
 
-// FE-MOB-CCATP-001 to FE-MOB-CCATP-010
+// FE-MOB-CCATP-001 to FE-MOB-CCATP-011
 
 const CATEGORIES = [
   // In CATEGORY_SPEC — takes the design colour/icon, not the DB row.
@@ -44,12 +44,12 @@ describe('MCollCategoryPicker', () => {
     expect(trigger).toHaveTextContent('No category')
   })
 
-  it('FE-MOB-CCATP-004: opening lists "No category" plus every category and flips the chevron', () => {
+  it('FE-MOB-CCATP-004: opening exposes the list and marks the control expanded', () => {
     const { trigger } = setup(null)
     fireEvent.click(trigger)
     const options = screen.getAllByRole('button').slice(1)
     expect(options.map(o => o.textContent?.trim())).toEqual(['No category', 'Restaurant', 'Winery'])
-    expect(trigger.querySelector('.lucide-chevron-up')).not.toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('FE-MOB-CCATP-005: picking a category reports its id and closes the list', () => {
@@ -100,5 +100,16 @@ describe('MCollCategoryPicker', () => {
     const options = screen.getAllByRole('button').slice(1)
     expect(options).toHaveLength(1)
     expect(options[0]).toHaveTextContent('No category')
+  })
+
+  it('FE-MOB-CCATP-011: Escape closes the list and restores focus without changing the category', () => {
+    const { trigger, onChange } = setup(2)
+    fireEvent.click(trigger)
+    const restaurant = screen.getByRole('button', { name: 'Restaurant' })
+    restaurant.focus()
+    fireEvent.keyDown(restaurant, { key: 'Escape' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

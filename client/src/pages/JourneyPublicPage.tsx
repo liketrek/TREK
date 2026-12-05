@@ -28,10 +28,14 @@ import MobileMapTimeline from '../components/Journey/MobileMapTimeline';
 import PhotoLightbox from '../components/Journey/PhotoLightbox';
 import EmptyState from '../components/shared/EmptyState';
 import { PAGE_WIDTH, SharedFooter, SharedHero, SharedLoading, SharedTabBar, SharedTopBar } from './sharedTrip/SharedChrome';
+import { useParams } from 'react-router';
 import { useTranslation } from '../i18n';
 import { formatLocationName } from '../utils/formatters';
 import { posterlessVideo } from './journeyDetail/JourneyDetailPage.helpers';
 import { useJourneyPublic } from './journeyPublic/useJourneyPublic';
+import { GuestEntryComments } from '../components/Journey/JourneyEntryComments';
+import { JourneyPublicExpired, JourneyPublicPasswordCard } from './journeyPublic/JourneyPublicGate';
+import { JourneyPublicFollow } from './journeyPublic/JourneyPublicFollow';
 
 const MOOD_CONFIG: Record<string, { icon: typeof Smile; label: string; bg: string; text: string }> = {
   amazing: {
@@ -69,7 +73,11 @@ const WEATHER_CONFIG: Record<string, { icon: typeof Sun; label: string }> = {
   cold: { icon: Snowflake, label: 'Cold' },
 };
 
-function photoUrl(p: { photo_id: number }, shareToken: string, kind: 'thumbnail' | 'original' = 'original'): string {
+function photoUrl(
+  p: { photo_id: number },
+  shareToken: string,
+  kind: 'thumbnail' | 'preview' | 'original' = 'original'
+): string {
   return `/api/public/journey/${shareToken}/photos/${p.photo_id}/${kind}`;
 }
 
@@ -104,6 +112,11 @@ function formatDate(d: string, locale?: string): { weekday: string; month: strin
 }
 
 export default function JourneyPublicPage() {
+  const { token } = useParams();
+  return <JourneyPublicContent key={token} />;
+}
+
+function JourneyPublicContent() {
   const { t } = useTranslation();
   // Page = wiring container: the share fetch, view state and all timeline/map
   // derivations live in the hook; the render helpers below stay next to the JSX.
@@ -112,6 +125,9 @@ export default function JourneyPublicPage() {
     data,
     loading,
     error,
+    access,
+    unlock,
+    social,
     isMobile,
     locale,
     view,
@@ -147,6 +163,8 @@ export default function JourneyPublicPage() {
   } = useJourneyPublic();
 
   if (loading) return <SharedLoading />;
+  if (access === 'locked') return <JourneyPublicPasswordCard onUnlock={unlock} />;
+  if (access === 'expired') return <JourneyPublicExpired />;
 
   if (error || !data) {
     return (
@@ -336,7 +354,7 @@ export default function JourneyPublicPage() {
                           >
                             {!posterlessVideo(p) && (
                               <img
-                                src={photoUrl(p, token!, 'thumbnail')}
+                                src={photoUrl(p, token!, 'preview')}
                                 alt=""
                                 className={`h-full w-full ${p.media_type === 'video' ? 'object-contain' : 'object-cover'
                                   }`}
@@ -366,7 +384,7 @@ export default function JourneyPublicPage() {
                             <ClipTile />
                           ) : (
                             <img
-                              src={photoUrl(photos[0], token!, 'thumbnail')}
+                              src={photoUrl(photos[0], token!, 'preview')}
                               alt=""
                               className={`h-full w-full ${photos[0].media_type === 'video' ? 'object-contain bg-black' : 'object-cover'
                                 }`}
@@ -383,7 +401,7 @@ export default function JourneyPublicPage() {
                               <ClipTile />
                             ) : (
                               <img
-                                src={photoUrl(photos[1], token!, 'thumbnail')}
+                                src={photoUrl(photos[1], token!, 'preview')}
                                 alt=""
                                 className={`h-full w-full ${photos[1].media_type === 'video' ? 'object-contain bg-black' : 'object-cover'
                                   }`}
@@ -399,7 +417,7 @@ export default function JourneyPublicPage() {
                               <ClipTile />
                             ) : (
                               <img
-                                src={photoUrl(photos[2], token!, 'thumbnail')}
+                                src={photoUrl(photos[2], token!, 'preview')}
                                 alt=""
                                 className={`h-full w-full ${photos[2].media_type === 'video' ? 'object-contain bg-black' : 'object-cover'
                                   }`}
@@ -545,6 +563,12 @@ export default function JourneyPublicPage() {
                           )}
                         </div>
                       )}
+
+                      {social.commentsOpen && (
+                        <div className="mt-3 border-t border-edge-faint pt-3">
+                          <GuestEntryComments entryId={entry.id} thread={social} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -615,6 +639,7 @@ export default function JourneyPublicPage() {
         <SharedHero
           trip={{ title: journey.title, description: journey.subtitle, cover_image: journey.cover_image, start_date: firstDate, end_date: lastDate }}
           stats={heroStats}
+          action={social.canSubscribe ? <JourneyPublicFollow onSubscribe={social.subscribe} /> : undefined}
         />
         {!floatingSwitch && (
           <SharedTabBar tabs={availableViews.map(v => ({ id: v.id, label: v.label, icon: v.icon }))} active={view} onChange={id => setView(id as typeof view)} />
@@ -624,7 +649,7 @@ export default function JourneyPublicPage() {
       {/* Content */}
       {desktopTwoColumn ? (
         // ── Desktop two-column: scrollable timeline feed + sticky map ──────────
-        <div className="mx-auto flex max-w-[1440px]" style={{ alignItems: 'flex-start' }}>
+        <div className="mx-auto flex w-full max-w-[1440px]" style={{ alignItems: 'flex-start' }}>
           {/* Left: feed */}
           <div ref={feedRef} className="min-w-0 flex-1 px-8 py-6 xl:max-w-[50%]">
             {view === 'timeline' && perms.share_timeline && renderTimeline()}
@@ -684,7 +709,7 @@ export default function JourneyPublicPage() {
         </div>
       ) : (
         // ── Single-column layout (mobile + desktop-without-map) ───────────────
-        <div className="mx-auto max-w-[900px] px-4 py-6 md:px-8">
+        <div className="mx-auto w-full max-w-[900px] px-4 py-6 md:px-8">
           {/* Floating view toggle — visible above the fullscreen map on mobile */}
           {isMobile && view === 'timeline' && perms.share_timeline && perms.share_map && availableViews.length > 1 && (
             <div
@@ -718,7 +743,7 @@ export default function JourneyPublicPage() {
               dark={document.documentElement.classList.contains('dark')}
               readOnly
               onEntryClick={(entry) => setViewingEntry(entry as any)}
-              publicPhotoUrl={(photoId) => `/api/public/journey/${token}/photos/${photoId}/thumbnail`}
+              publicPhotoUrl={(photoId) => `/api/public/journey/${token}/photos/${photoId}/preview`}
               carouselBottom="calc(env(safe-area-inset-bottom, 16px) + 8px)"
               cartoApiKey={cartoApiKey}
               layers={mapLayers}
@@ -773,6 +798,7 @@ export default function JourneyPublicPage() {
           publicPhotoUrl={(photoId, size = 'original') =>
             `/api/public/journey/${token}/photos/${photoId}/${size}`
           }
+          comments={social.commentsOpen ? <GuestEntryComments entryId={viewingEntry.id} thread={social} /> : undefined}
           onClose={() => setViewingEntry(null)}
           onEdit={() => { }}
           onDelete={() => { }}

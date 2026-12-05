@@ -351,4 +351,34 @@ describe('MSettingsMap', () => {
     await user.click(screen.getByRole('button', { name: 'Save Map' }));
     expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ map_hide_basemap_pois: true }));
   });
+
+  it('FE-MOB-SETMAP-026: MapLibre on its own map template shows the template under the picker and keeps it on save', async () => {
+    const user = userEvent.setup();
+    const osmDe = 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
+    const updateSettings = seedMap({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template', map_tile_url: osmDe });
+    renderMap();
+
+    expect(screen.getByText('My map template')).toBeInTheDocument();
+    expect(screen.getByDisplayValue(osmDe)).toBeInTheDocument();
+    // A keyword has no URL to show or type.
+    expect(screen.queryByDisplayValue('trek:template')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('gl-preview')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save Map' }));
+    expect(updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template', map_tile_url: osmDe }),
+    );
+  });
+
+  it('FE-MOB-SETMAP-027: a template only the classic map draws says so and previews with Leaflet', () => {
+    seedMap({
+      map_provider: 'maplibre-gl',
+      maplibre_style: 'trek:template',
+      map_tile_url: 'https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}',
+    });
+    renderMap();
+
+    expect(screen.getByText(/drawn with the classic 2D map/)).toBeInTheDocument();
+    expect(screen.getByTestId('leaflet-preview')).toBeInTheDocument();
+  });
 });

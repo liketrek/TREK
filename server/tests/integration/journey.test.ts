@@ -4,6 +4,8 @@
  */
 import { buildApp } from '../../src/bootstrap';
 import { Addons } from '../../src/db/entities/Addons.entity';
+import { JourneyContributors } from '../../src/db/entities/JourneyContributors.entity';
+import { JourneyPhotos } from '../../src/db/entities/JourneyPhotos.entity';
 import { TrekPhotos } from '../../src/db/entities/TrekPhotos.entity';
 import { invalidatePermissionsCache } from '../../src/nest/permissions/permissions-cache';
 import { StorageService } from '../../src/nest/storage/storage.service';
@@ -14,6 +16,7 @@ import { findRow, upsertRow } from '../helpers/factories/rows';
 import { setAppSetting } from '../helpers/factories/settings';
 import { makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
+import { spyOnRealtime } from '../helpers/fake-realtime';
 import { resetDatabase } from '../helpers/reset-database';
 import { trackStoredObjects, type StoredObjects } from '../helpers/stored-objects';
 import { resetRateLimits } from '../helpers/test-db';
@@ -751,6 +754,53 @@ describe('Delete photo (route)', () => {
 
     expect(res.status).toBe(404);
   });
+
+  it('JOURNEY-INT-031b — DELETE /api/journeys/:id/gallery/:photoId deletes the photo and tells the journey', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: editor } = await makeUser(orm);
+    const journey = await makeJourney(orm, owner.id);
+    await addJourneyContributor(orm, journey.id, editor.id, 'editor');
+    const added = await request(app)
+      .post(`/api/journeys/${journey.id}/gallery/provider-photos`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ provider: 'immich', asset_id: 'gallery-del' });
+    const photoId = (added.body as { id: number }).id;
+    const spies = spyOnRealtime(nestApp);
+    try {
+      const res = await request(app)
+        .delete(`/api/journeys/${journey.id}/gallery/${photoId}`)
+        .set('Cookie', authCookie(editor.id))
+        .set('X-Socket-Id', 'sock-1');
+
+      expect(res.status).toBe(204);
+      expect(await findRow(orm, JourneyPhotos, { id: photoId })).toBeNull();
+      const told = spies.broadcastToUser.mock.calls.map(([to, msg, sid]) => [to, (msg as { type: string }).type, sid]);
+      expect(told.sort((a, b) => Number(a[0]) - Number(b[0]))).toEqual(
+        [owner.id, editor.id].sort((a, b) => a - b).map((id) => [id, 'journey:updated', 'sock-1']),
+      );
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('JOURNEY-INT-031c — DELETE /api/journeys/:id/gallery/:photoId refuses a photo of another journey with 404', async () => {
+    const { user } = await makeUser(orm);
+    const journey = await makeJourney(orm, user.id);
+    const other = await makeJourney(orm, user.id);
+    const added = await request(app)
+      .post(`/api/journeys/${other.id}/gallery/provider-photos`)
+      .set('Cookie', authCookie(user.id))
+      .send({ provider: 'immich', asset_id: 'elsewhere' });
+    const photoId = (added.body as { id: number }).id;
+
+    const res = await request(app)
+      .delete(`/api/journeys/${journey.id}/gallery/${photoId}`)
+      .set('Cookie', authCookie(user.id));
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'Photo not found or not allowed' });
+    expect(await findRow(orm, JourneyPhotos, { id: photoId })).not.toBeNull();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -864,6 +914,34 @@ describe('Trip link validation', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // Contributor routes (JOURNEY-INT-040, 041, 042)
 // ─────────────────────────────────────────────────────────────────────────────
+
+describe('Contributor roles', () => {
+  it('JOURNEY-INT-040a — the owner role is refused on add and on update, and the owner keeps the journey', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: guest } = await makeUser(orm);
+    const journey = await makeJourney(orm, owner.id);
+    await addJourneyContributor(orm, journey.id, guest.id, 'viewer');
+
+    const add = await request(app)
+      .post(`/api/journeys/${journey.id}/contributors`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ user_id: guest.id, role: 'owner' });
+    const update = await request(app)
+      .patch(`/api/journeys/${journey.id}/contributors/${guest.id}`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ role: 'owner' });
+    const demote = await request(app)
+      .patch(`/api/journeys/${journey.id}/contributors/${owner.id}`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ role: 'viewer' });
+
+    expect([add.status, update.status, demote.status]).toEqual([400, 400, 403]);
+    const guestRow = await findRow(orm, JourneyContributors, { journey: journey.id, user: guest.id });
+    expect(guestRow).toMatchObject({ role: 'viewer' });
+    const ownerRow = await findRow(orm, JourneyContributors, { journey: journey.id, user: owner.id });
+    expect(ownerRow).toMatchObject({ role: 'owner' });
+  });
+});
 
 describe('Contributor route validation', () => {
   it('JOURNEY-INT-040 — POST /api/journeys/:id/contributors returns 400 without user_id', async () => {
@@ -1279,6 +1357,71 @@ describe('Journey upload parity', () => {
 
       const row = await captureOf(res.body.photos[0].file_path);
       expect(row).toEqual({ taken_at: '2026-05-30T13:52:19.000Z', lat: null, lng: null });
+    });
+
+    it('JOURNEY-P13: a converted HEIC without EXIF keeps the capture the client read from it (#3120)', async () => {
+      const { user } = await makeUser(orm);
+      const journey = await makeJourney(orm, user.id);
+
+      const res = await request(app)
+        .post(`/api/journeys/${journey.id}/gallery/photos`)
+        .set('Cookie', authCookie(user.id))
+        .field('taken_at', '2026-05-30T13:52:19.000Z')
+        .field('lat', '64.1466000')
+        .field('lng', '-21.9426000')
+        .attach('photos', jpegWithExif({}), { filename: 'IMG_0042.jpg', contentType: 'image/jpeg' });
+      expect(res.status).toBe(201);
+
+      const row = await captureOf(res.body.photos[0].file_path);
+      expect(row.taken_at).toBe('2026-05-30T13:52:19.000Z');
+      expect(row.lat).toBeCloseTo(64.1466, 5);
+      expect(row.lng).toBeCloseTo(-21.9426, 5);
+    });
+
+    it("JOURNEY-P14: an entry photo's own EXIF time wins over the hint, which only adds the place it lacks", async () => {
+      const { user } = await makeUser(orm);
+      const journey = await makeJourney(orm, user.id);
+      const entry = await makeJourneyEntry(orm, journey.id, user.id, { entry_date: '2026-05-30' });
+
+      const res = await request(app)
+        .post(`/api/journeys/entries/${entry.id}/photos`)
+        .set('Cookie', authCookie(user.id))
+        .field('taken_at', '2020-01-01T00:00:00.000Z')
+        .field('lat', '64.1466000')
+        .field('lng', '-21.9426000')
+        .attach('photos', jpegWithExif({ DateTimeOriginal: '2026:05:30 15:52:19', OffsetTimeOriginal: '+02:00' }), {
+          filename: 'IMG_0043.jpg',
+          contentType: 'image/jpeg',
+        });
+      expect(res.status).toBe(201);
+
+      const row = await captureOf(res.body.photos[0].file_path);
+      expect(row.taken_at).toBe('2026-05-30T13:52:19.000Z');
+      expect(row.lat).toBeCloseTo(64.1466, 5);
+      expect(row.lng).toBeCloseTo(-21.9426, 5);
+    });
+
+    it('JOURNEY-P15: a hint that is no real time or place is dropped, and the upload still goes through', async () => {
+      const { user } = await makeUser(orm);
+      const journey = await makeJourney(orm, user.id);
+
+      const res = await request(app)
+        .post(`/api/journeys/${journey.id}/gallery/photos`)
+        .set('Cookie', authCookie(user.id))
+        .field('taken_at', 'yesterday')
+        .field('lat', '0')
+        .field('lng', '0')
+        .attach('photos', jpegWithExif({}), { filename: 'IMG_0044.jpg', contentType: 'image/jpeg' });
+      expect(res.status).toBe(201);
+
+      // The backfill runs detached; give it the time it took the cases above.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const photo = await findRow(orm, TrekPhotos, { file_path: res.body.photos[0].file_path });
+      expect({ taken_at: photo?.taken_at ?? null, lat: photo?.lat ?? null, lng: photo?.lng ?? null }).toEqual({
+        taken_at: null,
+        lat: null,
+        lng: null,
+      });
     });
   });
 });

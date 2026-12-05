@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Περιγραφή και σημειώσεις',
+  'places.formContactSection': 'Επικοινωνία και αρχεία',
   'places.addPlace': 'Προσθήκη Μέρους/Δραστηριότητας',
   'places.addToSelectedDay': 'Προσθήκη στην ανοιχτή ημέρα',
   'places.addPlaceShort': 'Νέο σημείο',
@@ -58,6 +60,7 @@ const places: TranslationStrings = {
   'places.dayScoped': 'Εμφανίζεται μόνο η ανοιχτή ημέρα',
   'places.dayScopedClear': 'Εμφάνιση όλου του ταξιδιού',
   'places.filterTracks': 'Ίχνη',
+  'places.filterVisited': 'Επισκέφθηκα',
   'places.filterByRating': 'Φιλτράρισμα κατά βαθμολογία',
   'places.sortBy': 'Ταξινόμηση κατά',
   'places.sortNewest': 'Πρόσφατα προστέθηκαν',

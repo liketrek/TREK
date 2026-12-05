@@ -1,9 +1,9 @@
-import React, { useEffect, useCallback, type ReactNode } from 'react'
+import { useEffect, useCallback, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, HelpCircle } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { useIsPhone } from '../../mobile/useIsPhone'
-import { DialogTile, NEUTRAL_TINT, fs } from './DialogShell'
+import { DialogButton, DialogFooter, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from './DialogShell'
 import { useLastOpen, usePresence } from './usePresence'
 import { useNativeQuestion } from '../../native/useNativeQuestion'
 
@@ -166,18 +166,13 @@ function ConfirmDialogFrame({
             <p className="m-0 text-content-secondary" style={fs(13.5, 'body')}>{message}</p>
             {children}
           </div>
-          <div className="flex flex-none items-center justify-end gap-2 border-t border-edge-faint px-6 py-3.5" style={fs(13, 'body')}>
-            <button type="button" onClick={onClose}
-              className="inline-flex items-center rounded-[10px] bg-surface-tertiary px-3.5 py-2 font-medium text-content hover:bg-surface-hover">
-              {cancelText}
-            </button>
-            <button type="button"
-              onClick={() => { runConfirm(onConfirm); onClose() }}
-              className={`inline-flex items-center rounded-[10px] px-4 py-2 font-medium hover:opacity-90 ${danger ? 'bg-danger text-white' : 'bg-accent text-accent-text'}`}
-            >
+          <DialogFooter>
+            <FooterSpacer />
+            <DialogButton onClick={onClose}>{cancelText}</DialogButton>
+            <DialogButton variant={danger ? 'danger' : 'primary'} onClick={() => { runConfirm(onConfirm); onClose() }}>
               {confirmText}
-            </button>
-          </div>
+            </DialogButton>
+          </DialogFooter>
         </div>
       )}
     </div>,

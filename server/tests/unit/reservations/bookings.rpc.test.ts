@@ -551,6 +551,21 @@ describe('AccommodationsRpc', () => {
     }
   });
 
+  it('ACC-3301: a plugin can explicitly clear the stay reference with null', async () => {
+    const f = build();
+    const res = await f
+      .host()
+      .dispatch(req('accommodations.update', { tripId: 1, accommodationId: 11, input: { confirmation: null } }), 42);
+
+    expect(res).toMatchObject({ k: 'res', result: { id: 11 } });
+    expect(f.days.updateAccommodation).toHaveBeenCalledWith(
+      11,
+      { id: 11 },
+      expect.objectContaining({ confirmation: null }),
+    );
+    expect(events(f.realtime)).toEqual(['accommodation:updated']);
+  });
+
   it('BOOK-RPC-015d deleting a block without a partner cascades only its own event', async () => {
     const f = build();
     await f.host().dispatch(req('accommodations.delete', { tripId: 1, accommodationId: 11 }), 42);

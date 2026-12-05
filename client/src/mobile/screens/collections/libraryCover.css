@@ -1,0 +1,51 @@
+/* The average vote on a place's tile in All places, as the lists show it on theirs. */
+.m-ratebadge {
+  position: absolute;
+  bottom: -5px;
+  inset-inline-end: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #f59e0b;
+  border: 1.5px solid var(--m-sheetop);
+  box-sizing: border-box;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+}
+
+/* The controls on a photo tile in the phone's place view: on the picture, so in a dark glass. */
+.m-photo-chip {
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(6px);
+}
+/* Keep the title legible on a photo in every theme. The image remains a separate button. */
+.m-libcover-scrim {
+  background: linear-gradient(180deg, transparent 30%, rgb(0 0 0 / 0.82));
+}
+
+.m-libcover-name {
+  color: #fff;
+}
+
+.m-libcover-photo:focus-visible {
+  z-index: 2;
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.m-libcover-actions > button {
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+}

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { useJourneyStore } from '../../store/journeyStore';
 import { getApiErrorMessage } from '../../types';
-import { normalizeImageFiles } from '../../utils/convertHeic';
+import { normalizeJourneyPhotos } from '../../utils/convertHeic';
 import { isVideoFile } from '../../utils/videoPoster';
 import { useToast } from '../shared/Toast';
 
@@ -54,7 +54,7 @@ export function useGalleryUpload({
       const all = Array.from(files);
       const videos = all.filter(isVideoFile);
       const images = all.filter((f) => !isVideoFile(f));
-      const normalized = [...(images.length ? await normalizeImageFiles(images) : []), ...videos];
+      const normalized = [...(images.length ? await normalizeJourneyPhotos(images) : []), ...videos];
       const store = useJourneyStore.getState();
       const { failed } = trackProgress
         ? await store.uploadGalleryPhotos(journeyId, normalized, {

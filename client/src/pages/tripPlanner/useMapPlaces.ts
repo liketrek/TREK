@@ -5,6 +5,7 @@ import { useSettingsStore } from '../../store/settingsStore'
 import { useTripStore, type TripStoreState } from '../../store/tripStore'
 import type { Accommodation, Place } from '../../types'
 import { pendingStayPlaceIds } from '../../utils/pendingStays'
+import { useTripVisitedIds } from '../../hooks/useTripVisitedIds'
 import { matchesPlacesFilter } from '../../utils/placesFilter'
 import { plannedPlaceIds, plannedPlaceIdsForDay } from '../../utils/plannedPlaces'
 
@@ -39,6 +40,7 @@ export function useMapPlaces(options: MapPlacesOptions) {
   const placesFilter = useTripStore((s) => s.placesFilter)
   const placesCategoryFilter = useTripStore((s) => s.placesCategoryFilter)
   const placesRatingFilter = useTripStore((s) => s.placesRatingFilter)
+  const visitedIds = useTripVisitedIds(placesFilter === 'visited' ? options.tripId : null)
 
   const [expandedDayIds, setExpandedDayIds] = useState<Set<number> | null>(null)
 
@@ -86,14 +88,14 @@ export function useMapPlaces(options: MapPlacesOptions) {
       // must not drop its planned places.
       if (placesFilter !== 'planned' && hiddenPlaceIds.has(p.id)) return false
       // Pool, categories and rating floor: the very matcher the lists use (#1541).
-      return matchesPlacesFilter(p, filterState, { plannedIds })
+      return matchesPlacesFilter(p, filterState, { plannedIds, visitedIds })
     }).map(p => {
       // How the map tells a place apart (#2024, #2281); untouched places keep their identity.
       const compact = !!compactIds && !compactIds.has(p.id)
       const pending = pendingIds.has(p.id)
       return compact || pending ? { ...p, _compact: compact, _pending: pending } : p
     })
-  }, [places, placesCategoryFilter, placesFilter, placesRatingFilter, assignments, expandedDayIds, selectedDayId, days, tripAccommodations, reservations, compactUnplanned, hideTours, hiddenTourIds])
+  }, [places, placesCategoryFilter, placesFilter, placesRatingFilter, visitedIds, assignments, expandedDayIds, selectedDayId, days, tripAccommodations, reservations, compactUnplanned, hideTours, hiddenTourIds])
 
   // The "Tracks" pool is only offered while a place carries a track. When the last
   // one goes (deleted here or by a collaborator), fall back to "all". That happens here

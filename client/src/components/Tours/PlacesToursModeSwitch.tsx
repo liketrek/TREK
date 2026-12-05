@@ -1,7 +1,7 @@
 import React from 'react'
 import { MapPin, Mountain } from 'lucide-react'
 import { useTranslation } from '../../i18n/TranslationContext'
-import { NEUTRAL_TINT, fs } from '../shared/DialogShell'
+import { NEUTRAL_TINT } from '../shared/DialogShell'
 
 interface PlacesToursModeSwitchProps {
   active: boolean
@@ -21,8 +21,8 @@ export default function PlacesToursModeSwitch({ active, onChange }: PlacesToursM
     [true, t('tours.mode.tours'), Mountain],
   ]
   return (
-    <div className="flex-none px-3 pb-0.5 pt-2.5" style={{ background: NEUTRAL_TINT }}>
-      <div role="tablist" aria-label={t('tours.mode.label')} className="flex w-full gap-0.5 rounded-[10px] bg-surface-tertiary p-[3px]">
+    <div className="trek-desktop-panel flex-none px-3 pb-1 pt-3" style={{ background: NEUTRAL_TINT }}>
+      <div role="tablist" aria-label={t('tours.mode.label')} className="flex gap-1 rounded-xl border border-edge-faint bg-surface-tertiary p-1">
         {options.map(([value, label, Icon]) => {
           const selected = active === value
           return (
@@ -32,9 +32,8 @@ export default function PlacesToursModeSwitch({ active, onChange }: PlacesToursM
               role="tab"
               aria-selected={selected}
               onClick={() => onChange(value)}
-              style={fs(12.5, 'body')}
-              className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 py-1.5 font-medium transition-colors ${
-                selected ? 'bg-surface-card text-content shadow-sm' : 'text-content-muted hover:text-content'
+              className={`flex h-[30px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-control transition-colors ${
+                selected ? 'bg-surface-card font-semibold text-content shadow-card' : 'font-medium text-content-muted hover:bg-surface-hover hover:text-content'
               }`}
             >
               <Icon size={13} strokeWidth={2} aria-hidden />

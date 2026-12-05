@@ -165,8 +165,11 @@ function frameToFractions(el: BookElement, keep: boolean, m: Measures) {
 /** The content taken out of an element that takes a role: its picture, its words, its journey. */
 function withoutContent(out: Loose, role: BookTemplateRole | undefined): void {
   if (out.kind === 'photo') out.photoId = null;
-  if (out.kind === 'map')
+  if (out.kind === 'map') {
     Object.assign(out, { countries: [], points: [], path: [], roads: [], tileUrl: '', attribution: '' });
+    // What the map was of and where it was framed are the journey's too: a stop's place, a country, a day.
+    for (const key of ['stop', 'country', 'dayDate', 'view']) delete out[key];
+  }
   if (out.kind === 'text' && role && (BOOK_TEMPLATE_TEXT_ROLES as readonly string[]).includes(role)) {
     Object.assign(out, { text: '', binding: null, overridden: false });
   }

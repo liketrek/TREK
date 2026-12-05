@@ -7,11 +7,12 @@ import { toursApi } from '../../../../src/api/client'
 import type { CollectionListResponse, TourListItem } from '@trek/shared'
 import { useAddonStore } from '../../../../src/store/addonStore'
 import { useTripStore } from '../../../../src/store/tripStore'
+import { usePlaceVisitsStore } from '../../../../src/store/placeVisitsStore'
 import { resetAllStores, seedStore } from '../../../helpers/store'
 import type { MTripShellApi, TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
 import type { AssignmentsMap, Category, Day, Place } from '../../../../src/types'
 
-// FE-MOB-PBROW-001 to FE-MOB-PBROW-037
+// FE-MOB-PBROW-001 to FE-MOB-PBROW-038
 
 const CATEGORIES = [
   { id: 1, name: 'Sights', color: '#123456', icon: 'landmark' },
@@ -63,6 +64,17 @@ function renderBrowser(planner: TripPlanner = makePlanner(), shell: MTripShellAp
 /** Row button of a place — the whole left side of the row is one button. */
 const row = (name: string) => screen.getByRole('button', { name: new RegExp(name) })
 
+function enterSelection() {
+  fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more' }))
+  fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+}
+
+function openPlaceFilters() {
+  const button = screen.getByRole('button', { name: 'places.filters' })
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
+  return screen.getByRole('dialog', { name: 'places.filters' })
+}
+
 describe('MPlacesBrowser', () => {
   beforeEach(() => {
     resetAllStores()
@@ -74,9 +86,9 @@ describe('MPlacesBrowser', () => {
     vi.restoreAllMocks()
   })
 
-  it('FE-MOB-PBROW-001: lists every place with its count divider', () => {
+  it('FE-MOB-PBROW-001: lists every place and announces its count without a visual divider', () => {
     renderBrowser()
-    expect(screen.getByText('places.count:3')).toBeInTheDocument()
+    expect(screen.getByText('places.count:3')).toHaveClass('sr-only')
     expect(screen.getByText('Louvre')).toBeInTheDocument()
     expect(screen.getByText('Rue de Rivoli')).toBeInTheDocument()
     // No address → the description takes the sub line.
@@ -104,23 +116,23 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-005: the filter chips write the pool filter to the trip store', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'places.unplanned' }))
+    fireEvent.click(within(openPlaceFilters()).getByRole('button', { name: 'places.unplanned' }))
     expect(useTripStore.getState().placesFilter).toBe('unplanned')
     expect(screen.getByText('places.count:2')).toBeInTheDocument()
     expect(screen.queryByText('Louvre')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'places.planned' }))
+    fireEvent.click(within(openPlaceFilters()).getByRole('button', { name: 'places.planned' }))
     expect(useTripStore.getState().placesFilter).toBe('planned')
     expect(screen.getByText('places.count:1')).toBeInTheDocument()
     expect(screen.getByText('Louvre')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'places.all' }))
+    fireEvent.click(within(openPlaceFilters()).getByRole('button', { name: 'places.all' }))
     expect(useTripStore.getState().placesFilter).toBe('all')
   })
 
   it('FE-MOB-PBROW-006: the tracks chip only appears with a track and filters to it', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'places.filterTracks' }))
+    fireEvent.click(within(openPlaceFilters()).getByRole('button', { name: 'places.filterTracks' }))
     expect(screen.getByText('places.count:1')).toBeInTheDocument()
     expect(screen.getByText('Seine Track')).toBeInTheDocument()
     expect(screen.queryByText('Louvre')).not.toBeInTheDocument()
@@ -130,7 +142,7 @@ describe('MPlacesBrowser', () => {
   // (FE-TP-HOOK-177), which stays mounted while this browser is not.
   it('FE-MOB-PBROW-007: hides the tracks chip when no place carries a track', () => {
     renderBrowser(makePlanner({ places: [LOUVRE, EIFFEL] } as Partial<TripPlanner>))
-    expect(screen.queryByRole('button', { name: 'places.filterTracks' })).not.toBeInTheDocument()
+    expect(within(openPlaceFilters()).queryByRole('button', { name: 'places.filterTracks' })).not.toBeInTheDocument()
     expect(screen.getByText('places.count:2')).toBeInTheDocument()
   })
 
@@ -152,12 +164,12 @@ describe('MPlacesBrowser', () => {
     expect(screen.queryByText('Louvre')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-PBROW-010: the category panel toggles the shared filter set and badges its size', () => {
+  it('FE-MOB-PBROW-010: the filter sheet toggles the shared category filter and badges its size', () => {
     renderBrowser()
     const catBtn = screen.getByRole('button', { name: 'places.filters' })
-    expect(catBtn).toHaveAttribute('aria-expanded', 'false')
+    expect(catBtn).toHaveAttribute('aria-haspopup', 'dialog')
     fireEvent.click(catBtn)
-    expect(catBtn).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('dialog', { name: 'places.filters' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sights' }))
     expect([...useTripStore.getState().placesCategoryFilter]).toEqual(['1'])
@@ -201,14 +213,13 @@ describe('MPlacesBrowser', () => {
     expect(panelBtn).toHaveTextContent('1')
     fireEvent.click(within(screen.getByRole('group', { name: 'Filter by rating' })).getByRole('button', { name: '4+' }))
     expect(panelBtn).toHaveTextContent('2')
-    // The pool has its own chips in plain sight, so the panel badge leaves it out.
-    fireEvent.click(screen.getByRole('button', { name: 'places.unplanned' }))
-    expect(panelBtn).toHaveTextContent('2')
+    fireEvent.click(within(openPlaceFilters()).getByRole('button', { name: 'places.unplanned' }))
+    expect(panelBtn).toHaveTextContent('3')
   })
 
   it('FE-MOB-PBROW-036: a new rating floor starts a fresh selection, as a new pool does', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     expect(screen.getByText('places.selectionCount:1')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
@@ -242,7 +253,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-013: select mode picks rows and reports the count', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     expect(screen.getByText('places.selectionCount:0')).toBeInTheDocument()
 
     fireEvent.click(row('Louvre'))
@@ -256,7 +267,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-014: select all / deselect all covers exactly the visible pool', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(screen.getByRole('button', { name: 'common.selectAll' }))
     expect(screen.getByText('places.selectionCount:3')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'common.deselectAll' }))
@@ -265,9 +276,9 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-015: switching the pool filter or searching clears the selection', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(screen.getByRole('button', { name: 'common.selectAll' }))
-    fireEvent.click(screen.getByRole('button', { name: 'places.unplanned' }))
+    fireEvent.click(within(openPlaceFilters()).getByRole('button', { name: 'places.unplanned' }))
     expect(screen.getByText('places.selectionCount:0')).toBeInTheDocument()
 
     fireEvent.click(row('Eiffel Tower'))
@@ -278,18 +289,16 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-016: leaving select mode drops the selection', () => {
     renderBrowser()
-    const toggle = screen.getByRole('button', { name: 'common.select' })
-    fireEvent.click(toggle)
+    enterSelection()
     fireEvent.click(row('Louvre'))
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    expect(screen.getByRole('button', { name: 'mobileNav.more' })).toBeInTheDocument()
     expect(screen.queryByText(/places.selectionCount/)).not.toBeInTheDocument()
   })
 
   it('FE-MOB-PBROW-017: the bulk actions stay disabled until something is selected', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     expect(screen.getByRole('button', { name: 'places.changeCategory' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'inspector.saveToCollection' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'places.deleteSelected' })).toBeDisabled()
@@ -298,7 +307,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-018: the bulk category sheet applies the pick and leaves select mode once it resolved', async () => {
     const { planner } = renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(screen.getByRole('button', { name: 'places.changeCategory' }))
 
@@ -312,7 +321,7 @@ describe('MPlacesBrowser', () => {
     const planner = makePlanner()
     ;(planner.confirmChangeCategory as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('nope'))
     renderBrowser(planner)
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(screen.getByRole('button', { name: 'places.changeCategory' }))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Food' })) })
@@ -322,7 +331,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-019: dismissing the category sheet keeps the selection untouched', async () => {
     const { planner } = renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(screen.getByRole('button', { name: 'places.changeCategory' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
@@ -334,7 +343,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-020: the delete confirmation removes the selection in one call', async () => {
     const { planner } = renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(row('Seine Track'))
     fireEvent.click(screen.getByRole('button', { name: 'places.deleteSelected' }))
@@ -351,7 +360,7 @@ describe('MPlacesBrowser', () => {
       isTourPlace: vi.fn((placeId: number) => placeId === TOUR.id),
     })
     renderBrowser(planner)
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(row('Ridge walk'))
 
@@ -395,7 +404,7 @@ describe('MPlacesBrowser', () => {
     const planner = makePlanner()
     ;(planner.confirmDeletePlaces as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('nope'))
     renderBrowser(planner)
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(screen.getByRole('button', { name: 'places.deleteSelected' }))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'common.delete' })) })
@@ -405,7 +414,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-021: cancelling the delete keeps the selection intact', () => {
     const { planner } = renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(screen.getByRole('button', { name: 'places.deleteSelected' }))
     fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
@@ -415,7 +424,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-022: the save-to-collection action opens the list picker', async () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(screen.getByRole('button', { name: 'inspector.saveToCollection' }))
     await waitFor(() => expect(collectionsApi.list).toHaveBeenCalled())
@@ -429,7 +438,7 @@ describe('MPlacesBrowser', () => {
   it('FE-MOB-PBROW-023: without the collections addon neither the action nor the sheet exists', () => {
     seedStore(useAddonStore, { addons: [] })
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     expect(screen.queryByRole('button', { name: 'inspector.saveToCollection' })).not.toBeInTheDocument()
     expect(collectionsApi.list).not.toHaveBeenCalled()
   })
@@ -437,21 +446,29 @@ describe('MPlacesBrowser', () => {
   it('FE-MOB-PBROW-024: the add button opens a blank place form', () => {
     const { planner } = renderBrowser()
     fireEvent.click(screen.getByRole('button', { name: 'common.add' }))
-    expect(planner.setEditingPlace).toHaveBeenCalledWith(null)
-    expect(planner.setEditingAssignmentId).toHaveBeenCalledWith(null)
-    expect(planner.setPrefillCoords).toHaveBeenCalledWith(null)
-    expect(planner.setShowPlaceForm).toHaveBeenCalledWith(true)
+    expect(planner.openNewPlaceForDay).toHaveBeenCalledWith(null)
+  })
+
+  it('shows add and import instead of filters when the trip has no places', () => {
+    const { planner, shell } = renderBrowser(makePlanner({ places: [] }))
+    expect(screen.queryByRole('button', { name: 'places.all' })).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('places.search')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'places.addPlaceShort' }))
+    expect(planner.openNewPlaceForDay).toHaveBeenCalledWith(null)
+    fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.importPlaces' }))
+    expect(shell.openSheet).toHaveBeenCalledWith('import')
   })
 
   it('FE-MOB-PBROW-025: the ellipsis opens the import sheet', () => {
     const { shell } = renderBrowser()
+    fireEvent.click(screen.getByRole('button', { name: 'mobileNav.more' }))
     fireEvent.click(screen.getByRole('button', { name: 'mobileTrip.importPlaces' }))
     expect(shell.openSheet).toHaveBeenCalledWith('import')
   })
 
   it('FE-MOB-PBROW-026: a read-only member keeps the filters but loses every mutation', () => {
     renderBrowser(makePlanner({ can: vi.fn(() => false) } as Partial<TripPlanner>))
-    expect(screen.getByRole('button', { name: 'places.all' })).toBeInTheDocument()
+    expect(within(openPlaceFilters()).getByRole('button', { name: 'places.all' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'mobileTrip.importPlaces' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'common.select' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'common.add' })).not.toBeInTheDocument()
@@ -461,6 +478,9 @@ describe('MPlacesBrowser', () => {
     renderBrowser(makePlanner({ places: [LOUVRE] } as Partial<TripPlanner>), buildShell({ browseFromEdit: true }))
     expect(screen.getByText('places.allPlanned')).toBeInTheDocument()
     expect(screen.queryByText('places.noneFound')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'collections.library.title' }))
+    expect(useTripStore.getState().placesFilter).toBe('all')
+    expect(row('Louvre')).toBeInTheDocument()
   })
 
   it('FE-MOB-PBROW-034: an unplanned pool emptied by the rating floor reports no matches, not "all planned"', () => {
@@ -474,13 +494,15 @@ describe('MPlacesBrowser', () => {
     renderBrowser()
     fireEvent.change(screen.getByPlaceholderText('places.search'), { target: { value: 'zzz' } })
     expect(screen.getByText('places.noneFound')).toBeInTheDocument()
-    expect(screen.getByText('places.count:0')).toBeInTheDocument()
+    expect(screen.queryByText('places.count:0')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'common.clear' }))
+    expect(row('Louvre')).toBeInTheDocument()
   })
 
   it('FE-MOB-PBROW-029: a deleted place drops out of the selection count', async () => {
     const shell = buildShell()
     const { rerender } = renderBrowser(makePlanner(), shell)
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(screen.getByRole('button', { name: 'common.selectAll' }))
     expect(screen.getByText('places.selectionCount:3')).toBeInTheDocument()
 
@@ -500,7 +522,7 @@ describe('MPlacesBrowser', () => {
 
   it('FE-MOB-PBROW-030: a selection that only matches the visible pool in size is not "all selected"', () => {
     renderBrowser()
-    fireEvent.click(screen.getByRole('button', { name: 'common.select' }))
+    enterSelection()
     fireEvent.click(row('Louvre'))
     fireEvent.click(row('Eiffel Tower'))
 
@@ -521,5 +543,27 @@ describe('MPlacesBrowser', () => {
 
     expect(within(row('Typed Cafe')).getByRole('img', { name: 'places.noCoordinates' })).toBeInTheDocument()
     expect(within(row('Louvre')).queryByRole('img', { name: 'places.noCoordinates' })).toBeNull()
+  })
+
+  it('FE-MOB-PBROW-038: the "visited" chip appears once the reader visited a place of the trip, and narrows to it (PLC-23)', async () => {
+    const entry = { placeIds: [2], places: [] }
+    // Held back until the first render is checked, so the chip cannot appear inside the render itself.
+    let answer: () => void = () => undefined
+    const answered = new Promise<void>((resolve) => { answer = resolve })
+    const loadTripVisited = vi.fn(async () => {
+      await answered
+      usePlaceVisitsStore.setState({ visited: { 'anon:1': entry } })
+      return entry
+    })
+    usePlaceVisitsStore.setState({ visited: {}, loadTripVisited })
+    renderBrowser()
+    const filterDialog = openPlaceFilters()
+    expect(within(filterDialog).queryByRole('button', { name: 'places.filterVisited' })).toBeNull()
+    answer()
+    const chip = await within(filterDialog).findByRole('button', { name: 'places.filterVisited' })
+    expect(loadTripVisited).toHaveBeenCalledWith(1)
+    fireEvent.click(chip)
+    await waitFor(() => expect(screen.queryByText('Louvre')).toBeNull())
+    expect(screen.getByText('Eiffel Tower')).toBeInTheDocument()
   })
 })

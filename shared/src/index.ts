@@ -12,6 +12,7 @@ export * from './common/primitives.schema';
 export * from './common/pagination.schema';
 export * from './common/compare';
 export * from './common/strip-markdown';
+export * from './common/strip-trailing-slashes';
 
 // Domain contracts
 export * from './weather/weather.schema';
@@ -26,6 +27,8 @@ export * from './flight-live/flight-live.schema';
 export * from './config/config.schema';
 export * from './system-notice/system-notice.schema';
 export * from './maps/maps.schema';
+export * from './maps/map-connect-hosts';
+export * from './maps/map-defaults';
 export * from './maps/place-shadow.schema';
 export * from './maps/route-usage.schema';
 export * from './category/category.schema';
@@ -34,6 +37,8 @@ export * from './tag/trip-tag.schema';
 export * from './notification/notification.schema';
 export * from './memories/memories.schema';
 export * from './atlas/atlas.schema';
+export * from './atlas/atlas-badges';
+export * from './atlas/atlas-globe.schema';
 export * from './vacay/vacay.schema';
 export * from './packing/packing.schema';
 export * from './packing/packed-count';
@@ -117,8 +122,20 @@ export * from './wanderer/wanderer-watch.schema';
 export * from './wanderer/wanderer-mcp.schema';
 export * from './geo/haversine';
 export * from './geo/longitude';
+export * from './geo/recorded-line';
 export * from './collection/collection.schema';
 export * from './collection/collection-file.schema';
+export * from './places-library/places-library.schema';
+// D5/PLC-13: the user's own places, duplicate suggestions and merges in All places.
+export * from './places-library/place-identity.schema';
+// D7/PLC-09 to PLC-12, PLC-19, PLC-20, PLC-23: confirmed visits, their history, photos and files.
+export * from './places-library/place-visits.schema';
+// PLC-14: what changed in the details of a place, when and by whom.
+export * from './places-library/place-history.schema';
+// PLC-18: the bookings and tours a place is about.
+export * from './places-library/place-activities.schema';
+// PLC-15/PLC-16: the lists a trip draws on and their saved places on the trip map.
+export * from './trip-collections/trip-collections.schema';
 export * from './trip/trip.schema';
 export * from './place/place-hours';
 export * from './place/place-kind';
@@ -130,9 +147,11 @@ export * from './file/file.schema';
 export * from './journey/journey.schema';
 export * from './journey/journey-recordings.schema';
 export * from './journey/journey-day-import.schema';
+export * from './journey/journey-entries-from-photos.schema';
 export * from './journey/journey-recording-prep.schema';
 export * from './journey/journey-map.schema';
 export * from './journey/journey-public.schema';
+export * from './journey/journey-social.schema';
 export * from './journey/trip-journal-link.schema';
 export * from './book/book.schema';
 export * from './book/book-fonts';
@@ -244,6 +263,9 @@ export * from './routing-relay/routing-relay.schema';
 export * from './routing-relay/valhalla-provider';
 export * from './ai/ai-connections.schema';
 export * from './assistant/assistant.schema';
+export * from './assistant/assistant-booking-reference';
+export * from './assistant/assistant-place-proposal';
+export * from './assistant/assistant-source-title';
 export * from './assistant/assistant-attachments.schema';
 export * from './assistant/cards';
 export * from './assistant/assistant-share.schema';

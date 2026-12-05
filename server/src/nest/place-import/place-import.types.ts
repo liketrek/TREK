@@ -4,7 +4,7 @@
  * insert, track colours, enrichment) stays with the domain that owns the rows,
  * PlacesService for a trip and CollectionsService for a list.
  */
-import type { CollectionGpxProblem } from '@trek/shared';
+import type { CollectionGpxProblem, CollectionMapProblem } from '@trek/shared';
 
 /** One place parsed out of a GPX file, not yet persisted. */
 export interface PreparedGpxPlace {
@@ -18,6 +18,18 @@ export interface PreparedGpxPlace {
    * point's time, only when every point carries one. Never on a route.
    */
   trackTimes?: { startedAt: string; endedAt: string };
+}
+
+/** A recorded point of a GPX track: where, and when (ms since the epoch), null when it names no time with a zone. */
+export interface GpxTrackPoint {
+  lat: number;
+  lng: number;
+  at: number | null;
+}
+
+/** The recording a GPX file holds: each track segment's points in file order, waypoints and routes left out. */
+export interface GpxTrackRead {
+  segments: GpxTrackPoint[][];
 }
 
 export interface GpxImportOptions {
@@ -152,6 +164,17 @@ export class CollectionGpxError extends Error {
   ) {
     super(message);
     this.name = 'CollectionGpxError';
+  }
+}
+
+/** Why a KML or KMZ file was refused for a list (PLC-22), carried to the controller as the response's `code`. */
+export class CollectionMapError extends Error {
+  constructor(
+    readonly code: CollectionMapProblem,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'CollectionMapError';
   }
 }
 

@@ -81,6 +81,7 @@ export interface TripCard {
   packing: Map<number, CardPackingItem>;
   members: Map<number, CardMember>;
   reservations: Map<number, CardBooking>;
+  categories?: readonly CardCategory[];
   focus: AssistantFocus | null;
   /** What the user named with `@` in the message, as sent; checked against the card when it is rendered. */
   mentions: readonly AssistantMention[];
@@ -365,6 +366,8 @@ export function renderTripCard(card: TripCard): string {
   const lines = [`Trip: ${card.title}`];
   if (card.startDate || card.endDate) lines.push(`Dates: ${card.startDate ?? '?'} to ${card.endDate ?? '?'}`);
   if (card.currency) lines.push(`Currency: ${card.currency}`);
+  if (card.categories?.length)
+    lines.push(`Available place categories (id, name, icon): ${JSON.stringify(card.categories)}`);
   const centre = tripCentre(card);
   if (centre) lines.push(`Around: ${centre} (the middle of the trip's places; search near it directly)`);
   lines.push('', 'Days (day id | date | title | places as name (place id, google place id if known)):');

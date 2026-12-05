@@ -4,7 +4,7 @@ import { useTripStore } from '../../../../src/store/tripStore'
 import type { Assignment, DayNote } from '../../../../src/types'
 import { buildPlanner } from '../../../helpers/mobileTrip'
 import { resetAllStores, seedStore } from '../../../helpers/store'
-import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { fireEvent, render, screen, waitFor, within } from '../../../helpers/render'
 
 // FE-MOB-NOTESH-001 to FE-MOB-NOTESH-018
 // planner.t echoes the key, so every assertion here is against keys.
@@ -34,12 +34,18 @@ function renderSheet(overrides: {
 }
 
 function typeTitle(value: string) {
-  fireEvent.change(screen.getByPlaceholderText('dayplan.noteTitle *'), { target: { value } })
+  fireEvent.change(screen.getByLabelText('common.title'), { target: { value } })
 }
 
-// The icon grid is folded away behind the chosen icon (#1629) — a phone cannot
-// spare 290px for 32 icons — so reaching one means opening the grid first.
-const openIconGrid = () => fireEvent.click(screen.getByRole('button', { name: 'dayplan.noteIcon' }))
+function openAppearance() {
+  const summary = screen.getByText('notes.appearance')
+  if (!summary.closest('details')?.open) fireEvent.click(summary)
+}
+
+const openIconGrid = () => {
+  openAppearance()
+  fireEvent.click(screen.getByRole('button', { name: 'dayplan.noteIcon' }))
+}
 const pickIcon = (id: string) => {
   openIconGrid()
   fireEvent.click(screen.getByRole('button', { name: id }))
@@ -142,8 +148,9 @@ describe('MNoteSheet', () => {
   it('FE-MOB-NOTESH-009: prefills icon, title and detail when editing an existing note', () => {
     renderSheet({ payload: { dayId: 7, note: NOTE } })
     expect(screen.getByRole('dialog', { name: 'dayplan.noteEdit' })).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('dayplan.noteTitle *')).toHaveValue('Buy museum tickets')
-    expect(screen.getByPlaceholderText('notes.bodyPlaceholder')).toHaveValue('09:30 at the kiosk')
+    expect(screen.getByLabelText('common.title')).toHaveValue('Buy museum tickets')
+    expect(screen.getByLabelText('planner.noteTimePlaceholder')).toHaveValue('09:30')
+    expect(screen.getByLabelText('dayplan.noteSubtitle')).toHaveValue('at the kiosk')
     openIconGrid()
     expect(screen.getByRole('button', { name: 'Ticket' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'common.save' })).toBeInTheDocument()
@@ -169,6 +176,9 @@ describe('MNoteSheet', () => {
   it('FE-MOB-NOTESH-011: deletes the note and closes the sheet', async () => {
     const { planner, onClose } = renderSheet({ payload: { dayId: 7, note: NOTE } })
     fireEvent.click(screen.getByRole('button', { name: 'common.delete' }))
+    expect(planner.tripActions.deleteDayNote).not.toHaveBeenCalled()
+    const confirm = screen.getByRole('dialog', { name: 'dayplan.confirmDeleteNoteTitle' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'common.delete' }))
 
     await waitFor(() => expect(planner.tripActions.deleteDayNote).toHaveBeenCalledWith(3, 7, 88))
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
@@ -202,6 +212,8 @@ describe('MNoteSheet', () => {
     vi.mocked(planner.tripActions.deleteDayNote).mockRejectedValueOnce(new Error('gone already'))
     const { onClose } = renderSheet({ planner, payload: { dayId: 7, note: NOTE } })
     fireEvent.click(screen.getByRole('button', { name: 'common.delete' }))
+    const confirm = screen.getByRole('dialog', { name: 'dayplan.confirmDeleteNoteTitle' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'common.delete' }))
 
     await waitFor(() => expect(planner.toast.error).toHaveBeenCalledWith('gone already'))
     expect(onClose).not.toHaveBeenCalled()
@@ -224,8 +236,9 @@ describe('MNoteSheet', () => {
     const planner = buildPlanner({ tripId: 3, selectedDayId: 7 })
     render(<MNoteSheet planner={planner} open payload={{ dayId: 7 }} onClose={vi.fn()} />)
 
-    fireEvent.change(screen.getByPlaceholderText('dayplan.noteTitle *'), { target: { value: 'Passport' } })
-    fireEvent.click(screen.getByRole('button', { name: '#dc2626' }))
+    typeTitle('Passport')
+    openAppearance()
+    fireEvent.click(screen.getByRole('button', { name: 'Red' }))
     fireEvent.click(screen.getByRole('button', { name: 'common.add' }))
 
     await waitFor(() => expect(planner.tripActions.addDayNote).toHaveBeenCalledWith(3, 7, expect.objectContaining({
@@ -238,9 +251,10 @@ describe('MNoteSheet', () => {
     const note = { id: 88, day_id: 7, text: 'Ferry', time: '', icon: 'FileText', color: '#16a34a' } as unknown as DayNote
     render(<MNoteSheet planner={planner} open payload={{ dayId: 7, note }} onClose={vi.fn()} />)
 
-    expect(screen.getByRole('button', { name: '#16a34a' })).toHaveAttribute('aria-pressed', 'true')
+    openAppearance()
+    expect(screen.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'notes.color.none' }))
+    fireEvent.click(screen.getByRole('button', { name: 'No colour' }))
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
 
     await waitFor(() => expect(planner.tripActions.updateDayNote).toHaveBeenCalledWith(3, 7, 88, expect.objectContaining({
@@ -253,10 +267,9 @@ describe('MNoteSheet', () => {
     const detail = screen.getByPlaceholderText('notes.bodyPlaceholder')
     // The ceiling matches the desktop dialog since #1629 — a formatted note needs
     // the room, and the two fields write the same column.
-    expect(screen.getByText('0/2000')).toBeInTheDocument()
+    expect(screen.queryByText('0/2000')).not.toBeInTheDocument()
     fireEvent.change(detail, { target: { value: 'a'.repeat(100) } })
-    const relaxed = screen.getByText('100/2000')
-    expect(relaxed.className).toContain('text-m-faint')
+    expect(screen.queryByText('100/2000')).not.toBeInTheDocument()
 
     fireEvent.change(detail, { target: { value: 'a'.repeat(1950) } })
     const warned = screen.getByText('1950/2000')
@@ -297,7 +310,7 @@ describe('MNoteSheet', () => {
     )
     rerender(<MNoteSheet planner={planner} open payload={second} onClose={onClose} />)
 
-    expect(screen.getByPlaceholderText('dayplan.noteTitle *')).toHaveValue('Return the car')
+    expect(screen.getByLabelText('common.title')).toHaveValue('Return the car')
     expect(screen.getByPlaceholderText('notes.bodyPlaceholder')).toHaveValue('')
     openIconGrid()
     expect(screen.getByRole('button', { name: 'Car' })).toHaveAttribute('aria-pressed', 'true')
@@ -316,6 +329,6 @@ describe('MNoteSheet', () => {
       <MNoteSheet planner={planner} open payload={{ dayId: 7, note: { ...NOTE } }} onClose={onClose} />,
     )
 
-    expect(screen.getByPlaceholderText('dayplan.noteTitle *')).toHaveValue('Buy museum tickets for four')
+    expect(screen.getByLabelText('common.title')).toHaveValue('Buy museum tickets for four')
   })
 })

@@ -1,6 +1,10 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    '{provider} heeft na het berekenen van de route een limiet bereikt. Je kunt het routevoorbeeld nog bekijken.',
+  'assistant.card.tour.longDetour':
+    'Deze route maakt een flinke omweg. Controleer het traject op de kaart voordat je de route toevoegt.',
   'assistant.step.planningWalk': 'Wandeling door de stad plannen',
   'assistant.step.planningRoute': 'Route plannen',
   'assistant.step.readingTour': 'Tocht lezen',

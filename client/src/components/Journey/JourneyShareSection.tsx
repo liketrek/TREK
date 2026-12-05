@@ -1,8 +1,158 @@
-import { Link, List, Grid, MapPin, Check, CalendarRange, Route } from 'lucide-react'
+import { Link, List, Grid, MapPin, Check, CalendarRange, Route, MessageCircle, BellPlus, Lock, CalendarClock, Eye, X } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { fs } from '../shared/DialogShell'
 import { Tooltip } from '../shared/Tooltip'
-import { SHARE_MAP_EXTRAS, useJourneyShareLink, type JourneyShareLink, type JourneyShareMapExtra } from './useJourneyShareLink'
+import {
+  SHARE_MAP_EXTRAS, useJourneyShareLink, type JourneyShareLink, type JourneyShareMapExtra, type JourneyShareInteraction,
+} from './useJourneyShareLink'
+import { useJourneyShareAccess } from './useJourneyShareAccess'
+import JourneySharePasswordDialog from './JourneySharePasswordDialog'
+
+type ShareAccess = ReturnType<typeof useJourneyShareAccess>
+
+const READER_SWITCHES: { key: JourneyShareInteraction; icon: typeof MessageCircle; labelKey: string; hintKey: string }[] = [
+  { key: 'allow_comments', icon: MessageCircle, labelKey: 'journey.share.allowComments', hintKey: 'journey.share.allowCommentsHint' },
+  { key: 'allow_subscriptions', icon: BellPlus, labelKey: 'journey.share.allowFollowers', hintKey: 'journey.share.allowFollowersHint' },
+]
+
+/** The addresses following the link, folded into two counts until the owner opens them. */
+function ShareFollowers({ access }: { access: ShareAccess }) {
+  const { t } = useTranslation()
+  const { followers } = access
+  if (followers.status !== 'ready' || (followers.count === 0 && followers.pending === 0)) return null
+  return (
+    <div className="ms-5 border-s border-edge ps-3">
+      <button
+        type="button"
+        aria-expanded={access.followersOpen}
+        onClick={() => access.setFollowersOpen(!access.followersOpen)}
+        className="flex flex-wrap items-center gap-1.5 py-1 text-caption text-content-muted hover:text-content"
+      >
+        <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-semibold">{t('journey.share.followers', { count: followers.count })}</span>
+        {followers.pending > 0 && (
+          <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-content-faint">{t('journey.share.followersPending', { count: followers.pending })}</span>
+        )}
+      </button>
+      {access.followersOpen && (
+        <ul className="mt-1 flex flex-col">
+          {followers.subscribers.map(sub => (
+            <li key={sub.id} className="group flex items-center gap-2 py-1">
+              <span className={`min-w-0 flex-1 truncate text-caption ${sub.confirmed ? 'text-content' : 'text-content-faint'}`}>{sub.email}</span>
+              <Tooltip label={t('journey.share.removeFollower')} placement="top">
+                <button
+                  type="button"
+                  aria-label={t('journey.share.removeFollower')}
+                  onClick={() => void access.removeFollower(sub.id)}
+                  className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-content-faint opacity-40 transition-opacity hover:bg-danger-soft hover:text-danger group-hover:opacity-100"
+                >
+                  <X size={12} />
+                </button>
+              </Tooltip>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function ShareDetailToggle({ icon: Icon, label, hint, on, disabledReason, toggle }: {
+  icon: typeof MessageCircle
+  label: string
+  hint: string
+  on: boolean
+  disabledReason: string
+  toggle: () => void
+}) {
+  return (
+    <Tooltip label={disabledReason} placement="top">
+      <button
+        type="button"
+        aria-pressed={on}
+        disabled={!!disabledReason}
+        onClick={toggle}
+        className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          on ? 'border-accent bg-accent text-accent-text' : 'border-edge text-content-muted hover:border-content-faint'
+        }`}
+      >
+        <Icon size={13} className="mt-0.5 flex-none" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="font-medium" style={fs(12, 'body')}>{label}</span>
+          <span className={on ? 'text-accent-text opacity-80' : 'text-content-faint'} style={fs(11)}>{hint}</span>
+        </span>
+        {on && <Check size={12} className="mt-0.5 flex-none" />}
+      </button>
+    </Tooltip>
+  )
+}
+
+/** What readers of the link may do besides reading (#1702, #1669): each off until switched on. */
+function ShareReaders({ link, access, onToggle }: { link: JourneyShareLink; access: ShareAccess; onToggle: (key: JourneyShareInteraction) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col gap-1.5">
+      {READER_SWITCHES.map(({ key, icon: Icon, labelKey, hintKey }) => {
+        // Comments sit under the entries, so they need the timeline shared.
+        const blocked = key === 'allow_comments' && !link.share_timeline
+        const on = !blocked && !!link[key]
+        return (
+          <ShareDetailToggle
+            key={key}
+            icon={Icon}
+            label={t(labelKey)}
+            hint={t(hintKey)}
+            on={on}
+            disabledReason={blocked ? t('journey.share.needsTimeline') : ''}
+            toggle={() => onToggle(key)}
+          />
+        )
+      })}
+      {link.allow_subscriptions && <ShareFollowers access={access} />}
+    </div>
+  )
+}
+
+/** Who may open the link and until when (#2553): a password and an end date, both optional. */
+function ShareAccessCard({ access }: { access: ShareAccess }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col rounded-xl border border-edge">
+      <div className="flex items-center gap-2.5 px-3 py-2">
+        <Lock size={13} className="flex-none text-content-muted" />
+        <span className="flex-1 font-medium text-content" style={fs(12, 'body')}>{t('common.password')}</span>
+        {access.hasPassword && (
+          <button type="button" onClick={() => void access.removePassword()} className="rounded-full px-2.5 py-1 text-caption font-semibold text-danger hover:bg-danger-soft">
+            {t('common.remove')}
+          </button>
+        )}
+        <button type="button" onClick={() => access.setPasswordOpen(true)} className="rounded-full bg-surface-secondary px-2.5 py-1 text-caption font-semibold text-content hover:bg-surface-tertiary">
+          {access.hasPassword ? t('common.change') : t('journey.share.passwordSet')}
+        </button>
+      </div>
+      <div className="flex items-center gap-2.5 border-t border-edge px-3 py-2">
+        <CalendarClock size={13} className="flex-none text-content-muted" />
+        <span className="flex-1 font-medium text-content" style={fs(12, 'body')}>{t('journey.share.expires')}</span>
+        {!access.expiry && <span className="text-caption text-content-faint">{t('journey.share.expiresNever')}</span>}
+        <input
+          type="date"
+          value={access.expiry}
+          min={access.minExpiry}
+          onChange={e => access.setExpiry(e.target.value)}
+          aria-label={t('journey.share.expires')}
+          className="rounded-lg border border-edge bg-surface px-2 py-1 text-caption text-content outline-none focus:border-content-faint"
+        />
+        {access.expiry && (
+          <Tooltip label={t('journey.share.expiresNever')} placement="top">
+            <button type="button" aria-label={t('journey.share.expiresNever')} onClick={() => access.setExpiry('')} className="flex h-6 w-6 items-center justify-center rounded-full text-content-faint hover:bg-surface-secondary hover:text-content">
+              <X size={12} />
+            </button>
+          </Tooltip>
+        )}
+      </div>
+      {access.passwordOpen && <JourneySharePasswordDialog onSave={access.savePassword} onClose={() => access.setPasswordOpen(false)} />}
+    </div>
+  )
+}
 
 const EXTRA_ICONS = { share_plan: CalendarRange, share_recordings: Route } as const
 
@@ -20,24 +170,15 @@ function ShareMapExtras({ link, onToggle }: { link: JourneyShareLink; onToggle: 
         const Icon = EXTRA_ICONS[key]
         const on = mapShared && !!link[key]
         return (
-          <Tooltip key={key} label={mapShared ? '' : t('journey.share.needsMap')} placement="top">
-            <button
-              type="button"
-              aria-pressed={on}
-              disabled={!mapShared}
-              onClick={() => onToggle(key)}
-              className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                on ? 'border-accent bg-accent text-accent-text' : 'border-edge text-content-muted hover:border-content-faint'
-              }`}
-            >
-              <Icon size={13} className="mt-0.5 flex-none" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-medium" style={fs(12, 'body')}>{t(labelKey)}</span>
-                <span className={on ? 'text-accent-text opacity-80' : 'text-content-faint'} style={fs(11)}>{t(hintKey)}</span>
-              </span>
-              {on && <Check size={12} className="mt-0.5 flex-none" />}
-            </button>
-          </Tooltip>
+          <ShareDetailToggle
+            key={key}
+            icon={Icon}
+            label={t(labelKey)}
+            hint={t(hintKey)}
+            on={on}
+            disabledReason={mapShared ? '' : t('journey.share.needsMap')}
+            toggle={() => onToggle(key)}
+          />
         )
       })}
     </div>
@@ -46,7 +187,8 @@ function ShareMapExtras({ link, onToggle }: { link: JourneyShareLink; onToggle: 
 
 export default function JourneyShareSection({ journeyId }: { journeyId: number }) {
   const { t } = useTranslation()
-  const { link, loading, manageable, copied, shareUrl, createLink, togglePerm, deleteLink, copyLink } = useJourneyShareLink(journeyId)
+  const { link, loading, manageable, copied, shareUrl, createLink, togglePerm, deleteLink, copyLink, setProtection } = useJourneyShareLink(journeyId)
+  const access = useJourneyShareAccess(journeyId, link, setProtection)
 
   if (loading || !manageable) return null
 
@@ -81,6 +223,14 @@ export default function JourneyShareSection({ journeyId }: { journeyId: number }
             </button>
           </div>
 
+          {access.views > 0 && (
+            <div className="-mt-1.5 flex items-center gap-1.5 ps-2 text-caption text-content-faint">
+              <Eye size={12} />
+              <span>{t('journey.share.views', { count: access.views })}</span>
+              {access.lastViewed && <span>{t('journey.share.lastViewed', { date: access.lastViewed })}</span>}
+            </div>
+          )}
+
           {/* Permission toggles */}
           <div className="flex flex-col gap-1.5">
             {[
@@ -105,6 +255,9 @@ export default function JourneyShareSection({ journeyId }: { journeyId: number }
             ))}
             <ShareMapExtras link={link} onToggle={key => void togglePerm(key)} />
           </div>
+
+          <ShareReaders link={link} access={access} onToggle={key => void togglePerm(key)} />
+          <ShareAccessCard access={access} />
         </div>
       )}
     </div>

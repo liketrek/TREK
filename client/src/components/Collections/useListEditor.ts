@@ -6,6 +6,7 @@ import { useCollectionStore } from '../../store/collectionStore';
 import type { TranslationFn } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { useToast } from '../shared/Toast';
+import { DEFAULT_LIST_ICON } from './listIcons';
 
 export interface CoverSearchPhoto {
   id: string;
@@ -62,6 +63,7 @@ export function useListEditor({
 
   const [name, setName] = useState('');
   const [color, setColor] = useState(defaultColor);
+  const [icon, setIcon] = useState(DEFAULT_LIST_ICON);
   const [description, setDescription] = useState('');
   const [links, setLinks] = useState<CollectionLink[]>([]);
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -90,6 +92,7 @@ export function useListEditor({
     const edit = target !== 'new' ? target : null;
     setName(edit?.name ?? '');
     setColor(edit?.color ?? defaultColor);
+    setIcon(edit?.icon || DEFAULT_LIST_ICON);
     setDescription(edit?.description ?? '');
     setLinks(edit?.links ?? []);
     setCoverFile(null);
@@ -156,6 +159,7 @@ export function useListEditor({
     const payload = {
       name: trimmed,
       color,
+      icon,
       description: description.trim() || null,
       links: cleanListLinks(links, normalizeLinkUrl),
       ...(pendingUnsplashUrl ? { cover_image: pendingUnsplashUrl } : {}),
@@ -187,6 +191,8 @@ export function useListEditor({
     setName,
     color,
     setColor,
+    icon,
+    setIcon,
     description,
     setDescription,
     links,

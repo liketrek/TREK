@@ -13,7 +13,9 @@ import MMailInboxHost from './screens/mail/MMailInboxHost'
 import { useNativeCapabilities } from '../native/capabilities'
 import { isNativeIos } from '../native/platform'
 import { useWindowFold } from '../native/windowFold'
+import './mobileMascot.css'
 import './mobile.css'
+import './mobileSelect.css'
 
 interface MobileShellProps {
   isPhone: boolean

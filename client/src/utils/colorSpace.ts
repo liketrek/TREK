@@ -23,7 +23,7 @@ export function normalizeHex(raw: string): string | null {
 
 export function hexToHsv(hex: string): Hsv {
   const norm = normalizeHex(hex) ?? '#000000';
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(norm.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(norm.slice(i, i + 2), 16) / 255);
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);
   let h = 0;

@@ -1,19 +1,24 @@
-// FE-W4HEIC-001 to FE-W4HEIC-007
+// FE-W4HEIC-001 to FE-W4HEIC-011
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const isHeic = vi.fn(async (_f: File) => true)
 const heicTo = vi.fn(async (_opts: unknown) => new Blob(['jpeg'], { type: 'image/jpeg' }))
+const readHeicCapture = vi.fn(async (_f: Blob): Promise<unknown> => null)
 
 vi.mock('heic-to', () => ({
   isHeic: (f: File) => isHeic(f),
   heicTo: (opts: unknown) => heicTo(opts),
 }))
 
-import { normalizeImageFile, normalizeImageFiles } from './convertHeic'
+vi.mock('./heicCapture', () => ({ readHeicCapture: (f: Blob) => readHeicCapture(f) }))
+
+import { normalizeImageFile, normalizeJourneyPhotos } from './convertHeic'
+import { captureFields, type CapturedFile } from './photoCapture'
 
 beforeEach(() => {
   isHeic.mockClear()
   heicTo.mockClear()
+  readHeicCapture.mockReset().mockResolvedValue(null)
   isHeic.mockResolvedValue(true)
 })
 
@@ -58,12 +63,14 @@ describe('normalizeImageFile', () => {
   })
 })
 
-describe('normalizeImageFiles', () => {
+describe('normalizeJourneyPhotos', () => {
+  const capture = { takenAt: '2026-05-30T13:52:19.000Z', lat: 64.1466, lng: -21.9426 }
+
   it('FE-W4HEIC-006: normalizes a mixed list and keeps the order', async () => {
     const jpg = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
     const heic = new File(['x'], 'b.heic')
 
-    const out = await normalizeImageFiles([jpg, heic])
+    const out = await normalizeJourneyPhotos([jpg, heic])
 
     expect(out).toHaveLength(2)
     expect(out[0]).toBe(jpg)
@@ -74,6 +81,49 @@ describe('normalizeImageFiles', () => {
     const jpg = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
     const fakeList = { 0: jpg, length: 1 } as unknown as FileList
 
-    await expect(normalizeImageFiles(fakeList)).resolves.toEqual([jpg])
+    await expect(normalizeJourneyPhotos(fakeList)).resolves.toEqual([jpg])
+  })
+
+  it('FE-W4HEIC-008: a HEIC keeps its capture time and place on the converted file (#3120)', async () => {
+    readHeicCapture.mockResolvedValue(capture)
+    const heic = new File(['x'], 'IMG_1.HEIC')
+
+    const [out] = await normalizeJourneyPhotos([heic])
+
+    expect(readHeicCapture).toHaveBeenCalledWith(heic)
+    expect((out as CapturedFile).capture).toEqual(capture)
+    expect(captureFields(out)).toEqual([
+      ['taken_at', '2026-05-30T13:52:19.000Z'],
+      ['lat', '64.1466000'],
+      ['lng', '-21.9426000'],
+    ])
+  })
+
+  it('FE-W4HEIC-009: a JPEG is never read, and a HEIC without capture data carries none', async () => {
+    const jpg = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
+    const [plain] = await normalizeJourneyPhotos([jpg])
+    expect(readHeicCapture).not.toHaveBeenCalled()
+    expect(captureFields(plain)).toEqual([])
+
+    const [heic] = await normalizeJourneyPhotos([new File(['x'], 'b.heic')])
+    expect((heic as CapturedFile).capture).toBeUndefined()
+  })
+
+  it('FE-W4HEIC-010: a cover or place image never carries a capture, a location least of all', async () => {
+    readHeicCapture.mockResolvedValue(capture)
+
+    const out = await normalizeImageFile(new File(['x'], 'cover.heic'))
+
+    expect(readHeicCapture).not.toHaveBeenCalled()
+    expect(captureFields(out)).toEqual([])
+  })
+
+  it('FE-W4HEIC-011: a reader that fails costs the capture, never the upload', async () => {
+    readHeicCapture.mockRejectedValue(new Error('chunk failed to load'))
+
+    const [out] = await normalizeJourneyPhotos([new File(['x'], 'c.heic')])
+
+    expect(out.name).toBe('c.jpg')
+    expect((out as CapturedFile).capture).toBeUndefined()
   })
 })

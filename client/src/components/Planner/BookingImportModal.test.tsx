@@ -8,6 +8,7 @@ import { useBackgroundTasksStore } from '../../store/backgroundTasksStore';
 import { resetAllStores } from '../../../tests/helpers/store';
 import { saveImportFiles } from '../../db/offlineDb';
 import BookingImportModal from './BookingImportModal';
+import MBookingImportSheet from '../../mobile/screens/trip/sheets/MBookingImportSheet';
 
 vi.mock('../../db/offlineDb', () => ({ saveImportFiles: vi.fn(async () => {}) }));
 
@@ -36,6 +37,32 @@ beforeEach(() => {
 });
 
 describe('BookingImportModal', () => {
+  it('uploads the selected mobile PDF once and keeps it for the booking review', async () => {
+    const onClose = vi.fn();
+    const pdf = new File(['%PDF-1.4'], 'booking.pdf', { type: 'application/pdf' });
+    const upload = vi.fn(() => HttpResponse.json({ jobId: 'mobile-pdf' }));
+    server.use(http.post('/api/trips/4/reservations/import/booking/async', upload));
+    render(<MBookingImportSheet {...defaultProps} kind="bookings" onClose={onClose} />);
+    expect(screen.getByRole('dialog', { name: 'Import from file' })).toBeInTheDocument();
+    await userEvent.upload(fileInput(), [pdf, eml()]);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove: booking.eml' }));
+    const submit = screen.getByRole('button', { name: 'Import' });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(upload).toHaveBeenCalledOnce();
+    expect(saveImportFiles).toHaveBeenCalledWith('mobile-pdf', [pdf]);
+    expect(useBackgroundTasksStore.getState().tasks.find(task => task.id === 'mobile-pdf'))
+      .toMatchObject({ kind: 'bookings', total: 1 });
+  });
+
+  it('opens the mobile dialog with an explanation if the server has no parser', async () => {
+    server.use(http.get('/api/health/features', () => HttpResponse.json({ bookingImport: false, aiParsing: false })));
+    render(<MBookingImportSheet {...defaultProps} />);
+    expect(await screen.findByText(/import is not available on this server/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
+  });
+
   it('FE-PLANNER-BOOKIMP-001: renders nothing while closed', () => {
     render(<BookingImportModal {...defaultProps} isOpen={false} />);
     expect(screen.queryByText('Import booking confirmations')).not.toBeInTheDocument();
@@ -184,8 +211,8 @@ describe('BookingImportModal', () => {
   it('FE-PLANNER-BOOKIMP-015: a backdrop press-and-release closes, a press inside does not', () => {
     const onClose = vi.fn();
     render(<BookingImportModal {...defaultProps} onClose={onClose} />);
-    const backdrop = document.querySelector('[style*="z-index: 99999"]') as HTMLElement;
-    const card = screen.getByText('Import booking confirmations').closest('div')!.parentElement!;
+    const card = screen.getByRole('dialog', { name: 'Import booking confirmations' });
+    const backdrop = card.parentElement!;
 
     // A drag that starts inside the dialog and ends on the backdrop must not close it.
     fireEvent.mouseDown(card);

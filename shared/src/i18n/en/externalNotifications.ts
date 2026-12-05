@@ -49,6 +49,18 @@ const en: NotificationLocale = {
       title: 'Collection invite',
       body: `${p.actor} invited you to share a collection. Open TREK to accept or decline.`,
     }),
+    journey_invite: (p) => ({
+      title: `Journey invite: "${p.journey}"`,
+      body: `${p.actor} added you to the journey "${p.journey}". Open TREK to read along.`,
+    }),
+    journey_comment: (p) => ({
+      title: `New comment in "${p.journey}"`,
+      body: `${p.actor} commented on "${p.entry}" in the journey "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `New in "${p.journey}"`,
+      body: `There is something new to read in the journey "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'en', { one: `${p.count} photo shared`, other: `${p.count} photos shared` }),
       body: pluralForm(p.count, 'en', {
@@ -120,6 +132,17 @@ const en: NotificationLocale = {
     ctaIntro: 'Reset password',
     expiry: 'This link expires in 60 minutes.',
     ignore: "If you didn't request this, you can safely ignore this email — your password won't change.",
+  },
+  journeySubscription: {
+    confirmSubject: 'Confirm your subscription to "{journey}"',
+    confirmBody:
+      'You asked to get an email when something new appears in the journey "{journey}". Confirm your address to start. If this was not you, ignore this email and nothing more will be sent.',
+    confirmCta: 'Confirm subscription',
+    digestSubject: 'New in "{journey}"',
+    digestIntro: 'There is something new to read in "{journey}":',
+    digestCta: 'Read the journey',
+    footer: 'You get this email because you follow this journey.',
+    unsubscribe: 'Unsubscribe',
   },
 };
 

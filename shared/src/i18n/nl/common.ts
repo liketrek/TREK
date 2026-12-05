@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Aanmaken',
   'common.save': 'Opslaan',
   'common.showMore': 'Meer tonen',
   'common.showLess': 'Minder tonen',
@@ -51,7 +52,6 @@ const common: TranslationStrings = {
   'common.change': 'Wijzigen',
   'common.uploading': 'Uploaden…',
   'common.backToPlanning': 'Terug naar planning',
-  'common.reset': 'Resetten',
   'common.copy': 'Kopiëren',
   'common.copied': 'Gekopieerd',
   'common.justNow': 'zojuist',

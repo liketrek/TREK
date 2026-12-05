@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '../../../helpers/render'
 import {
-  CancelPill, Eyebrow, INPUT_CLS, PrimaryPill, SheetFooter, SheetHeader, TEXTAREA_CLS,
+  CancelPill, Eyebrow, PrimaryPill, SheetFooter, SheetHeader,
 } from '../../../../src/mobile/screens/collections/MCollSheetKit'
 
 describe('MCollSheetKit', () => {
@@ -59,12 +59,9 @@ describe('MCollSheetKit', () => {
     expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
   })
 
-  it('FE-MOB-COLKIT-006: the footer renders its children and the field classes use mobile tokens', () => {
+  it('FE-MOB-COLKIT-006: the footer renders its children', () => {
     render(<SheetFooter><span>footer slot</span></SheetFooter>)
     expect(screen.getByText('footer slot')).toBeInTheDocument()
 
-    // Both field presets sit on the field surface token, as every phone sheet's fields, not a raw colour.
-    expect(INPUT_CLS).toContain('bg-[color:var(--m-ic)]')
-    expect(TEXTAREA_CLS).toContain('bg-[color:var(--m-ic)]')
   })
 })

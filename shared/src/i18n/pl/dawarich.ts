@@ -171,7 +171,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.few': '{count} pozycje nie mają współrzędnych i nie dało się ich sprawdzić.',
   'dawarich.bucket.skipped.many': '{count} pozycji nie ma współrzędnych i nie dało się ich sprawdzić.',
   'dawarich.bucket.truncated': 'Sprawdzono tylko pierwsze pozycje. Uruchom ponownie, aby sprawdzić resztę.',
-  'dawarich.bucket.visitedFrom': 'Odhaczone na podstawie Twoich zapisów z Dawarich',
   'dawarich.bucket.clearVisit': 'Cofnij',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -197,8 +196,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Z Dawarich',
   'dawarich.atlas.range': 'Sprawdzono od {from} do {to}',
 
-  'dawarich.atlas.trigger': 'Marzenia i kraje z Twoich zapisów',
-  'dawarich.atlas.dialogSubtitle': 'Co Twoje zapisy mówią o Twoim Atlasie',
   'dawarich.atlas.tab.wishes': 'Lista marzeń',
   'dawarich.atlas.tab.countries': 'Kraje',
   'dawarich.atlas.window': 'Sprawdzono ostatnie 12 miesięcy.',

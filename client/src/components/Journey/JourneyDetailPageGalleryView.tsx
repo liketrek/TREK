@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { RefreshCw, Camera, X, Play } from 'lucide-react'
+import { RefreshCw, Camera, X, Play, NotebookPen } from 'lucide-react'
+import JourneyFromPhotosDialog from './JourneyFromPhotosDialog'
 import { useJourneyStore } from '../../store/journeyStore'
 import { useTranslation } from '../../i18n'
 import { useToast } from '../shared/Toast'
@@ -84,8 +85,7 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, canEdi
     <div>
       <input ref={galleryFileRef} type="file" accept="image/*,video/*" multiple onChange={handleGalleryUpload} className="hidden" />
 
-      {/* Header — the provider buttons live in the page header next to Upload */}
-      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+      <div className="mb-4">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.07em]" style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink3)' }}>
           <Camera size={11} /> {allPhotos.length} {t('journey.detail.photos', { count: allPhotos.length })}
         </span>
@@ -185,5 +185,40 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, canEdi
         />
       )}
     </div>
+  )
+}
+
+export function CreateEntriesFromPhotosButton({ journeyId, gallery, onCreated, className }: {
+  journeyId: number
+  gallery: GalleryPhoto[]
+  onCreated: () => void
+  className: string
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={className}
+        style={{ background: 'var(--vg-surf2)', color: 'var(--vg-ink)' }}
+      >
+        <NotebookPen size={16} strokeWidth={2.4} />
+        {t('journey.fromPhotos.title')}
+      </button>
+      {open && (
+        <JourneyFromPhotosDialog
+          journeyId={journeyId}
+          coverOf={galleryPhotoId => {
+            const photo = gallery.find(p => p.id === galleryPhotoId)
+            return photo && !posterlessVideo(photo) ? photoUrl(photo, 'thumbnail') : null
+          }}
+          onCreated={onCreated}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
   )
 }

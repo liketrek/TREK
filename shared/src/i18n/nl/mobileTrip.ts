@@ -3,8 +3,6 @@ import type { TranslationStrings } from '../types';
 const mobileTrip: TranslationStrings = {
   'mobileTrip.addBookingShort': 'Boeking',
   'mobileTrip.addNoteShort': 'Notitie',
-  'mobileTrip.addPlaceShort': 'Plaats',
-  'mobileTrip.addToDayQuestion': 'Toevoegen aan een dag?',
   'mobileTrip.addTransportShort': 'Transport', // same-as-en
   'mobileTrip.allDays': 'Alle dagen',
   'mobileTrip.today': 'Vandaag',
@@ -42,21 +40,13 @@ const mobileTrip: TranslationStrings = {
   'mobileTrip.renameDay': 'Dag hernoemen',
   'mobileTrip.resBadge': 'Boeking',
   'mobileTrip.showOnMap': 'Op kaart tonen',
-  'mobileTrip.statDocuments': '{count} bestanden',
-  'mobileTrip.statDocuments.one': '{count} bestand',
-  'mobileTrip.statPeople': '{count} personen',
-  'mobileTrip.statPeople.one': '{count} persoon',
   'mobileTrip.stay': 'Verblijf',
   'mobileTrip.tapAgainToDelete': 'Tik nogmaals om te verwijderen',
-  'mobileTrip.todoOpenCount': '{count} open', // same-as-en
-  'mobileTrip.todoOpenCount.one': '{count} open', // same-as-en
   'mobileTrip.travel': 'Reis',
   'mobileTrip.upNext': 'Volgende',
   'mobileTrip.viewDetails': 'Details bekijken',
   'mobileTrip.transportsEmpty': 'Nog geen transport',
   'mobileTrip.rtInfoTitle': 'Rijgegevens',
-  'mobileTrip.rtDesktopNote':
-    'Deze waarden stel je in op de desktop. Daar kun je ook routevarianten vergelijken en een dag een geïmporteerde track laten volgen.',
   'mobileTrip.planOnDesktop': 'Plannen op de computer',
   'mobileTrip.rtDriveOnTwoPlaces': 'TREK berekent de rit zodra een dag twee plaatsen heeft.',
   'mobileTrip.toursEmptyBody': 'Opgeslagen tochten verschijnen hier en kun je aan een dag toevoegen.',

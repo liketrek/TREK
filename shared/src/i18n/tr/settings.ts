@@ -62,6 +62,10 @@ const settings: TranslationStrings = {
   'settings.mapOpenFreeMapStylePlaceholder': 'Bir OpenFreeMap stili seçin',
   'settings.mapOpenFreeMapStyleHint':
     "Ön ayar veya OpenFreeMap stil URL'si. OpenFreeMap stilleri anahtar gerektirmeden çalışır.",
+  'settings.mapStyleFollowTheme': 'OpenFreeMap, temaya göre açık veya koyu',
+  'settings.mapStyleTemplate': 'Harita şablonum',
+  'settings.mapTemplateClassicHint':
+    'MapLibre bu şablonu burada çizemiyor, bu yüzden haritalar onu klasik 2D haritayla gösteriyor.',
   'settings.map3dBuildings': '3D Binalar ve Arazi',
   'settings.map3dHint': 'Eğim + gerçek 3D bina çıkıntıları — uydu dahil her stilde çalışır.',
   'settings.mapHighQuality': 'Yüksek Kalite Modu',
@@ -127,6 +131,9 @@ const settings: TranslationStrings = {
   'settings.notifyVacayInvite': 'Vacay birleştirme davetleri',
   'settings.notifyVacayShare': 'Vacay takvim paylaşımları',
   'settings.notifyCollectionInvite': 'Koleksiyon davetleri',
+  'settings.notifyJourneyInvite': 'Seyahat davetleri',
+  'settings.notifyJourneyComment': 'Seyahatlerinize yapılan yorumlar',
+  'settings.notifyJourneyEntryPublished': 'Yeni seyahat kayıtları',
   'settings.notifySynologySessionCleared': 'Synology oturumu temizlendi',
   'settings.notifyPluginNotification': 'Eklenti bildirimleri',
   'settings.notifyPhotosShared': 'Paylaşılan fotoğraflar (Immich)',

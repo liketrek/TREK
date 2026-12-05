@@ -5,6 +5,7 @@ import { useTranslation } from '../../i18n'
 import { entityGradient } from '../../utils/gradients'
 import { useCollectionLists } from './useCollectionLists'
 import { readShownCollections, rememberShownCollections } from './collectionsWidgetMemory'
+import { placesPath } from '../../utils/placesRoutes'
 
 /**
  * Dashboard sidebar widget — a glassy `.tool` card that surfaces the user's
@@ -47,7 +48,7 @@ export default function CollectionsWidget({ onOpen }: { onOpen: () => void }): R
               key={list.id}
               className="col-badge"
               style={{ ['--badge-color' as string]: list.color || '#6366f1' }}
-              onClick={() => navigate(`/collections/${list.id}`)}
+              onClick={() => navigate(placesPath(list.id))}
             >
               {list.cover_image
                 ? <img className="col-badge-media" src={list.cover_image} alt="" />

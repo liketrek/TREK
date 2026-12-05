@@ -1,4 +1,3 @@
-import React from 'react'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { render, screen, fireEvent, waitFor, within, act } from '../../../tests/helpers/render'

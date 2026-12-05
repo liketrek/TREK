@@ -50,7 +50,11 @@ function renderSheet(overrides: Record<string, unknown> = {}) {
 
 const kind = (key: string) => screen.getByRole('button', { name: `roadtrip.poi.${key}` })
 const dwell = (label: string) => screen.getByRole('button', { name: label })
-const isActive = (el: HTMLElement) => el.classList.contains('bg-m-act')
+const isActive = (el: HTMLElement) => el.getAttribute('aria-pressed') === 'true'
+const overnight = {
+  days: [{ id: 11, number: 1, date: null }, { id: 12, number: 2, date: null }],
+  defaultEndDayId: 12,
+}
 
 describe('MRtDraftSheet', () => {
   beforeEach(() => {
@@ -149,18 +153,68 @@ describe('MRtDraftSheet', () => {
     expect(screen.queryByText('roadtrip.stop.stay')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTDRAFT-013: a campsite is treated the same way, because a night can be booked there too', () => {
-    renderSheet({ stopDraft: draftOf('campsite') })
-    expect(screen.getByText('mobileTrip.rtNightDesktopOnly')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'roadtrip.poi.add' })).not.toBeInTheDocument()
+  it('FE-MOB-RTDRAFT-013: can plan a campsite night with the proposed days and optional check-in', async () => {
+    const saveStopDraftAsNight = vi.fn(async () => undefined)
+    const { planner } = renderSheet({ stopDraft: draftOf('campsite', { overnight }), saveStopDraftAsNight })
+    expect(screen.getByText('roadtrip.day:1', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'reservations.endDate' })).toHaveDisplayValue('roadtrip.day:2')
+    fireEvent.change(screen.getByRole('textbox', { name: 'day.checkIn' }), { target: { value: '18:30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'roadtrip.stay.nightAction' }))
+    await waitFor(() => expect(saveStopDraftAsNight).toHaveBeenCalledWith({ endDayId: 12, checkIn: '18:30', checkOut: '' }))
+    expect(planner.saveStopDraft).not.toHaveBeenCalled()
   })
 
-  it('FE-MOB-RTDRAFT-014: a draft that already carries an overnight offer is night-only whatever its category', () => {
+  it('FE-MOB-RTDRAFT-014: an existing night keeps its stored check-out', async () => {
+    const saveStopDraftAsNight = vi.fn(async () => undefined)
     renderSheet({
-      stopDraft: draftOf('fuel', { overnight: { days: [{ id: 11, number: 1, date: '2026-05-01' }], defaultEndDayId: 12 } }),
+      stopDraft: draftOf('hotel', {
+        overnight,
+        editing: { placeId: 7, dwellMinutes: 0, stopType: 'hotel', accommodationId: 9, checkIn: '17:00', checkOut: '09:00' },
+      }),
+      saveStopDraftAsNight,
     })
-    expect(screen.getByText('mobileTrip.rtNightDesktopOnly')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'roadtrip.poi.add' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'day.checkIn' })).toHaveValue('17:00')
+    expect(screen.getByRole('textbox', { name: 'day.checkOut' })).toHaveValue('09:00')
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(saveStopDraftAsNight).toHaveBeenCalledWith({ endDayId: 12, checkIn: '17:00', checkOut: '09:00' }))
+  })
+
+  it('lets a traveller set a later check-out day and time', async () => {
+    const saveStopDraftAsNight = vi.fn(async () => undefined)
+    renderSheet({
+      stopDraft: draftOf('hotel', {
+        overnight: { ...overnight, days: [...overnight.days, { id: 21, number: 3, date: null }] },
+      }),
+      saveStopDraftAsNight,
+    })
+
+    const departureDay = screen.getByRole('combobox', { name: 'reservations.endDate' })
+    expect(departureDay).toHaveValue('12')
+    fireEvent.change(departureDay, { target: { value: '21' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'day.checkOut' }), { target: { value: '10:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'roadtrip.stay.nightAction' }))
+
+    await waitFor(() => expect(saveStopDraftAsNight).toHaveBeenCalledWith({ endDayId: 21, checkIn: '', checkOut: '10:00' }))
+  })
+
+  it('shows the only possible day on the final day of a trip', async () => {
+    const saveStopDraftAsNight = vi.fn(async () => undefined)
+    renderSheet({
+      stopDraft: draftOf('hotel', { overnight: { days: [overnight.days[0]], defaultEndDayId: 11 } }),
+      saveStopDraftAsNight,
+    })
+
+    expect(screen.queryByRole('combobox', { name: 'reservations.endDate' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'roadtrip.stay.nightAction' }))
+    await waitFor(() => expect(saveStopDraftAsNight).toHaveBeenCalledWith({ endDayId: 11, checkIn: '', checkOut: '' }))
+  })
+
+  it('shows the night as read-only to a traveller without day edit permission', () => {
+    renderSheet({ stopDraft: draftOf('hotel', { overnight }), can: (action: string) => action !== 'day_edit' })
+    expect(screen.getByRole('textbox', { name: 'day.checkIn' })).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: 'day.checkOut' })).toBeDisabled()
+    expect(screen.queryByRole('combobox', { name: 'reservations.endDate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'roadtrip.stay.nightAction' })).not.toBeInTheDocument()
   })
 
   it('FE-MOB-RTDRAFT-015: discarding clears the draft and writes nothing', () => {

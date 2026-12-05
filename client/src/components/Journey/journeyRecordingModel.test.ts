@@ -3,6 +3,7 @@ import { OnlineOnlyError } from '../../repo/onlineOnly';
 import {
   deviceOffsetOn,
   formatOffset,
+  gpxImportErrorText,
   modeLabel,
   recordingErrorCode,
   recordingErrorText,
@@ -10,7 +11,7 @@ import {
   zoneOptions,
 } from './journeyRecordingModel';
 
-// FE-JRN-RECORDING-MODEL-001 to FE-JRN-RECORDING-MODEL-006
+// FE-JRN-RECORDING-MODEL-001 to FE-JRN-RECORDING-MODEL-007
 
 const t = (key: string) => `t:${key}`;
 const httpError = (code: string) => ({ response: { data: { error: 'English', code } } });
@@ -94,5 +95,16 @@ describe('journeyRecordingModel', () => {
   it('FE-JRN-RECORDING-MODEL-006: nothing recorded is nothing drawn, and a lone fix is no line', () => {
     expect(sketchPaths([], 320, 150)).toEqual({ paths: [], ends: [] });
     expect(sketchPaths([{ points: [[45, 12]] }], 320, 150)).toEqual({ paths: [], ends: [] });
+  });
+
+  it('FE-JRN-RECORDING-MODEL-007: says why a GPX file gave no days, from the code or the size refusal (#3085)', () => {
+    expect(gpxImportErrorText(new OnlineOnlyError(), t)).toBe('t:dawarich.error.offline');
+    const tooLarge = { response: { status: 413, data: {} } };
+    expect(gpxImportErrorText(tooLarge, t)).toBe('t:journey.recording.gpx.error.tooLarge');
+    expect(gpxImportErrorText(httpError('gpx_unreadable'), t)).toBe('t:journey.recording.gpx.error.unreadable');
+    expect(gpxImportErrorText(httpError('gpx_no_times'), t)).toBe('t:journey.recording.gpx.error.noTimes');
+    expect(gpxImportErrorText(httpError('recording_empty'), t)).toBe('t:journey.recording.gpx.error.emptyDay');
+    expect(gpxImportErrorText(httpError('gpx_too_many_days'), t)).toBe('t:journey.recording.gpx.error.tooManyDays');
+    expect(gpxImportErrorText(new Error('boom'), t)).toBe('t:journey.recording.gpx.failed');
   });
 });

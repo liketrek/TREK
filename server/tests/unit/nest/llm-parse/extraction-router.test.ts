@@ -8,7 +8,7 @@ import {
   routeImageExtraction,
 } from '../../../../src/nest/llm-parse/router/extraction-router';
 import { FLAT_SCHEMA_BY_TYPE, FLIGHTS_ARRAY_SCHEMA } from '../../../../src/nest/llm-parse/router/flat-schemas';
-import { fitTextWindow } from '../../../../src/nest/llm-parse/text-window';
+import { fitTextWindow, LOCAL_TEXT_WINDOW } from '../../../../src/nest/llm-parse/text-window';
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -88,6 +88,14 @@ describe('detectFlightNumbers', () => {
   it('returns [] when there is no flight-number pattern', () => {
     expect(detectFlightNumbers('A hotel booking with no flight codes')).toEqual([]);
   });
+
+  it('ignores flight-like fragments of compound numeric references (#3271)', () => {
+    expect(detectFlightNumbers('ZO-AX1234-00001, 00002-AX2345-ZO, then LH400-FRA.')).toEqual(['LH400']);
+  });
+
+  it('keeps a labelled flight number before a date and skips labelled booking references (#3271)', () => {
+    expect(detectFlightNumbers('Trip ID: AX1234\nFlight number: LH400-12 DEC\nBooking No.: AX4567')).toEqual(['LH400']);
+  });
 });
 
 describe('fixArrivalDate', () => {
@@ -153,6 +161,40 @@ describe('routeExtraction', () => {
     const flats = mapToKi.mock.calls[0][0];
     expect(flats).toHaveLength(1);
     expect(flats[0].type).toBe('hotel');
+  });
+
+  it.each([
+    'Trip ID: ZO-AX1234-00001',
+    'Trip ID: AX1234',
+    'Trip ID: AX1234\nPlease send your flight number for airport pickup.',
+    'Rate AX1234\nVAT-REG: 123456',
+  ])('reads a hotel confirmation with a reference line %j (#3271)', async (reference) => {
+    const header = `Hotel Sol\n${reference}\nCheck-in: 3 Dec 2026\nCheck-out: 6 Dec 2026\n`;
+    const boilerplate = 'Booking conditions apply.\n'.repeat(250);
+    const { text } = fitTextWindow(`${header}${boilerplate}Cruise offers\n${boilerplate}`, LOCAL_TEXT_WINDOW);
+    expect(text).not.toContain('Cruise offers');
+    const hotel = { name: 'Hotel Sol', checkin_time: '2026-12-03T15:00:00', checkout_time: '2026-12-06T11:00:00' };
+    extractEnforced.mockImplementation(async ({ schema }) =>
+      schema === FLAT_SCHEMA_BY_TYPE.hotel ? hotel : { flights: [] },
+    );
+    mapToKi.mockImplementationOnce((flats) => (flats.length ? [{ '@type': 'LodgingReservation' }] : []));
+
+    const result = await routeExtraction(text, CTX);
+
+    expect(extractEnforced).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ schema: FLAT_SCHEMA_BY_TYPE.hotel }),
+    );
+    expect(mapToKi.mock.calls[0][0]).toEqual([{ ...hotel, type: 'hotel' }]);
+    expect(result).toEqual({ kiItems: [{ '@type': 'LodgingReservation' }], warnings: [], outcome: 'ok' });
+  });
+
+  it('keeps a restaurant booking with a flight-like reference on its own schema (#3271)', async () => {
+    extractEnforced.mockResolvedValue({ name: 'Sol', start_time: '2026-12-03T19:00:00' });
+    await routeExtraction('Restaurant Sol\nBooking No.: AX1234\nPlease add your flight number if arriving today.', CTX);
+    expect(extractEnforced).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ schema: FLAT_SCHEMA_BY_TYPE.restaurant }),
+    );
+    expect(mapToKi.mock.calls[0][0][0].type).toBe('restaurant');
   });
 
   it('falls back to the union schema and the model-picked type for an unclear document', async () => {
@@ -388,6 +430,20 @@ describe('documents that name more than one type', () => {
     expect(sentSchema()).toBe(FLIGHTS_ARRAY_SCHEMA);
     expect(mapToKi.mock.calls[0][0][0].type).toBe('flight');
   });
+
+  it.each([
+    ['Lufthansa LH 400 FRA-JFK. Hotels in New York.', 'LH400', 'FRA', 'JFK'],
+    ['Confirmación de vuelo\nIB 3178\nMAD / LIS\nHotel recomendado', 'IB3178', 'MAD', 'LIS'],
+    ['Flight number: LH400-12 DEC\nHotels in New York.', 'LH400', 'FRA', 'JFK'],
+  ])(
+    'keeps the itinerary %j with hotel offers on the flight path (#3271)',
+    async (itinerary, vehicle_number, from_code, to_code) => {
+      extractEnforced.mockResolvedValue({ flights: [{ vehicle_number, from_code, to_code }] });
+      await routeExtraction(itinerary, CTX);
+      expect(sentSchema()).toBe(FLIGHTS_ARRAY_SCHEMA);
+      expect(mapToKi.mock.calls[0][0][0].type).toBe('flight');
+    },
+  );
 
   it('reads the event words only when the document names no other type', async () => {
     extractEnforced.mockResolvedValue({ name: 'Concert' });

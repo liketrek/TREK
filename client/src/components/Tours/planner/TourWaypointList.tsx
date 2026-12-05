@@ -131,7 +131,7 @@ function RouteToolButton({
         aria-label={label}
         disabled={disabled}
         onClick={onAct}
-        className="grid h-6 w-6 flex-none place-items-center rounded-full text-content-muted transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent enabled:hover:bg-surface-card enabled:hover:text-content disabled:cursor-default disabled:opacity-35"
+        className="trek-tour-icon-action grid h-6 w-6 flex-none place-items-center rounded-full text-content-muted transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent enabled:hover:bg-surface-card enabled:hover:text-content disabled:cursor-default disabled:opacity-35"
       >
         {children}
       </button>
@@ -761,7 +761,7 @@ export default function TourWaypointList({
         planner.waypoints.length > 0 && (
           <span className="flex flex-none items-center gap-1.5">
             {tools}
-            <span className="flex-none tabular-nums text-content-faint" style={fs(11.5, 'body')}>
+            <span className="trek-tour-count flex-none tabular-nums text-content-muted" style={fs(11.5, 'body')}>
               {stops}
             </span>
           </span>
@@ -784,7 +784,7 @@ export default function TourWaypointList({
   return card(
     <>
       <WalkDayLine {...walk} className="mb-2" />
-      <ol data-touch-drag className="m-0 -mx-1.5 flex list-none flex-col gap-px p-0">
+      <ol data-touch-drag className="trek-tour-waypoints m-0 -mx-1.5 flex list-none flex-col gap-px p-0">
         {planner.waypoints.map((point, index) => {
           const selected = planner.selectedWaypointId === point.id;
           const isDropTarget = dropTarget?.id === point.id && draggedWaypointId !== point.id;

@@ -3,7 +3,7 @@ import { Keyboard } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closeTopOverlay } from '../mobile/overlayStack';
+import { closeTopOverlay } from '../hooks/overlayStack';
 import { isEffectivelyOffline } from '../sync/networkMode';
 import { checkAppUpdate, hasNativeFeature } from './capabilities';
 import { installNativeGeolocation } from './geolocation';
@@ -33,7 +33,7 @@ vi.mock('./capabilities', () => ({
 vi.mock('./geolocation', () => ({ installNativeGeolocation: vi.fn() }));
 vi.mock('./sharedFiles', () => ({ startSharedFiles: vi.fn(async () => {}) }));
 vi.mock('./push', () => ({ startNativePush: vi.fn(async () => {}), openPushTarget: vi.fn() }));
-vi.mock('../mobile/overlayStack', () => ({ closeTopOverlay: vi.fn(() => false) }));
+vi.mock('../hooks/overlayStack', () => ({ closeTopOverlay: vi.fn(() => false) }));
 vi.mock('./touchInput', () => ({ trackTouchInput: vi.fn() }));
 vi.mock('./quickActions', () => ({ startQuickActions: vi.fn() }));
 vi.mock('./imageFade', () => ({ fadeInImages: vi.fn() }));
@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.mocked(isNativeIos).mockReturnValue(false);
   vi.mocked(isNativeAndroid).mockReturnValue(false);
   vi.mocked(isEffectivelyOffline).mockReturnValue(false);
-  vi.mocked(keepOfflineShellFresh).mockResolvedValue();
+  vi.mocked(keepOfflineShellFresh).mockResolvedValue(true);
   vi.mocked(hasNativeFeature).mockReturnValue(false);
   document.documentElement.classList.remove('dark');
   document.documentElement.removeAttribute('data-native-app');
@@ -154,14 +154,14 @@ describe('startNativeApp', () => {
     startNativeApp();
     expect(keepOfflineShellFresh).not.toHaveBeenCalled();
     vi.advanceTimersByTime(15_000);
-    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toBe(false);
+    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toEqual({ nativeStore: false });
   });
 
   it('refreshes it on Android too, into the store of the app', () => {
     vi.mocked(isNativeAndroid).mockReturnValue(true);
     startNativeApp();
     vi.advanceTimersByTime(15_000);
-    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toBe(true);
+    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toEqual({ nativeStore: true });
   });
 
   it('skips the refresh while offline', () => {

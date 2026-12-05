@@ -11,7 +11,7 @@ import { bookDocumentSchema } from './book.schema';
 
 import { describe, expect, it } from 'vitest';
 
-// BKREV-001 to BKREV-008
+// BKREV-001 to BKREV-009
 
 /**
  * The reader guard: a document says which revision of the format wrote it, a
@@ -125,5 +125,35 @@ describe('the sticker kind', () => {
     expect(read.document.spreads[0]?.elements.map((e) => e.kind)).toEqual(['text', 'sticker']);
     // A reader of revision 1 is told the book is newer than it, so it never saves the copy without the sticker.
     expect(readBookDocument(raw, 1).newer).toBe(true);
+  });
+});
+
+describe('what a map is of and shows', () => {
+  it('BKREV-009: reads whole at revision 12, and a reader of 11 is told the book is newer than it', () => {
+    expect(BOOK_SCHEMA_REV).toBeGreaterThanOrEqual(12);
+    const map = {
+      id: 'm1',
+      kind: 'map',
+      frame,
+      view: { west: 176, south: -20, east: 182, north: -15 },
+      stop: { entryId: 4, lat: -17.7, lng: 178.1 },
+      country: 'FJ',
+      dayDate: '2026-07-01',
+      coastDetail: 'detailed',
+    };
+    const raw = doc({ schemaRev: 12 });
+    const spread = (raw.spreads as { elements: unknown[] }[])[0];
+    if (spread) spread.elements.push(map);
+    const read = readBookDocument(raw);
+    expect(read.newer).toBe(false);
+    expect(read.document.spreads[0]?.elements[1]).toMatchObject({
+      view: map.view,
+      stop: map.stop,
+      country: 'FJ',
+      dayDate: '2026-07-01',
+      coastDetail: 'detailed',
+    });
+    // A reader of 11 would drop the five, so it opens the book without saving it.
+    expect(readBookDocument(raw, 11).newer).toBe(true);
   });
 });

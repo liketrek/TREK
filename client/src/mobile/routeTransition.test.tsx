@@ -1,7 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { NavigationType, type Location } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { skipNextRouteTransition, transitionKind, useRouteTransition } from './routeTransition';
+import {
+  skipNextRouteTransition,
+  transitionKind,
+  useRouteTransition,
+  type RouteTransitionMode,
+} from './routeTransition';
 
 const loc = (pathname: string, key = pathname): Location => ({ pathname, key, search: '', hash: '', state: null });
 
@@ -34,9 +39,9 @@ describe('useRouteTransition', () => {
     vi.unstubAllGlobals();
   });
 
-  function render(initial: Location, enabled = true) {
+  function render(initial: Location, mode: RouteTransitionMode = 'phone') {
     return renderHook(
-      ({ location, type }: { location: Location; type: NavigationType }) => useRouteTransition(location, type, enabled),
+      ({ location, type }: { location: Location; type: NavigationType }) => useRouteTransition(location, type, mode),
       { initialProps: { location: initial, type: NavigationType.Push } }
     );
   }
@@ -62,9 +67,25 @@ describe('useRouteTransition', () => {
     expect(start).not.toHaveBeenCalled();
     expect(hook.result.current.key).toBe('k2');
 
-    const off = render(loc('/dashboard'), false);
+    const off = render(loc('/dashboard'), 'off');
     off.rerender({ location: loc('/trips/2'), type: NavigationType.Push });
     expect(off.result.current.pathname).toBe('/trips/2');
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('cross-fades every change of page on the desktop, deeper ones too', async () => {
+    let marked: string | undefined;
+    start.mockImplementation((update: () => Promise<void>) => {
+      marked = document.documentElement.dataset.routeTransition;
+      const done = update();
+      return { finished: done, ready: done, updateCallbackDone: done, skipTransition: vi.fn() };
+    });
+    const hook = render(loc('/dashboard'), 'desktop');
+    await act(async () => {
+      hook.rerender({ location: loc('/trips/3'), type: NavigationType.Push });
+    });
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(marked).toBe('page');
+    expect(hook.result.current.pathname).toBe('/trips/3');
   });
 });

@@ -25,6 +25,7 @@ import { useAuthStore } from '../../../../store/authStore';
 import { useSettingsStore } from '../../../../store/settingsStore';
 import type { ChangeItem } from '../../assistantParts';
 import { type AssistantView, AssistantViewContext } from '../../assistantViewContext';
+import { ChangeRows } from '../ChangeCardSlots';
 import BookingBlock from './BookingBlock';
 import { BookingChangeBody, BookingChangeFacts } from './BookingChangeSlots';
 
@@ -412,4 +413,44 @@ describe('booking cards', () => {
     expect(screen.queryByRole('button', { name: 'Open the booking' })).not.toBeInTheDocument();
     expect(screen.getByText('Frankfurt to New York')).toBeInTheDocument();
   });
+
+  it.each(['pending', 'failed'] as const)(
+    'shows a single %s booking as one card with its structured reference',
+    (state) => {
+      const card = cardOf([{ ...DINNER, reservationId: null, status: 'confirmed', hasReference: true }], 'create');
+      const item = changeItem(card);
+      item.state = state;
+      if (!item.preview) throw new Error('Booking preview fixture is missing');
+      item.preview.verbKey = 'addReservation';
+      item.preview.rows = [
+        { op: 'add', labelKey: 'confirmation', before: null, after: 'ABC-12345' },
+        { op: 'add', labelKey: 'notes', before: null, after: 'Use the side entrance. Booking code: ABC-12345.' },
+      ];
+      inView(
+        <ChangeRows
+          items={[item]}
+          folded={false}
+          excluded={new Set()}
+          disabled={false}
+          undone={{}}
+          undoable={[]}
+          onToggle={vi.fn()}
+          onUndo={vi.fn()}
+          planEdits={{}}
+          onEdit={vi.fn()}
+          groupedDay={false}
+        />,
+        { variant: 'fullscreen', density: 'compact' }
+      );
+      const booking = within(screen.getByRole('region', { name: DINNER.title }));
+      expect(booking.getByText('Add booking')).toHaveClass('uppercase');
+      expect(screen.getAllByText('Add booking')).toHaveLength(1);
+      expect(booking.getByText('Start time').closest('dt')?.nextElementSibling).toHaveTextContent('19:00');
+      expect(booking.getByText('End time').closest('dt')?.nextElementSibling).toHaveTextContent('21:30');
+      expect(booking.getByText('Confirmed')).toBeInTheDocument();
+      expect(booking.getByText('Booking Code').closest('dt')?.nextElementSibling).toHaveTextContent('ABC-12345');
+      expect(booking.getByText('Use the side entrance.')).toBeInTheDocument();
+      expect(booking.queryByText(/Booking code: ABC-12345/)).toBeNull();
+    }
+  );
 });

@@ -271,7 +271,7 @@ describe('useSaveToCollection', () => {
     act(() => result.current.openCollections());
 
     expect(useSaveToCollectionStore.getState().target).toBeNull();
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
   });
 
   it('FE-COMP-SAVETOCOLHOOK-014: a load landing after the target changed is dropped', async () => {

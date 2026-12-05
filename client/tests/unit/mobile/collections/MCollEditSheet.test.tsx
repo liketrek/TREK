@@ -117,6 +117,7 @@ describe('MCollEditSheet', () => {
       name: 'Kopenhagen',
       color: SWATCH_COLORS[2],
       description: 'Kanaltour',
+      icon: 'Bookmark',
       links: [{ label: 'Tips', url: 'https://visitcopenhagen.com' }],
     })
     expect(props.onCreated).toHaveBeenCalledWith(11)
@@ -152,6 +153,7 @@ describe('MCollEditSheet', () => {
       name: 'Hamburg',
       color: '#38BDF8',
       description: null,
+      icon: 'Bookmark',
       links: [{ label: 'Guide', url: 'https://hamburg.de' }],
     })
     // An edit must not re-navigate the way a create does.
@@ -207,9 +209,12 @@ describe('MCollEditSheet', () => {
     await user.click(screen.getByRole('button', { name: /Unsplash/ }))
 
     const photo = await screen.findByRole('button', { name: 'Ada' })
+    expect(screen.getByAltText('Canal')).toHaveAttribute('title', 'Canal')
     // The photographer credit is shown; a photo without one still renders its thumb.
     expect(screen.getByText('Ada')).toBeInTheDocument()
-    expect(imageWithSrc('https://img/t2.jpg')).not.toBeNull()
+    const thumb = imageWithSrc('https://img/t2.jpg')
+    expect(thumb).toHaveAttribute('alt', '')
+    expect(thumb).not.toHaveAttribute('title')
 
     await user.click(photo)
     // The picked photo becomes the preview above the grid.

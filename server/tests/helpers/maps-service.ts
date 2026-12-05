@@ -12,9 +12,11 @@ import { PoisAlongResolver } from '../../src/nest/maps/pois-along.resolver';
 import { GooglePlacesClient } from '../../src/nest/maps/providers/google-places.provider';
 import { OsmClient } from '../../src/nest/maps/providers/osm.client';
 import { WikimediaClient } from '../../src/nest/maps/providers/wikimedia.client';
+import type { TrekCommunityService } from '../../src/nest/maps/trek-community.service';
 import type { PlacePhotoCacheService } from '../../src/nest/place-photos/place-photo-cache.service';
 import { noGoogleQuota } from './google-quota';
 import { photonOff } from './photon';
+import { passThroughPlaceChanges } from './place-changes';
 
 /** MapsService and the outbound clients it was wired with, for tests that reach a client directly. */
 export interface MapsParts {
@@ -43,7 +45,17 @@ export function buildMapsParts(
   const osm = new OsmClient(photonOff());
   const wiki = new WikimediaClient();
   const selector = new PlacesProviderSelector(appSettings, users, googleQuota);
-  const photos = new PlacePhotoResolver(photoCache, places, google, wiki, selector);
+  // No community pictures here: a hand-built service never reaches the TREK Places API.
+  const community = { photoPaths: async () => [], imageBytes: async () => null } as unknown as TrekCommunityService;
+  const photos = new PlacePhotoResolver(
+    photoCache,
+    places,
+    google,
+    wiki,
+    selector,
+    passThroughPlaceChanges(),
+    community,
+  );
   const links = new MapsUrlResolver(osm);
   const details = new PlaceDetailsResolver(placeDetailsCache, google, osm, selector);
   const along = new PoisAlongResolver(osm);

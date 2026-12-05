@@ -145,7 +145,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': '위시리스트 {count}건을 완료 처리했습니다',
   'dawarich.bucket.skipped': '{count}건은 좌표가 없어 확인하지 못했습니다.',
   'dawarich.bucket.truncated': '앞부분 항목만 확인했습니다. 나머지는 다시 실행하세요.',
-  'dawarich.bucket.visitedFrom': 'Dawarich 기록을 바탕으로 완료 처리됨',
   'dawarich.bucket.clearVisit': '실행 취소',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -162,8 +161,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Dawarich에서',
   'dawarich.atlas.range': '{from}부터 {to}까지 확인함',
 
-  'dawarich.atlas.trigger': '기록에서 찾은 위시리스트와 국가',
-  'dawarich.atlas.dialogSubtitle': '기록이 당신의 Atlas에 대해 말해 주는 것',
   'dawarich.atlas.tab.wishes': '위시리스트',
   'dawarich.atlas.tab.countries': '국가',
   'dawarich.atlas.window': '최근 12개월을 확인했습니다.',

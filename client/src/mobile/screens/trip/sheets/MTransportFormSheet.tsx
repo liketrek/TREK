@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Plus, TrainFront, TramFront, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, TrainFront, X } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
-import { MBookingCodeStatus, MBookingNotes, MBookingTravelers, MRouteStopCard } from './MBookingFields'
+import { MBookingCodeStatus, MBookingNotes, MBookingTravelers, MBookingTypeOptions, MRouteStopCard } from './MBookingFields'
 import { useTripAddonEnabled } from '../../../../store/tripAddonsStore'
 import { useTranslation } from '../../../../i18n'
 import CustomSelect from '../../../../components/shared/CustomSelect'
@@ -20,7 +20,8 @@ import { useTransportForm } from '../../../../components/Planner/useTransportFor
 import { expenseRequestAfterSave, travelerIdsOf, filesNeedConnection, type BookingSaveSteps } from '../../../../components/Planner/bookingFormModel'
 import { useBookingFollowUp } from '../../../../components/Planner/useBookingFollowUp'
 import { useBookingExpenseIntent } from '../../../../components/Planner/useBookingExpenseIntent'
-import { Eyebrow, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader } from './PlSheetChrome'
+import { Eyebrow, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection } from './PlSheetChrome'
+import { AddRouteStop } from '../../../../components/Planner/AddRouteStop'
 import MBookingFilesCosts from './MBookingFilesCosts'
 import type { Reservation } from '../../../../types'
 import type { BookingReviewDraft } from '../../../../components/Planner/parsedItemToDraft'
@@ -158,7 +159,7 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
     handleClose()
   }
 
-  const headerTitle = automated ? t('transit.title') : res ? t('transport.modalTitle.edit') : t('transport.modalTitle.create')
+  const headerTitle = automated ? t('transit.journey') : res ? t('transport.modalTitle.edit') : t('transport.modalTitle.create')
 
   return (
     <MSheet
@@ -179,16 +180,17 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
           via "change route" with the switch hidden. Without trip dates there is
           nothing to plan a departure against, so Automated is not offered. */}
       {showModeToggle && (
-        <div className="flex-none px-[18px] pb-2">
-          <div className="flex rounded-full bg-[color:var(--m-ic)] p-[3px]">
+        <div className="m-inspector-actions flex-none px-[18px] pb-2">
+          <div className="flex min-h-11 rounded-full border border-m-rowbr bg-m-sheetop p-1">
             {([['manual', t('transport.modeManual')], ['automated', t('transport.modeAutomated')]] as const).map(([m, label]) => {
               const active = (m === 'automated') === automated
               return (
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setAutomated(m === 'automated')}
-                  className={`flex-1 rounded-full py-[7px] text-[0.71875rem] font-semibold ${
+                  className={`min-w-0 flex-1 rounded-full px-2 py-1 text-caption font-semibold ${
                     active ? 'bg-m-act text-m-actfg' : 'text-m-muted'
                   }`}
                 >
@@ -204,28 +206,21 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
         {automated ? (
           /* ── Automated: public transit search ── */
           <>
-            <div className="mt-2 flex items-center gap-[10px] rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[11px]">
-              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-[11px] bg-[color:var(--m-ic)]">
-                <TramFront size={17} strokeWidth={1.8} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-[0.8125rem] font-bold text-m-ink">{t('transit.title')}</div>
-                <div className="truncate font-geist text-[0.65625rem] text-m-faint">{t('transit.searchHint')}</div>
-              </div>
-            </div>
-            <div className="mt-3">
+            <FormSheetSection className="mt-2">
+              <Eyebrow className="mb-1.5">{t('reservations.day')}</Eyebrow>
               <CustomSelect
+                ariaLabel={t('reservations.day')}
                 value={form.start_day_id}
                 onChange={v => set('start_day_id', v)}
                 placeholder={t('dayplan.dayN', { n: '?' })}
                 options={dayOptions}
                 size="sm"
               />
-            </div>
+            </FormSheetSection>
             {(() => {
               const transitDay = days.find(d => d.id === Number(form.start_day_id))
               if (!transitDay) {
-                return <div className="mt-3 font-geist text-[0.78125rem] text-m-faint">{t('transit.pickDay')}</div>
+                return <p className="mt-3 text-control text-m-muted">{t('transit.pickDay')}</p>
               }
               const dayPlaces = getTransitDayPlaces(transitDay.id, assignments, places)
               const dayPrefill = transitDay.id === transportModalDayId ? transitPrefill : null
@@ -233,6 +228,7 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
                 <div className="mt-4">
                   <TransitSearchPanel
                     key={transitDay.id}
+                    mobile
                     day={transitDay}
                     days={days}
                     places={dayPlaces}
@@ -250,36 +246,21 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
         ) : (
           /* ── Manual booking form ── */
           <>
-            {/* BOOKING TYPE */}
-            <Eyebrow className="mb-[6px] mt-2 uppercase">{t('reservations.bookingType')}</Eyebrow>
-            <div className="flex flex-wrap gap-[6px]">
-              {TYPE_OPTIONS.map(({ value, labelKey, Icon }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => set('type', value)}
-                  aria-pressed={form.type === value}
-                  className={`flex items-center gap-[5px] rounded-full px-[11px] py-[6px] text-[0.71875rem] font-semibold ${
-                    form.type === value
-                      ? 'bg-m-act text-m-actfg'
-                      : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] text-m-muted'
-                  }`}
-                >
-                  <Icon size={12} strokeWidth={2} />
-                  {t(labelKey)}
-                </button>
-              ))}
-            </div>
+            <FormSheetSection>
+              {/* BOOKING TYPE */}
+              <Eyebrow className="mb-1.5">{t('reservations.bookingType')}</Eyebrow>
+              <MBookingTypeOptions t={t} options={TYPE_OPTIONS} value={form.type} onChange={value => set('type', value)} />
 
-            {/* TITLE */}
-            <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.titleLabel')} *</Eyebrow>
-            <input
-              type="text"
-              value={form.title}
-              onChange={e => set('title', e.target.value)}
-              placeholder={t('reservations.titlePlaceholder')}
-              className={FIELD_CLS}
-            />
+              {/* TITLE */}
+              <Eyebrow className="mb-[5px] mt-3 uppercase">{t('reservations.titleLabel')} *</Eyebrow>
+              <input
+                type="text"
+                value={form.title}
+                onChange={e => set('title', e.target.value)}
+                placeholder={t('reservations.titlePlaceholder')}
+                className={FIELD_CLS}
+              />
+            </FormSheetSection>
 
             {/* ROUTE */}
             {form.type === 'flight' ? (
@@ -331,13 +312,11 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
                           )}
                         </MRouteStopCard>
                         {!isLast && (
-                          <button
-                            type="button"
+                          <AddRouteStop
+                            mobile
                             onClick={() => setWaypoints(prev => [...prev.slice(0, i + 1), emptyWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}
-                            className="flex w-full items-center justify-center gap-[5px] rounded-full border-[1.5px] border-dashed border-[color:var(--m-rowbr)] py-2 font-geist text-[0.6875rem] font-semibold text-m-muted"
-                          >
-                            <Plus size={12} strokeWidth={2.2} /> {t('reservations.layover.addStop')}
-                          </button>
+                            label={t('reservations.layover.addStop')}
+                          />
                         )}
                       </div>
                     )
@@ -396,13 +375,11 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
                           )}
                         </MRouteStopCard>
                         {!isLast && (
-                          <button
-                            type="button"
+                          <AddRouteStop
+                            mobile
                             onClick={() => setTrainWaypoints(prev => [...prev.slice(0, i + 1), emptyStationWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}
-                            className="flex w-full items-center justify-center gap-[5px] rounded-full border-[1.5px] border-dashed border-[color:var(--m-rowbr)] py-2 font-geist text-[0.6875rem] font-semibold text-m-muted"
-                          >
-                            <Plus size={12} strokeWidth={2.2} /> {t(cruise ? 'reservations.cruise.addPort' : 'reservations.layover.addStop')}
-                          </button>
+                            label={t(cruise ? 'reservations.cruise.addPort' : 'reservations.layover.addStop')}
+                          />
                         )}
                       </div>
                     )
@@ -473,13 +450,11 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
                           </button>
                         </div>
                       ))}
-                      <button
-                        type="button"
+                      <AddRouteStop
+                        mobile
                         onClick={() => setCarStops(prev => [...prev, emptyCarStop()])}
-                        className="flex w-full items-center justify-center gap-[5px] rounded-full border-[1.5px] border-dashed border-[color:var(--m-rowbr)] py-2 font-geist text-[0.6875rem] font-semibold text-m-muted"
-                      >
-                        <Plus size={12} strokeWidth={2.2} /> {t('reservations.layover.addStop')}
-                      </button>
+                        label={t('reservations.layover.addStop')}
+                      />
                     </div>
                   </>
                 )}
@@ -519,12 +494,6 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
               onStatusChange={value => set('status', value)}
             />
 
-            {/* NOTES */}
-            <MBookingNotes t={t} value={form.notes} onChange={value => set('notes', value)} />
-
-            {/* TRAVELERS */}
-            <MBookingTravelers t={t} tripMembers={tripMembers} selectedIds={travelerIds} onToggle={toggleTraveler} />
-
             {/* FILES + COSTS */}
             <MBookingFilesCosts
               planner={planner}
@@ -537,20 +506,16 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
               onCreate={expense.create}
               onEdit={item => onOpenExpense({ editItem: item })}
             />
+            <FormSheetSection className="mt-4">
+              <MBookingNotes t={t} value={form.notes} onChange={value => set('notes', value)} />
+              <MBookingTravelers t={t} tripMembers={tripMembers} selectedIds={travelerIds} onToggle={toggleTraveler} />
+            </FormSheetSection>
           </>
         )}
       </FormSheetBody>
 
       {automated ? (
-        <div className="m-fs-foot flex flex-none items-center gap-2 border-t border-[color:var(--m-rowbr)] px-[18px] pb-4 pt-3">
-          <button
-            type="button"
-            onClick={handleClose}
-            className="ms-auto rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-4 py-[9px] text-[0.78125rem] font-semibold text-m-ink"
-          >
-            {t('common.cancel')}
-          </button>
-        </div>
+        <FormSheetFooter onCancel={handleClose} cancelLabel={t('common.cancel')} />
       ) : (
         <FormSheetFooter
           onDelete={res ? handleDelete : undefined}

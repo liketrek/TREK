@@ -1,4 +1,4 @@
-import { normalizePlaceWebsite, parsePlaceHours } from '@trek/shared';
+import { normalizePlaceWebsite, parsePlaceHours, stripPreviewTags } from '@trek/shared';
 import type { PlaceFormData } from './PlaceFormModal.helpers';
 import { cleanWeek, weekFromPeriods, writeWeek } from './placeHours';
 
@@ -23,8 +23,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value.trim
 
 /** A description as plain words: the editor stores markup, the lookup sends text. */
 const plain = (value: string): string =>
-  value
-    .replace(/<[^>]*>/g, ' ')
+  stripPreviewTags(value)
     .replace(/[*_`~#>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

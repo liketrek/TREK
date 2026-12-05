@@ -1,10 +1,10 @@
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Flag, Plus, User } from 'lucide-react'
+import { Check, Flag, ListChecks, Plus, User } from 'lucide-react'
 import type { TodoCreateItemRequest } from '@trek/shared'
 import MSheet from '../../../components/MSheet'
-import { CustomDatePicker } from '../../../../components/shared/CustomDateTimePicker'
 import MarkdownEditable from '../../../../components/shared/MarkdownEditable'
-import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader } from '../sheets/PlSheetChrome'
+import { Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SheetDateField } from '../sheets/PlSheetChrome'
 import { avatarSrc } from '../../../../utils/avatarSrc'
 import type { TodoItem, TripMember } from '../../../../types'
 import type { TripPlanner } from '../MTripShell'
@@ -86,140 +86,145 @@ export default function MTaskSheet({ planner, open, itemId, categories, members,
   }
 
   const pillCls = (active: boolean) =>
-    `flex flex-none items-center gap-[5px] rounded-full px-[11px] py-[6px] text-[0.71875rem] font-semibold ${
-      active ? 'bg-m-act text-m-actfg' : 'bg-[color:var(--m-ic)] text-m-muted'
+    `flex min-h-10 items-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 text-caption font-semibold ${
+      active ? 'bg-m-act text-m-actfg' : 'border-m-rowbr bg-m-sheetop text-m-ink'
     }`
 
   return (
     <MSheet open={open} onClose={onClose} form ariaLabel={item ? t('todo.detail.title') : t('todo.newItem')}>
-      <FormSheetHeader title={item ? t('todo.detail.title') : t('todo.newItem')} onClose={onClose} closeLabel={t('common.close')} />
+      <FormSheetHeader icon={ListChecks} title={item ? t('todo.detail.title') : t('todo.newItem')} onClose={onClose} closeLabel={t('common.close')} />
 
       <FormSheetBody>
-        <input
-          type="text"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder={t('todo.namePlaceholder')}
-          className={`${FIELD_CLS} text-[0.9375rem] font-bold`}
-        />
+        <FormSheetSection>
+          <input
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder={t('todo.namePlaceholder')}
+            className={FIELD_CLS}
+          />
 
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('todo.detail.description')}</Eyebrow>
-        <MarkdownEditable
-          value={description}
-          canEdit
-          editLabel={t('todo.editDescription')}
-          className="rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 py-[10px] font-geist text-[0.78125rem] leading-[1.5] text-m-ink [overflow-wrap:break-word]"
-          renderEditor={editor => (
-            <textarea
-              value={description}
-              onChange={e => patchFields({ desc: e.target.value })}
-              rows={3}
-              {...editor}
-              placeholder={t('todo.descriptionPlaceholder')}
-              className={FIELD_AREA_CLS}
-            />
-          )}
-        />
-
-        <Eyebrow className="mb-[6px] mt-3 uppercase">{t('todo.detail.priority')}</Eyebrow>
-        <div className="flex gap-[6px]">
-          {PRIORITY_LEVELS.map(p => {
-            const active = priority === p
-            const color = PRIORITY_COLOR[p]
-            return (
-              <button
-                key={p}
-                type="button"
-                onClick={() => patchFields({ priority: p })}
-                className={`flex flex-1 items-center justify-center gap-1 rounded-full py-[7px] text-[0.71875rem] font-bold ${
-                  active ? (color ? '' : 'text-m-ink') : 'text-m-faint'
-                }`}
-                style={active && color ? { background: `color-mix(in srgb, ${color} 16%, transparent)`, color } : undefined}
-              >
-                {p === 0
-                  ? t('todo.detail.noPriority')
-                  : <>
-                      <Flag size={10} strokeWidth={2.4} />
-                      {PRIORITY_LABEL[p]}
-                    </>}
-              </button>
-            )
-          })}
-        </div>
-
-        <Eyebrow className="mb-[6px] mt-3 uppercase">{t('todo.detail.category')}</Eyebrow>
-        <div className="flex flex-wrap gap-[6px]">
-          <button type="button" onClick={() => patchFields({ category: '' })} className={pillCls(category === '')}>
-            {t('todo.noCategory')}
-          </button>
-          {categories.map(cat => (
-            <button key={cat} type="button" onClick={() => patchFields({ category: cat })} className={pillCls(category === cat)}>
-              {cat}
-            </button>
-          ))}
-          {/* A category nobody else uses yet (stored on this task or just typed)
-              has nothing to switch to — it is the active label, not a choice. */}
-          {category && !categories.includes(category) && (
-            <span className={pillCls(true)}>{category}</span>
-          )}
-          {!addingCategory ? (
-            <button
-              type="button"
-              onClick={() => setAddingCategory(true)}
-              className="flex flex-none items-center gap-[5px] rounded-full border-[1.5px] border-dashed border-[color:var(--m-trackoff)] px-[11px] py-[6px] text-[0.71875rem] font-semibold text-m-muted"
-            >
-              <Plus size={12} strokeWidth={2.2} />
-              {t('todo.addCategory')}
-            </button>
-          ) : (
-            <div className="mt-1 flex w-full items-center gap-2">
-              <input
-                type="text"
-                autoFocus
-                value={categoryDraft}
-                onChange={e => setCategoryDraft(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') { e.preventDefault(); confirmCategory() }
-                  if (e.key === 'Escape') { setAddingCategory(false); setCategoryDraft('') }
-                }}
-                placeholder={t('todo.newCategory')}
-                className={`${FIELD_CLS} flex-1`}
+          <Eyebrow className="mb-[5px] mt-3 uppercase">{t('todo.detail.description')}</Eyebrow>
+          <MarkdownEditable
+            value={description}
+            canEdit
+            editLabel={t('todo.editDescription')}
+            className="rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2.5 text-control leading-snug text-m-ink [overflow-wrap:anywhere]"
+            renderEditor={editor => (
+              <textarea
+                value={description}
+                onChange={e => patchFields({ desc: e.target.value })}
+                rows={3}
+                {...editor}
+                placeholder={t('todo.descriptionPlaceholder')}
+                className={FIELD_AREA_CLS}
               />
+            )}
+          />
+        </FormSheetSection>
+
+        <FormSheetSection title={t('todo.detail.priority')} className="mt-4">
+          <div className="flex min-h-11 flex-wrap items-center gap-1 rounded-full border border-m-rowbr bg-m-sheetop p-1">
+            {PRIORITY_LEVELS.map(p => {
+              const active = priority === p
+              const color = PRIORITY_COLOR[p]
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => patchFields({ priority: p })}
+                  aria-pressed={active}
+                  className={`flex min-h-9 flex-1 items-center justify-center gap-1 rounded-full px-2 py-1 text-caption font-semibold ${
+                    active ? 'bg-m-act text-m-actfg' : 'text-m-muted'
+                  }`}
+                >
+                  {p === 0
+                    ? t('todo.detail.noPriority')
+                    : <>
+                        <Flag size={12} strokeWidth={2} style={active ? undefined : { color }} aria-hidden />
+                        {PRIORITY_LABEL[p]}
+                      </>}
+                </button>
+              )
+            })}
+          </div>
+        </FormSheetSection>
+
+        <FormSheetSection title={t('todo.detail.category')} className="mt-4">
+          <div className="flex flex-wrap gap-[6px]">
+            <button type="button" onClick={() => patchFields({ category: '' })} className={pillCls(category === '')}>
+              {t('todo.noCategory')}
+            </button>
+            {categories.map(cat => (
+              <button key={cat} type="button" onClick={() => patchFields({ category: cat })} className={pillCls(category === cat)}>
+                {cat}
+              </button>
+            ))}
+            {/* A category nobody else uses yet (stored on this task or just typed)
+                has nothing to switch to — it is the active label, not a choice. */}
+            {category && !categories.includes(category) && (
+              <span className={pillCls(true)}>{category}</span>
+            )}
+            {!addingCategory ? (
               <button
                 type="button"
-                onClick={confirmCategory}
-                disabled={!categoryDraft.trim()}
-                aria-label={t('common.add')}
-                className="flex h-10 w-10 flex-none items-center justify-center rounded-[12px] bg-m-act text-m-actfg disabled:opacity-40"
+                onClick={() => setAddingCategory(true)}
+                className={pillCls(false)}
               >
-                <Check size={15} strokeWidth={2.4} />
+                <Plus size={12} strokeWidth={2.2} />
+                {t('todo.addCategory')}
               </button>
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="mt-1 flex w-full items-center gap-2">
+                <input
+                  type="text"
+                  ref={focusRevealedEditor}
+                  value={categoryDraft}
+                  onChange={e => setCategoryDraft(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') { e.preventDefault(); confirmCategory() }
+                    if (e.key === 'Escape') { setAddingCategory(false); setCategoryDraft('') }
+                  }}
+                  placeholder={t('todo.newCategory')}
+                  className={`${FIELD_CLS} flex-1`}
+                />
+                <button
+                  type="button"
+                  onClick={confirmCategory}
+                  disabled={!categoryDraft.trim()}
+                  aria-label={t('common.add')}
+                  className="flex h-10 w-10 flex-none items-center justify-center rounded-[12px] bg-m-act text-m-actfg disabled:opacity-40"
+                >
+                  <Check size={15} strokeWidth={2.4} />
+                </button>
+              </div>
+            )}
+          </div>
 
-        <Eyebrow className="mb-[5px] mt-3 uppercase">{t('todo.detail.dueDate')}</Eyebrow>
-        <CustomDatePicker value={dueDate} onChange={v => patchFields({ dueDate: v })} placeholder={t('todo.detail.dueDate')} />
+          <Eyebrow className="mb-[5px] mt-3 uppercase">{t('todo.detail.dueDate')}</Eyebrow>
+          <SheetDateField value={dueDate} onChange={v => patchFields({ dueDate: v })} placeholder={t('todo.detail.dueDate')} />
+        </FormSheetSection>
 
-        <Eyebrow className="mb-[6px] mt-3 uppercase">{t('todo.detail.assignedTo')}</Eyebrow>
-        <div className="flex flex-wrap gap-[6px]">
-          <button type="button" onClick={() => patchFields({ assignedUserId: null })} className={pillCls(assignedUserId == null)}>
-            <User size={12} strokeWidth={2.2} />
-            {t('todo.unassigned')}
-          </button>
-          {members.map(m => {
-            const active = assignedUserId === m.id
-            const src = m.avatar_url || avatarSrc(m.avatar)
-            return (
-              <button key={m.id} type="button" onClick={() => patchFields({ assignedUserId: m.id })} className={pillCls(active)}>
-                <span className="flex h-4 w-4 flex-none items-center justify-center overflow-hidden rounded-full bg-m-act text-[0.5rem] font-bold text-m-actfg">
-                  {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : m.username[0]?.toUpperCase()}
-                </span>
-                {m.username}
-              </button>
-            )
-          })}
-        </div>
+        <FormSheetSection title={t('todo.detail.assignedTo')} className="mt-4">
+          <div className="flex flex-wrap gap-[6px]">
+            <button type="button" onClick={() => patchFields({ assignedUserId: null })} className={pillCls(assignedUserId == null)}>
+              <User size={12} strokeWidth={2.2} />
+              {t('todo.unassigned')}
+            </button>
+            {members.map(m => {
+              const active = assignedUserId === m.id
+              const src = m.avatar_url || avatarSrc(m.avatar)
+              return (
+                <button key={m.id} type="button" onClick={() => patchFields({ assignedUserId: m.id })} className={pillCls(active)}>
+                  <span className="flex h-4 w-4 flex-none items-center justify-center overflow-hidden rounded-full bg-m-act text-[0.5rem] font-bold text-m-actfg">
+                    {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : m.username[0]?.toUpperCase()}
+                  </span>
+                  {m.username}
+                </button>
+              )
+            })}
+          </div>
+        </FormSheetSection>
       </FormSheetBody>
 
       <FormSheetFooter

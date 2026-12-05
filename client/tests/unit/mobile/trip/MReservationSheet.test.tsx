@@ -19,16 +19,17 @@ import { act, fireEvent, render, screen, waitFor } from '../../../helpers/render
 // Date/time/select pickers have their own suites — here they only have to be
 // addressable, so they render as plain controls.
 vi.mock('../../../../src/components/shared/CustomSelect', () => ({
-  default: ({ value, onChange, options = [], placeholder }: {
+  default: ({ value, onChange, options = [], placeholder, ariaLabel }: {
     value: string | number
     onChange: (v: string | number) => void
     options?: { value: string | number; label: string }[]
     placeholder?: string
+    ariaLabel?: string
   }) => (
     <select
-      data-testid="cselect"
+      data-testid={ariaLabel === 'reservations.bookingType' ? 'booking-type' : 'cselect'}
       data-value={String(value ?? '')}
-      aria-label={placeholder}
+      aria-label={ariaLabel ?? placeholder}
       value={options.some(o => String(o.value) === String(value)) ? String(value) : ''}
       onChange={e => {
         const hit = options.find(o => String(o.value) === e.target.value)
@@ -177,7 +178,7 @@ describe('MReservationSheet', () => {
     setup()
     expect(screen.getByRole('dialog', { name: 'reservations.newTitle' })).toBeInTheDocument()
     expect(titleField()).toHaveValue('')
-    expect(screen.getByRole('button', { name: 'reservations.type.other' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('combobox', { name: 'reservations.bookingType' })).toHaveValue('other')
     expect(submitBtn()).toHaveTextContent('common.add')
     expect(submitBtn()).toBeDisabled()
   })
@@ -340,8 +341,8 @@ describe('MReservationSheet', () => {
   it('FE-MOB-RESSH-007: the type chips switch the form between event and hotel layout', () => {
     setup()
     expect(screen.getByLabelText('reservations.meta.pickPlace')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
-    expect(screen.getByRole('button', { name: 'reservations.type.hotel' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
+    expect(screen.getByRole('combobox', { name: 'reservations.bookingType' })).toHaveValue('hotel')
     expect(screen.getByLabelText('reservations.meta.pickHotel')).toBeInTheDocument()
     expect(screen.queryByLabelText('reservations.meta.pickPlace')).not.toBeInTheDocument()
     expect(screen.queryAllByTestId('cdate')).toHaveLength(0)
@@ -493,7 +494,7 @@ describe('MReservationSheet', () => {
     expect(screen.getByRole('dialog', { name: 'reservations.editTitle' })).toBeInTheDocument()
     expect(submitBtn()).toHaveTextContent('common.update')
     expect(titleField()).toHaveValue('Dinner')
-    expect(screen.getByRole('button', { name: 'reservations.type.restaurant' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('combobox', { name: 'reservations.bookingType' })).toHaveValue('restaurant')
     expect(dates()[0]).toHaveValue('2026-05-02')
     expect(times()[0]).toHaveValue('19:30')
     expect(dates()[1]).toHaveValue('2026-05-02')
@@ -519,7 +520,7 @@ describe('MReservationSheet', () => {
       } as unknown as Reservation,
     }))
     expect(titleField()).toHaveValue('Museum')
-    expect(screen.getByRole('button', { name: 'reservations.type.other' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('combobox', { name: 'reservations.bookingType' })).toHaveValue('other')
     expect(dates()[0]).toHaveValue('')
     expect(times()[1]).toHaveValue('')
   })
@@ -559,7 +560,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-024: a hotel with a linked place and a day range creates the accommodation', async () => {
     const { planner } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     type(titleField(), 'Sacher')
     pick(screen.getByLabelText('reservations.meta.pickHotel') as HTMLSelectElement, 101)
     pick(selects()[1], 12)
@@ -586,7 +587,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-025: a hotel without a linked place proposes a venue from title and address', async () => {
     const { planner } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     type(titleField(), 'Ibis')
     type(screen.getByPlaceholderText('reservations.locationPlaceholder'), 'Somewhere 5')
     pick(selects()[1], 12)
@@ -604,7 +605,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-026: a hotel without any day range creates no accommodation', async () => {
     const { planner } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     type(titleField(), 'Ibis')
     fireEvent.click(submitBtn())
 
@@ -614,7 +615,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-027: picking a hotel place adopts its name and address', () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     pick(screen.getByLabelText('reservations.meta.pickHotel') as HTMLSelectElement, 101)
     expect(titleField()).toHaveValue('Hotel Sacher')
     expect(screen.getByPlaceholderText('reservations.locationPlaceholder')).toHaveValue('Philharmonikerstrasse 4')
@@ -622,7 +623,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-028: an earlier end day pulls the start day back with it', () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     pick(selects()[1], 13)
     expect(selects()[2]).toHaveAttribute('data-value', '13')
     pick(selects()[2], 11)
@@ -801,7 +802,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-039: the costs shortcut saves first and then opens the expense form', async () => {
     const { planner, onOpenExpense } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.restaurant' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'restaurant' } })
     type(titleField(), 'Dinner')
     fireEvent.click(screen.getByRole('button', { name: 'Create expense' }))
 
@@ -894,7 +895,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-049: a hotel with only an end day and no address stays a name-only venue', async () => {
     const { planner } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     type(titleField(), 'Ibis')
     pick(selects()[2], 13)
     fireEvent.click(submitBtn())
@@ -913,7 +914,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-050: a later start day inside the range leaves the end day alone', () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     pick(selects()[2], 13)
     pick(selects()[1], 12)
     expect(selects()[1]).toHaveAttribute('data-value', '12')
@@ -943,7 +944,7 @@ describe('MReservationSheet', () => {
 
   it('FE-MOB-RESSH-051: a hotel place without an address keeps the typed one', () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'reservations.type.hotel' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'reservations.bookingType' }), { target: { value: 'hotel' } })
     type(screen.getByPlaceholderText('reservations.locationPlaceholder'), 'Manual 3')
     pick(screen.getByLabelText('reservations.meta.pickHotel') as HTMLSelectElement, 102)
     expect(titleField()).toHaveValue('Cafe Central')

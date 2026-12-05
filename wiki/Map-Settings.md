@@ -24,6 +24,8 @@ Choose the rendering engine:
 
 Each GL provider stores its style in its own slot (`mapbox_style` for Mapbox GL, `maplibre_style` for MapLibre GL), so switching providers never clobbers the other one's style.
 
+New TREK installations from 5.3 use MapLibre GL with OpenFreeMap Liberty by default. An upgraded installation keeps its existing provider and styles. The administrator can set the starting provider for users, and users can still choose their own.
+
 ## Leaflet — tile source
 
 When Leaflet is selected, pick a preset or enter a custom tile URL.
@@ -139,7 +141,7 @@ Enables antialiasing and globe projection for sharper edges. May impact performa
 
 ## MapLibre GL — style
 
-MapLibre GL renders OpenFreeMap vector tiles and needs **no token at all**, so there is no token field on this provider — just a style.
+MapLibre GL can draw an OpenFreeMap style, follow the light or dark theme, or draw the tile template in **Map settings**. A template that requires a different projection or that MapLibre cannot load opens in Leaflet with the same template. MapLibre GL needs no access token of its own.
 
 **Built-in style presets:**
 

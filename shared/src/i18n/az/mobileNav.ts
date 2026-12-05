@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Naviqasiya',
   'mobileNav.railSettings': 'Ayarlar',
   'mobileNav.railAdmin': 'Admin', // same-as-en
-  'mobileNav.railCollections': 'Kolleksiyalar',
+  'mobileNav.railCollections': 'Məkanlarım',
 };
 
 export default mobileNav;

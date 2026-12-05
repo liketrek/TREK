@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../shared/dialogFocus'
 import React, { useState, useRef, useEffect } from 'react'
 import { useTripStore } from '../../store/tripStore'
 import { useToast } from '../shared/Toast'
@@ -23,7 +24,7 @@ interface KategorieGruppeProps {
   onRename: (oldName: string, newName: string) => Promise<void>
   onDeleteAll: (items: PackingItem[]) => Promise<void>
   onDeleteItem: (item: PackingItem) => Promise<void>
-  onAddItem: (category: string, name: string) => Promise<void>
+  onAddItem: (category: string, name: string) => Promise<unknown>
   assignees: CategoryAssignee[]
   tripMembers: TripMember[]
   onSetAssignees: (category: string, userIds: number[]) => Promise<void>
@@ -140,7 +141,7 @@ export function KategorieGruppe({ kategorie, items, tripId, allCategories, onRen
 
         {editingName && canEdit ? (
           <input
-            autoFocus value={editKatName}
+            ref={focusRevealedEditor} value={editKatName}
             onChange={e => setEditKatName(e.target.value)}
             onBlur={handleSaveKatName}
             onKeyDown={e => { if (e.key === 'Enter') void handleSaveKatName(); if (e.key === 'Escape') { setEditingName(false); setEditKatName(kategorie) } }}
@@ -319,7 +320,6 @@ export function KategorieGruppe({ kategorie, items, tripId, allCategories, onRen
               <span aria-hidden style={{ width: 20, height: 20, borderRadius: 6, border: '1.5px solid var(--text-faint)', flexShrink: 0 }} />
               <input
                 ref={addItemRef}
-                autoFocus
                 value={newItemName}
                 onChange={e => setNewItemName(e.target.value)}
                 onKeyDown={e => {
@@ -404,8 +404,7 @@ function CategoryGrip({ drag, kategorie, label }: { drag?: CategoryDrag; kategor
   return (
     <span
       draggable
-      role="button"
-      aria-label={label}
+      aria-hidden="true"
       title={label}
       onDragStart={e => {
         e.dataTransfer.effectAllowed = 'move'

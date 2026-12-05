@@ -2,7 +2,8 @@ import { expect, test, type Locator } from '@playwright/test';
 
 // #2981: labels, category and status took the whole row, so a place with two or
 // three long labels showed one letter of its name or none, and the status pill
-// ran out of the card. Measured in a real browser because the layout is the bug.
+// ran out of the card. The labels are tags now, shown as dots behind the name.
+// Measured in a real browser because the layout is the bug.
 const PLACES = [
   { name: 'Oceanario de Lisboa', labels: ['Core shortlist', 'Heritage specialist', 'Pair with another stop'] },
   { name: 'Cove of Ursa', labels: ['Heritage specialist', 'Pair with another stop'] },
@@ -83,11 +84,14 @@ for (const viewport of [
         // The whole name fits: it is not cut to an ellipsis.
         expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         await expectInside(row);
-        // Every label is either on the row or counted by its "+N" chip.
-        const shown = await row.locator('.col-lrow-label:not(.is-over)').count();
-        // Read without waiting: a row whose labels all fit has no "+N".
-        const [more] = await row.locator('.col-lrow-more').allTextContents();
-        expect(shown + (more ? Number(more.replace('+', '')) : 0)).toBe(place.labels.length);
+        // The labels are the place's tags: dots behind the name, every name in their label.
+        const dots = row.locator('.li .t [role="img"]:not(.col-lrow-caticon)');
+        if (place.labels.length === 0) {
+          await expect(dots).toHaveCount(0);
+        } else {
+          const named = ((await dots.getAttribute('aria-label')) ?? '').split(', ');
+          expect([...named].sort()).toEqual([...place.labels].sort());
+        }
       }
       // The map's label strip stays inside the map: whole, or folded into its button.
       const topbar = page.locator('.col-map-topbar');

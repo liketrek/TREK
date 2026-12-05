@@ -29,4 +29,5 @@ export interface JourneyEntriesTable {
   country_code: InsertOptional<string | null>;
   source_assignment_id: InsertOptional<number | null>;
   is_draft: InsertOptional<number>;
+  announced: InsertOptional<number>;
 }

@@ -7,7 +7,7 @@ const mobileNav: TranslationStrings = {
   'mobileNav.navigation': 'Điều hướng',
   'mobileNav.railSettings': 'Cài đặt',
   'mobileNav.railAdmin': 'Quản trị',
-  'mobileNav.railCollections': 'Bộ sưu tập',
+  'mobileNav.railCollections': 'Địa điểm của tôi',
 };
 
 export default mobileNav;

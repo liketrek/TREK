@@ -1,11 +1,12 @@
-import React, { useId } from 'react'
-import { Bookmark, ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
+import React, { createElement, useId } from 'react'
+import { Image, Link, ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
 import { DeleteButton, DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, fs } from '../shared/DialogShell'
 import { AddRowButton, EditorField, INPUT, TEXTAREA } from '../shared/dialogParts'
 import { Tooltip } from '../shared/Tooltip'
 import { normalizeLinkUrl } from '../../pages/collections/collectionsModel'
 import type { TranslationFn } from '../../types'
 import type { Collection } from '@trek/shared'
+import { LIST_ICONS, LIST_ICON_NAMES, listIcon } from './listIcons'
 import { useListEditor } from './useListEditor'
 
 const SWATCHES = ['#6366f1', '#ec4899', '#14b8a6', '#f97316', '#8b5cf6', '#ef4444', '#3b82f6', '#22c55e']
@@ -32,16 +33,17 @@ interface ListEditorModalProps {
 export default function ListEditorModal({ target, onClose, onCreated, onRequestDelete, t }: ListEditorModalProps): React.ReactElement | null {
   const labelId = useId()
   const {
-    editing, fileRef, name, setName, color, setColor, description, setDescription, links, setLinks, setLink,
+    editing, fileRef, name, setName, color, setColor, icon, setIcon, description, setDescription, links, setLinks, setLink,
     coverPreview, coverQuery, setCoverQuery, coverResults, searchingCover, saving, pickCover, searchCover, pickUnsplash, save,
   } = useListEditor({ target, onClose, onCreated, t, defaultColor: '#6366f1', normalizeLinkUrl })
+  const TileIcon = listIcon(icon)
 
   if (!target) return null
 
   // The list's own colour runs through the dialog: the head band, its tile and the cover.
   const header = (
     <DialogHeader
-      tile={<DialogTile><Bookmark size={20} strokeWidth={1.9} style={{ color }} /></DialogTile>}
+      tile={<DialogTile>{createElement(TileIcon, { size: 20, strokeWidth: 1.9, style: { color } })}</DialogTile>}
       tint={`color-mix(in srgb, ${color} 12%, transparent)`}
       labelId={labelId}
       onClose={onClose}
@@ -78,11 +80,11 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
   return (
     // Pinned at the top: the photo results grow the body under the search.
     <DialogShell onClose={onClose} labelledBy={labelId} width="detail" align="top" header={header} footer={footer}>
-      <DialogSection label={t('collections.coverImage')}>
+      <DialogSection icon={Image} label={t('collections.coverImage')}>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-[14px] border border-edge-faint bg-surface-secondary transition-colors hover:border-content-faint"
+          className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-[10px] border border-dashed border-edge bg-surface-input transition-colors hover:border-content-faint"
         >
           {coverPreview && <img src={coverPreview} alt="" className="absolute inset-0 h-full w-full object-cover" />}
           <span className="absolute inset-0" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${color} 33%, transparent), transparent 70%)` }} />
@@ -124,7 +126,13 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
                   aria-pressed={on}
                   className={`relative h-20 overflow-hidden rounded-[10px] transition-shadow ${on ? 'ring-2 ring-accent' : 'ring-1 ring-edge-faint hover:ring-content-faint'}`}
                 >
-                  <img src={photo.thumb} alt={photo.description || ''} loading="lazy" className="h-full w-full object-cover" />
+                  <img
+                    src={photo.thumb}
+                    alt={photo.description || ''}
+                    title={photo.description || undefined}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                   {photo.photographer && <span className={PHOTO_CREDIT} style={fs(10)}>{photo.photographer}</span>}
                 </button>
               )
@@ -149,6 +157,29 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
         </div>
       </EditorField>
 
+      <EditorField label={t('collections.listIcon')}>
+        <div role="group" aria-label={t('collections.listIcon')} className="flex flex-wrap gap-1.5">
+          {LIST_ICON_NAMES.map(name => {
+            const Icon = LIST_ICONS[name]
+            const on = icon === name
+            return (
+              <button
+                key={name}
+                type="button"
+                onClick={() => setIcon(name)}
+                aria-label={name}
+                aria-pressed={on}
+                className={`grid h-9 w-9 place-items-center rounded-[10px] transition-colors ${on ? '' : 'text-content-muted hover:bg-surface-secondary hover:text-content'}`}
+                // The list's own colour on the picked symbol, the one data-driven value here.
+                style={on ? { color, background: `color-mix(in srgb, ${color} 16%, transparent)` } : undefined}
+              >
+                <Icon size={17} strokeWidth={2} />
+              </button>
+            )
+          })}
+        </div>
+      </EditorField>
+
       <EditorField label={t('collections.description')} htmlFor={`${labelId}-description`}>
         <textarea
           id={`${labelId}-description`}
@@ -160,7 +191,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
         />
       </EditorField>
 
-      <DialogSection label={t('collections.links')}>
+      <DialogSection icon={Link} label={t('collections.links')}>
         <div className="flex flex-col gap-2">
           {links.map((l, i) => (
             <div key={i} className="flex items-center gap-2">

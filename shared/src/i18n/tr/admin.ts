@@ -887,9 +887,9 @@ const admin: TranslationStrings = {
   'admin.addons.catalog.journey.name': 'Seyahat',
   'admin.addons.catalog.journey.description':
     'Check-in, fotoğraf ve günlük hikâyelerle seyahat takibi ve seyahat günlüğü',
-  'admin.addons.catalog.collections.name': 'Koleksiyonlar',
+  'admin.addons.catalog.collections.name': 'Yerlerim',
   'admin.addons.catalog.collections.description':
-    'Her geziden yerleri adlandırılmış listelerde toplayın ve yeniden kullanın',
+    'Gezilerindeki ve listelerindeki her yer tek bir görünümde, toplamak ve yeniden kullanmak için adlandırılmış listelerle',
   'admin.passkey.title': 'Passkey ile oturum açma',
   'admin.passkey.cardHint':
     'Kullanıcıların passkey (WebAuthn) ile oturum açmasına izin verin. Varsayılan olarak kapalı.',
@@ -1044,8 +1044,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Asistan ve rezervasyon içe aktarma için tek bağlantı. MCP, diğer yapay zekâ uygulamalarının TREK kullanmasını sağlar.',
   'admin.addons.ai.setup': 'Yapay zekâyı ayarla',
-  'admin.addons.ai.dialogSub':
-    'Asistanın ve yapay zekâ ayrıştırmanın paylaştığı bağlantı ve her birinin neler yapabileceği.',
   'admin.addons.ai.tab.connection': 'Bağlantı',
   'admin.addons.ai.parsing.readsWith': 'Rezervasyonları şununla okur',
   'admin.addons.ai.parsing.own': 'Kendi bağlantısı',
@@ -1154,5 +1152,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Yer arama ve rota',
   'admin.servicesCard.hint':
     "TREK'in kendi hizmetleri, aramaya ve toplu taşımaya hangi sağlayıcının yanıt verdiği ve arama kaydı.",
+  'admin.atlasCompare.subtitle':
+    'Bu örnekteki gezginler Atlas sıralamasını ve birbirlerinin rozetlerini görür. Her kullanıcı yine de kendini gizleyebilir.',
+  'admin.atlasCompare.title': 'Sıralama ve profiller',
 };
 export default admin;

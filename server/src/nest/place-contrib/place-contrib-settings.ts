@@ -15,6 +15,7 @@ import { CONTRIB_ORIGIN } from './place-contrib.constants';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import {
+  stripTrailingSlashes,
   PLACE_CONTRIB_FIELDS,
   PLACE_CONTRIB_TERMS_VERSION,
   type PlaceContribConsent,
@@ -152,6 +153,6 @@ export function agreedToCurrentTerms(consent: PlaceContribConsent): boolean {
 
 /** An own TREK_PLACES_URL: anything but unset or the public instance itself. */
 function customPlacesUrl(configured: string | undefined): boolean {
-  const url = configured?.trim().replace(/\/+$/, '');
+  const url = stripTrailingSlashes(configured?.trim() ?? '');
   return !!url && url !== CONTRIB_ORIGIN;
 }

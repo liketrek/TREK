@@ -142,12 +142,12 @@ describe('TripFormModal', () => {
     const trip = buildTrip({ id: 1, title: 'Iceland Adventure' });
     render(<TripFormModal {...defaultProps} trip={trip} />);
     expect(screen.getByDisplayValue('Iceland Adventure')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Title' }).closest('header')).toBeInTheDocument();
   });
 
-  it('FE-COMP-TRIPFORM-012: shows Title label', () => {
+  it('FE-COMP-TRIPFORM-012: puts the only trip title field in the dialog header', () => {
     render(<TripFormModal {...defaultProps} />);
-    // dashboard.tripTitle = "Title"
-    expect(screen.getByText('Title')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Title' }).closest('header')).toBeInTheDocument();
   });
 
   it('FE-COMP-TRIPFORM-013: shows Cover Image section', () => {
@@ -196,29 +196,32 @@ describe('TripFormModal', () => {
     expect(screen.queryByText('Number of Days')).not.toBeInTheDocument();
   });
 
-  it('FE-COMP-TRIPFORM-019: reminder buttons visible when tripRemindersEnabled=true', async () => {
+  it('FE-COMP-TRIPFORM-019: all reminder choices are available when reminders are enabled', async () => {
+    const user = userEvent.setup();
     seedStore(useAuthStore, { tripRemindersEnabled: true });
     render(<TripFormModal {...defaultProps} trip={null} />);
-    expect(screen.getByRole('button', { name: 'None' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1 day' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '3 days' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '9 days' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Custom' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Reminder$/ }));
+    const reminder = within(await screen.findByRole('group', { name: /^Reminder$/ }));
+    expect(reminder.getByRole('button', { name: 'None' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: '1 day' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: '3 days' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: '9 days' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: 'Custom' })).toBeInTheDocument();
   });
 
   it('FE-COMP-TRIPFORM-020: reminder section shows disabled hint when tripRemindersEnabled=false', () => {
     seedStore(useAuthStore, { tripRemindersEnabled: false });
     render(<TripFormModal {...defaultProps} trip={null} />);
     expect(screen.getByText(/Trip reminders are disabled/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'None' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Custom' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Reminder$/ })).not.toBeInTheDocument();
   });
 
   it('FE-COMP-TRIPFORM-021: custom reminder input appears and accepts value', async () => {
     const user = userEvent.setup();
     seedStore(useAuthStore, { tripRemindersEnabled: true });
     render(<TripFormModal {...defaultProps} trip={null} />);
-    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    await user.click(screen.getByRole('button', { name: /^Reminder$/ }));
+    await user.click(await screen.findByRole('button', { name: /^Custom$/ }));
     // custom reminder input has max=30
     const customInput = document.querySelector('input[max="30"]') as HTMLInputElement;
     expect(customInput).toBeInTheDocument();
@@ -379,6 +382,7 @@ describe('TripFormModal', () => {
     await user.type(screen.getByPlaceholderText(/Summer in Japan/i), 'Alpine Trip');
     await user.type(screen.getByPlaceholderText('Search destination photos'), 'alps');
     await user.click(screen.getByRole('button', { name: /Search Unsplash/i }));
+    expect(await screen.findByAltText('Mountain lake')).toHaveAttribute('title', 'Mountain lake');
     await user.click(await screen.findByRole('button', { name: /Use Unsplash photo by Alice/i }));
 
     const submitBtn = screen.getAllByText('Create New Trip').find(el => el.closest('button'))!;
@@ -531,7 +535,7 @@ describe('TripFormModal', () => {
     render(<TripFormModal {...defaultProps} trip={null} />);
     // Store default is false, so the section starts as the disabled hint.
     expect(screen.getByText(/Trip reminders are disabled/i)).toBeInTheDocument();
-    await screen.findByRole('button', { name: 'Custom' });
+    await screen.findByRole('button', { name: 'Reminder' });
     expect(useAuthStore.getState().tripRemindersEnabled).toBe(true);
   });
 
@@ -777,6 +781,7 @@ describe('TripFormModal', () => {
 
     const photoBtn = await screen.findByRole('button', { name: 'Use Unsplash photo by Unsplash' });
     expect(photoBtn.querySelector('img')).toHaveAttribute('alt', '');
+    expect(photoBtn.querySelector('img')).not.toHaveAttribute('title');
     expect(photoBtn.querySelector('span')).toBeNull();
 
     // An empty url is not selectable — nothing is staged.
@@ -1002,7 +1007,8 @@ describe('TripFormModal', () => {
     render(<TripFormModal {...defaultProps} trip={null} onSave={onSave} />);
 
     await user.type(screen.getByPlaceholderText(/Summer in Japan/i), 'Reminder Trip');
-    await user.click(screen.getByRole('button', { name: '9 days' }));
+    await user.click(screen.getByRole('button', { name: /^Reminder$/ }));
+    await user.click(await screen.findByRole('button', { name: /^9 days$/ }));
     await submitNewTrip(user);
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reminder_days: 9 })));
@@ -1014,7 +1020,8 @@ describe('TripFormModal', () => {
     const onSave = vi.fn().mockResolvedValue({});
     render(<TripFormModal {...defaultProps} trip={null} onSave={onSave} />);
 
-    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    await user.click(screen.getByRole('button', { name: /^Reminder$/ }));
+    await user.click(await screen.findByRole('button', { name: /^Custom$/ }));
     const custom = document.querySelector('input[max="30"]') as HTMLInputElement;
     expect(custom.value).toBe('7');
 

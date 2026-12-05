@@ -60,8 +60,8 @@ Requires `places:read` or `places:write` scope.
 |---|---|
 | `list_places` | List places in a trip, optionally filtered by assignment status, category, tag, or search query. |
 | `create_place` | Add a place with name, coordinates, address, category, notes, website, phone, email, and optional `google_place_id` / `osm_id` / `amap_poi_id`. `opening_hours` takes the place's own hours, seven days starting on Monday (`closed`, `open`, `close` as `HH:MM`), shown instead of looked-up hours; `null` clears them. An optional `stop_type` (`fuel`, `charging`, `rest_area`, `campsite`, `restaurant`, `sights` or `hotel`) marks it as a service stop on a drive rather than a destination, so it is left out of the day's stop count; see [Road-Trip](Road-Trip). Leave it unset for an ordinary place. `tags` takes the ids of the tags the place should carry: tags of the trip (`list_trip_tags`) or personal tags of someone on the trip; any other id is ignored. |
-| `update_place` | Update any field of an existing place including phone, email, opening hours, transport mode, timing, price and `stop_type`. Pass `stop_type: null` to turn a service stop back into an ordinary place. `tags` replaces the place's tags with the given ids, `[]` clears them, and leaving it out keeps them. |
-| `rate_place` | Set or clear your own 1–5 star rating on a place. Every trip member rates independently and the place shows the average. Pass `null` to clear the vote. |
+| `update_place` | Update any field of an existing place including phone, email, opening hours, transport mode, timing, price and `stop_type`. Pass `stop_type: null` to turn a service stop back into an ordinary place. `tags` replaces the place's tags with the given ids, `[]` clears them, and leaving it out keeps them. A change of the name, description, address, position, category, image, website or phone is made on your other copies of the place too (in your lists and trips where you may edit them, of the kinds the token may write). |
+| `rate_place` | Set or clear your own 1-5 star rating on a place. Every trip member rates independently and the place shows the average. Pass `null` to clear the vote. Your vote is the same on every copy of the place you have, in your other trips and, when the token also holds `collections:write`, in the lists you belong to, and is set or cleared on all of them. |
 | `bulk_update_places` | Update many places at once, applying the same field values (e.g. category, price, transport mode, `stop_type`) to every listed place in a single call. `stop_type: null` turns the listed service stops back into ordinary places. |
 | `delete_place` | Remove a place from a trip. Also removes all day assignments, the expenses linked to the place and any night booked at it, together with that night's reservation and the reservation's expense. Cannot be undone, so an assistant should warn before deleting a hotel that holds a booking. |
 | `bulk_delete_places` | Delete multiple places by ID. Removes all day assignments, linked expenses and any nights booked at each place, with their reservations and expenses. Cannot be undone. |
@@ -73,6 +73,27 @@ Requires `places:read` or `places:write` scope.
 | `delete_category` | Remove a category from the palette. Places keep their data but lose the category, across every trip. Admin only. Requires `places:write`. |
 | `search_place` | Search for a place by name or address, the way the full search in the app does: TREK's own place index and OpenStreetMap together, and Google or Amap only when both are empty. Returns `osm_id` (and `google_place_id` / `google_ftid` when Google answered) for use in `create_place`. Takes an optional `locationBias` to rank results around the trip's destination, and an optional `provider: 'google'` that sends this one search to Google Places alone, the same as the **Search Google instead** line under a result list in the app; it is ignored unless Google holds the keyed slot: an instance without a Google key, or one whose admin picked Amap or OpenStreetMap as the places provider, answers from the index and OpenStreetMap as usual. With the admin switch **Search with Google only** on (see [Places-and-Search](Places-and-Search#with-a-google-maps-api-key)), every call goes to Google whatever is passed, and the index and OpenStreetMap are never asked, so no result carries an `osm_id`. |
 | `search_places_via_plugins` | Search the place indexes installed plugins provide, alongside `search_place` rather than instead of it. Results have the shape `search_place` returns plus a `rating` and the `pluginId` that found them; only these results can carry a rating. Empty when no plugin offers a search index. Requires `places:read`. |
+
+### Place visits
+
+Requires `places:read` scope. Visits are never entered: they are read from your trips. A place counts as visited on a dated day up to today (UTC) it is planned on, in a trip you own or are a member of, when the stop names no one or names you among who takes part. A day without a date counts nothing, and each place counts once per day. Losing access to a trip takes its visits with it. A list's status ("visited"), the bucket list and the Atlas are not visits and stay as they are.
+
+| Tool | Description |
+|---|---|
+| `list_place_visits` | Your visits, newest day first, of one trip or of all, paged, each with its day, time, trip, trip place, day and who it counts for. |
+| `get_place_visit_history` | Your visits at one place of All places (from a trip place or a saved place), with `visit_count` and `last_visit`; a day counts once however many trips or lists hold the place. |
+| `list_my_visited_trip_places` | The trip's places you visited, at the trip place or at the same place on your other trips. |
+
+### Place activities
+
+The bookings and tours of a trip that one of its places is about. Reading needs `places:read` and `reservations:read`, linking and unlinking `places:write` and `reservations:read` plus the permission to edit the trip's places. A booking that names the place, is booked against a stay at it or is tied to a plan entry of it, and a tour with a station standing for it, belong to the place by themselves (`implicit_via`) and cannot be unlinked here. Tours count only while the trip has Tours on. A link changes neither the booking nor the tour.
+
+| Tool | Description |
+|---|---|
+| `list_place_activities` | The bookings and tours of a trip place: the ones linked to it and the ones that belong to it by themselves, each with its type, the trip it lives in, its title, time or day, the ids to open it and whether you may unlink it. |
+| `list_place_activity_candidates` | The bookings and tours of the trip not related to the place yet. |
+| `link_place_activity` | Link a booking (`reservation_id`) or a tour (`tour_id`) of the same trip to the place, exactly one of the two. |
+| `unlink_place_activity` | Take that link off again; the booking or tour stays as it is. |
 
 ### Day Planning
 

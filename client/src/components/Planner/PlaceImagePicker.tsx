@@ -32,6 +32,7 @@ interface PlaceImagePickerProps {
   own?: PlaceImageOwn;
   /** On a white card, without native tooltips: hovering moves the credit line instead. */
   dialog?: boolean;
+  mobile?: boolean;
   t: TranslationFn;
 }
 
@@ -67,6 +68,7 @@ export default function PlaceImagePicker({
   onPickUrl,
   own,
   dialog = false,
+  mobile = false,
   t,
 }: PlaceImagePickerProps): React.ReactElement | null {
   const [hovered, setHovered] = useState<Credit>(null);
@@ -76,55 +78,70 @@ export default function PlaceImagePicker({
 
   const shown = hovered ?? creditFor(chosen, photos, attached, own, t);
   const removable = !!own && chosen.kind !== 'none';
+  const upload = own?.canUpload && (
+    <UploadTile
+      own={own}
+      selected={chosen.kind === 'upload'}
+      dialog={dialog}
+      mobile={mobile}
+      onHover={(on) => setHovered(on ? { kind: 'own', label: t('places.image.own') } : null)}
+      t={t}
+    />
+  );
+  const showUploadRow = mobile && !own?.pendingPreview;
+
+  const renderGallery = () => {
+    const showTiles = Boolean(current || attached.length || photos.length || (upload && !showUploadRow));
+    return (
+      <>
+        {showTiles && (
+          <div className={`grid grid-cols-3 gap-1.5 ${showUploadRow && upload ? 'mt-2' : ''}`}>
+            {!showUploadRow && upload}
+            {current && (
+              <button
+                type="button"
+                onClick={() => (chosen.kind === 'current' ? own?.onRemove() : onPickUrl(current))}
+                aria-pressed={chosen.kind === 'current'}
+                aria-label={t('places.image.current')}
+                onMouseEnter={() => setHovered({ kind: 'own', label: t('places.image.current') })}
+                onMouseLeave={() => setHovered(null)}
+                className={`${TILE} ${ring(chosen.kind === 'current', dialog)}`}
+              >
+                <img src={current} alt="" className="h-full w-full object-cover" />
+                {chosen.kind === 'current' && <Picked />}
+              </button>
+            )}
+            {attached.map((file) => (
+              <AttachedTile
+                key={file.id}
+                file={file}
+                selected={chosen.kind === 'attached' && chosen.fileId === file.id}
+                onPick={() => own?.onPickAttached(file)}
+                onHover={(on) => setHovered(on ? { kind: 'own', label: file.original_name } : null)}
+                dialog={dialog}
+              />
+            ))}
+            {photos.map((photo) => (
+              <PhotoTile
+                key={photo.key}
+                photo={photo}
+                selected={chosen.kind === 'url' && chosen.url === photo.url}
+                onPick={onPickUrl}
+                onHover={(on) => setHovered(on ? { kind: 'photo', photo } : null)}
+                dialog={dialog}
+                t={t}
+              />
+            ))}
+          </div>
+        )}
+      </>
+    );
+  };
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-1.5">
-        {own?.canUpload && (
-          <UploadTile
-            own={own}
-            selected={chosen.kind === 'upload'}
-            dialog={dialog}
-            onHover={(on) => setHovered(on ? { kind: 'own', label: t('places.image.own') } : null)}
-            t={t}
-          />
-        )}
-        {current && (
-          <button
-            type="button"
-            onClick={() => (chosen.kind === 'current' ? own?.onRemove() : onPickUrl(current))}
-            aria-pressed={chosen.kind === 'current'}
-            aria-label={t('places.image.current')}
-            onMouseEnter={() => setHovered({ kind: 'own', label: t('places.image.current') })}
-            onMouseLeave={() => setHovered(null)}
-            className={`${TILE} ${ring(chosen.kind === 'current', dialog)}`}
-          >
-            <img src={current} alt="" className="h-full w-full object-cover" />
-            {chosen.kind === 'current' && <Picked />}
-          </button>
-        )}
-        {attached.map((file) => (
-          <AttachedTile
-            key={file.id}
-            file={file}
-            selected={chosen.kind === 'attached' && chosen.fileId === file.id}
-            onPick={() => own?.onPickAttached(file)}
-            onHover={(on) => setHovered(on ? { kind: 'own', label: file.original_name } : null)}
-            dialog={dialog}
-          />
-        ))}
-        {photos.map((photo) => (
-          <PhotoTile
-            key={photo.key}
-            photo={photo}
-            selected={chosen.kind === 'url' && chosen.url === photo.url}
-            onPick={onPickUrl}
-            onHover={(on) => setHovered(on ? { kind: 'photo', photo } : null)}
-            dialog={dialog}
-            t={t}
-          />
-        ))}
-      </div>
+      {showUploadRow && upload}
+      {renderGallery()}
       {(shown || removable) && (
         <CreditLine shown={shown} onRemove={removable ? own?.onRemove : undefined} dialog={dialog} t={t} />
       )}
@@ -137,12 +154,14 @@ function UploadTile({
   own,
   selected,
   dialog,
+  mobile,
   onHover,
   t,
 }: {
   own: PlaceImageOwn;
   selected: boolean;
   dialog: boolean;
+  mobile: boolean;
   onHover: (on: boolean) => void;
   t: TranslationFn;
 }): React.ReactElement {
@@ -162,36 +181,53 @@ function UploadTile({
   const preview = own.pendingPreview;
   return (
     <>
-      <Tooltip label={t('places.uploadImage')} placement="top">
+      {mobile && !preview ? (
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={reading}
-          aria-pressed={selected}
-          aria-label={t('places.uploadImage')}
-          className={`${TILE} ${ring(selected, dialog)} ${preview ? '' : dialog ? 'border border-edge-faint bg-surface-secondary hover:bg-surface-tertiary' : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]'}`}
-          onMouseEnter={() => onHover(!!preview)}
-          onMouseLeave={() => onHover(false)}
+          aria-busy={reading}
+          className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-start text-control font-medium text-m-ink disabled:opacity-60"
         >
-          {preview ? (
-            <>
-              <img src={preview} alt="" className="h-full w-full object-cover" />
-              {selected && <Picked />}
-            </>
+          {reading ? (
+            <Loader2 size={17} className="shrink-0 animate-spin text-m-muted" aria-hidden />
           ) : (
-            // Icon only: the tooltip and the button's name say what it does.
-            <span className="flex h-full w-full items-center justify-center">
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-surface-card text-content-muted shadow-sm transition-transform duration-150 group-hover:scale-105 group-hover:text-content">
-                {reading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <ImagePlus className="h-5 w-5" strokeWidth={1.9} />
-                )}
-              </span>
-            </span>
+            <ImagePlus size={17} className="shrink-0 text-m-muted" aria-hidden />
           )}
+          {t('places.uploadImage')}
         </button>
-      </Tooltip>
+      ) : (
+        <Tooltip label={t('places.uploadImage')} placement="top">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={reading}
+            aria-pressed={selected}
+            aria-label={t('places.uploadImage')}
+            className={`${TILE} ${ring(selected, dialog)} ${preview ? '' : dialog ? 'border border-dashed border-edge bg-surface-input hover:bg-surface-hover' : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]'}`}
+            onMouseEnter={() => onHover(!!preview)}
+            onMouseLeave={() => onHover(false)}
+          >
+            {preview ? (
+              <>
+                <img src={preview} alt="" className="h-full w-full object-cover" />
+                {selected && <Picked />}
+              </>
+            ) : (
+              // Icon only: the tooltip and the button's name say what it does.
+              <span className="flex h-full w-full items-center justify-center">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-surface-card text-content-muted shadow-sm transition-transform duration-150 group-hover:scale-105 group-hover:text-content">
+                  {reading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-5 w-5" strokeWidth={1.9} />
+                  )}
+                </span>
+              </span>
+            )}
+          </button>
+        </Tooltip>
+      )}
       <input ref={fileRef} type="file" accept="image/*,.heic,.heif" className="hidden" onChange={(e) => void pick(e)} />
     </>
   );

@@ -42,7 +42,7 @@ function instanceToken(): string {
   const url = getAppUrl();
   let hash = 0;
   for (let i = 0; i < url.length; i++) {
-    hash = ((hash << 5) - hash + url.charCodeAt(i)) | 0;
+    hash = ((hash << 5) - hash + url.charCodeAt(i)) >>> 0;
   }
   return `trek-${(hash >>> 0).toString(36)}`;
 }

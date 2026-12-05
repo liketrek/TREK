@@ -3,6 +3,7 @@ import { pluginsApi } from '../../api/client'
 import type { RouteEngine, RouteResult, RouteSegment, RouteWithLegs, SnappedWaypoint, Waypoint, RouteAnchors } from '../../types'
 import { haversineKm } from '../../utils/geo'
 import { countRoute } from './routeUsageCounter'
+import { routerAnswer } from './routerAsks'
 import { cacheRoute, keepStandIn, rememberRoute, routeInMemory, standIn, storedRoute } from './routeStore'
 import { formatDuration, formatRouteDistance, getDistanceUnit, legSegment } from './routeText'
 import type { RouteAlternative } from './routeTypes'
@@ -109,12 +110,12 @@ async function routedFetch(
   const sample = { profile, surface: kind, selfHosted, waypoints: waypoints.length, km }
   const asked = withoutUTurnIfRefused(url)
   try {
-    const response = await fetch(asked, { signal })
+    const response = await routerAnswer(fetch(asked, { signal }))
     countRoute({ ...sample, failed: !response.ok })
     if (response.ok || !asked.includes(U_TURN_PARAM)) return response
     const plain = await droppedUTurn(asked, response)
     if (!plain) return response
-    const second = await fetch(plain, { signal })
+    const second = await routerAnswer(fetch(plain, { signal }))
     countRoute({ ...sample, failed: !second.ok })
     return second
   } catch (err) {
@@ -636,11 +637,11 @@ export async function calculateRouteWithLegs(
   const pluginProfile = parsePluginProfile(profile)
   if (pluginProfile) {
     if (tripId == null) throw new Error('Plugin routing needs a trip context')
-    const { route } = await pluginsApi.pluginRoute(pluginProfile.pluginId, pluginProfile.profileId, {
+    const { route } = await routerAnswer(pluginsApi.pluginRoute(pluginProfile.pluginId, pluginProfile.profileId, {
       tripId,
       dayId: dayId ?? null,
       waypoints: waypoints.map((p) => ({ lat: p.lat, lng: p.lng })),
-    }, { signal })
+    }, { signal }))
     if (!route) throw new Error('No route found')
     const legs = route.legs.map((leg, i): RouteSegment => ({
       ...legSegment(leg, i, waypoints),

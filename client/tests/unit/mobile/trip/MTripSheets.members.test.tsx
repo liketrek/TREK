@@ -37,7 +37,7 @@ vi.mock('../../../../src/mobile/screens/trip/roadtrip/MRtDraftSheet', () => ({ d
 vi.mock('../../../../src/mobile/screens/settings/MConfirmSheet', () => ({ default: () => null }))
 vi.mock('../../../../src/components/Planner/BookingImportModal', () => ({ default: () => null }))
 vi.mock('../../../../src/components/Planner/AirTrailImportModal', () => ({ default: () => null }))
-vi.mock('../../../../src/components/Planner/TransitJourneyModal', () => ({ default: () => null }))
+vi.mock('../../../../src/mobile/screens/trip/sheets/MTransitJourneySheet', () => ({ default: () => null }))
 vi.mock('../../../../src/mobile/screens/dashboard/MNewTripSheet', () => ({ default: () => null }))
 
 import MTripSheets from '../../../../src/mobile/screens/trip/sheets/MTripSheets'

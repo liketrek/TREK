@@ -1,29 +1,21 @@
-import { cloneElement, CSSProperties, FormEvent, ReactElement, useEffect, useId, useRef, useState } from 'react'
+import type { CollabLink } from '@trek/shared'
+import { focusRevealedEditor } from '../shared/dialogFocus'
+import { cloneElement, CSSProperties, FormEvent, ReactElement, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ExternalLink, Link2, Pencil, Pin, Plus, Trash2, X } from 'lucide-react'
 import CollabPanelHead, { HEAD_ACTION } from './CollabPanelHead'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../shared/DialogShell'
 import { EditorField, INPUT } from '../shared/dialogParts'
 import { useIsPhone } from '../../mobile/useIsPhone'
-import { collabApi } from '../../api/client'
-import { addListener, removeListener } from '../../api/websocket'
 import { useTranslation } from '../../i18n'
 import { useCanDo } from '../../store/permissionsStore'
 import { useTripStore } from '../../store/tripStore'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import EmptyState from '../shared/EmptyState'
 import { Tooltip } from '../shared/Tooltip'
-import { useToast } from '../shared/Toast'
-import { offlineOr } from '../../utils/needsConnection'
+import { collabLinkHost, useCollabLinks } from './useCollabLinks'
 
 const FONT = "var(--font-system)"
-
-interface CollabLink {
-  id: number
-  title: string
-  url: string
-  pinned: boolean | number
-}
 
 // The glyph holds the place until a favicon has really arrived: a host that never
 // answers, or answers with a blank pixel, left the chip with an empty square.
@@ -53,10 +45,6 @@ function LinkIcon({ url }: { url: string }) {
 /** The desktop names a chip's action in the shared tooltip; the phone keeps its plain title. */
 function ChipTip({ label, phone, children }: { label: string; phone: boolean; children: ReactElement<{ title?: string }> }) {
   return phone ? cloneElement(children, { title: label }) : <Tooltip label={label}>{children}</Tooltip>
-}
-
-function hostOf(url: string): string {
-  try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
 }
 
 /**
@@ -147,7 +135,7 @@ function LinkModal({ link, onClose, onSave }: { link?: CollabLink; onClose: () =
         <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
             <label htmlFor="collab-link-title" style={{ ...label, display: 'block' }}>{t('collab.links.titlePlaceholder')}</label>
-            <input id="collab-link-title" value={title} onChange={e => setTitle(e.target.value)} placeholder={t('collab.links.titlePlaceholder')} autoFocus style={field} />
+            <input id="collab-link-title" value={title} onChange={e => setTitle(e.target.value)} placeholder={t('collab.links.titlePlaceholder')} ref={focusRevealedEditor} style={field} />
           </div>
           <div>
             <label htmlFor="collab-link-url" style={{ ...label, display: 'block' }}>{t('collab.links.urlPlaceholder')}</label>
@@ -172,100 +160,10 @@ export default function CollabLinks({ tripId }: { tripId: number }) {
   const isPhone = useIsPhone()
   const trip = useTripStore(s => s.trip)
   const canEdit = useCanDo()('collab_edit', trip)
-  const toast = useToast()
-  const [links, setLinks] = useState<CollabLink[]>([])
+  const { links, save, toggle, remove } = useCollabLinks(tripId)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<CollabLink | null>(null)
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
-
-  // Both are new objects on every render, so depending on them would reload the
-  // list after each keystroke and drop a link that was just added back out of it.
-  const toastRef = useRef(toast)
-  toastRef.current = toast
-  const tRef = useRef(t)
-  tRef.current = t
-
-  useEffect(() => {
-    let cancelled = false
-    collabApi.getLinks(tripId)
-      .then(d => { if (!cancelled) setLinks(d.links || []) })
-      .catch(err => {
-        if (cancelled) return
-        console.error('Failed to load collab links:', err)
-        toastRef.current.error(tRef.current('common.error'))
-      })
-    return () => { cancelled = true }
-  }, [tripId])
-
-  // Live sync, the same shape the notes panel uses. Without it the three
-  // collab:link events the server broadcasts would arrive nowhere and a link
-  // somebody else added would only appear on the next reload.
-  useEffect(() => {
-    if (!tripId) return
-    const handler = (msg: { type?: string; tripId?: number | string; link?: CollabLink; linkId?: number }) => {
-      // The panel is not remounted on a trip change, so an event still in
-      // flight from the trip we just left must not land in this list.
-      if (String(msg?.tripId) !== String(tripId)) return
-      if (msg.type === 'collab:link:created' && msg.link) {
-        setLinks(prev => prev.some(l => l.id === msg.link!.id) ? prev : [msg.link!, ...prev])
-      }
-      if (msg.type === 'collab:link:updated' && msg.link) {
-        setLinks(prev => prev
-          .map(l => l.id === msg.link!.id ? { ...l, ...msg.link! } : l)
-          .sort((a, b) => Number(b.pinned) - Number(a.pinned)))
-      }
-      if (msg.type === 'collab:link:deleted' && msg.linkId) {
-        setLinks(prev => prev.filter(l => l.id !== msg.linkId))
-      }
-    }
-    addListener(handler)
-    return () => removeListener(handler)
-  }, [tripId])
-
-  // Every write says something when it fails. Silence left the pin looking
-  // unchanged and the delete looking ignored, with an unhandled rejection in
-  // the console as the only trace.
-  const add = async (data: { title: string; url: string }) => {
-    try {
-      const d = await collabApi.createLink(tripId, data)
-      setLinks(v => [d.link, ...v])
-    } catch (err) {
-      console.error('Failed to add collab link:', err)
-      toast.error(offlineOr(t, t('common.error')))
-      throw err
-    }
-  }
-
-  const toggle = async (link: CollabLink) => {
-    try {
-      const d = await collabApi.updateLink(tripId, link.id, { pinned: !link.pinned })
-      setLinks(v => v.map(x => x.id === link.id ? d.link : x).sort((a, b) => Number(b.pinned) - Number(a.pinned)))
-    } catch (err) {
-      console.error('Failed to pin collab link:', err)
-      toast.error(offlineOr(t, t('common.error')))
-    }
-  }
-
-  const edit = async (link: CollabLink, data: { title: string; url: string }) => {
-    try {
-      const d = await collabApi.updateLink(tripId, link.id, data)
-      setLinks(v => v.map(x => x.id === link.id ? d.link : x))
-    } catch (err) {
-      console.error('Failed to edit collab link:', err)
-      toast.error(offlineOr(t, t('common.error')))
-      throw err
-    }
-  }
-
-  const remove = async (id: number) => {
-    try {
-      await collabApi.deleteLink(tripId, id)
-      setLinks(v => v.filter(x => x.id !== id))
-    } catch (err) {
-      console.error('Failed to delete collab link:', err)
-      toast.error(offlineOr(t, t('common.error')))
-    }
-  }
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', fontFamily: FONT }}>
@@ -315,7 +213,7 @@ export default function CollabLinks({ tripId }: { tripId: number }) {
                   <LinkIcon key={link.url} url={link.url} />
                   <span className="collab-link-chip__text">
                     <span className="collab-link-chip__title">{link.title}</span>
-                    <span className="collab-link-chip__host">{hostOf(link.url)}</span>
+                    <span className="collab-link-chip__host">{collabLinkHost(link.url)}</span>
                   </span>
                 </a>
                 </ChipTip>
@@ -345,8 +243,8 @@ export default function CollabLinks({ tripId }: { tripId: number }) {
       </div>
 
       {/* Create and edit modals */}
-      {showForm && <LinkModal onClose={() => setShowForm(false)} onSave={add} />}
-      {editing && <LinkModal key={editing.id} link={editing} onClose={() => setEditing(null)} onSave={data => edit(editing, data)} />}
+      {showForm && <LinkModal onClose={() => setShowForm(false)} onSave={save} />}
+      {editing && <LinkModal key={editing.id} link={editing} onClose={() => setEditing(null)} onSave={data => save(data, editing.id)} />}
 
       {/* The delete is shared: the link goes for every member, and on the phone the
           button is a thumb's width from pin. Same guard as the notes panel. */}

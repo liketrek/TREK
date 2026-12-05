@@ -1,0 +1,45 @@
+import type { PlacesLibraryOrigin } from '@trek/shared';
+import { Bookmark, Luggage } from 'lucide-react';
+import React from 'react';
+import type { TranslationFn } from '../../types';
+import { Tooltip } from '../shared/Tooltip';
+import { originName } from './originName';
+
+/** How many origins a row names before it counts the rest. */
+const SHOWN = 2;
+
+/**
+ * Where an entry of "All places" comes from (PLC-07): a chip per list and per trip,
+ * trips first because they are what was actually planned, the rest counted.
+ */
+export default function LibraryOrigins({
+  origins,
+  t,
+}: {
+  origins: PlacesLibraryOrigin[];
+  t: TranslationFn;
+}): React.ReactElement {
+  const ordered = [...origins].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'trip' ? -1 : 1));
+  const rest = ordered.length - SHOWN;
+  return (
+    <div className="col-lrow-origins">
+      {ordered.slice(0, SHOWN).map((origin) => {
+        const Icon = origin.kind === 'trip' ? Luggage : Bookmark;
+        return (
+          <span
+            key={origin.kind === 'trip' ? `t${origin.place_id}` : `l${origin.collection_place_id}`}
+            className="col-origin-pill"
+          >
+            <Icon size={12} className="flex-none" aria-hidden="true" />
+            <span>{originName(origin)}</span>
+          </span>
+        );
+      })}
+      {rest > 0 && (
+        <Tooltip label={ordered.slice(SHOWN).map(originName).join(', ')}>
+          <span className="col-origin-pill more">{t('collections.library.moreOrigins', { count: rest })}</span>
+        </Tooltip>
+      )}
+    </div>
+  );
+}

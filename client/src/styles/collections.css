@@ -29,14 +29,18 @@
 }
 .trek-dash .col-rail-newrow { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; }
 .trek-dash .col-rail-new {
-  display: flex; align-items: center; gap: 9px; width: 100%;
-  padding: 10px 12px; border-radius: var(--r-sm);
-  border: 1px dashed var(--line-2); color: var(--ink-2);
-  font-size: 13px; font-weight: 500; transition: background .15s, color .15s, border-color .15s;
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 44px;
+  /* 10px plus the 1px border: the plus sits where the tiles and dots of the rows below sit. */
+  padding: 0 12px; padding-inline-start: 10px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+  font-size: 13.5px; font-weight: 600; transition: background .15s, border-color .15s, box-shadow .15s;
 }
-.trek-dash .col-rail-new:hover { background: var(--surface-2); color: var(--ink); border-color: var(--ink-3); }
+.trek-dash .col-rail-new:hover { background: var(--surface); border-color: var(--line-2); box-shadow: var(--sh-xs); }
+/* The plus as a small accent disc: the one thing in the rail that makes something. */
+.trek-dash .col-rail-plus { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; border-radius: 8px; background: var(--accent); color: var(--accent-text); }
 /* Square, icon-only: "New list" is the primary action and keeps the label. */
-.trek-dash .col-rail-import { width: auto; flex: 0 0 auto; padding: 10px; justify-content: center; }
+.trek-dash .col-rail-import { width: 44px; flex: 0 0 44px; padding: 0; justify-content: center; color: var(--ink-2); }
+.trek-dash .col-rail-import:hover { color: var(--ink); }
 .trek-dash .col-rail-label {
   display: flex; align-items: center; gap: 6px; padding: 14px 11px 5px;
   font-size: 10.5px; text-transform: uppercase; letter-spacing: .13em; color: var(--ink-3); font-weight: 600;
@@ -55,9 +59,16 @@
 }
 .trek-dash .col-row-btn:hover { background: var(--surface-2); color: var(--ink); }
 .trek-dash .col-row-btn.on { background: var(--surface-2); color: var(--ink); box-shadow: var(--sh-xs); }
-.trek-dash .col-row-btn .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.trek-dash .col-row-btn .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-inline: 9px; }
+/* The dot keeps the 28px slot the view tiles take, so every name in the rail starts at one edge. */
 .trek-dash .col-row-btn .ico { color: var(--ink-3); flex-shrink: 0; display: grid; place-items: center; }
 .trek-dash .col-row-btn.on .ico { color: var(--ink-2); }
+/* The two views above the lists wear a small tile, filled in the accent when open. */
+.trek-dash .col-row-btn .ico.tile { width: 28px; height: 28px; border-radius: 8px; background: var(--surface-2); color: var(--ink-2); transition: background .15s, color .15s; }
+.trek-dash .col-row-btn.on .ico.tile { background: var(--accent); color: var(--accent-text); }
+/* A list's tile wears the list's colour, open or not. */
+.trek-dash .col-row-btn .ico.tile.list, .trek-dash .col-row-btn.on .ico.tile.list { background: color-mix(in srgb, var(--list) 16%, transparent); color: var(--list); }
+.trek-dash .col-row-btn.on .ico.tile.list { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--list) 45%, transparent); }
 .trek-dash .col-row-btn .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trek-dash .col-row-btn .ct { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 /* The kebab lives to the right of the count and is always visible (just dimmed)
@@ -107,6 +118,20 @@
   background:
     radial-gradient(135% 130% at 10% 6%, color-mix(in oklch, var(--hero-color, var(--accent)) 55%, white) 0%, transparent 50%),
     linear-gradient(135deg, var(--hero-color, var(--accent)) 0%, color-mix(in oklch, var(--hero-color, var(--accent)) 60%, black 40%) 100%);
+}
+/* The two views that are not a list: a world of every place in cool sea to dusk,
+   everything saved in a warm amber to rose, each with a soft light from the corner. */
+.trek-dash .col-hero.is-library .col-hero-bg {
+  background:
+    radial-gradient(70% 120% at 12% 0%, oklch(0.86 0.12 185 / .55) 0%, transparent 55%),
+    radial-gradient(60% 110% at 95% 100%, oklch(0.62 0.2 300 / .55) 0%, transparent 60%),
+    linear-gradient(120deg, oklch(0.62 0.13 190) 0%, oklch(0.55 0.15 245) 48%, oklch(0.46 0.17 285) 100%);
+}
+.trek-dash .col-hero.is-saved .col-hero-bg {
+  background:
+    radial-gradient(70% 120% at 10% 0%, oklch(0.92 0.12 85 / .6) 0%, transparent 55%),
+    radial-gradient(60% 110% at 95% 100%, oklch(0.6 0.2 350 / .5) 0%, transparent 60%),
+    linear-gradient(120deg, oklch(0.74 0.15 70) 0%, oklch(0.66 0.18 35) 50%, oklch(0.55 0.2 0) 100%);
 }
 .trek-dash .col-hero-img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
 .trek-dash .col-hero-scrim {
@@ -409,6 +434,26 @@
 /* One control height for the whole page: the filter row and the buttons floating
    over the map are read as a single band when the page is scrolled to the top,
    so they share a height and a top offset instead of each having their own. */
+/* Places speaks TREK's own palette, the one its dialogs and settings use, not the
+   dashboard's warm one: every surface, line and ink of the page and of the place
+   dialog maps onto the app tokens, light and dark, so buttons, badges, chips and
+   cards all share one tone. Scoped to Places; the dashboard keeps its palette. */
+.trek-dash.col-root,
+.trek-dash.place-sheet,
+.dark .trek-dash.col-root,
+.dark .trek-dash.place-sheet {
+  --bg: var(--bg-secondary);
+  --bg-2: var(--bg-tertiary);
+  --surface: var(--bg-card);
+  --surface-2: var(--bg-secondary);
+  --ink: var(--text-primary);
+  --ink-2: var(--text-secondary);
+  --ink-3: var(--text-muted);
+  --line: var(--border-faint);
+  --line-2: var(--border-primary);
+}
+.trek-dash.col-root { background: var(--bg-primary); }
+
 .trek-dash { --col-ctl-h: 38px; }
 /* One line on desktop: the dropdowns shorten their labels instead of pushing the sort
    control onto a second line. Phones wrap (see the 720px block). */
@@ -520,7 +565,6 @@
   border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line);
   box-shadow: var(--sh-lg);
 }
-.trek-dash .col-detail.docked { max-height: min(66vh, calc(100vh - var(--nav-h) - 60px)); }
 .trek-dash .col-detail-cover { position: relative; height: 116px; flex-shrink: 0; background-size: cover; background-position: center; }
 .trek-dash .col-detail-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .trek-dash .col-detail-cover-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.12) 0%, rgba(0,0,0,.55) 100%); }
@@ -672,3 +716,66 @@
 .trek-dash .col-drawer-head button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--ink-2); }
 .trek-dash .col-drawer-head button:hover { background: var(--surface-2); color: var(--ink); }
 @media (max-width: 720px) { .trek-dash .col-drawer { padding-top: calc(16px + env(safe-area-inset-top, 0px)); } }
+
+/* The list's own order (#1457): a grip in the row's start padding, shown on hover and
+   focus, and a line where a dragged place would land. */
+.trek-dash .col-lrow.can-reorder { position: relative; }
+.trek-dash .col-lgrip {
+  position: absolute; inset-block: 0; inset-inline-start: 0; width: 16px;
+  display: grid; place-items: center; color: var(--ink-3); opacity: 0; cursor: grab;
+  border-radius: var(--r-md) 0 0 var(--r-md); transition: opacity .12s;
+}
+.trek-dash .col-lgrip:active { cursor: grabbing; }
+.trek-dash .col-lrow:hover .col-lgrip, .trek-dash .col-lgrip:focus-visible { opacity: 1; }
+.trek-dash .col-lrow.dragging { opacity: .45; }
+.trek-dash .col-lrow.drop-before::before, .trek-dash .col-lrow.drop-after::after {
+  content: ''; position: absolute; inset-inline: 8px; height: 2px; border-radius: 2px;
+  background: var(--accent); pointer-events: none;
+}
+.trek-dash .col-lrow.drop-before::before { top: -5px; }
+.trek-dash .col-lrow.drop-after::after { bottom: -5px; }
+.trek-dash .col-reorder-note { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; font-size: 12px; color: var(--ink-3); }
+
+/* "All places" (PLC-07/08): a trip or list the place sits in, inside the place sheet. */
+.trek-dash .col-origin { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); text-align: start; cursor: pointer; transition: background .12s, border-color .12s; }
+.trek-dash .col-origin:hover { background: var(--surface); border-color: var(--line-2); }
+.trek-dash .col-origin-chev { flex-shrink: 0; color: var(--ink-3); transition: transform .12s, color .12s; }
+.trek-dash .col-origin:hover .col-origin-chev { color: var(--ink); transform: translateX(2px); }
+[dir="rtl"] .trek-dash .col-origin-chev { transform: scaleX(-1); }
+.trek-dash .col-origin-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.trek-dash .col-origin-ico { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px; background: var(--surface); color: var(--ink-2); box-shadow: var(--sh-xs); }
+.trek-dash .col-origin-title { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.trek-dash .col-origin-title .nm { font-size: 13.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trek-dash .col-origin-title .sub { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+.trek-dash .col-origin-tag { flex-shrink: 0; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--ink-3); background: var(--surface); border: 1px solid var(--line); }
+.trek-dash .col-origin-sub { font-size: 12px; color: var(--ink-3); }
+.trek-dash .col-origin-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.trek-dash .col-origin-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); }
+.trek-dash .col-origin-chip .dim { font-weight: 500; color: var(--ink-3); }
+.trek-dash .col-origin-notes { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px; border-radius: 10px; background: var(--surface); }
+.trek-dash .col-origin-notes .txt { font-size: 13px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; }
+/* The places of "All places" name where they come from at the row's end. */
+.trek-dash .col-lrow-origins { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
+.trek-dash .col-origin-pill { display: inline-flex; align-items: center; gap: 5px; max-width: 170px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); }
+.trek-dash .col-origin-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trek-dash .col-origin-pill.more { color: var(--ink-3); }
+
+/* A saved place's tile holds its average vote on the corner; the category sits before the name. */
+.trek-dash .col-lrow-avatar { position: relative; display: inline-flex; width: 40px; height: 40px; }
+.trek-dash .col-lrow .li .t { display: flex; align-items: center; gap: 6px; }
+.trek-dash .col-lrow .li .t .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trek-dash .col-lrow-caticon { display: inline-flex; flex-shrink: 0; color: var(--cat, var(--accent)); }
+.trek-dash .col-lrow-caticon svg { display: block; }
+/* The average vote on the tile's other corner: an amber star, as on the map's pins, its figure inside. */
+.trek-dash .col-lrow-ratebadge { position: absolute; bottom: -5px; inset-inline-end: -6px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; display: grid; place-items: center; background: #f59e0b; border: 1.5px solid var(--surface); box-sizing: border-box; font-size: 10px; font-weight: 700; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, .45); }
+/* A small action at the end of a sheet section's label, such as confirming a visit. */
+.trek-dash .col-detail-action { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--ink-3); transition: background .12s, color .12s; }
+.trek-dash .col-detail-action:hover { background: var(--surface-2); color: var(--ink); }
+.trek-dash .col-detail-action:disabled { opacity: .5; }
+/* Trips and lists side by side: equal columns of cards of one height, each two lines. */
+.trek-dash .col-origin-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.trek-dash .col-origin-pair > .col-detail-field { min-width: 0; }
+/* The origin tiles: a trip's cover filling its tile, a list's symbol in the list's own colour. */
+.trek-dash .col-origin-ico { overflow: hidden; }
+.trek-dash .col-origin-cover { width: 100%; height: 100%; object-fit: cover; }
+.trek-dash .col-origin-ico-list { background: color-mix(in srgb, var(--list) 16%, var(--surface)); color: var(--list); }

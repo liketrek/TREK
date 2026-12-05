@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
-import { Plus, Pencil, Trash2, Link2Off } from 'lucide-react'
+import { Plus, Pencil, Receipt, Trash2, Link2Off } from 'lucide-react'
 import { useTripStore } from '../../store/tripStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useTranslation } from '../../i18n'
 import CustomSelect from '../shared/CustomSelect'
 import { Tooltip } from '../shared/Tooltip'
 import { fs } from '../shared/DialogShell'
+import { CardHead } from '../shared/dialogParts'
 import { formatMoney } from '../../utils/formatters'
 import { catMeta } from '../Budget/costsCategories'
 import { useExpenseLinks } from './useRecordLinks'
@@ -25,7 +26,7 @@ import type { BudgetItem } from '../../types'
  * Exactly one of reservationId / placeId is set — they are the two sides of the
  * same link, and the block behaves identically on both.
  */
-export function BookingCostsSection({ reservationId, placeId = null, hintKey = 'reservations.createExpenseHint', pendingExpense, onCreate, onEdit, onRemove, labelClassName, customTooltips = false, whiteButtons = false }: {
+export function BookingCostsSection({ reservationId, placeId = null, hintKey = 'reservations.createExpenseHint', pendingExpense, onCreate, onEdit, onRemove, customTooltips = false, whiteButtons = false }: {
   reservationId: number | null
   /** Set instead of reservationId when the block sits in the place form (#1298). */
   placeId?: number | null
@@ -36,8 +37,6 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
   onCreate: () => void
   onEdit: (item: BudgetItem) => void
   onRemove: (item: BudgetItem) => void
-  /** Replaces the block's own label style, so a host form can match its other fields. */
-  labelClassName?: string
   /** Shows the row buttons' hints in the shared Tooltip instead of the native title. */
   customTooltips?: boolean
   /**
@@ -56,7 +55,6 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
   const ownCurrency = (currency: string | null | undefined) => currency || tripCurrency || base
   const { targetId, linked, unlinked, link, unlink } = useExpenseLinks(reservationId, placeId)
 
-  const labelCls = labelClassName ?? 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-content-faint mb-[6px]'
   const rowCls = whiteButtons ? 'bg-surface-card border border-edge-faint' : 'bg-surface-secondary border border-edge'
   const rowStyle = { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10 } as const
   // White, the row's buttons trade the border for the hairline ring and shadow of
@@ -82,8 +80,8 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
     const meta = catMeta(pendingExpense.category)
     const Icon = meta.Icon
     return (
-      <div>
-        <label className={labelCls}>{t('reservations.linkedExpense')}</label>
+      <div className="space-y-3">
+        <CardHead icon={<Receipt size={16} strokeWidth={2} />} title={t('reservations.linkedExpense')} />
         <div className={rowCls} style={rowStyle}>
           <span style={{ width: 26, height: 26, borderRadius: 7, display: 'grid', placeItems: 'center', background: meta.color + '22', color: meta.color, flexShrink: 0 }}><Icon size={14} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -97,8 +95,8 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
   }
 
   return (
-    <div>
-      <label className={labelCls}>{linked.length > 0 ? t('reservations.linkedExpenses') : t('reservations.costsLabel')}</label>
+    <div className="space-y-3">
+      <CardHead icon={<Receipt size={16} strokeWidth={2} />} title={t(linked.length > 0 ? 'reservations.linkedExpenses' : 'reservations.costsLabel')} />
 
       {linked.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>

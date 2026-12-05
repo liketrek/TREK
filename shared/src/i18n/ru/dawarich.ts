@@ -171,7 +171,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped.few': '{count} записи без координат не удалось проверить.',
   'dawarich.bucket.skipped.many': '{count} записей без координат не удалось проверить.',
   'dawarich.bucket.truncated': 'Проверены только первые записи. Запустите ещё раз для остальных.',
-  'dawarich.bucket.visitedFrom': 'Отмечено по вашим записям Dawarich',
   'dawarich.bucket.clearVisit': 'Отменить',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -197,8 +196,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Из Dawarich',
   'dawarich.atlas.range': 'Просмотрен период с {from} по {to}',
 
-  'dawarich.atlas.trigger': 'Желания и страны из ваших записей',
-  'dawarich.atlas.dialogSubtitle': 'Что ваши записи говорят об Атласе',
   'dawarich.atlas.tab.wishes': 'Список желаний',
   'dawarich.atlas.tab.countries': 'Страны',
   'dawarich.atlas.window': 'Просмотрены последние 12 месяцев.',

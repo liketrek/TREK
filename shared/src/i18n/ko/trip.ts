@@ -106,11 +106,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': '이 여행에서만 기능을 켜거나 끕니다. 여행의 모든 사람에게 적용됩니다.',
   'trip.addons.thisTripOnly': '이 여행만',
   'trip.form.coverTitle': '커버 이미지',
-  'trip.form.coverHint': '여행 카드와 플래너 상단에 표시됩니다.',
   'trip.form.aboutTitle': '이름과 설명',
-  'trip.form.aboutHint': '여행의 이름과 내용.',
   'trip.form.whenTitle': '날짜와 통화',
-  'trip.form.whenHint': '여행 기간, 결제 통화, 알림 시점.',
   'trip.tabs.journal': '저널',
   'trip.journal.title': '저널',
   'trip.journal.hint':

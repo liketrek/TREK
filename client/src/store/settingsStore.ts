@@ -7,7 +7,13 @@ import { SUPPORTED_LANGUAGE_CODES } from '../i18n/supportedLanguages'
 import { detectBrowserLanguage } from '../i18n/detectBrowserLanguage'
 import { normalizeTileUrl, stripTileApiKey } from '../utils/tileUrl'
 import { clearTileCache } from '../sync/tilePrefetcher'
+import { cacheAccountSettings, cacheAccountSettingsPatch, cachedAccountSettings } from '../db/cacheAccountSettings'
 import { rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
+import { clearGlEngineFailure } from '../utils/webgl'
+
+function retrySelectedEngine(previous: Settings['map_provider'], next: Settings[keyof Settings]) {
+  if (previous !== next && (next === 'mapbox-gl' || next === 'maplibre-gl')) clearGlEngineFailure(next)
+}
 
 interface SettingsState {
   settings: Settings
@@ -115,6 +121,11 @@ export const DEFAULT_SETTINGS: Settings = {
 // periodic) can all fire a retry at once — collapse them into one in-flight GET.
 let _loadInFlight: Promise<void> | null = null
 
+// The keys the kept answer laid over the defaults while the server was still out
+// (see loadSettings). A key the server then leaves out is one the account no
+// longer sets, so it goes back to its default rather than keeping the old value.
+let _standInKeys: (keyof Settings)[] = []
+
 // Every tile consumer (planner map, journey map, tile prefetcher, the settings
 // preview) reads the template from this store, so the retired
 // {s}.tile.openstreetmap.org host is rewritten here — on the way in from the
@@ -139,15 +150,29 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   loadSettings: async () => {
     if (_loadInFlight !== null) return _loadInFlight
     _loadInFlight = (async () => {
+      // Until the server answers, the settings it answered last time stand in, so
+      // a start without a connection draws the user's own map and units instead
+      // of the defaults (DEFAULT_SETTINGS means Leaflet). Laid only while nothing
+      // newer arrived: once the server answered, its answer is the truth.
+      void cachedAccountSettings().then((kept) => {
+        if (!kept || get().isLoaded) return
+        _standInKeys = Object.keys(kept) as (keyof Settings)[]
+        set((state) => ({ settings: { ...state.settings, ...kept } }))
+      })
       try {
         const data = await settingsApi.get()
         // Rewritten here so the Map settings input already shows the host that
         // still resolves, and persists it on the next save.
         const incoming = withNormalizedTileUrl({ ...data.settings } as Partial<Settings>)
+        const unset = Object.fromEntries(
+          _standInKeys.filter((key) => !(key in incoming)).map((key) => [key, DEFAULT_SETTINGS[key]])
+        ) as Partial<Settings>
+        _standInKeys = []
         set((state) => ({
-          settings: { ...state.settings, ...incoming },
+          settings: { ...state.settings, ...unset, ...incoming },
           isLoaded: true,
         }))
+        void cacheAccountSettings(incoming)
         // The startup redirect runs before this ever resolves, so keep a mirror
         // it can read synchronously on the next launch.
         rememberStartDestination(incoming)
@@ -182,6 +207,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const next =
       key === 'map_tile_url' && typeof value === 'string' ? cleanTileTemplate(value) : value
     if (key === 'carto_api_key' && next !== get().settings.carto_api_key) void clearTileCache()
+    if (key === 'map_provider') retrySelectedEngine(get().settings.map_provider, next)
     set((state) => ({
       settings: { ...state.settings, [key]: next },
     }))
@@ -189,6 +215,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     rememberStartDestination({ [key]: next } as Partial<Settings>)
     try {
       await settingsApi.set(key, next)
+      void cacheAccountSettingsPatch({ [key]: next } as Partial<Settings>)
     } catch (err: unknown) {
       console.error('Failed to save setting:', err)
       throw new Error(getApiErrorMessage(err, 'Error saving setting'))
@@ -215,12 +242,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     if ('carto_api_key' in patch && patch.carto_api_key !== get().settings.carto_api_key) {
       void clearTileCache()
     }
+    retrySelectedEngine(get().settings.map_provider, patch.map_provider)
     set((state) => ({
       settings: { ...state.settings, ...patch },
     }))
     rememberStartDestination(patch)
     try {
       await settingsApi.setBulk(patch)
+      void cacheAccountSettingsPatch(patch)
     } catch (err: unknown) {
       console.error('Failed to save settings:', err)
       throw new Error(getApiErrorMessage(err, 'Error saving settings'))

@@ -91,14 +91,14 @@ describe('useCreateAction', () => {
   });
 
   it('FE-COMP-CREATEACTION-008: collections add a place to the open list on the phone only', () => {
-    const all = at('/collections', true);
+    const all = at('/places', true);
     expect(all.label).toBe('collections.addPlace');
     act(() => all.run());
-    expect(mockNavigate).toHaveBeenLastCalledWith('/collections?create=place');
-    const one = at('/collections/12', true);
+    expect(mockNavigate).toHaveBeenLastCalledWith('/places?create=place');
+    const one = at('/places/12', true);
     act(() => one.run());
-    expect(mockNavigate).toHaveBeenLastCalledWith('/collections/12?create=place');
-    expect(at('/collections/12', false).label).toBe('dashboard.newTrip');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/places/12?create=place');
+    expect(at('/places/12', false).label).toBe('dashboard.newTrip');
   });
 });
 

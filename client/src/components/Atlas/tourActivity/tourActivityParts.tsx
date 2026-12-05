@@ -18,17 +18,9 @@ import { Tooltip } from '../../shared/Tooltip';
 import { FigureBadge } from '../../Tours/paddle/FigureBadge';
 import { TourDayRowPill } from '../../Tours/TourDayRowFacts';
 import { tourDayRowIcon } from '../../Tours/tourDayRowIcon';
-import { typeIcon, typeLabel, type Translate } from './tourActivityReading';
-import { periodYear, type ActivityPeriod, type ActivityType } from './tourActivityStatsModel';
+import { periodLabel, typeIcon, typeLabel } from './tourActivityReading';
+import { type ActivityType } from './tourActivityStatsModel';
 import type { TourActivityStats } from './useTourActivityStats';
-
-/** What a period is called in the filter. */
-function periodLabel(period: ActivityPeriod, t: Translate): string {
-  if (period === 'all') return t('tours.stats.period.all');
-  if (period === 'thisYear') return t('tours.stats.period.thisYear');
-  if (period === 'last12') return t('tours.stats.period.last12');
-  return String(periodYear(period));
-}
 
 /** The period and type filters, as head band pills or quiet ones in a panel. */
 export function ActivityFilters({ stats, quiet = false }: { stats: TourActivityStats; quiet?: boolean }) {

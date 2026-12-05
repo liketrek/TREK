@@ -156,7 +156,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} bejegyzésnek nincs koordinátája, ezért nem volt ellenőrizhető.',
   'dawarich.bucket.skipped.one': '{count} bejegyzésnek nincs koordinátája, ezért nem volt ellenőrizhető.',
   'dawarich.bucket.truncated': 'Csak az első bejegyzések lettek ellenőrizve. Futtasd le újra a többihez.',
-  'dawarich.bucket.visitedFrom': 'A Dawarich-rögzítéseid alapján kipipálva',
   'dawarich.bucket.clearVisit': 'Visszavonás',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -176,8 +175,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'A Dawarichból',
   'dawarich.atlas.range': 'Vizsgált időszak: {from} – {to}',
 
-  'dawarich.atlas.trigger': 'Kívánságok és országok a felvételeidből',
-  'dawarich.atlas.dialogSubtitle': 'Mit mondanak a felvételeid az Atlaszodról',
   'dawarich.atlas.tab.wishes': 'Kívánságlista',
   'dawarich.atlas.tab.countries': 'Országok',
   'dawarich.atlas.window': 'Az elmúlt 12 hónapot néztük át.',

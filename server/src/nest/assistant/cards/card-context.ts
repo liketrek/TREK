@@ -108,9 +108,9 @@ export class AssistantCardContext {
     let categories: Promise<ReadonlyMap<number, string>> | null = null;
     const turn: TurnCards = {
       describe: async (tool, toolCallId, args) => {
-        categories ??= read('list_categories').then(
-          (value) => new Map(categoriesFrom(value).map((category): [number, string] => [category.id, category.name])),
-        );
+        categories ??= (
+          card.categories ? Promise.resolve(card.categories) : read('list_categories').then(categoriesFrom)
+        ).then((list) => new Map(list.map((category): [number, string] => [category.id, category.name])));
         const ctx = this.contextOf(card, await categories, locale, today, hintOf);
         const loaded = await loadFor(writeToolOf(tool, args), args, read);
         return describeToolCall(tool, toolCallId, args, ctx, loaded);

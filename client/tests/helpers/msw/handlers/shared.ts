@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { buildTrip, buildDay, buildPlace } from '../../factories';
 
 export const sharedHandlers = [
+  http.post('/api/public/journey/:token/view', () => HttpResponse.json({ success: true })),
   http.get('/api/shared/:token', ({ params }) => {
     const { token } = params;
 

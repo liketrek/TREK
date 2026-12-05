@@ -148,6 +148,10 @@ function rowOf(name: string): HTMLElement {
   return up(cardOf(name), 1)
 }
 
+function budgetSummary() {
+  return screen.getByText('budget.title').closest('summary') as HTMLElement
+}
+
 describe('MCostsTab', () => {
   beforeEach(async () => {
     // A settlement read online stays on the device and answers when the network
@@ -174,6 +178,7 @@ describe('MCostsTab', () => {
   })
 
   it('FE-MOB-COSTT-002: sums the hero totals across currencies', async () => {
+    setSizeClass('split')
     await renderTab()
     const hero = up(screen.getByText('costs.totalSpend'), 1)
     expect(hero.textContent).toContain('$185.00')
@@ -191,14 +196,14 @@ describe('MCostsTab', () => {
 
   it('FE-MOB-COSTT-004: reports the unpaid expenses as outstanding', async () => {
     await renderTab()
-    const block = up(screen.getByText('costs.outstanding'), 2)
+    const block = budgetSummary()
     expect(block.textContent).toContain('1')
     expect(block.textContent).toContain('$25.00')
   })
 
   it('FE-MOB-COSTT-005: hides the outstanding block when everything is paid', async () => {
     await renderTab(planner({ budgetItems: [RAMEN, TAXI] }))
-    expect(screen.queryByText('costs.outstanding')).not.toBeInTheDocument()
+    expect(within(budgetSummary()).queryByText(/costs\.outstandingItems/)).not.toBeInTheDocument()
   })
 
   it('FE-MOB-COSTT-006: lists the settle-up flows and names the participants', async () => {
@@ -223,21 +228,17 @@ describe('MCostsTab', () => {
     expect(within(settle).getByAltText('')).toHaveAttribute('src', '/uploads/avatars/ada.png')
   })
 
-  it('FE-MOB-COSTT-008: collapses and reopens the settle-up card', async () => {
+  it('FE-MOB-COSTT-008: shows balances without a second collapse control', async () => {
     await renderTab()
-    // The header is a real <button> now, so Enter/Space activation is the
-    // browser's job — no key handler of our own left to exercise.
-    const head = screen.getByRole('button', { name: /costs\.settleUp/ })
-    expect(head).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.click(head)
-    expect(screen.queryByText('costs.balances')).not.toBeInTheDocument()
-    fireEvent.click(head)
+    fireEvent.click(budgetSummary())
+    expect(screen.getByRole('heading', { name: /costs\.settleUp/ })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /costs\.settleUp/ })).not.toBeInTheDocument()
     expect(screen.getByText('costs.balances')).toBeInTheDocument()
   })
 
   it('FE-MOB-COSTT-009: celebrates a settlement without open flows', async () => {
     serveSettlement({ balances: SETTLEMENT.balances, flows: [] })
-    await renderTab()
+    await renderTab(planner({ budgetItems: [RAMEN, TAXI] }))
     expect(screen.getByText('costs.everyoneSquare')).toBeInTheDocument()
     expect(screen.getByText('costs.nothingOutstanding')).toBeInTheDocument()
     expect(up(screen.getByText('costs.youOwe'), 1).textContent).toContain('$0.00')
@@ -247,7 +248,7 @@ describe('MCostsTab', () => {
     serveSettlement(null, true)
     render(<MCostsTab planner={planner()} shell={buildShell()} />)
     await waitFor(() => expect(settlementBases).toEqual(['USD']))
-    expect(screen.getByText('costs.everyoneSquare')).toBeInTheDocument()
+    expect(screen.queryByText('costs.everyoneSquare')).not.toBeInTheDocument()
     const settle = up(screen.getByText('costs.settleUp'), 3)
     expect(within(settle).getAllByText('$0.00')).toHaveLength(3)
   })
@@ -264,9 +265,10 @@ describe('MCostsTab', () => {
 
   it('FE-MOB-COSTT-012: shows the empty panel without any expense', async () => {
     await renderTab(planner({ budgetItems: [] }))
-    expect(screen.getByText('costs.noCategories')).toBeInTheDocument()
+    expect(screen.queryByText('costs.byCategory')).not.toBeInTheDocument()
     expect(screen.getByText('costs.emptyText')).toBeInTheDocument()
-    expect(up(screen.getByText('costs.totalSpend'), 1).textContent).toContain('$0.00')
+    expect(screen.queryByText('costs.totalSpend')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'costs.addExpense' })).toBeInTheDocument()
   })
 
   it('FE-MOB-COSTT-013: groups the expenses by day with a per-day total', async () => {
@@ -331,6 +333,7 @@ describe('MCostsTab', () => {
 
   it('FE-MOB-COSTT-020: segments the list into mine and owed', async () => {
     await renderTab()
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
     const mine = screen.getByRole('button', { name: 'costs.filter.mine' })
     fireEvent.click(mine)
     expect(mine).toHaveAttribute('aria-pressed', 'true')
@@ -348,48 +351,47 @@ describe('MCostsTab', () => {
 
   it('FE-MOB-COSTT-021: filters by a category that is actually in use', async () => {
     await renderTab()
-    const trigger = screen.getByText('costs.filter.allCategories').closest('button') as HTMLElement
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
+    const trigger = screen.getByRole('button', { name: 'costs.category' })
     fireEvent.click(trigger)
-    const menu = up(trigger, 1).nextElementSibling as HTMLElement
-    const options = within(menu).getAllByRole('button').map(b => b.textContent)
-    expect(options).toEqual([
+    const menu = screen.getByRole('group', { name: 'costs.category' })
+    expect(within(menu).getAllByRole('button').map(button => button.textContent)).toEqual([
       'costs.filter.allCategories', 'costs.cat.food', 'costs.cat.transport', 'costs.cat.activities', 'costs.cat.shopping',
     ])
-
-    fireEvent.click(within(menu).getByText('costs.cat.activities'))
+    fireEvent.click(within(menu).getByRole('button', { name: 'costs.cat.activities' }))
     expect(screen.getByText('Museum')).toBeInTheDocument()
     expect(screen.queryByText('Ramen')).not.toBeInTheDocument()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
 
-    fireEvent.click(trigger)
-    fireEvent.click(within(up(trigger, 1).nextElementSibling as HTMLElement).getByText('costs.filter.allCategories'))
+    fireEvent.click(screen.getByRole('button', { name: 'reservations.resetFilters' }))
     expect(screen.getByText('Ramen')).toBeInTheDocument()
   })
 
   it('FE-MOB-COSTT-022: filters by expense day, labelling known days with their number', async () => {
     await renderTab()
-    const trigger = screen.getByText('costs.filter.allDays').closest('button') as HTMLElement
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
+    const trigger = screen.getByRole('button', { name: 'costs.day' })
     fireEvent.click(trigger)
-    const menu = up(trigger, 1).nextElementSibling as HTMLElement
-    expect(within(menu).getAllByRole('button').map(b => b.textContent)).toEqual([
+    const menu = screen.getByRole('group', { name: 'costs.day' })
+    expect(within(menu).getAllByRole('button').map(button => button.textContent)).toEqual([
       'costs.filter.allDays', 'Apr 30', 'dayplan.dayN:2 · May 2',
     ])
 
-    fireEvent.click(within(menu).getByText('dayplan.dayN:2 · May 2'))
+    fireEvent.click(within(menu).getByRole('button', { name: 'dayplan.dayN:2 · May 2' }))
     expect(screen.getByText('Ramen')).toBeInTheDocument()
     expect(screen.getByText('Taxi')).toBeInTheDocument()
     expect(screen.queryByText('Museum')).not.toBeInTheDocument()
-    expect(trigger.textContent).toBe('dayplan.dayN:2 · May 2')
+    expect(trigger).toHaveTextContent('dayplan.dayN:2 · May 2')
   })
 
-  it('FE-MOB-COSTT-023: only one filter menu is open at a time', async () => {
+  it('FE-MOB-COSTT-023: keeps filter controls in one popup beside the search', async () => {
     await renderTab()
-    const catTrigger = screen.getByText('costs.filter.allCategories').closest('button') as HTMLElement
-    const dayTrigger = screen.getByText('costs.filter.allDays').closest('button') as HTMLElement
-    fireEvent.click(catTrigger)
-    fireEvent.click(dayTrigger)
-    expect(catTrigger).toHaveAttribute('aria-expanded', 'false')
-    expect(dayTrigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'costs.category' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'costs.day' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
+    const dialog = screen.getByRole('dialog', { name: 'places.filters' })
+    expect(within(dialog).getByRole('button', { name: 'costs.category' })).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'costs.day' })).toBeVisible()
   })
 
   it('FE-MOB-COSTT-024b: edit and delete on a row name the expense (#2604)', async () => {
@@ -476,7 +478,7 @@ describe('MCostsTab', () => {
     await renderTab()
     fireEvent.click(screen.getByRole('button', { name: 'costs.addPayment' }))
     const dialog = screen.getByRole('dialog', { name: 'costs.addPayment' })
-    const submit = within(dialog).getByRole('button', { name: 'costs.addPayment' })
+    const submit = within(dialog).getByRole('button', { name: 'common.add' })
     expect(submit).toBeDisabled()
 
     fireEvent.change(within(dialog).getByPlaceholderText('0.00'), { target: { value: '12,5' } })
@@ -492,14 +494,15 @@ describe('MCostsTab', () => {
     await renderTab(p)
     fireEvent.click(screen.getByRole('button', { name: 'costs.addPayment' }))
     const dialog = screen.getByRole('dialog', { name: 'costs.addPayment' })
-    const submit = within(dialog).getByRole('button', { name: 'costs.addPayment' })
+    const submit = within(dialog).getByRole('button', { name: 'common.add' })
     fireEvent.change(within(dialog).getByPlaceholderText('0.00'), { target: { value: '5' } })
 
-    const toGroup = within(dialog).getByText('costs.to').nextElementSibling as HTMLElement
-    fireEvent.click(within(toGroup).getByText('costs.you'))
+    fireEvent.click(within(dialog).getByRole('button', { name: /^costs\.to:/ }))
+    fireEvent.click(within(screen.getByRole('group', { name: /^costs\.to:/ })).getByRole('button', { name: 'costs.you' }))
     expect(submit).toBeDisabled()
 
-    fireEvent.click(within(within(dialog).getByText('costs.to').nextElementSibling as HTMLElement).getByText('Ada'))
+    fireEvent.click(within(dialog).getByRole('button', { name: /^costs\.to:/ }))
+    fireEvent.click(within(screen.getByRole('group', { name: /^costs\.to:/ })).getByRole('button', { name: 'Ada' }))
     expect(submit).toBeEnabled()
     fireEvent.click(submit)
     await waitFor(() => expect(p.toast.error).toHaveBeenCalledWith('common.unknownError'))
@@ -511,7 +514,7 @@ describe('MCostsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'costs.addPayment' }))
     const dialog = screen.getByRole('dialog', { name: 'costs.addPayment' })
     fireEvent.change(within(dialog).getByPlaceholderText('0.00'), { target: { value: '5' } })
-    expect(within(dialog).getByRole('button', { name: 'costs.addPayment' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'common.add' })).toBeDisabled()
   })
 
   it('FE-MOB-COSTT-032: a read-only member gets no add, edit or delete affordances', async () => {
@@ -524,15 +527,15 @@ describe('MCostsTab', () => {
 
   it('FE-MOB-COSTT-033: resets the day filter back to all days', async () => {
     await renderTab()
-    const trigger = screen.getByText('costs.filter.allDays').closest('button') as HTMLElement
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
+    const trigger = screen.getByRole('button', { name: 'costs.day' })
     fireEvent.click(trigger)
-    fireEvent.click(within(up(trigger, 1).nextElementSibling as HTMLElement).getByText('Apr 30'))
+    fireEvent.click(within(screen.getByRole('group', { name: 'costs.day' })).getByRole('button', { name: 'Apr 30' }))
     expect(screen.queryByText('Ramen')).not.toBeInTheDocument()
 
-    fireEvent.click(trigger)
-    fireEvent.click(within(up(trigger, 1).nextElementSibling as HTMLElement).getByText('costs.filter.allDays'))
+    fireEvent.click(screen.getByRole('button', { name: 'reservations.resetFilters' }))
     expect(screen.getByText('Ramen')).toBeInTheDocument()
-    expect(trigger.textContent).toBe('costs.filter.allDays')
+    expect(trigger).toHaveTextContent('costs.filter.allDays')
   })
 
   it('FE-MOB-COSTT-034: dismisses the payment sheet without recording anything', async () => {
@@ -540,8 +543,8 @@ describe('MCostsTab', () => {
     await renderTab()
     fireEvent.click(screen.getByRole('button', { name: 'costs.addPayment' }))
     const dialog = screen.getByRole('dialog', { name: 'costs.addPayment' })
-    const fromGroup = within(dialog).getByText('costs.from').nextElementSibling as HTMLElement
-    fireEvent.click(within(fromGroup).getByText('Bob'))
+    fireEvent.click(within(dialog).getByRole('button', { name: /^costs\.from:/ }))
+    fireEvent.click(within(screen.getByRole('group', { name: /^costs\.from:/ })).getByRole('button', { name: 'Bob' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'common.cancel' }))
     expect(create).not.toHaveBeenCalled()
     expect(settlementBases).toHaveLength(1)
@@ -574,7 +577,7 @@ describe('MCostsTab', () => {
     render(<MCostsTab planner={planner()} shell={buildShell()} />)
     await screen.findByText('+£12.50')
     expect(settlementBases).toEqual(['GBP'])
-    expect(up(screen.getByText('costs.totalSpend'), 1).textContent).toContain('£92.50')
+    expect(budgetSummary()).toHaveTextContent('£92.50')
   })
 
   it('FE-MOB-COSTT-038: renders a recorded settlement payment inline with the day it was made on', async () => {
@@ -694,6 +697,7 @@ describe('MCostsTab', () => {
     serveSettlement({ ...SETTLEMENT, settlements: [mine, others] })
     await renderTab()
     expect(screen.getAllByText('costs.payment')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'costs.filter.owed' }))
     expect(screen.queryByText('costs.payment')).not.toBeInTheDocument()
@@ -800,7 +804,7 @@ describe('MCostsTab', () => {
     expect(within(card).getByText('$801.76')).toBeInTheDocument()
     // Each share is half of the dollars typed, the figure the balances net (#2965).
     expect(within(card).getAllByText('$400.88')).toHaveLength(2)
-    expect(up(screen.getByText('costs.totalSpend'), 1).textContent).toContain('$801.76')
+    expect(budgetSummary()).toHaveTextContent('$801.76')
     expect(screen.getByText('costs.spent:$801.76')).toBeInTheDocument()
 
     expect(screen.getAllByText('costs.payment')).toHaveLength(2)
@@ -831,7 +835,7 @@ describe('MCostsTab', () => {
     expect(within(card).getByText('$12,345.67')).toBeInTheDocument()
     expect(within(card).queryByText(/^\$12,345\.67 →/)).toBeNull()
     expect(screen.getByText('costs.spent:$12,345.67')).toBeInTheDocument()
-    expect(up(screen.getByText('costs.totalSpend'), 1).textContent).toContain('$12,345.67')
+    expect(budgetSummary()).toHaveTextContent('$12,345.67')
   })
 
   // The server could not fetch rates, so the museum's pounds never froze one and the
@@ -898,7 +902,7 @@ describe('MCostsTab', () => {
     await renderTab()
     fireEvent.click(screen.getByRole('button', { name: 'costs.addPayment' }))
     const dialog = screen.getByRole('dialog', { name: 'costs.addPayment' })
-    const submit = within(dialog).getByRole('button', { name: 'costs.addPayment' })
+    const submit = within(dialog).getByRole('button', { name: 'common.add' })
     fireEvent.change(within(dialog).getByPlaceholderText('0.00'), { target: { value: '12,5' } })
     expect(submit).toBeEnabled()
 
@@ -947,6 +951,18 @@ describe('MCostsTab', () => {
     expect(within(expenses).getByRole('heading', { name: 'costs.expenses' })).toBeInTheDocument()
   })
 
+  it('shows the expenses before opening budget details in the phone layout', async () => {
+    setSizeClass('compact')
+    await renderTab()
+    expect(screen.getByText('Ramen')).toBeVisible()
+    expect(screen.getByText('costs.byCategory')).not.toBeVisible()
+    fireEvent.click(budgetSummary())
+    expect(screen.getByText('costs.byCategory')).toBeVisible()
+    const summary = budgetSummary().parentElement
+    if (!summary) throw new Error('Expected the budget summary')
+    expect(within(summary).getAllByText('$185.00')).toHaveLength(1)
+  })
+
   it('FE-MOB-COSTT-055: in Arabic a signed balance and an amount read as one left-to-right run, and a payment names who paid whom in reading order', async () => {
     const payment = { id: 503, from_user_id: 3, to_user_id: 1, amount: 15, currency: 'USD', created_at: '2026-06-15T09:00:00Z' }
     serveSettlement({ ...SETTLEMENT, settlements: [payment] })
@@ -975,7 +991,7 @@ describe('MCostsTab', () => {
     const solo = planner({ tripMembers: [MEMBERS[0]] as unknown as TripPlanner['tripMembers'], budgetItems: [TAXI, SOUVENIR] })
     render(<MCostsTab planner={solo} shell={buildShell()} />)
     await waitFor(() => expect(settlementBases).toEqual(['USD']))
-    expect(screen.getByText('costs.totalSpend')).toBeInTheDocument()
+    expect(budgetSummary()).toBeInTheDocument()
     expect(screen.getByText('costs.byCategory')).toBeInTheDocument()
     for (const key of ['costs.yourShare', 'costs.youOwe', 'costs.outstanding', 'costs.settleUp', 'costs.finalBudget', 'costs.filter.mine', 'costs.unfinished']) {
       expect(screen.queryByText(key)).not.toBeInTheDocument()
@@ -984,30 +1000,24 @@ describe('MCostsTab', () => {
     expect(screen.getByText('Souvenirs')).toBeInTheDocument()
   })
 
-  it('FE-MOB-COSTT-057: a trip that keeps totals only leaves out what is owed, and its switch turns splitting back on (#1714)', async () => {
-    const updateTrip = vi.fn(async () => TRIP)
-    useTripStore.setState({ updateTrip })
+  it('FE-MOB-COSTT-057: totals-only trips omit split details and the setting lives outside the ledger', async () => {
     render(<MCostsTab planner={planner({ trip: { ...TRIP, costs_mode: 'totals' } as Trip })} shell={buildShell()} />)
     await waitFor(() => expect(settlementBases).toEqual(['USD']))
     for (const key of ['costs.youOwe', 'costs.settleUp', 'costs.finalBudget', 'costs.filter.mine', 'costs.unfinished']) {
       expect(screen.queryByText(key)).not.toBeInTheDocument()
     }
-    const toggle = screen.getByRole('button', { name: 'costs.mode.label' })
-    expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText('costs.mode.hintTotals')).toBeInTheDocument()
-    fireEvent.click(toggle)
-    await waitFor(() => expect(updateTrip).toHaveBeenCalledWith(7, { costs_mode: 'split' }))
+    expect(screen.queryByRole('switch', { name: 'costs.mode.label' })).not.toBeInTheDocument()
   })
 
   it('FE-MOB-COSTT-058: a tapped category leaves the total and is named, and Count all brings it back (#2819)', async () => {
     await renderTab()
-    const total = () => up(screen.getByText('costs.totalSpend'), 1)
+    const total = budgetSummary
     const before = total().textContent
     expect(screen.queryByText('costs.breakdown.countAll')).not.toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: /^costs\.breakdown\.leaveOut:/ })[0])
     expect(total().textContent).not.toBe(before)
     expect(within(total()).getByText(/^costs\.breakdown\.leftOut:/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^costs\.breakdown\.countIn:/ })).toHaveClass('opacity-45')
+    expect(screen.getByRole('button', { name: /^costs\.breakdown\.countIn:/ })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(screen.getByText('costs.breakdown.countAll'))
     expect(total().textContent).toBe(before)
     expect(screen.queryByRole('button', { name: /^costs\.breakdown\.countIn:/ })).not.toBeInTheDocument()
@@ -1020,7 +1030,9 @@ describe('MCostsTab', () => {
       const picker = screen.getByRole('button', { name: 'Show amounts in' })
       expect(picker).toHaveTextContent('USD')
       fireEvent.click(picker)
-      fireEvent.click(await screen.findByText(/^GBP\s/))
+      const sheet = screen.getByRole('dialog', { name: 'Show amounts in' })
+      fireEvent.change(within(sheet).getByRole('searchbox', { name: 'Search' }), { target: { value: 'GBP' } })
+      fireEvent.click(within(sheet).getByRole('button', { name: /^GBP\s/ }))
       await waitFor(() => expect(settlementBases).toContain('GBP'))
     } finally {
       localStorage.removeItem('trek:costs-currency:7')

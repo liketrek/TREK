@@ -49,6 +49,18 @@ const gr: NotificationLocale = {
       title: 'Πρόσκληση σε συλλογή',
       body: `Ο/Η ${p.actor} σας προσκάλεσε να μοιραστείτε μια συλλογή. Ανοίξτε το TREK για να αποδεχτείτε ή να απορρίψετε.`,
     }),
+    journey_invite: (p) => ({
+      title: `Πρόσκληση σε ταξίδι: "${p.journey}"`,
+      body: `Ο χρήστης ${p.actor} σας πρόσθεσε στο ταξίδι "${p.journey}". Ανοίξτε το TREK για να το δείτε.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Νέο σχόλιο στο "${p.journey}"`,
+      body: `Ο χρήστης ${p.actor} σχολίασε το "${p.entry}" στο ταξίδι "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Νέα στο "${p.journey}"`,
+      body: `Υπάρχει κάτι νέο να διαβάσετε στο ταξίδι "${p.journey}".`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'el', {
         one: `${p.count} φωτογραφία κοινοποιήθηκε`,
@@ -123,6 +135,17 @@ const gr: NotificationLocale = {
     ctaIntro: 'Επαναφορά κωδικού',
     expiry: 'Αυτός ο σύνδεσμος λήγει σε 60 λεπτά.',
     ignore: 'Εάν δεν ζητήσατε αυτή την αλλαγή, μπορείτε να αγνοήσετε αυτό το μήνυμα — ο κωδικός σας δεν θα αλλάξει.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Επιβεβαιώστε τη συνδρομή σας στο "{journey}"',
+    confirmBody:
+      'Ζητήσατε να λαμβάνετε email όταν εμφανίζεται κάτι νέο στο ταξίδι "{journey}". Επιβεβαιώστε τη διεύθυνσή σας για να ξεκινήσετε. Αν δεν ήσασταν εσείς, αγνοήστε αυτό το email και δεν θα σταλεί τίποτα άλλο.',
+    confirmCta: 'Επιβεβαίωση συνδρομής',
+    digestSubject: 'Νέα στο "{journey}"',
+    digestIntro: 'Υπάρχει κάτι νέο να διαβάσετε στο "{journey}":',
+    digestCta: 'Διαβάστε το ταξίδι',
+    footer: 'Λαμβάνετε αυτό το email επειδή ακολουθείτε αυτό το ταξίδι.',
+    unsubscribe: 'Διαγραφή συνδρομής',
   },
 };
 

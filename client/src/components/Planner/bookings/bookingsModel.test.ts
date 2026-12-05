@@ -293,12 +293,12 @@ describe('groupReservations', () => {
     const after = buildReservation({ id: 7206, reservation_time: '2025-07-01T10:00' });
     const undated = buildReservation({ id: 7207 });
     const groups = groupReservations([undated, after, confirmed, pending, before], 'day', days, '2025-06-01', '2025-06-03', labels);
-    expect(groups.map(g => [g.id, g.label, g.sub, g.items.map(r => r.id)])).toEqual([
-      ['before', 'Before the trip', undefined, [7205]],
-      ['day-501', 'Day 1', 'on 2025-06-01  Arrival', [7201]],
-      ['day-502', 'Day 2', 'on 2025-06-02', [7202]],
-      ['after', 'After the trip', undefined, [7206]],
-      ['undated', 'No date', undefined, [7207]],
+    expect(groups.map(g => [g.id, g.label, g.dayDate, g.dayTitle, g.items.map(r => r.id)])).toEqual([
+      ['before', 'Before the trip', undefined, undefined, [7205]],
+      ['day-501', 'Day 1', 'on 2025-06-01', 'Arrival', [7201]],
+      ['day-502', 'Day 2', 'on 2025-06-02', undefined, [7202]],
+      ['after', 'After the trip', undefined, undefined, [7206]],
+      ['undated', 'No date', undefined, undefined, [7207]],
     ]);
   });
 
@@ -306,16 +306,16 @@ describe('groupReservations', () => {
     const onDay = buildReservation({ id: 7208, reservation_time: '2025-06-03T08:00' });
     const offDays = buildReservation({ id: 7209, reservation_time: '2025-06-10T08:00' });
     const groups = groupReservations([onDay, offDays], 'day', days, null, null, labels);
-    expect(groups.map(g => [g.id, g.label, g.sub])).toEqual([
-      ['day-503', 'Day 3', 'on 2025-06-03  Hike'],
-      ['date-2025-06-10', 'on 2025-06-10', undefined],
+    expect(groups.map(g => [g.id, g.label, g.dayDate, g.dayTitle])).toEqual([
+      ['day-503', 'Day 3', 'on 2025-06-03', 'Hike'],
+      ['date-2025-06-10', 'on 2025-06-10', undefined, undefined],
     ]);
   });
 
   it('FE-PLANNER-BKMODEL-036: a day without date or title has no second part', () => {
     const bare = buildDay({ id: 505, day_number: 5, date: null, title: null });
     const r = buildReservation({ id: 7210, day_id: 505, reservation_time: '2025-06-02T10:00' });
-    expect(groupReservations([r], 'day', [bare], null, null, labels)[0]).toMatchObject({ id: 'day-505', label: 'Day 5', sub: undefined });
+    expect(groupReservations([r], 'day', [bare], null, null, labels)[0]).toMatchObject({ id: 'day-505', label: 'Day 5', dayDate: undefined, dayTitle: undefined });
   });
 });
 

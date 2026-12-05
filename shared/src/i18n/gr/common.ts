@@ -1,6 +1,7 @@
 import type { TranslationStrings } from '../types';
 
 const common: TranslationStrings = {
+  'common.create': 'Δημιουργία',
   'common.save': 'Αποθήκευση',
   'common.showMore': 'Εμφάνιση περισσότερων',
   'common.showLess': 'Εμφάνιση λιγότερων',
@@ -54,7 +55,6 @@ const common: TranslationStrings = {
   'common.change': 'Αλλαγή',
   'common.uploading': 'Μεταφόρτωση...',
   'common.backToPlanning': 'Πίσω στον Σχεδιασμό',
-  'common.reset': 'Επαναφορά',
   'common.expand': 'Επέκταση',
   'common.collapse': 'Σύμπτυξη',
   'common.copy': 'Αντιγραφή',

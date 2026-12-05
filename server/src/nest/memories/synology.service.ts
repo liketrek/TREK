@@ -848,7 +848,7 @@ export class SynologyService {
     userId: number,
     targetUserId: number,
     photoId: string,
-    kind: 'thumbnail' | 'original',
+    kind: 'thumbnail' | 'preview' | 'original',
     size?: string,
     passphrase?: string,
   ): Promise<void> {
@@ -878,8 +878,9 @@ export class SynologyService {
     // Use Thumbnail API for both thumbnail and original — avoids serving raw HEIC files
     // (original uses xl size to get a full-resolution JPEG-compatible render).
     // Thumbnail default is 'm' (~320px) — 'sm' (240px) looked pixelated on
-    // the journey grid on retina screens.
-    const resolvedSize = kind === 'original' ? 'xl' : size || 'm';
+    // the journey grid on retina screens. A preview is the large tiles' 'xl'
+    // (#2874), whatever size the caller named.
+    const resolvedSize = kind === 'thumbnail' ? size || 'm' : 'xl';
     const params = new URLSearchParams({
       api: 'SYNO.Foto.Thumbnail',
       method: 'get',

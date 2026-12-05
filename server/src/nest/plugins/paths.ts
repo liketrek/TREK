@@ -182,6 +182,8 @@ export function pluginPermissionArgs(pluginId: string): string[] {
   const codeRoot = serverCodeRoot();
   return [
     '--permission',
+    // Built-in SQLite is outside Node's filesystem allowlist. Plugins use ctx.db.
+    '--no-experimental-sqlite',
     `--allow-fs-read=${codeRoot}`,
     // The server package.json sits one level above dist and Node reads it to
     // resolve the child's module type. Grant just that file — never its dir,

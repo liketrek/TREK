@@ -11,3 +11,4 @@ e2e/help/media.env
 # The native apps' address screen (npm run build:native), copied into
 # android/ and ios/ by `cap sync`
 native-dist/
+native-sandbox-dist/

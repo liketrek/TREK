@@ -119,7 +119,7 @@ describe('TripPlacePicker (PR1-10)', () => {
     expect(screen.getAllByTestId('trip-place-candidate')).toHaveLength(1);
     fireEvent.change(screen.getByPlaceholderText('tours.placePicker.search'), { target: { value: 'zzz' } });
     expect(screen.getByText('tours.placePicker.noMatch')).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByTestId('trip-place-picker'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByPlaceholderText('tours.placePicker.search'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
   });
 

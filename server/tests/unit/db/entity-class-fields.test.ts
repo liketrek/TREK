@@ -67,7 +67,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 //   id, transport, mailbox; mail_ingest_messages: id, transport, dedupe_hash, user_id, size; mail_ingest_candidates:
 //   id, message_id, user_id (each row is written whole by the mail import, which always knows all of them).
 // + trip_addon_overrides: trip_id, addon_id, enabled (an override is only ever written whole, by the trip owner).
-const KNOWN_UNINITIALISED_NOT_NULL_SCALARS = 635;
+// + user_places: id, user_id, name; user_place_links: id, user_place_id, user_id; user_place_merges: id, user_id,
+//   leading_id, merged_id, moved_link_ids; user_place_merge_dismissals: id, user_id, key_a, key_b;
+//   trip_collection_links: id, trip_id, collection_id (each row is written whole by the places library or the trip).
+// + place_change_log: id, field (a change is only ever written whole, by the history of a place's details).
+// + place_activity_links: id (a link is only ever written whole, by the place it names an activity for).
+// + journey_entry_comments: id, entry_id, journey_id, body (a comment is only ever written whole, by the journey's comments).
+// + journey_share_subscribers: id, share_token_id, email, confirm_token, unsubscribe_token (an address is only ever
+//   written whole, when a reader follows a share link).
+const KNOWN_UNINITIALISED_NOT_NULL_SCALARS = 665;
 
 describe('entity class fields never carry a NaN initialiser (task-4-review-shape.md, Important 1)', () => {
   it('CLASSFIELD-001: new X() has no own property whose value is NaN, across all 133 entities', () => {

@@ -1,8 +1,10 @@
 import {
+  collectionCopyToTripRequestSchema,
   collectionDeleteManyRequestSchema,
   collectionItemsRequestSchema,
   collectionMembershipSchema,
   collectionPlacesPageRequestSchema,
+  collectionPlacesReorderRequestSchema,
   collectionPlaceUpdateRequestSchema,
   collectionReorderRequestSchema,
   COLLECTION_PLACES_PAGE_DEFAULT,
@@ -159,5 +161,45 @@ describe('collectionPlacesPageRequestSchema', () => {
       expect(collectionPlacesPageRequestSchema.safeParse(page).success, JSON.stringify(page)).toBe(false);
     }
     expect(COLLECTION_PLACES_PAGE_DEFAULT).toBe(100);
+  });
+});
+
+describe('collectionCopyToTripRequestSchema', () => {
+  // D9: notes and tags only travel when asked for, so an older body still parses and carries neither.
+  it('takes the old body as it was, and the two opt-ins beside it', () => {
+    expect(collectionCopyToTripRequestSchema.parse({ trip_id: 3, place_ids: [1] })).toEqual({
+      trip_id: 3,
+      place_ids: [1],
+    });
+    const full = { trip_id: 3, place_ids: [1, 2], force: true, include_notes: true, tag_ids: [7, 8] };
+    expect(collectionCopyToTripRequestSchema.parse(full)).toEqual(full);
+  });
+
+  it('refuses a fractional tag id and more than 50 of them', () => {
+    expect(collectionCopyToTripRequestSchema.safeParse({ trip_id: 3, place_ids: [1], tag_ids: [1.5] }).success).toBe(
+      false,
+    );
+    const many = Array.from({ length: 51 }, (_, i) => i + 1);
+    expect(collectionCopyToTripRequestSchema.safeParse({ trip_id: 3, place_ids: [1], tag_ids: many }).success).toBe(
+      false,
+    );
+  });
+
+  // PLC-21: a list's tags (its labels) travel the same way, by their own ids.
+  it('takes the list tags to bring, and refuses a fractional one or more than 50', () => {
+    const body = { trip_id: 3, place_ids: [1], label_ids: [4, 5] };
+    expect(collectionCopyToTripRequestSchema.parse(body)).toEqual(body);
+    expect(collectionCopyToTripRequestSchema.safeParse({ ...body, label_ids: [1.5] }).success).toBe(false);
+    const many = Array.from({ length: 51 }, (_, i) => i + 1);
+    expect(collectionCopyToTripRequestSchema.safeParse({ ...body, label_ids: many }).success).toBe(false);
+  });
+});
+
+describe('collectionPlacesReorderRequestSchema', () => {
+  // PLC-03: a list's places in the order its members want them.
+  it('takes the ids in order and refuses an empty list or a fractional id', () => {
+    expect(collectionPlacesReorderRequestSchema.parse({ orderedIds: [5, 3, 4] })).toEqual({ orderedIds: [5, 3, 4] });
+    expect(collectionPlacesReorderRequestSchema.safeParse({ orderedIds: [] }).success).toBe(false);
+    expect(collectionPlacesReorderRequestSchema.safeParse({ orderedIds: [1.5] }).success).toBe(false);
   });
 });

@@ -1,11 +1,17 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, ChevronUp, Users } from 'lucide-react'
 import type { ReservationTraveler } from '@trek/shared'
 import { avatarSrc } from '../../../../utils/avatarSrc'
 import GuestBadge from '../../../../components/shared/GuestBadge'
 import PluginFrame from '../../../../components/Plugins/PluginFrame'
 import { useReservationDetailPlugins } from '../../../../components/Planner/bookings/useReservationDetailPlugins'
 import { useIsSplit } from '../../../../hooks/sizeClass'
+import { useTranslation } from '../../../../i18n'
+import MIconBtn from '../../../components/MIconBtn'
+import MBadge from '../../../components/MBadge'
+import MSheet from '../../../components/MSheet'
+import { FormSheetBody, FormSheetHeader, FormSheetSection } from '../sheets/PlSheetChrome'
+import { TripMemberAvatar } from '../../../../components/Trips/TripMemberAvatar'
 
 /**
  * Scroll body shared by the list-style trip tabs (transports, bookings, costs,
@@ -73,7 +79,7 @@ export function CardGrid({ children }: { children: ReactNode }) {
  * reader keeps their place: the row at the top of the list stays at the top.
  */
 export function TabPanes({ aside, asideLabel, children }: { aside: ReactNode; asideLabel: string; children: ReactNode }) {
-  const split = useIsSplit()
+  const split = useIsSplit() && aside != null
   const body = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   // How far the list has moved under the top edge of its scroll body, read on
@@ -104,13 +110,13 @@ export function TabPanes({ aside, asideLabel, children }: { aside: ReactNode; as
             : `min-h-0 flex-1 overflow-x-hidden overflow-y-auto ${TAB_INSETS} wide:[&>*]:mx-auto wide:[&>*]:max-w-[760px]`
         }
       >
-        <div
+        {aside != null && <div
           role={split ? 'complementary' : undefined}
           aria-label={split ? asideLabel : undefined}
           className={split ? `m-pane-aside min-h-0 flex-none overflow-y-auto overflow-x-hidden ps-6 pe-3 ${PANE_INSETS}` : undefined}
         >
           {aside}
-        </div>
+        </div>}
         <div
           ref={list}
           onScroll={split ? place : undefined}
@@ -125,7 +131,7 @@ export function TabPanes({ aside, asideLabel, children }: { aside: ReactNode; as
 
 /** Where the list starts in its scroll body's content, under the body's top padding. */
 function listStartIn(el: HTMLElement, top: HTMLElement): number {
-  const pad = parseFloat(getComputedStyle(el).paddingTop) || 0
+  const pad = Number.parseFloat(getComputedStyle(el).paddingTop) || 0
   return top.getBoundingClientRect().top - el.getBoundingClientRect().top - pad + el.scrollTop
 }
 
@@ -138,31 +144,34 @@ export function CountPill({ children }: { children: ReactNode }) {
   )
 }
 
+export const GROUP_HEADER_SURFACE = 'min-h-11 rounded-[14px] border border-m-rowbr bg-m-sheetop px-3 py-2'
+
 /**
  * Collapsible group header (Confirmed / Pending / … ). Chevron flips up when the
  * section is open; the count pill is optional. Layout per spec 03 §1.1.
  */
-export function SectionHeader({ label, count, open, onToggle }: {
+export function SectionHeader({ label, count, open, onToggle, prominent = false }: {
   label: string
   count?: ReactNode
   open: boolean
   onToggle: () => void
+  prominent?: boolean
 }) {
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="mb-[2px] mt-[15px] flex w-full items-center gap-[7px] px-[2px] text-start"
+      className={`mb-0.5 mt-4 flex w-full items-center gap-2 text-start ${prominent ? GROUP_HEADER_SURFACE : 'px-0.5'}`}
     >
-      <span className="font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">
+      <span className={prominent ? 'min-w-0 break-words text-control font-semibold text-m-ink' : 'font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint'}>
         {label}
       </span>
       {count != null && <CountPill>{count}</CountPill>}
       {open ? (
-        <ChevronUp size={13} strokeWidth={2} className="ms-auto flex-none text-m-faint" />
+        <ChevronUp size={15} strokeWidth={2} className="ms-auto flex-none text-m-muted" aria-hidden />
       ) : (
-        <ChevronDown size={13} strokeWidth={2} className="ms-auto flex-none text-m-faint" />
+        <ChevronDown size={15} strokeWidth={2} className="ms-auto flex-none text-m-muted" aria-hidden />
       )}
     </button>
   )
@@ -173,6 +182,10 @@ export function SectionHeader({ label, count, open, onToggle }: {
  * the transport / booking cards (spec 03 §1.1). Width is set by the caller via
  * `className` (e.g. flex weights); `tabular` aligns times and prices.
  */
+export const RESERVATION_FIELD_SURFACE =
+  'min-h-9 rounded-[10px] border border-[color:var(--m-reservation-field-border,var(--m-rowbr))] bg-[color:var(--m-reservation-field,var(--m-card))] text-control'
+export const RESERVATION_FIELD_LABEL = 'mb-1 break-words text-caption font-semibold leading-tight text-m-muted'
+
 export function Field({ label, children, className = '', tabular = false, fit = false }: {
   label: string
   children: ReactNode
@@ -183,11 +196,11 @@ export function Field({ label, children, className = '', tabular = false, fit = 
 }) {
   return (
     <div className={`${fit ? 'min-w-max' : 'min-w-0'} ${className}`}>
-      <div className="mb-[3px] font-geist text-[0.5625rem] font-bold uppercase tracking-[.08em] text-m-faint">
+      <div className={RESERVATION_FIELD_LABEL}>
         {label}
       </div>
       <div
-        className={`overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-[color:var(--m-rowbr)] bg-m-card px-[10px] py-[7px] text-center text-[0.71875rem] font-semibold text-m-ink ${
+        className={`${RESERVATION_FIELD_SURFACE} grid content-center overflow-hidden text-ellipsis whitespace-nowrap px-[10px] py-1.5 text-center font-semibold text-m-ink ${
           tabular ? 'tabular-nums' : ''
         }`}
       >
@@ -209,12 +222,12 @@ export function ConfirmationCode({ code, label, blurred, onToggle }: {
   blurred: boolean
   onToggle?: () => void
 }) {
-  const boxCls = `block w-full overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-[color:var(--m-rowbr)] bg-m-card px-[10px] py-[7px] text-center font-geist text-[0.71875rem] font-semibold tabular-nums text-m-ink ${
+  const boxCls = `${RESERVATION_FIELD_SURFACE} grid w-full content-center overflow-hidden text-ellipsis whitespace-nowrap px-[10px] py-1.5 text-center font-semibold tabular-nums text-m-ink ${
     blurred ? 'blur-[4px] select-none' : ''
   }`
   return (
     <div className="mt-2">
-      <div className="mb-[3px] font-geist text-[0.5625rem] font-bold uppercase tracking-[.08em] text-m-faint">
+      <div className={RESERVATION_FIELD_LABEL}>
         {label}
       </div>
       {onToggle
@@ -222,11 +235,6 @@ export function ConfirmationCode({ code, label, blurred, onToggle }: {
         : <div className={boxCls}>{code}</div>}
     </div>
   )
-}
-
-/** 7px status dot; `color` is a --m-st-* token from STATUS_COLOR. */
-export function StatusDot({ color }: { color: string }) {
-  return <span className="h-[7px] w-[7px] flex-none rounded-full" style={{ background: color }} />
 }
 
 /**
@@ -266,29 +274,35 @@ export function ReservationPluginSlots({ tripId, reservationId }: { tripId: numb
  * avatarSrc + GuestBadge like the cost member chips; renders nothing when nobody
  * is assigned. `label` comes from 'reservations.travelers.label'.
  */
-export function TravelerAvatars({ travelers, label }: {
+export function TravelerAvatars({ travelers, label, inset = false }: {
   travelers: ReservationTraveler[]
   label: string
+  inset?: boolean
 }) {
+  const { t } = useTranslation()
   if (travelers.length === 0) return null
   return (
     <div className="mt-2">
-      <div className="mb-[3px] font-geist text-[0.5625rem] font-bold uppercase tracking-[.08em] text-m-faint">
+      <div className={RESERVATION_FIELD_LABEL}>
         {label}
       </div>
-      <div className="flex flex-wrap items-center gap-[6px]">
+      <div className={inset
+        ? `${RESERVATION_FIELD_SURFACE} flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2.5 py-1.5`
+        : 'flex flex-wrap items-center gap-1.5'}>
         {travelers.map(tv => {
           const src = tv.avatar_url || avatarSrc(tv.avatar)
           return (
             <span
               key={tv.user_id}
-              className="flex items-center gap-[6px] rounded-full border border-[color:var(--m-rowbr)] bg-m-card py-[3px] ps-[3px] pe-[10px]"
+              className={`flex min-w-0 max-w-full items-center gap-1.5 ${inset ? '' : 'rounded-full border border-m-rowbr bg-m-card py-[3px] ps-[3px] pe-[10px]'}`}
             >
               <span className="flex h-[20px] w-[20px] flex-none items-center justify-center overflow-hidden rounded-full bg-m-act text-[0.5625rem] font-extrabold text-m-actfg">
                 {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : tv.username?.[0]?.toUpperCase()}
               </span>
-              <span dir="auto" className="truncate text-[0.71875rem] font-semibold text-m-ink">{tv.username}</span>
-              {!!tv.is_guest && <GuestBadge size="xs" />}
+              <span dir="auto" className={`min-w-0 truncate font-semibold text-m-ink ${inset ? '' : 'text-caption'}`}>{tv.username}</span>
+              {!!tv.is_guest && (inset
+                ? <MBadge tone="glass" caps={false}>{t('members.guest')}</MBadge>
+                : <GuestBadge size="xs" />)}
             </span>
           )
         })}
@@ -318,44 +332,43 @@ export function TravelerFilterRow({ members, active, onToggle, onClear, label, a
   /** Resets the filter. Only rendered while one is active. */
   allLabel?: string
 }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
   const filtering = active.size > 0
   return (
-    <div
-      className="mb-[2px] flex items-center gap-[10px] border-b border-[color:var(--m-rowbr)] px-[2px] pb-[9px] pt-[2px]"
-      role="group"
-      aria-label={label}
-    >
-      <span className="flex-none font-geist text-[0.625rem] font-bold uppercase tracking-[.09em] text-m-faint">
-        {label}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-        {members.map(m => {
-          const on = active.has(m.id)
-          return (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => onToggle(m.id)}
-              title={m.username}
-              aria-pressed={on}
-              className={`flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-[color:var(--m-ic)] text-[0.625rem] font-bold text-m-muted transition-opacity ${on ? 'border-[color:var(--m-act)]' : 'border-[color:var(--m-rowbr)]'} ${on || !filtering ? 'opacity-100' : 'opacity-40'}`}
-            >
-              {m.avatar_url
-                ? <img src={m.avatar_url} className="h-full w-full object-cover" alt="" />
-                : m.username?.[0]?.toUpperCase()}
-            </button>
-          )
-        })}
-      </div>
-      {filtering && allLabel && onClear && (
-        <button
-          type="button"
-          onClick={onClear}
-          className="flex-none rounded-full border border-[color:var(--m-rowbr)] px-[9px] py-[3px] font-geist text-[0.625rem] font-bold uppercase tracking-[.06em] text-m-muted"
-        >
-          {allLabel}
-        </button>
-      )}
-    </div>
+    <>
+      <MIconBtn ariaLabel={label} ariaExpanded={open} ariaHaspopup="dialog" size={44} onClick={() => setOpen(true)}>
+        <Users size={18} aria-hidden />
+        {filtering && <span className="absolute -end-0.5 -top-0.5 rounded-full bg-m-act px-1.5 text-caption font-semibold text-m-actfg">{active.size}</span>}
+      </MIconBtn>
+      <MSheet open={open} onClose={() => setOpen(false)} ariaLabel={label} wideWidth="compact">
+        <FormSheetHeader icon={Users} title={label} onClose={() => setOpen(false)} closeLabel={t('common.close')} />
+        <FormSheetBody>
+          <FormSheetSection>
+            <div className="divide-y divide-m-rowbr">
+              {filtering && allLabel && onClear && (
+                <button type="button" onClick={onClear} className="min-h-11 w-full px-1 text-start text-control font-semibold">
+                  {allLabel}
+                </button>
+              )}
+              {members.map(member => {
+                const selected = active.has(member.id)
+                return (
+                  <button type="button" key={member.id} onClick={() => onToggle(member.id)}
+                    aria-pressed={selected} title={member.username}
+                    className="flex min-h-11 w-full items-center gap-2.5 px-1 py-1.5 text-start text-control font-medium">
+                    <span className="shrink-0" aria-hidden>
+                      <TripMemberAvatar username={member.username} avatarUrl={member.avatar_url ?? null} size={28} />
+                    </span>
+                    <span dir="auto" className="min-w-0 flex-1 truncate">{member.username}</span>
+                    {selected && <Check size={17} className="flex-none" aria-hidden />}
+                  </button>
+                )
+              })}
+            </div>
+          </FormSheetSection>
+        </FormSheetBody>
+      </MSheet>
+    </>
   )
 }

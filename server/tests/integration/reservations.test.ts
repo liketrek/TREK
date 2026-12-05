@@ -7,17 +7,20 @@ import { BudgetItems } from '../../src/db/entities/BudgetItems.entity';
 import { DayAccommodations } from '../../src/db/entities/DayAccommodations.entity';
 import { Days } from '../../src/db/entities/Days.entity';
 import { ReservationDayPositions } from '../../src/db/entities/ReservationDayPositions.entity';
+import { ReservationEndpoints } from '../../src/db/entities/ReservationEndpoints.entity';
 import { Reservations } from '../../src/db/entities/Reservations.entity';
+import { Migration20200101046640_bahrain_flights_keep_bahrain_time } from '../../src/db/migrations/Migration20200101046640_bahrain_flights_keep_bahrain_time';
 import { authCookie } from '../helpers/auth';
 import { makeDayAssignment } from '../helpers/factories/itinerary';
 import { makePlace } from '../helpers/factories/places';
-import { makeReservation } from '../helpers/factories/reservations';
+import { makeReservation, makeReservationEndpoint } from '../helpers/factories/reservations';
 import { findRow, findRows, updateRows } from '../helpers/factories/rows';
 import { makeDay, makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
 import { resetDatabase } from '../helpers/reset-database';
 import { resetRateLimits } from '../helpers/test-db';
 import { MikroORM } from '@mikro-orm/core';
+import { AbstractSqlDriver } from '@mikro-orm/sql';
 import type { INestApplication } from '@nestjs/common';
 
 import type { Application } from 'express';
@@ -47,6 +50,60 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await nestApp.close();
+});
+
+it('repairs only the wrong Bahrain timezone on existing flight bookings (#3294)', async () => {
+  const { user } = await makeUser(orm);
+  const trip = await makeTrip(orm, user.id);
+  const timezone = 'Asia/Tehran';
+  const correctZone = 'Asia/Bahrain';
+  const reservationTime = '2026-12-18T18:30';
+  const metadata = {
+    departure_airport: 'BAH',
+    departure_timezone: timezone,
+    arrival_airport: 'IKA',
+    arrival_timezone: timezone,
+    airline: 'Gulf Air',
+  };
+  const flight = await makeReservation(orm, trip.id, {
+    reservation_time: reservationTime,
+    metadata: JSON.stringify(metadata),
+  });
+  const legacy = await makeReservation(orm, trip.id, {
+    metadata: JSON.stringify({ arrival_airport: ' bah ', arrival_timezone: timezone }),
+  });
+  const doubleEncoded = await makeReservation(orm, trip.id, { metadata: JSON.stringify(JSON.stringify(metadata)) });
+  const train = await makeReservation(orm, trip.id, { type: 'train', metadata: JSON.stringify(metadata) });
+  const malformed = await makeReservation(orm, trip.id, { metadata: '{"arrival_timezone":"Asia/Tehran"' });
+
+  const local = { local_date: '2026-12-18', local_time: '18:30' };
+  const from = await makeReservationEndpoint(orm, flight.id, { code: 'BAH', timezone, ...local });
+  const stop = await makeReservationEndpoint(orm, flight.id, { role: 'stop', code: 'obbi', timezone });
+  const iran = await makeReservationEndpoint(orm, flight.id, { role: 'to', code: 'IKA', timezone });
+  const alreadyCorrect = await makeReservationEndpoint(orm, flight.id, { code: 'BAH', timezone: correctZone });
+  const station = await makeReservationEndpoint(orm, train.id, { code: 'BAH', timezone });
+
+  const driver = orm.em.getDriver();
+  if (!(driver instanceof AbstractSqlDriver)) throw new Error('Expected a SQL driver');
+  await new Migration20200101046640_bahrain_flights_keep_bahrain_time(driver, orm.config).up();
+
+  expect(await findRow(orm, Reservations, { id: flight.id })).toMatchObject({
+    reservation_time: reservationTime,
+    metadata: JSON.stringify({ ...metadata, departure_timezone: correctZone }),
+  });
+  expect((await findRow(orm, Reservations, { id: legacy.id }))?.metadata).toBe(
+    JSON.stringify({ arrival_airport: ' bah ', arrival_timezone: correctZone }),
+  );
+  expect((await findRow(orm, Reservations, { id: doubleEncoded.id }))?.metadata).toBe(
+    JSON.stringify(JSON.stringify({ ...metadata, departure_timezone: correctZone })),
+  );
+  expect((await findRow(orm, Reservations, { id: train.id }))?.metadata).toBe(train.metadata);
+  expect((await findRow(orm, Reservations, { id: malformed.id }))?.metadata).toBe(malformed.metadata);
+  expect(await findRow(orm, ReservationEndpoints, { id: from.id })).toMatchObject({ timezone: correctZone, ...local });
+  expect((await findRow(orm, ReservationEndpoints, { id: stop.id }))?.timezone).toBe(correctZone);
+  expect((await findRow(orm, ReservationEndpoints, { id: iran.id }))?.timezone).toBe(timezone);
+  expect((await findRow(orm, ReservationEndpoints, { id: station.id }))?.timezone).toBe(timezone);
+  expect((await findRow(orm, ReservationEndpoints, { id: alreadyCorrect.id }))?.timezone).toBe(correctZone);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

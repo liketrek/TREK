@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { focusRevealedEditor } from '../shared/dialogFocus';
 
 import { useStudioStore } from '../../store/studioStore';
 import '../../styles/studio-layers.css';
@@ -261,6 +262,7 @@ export function StudioLayersPanel({ t }: { t: T }) {
               ref={list}
               className={`st-layers ${drag?.active ? 'is-dragging' : ''}`}
               role="tree"
+              tabIndex={-1}
               aria-label={t('journey.studio.layers')}
               onKeyDown={onTreeKey}
               onPointerMove={onPointerMove}
@@ -448,7 +450,7 @@ function RowName(p: {
   return (
     <input
       className="st-input st-layer-input"
-      autoFocus
+      ref={focusRevealedEditor}
       defaultValue={p.named ? p.label : ''}
       placeholder={p.label}
       maxLength={60}

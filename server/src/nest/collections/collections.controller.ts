@@ -10,9 +10,8 @@ import { PLACE_IMAGE_FILE_FILTER } from '../common/place-image-upload';
 import { ResponseContract } from '../common/response-contract';
 import { rowId } from '../common/row-id.pipe';
 import { SpoolCleanupInterceptor } from '../common/spool-cleanup.interceptor';
-import { CollectionGpxError } from '../place-import/place-import.types';
+import { CollectionGpxError, CollectionMapError } from '../place-import/place-import.types';
 import { placeImageUrl } from '../places/place-image';
-import { PlaceRatingDto } from '../places/places.dto';
 import { StorageService } from '../storage/storage.service';
 import {
   CollectionCreateDto,
@@ -38,6 +37,7 @@ import {
   CollectionImportDto,
   CollectionImportIntoDto,
   CollectionGpxReadDto,
+  CollectionPlacesReorderDto,
 } from './collections.dto';
 import { CollectionsService } from './collections.service';
 import {
@@ -58,12 +58,19 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { collectionKmlExportSchema } from '@trek/shared';
+import {
+  collectionKmlExportSchema,
+  collectionMapReadResultSchema,
+  MAX_COLLECTION_MAP_UPLOAD_BYTES,
+  successResponseSchema,
+} from '@trek/shared';
 
-import type { Options } from 'multer';
+import { memoryStorage, type Options } from 'multer';
 import path from 'path';
 
 export const MAX_COVER_SIZE = 20 * 1024 * 1024;
+// A map file is read and dropped, never stored: held in memory under the trip map import's cap.
+const MAP_UPLOAD = { storage: memoryStorage(), limits: { fileSize: MAX_COLLECTION_MAP_UPLOAD_BYTES } };
 // Duplicated on purpose from trips.controller.ts (historical parity — no
 // drive-by consolidation). Quirk preserved: a plain Error without statusCode
 // maps to 500, not 400. Passed inline on the cover route; the storage engine
@@ -199,7 +206,7 @@ export class CollectionsController {
     @Body() body: CollectionPlaceUpdateDto,
     @Headers('x-socket-id') socketId?: string,
   ) {
-    return this.collections.updatePlace(user.id, pid, body, socketId);
+    return this.collections.updatePlace(user.id, pid, body, socketId, { editor: user });
   }
 
   @Post('places/:pid/status')
@@ -211,25 +218,6 @@ export class CollectionsController {
     @Headers('x-socket-id') socketId?: string,
   ) {
     return this.collections.setStatus(user.id, pid, body.status, socketId);
-  }
-
-  @Put('places/:pid/rating')
-  setRating(
-    @CurrentUser() user: User,
-    @Param('pid', rowId('Place not found')) pid: number,
-    @Body() body: PlaceRatingDto,
-    @Headers('x-socket-id') socketId?: string,
-  ) {
-    return this.collections.setRating(user.id, pid, body.rating, socketId);
-  }
-
-  @Delete('places/:pid/rating')
-  clearRating(
-    @CurrentUser() user: User,
-    @Param('pid', rowId('Place not found')) pid: number,
-    @Headers('x-socket-id') socketId?: string,
-  ) {
-    return this.collections.setRating(user.id, pid, null, socketId);
   }
 
   @Post('places/:pid/image')
@@ -248,7 +236,7 @@ export class CollectionsController {
     // Commit the spooled upload to its final storage location (atomic
     // same-volume rename) before the DB row references the final path.
     await this.storage.put('places', file.filename, { tmpPath: file.path });
-    return this.collections.setPlaceImage(user.id, pid, placeImageUrl(file.filename), socketId);
+    return this.collections.setPlaceImage(user.id, pid, placeImageUrl(file.filename), socketId, { editor: user });
   }
 
   @Delete('places/:pid')
@@ -291,6 +279,26 @@ export class CollectionsController {
       return this.collections.readCollectionGpx(body);
     } catch (err) {
       if (!(err instanceof CollectionGpxError)) throw err;
+      throw new HttpException({ error: err.message, code: err.code }, err.code === 'too-large' ? 413 : 400);
+    }
+  }
+
+  /**
+   * A KML or KMZ map read into the list file it amounts to (PLC-22), like
+   * gpx/read above: nothing is written, so 200, and the browser sends what the
+   * user keeps of it to /import or /:id/import. A multipart upload, checked in
+   * the handler; the list's own rights apply where the places are written.
+   */
+  @Post('map/read')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', MAP_UPLOAD))
+  @ResponseContract(collectionMapReadResultSchema)
+  async readMap(@UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file) throw new HttpException({ error: 'No file uploaded', code: 'no-file' }, 400);
+    try {
+      return await this.collections.readCollectionMap(file.buffer, file.originalname);
+    } catch (err) {
+      if (!(err instanceof CollectionMapError)) throw err;
       throw new HttpException({ error: err.message, code: err.code }, err.code === 'too-large' ? 413 : 400);
     }
   }
@@ -538,6 +546,23 @@ export class CollectionsController {
     @Headers('x-socket-id') socketId?: string,
   ) {
     return this.collections.importIntoCollection(user.id, id, body, socketId);
+  }
+
+  /**
+   * The list's places in a new order (PLC-03). Anyone who may edit the list,
+   * every id one of its places; the members' open tabs reload it, the asking
+   * one left out.
+   */
+  @Put(':id/places/reorder')
+  @ResponseContract(successResponseSchema)
+  async reorderPlaces(
+    @CurrentUser() user: User,
+    @Param('id', rowId('Collection not found')) id: number,
+    @Body() body: CollectionPlacesReorderDto,
+    @Headers('x-socket-id') socketId?: string,
+  ) {
+    await this.collections.reorderPlaces(user.id, id, body.orderedIds, socketId);
+    return { success: true as const };
   }
 
   @Get(':id/importable/:tripId')

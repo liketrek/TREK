@@ -31,7 +31,7 @@ interface MJourneyFeedProps {
  * (split size class): every entry in reading order under its day, with its
  * photo, its place and the start of its story, where the phone has room only
  * for the strip of cards over the map. The two stay in step the way the strip
- * and the map do: a tap brings an entry to the map, a second one opens it, and
+ * and the map do: a tap opens the entry and brings it to the map, and
  * a marker tapped on the map scrolls its entry into view.
  */
 export default function MJourneyFeed({
@@ -170,7 +170,7 @@ function FeedPhoto({ entry }: { entry: JourneyEntry }) {
         </span>
       ) : (
         <img
-          src={`/api/photos/${photoId}/thumbnail`}
+          src={`/api/photos/${photoId}/preview`}
           alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"

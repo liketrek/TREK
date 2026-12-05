@@ -77,7 +77,7 @@ The default map for everyone on this instance; each user can still override it i
 
 - **Standard (free)**: the Leaflet map, using the **Map Template** above. This is the built-in default.
 - **Mapbox (3D)**: Mapbox GL with 3D buildings and terrain. Needs a Mapbox token.
-- **MapLibre (OpenFreeMap)**: MapLibre GL with OpenFreeMap vector tiles. No token needed.
+- **MapLibre (OpenFreeMap)**: MapLibre GL with OpenFreeMap vector tiles or a compatible map template. New installations from 5.3 start with OpenFreeMap Liberty.
 
 Depending on the engine, more rows appear below it:
 

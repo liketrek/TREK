@@ -105,6 +105,13 @@ export const assignmentTimeRequestSchema = z.object({
 });
 export type AssignmentTimeRequest = z.infer<typeof assignmentTimeRequestSchema>;
 
+const assignmentClockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+export const assignmentCreateScheduleSchema = z.object({
+  place_time: assignmentClockTime.optional().describe('Local start time of this visit (HH:mm)'),
+  end_time: assignmentClockTime.optional().describe('Local end time of this visit (HH:mm)'),
+});
+export type AssignmentCreateSchedule = z.infer<typeof assignmentCreateScheduleSchema>;
+
 export const assignmentEndDayRequestSchema = z.object({
   end_day: z.boolean(),
 });

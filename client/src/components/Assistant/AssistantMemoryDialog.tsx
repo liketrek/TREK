@@ -1,4 +1,4 @@
-import { NotebookPen, Plus } from 'lucide-react';
+import { NotebookPen, Plus, Zap } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { useTranslation } from '../../i18n';
@@ -75,7 +75,7 @@ export default function AssistantMemoryDialog({ tripId, onClose }: { tripId: num
         </DialogFooter>
       }
     >
-      <DialogSection label={t('assistant.memory.quick')}>
+      <DialogSection icon={Zap} label={t('assistant.memory.quick')}>
         <div className="flex flex-wrap gap-1.5">
           {QUICK.map((key, i) => {
             const line = t(`assistant.memory.quick.${key}`);
@@ -96,7 +96,7 @@ export default function AssistantMemoryDialog({ tripId, onClose }: { tripId: num
           })}
         </div>
       </DialogSection>
-      <DialogSection label={t('assistant.memory.notes')}>
+      <DialogSection icon={NotebookPen} label={t('assistant.memory.notes')}>
         <textarea
           aria-label={t('assistant.memory.notes')}
           rows={6}

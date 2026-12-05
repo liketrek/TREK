@@ -81,12 +81,11 @@ export class InMemoryBookDesignDraftStore extends BookDesignDraftStore {
   put(draft: BookDesignDraft): Promise<void> {
     const size = JSON.stringify(draft.doc).length + (draft.base ? JSON.stringify(draft.base).length : 0);
     if (size > BOOK_DESIGN_DRAFTS.maxChars) {
-      return Promise.reject(
-        new DomainError(422, 'This design is too large to keep', {
-          code: 'book_design_too_large',
-          mcpMessage: 'This design is too large to keep as a draft: design fewer pages (pages.max) or a scope.',
-        }),
-      );
+      const error: Error = new DomainError(422, 'This design is too large to keep', {
+        code: 'book_design_too_large',
+        mcpMessage: 'This design is too large to keep as a draft: design fewer pages (pages.max) or a scope.',
+      });
+      return Promise.reject(error);
     }
     this.sweep();
     const key = keyOf(draft.userId, draft.journeyId, draft.designId);

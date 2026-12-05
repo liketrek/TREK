@@ -99,6 +99,9 @@ export const APP_SETTINGS = {
   places_provider: { schema: text, default: 'auto', adminForm: true, publicConfig: true, managedLocked: true },
   // Live flight status from the keyless ADS-B feeds (flight-live). On by default; FLIGHT_LIVE_ENABLED wins over it.
   flight_live_enabled: { schema: flag, default: 'true', env: (e) => e.integrations.flightLiveEnabled, adminForm: true },
+  // Whether the Atlas compares travellers of this instance (ranking, overlays). On by default;
+  // off, GET /api/addons/atlas/people answers nobody and the client hides the ranking.
+  atlas_compare_enabled: { schema: flag, default: 'true', adminForm: true, publicConfig: true },
 
   // Read by name elsewhere.
   oidc_issuer: { schema: text, default: null, env: (e) => e.oidc.issuer, publicConfig: true },
@@ -136,8 +139,18 @@ export const APP_SETTINGS = {
   airtrail_sync_enabled: { schema: flag, default: 'true' },
   airtrail_poll_interval_minutes: { schema: intText, default: null },
   dawarich_poll_interval_minutes: { schema: intText, default: null },
+  /**
+   * Set by the server when an admin picks the default map provider, removed when
+   * the default is reset: a managed install shows its Mapbox in place of a
+   * Leaflet default only while this is missing (SettingsService).
+   */
+  map_provider_default_chosen: { schema: flag, default: null },
   /** The release the admins were last notified about (the version-check job's memory). */
   last_notified_version: { schema: text, default: null },
+  /** When the one pass that carried every person's place votes onto their other copies of the place finished. */
+  place_votes_carried_over: { schema: text, default: null },
+  /** How many starts that pass has run on; past its limit it is marked finished even with people it could not carry. */
+  place_votes_carry_runs: { schema: intText, default: null },
   // The trip assistant: whose connection it runs on, how many turns a day a
   // user may take on the instance's, and how long chats are kept (the JSON of
   // aiRetentionSchema). The admin sets them through /api/admin/ai/settings.

@@ -1,9 +1,10 @@
 // FE-UTIL-RESUME-001 to FE-UTIL-RESUME-005
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Capacitor } from '@capacitor/core'
 import { renderHook } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
-import { forgetResumeRoute, rememberRoute, RESUME_MAX_AGE_MS, takeResumeDay, takeResumeRoute, useRememberRoute } from './resumeRoute'
+import { forgetResumeRoute, recentTripDay, rememberRoute, rememberTripDay, RESUME_MAX_AGE_MS, takeResumeDay, takeResumeRoute, useRememberRoute } from './resumeRoute'
 
 const NOW = 1_800_000_000_000
 
@@ -28,6 +29,18 @@ describe('resume route (#1024)', () => {
     sessionStorage.clear()
     expect(takeResumeRoute(NOW, true)).toBe('/trips/7')
     expect(sessionStorage.getItem('trip-tab-7')).toBe('finanzplan')
+  })
+
+  it('resumes inside the native WebView even without the standalone browser display mode', () => {
+    const native = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+    try {
+      rememberRoute('/trips/7?tab=buchungen', NOW, 55)
+      expect(takeResumeRoute(NOW)).toBe('/trips/7')
+      expect(sessionStorage.getItem('trip-tab-7')).toBe('buchungen')
+      expect(takeResumeDay(7)).toBe(55)
+    } finally {
+      native.mockRestore()
+    }
   })
 
   it('FE-UTIL-RESUME-003: not in a browser tab, not when stale, not for places that are no destination', () => {
@@ -67,5 +80,13 @@ describe('resume route (#1024)', () => {
     expect(takeResumeDay(7)).toBeNull()
     rememberRoute('/journey/1', NOW, 55)
     expect(JSON.parse(localStorage.getItem('trek:resume-route')!).day).toBeUndefined()
+  })
+
+  it('only remembers a trip day for the same account, trip and local date', () => {
+    rememberTripDay(1, 7, 42, '2026-12-03')
+    expect(recentTripDay(1, 7, '2026-12-03')).toBe(42)
+    expect(recentTripDay(1, 8, '2026-12-03')).toBeNull()
+    expect(recentTripDay(2, 7, '2026-12-03')).toBeNull()
+    expect(recentTripDay(1, 7, '2026-12-04')).toBeNull()
   })
 })

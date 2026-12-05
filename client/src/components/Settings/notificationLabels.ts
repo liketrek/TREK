@@ -14,6 +14,12 @@ export interface NotificationChannelDescriptor {
   configured: boolean
 }
 
+// The table below is read through a variable, which the i18n key scan cannot
+// follow; a label added since is named in a *Key binding so it reads as used.
+const journeyInviteLabelKey = 'settings.notifyJourneyInvite'
+const journeyCommentLabelKey = 'settings.notifyJourneyComment'
+const journeyEntryPublishedLabelKey = 'settings.notifyJourneyEntryPublished'
+
 export const EVENT_LABEL_KEYS: Record<string, string> = {
   trip_invite: 'settings.notifyTripInvite',
   booking_change: 'settings.notifyBookingChange',
@@ -22,6 +28,9 @@ export const EVENT_LABEL_KEYS: Record<string, string> = {
   vacay_invite: 'settings.notifyVacayInvite',
   vacay_share: 'settings.notifyVacayShare',
   collection_invite: 'settings.notifyCollectionInvite',
+  journey_invite: journeyInviteLabelKey,
+  journey_comment: journeyCommentLabelKey,
+  journey_entry_published: journeyEntryPublishedLabelKey,
   synology_session_cleared: 'settings.notifySynologySessionCleared',
   plugin_notification: 'settings.notifyPluginNotification',
   photos_shared: 'settings.notifyPhotosShared',

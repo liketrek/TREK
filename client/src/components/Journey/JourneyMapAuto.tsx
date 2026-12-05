@@ -1,11 +1,13 @@
 import { Suspense, useImperativeHandle, useRef, type Ref } from 'react'
-import { useSettingsStore } from '../../store/settingsStore'
+import { OFM_DARK, OFM_POSITRON } from '../../constants/mapDefaults'
+import { useTileUrl } from '../../hooks/useTileUrl'
 import JourneyMap, { type JourneyMapHandle } from './JourneyMap'
 import ErrorBoundary from '../shared/ErrorBoundary'
 import type { JourneyMapGLHandle } from './JourneyMapGL'
 
+import { BasemapPill } from '../Map/BasemapPill'
 import { JourneyMapGLMapbox, JourneyMapGLMaplibre } from '../Map/glLazy'
-import { useGlRenderer } from '../Map/glSupport'
+import { useEffectiveMapEngine } from '../Map/useEffectiveMapEngine'
 import type { JourneyTrack } from '@trek/shared'
 import type { MapPhoto } from './journeyPhotoLayer'
 import type { JourneyMapLayerVisibility } from './journeyMapLayers'
@@ -63,40 +65,44 @@ interface Props {
 }
 
 function JourneyMapAuto({ ref, ...props }: Props) {
-  const provider = useSettingsStore(s => s.settings.map_provider)
-  const token = useSettingsStore(s => s.settings.mapbox_access_token)
   const leafletRef = useRef<JourneyMapHandle>(null)
   const glRef = useRef<JourneyMapGLHandle>(null)
 
-  // Fall back to Leaflet when the user selected Mapbox GL but hasn't supplied a
-  // token yet (MapLibre/OpenFreeMap is tokenless), or when the browser has no WebGL2.
-  const glRenderer = useGlRenderer(provider, token)
-  const useGL = glRenderer !== null
-  const glProvider = glRenderer ?? 'mapbox-gl'
+  // The template the Leaflet journey map resolves for itself (JourneyMap.tsx), so
+  // a MapLibre map drawing the user's template shows the same one.
+  const tileUrl = useTileUrl(props.dark ? OFM_DARK : OFM_POSITRON)
+  // The engine and the offline basemap, decided as for the trip map: a token-less
+  // Mapbox, a browser without WebGL2 or a template MapLibre cannot draw here
+  // falls back to Leaflet, and offline the stored basemap stands in with a pill.
+  const { engine, styleOverride, tileUrlOverride, pill } = useEffectiveMapEngine(tileUrl)
+  const useGL = engine !== null
+  const glProvider = engine ?? 'mapbox-gl'
 
   useImperativeHandle(ref, () => ({
-    highlightMarker: (id) => (useGL ? glRef.current : leafletRef.current)?.highlightMarker(id),
-    focusMarker: (id) => (useGL ? glRef.current : leafletRef.current)?.focusMarker(id),
-    invalidateSize: () => (useGL ? glRef.current : leafletRef.current)?.invalidateSize(),
-  }), [useGL])
+    highlightMarker: (id) => (glRef.current ?? leafletRef.current)?.highlightMarker(id),
+    focusMarker: (id) => (glRef.current ?? leafletRef.current)?.focusMarker(id),
+    invalidateSize: () => (glRef.current ?? leafletRef.current)?.invalidateSize(),
+  }), [])
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const leaflet = <JourneyMap ref={leafletRef} {...(props as any)} basemapOverride={tileUrlOverride} />
   // One chunk per engine — see MapViewAuto.
   const JourneyMapGL = glProvider === 'maplibre-gl' ? JourneyMapGLMaplibre : JourneyMapGLMapbox
-  if (useGL) {
-    return (
-      // See MapViewAuto: the boundary has to sit outside the Suspense to catch a
-      // chunk that never arrives.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      <ErrorBoundary boundaryId="journey-map:gl" resetKeys={[glProvider]} fallback={<JourneyMap ref={leafletRef} {...(props as any)} />}>
-        <Suspense fallback={null}>
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          <JourneyMapGL ref={glRef} {...(props as any)} glProvider={glProvider} />
-        </Suspense>
-      </ErrorBoundary>
-    )
-  }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return <JourneyMap ref={leafletRef} {...(props as any)} />
+  return (
+    <>
+      {useGL ? (
+        // See MapViewAuto: the boundary has to sit outside the Suspense to catch a
+        // chunk that never arrives.
+        <ErrorBoundary boundaryId="journey-map:gl" resetKeys={[glProvider]} fallback={leaflet}>
+          <Suspense fallback={<div className="h-full w-full bg-surface-tertiary" style={{ height: props.height }} aria-busy="true" />}>
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            <JourneyMapGL ref={glRef} {...(props as any)} glProvider={glProvider} styleOverride={styleOverride} />
+          </Suspense>
+        </ErrorBoundary>
+      ) : leaflet}
+      <BasemapPill state={pill} />
+    </>
+  )
 }
 
 export default JourneyMapAuto

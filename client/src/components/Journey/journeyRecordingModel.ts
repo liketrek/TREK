@@ -98,6 +98,29 @@ export function recordingErrorText(err: unknown, t: Translate): string {
   return reasonText(code, t);
 }
 
+/**
+ * Why a GPX file gave the journey no days (#3085), in the reader's language:
+ * the server's code where it sent one, a file past the upload cap by its 413.
+ */
+export function gpxImportErrorText(err: unknown, t: Translate): string {
+  if (err instanceof OnlineOnlyError) return t('dawarich.error.offline');
+  if ((err as { response?: { status?: unknown } })?.response?.status === 413) {
+    return t('journey.recording.gpx.error.tooLarge');
+  }
+  switch (recordingErrorCode(err)) {
+    case 'gpx_unreadable':
+      return t('journey.recording.gpx.error.unreadable');
+    case 'gpx_no_times':
+      return t('journey.recording.gpx.error.noTimes');
+    case 'recording_empty':
+      return t('journey.recording.gpx.error.emptyDay');
+    case 'gpx_too_many_days':
+      return t('journey.recording.gpx.error.tooManyDays');
+    default:
+      return t('journey.recording.gpx.failed');
+  }
+}
+
 /** A reason Dawarich gave as a code, in the reader's language; one TREK has no words for reads as unknown. */
 export function reasonText(code: string | null, t: Translate): string {
   if (code) {

@@ -1,8 +1,10 @@
-import React from 'react'
 import { createPortal } from 'react-dom'
-import { useState, useRef, useEffect, useMemo } from 'react'
-import { Plane, X, Check } from 'lucide-react'
+import { useState, useRef, useEffect, useId, useMemo } from 'react'
+import { CalendarDays, Plane, X, Check } from 'lucide-react'
 import type { AirtrailFlight, AirtrailImportResult } from '@trek/shared'
+import { useIsPhone } from '../../hooks/useIsPhone'
+import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../shared/DialogShell'
+import { CardHead, PANEL } from '../shared/dialogParts'
 import { useTranslation } from '../../i18n'
 import { useToast } from '../shared/Toast'
 import { airtrailApi } from '../../api/client'
@@ -76,6 +78,8 @@ export default function AirTrailImportModal({ isOpen, onClose, tripId, pushUndo 
   const reservations = useTripStore(s => s.reservations)
   const loadReservations = useTripStore(s => s.loadReservations)
   const deleteReservation = useTripStore(s => s.deleteReservation)
+  const isPhone = useIsPhone()
+  const labelId = useId()
   const mouseDownTarget = useRef<EventTarget | null>(null)
 
   const [loading, setLoading] = useState(false)
@@ -252,7 +256,8 @@ export default function AirTrailImportModal({ isOpen, onClose, tripId, pushUndo 
         key={f.id}
         onClick={() => !already && toggle(f.id)}
         disabled={already}
-        className={already ? 'bg-surface-tertiary' : isSelected ? 'bg-surface-secondary' : 'bg-transparent'}
+        aria-pressed={isSelected || already}
+        className={already ? 'bg-surface-tertiary' : isSelected ? 'bg-surface-hover' : 'bg-surface-input'}
         style={{
           width: '100%', textAlign: 'start', borderRadius: 10, padding: '10px 12px', marginBottom: 8,
           border: `1px solid ${isSelected && !already ? 'var(--accent)' : 'var(--border-primary)'}`,
@@ -269,7 +274,7 @@ export default function AirTrailImportModal({ isOpen, onClose, tripId, pushUndo 
         }}>
           {(isSelected || already) && <Check size={12} color="var(--accent-text)" strokeWidth={3} />}
         </span>
-        <Plane size={15} color="#3b82f6" style={{ flexShrink: 0 }} />
+        <Plane size={15} className="shrink-0 text-content-muted" aria-hidden="true" />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
           <span style={{ display: 'block', fontSize: 'calc(11px * var(--fs-scale-caption, 1))', color: 'var(--text-muted)' }}>
@@ -319,6 +324,56 @@ export default function AirTrailImportModal({ isOpen, onClose, tripId, pushUndo 
   const renderItem = (item: { chain?: AirtrailFlight[]; flight?: AirtrailFlight }) =>
     item.chain ? renderChain(item.chain) : renderFlight(item.flight!)
 
+  const flightList = (
+    <>
+      {loading && <p className="m-0 py-6 text-center text-body text-content-muted">{t('common.loading')}</p>}
+      {!loading && flights.length === 0 && !error && (
+        <p className="m-0 py-6 text-center text-body text-content-muted">{t('reservations.airtrail.empty')}</p>
+      )}
+      {!loading && sectionItems.during.length > 0 && (
+        <section className={PANEL}>
+          <CardHead icon={<CalendarDays size={16} />} title={t('reservations.airtrail.duringTrip')} />
+          <div>{sectionItems.during.map(renderItem)}</div>
+        </section>
+      )}
+      {!loading && sectionItems.others.length > 0 && (
+        <section className={PANEL}>
+          <CardHead icon={<Plane size={16} />} title={t('reservations.airtrail.otherFlights')} />
+          <div>{sectionItems.others.map(renderItem)}</div>
+        </section>
+      )}
+      {error && <p role="alert" className="m-0 whitespace-pre-wrap rounded-xl bg-danger-soft px-3 py-2.5 text-body text-danger">{error}</p>}
+    </>
+  )
+  const importLabel = importing ? t('common.loading') : t('reservations.airtrail.importCta', { count: selectableCount })
+  const importDisabled = selectableCount === 0 || importing
+
+  if (!isPhone) return (
+    <DialogShell
+      onClose={handleClose}
+      labelledBy={labelId}
+      front
+      header={(
+        <DialogHeader
+          tile={<DialogTile><Plane size={20} className="text-content-muted" /></DialogTile>}
+          tint={NEUTRAL_TINT}
+          labelId={labelId}
+          onClose={handleClose}
+          title={t('reservations.airtrail.title')}
+        />
+      )}
+      footer={(
+        <DialogFooter>
+          <FooterSpacer />
+          <DialogButton onClick={handleClose}>{t('common.cancel')}</DialogButton>
+          <DialogButton variant="primary" onClick={handleImport} disabled={importDisabled}>{importLabel}</DialogButton>
+        </DialogFooter>
+      )}
+    >
+      {flightList}
+    </DialogShell>
+  )
+
   return createPortal(
     <div
       className="bg-[rgba(0,0,0,0.4)]"
@@ -346,43 +401,7 @@ export default function AirTrailImportModal({ isOpen, onClose, tripId, pushUndo 
           </button>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
-          {loading && (
-            <div className="text-content-faint" style={{ fontSize: 'calc(13px * var(--fs-scale-body, 1))', textAlign: 'center', padding: '24px 0' }}>
-              {t('common.loading')}
-            </div>
-          )}
-
-          {!loading && flights.length === 0 && !error && (
-            <div className="text-content-faint" style={{ fontSize: 'calc(13px * var(--fs-scale-body, 1))', textAlign: 'center', padding: '24px 0' }}>
-              {t('reservations.airtrail.empty')}
-            </div>
-          )}
-
-          {!loading && sectionItems.during.length > 0 && (
-            <>
-              <div style={{ fontSize: 'calc(12px * var(--fs-scale-body, 1))', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0 8px' }}>
-                {t('reservations.airtrail.duringTrip')}
-              </div>
-              {sectionItems.during.map(renderItem)}
-            </>
-          )}
-
-          {!loading && sectionItems.others.length > 0 && (
-            <>
-              <div style={{ fontSize: 'calc(12px * var(--fs-scale-body, 1))', fontWeight: 700, color: 'var(--text-faint)', margin: `${sectionItems.during.length > 0 ? 14 : 2}px 0 8px` }}>
-                {t('reservations.airtrail.otherFlights')}
-              </div>
-              {sectionItems.others.map(renderItem)}
-            </>
-          )}
-
-          {error && (
-            <div className="bg-[rgba(239,68,68,0.08)] text-[#b91c1c]" style={{ border: '1px solid rgba(239,68,68,0.35)', borderRadius: 10, padding: '8px 10px', fontSize: 'calc(12px * var(--fs-scale-body, 1))', whiteSpace: 'pre-wrap', marginTop: 8 }}>
-              {error}
-            </div>
-          )}
-        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">{flightList}</div>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-faint)' }}>
           <button type="button"
@@ -393,11 +412,11 @@ export default function AirTrailImportModal({ isOpen, onClose, tripId, pushUndo 
           </button>
           <button type="button"
             onClick={handleImport}
-            disabled={selectableCount === 0 || importing}
+            disabled={importDisabled}
             className={selectableCount > 0 && !importing ? 'bg-accent text-accent-text' : 'bg-surface-tertiary text-content-faint'}
             style={{ padding: '8px 16px', borderRadius: 10, border: 'none', fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 500, cursor: selectableCount > 0 && !importing ? 'pointer' : 'default', fontFamily: 'inherit' }}
           >
-            {importing ? t('common.loading') : t('reservations.airtrail.importCta', { count: selectableCount })}
+            {importLabel}
           </button>
         </div>
       </div>

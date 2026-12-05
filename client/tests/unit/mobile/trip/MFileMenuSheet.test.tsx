@@ -48,11 +48,13 @@ describe('MFileMenuSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-FMENU-002: heads the sheet with the file name, size and date', () => {
-    renderSheet()
+  it('FE-MOB-FMENU-002: shows filename, size, date and uploader with the correct text direction', () => {
+    renderSheet(file({ uploaded_by_name: 'ada' }))
     const dialog = screen.getByRole('dialog', { name: 'ticket.pdf' })
     expect(within(dialog).getByText('ticket.pdf')).toBeInTheDocument()
-    expect(within(dialog).getByText(/2\.0 KB · May 1/)).toBeInTheDocument()
+    expect(within(dialog).getByText('2.0 KB', { selector: 'bdi' })).toBeInTheDocument()
+    expect(within(dialog).getByText('May 1')).toBeInTheDocument()
+    expect(within(dialog).getByText('ada', { selector: 'bdi' })).toBeInTheDocument()
   })
 
   it('FE-MOB-FMENU-003: seeds the note field from the file description', () => {
@@ -147,8 +149,9 @@ describe('MFileMenuSheet', () => {
     expect(planner.tripActions.deleteFile).not.toHaveBeenCalled()
   })
 
-  it('FE-MOB-FMENU-014: a read-only member only sees the download row', () => {
-    renderSheet(file(), { can: () => false } as unknown as Partial<TripPlanner>)
+  it('FE-MOB-FMENU-014: a read-only member can read the note and only gets the download action', () => {
+    renderSheet(file({ description: 'Bring this to check-in' }), { can: () => false } as unknown as Partial<TripPlanner>)
+    expect(screen.getByText('Bring this to check-in')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'files.download' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'files.link' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'common.delete' })).not.toBeInTheDocument()

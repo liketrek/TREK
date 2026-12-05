@@ -11,18 +11,11 @@ import type { RouteAvoidClass } from '../../../../types';
 import { convertDistance } from '../../../../utils/units';
 import MSegmented from '../../../components/MSegmented';
 import MToggle from '../../../components/MToggle';
-import { Eyebrow } from '../sheets/MTripSheetUi';
+import { DETAIL_SECTION_TITLE } from '../sheets/MTripSheetUi';
 
 /**
- * The driving figures as a form, for an iPad or an unfolded Duo.
- *
- * The phone keeps them read-only (MRtInfoSheet says why: a form in the passenger seat breaks
- * a trip while it is happening). A large screen is the table the figures are set at, so
- * there the same sheet edits what the desktop's limits dialog edits most: the two driving
- * limits, the day's window and where it ends, the vehicle with its range and fill, and what
- * the road may avoid. The vehicle's own figures (tank, consumption, battery) stay on the
- * desktop; once they are stored the range is theirs and shows read-only here, as it does
- * there.
+ * The mobile editor for driving limits, the day window, range and route avoidance.
+ * The desktop's vehicle specifications still override the manually entered range.
  *
  * Every change goes through the planner's `saveRoadtripLimit`, the desktop dialog's own
  * save, which checks the right to edit days itself. `readOnly` disables the controls for a
@@ -35,23 +28,21 @@ function parseFigure(raw: string): number {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
 }
 
-/** One card of the form: eyebrow plus its rows. */
+/** A section label sits above the control group. */
 function EditCard({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-[16px] bg-[color:var(--m-ic)] px-3.5 py-3">
-      <Eyebrow>{label}</Eyebrow>
-      <div className="mt-1">{children}</div>
-    </div>
+    <section>
+      <h3 className={`mb-2 ${DETAIL_SECTION_TITLE}`}>{label}</h3>
+      <div className="rounded-[14px] bg-m-ic px-3 py-1.5">{children}</div>
+    </section>
   );
 }
 
 /** A label and its control on one line, with the row rule above every row but the first. */
 function EditRow({ label, first, children }: { label: string; first?: boolean; children: ReactNode }) {
   return (
-    <div
-      className={`flex min-h-11 items-center justify-between gap-3 py-1.5 ${first ? '' : 'border-t border-[color:var(--m-rowbr)]'}`}
-    >
-      <span className="min-w-0 flex-1 text-body text-m-muted">{label}</span>
+    <div className={`flex min-h-11 items-center justify-between gap-2 py-1 ${first ? '' : 'border-t border-m-rowbr'}`}>
+      <span className="min-w-0 flex-1 break-words text-control font-medium text-m-ink">{label}</span>
       {children}
     </div>
   );
@@ -73,7 +64,7 @@ function FigureField({
   label: string;
   value: number | undefined;
   suffix: string;
-  placeholder: string;
+  placeholder?: string;
   disabled: boolean;
   testId: string;
   onCommit: (value: number) => void;
@@ -87,31 +78,33 @@ function FigureField({
     if (next !== (value ?? 0)) onCommit(next);
   };
   return (
-    <span className="flex flex-none items-center gap-1.5">
-      <input
-        type="text"
-        inputMode="numeric"
-        dir="ltr"
-        aria-label={label}
-        data-testid={testId}
-        value={shown}
-        placeholder={placeholder}
-        disabled={disabled}
-        onChange={(e) => setDraft(e.target.value.replace(/[^0-9.,]/g, ''))}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-        }}
-        className="h-9 w-[5.5rem] rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-3 text-end text-body font-semibold tabular-nums text-m-ink outline-none placeholder:font-medium placeholder:text-m-faint disabled:opacity-60"
-      />
-      <span className="w-7 text-caption text-m-faint">{suffix}</span>
+    <span className="m-roadtrip-field">
+      <span data-field-trigger="" className="flex items-center gap-1 pe-2.5">
+        <input
+          type="text"
+          inputMode="numeric"
+          dir="ltr"
+          aria-label={label}
+          data-testid={testId}
+          value={shown}
+          placeholder={placeholder}
+          disabled={disabled}
+          onChange={(e) => setDraft(e.target.value.replace(/[^0-9.,]/g, ''))}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+          className="min-w-0 flex-1 border-0 bg-transparent py-2 ps-3.5 text-start text-control text-m-ink outline-none disabled:opacity-60"
+        />
+        <span className="shrink-0 text-control text-m-muted">{suffix}</span>
+      </span>
     </span>
   );
 }
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const HINT = 'font-geist text-caption leading-snug text-m-faint';
+const HINT = 'text-caption leading-snug text-m-muted';
 
 interface CardProps {
   tripId: number;
@@ -136,14 +129,13 @@ function DrivingCard({ tripId, readOnly, onSave }: CardProps) {
             label={row.label}
             value={row.value}
             suffix={t('roadtrip.limit.minutes')}
-            placeholder={t('roadtrip.limit.off')}
             disabled={readOnly}
             testId={row.testId}
             onCommit={(v) => onSave(row.key, v)}
           />
         </EditRow>
       ))}
-      <p className={`pb-1 ${HINT}`}>{t('roadtrip.limit.hint')}</p>
+      {!!(leg || day) && <p className={`pb-1 pt-0.5 ${HINT}`}>{t('roadtrip.limit.hint')}</p>}
     </EditCard>
   );
 }
@@ -161,9 +153,9 @@ function Choice<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className={readOnly ? 'pointer-events-none opacity-60' : ''} aria-disabled={readOnly || undefined}>
-      <MSegmented value={value} onChange={onChange} options={options} />
-    </div>
+    <fieldset disabled={readOnly} className={readOnly ? 'min-w-0 opacity-60' : 'min-w-0'}>
+      <MSegmented value={value} onChange={onChange} options={options} className="m-roadtrip-options" />
+    </fieldset>
   );
 }
 
@@ -194,25 +186,28 @@ function WindowCard({
     <EditCard label={t('roadtrip.window.title')}>
       {(['start', 'end'] as const).map((field, i) => (
         <EditRow key={field} label={t(`roadtrip.window.${field}`)} first={i === 0}>
-          <span className="w-[7rem] flex-none">
+          <div className="m-roadtrip-field">
             <CustomTimePicker
               value={shown[field]}
               disabled={readOnly}
               aria-label={t(`roadtrip.window.${field}`)}
               aria-invalid={invalid || undefined}
               onChange={(value) => setTime(field, value)}
+              placeholder=""
             />
-          </span>
+          </div>
         </EditRow>
       ))}
-      <p
-        role={invalid ? 'alert' : undefined}
-        className={`pb-2 ${invalid ? 'font-geist text-caption leading-snug text-danger' : HINT}`}
-      >
-        {t(invalid ? 'roadtrip.window.invalid' : 'roadtrip.window.hint')}
-      </p>
-      <div className="border-t border-[color:var(--m-rowbr)] pt-2.5">
-        <div className="mb-2 text-body text-m-muted">{t('roadtrip.window.endAt')}</div>
+      {(shown.start || shown.end) && (
+        <p
+          role={invalid ? 'alert' : undefined}
+          className={`pb-2 ${invalid ? 'text-caption leading-snug text-danger' : HINT}`}
+        >
+          {t(invalid ? 'roadtrip.window.invalid' : 'roadtrip.window.hint')}
+        </p>
+      )}
+      <div className="border-t border-m-rowbr pb-1.5 pt-2.5">
+        <div className="mb-2 text-control font-medium text-m-ink">{t('roadtrip.window.endAt')}</div>
         <Choice
           readOnly={readOnly}
           value={endMode}
@@ -222,9 +217,11 @@ function WindowCard({
             { value: 'stop', label: t('roadtrip.window.atStop') },
           ]}
         />
-        <p className={`mt-2 ${HINT}`}>
-          {t(endMode === 'stop' ? 'roadtrip.window.stopHint' : 'roadtrip.window.routeHint')}
-        </p>
+        {shown.start && shown.end && !invalid && (
+          <p className={`mt-2 ${HINT}`}>
+            {t(endMode === 'stop' ? 'roadtrip.window.stopHint' : 'roadtrip.window.routeHint')}
+          </p>
+        )}
         {onResetDayBoundaries && !readOnly && (
           <button
             type="button"
@@ -276,7 +273,6 @@ function VehicleCard({ tripId, readOnly, onSave }: CardProps) {
           label={rangeLabel}
           value={rangeShown}
           suffix={imperial ? 'mi' : 'km'}
-          placeholder={t('roadtrip.limit.off')}
           // Worked out from the vehicle's own figures: those are set on the desktop, and a
           // second answer here would leave nobody knowing which one the warnings use.
           disabled={readOnly || computedKm !== null}
@@ -340,7 +336,7 @@ export default function MRtLimitsEditor({
   onResetDayBoundaries?: () => Promise<void>;
 }) {
   return (
-    <div className="flex flex-col gap-2.5" data-testid="rt-limits-editor">
+    <div className="flex flex-col gap-3.5" data-testid="rt-limits-editor">
       <DrivingCard {...card} />
       <WindowCard {...card} onResetDayBoundaries={onResetDayBoundaries} />
       <VehicleCard {...card} />

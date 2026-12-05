@@ -28,7 +28,6 @@ export default function RoadtripDayPicker({ days, value, onChange }: RoadtripDay
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        style={{ fontSize: FS.control }}
         className={DROPDOWN_TRIGGER}
       >
         <span className="whitespace-nowrap font-medium text-content">

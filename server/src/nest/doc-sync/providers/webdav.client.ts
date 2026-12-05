@@ -2,6 +2,7 @@ import { readCappedJson, readCappedText } from '../../../utils/cappedFetch';
 import { PROVIDER_JSON_MAX_BYTES, PROVIDER_TIMEOUT_MS, PROVIDER_TRANSFER_TIMEOUT_MS } from '../doc-sync.constants';
 import { DOWNLOAD_MAX_BYTES, guardDownload, providerFetch, statusErrorCode } from './provider-http';
 import { Injectable } from '@nestjs/common';
+import { stripTrailingSlashes } from '@trek/shared';
 import type { DocsyncErrorCode } from '@trek/shared';
 
 import { XMLParser } from 'fast-xml-parser';
@@ -213,15 +214,13 @@ export function normalizeFileId(raw: string | null, flavor: WebdavFlavor): strin
  * rule would also eat an install that lives under `/apps/nextcloud`.
  */
 export function normalizeOrigin(baseUrl: string): string {
-  return baseUrl
-    .trim()
-    .replace(/[?#].*$/, '')
-    .replace(/\/+$/, '')
+  const [base = ''] = baseUrl.trim().split(/[?#]/, 1);
+  const origin = stripTrailingSlashes(base)
     .replace(/\/(?:remote|index)\.php(?:\/.*)?$/i, '')
     .replace(/\/apps\/(?:files|dashboard)(?:\/.*)?$/i, '')
     .replace(/\/dav\/spaces(?:\/.*)?$/i, '')
-    .replace(/\/graph(?:\/.*)?$/i, '')
-    .replace(/\/+$/, '');
+    .replace(/\/graph(?:\/.*)?$/i, '');
+  return stripTrailingSlashes(origin);
 }
 
 /**
@@ -251,7 +250,7 @@ export function encodePath(path: string): string {
 
 /** `/a/b/` and `a//b` both mean `/a/b`. Every comparison here depends on one spelling. */
 export function normalizePath(path: string): string {
-  const collapsed = `/${path}`.replace(/\/+/g, '/').replace(/\/+$/, '');
+  const collapsed = stripTrailingSlashes(`/${path}`.replace(/\/+/g, '/'));
   return collapsed === '' ? '/' : collapsed;
 }
 

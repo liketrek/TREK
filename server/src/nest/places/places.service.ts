@@ -27,6 +27,8 @@ import { JourneyDomainService } from '../journey/journey-domain.service';
 import { StorageService } from '../storage/storage.service';
 import { StorageReleaseService } from '../storage/storage-release.service';
 import { AccommodationsService } from '../accommodations/accommodations.service';
+import { AUTOMATIC_CHANGE, PlaceChangesService, tripPlaceTarget, type ChangeEditor } from '../place-changes/place-changes.service';
+import { NO_FOLLOWED_COPIES, PlaceCopiesSlot, mergeFollowed, type FollowCopies, type FollowedCopies, type PlaceCopyChanges } from '../common/place-copies.port';
 import { Places } from '../../db/entities/Places.entity';
 import { Tags } from '../../db/entities/Tags.entity';
 import { PlaceRatings } from '../../db/entities/PlaceRatings.entity';
@@ -74,6 +76,7 @@ import {
   type ListImportResult,
   type PlaceImportResult,
   placeListIdFilters,
+  placeWriteOf,
 } from './places.helpers';
 
 type Trip = TripAccess;
@@ -97,13 +100,14 @@ export interface PlaceCreateInput {
   transport_mode?: string; route_geometry?: string; route_color?: string; tags?: number[];
 }
 
-/** Fields accepted when patching a place. */
+/** Fields accepted when patching a place; null clears the facts a copy of the place in a list can clear too. */
 export interface PlaceUpdateInput {
-  name?: string; description?: string; lat?: number; lng?: number; address?: string;
-  category_id?: number; price?: number; currency?: string;
+  name?: string; description?: string | null; lat?: number | null; lng?: number | null; address?: string | null;
+  category_id?: number | null; price?: number; currency?: string;
   place_time?: string; end_time?: string;
-  duration_minutes?: number; notes?: string; image_url?: string;
-  google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string; website?: string; phone?: string;
+  duration_minutes?: number; notes?: string; image_url?: string | null;
+  google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string;
+  website?: string | null; phone?: string | null;
   email?: string | null; opening_hours?: string | null;
   /** What kind of stop this is on a drive (fuel, charging, rest_area, campsite); null for an ordinary place. */
   stop_type?: string | null;
@@ -164,7 +168,17 @@ export class PlacesService {
     private readonly release: StorageReleaseService, // the images a change or a delete left unnamed (#2924)
     // Reading files and shared lists; this service only persists what it reads.
     private readonly placeImport: PlaceImportService,
+    private readonly changes: PlaceChangesService, // PLC-14: the history of every details write, in its transaction
   ) {}
+
+  /** The other copies of a place follow an edit: the places library registers its follower here (place-copies.port.ts). */
+  readonly copies = new PlaceCopiesSlot();
+
+  /** Another copy's edit on this trip place, as an update writes it, in its transaction; no event. Null: no such place. */
+  async writeCopy(tripId: number, placeId: number, changes: PlaceCopyChanges, editor: ChangeEditor) {
+    const { result, previousImage } = await this.applyUpdate(String(tripId), String(placeId), changes, undefined, editor, null);
+    return result ? { previousImage } : null;
+  }
 
   /**
    * The `requireTrip` gate for 13 of the 16 routes on this controller (the
@@ -283,7 +297,7 @@ export class PlacesService {
    * and the storage reclaim job takes the copy like any other uploaded image. Returns a reason
    * string when the file cannot serve, the updated place otherwise.
    */
-  async setImageFromFile(tripId: string, placeId: string, fileId: number): Promise<'not_found' | 'not_image' | 'too_large' | Awaited<ReturnType<PlacesService['update']>>> {
+  async setImageFromFile(tripId: string, placeId: string, fileId: number, editor: ChangeEditor = null, follow: FollowCopies | null = null): Promise<'not_found' | 'not_image' | 'too_large' | Awaited<ReturnType<PlacesService['update']>>> {
     const tid = toRowId(tripId);
     // PL53 — the trip's own, not-trashed attachment.
     const file = tid === null ? undefined : await this.placesRepo.findActiveTripFile(fileId, tid);
@@ -295,7 +309,7 @@ export class PlacesService {
     const name = `${randomUUID()}${ext}`;
     const { stream } = await this.storage.getStream('files', path.basename(file.filename));
     await this.storage.put('places', name, stream, { contentType: mime });
-    const updated = await this.update(tripId, placeId, { image_url: placeImageUrl(name) } as never);
+    const updated = await this.update(tripId, placeId, { image_url: placeImageUrl(name) }, undefined, editor, follow);
     // The copy is this request's own until the update names it, so a failed update drops it here.
     if (!updated || isUpdateConflict(updated)) await this.storage.delete('places', name).catch(() => undefined);
     return updated;
@@ -408,9 +422,12 @@ export class PlacesService {
     placeId: string,
     body: PlaceUpdateInput,
     ifMatch?: string,
+    editor: ChangeEditor = null, // who the history names (PLC-14)
+    follow: FollowCopies | null = null, // the editor's other copies of the place follow the edit (place-copies.port.ts)
   ): Promise<PlaceWithTags | UpdateConflict | null> {
-    const { result, previousImage } = await this.uow.transactional(() => this.applyUpdate(tripId, placeId, body, ifMatch));
-    await this.release.releaseValues([previousImage]); // after the commit: kept while a copy or a cover names it
+    const { result, previousImage, followed } = await this.uow.transactional(() => this.applyUpdate(tripId, placeId, body, ifMatch, editor, follow));
+    await this.release.releaseValues([previousImage, ...(followed?.previousImages ?? [])]); // after the commit: kept while a copy or a cover names it
+    await this.copies.announce(followed);
     return result;
   }
 
@@ -422,8 +439,10 @@ export class PlacesService {
     tripId: string,
     placeId: string,
     body: PlaceUpdateInput,
-    ifMatch?: string,
-  ): Promise<{ result: PlaceWithTags | UpdateConflict | null; previousImage?: string | null }> {
+    ifMatch: string | undefined,
+    editor: ChangeEditor,
+    follow: FollowCopies | null,
+  ): Promise<{ result: PlaceWithTags | UpdateConflict | null; previousImage?: string | null; followed?: FollowedCopies }> {
     // PL9 — the pre-image read every `!== undefined` fallback below needs.
     // `toRowId` first (Task 3 review H1, absorbed here): every write in
     // this method (`updatePlace`, `tagsRepo.deleteForPlace`/`insertIgnore`)
@@ -454,70 +473,19 @@ export class PlacesService {
       return { result: { conflict: true, server: await this.placesRepo.findWithTagsAndRatings(id) } };
     }
 
-    const {
-      name, description, lat, lng, address, category_id, price, currency,
-      place_time, end_time,
-      duration_minutes, notes, image_url, google_place_id, google_ftid, osm_id, amap_poi_id, website, phone,
-      email, opening_hours,
-      transport_mode, route_color, stop_type, fill_percent, tags,
-    } = body;
+    const follows = await this.copies.plan(follow, { kind: 'trip', id }); // the other copies, read before the write
 
-    // PL11 — ONE `nativeUpdate` with a typed full partial (the ruling): the
-    // SQL `COALESCE(?, col)` keep-if-null semantics (name/currency/
-    // transport_mode, all three bound `x || null`) and the twenty
-    // `!== undefined ? x : existing.x` pre-image fallbacks are resolved to
-    // their final value HERE, in the service — the repository writes
-    // exactly what it is handed.
-    await this.placesRepo.updatePlace(id, {
-      // COALESCE(?, name): the bound value is `name || null` (falsy clears
-      // to null), and `?? existingPlace.name` is the COALESCE half itself —
-      // a `nativeUpdate` writes a literal value, it does not evaluate SQL
-      // COALESCE, so the keep-if-null fold has to be resolved here.
-      name: (name || null) ?? existingPlace.name,
-      description: description !== undefined ? description : existingPlace.description,
-      lat: lat !== undefined ? lat : existingPlace.lat,
-      lng: lng !== undefined ? lng : existingPlace.lng,
-      address: address !== undefined ? address : existingPlace.address,
-      category_id: category_id !== undefined ? category_id : existingPlace.category_id,
-      price: price !== undefined ? price : existingPlace.price,
-      // COALESCE(?, currency) — same fold as `name` above.
-      currency: (currency || null) ?? existingPlace.currency,
-      place_time: place_time !== undefined ? place_time : existingPlace.place_time,
-      end_time: end_time !== undefined ? end_time : existingPlace.end_time,
-      // Not COALESCE, like its neighbours: the contract says an explicit null
-      // clears the planned stay length, and COALESCE made null and absent the
-      // same thing, so the field advertised a reset it never performed. 0 keeps
-      // working, which a `|| null` bind would have swallowed.
-      duration_minutes: duration_minutes !== undefined ? duration_minutes : existingPlace.duration_minutes,
-      notes: notes !== undefined ? notes : existingPlace.notes,
-      image_url: image_url !== undefined ? image_url : existingPlace.image_url,
-      google_place_id: google_place_id !== undefined ? google_place_id : existingPlace.google_place_id,
-      google_ftid: google_ftid !== undefined ? google_ftid : existingPlace.google_ftid,
-      osm_id: osm_id !== undefined ? osm_id : existingPlace.osm_id,
-      amap_poi_id: amap_poi_id !== undefined ? amap_poi_id : existingPlace.amap_poi_id,
-      website: website !== undefined ? website : existingPlace.website,
-      phone: phone !== undefined ? phone : existingPlace.phone,
-      // Empty clears, like null: the form sends what its field holds (#2472).
-      email: email !== undefined ? (email?.trim() || null) : existingPlace.email,
-      opening_hours: opening_hours !== undefined ? (opening_hours || null) : existingPlace.opening_hours,
-      // COALESCE(?, transport_mode) — same fold as `name`/`currency` above.
-      transport_mode: (transport_mode || null) ?? existingPlace.transport_mode,
-      // Deliberately not COALESCE: an explicit null is how the picker resets a
-      // track back to its category colour (#776).
-      route_color: route_color !== undefined ? route_color : existingPlace.route_color,
-      // Same shape: an explicit null is how a fuel stop becomes an ordinary place again.
-      stop_type: stop_type !== undefined ? stop_type : existingPlace.stop_type,
-      // And how a stop that had its own fill amount goes back to following the setting.
-      fill_percent: fill_percent !== undefined ? fill_percent : existingPlace.fill_percent,
-    });
+    const { image_url, tags } = body;
+    await this.changes.track(tripPlaceTarget(id), editor, () => this.placesRepo.updatePlace(id, placeWriteOf(body, existingPlace)));
 
     if (tags !== undefined) {
       await this.tagsRepo.deleteForPlace(id); // PL12
       if (tags.length > 0) await this.tagsRepo.insertIgnore(id, await this.tagsOnTrip(tid, tags)); // PL13
     }
 
+    const followed = follows ? await follows() : undefined;
     // PL14; the image this write replaced (#1136), for the caller to release once the transaction committed.
-    return { result: await this.placesRepo.findWithTagsAndRatings(id), previousImage: image_url !== undefined ? existingPlace.image_url : null };
+    return { result: await this.placesRepo.findWithTagsAndRatings(id), previousImage: image_url !== undefined ? existingPlace.image_url : null, followed };
   }
 
   // -------------------------------------------------------------------------
@@ -680,20 +648,23 @@ export class PlacesService {
    * fields change and everything else is preserved. IDs that don't belong to the
    * trip are skipped. Returns the updated places.
    */
-  async updateMany(tripId: string, ids: number[], body: PlaceUpdateInput): Promise<PlaceWithTags[]> {
+  async updateMany(tripId: string, ids: number[], body: PlaceUpdateInput, editor: ChangeEditor = null, follow: FollowCopies | null = null): Promise<PlaceWithTags[]> {
     if (ids.length === 0) return [];
     const updated: PlaceWithTags[] = [];
     const previousImages: (string | null | undefined)[] = [];
+    let followed = NO_FOLLOWED_COPIES;
     await this.uow.transactional(async () => {
       for (const id of ids) {
         // Bulk update sends no If-Match, so applyUpdate() never returns a
         // conflict here; the guard keeps the types honest.
-        const { result: place, previousImage } = await this.applyUpdate(tripId, String(id), body);
-        if (place && !isUpdateConflict(place)) updated.push(place);
-        previousImages.push(previousImage);
+        const step = await this.applyUpdate(tripId, String(id), body, undefined, editor, follow);
+        if (step.result && !isUpdateConflict(step.result)) updated.push(step.result);
+        previousImages.push(step.previousImage);
+        if (step.followed) followed = mergeFollowed(followed, step.followed);
       }
     });
-    await this.release.releaseValues(previousImages); // one bulk value may have replaced many uploads
+    await this.release.releaseValues([...previousImages, ...followed.previousImages]); // one bulk value, many uploads
+    await this.copies.announce(followed);
     return updated;
   }
 
@@ -1302,14 +1273,8 @@ export class PlacesService {
     if (place.google_place_id) return;
     if (typeof place.lat !== 'number' || typeof place.lng !== 'number') return;
 
-    // Rule 21 / M1 (Task 9 fix wave): non-null asserted — this whole path
-    // only ever runs right after this service's own import, downstream of
-    // the controller's `requireTrip` gate, which already `toRowId`-parsed
-    // this same `tripId` once. Deliberately NOT applied to
-    // `this.realtime.broadcast` below: every broadcast call in this domain,
-    // controller included, keys the room by the raw route string, and
-    // changing this one call's room shape alone would desync it from what
-    // the client actually joined.
+    // Rule 21 / M1: asserted, this only runs after this service's own import behind `requireTrip`, which parsed
+    // this `tripId`. The broadcast below keeps the raw route string: that is the room the client joined.
     const tid = toRowId(tripId)!;
 
     // Asked for a Google identity rather than for the best answer: the whole
@@ -1331,10 +1296,8 @@ export class PlacesService {
     if (!gpid) return;
     const gftid = trimOrNull(match.google_ftid);
 
-    // PL43 — `fillIfEmpty`, COALESCE-per-column so enrichment only fills
-    // empty columns — never overwrites data the import already captured
-    // (e.g. Naver's address) or anything the user edited.
-    await this.placesRepo.fillIfEmpty(place.id, tid, {
+    // PL43: only the empty columns, never what the import captured (e.g. Naver's address) or the user edited.
+    await this.fillTracked(place.id, tid, {
       google_place_id: gpid,
       google_ftid: gftid,
       address: trimOrNull(match.address),
@@ -1342,24 +1305,27 @@ export class PlacesService {
       phone: trimOrNull(match.phone),
     });
 
-    // Photo is best-effort: Google often has none, in which case getPlacePhoto
-    // resolves with photoUrl: null. A missing photo (or a provider outage, which
-    // still throws) must never abort the rest of the enrichment.
+    // Best-effort: Google often has no photo (photoUrl: null), and a missing one or a provider outage (which still
+    // throws) must never abort the rest of the enrichment.
     try {
       const photo = await this.maps.getPlacePhoto(userId, gpid, place.lat, place.lng, place.name);
-      if (photo?.photoUrl) {
-        // PL44 — `fillIfEmpty`, the `image_url`-only shape.
-        await this.placesRepo.fillIfEmpty(place.id, tid, { image_url: photo.photoUrl });
-      }
+      if (photo?.photoUrl) await this.fillTracked(place.id, tid, { image_url: photo.photoUrl }); // PL44
     } catch {
       /* no photo — leave image_url as-is */
     }
 
-    // PL45 — push the enriched row to every connected client (no socket
-    // exclusion: the importer's own client should also receive the late
-    // update — `socketId: undefined`, no `X-Socket-Id` to exclude).
+    // PL45: every connected client gets the late enriched row, the importer's own included (`socketId: undefined`,
+    // no `X-Socket-Id` to exclude).
     const updated = await this.placesRepo.findWithTagsAndRatings(place.id);
     if (updated) this.realtime.broadcast(tripId, 'place:updated', { place: updated }, undefined);
+  }
+
+  /**
+   * PL43/PL44/PL46: TREK's own fill of a trip place's empty columns (COALESCE per column), and its
+   * history (PLC-14), in one transaction. Each fill stands alone: network lookups sit between them.
+   */
+  private fillTracked(id: number, tid: number, fill: Parameters<PlacesRepository['fillIfEmpty']>[2]): Promise<unknown> {
+    return this.uow.transactional(() => this.changes.track(tripPlaceTarget(id), AUTOMATIC_CHANGE, () => this.placesRepo.fillIfEmpty(id, tid, fill)));
   }
 
   /**
@@ -1438,10 +1404,8 @@ export class PlacesService {
             timeoutMs: 10000,
           });
           if (!address) continue;
-          // PL46 — `fillIfEmpty`, the `address`-only shape.
-          await this.placesRepo.fillIfEmpty(place.id, tid, { address });
-          // PL47 — same broadcast shape as PL45: `socketId: undefined`, no
-          // exclusion.
+          await this.fillTracked(place.id, tid, { address }); // PL46
+          // PL47 — same broadcast shape as PL45: `socketId: undefined`, no exclusion.
           const updated = await this.placesRepo.findWithTagsAndRatings(place.id);
           if (updated) this.realtime.broadcast(tripId, 'place:updated', { place: updated }, undefined);
         } catch (err) {
@@ -1486,28 +1450,26 @@ export class PlacesService {
    * place (with the new aggregate) or null when the place isn't in the trip.
    */
   async rate(tripId: string, placeId: string, userId: number, rating: number | null): Promise<PlaceWithTags | null> {
-    // `toRowId` first (Task 3 review H1, absorbed here): PL50/PL51 write
-    // with this SAME id — a non-canonical `placeId` must resolve to "not
-    // found" here rather than pass a loose affinity match and then write a
-    // rating against an id `place_ratings`'s own FK never actually named.
+    // Both ids through toRowId (H1, rule 21): a non-canonical spelling names no place, nor another trip's.
     const id = toRowId(placeId);
-    if (id === null) return null;
-    // Rule 21 (H1): the trip id gets the same `toRowId` treatment as the
-    // place id above, parsed once and used for the existence gate below —
-    // `Number(tripId)` used to disagree with it and let a hex trip id rate
-    // a different trip's place.
     const tid = toRowId(tripId);
-    if (tid === null) return null;
+    if (id === null || tid === null) return null;
     // PL49 — the existence gate.
     if (!(await this.placesRepo.existsInTrip(id, tid))) return null;
-    if (rating === null) {
-      // PL50 — `DELETE FROM place_ratings WHERE place_id = ? AND user_id = ?`.
-      await this.placeRatingsRepo.deleteRating(id, userId);
-    } else {
-      // PL51 — the only explicit `ON CONFLICT … DO UPDATE` in the cluster; never touches `places.updated_at`.
-      await this.placeRatingsRepo.upsertRating(id, userId, rating);
-    }
+    // PL50 deletes the vote, PL51 upserts it (ON CONFLICT DO UPDATE); neither touches places.updated_at.
+    if (rating === null) await this.placeRatingsRepo.deleteRating(id, userId);
+    else await this.placeRatingsRepo.upsertRating(id, userId, rating);
     return await this.placesRepo.findWithTagsAndRatings(id); // PL52
+  }
+
+  /**
+   * The carry-over's vote (PlaceVotesService) on the place `id` of `tripId`: added only where the user has none, as
+   * changed at `at`, never overwriting one. False when the trip holds no such place; nothing is read back.
+   */
+  async carryRating(tripId: number, id: number, userId: number, rating: number, at: string | null): Promise<boolean> {
+    if (!(await this.placesRepo.existsInTrip(id, tripId))) return false;
+    await this.placeRatingsRepo.insertIgnore(id, userId, rating, at);
+    return true;
   }
 
   /** @txStandalone a journey hook: a non-fatal sync after the place write, like the route's try/catch. */

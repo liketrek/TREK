@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { PRINT_SRC_ATTR } from '../../../src/components/Studio/bookRender'
 import { printSheets } from '../../../src/components/Studio/printSheets'
 
 /**
@@ -44,6 +45,14 @@ describe('the document', () => {
   it('sets one page rule to the sheet size, with no printer margin', () => {
     open({ sheetWidth: 224, sheetHeight: 303 })
     expect(frame().srcdoc).toContain('@page { size: 224mm 303mm; margin: 0; }')
+  })
+
+  it('lets clipped spreads paginate at their fixed sheet size (#3275)', () => {
+    open()
+    const html = frame().srcdoc
+    const printBlock = html.slice(html.lastIndexOf('@media print'))
+    expect(printBlock).toMatch(/html, body\s*\{[^}]*height: auto;[^}]*overflow: visible;/)
+    expect(printBlock).toMatch(/\.bx-sheet\s*\{[^}]*contain: strict;/)
   })
 
   /*
@@ -259,6 +268,44 @@ describe('the save button', () => {
     iframe.dispatchEvent(new Event('load'))
     await new Promise(r => setTimeout(r, 5))
     expect(saveButton().disabled).toBe(false)
+  })
+
+  it('enables saving after the last photo even when the sandbox blocks frame timers (#3309)', async () => {
+    vi.useFakeTimers()
+    const close = open()
+    try {
+      const iframe = frame()
+      const doc = document.implementation.createHTMLDocument('print')
+      doc.body.innerHTML = `<img ${PRINT_SRC_ATTR}="/photo.jpg"><svg><image href="/marker.jpg"/></svg>`
+      const photo = doc.images[0]
+      Object.defineProperties(photo, {
+        complete: { get: () => photo.hasAttribute('src') },
+        src: {
+          set: (src: string) => {
+            photo.setAttribute('src', src)
+            photo.dispatchEvent(new Event('load'))
+          },
+        },
+      })
+      Object.defineProperty(iframe, 'contentDocument', { value: doc })
+      // Chromium drops callbacks scheduled on the sandboxed window.
+      Object.defineProperty(iframe, 'contentWindow', { value: { setTimeout: () => 1 } })
+
+      // The eagerly loaded SVG image settles before the frame's load event.
+      doc.querySelector('image')?.dispatchEvent(new Event('load'))
+      iframe.dispatchEvent(new Event('load'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(saveButton().textContent).toBe('Preparing 1/1')
+      expect(saveButton().disabled).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(8_000)
+      expect(saveButton().disabled).toBe(false)
+      expect(saveButton().textContent).toBe('Save as PDF')
+      expect(iframe.getAttribute('sandbox')).toBe('allow-same-origin allow-modals')
+    } finally {
+      close()
+      vi.useRealTimers()
+    }
   })
 
   it('prints the frame, not the page around it', async () => {

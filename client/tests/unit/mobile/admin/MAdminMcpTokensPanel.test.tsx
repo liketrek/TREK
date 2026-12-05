@@ -1,5 +1,4 @@
 // FE-MOB-MCPTOK-001 to FE-MOB-MCPTOK-014
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';

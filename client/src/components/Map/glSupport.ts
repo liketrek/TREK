@@ -1,7 +1,18 @@
 import { useSyncExternalStore } from 'react';
 import { offlineStyle } from '../../native/offlineTiles';
-import { hasWebGL, reportWebGLFailure, subscribeWebGL, webGLFailures } from '../../utils/webgl';
+import {
+  hasGlEngineFailure,
+  hasWebGL,
+  reportGlEngineFailure,
+  reportWebGLFailure,
+  subscribeWebGL,
+  webGLFailures,
+} from '../../utils/webgl';
+import { isGlRasterStyle, type GlStyle } from './glBasemap';
+import { rememberMapLibreBasemap } from './glBasemapSwap';
 import type { GlMapProvider } from './glProviders';
+import { watchGlEngine } from './glWatchdog';
+import { watchRasterHealth } from './rasterHealth';
 
 /*
  * Whether a map may be drawn with a GL engine at all, for every place that would
@@ -39,7 +50,14 @@ export function useGlRenderer(
   mapboxToken: string | null | undefined
 ): GlMapProvider | null {
   useWebGLFailures();
-  return pickGlRenderer(provider, mapboxToken);
+  const engine = pickGlRenderer(provider, mapboxToken);
+  const failed = useGlEngineFailed(engine);
+  return failed ? null : engine;
+}
+
+export function useGlEngineFailed(provider: GlMapProvider | null): boolean {
+  const snapshot = () => provider !== null && hasGlEngineFailure(provider);
+  return useSyncExternalStore(subscribeWebGL, snapshot, snapshot);
 }
 
 /** Whether 3D (the GL terrain map) can run here, kept current the same way. */
@@ -59,28 +77,38 @@ export function isGpuInitFailure(err: unknown): boolean {
 }
 
 /**
+ * The style a new GL map is built with. A MapLibre map inside the iOS app reads
+ * its tiles through the offline protocol (native/offlineTiles.ts); Mapbox has no
+ * protocol hook, so its style goes in untouched. A style document built in
+ * memory (a raster template) goes in as it is: its tiles come from the network.
+ */
+export function initialMapStyle<T extends GlStyle>(provider: GlMapProvider, style: T): T {
+  return provider === 'maplibre-gl' ? offlineStyle(style) : style;
+}
+
+/**
  * Builds a GL map, the second line of defence behind the probe: a GPU that
  * claims WebGL2 and still fails is reported, so every map switches to Leaflet,
  * and the caller gets null instead of a throw. Anything else is a bug and is
  * thrown on.
+ *
+ * `style` is the style the map was built with. A raster template's first tiles
+ * are watched, so a template this browser cannot load moves its maps to Leaflet
+ * (rasterHealth.ts); every other style is left alone.
  */
-/**
- * The style a new GL map is built with. A MapLibre map inside the iOS app reads
- * its tiles through the offline protocol (native/offlineTiles.ts); Mapbox has no
- * protocol hook, so its style goes in untouched.
- */
-export function initialMapStyle(provider: GlMapProvider, style: string): string {
-  return provider === 'maplibre-gl' ? offlineStyle(style) : style;
-}
-
-export function buildGlMap<T>(construct: () => T): T | null {
+export function buildGlMap<T>(construct: () => T, style?: unknown, provider?: GlMapProvider): T | null {
   try {
     const map = construct();
     if (isResizableGlMap(map)) followContainerSize(map);
+    if (provider === 'maplibre-gl' && (typeof style === 'string' || isGlRasterStyle(style))) {
+      rememberMapLibreBasemap(map, style);
+    } else watchRasterHealth(map, style);
+    if (provider) watchGlEngine(map, provider, style);
     return map;
   } catch (err) {
     if (!isGpuInitFailure(err)) throw err;
-    reportWebGLFailure();
+    if (provider) reportGlEngineFailure(provider);
+    else reportWebGLFailure();
     return null;
   }
 }

@@ -10,7 +10,7 @@
  * The click itself has to keep taking Leaflet's route and the page's: it is what closes
  * an open popup on the map, and an open context menu beside it.
  */
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'
 import { render, waitFor, act } from '../../../tests/helpers/render'
@@ -145,6 +145,53 @@ async function renderMap() {
 }
 
 describe('MapView on a real Leaflet map', () => {
+  it('reveals the selected stop inside an island-wide cluster (#3306)', async () => {
+    const island = Array.from({ length: 29 }, (_, index) => ({
+      // The later stops form a second cluster still too large to fan open at street level.
+      ...buildPlace({ id: 33060 + index, name: `Mahé stop ${index}` }),
+      lat: -4.62,
+      lng: index < 15 ? 55.44 + index * 0.001 : 55.447 + (index - 14) * 0.00001,
+      category_name: null, category_color: null, category_icon: null,
+    }))
+    const selected = island[7]
+    const view = render(<MapView places={island} center={[-4.62, 55.44]} zoom={8} tileUrl={RASTER} />)
+    const map = maps[maps.length - 1]
+    view.rerender(<MapView places={island} dayPlaces={island} fitKey={1} center={[-4.62, 55.44]} zoom={8} tileUrl={RASTER} />)
+    act(() => { map.setView([-4.62, 55.44], 8, { animate: false }) })
+    await waitFor(() => expect(view.container.querySelector('.marker-cluster-wrapper')).not.toBeNull())
+    expect(view.container.querySelector(`[data-place-name="${selected.name}"]`)).toBeNull()
+    function expectSelectedPin(place: typeof selected) {
+      let selectedPin: HTMLElement | null | undefined
+      map.eachLayer(layer => {
+        if (layer instanceof L.Marker && layer.options.zIndexOffset === 1000 &&
+            layer.getLatLng().equals([place.lat, place.lng])) selectedPin = layer.getElement()
+      })
+      expect(selectedPin).toBeInstanceOf(HTMLElement)
+    }
+
+    view.rerender(<MapView places={island} dayPlaces={island} fitKey={1} center={[-4.62, 55.44]} zoom={8} tileUrl={RASTER}
+      selectedPlaceId={selected.id} hasInspector inspectorHeight={360} />)
+
+    await waitFor(() => {
+      expect(map.getZoom()).toBe(16)
+      expectSelectedPin(selected)
+      expect(view.container.querySelector('.marker-cluster-wrapper')?.textContent).toBe('14')
+      expect(map.latLngToContainerPoint([selected.lat, selected.lng]).y).toBeLessThan(280)
+    })
+
+    // The day's route can finish loading after the user chose a stop from the itinerary.
+    view.rerender(<MapView places={island} dayPlaces={island} fitKey={1} center={[-4.62, 55.44]} zoom={8} tileUrl={RASTER}
+      route={[[[-4.8, 55.5]], [[-4.9, 55.3]]]} selectedPlaceId={selected.id} hasInspector inspectorHeight={360} />)
+    expect(map.getZoom()).toBe(16)
+
+    // At street zoom a switch to an offscreen place pans, with no zoom event to reveal it.
+    await act(() => { map.setView([-4.7, 55.4], 16, { animate: false }) })
+    const next = island[15]
+    view.rerender(<MapView places={island} dayPlaces={island} fitKey={1} center={[-4.62, 55.44]} zoom={8} tileUrl={RASTER}
+      selectedPlaceId={next.id} hasInspector inspectorHeight={360} />)
+    await waitFor(() => expectSelectedPin(next))
+  })
+
   it('RC-08: previews waypoint drags locally and commits only at pointer up without panning', async () => {
     const waypoint = { id: 'via-1', lat: 34.689, lng: 135.8398, role: 'via' as const }
     const waypoints = [waypoint]

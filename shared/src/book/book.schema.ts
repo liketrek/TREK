@@ -427,6 +427,41 @@ const typeset = {
 /** Kilometres or miles. Stored metric; the element converts when it draws. */
 export const bookUnitsSchema = z.enum(['metric', 'imperial']);
 
+/**
+ * A field a map owns since revision 12: absent on a map saved before it,
+ * null when it is not used, and dropped rather than failing the map when it
+ * does not read.
+ */
+const bookOwnField = <T extends z.ZodType>(schema: T) => schema.nullable().optional().catch(undefined);
+
+/** The longitude a map's own view may run to in the east: one turn past the antimeridian. */
+export const MAX_BOOK_VIEW_LNG = 540;
+
+/** How finely a vector map draws the coast, `auto` first: what a map without the field does. */
+export const BOOK_MAP_COAST_DETAILS = ['auto', 'simple', 'detailed'] as const;
+export type BookMapCoastDetail = (typeof BOOK_MAP_COAST_DETAILS)[number];
+
+/** A map's own view, in degrees, west to east and south to north. */
+export const bookMapViewSchema = z
+  .object({
+    west: z.number().min(-180).max(MAX_BOOK_VIEW_LNG),
+    south: z.number().min(-90).max(90),
+    east: z.number().min(-180).max(MAX_BOOK_VIEW_LNG),
+    north: z.number().min(-90).max(90),
+  })
+  .refine((v) => v.east > v.west && v.east - v.west <= 360 && v.north > v.south, {
+    message: 'a view runs west to east, at most once round, and south to north',
+  });
+export type BookMapView = z.infer<typeof bookMapViewSchema>;
+
+/** The one stop a map shows: its entry, when it has one, and where it is. */
+export const bookMapStopSchema = z.object({
+  entryId: z.number().int().positive().nullable().default(null),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+export type BookMapStop = z.infer<typeof bookMapStopSchema>;
+
 export const bookMapElementSchema = z.object({
   ...elementBase,
   ...typeset,
@@ -640,6 +675,42 @@ export const bookMapElementSchema = z.object({
    * a map of Iceland back into a map of everywhere.
    */
   tripId: z.number().int().positive().nullable().default(null),
+  /*
+   * ── What else a map can be of, and what it shows (revision 12) ────────
+   *
+   * Absent and null do not mean the same thing here, on purpose. A map saved
+   * before these fields existed has none of them, and what it was of has to be
+   * read off what it holds (`bookMapScopeOf` in book-travel.ts): a country map
+   * or the small map of an entry page carries `tripId` null like a map of the
+   * whole journey, and bringing it up to date must not turn it into one. A map
+   * written since says so, and null is then a plain "not narrowed this way".
+   * A value that does not read is dropped rather than losing the map.
+   */
+  /**
+   * The ground the map shows, when someone framed it by hand: west, south,
+   * east and north in degrees. Null fits the map to its route as it always did.
+   * East may run past 180, up to 540, so a view across the antimeridian (Fiji,
+   * the Aleutians) is one box rather than two halves of the world.
+   */
+  view: bookOwnField(bookMapViewSchema),
+  /**
+   * One stop of the journey alone, the map an entry page opens with: the
+   * entry it belongs to when it has one, and where it is, so the map keeps its
+   * place when the entry is gone.
+   */
+  stop: bookOwnField(bookMapStopSchema),
+  /** The stops in one country (ISO-3166-1 alpha-2), the route there and nowhere else. */
+  country: bookOwnField(z.string().length(2)),
+  /** The stops of one day (`YYYY-MM-DD`), with `tripId` when the journey has several trips on it. */
+  dayDate: bookOwnField(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
+  /**
+   * How finely the coast is drawn on the vector map. `simple` is the outline
+   * set every map draws, which leaves out islands below a share of their
+   * country; `detailed` loads each country's finer outline, Hawaii and the
+   * small islands included; `auto`, or nothing, takes the finer one when the
+   * route is regional or lies off the simple outline.
+   */
+  coastDetail: bookOwnField(z.enum(BOOK_MAP_COAST_DETAILS)),
 });
 
 /** The looks of a summary, `classic` first: what every summary drew before there were looks. */

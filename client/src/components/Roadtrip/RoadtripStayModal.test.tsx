@@ -1,4 +1,3 @@
-import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '../../../tests/helpers/render'
 import { useSettingsStore } from '../../store/settingsStore'

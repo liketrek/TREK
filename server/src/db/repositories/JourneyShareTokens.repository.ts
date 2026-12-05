@@ -1,5 +1,9 @@
+import { currentTimestampKysely } from '../dialect/kysely-functions';
 import type { JourneyShareTokens } from '../entities/JourneyShareTokens.entity';
+import type { DB } from '../kysely/db';
 import { TrekRepository } from './_shared/trek-repository';
+
+type ShareTokensDB = Pick<DB, 'journey_share_tokens'>;
 
 /** JS1's narrow projection — `createOrUpdateJourneyShareLink`'s existing-link read. */
 export interface JourneyShareLinkFlagsRow {
@@ -10,6 +14,11 @@ export interface JourneyShareLinkFlagsRow {
   newest_first: number;
   share_plan: number;
   share_recordings: number;
+  password_hash: string | null;
+  password_version: number;
+  expires_at: string | null;
+  allow_comments: number;
+  allow_subscriptions: number;
 }
 
 /** JS4/JS11's full-row shape (`getJourneyShareLink`, `getPublicJourney`'s entrypoint read). */
@@ -25,7 +34,32 @@ export interface JourneyShareTokenRow {
   newest_first: number;
   share_plan: number;
   share_recordings: number;
+  /** The bcrypt hash of the link's password, null when anyone with the address may read. */
+  password_hash: string | null;
+  /** Raised on every password change; the unlock cookie is signed over it. */
+  password_version: number;
+  /** When the link stops working (canonical DATETIME text), null for never. */
+  expires_at: string | null;
+  view_count: number;
+  last_viewed_at: string | null;
+  /** Readers without an account may comment through the link (#1702). */
+  allow_comments: number;
+  /** Readers may follow the link by email (#1669). */
+  allow_subscriptions: number;
 }
+
+/** A link's password and expiry, as stored. */
+export interface JourneyShareProtection {
+  password_hash: string | null;
+  password_version: number;
+  expires_at: string | null;
+}
+
+export const UNPROTECTED_JOURNEY_SHARE = {
+  password_hash: null,
+  password_version: 0,
+  expires_at: null,
+} as const satisfies JourneyShareProtection;
 
 /** Every flag of a link, as stored (0/1). */
 interface JourneyShareFlags {
@@ -35,6 +69,8 @@ interface JourneyShareFlags {
   newest_first: number;
   share_plan: number;
   share_recordings: number;
+  allow_comments: number;
+  allow_subscriptions: number;
 }
 
 /** JS6/JS9's narrow token-lookup projection — the anonymous photo/asset validators. */
@@ -104,6 +140,11 @@ export class JourneyShareTokensRepository extends TrekRepository<JourneyShareTok
         'jst.newest_first',
         'jst.share_plan',
         'jst.share_recordings',
+        'jst.password_hash',
+        'jst.password_version',
+        'jst.expires_at',
+        'jst.allow_comments',
+        'jst.allow_subscriptions',
       ])
       .where({ journey: journeyId })
       .execute<JourneyShareLinkFlagsRow | undefined>('get', false);
@@ -121,9 +162,36 @@ export class JourneyShareTokensRepository extends TrekRepository<JourneyShareTok
     await this.nativeUpdate({ journey: journeyId }, flags);
   }
 
+  /**
+   * The password and expiry of a link, written as the service resolved them
+   * (the same "keep what was not given" merge as the flags above).
+   */
+  async updateProtection(journeyId: number, protection: JourneyShareProtection): Promise<void> {
+    await this.nativeUpdate({ journey: journeyId }, protection);
+  }
+
   /** JS3 — the create branch: `INSERT INTO journey_share_tokens (journey_id, token, created_by, share_timeline, share_gallery, share_map, newest_first) VALUES (?,?,?,?,?,?,?)`. */
-  async insertLink(journeyId: number, token: string, createdBy: number, flags: JourneyShareFlags): Promise<void> {
-    await this.insert({ journey: journeyId, token, createdByRef: createdBy, ...flags });
+  async insertLink(
+    journeyId: number,
+    token: string,
+    createdBy: number,
+    flags: JourneyShareFlags,
+    protection: JourneyShareProtection = UNPROTECTED_JOURNEY_SHARE,
+  ): Promise<void> {
+    await this.insert({ journey: journeyId, token, createdByRef: createdBy, ...flags, ...protection });
+  }
+
+  /**
+   * One more reader opened the link: count it and remember when. A single
+   * statement, so two readers at once both count.
+   */
+  async recordView(id: number): Promise<void> {
+    const now = currentTimestampKysely(this.getEntityManager().getPlatform());
+    await this.kysely<ShareTokensDB>()
+      .updateTable('journey_share_tokens')
+      .set((eb) => ({ view_count: eb('view_count', '+', 1), last_viewed_at: now }))
+      .where('id', '=', id)
+      .execute();
   }
 
   /** JS4 — `getJourneyShareLink`: `SELECT * FROM journey_share_tokens WHERE journey_id = ?`. */

@@ -4,6 +4,7 @@ import { ScanLine, X } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { useIsPhone } from '../../mobile/useIsPhone'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
+import { PANEL } from '../shared/dialogParts'
 import { RECEIPT_PHOTO_ACCEPT, type ReceiptScan } from './useReceiptScan'
 
 /**
@@ -42,6 +43,7 @@ export function ReceiptScanModal({ scan }: { scan: ReceiptScan }) {
       onClose={scan.close}
       labelledBy={labelId}
       width="narrow"
+      front
       header={(
         <DialogHeader
           tile={<DialogTile><ScanLine size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
@@ -49,8 +51,6 @@ export function ReceiptScanModal({ scan }: { scan: ReceiptScan }) {
           labelId={labelId}
           onClose={scan.close}
           title={t('costs.scan.title')}
-          sub={t('costs.scan.accepted')}
-          subWraps
         />
       )}
       footer={(
@@ -63,19 +63,23 @@ export function ReceiptScanModal({ scan }: { scan: ReceiptScan }) {
         </DialogFooter>
       )}
     >
-      {picker}
-      <button type="button" onClick={() => inputRef.current?.click()} {...dropHandlers}
-        className={`flex min-h-[132px] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition-colors ${dragOver ? 'border-content-muted bg-surface-tertiary' : 'border-edge bg-surface-secondary hover:border-content-faint'}`}>
-        <span className="pointer-events-none grid h-10 w-10 place-items-center rounded-full bg-surface-card shadow-sm">
-          <ScanLine size={18} strokeWidth={1.9} className={dragOver ? 'text-content' : 'text-content-muted'} />
-        </span>
-        <span className={`pointer-events-none break-all font-semibold ${scan.photo ? 'text-content' : 'text-content-muted'}`} style={fs(13, 'body')}>
-          {dragOver ? t('costs.scan.dropActive') : scan.photo ? scan.photo.name : t('costs.scan.dropHere')}
-        </span>
-      </button>
-      {scan.error && (
-        <div role="alert" className="rounded-[12px] bg-danger-soft px-3 py-2.5 text-danger" style={fs(12, 'body')}>{scan.error}</div>
-      )}
+      <div className={PANEL}>
+        {picker}
+        <button type="button" onClick={() => inputRef.current?.click()} {...dropHandlers}
+          aria-describedby={`${labelId}-formats`}
+          className={`trek-form-control flex min-h-24 [--form-control-min-height:96px] w-full flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed p-4 text-center transition-colors ${dragOver ? 'border-content-muted bg-surface-tertiary' : 'border-edge bg-surface-input hover:border-content-faint'}`}>
+          <span className="pointer-events-none grid h-10 w-10 place-items-center rounded-full bg-surface-card shadow-sm">
+            <ScanLine size={18} strokeWidth={1.9} className={dragOver ? 'text-content' : 'text-content-muted'} />
+          </span>
+          <span className={`pointer-events-none break-all font-semibold ${scan.photo ? 'text-content' : 'text-content-muted'}`} style={fs(13, 'body')}>
+            {dragOver ? t('costs.scan.dropActive') : scan.photo ? scan.photo.name : t('costs.scan.dropHere')}
+          </span>
+        </button>
+        <p id={`${labelId}-formats`} className="m-0 text-caption text-content-muted">{t('costs.scan.accepted')}</p>
+        {scan.error && (
+          <div role="alert" className="rounded-[12px] bg-danger-soft px-3 py-2.5 text-danger" style={fs(12, 'body')}>{scan.error}</div>
+        )}
+      </div>
     </DialogShell>
   )
 

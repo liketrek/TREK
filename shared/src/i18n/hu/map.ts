@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'A helyhozzáférés le van tiltva. Ellenőrizd a készülék beállításait; a telepített alkalmazásnak saját helyengedélye van, a böngészőtől függetlenül.',
   'map.location.unavailable': 'A tartózkodási helyed nem határozható meg.',
   'map.location.timeout': 'A helymeghatározás túl sokáig tartott. Próbáld újra szabad ég alatt.',
+  'map.placeNames.show': 'Helynevek megjelenítése',
+  'map.placeNames.hide': 'Helynevek elrejtése',
   'map.overview.show': 'Teljes utazás megjelenítése',
   'map.lock.lock': 'Térképnézet zárolása',
   'map.lock.unlock': 'A térkép kövesse a kijelölést',
@@ -48,5 +50,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'A 3D-hez WebGL2 kell, amelyet ez a böngésző nem kínál. A térkép 2D-ben marad.',
   'map.offlineBasemap': 'Offline térkép',
   'map.offlineShowStored': 'Offline térkép megjelenítése',
+  'map.templateClassic': 'Térkép sablon klasszikus 2D-ben',
 };
 export default map;

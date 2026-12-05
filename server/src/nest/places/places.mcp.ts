@@ -1,3 +1,4 @@
+import { placeCopyReach } from '../../mcp/scopes';
 import {
   McpController, Tool, ResourceTemplate, type McpContext,
   TOOL_ANNOTATIONS_READONLY, TOOL_ANNOTATIONS_WRITE,
@@ -6,6 +7,7 @@ import {
 } from '../../nest-mcp';
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import {
+  assignmentCreateScheduleSchema,
   mapsSearchRequestSchema,
   placeImageUrlSchema,
   placeImportListRequestSchema,
@@ -15,6 +17,7 @@ import {
   placeWebsiteSchema,
   roadtripStopTypeSchema,
   type PlaceOpeningHours,
+  type AssignmentCreateSchedule,
   roadtripGpxImportSchema,
   type RoadtripGpxImport,
   type RoadtripStopType,
@@ -124,10 +127,12 @@ export class PlacesMcp {
 
   @Tool({
     name: 'create_and_assign_place',
-    description: 'Create a new place and immediately assign it to a day in one atomic operation. Use place details from search_place results. Only use when the place does not yet exist — if it already exists, use assign_place_to_day directly. Set price + currency to record the cost so it shows on the item.',
+    description:
+      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit.',
     inputSchema: {
       tripId: idSchema,
       dayId: idSchema.describe('Day to assign the place to'),
+      ...assignmentCreateScheduleSchema.shape,
       name: z.string().min(1).max(200),
       description: z.string().max(2000).optional(),
       lat: z.number().optional(),
@@ -154,13 +159,16 @@ export class PlacesMcp {
     access: { group: 'places', mode: 'write' },
   })
   async createAndAssignPlace(
-    { tripId, dayId, name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, place_notes, website, phone, email, opening_hours, image_url, assignment_notes, price, currency, stop_type, tags }: {
+    { tripId, dayId, name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, place_notes, website, phone, email, opening_hours, image_url, assignment_notes, price, currency, stop_type, tags,
+      place_time,
+      end_time,
+    }: {
       tripId: number; dayId: number; name: string; description?: string; lat?: number; lng?: number; address?: string;
       category_id?: number; google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string;
       place_notes?: string; website?: string; phone?: string; email?: string | null; opening_hours?: PlaceOpeningHours | null;
       image_url?: string; assignment_notes?: string;
       price?: number; currency?: string; stop_type?: RoadtripStopType; tags?: number[];
-    },
+    } & AssignmentCreateSchedule,
     ctx: McpContext,
   ) {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
@@ -169,7 +177,9 @@ export class PlacesMcp {
     try {
       const result = await this.uow.transactional(async () => {
         const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes: place_notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type, tags });
-        const assignment = await this.assignments.createAssignment(dayId, place.id, assignment_notes ?? null);
+        const times =
+          place_time !== undefined || end_time !== undefined ? { startTime: place_time, endTime: end_time } : undefined;
+        const assignment = await this.assignments.createAssignment(dayId, place.id, assignment_notes ?? null, times);
         return { place, assignment };
       });
       this.guards.safeBroadcast(tripId, 'place:created', { place: result.place });
@@ -184,7 +194,7 @@ export class PlacesMcp {
 
   @Tool({
     name: 'update_place',
-    description: 'Update an existing place in a trip.',
+    description: 'Update an existing place in a trip. A change of the name, description, address, position, category, image, website or phone is made on your other copies of the place too (the copies list_all_places shows as one entry), in the lists and trips where you may edit them and of the kinds this token may write (trip places with places:write, saved places with collections:write); notes, tags, status and votes stay with each copy.',
     inputSchema: {
       tripId: idSchema,
       placeId: idSchema,
@@ -233,7 +243,7 @@ export class PlacesMcp {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
     const before = await this.origins.valuesBefore(placeId);
-    const place = await this.places.update(String(tripId), String(placeId), { name, description, lat, lng, address, category_id, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours: opening_hours === undefined ? undefined : hoursText(opening_hours), image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent, tags });
+    const place = await this.places.update(String(tripId), String(placeId), { name, description, lat, lng, address, category_id, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours: opening_hours === undefined ? undefined : hoursText(opening_hours), image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent, tags }, undefined, ctx.userId, await this.guards.copyFollow(ctx.userId, placeCopyReach(ctx.scopes)));
     // No base version is sent, so the update never answers a conflict; the guard only narrows the type.
     if (!place || isUpdateConflict(place)) return { content: [{ type: 'text' as const, text: 'Place not found.' }], isError: true };
     this.guards.safeBroadcast(tripId, 'place:updated', { place });
@@ -261,7 +271,7 @@ export class PlacesMcp {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
     const before = await this.origins.valuesBefore(placeId);
-    const result = await this.places.setImageFromFile(String(tripId), String(placeId), fileId);
+    const result = await this.places.setImageFromFile(String(tripId), String(placeId), fileId, ctx.userId, await this.guards.copyFollow(ctx.userId, placeCopyReach(ctx.scopes)));
     if (result === 'not_found') return errorResult('File not found.');
     if (result === 'not_image') return errorResult('That file is not a jpg, png, gif or webp image.');
     if (result === 'too_large') return errorResult('That image is too large.');
@@ -270,29 +280,6 @@ export class PlacesMcp {
     await this.origins.record(result.id, before, { kind: 'fixed', origin: 'attachment', field: 'image' });
     await this.places.onUpdated(result.id);
     return ok({ place: result });
-  }
-
-  @Tool({
-    name: 'rate_place',
-    description: "Set or clear the current user's 1-5 star rating on a trip place (#1435). Every trip member rates independently; the place shows the average. Omit rating (or pass null) to remove the user's vote. Use the ratings to capture the user's preferences and shape the itinerary around highly-rated places.",
-    inputSchema: {
-      tripId: idSchema,
-      placeId: idSchema,
-      rating: z.number().int().min(1).max(5).nullable().optional().describe('1-5 stars; null/omitted clears the vote'),
-    },
-    annotations: TOOL_ANNOTATIONS_WRITE,
-    access: { group: 'places', mode: 'write' },
-  })
-  async ratePlace(
-    { tripId, placeId, rating }: { tripId: number; placeId: number; rating?: number | null },
-    ctx: McpContext,
-  ) {
-    // Rating is a personal vote — any trip member may cast one, place_edit not required.
-    if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
-    const place = await this.places.rate(String(tripId), String(placeId), ctx.userId, rating ?? null);
-    if (!place) return { content: [{ type: 'text' as const, text: 'Place not found.' }], isError: true };
-    this.guards.safeBroadcast(tripId, 'place:updated', { place });
-    return ok({ place });
   }
 
   @Tool({
@@ -518,7 +505,7 @@ export class PlacesMcp {
 
   @Tool({
     name: 'bulk_update_places',
-    description: 'Update many places in a trip at once, applying the SAME field values to every listed place. Use this for sweeping edits — e.g. re-categorising a batch of POIs (set category_id for 80 places) — in a single call instead of one update_place per place. Only the fields you set are changed; everything else on each place is preserved. Use list_categories for category_id.',
+    description: 'Update many places in a trip at once, applying the SAME field values to every listed place. Use this for sweeping edits — e.g. re-categorising a batch of POIs (set category_id for 80 places) — in a single call instead of one update_place per place. Only the fields you set are changed; everything else on each place is preserved. Use list_categories for category_id. A change of the name, description, address, position, category, image, website or phone is made on your other copies of the place too (the copies list_all_places shows as one entry), in the lists and trips where you may edit them and of the kinds this token may write (trip places with places:write, saved places with collections:write); notes, tags, status and votes stay with each copy.',
     inputSchema: {
       tripId: idSchema,
       placeIds: z.array(idSchema).min(1).max(500).describe('IDs of the places to update (from list_places)'),
@@ -561,7 +548,7 @@ export class PlacesMcp {
     const before = new Map(
       await Promise.all(placeIds.map(async (id) => [id, await this.origins.valuesBefore(id)] as const)),
     );
-    const updated = await this.places.updateMany(String(tripId), placeIds, fields);
+    const updated = await this.places.updateMany(String(tripId), placeIds, fields, ctx.userId, await this.guards.copyFollow(ctx.userId, placeCopyReach(ctx.scopes)));
     // Per place, the event and then the journey hook, in the order POST /places/bulk-update keeps.
     await inOrder(updated, async (place) => {
       this.guards.safeBroadcast(tripId, 'place:updated', { place });

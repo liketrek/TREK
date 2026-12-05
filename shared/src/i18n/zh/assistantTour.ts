@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute': '路线计算完成后，{provider} 达到了使用限制。仍可查看路线预览。',
+  'assistant.card.tour.longDetour': '这条路线绕行较远。添加前请在地图上检查路线。',
   'assistant.step.planningWalk': '正在规划散步路线',
   'assistant.step.planningRoute': '正在规划路线',
   'assistant.step.readingTour': '正在读取路线',

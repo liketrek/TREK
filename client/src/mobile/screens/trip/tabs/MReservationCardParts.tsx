@@ -1,11 +1,16 @@
-import { Download, FileText, type LucideIcon, Pencil, Trash2 } from 'lucide-react';
+import { CircleCheck, Download, FileText, type LucideIcon, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 
 import type { useReservationCard } from '../../../../components/Planner/bookings/useReservationCard';
 import type { useTranslation } from '../../../../i18n';
 import type { Reservation } from '../../../../types';
 import type { filesFor } from '../../../../utils/reservationFiles';
+import MBadge from '../../../components/MBadge';
+import MContextMenu from '../../../components/MContextMenu';
+import MIconBtn from '../../../components/MIconBtn';
 import MConfirmSheet from '../../settings/MConfirmSheet';
-import { ConfirmationCode, Field } from './tabChrome';
+import { DETAIL_SECTION_TITLE } from '../sheets/MTripSheetUi';
+import { ConfirmationCode, Field, RESERVATION_FIELD_LABEL, RESERVATION_FIELD_SURFACE } from './tabChrome';
 
 /**
  * Pieces of the phone reservation card that the transports and bookings tabs
@@ -17,6 +22,17 @@ import { ConfirmationCode, Field } from './tabChrome';
 type T = ReturnType<typeof useTranslation>['t'];
 type CardState = ReturnType<typeof useReservationCard>;
 
+export const RESERVATION_CARD_SURFACE =
+  'mt-2 overflow-hidden rounded-2xl border border-m-rowbr bg-m-sheetop [--m-reservation-field:var(--m-ic)] [--m-reservation-field-border:transparent]';
+
+export function CardTypeMarker({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-m-sheetop" style={{ color }} aria-hidden>
+      <Icon size={18} strokeWidth={2} />
+    </span>
+  );
+}
+
 /**
  * Header button: title, type pill and the needs-review badge. The title takes
  * the line first and may run to a second one; where it and the pills do not
@@ -25,19 +41,7 @@ type CardState = ReturnType<typeof useReservationCard>;
  * always stand under it, so the cards side by side in a row keep headers of
  * one height and their date rows on one line.
  */
-export function CardTitleButton({
-  res,
-  TypeIcon,
-  typeColor,
-  onOpen,
-  t,
-}: {
-  res: Reservation;
-  TypeIcon: LucideIcon;
-  typeColor: string;
-  onOpen: () => void;
-  t: T;
-}) {
+export function CardTitleButton({ res, onOpen, t }: { res: Reservation; onOpen: () => void; t: T }) {
   return (
     <button
       type="button"
@@ -46,16 +50,13 @@ export function CardTitleButton({
     >
       <span
         dir="auto"
-        className="line-clamp-2 min-w-0 flex-[1_1_auto] break-words text-[0.78125rem] font-bold text-m-ink wide:basis-full"
+        className="line-clamp-2 min-w-0 flex-[1_1_auto] break-words text-body font-bold leading-tight text-m-ink wide:basis-full"
       >
         {res.title}
       </span>
-      <span className="inline-flex flex-none items-center gap-1 rounded-full border border-[color:var(--m-rowbr)] bg-m-card px-2 py-[2px] font-geist text-[0.5625rem] font-bold uppercase tracking-[.06em] text-m-muted">
-        <TypeIcon size={10} strokeWidth={2.2} style={{ color: typeColor }} />
-        {t(`reservations.type.${res.type}`)}
-      </span>
+      <span className="sr-only">{t(`reservations.type.${res.type}`)}</span>
       {!!res.needs_review && (
-        <span className="flex-none rounded-full bg-[rgba(232,161,58,.16)] px-2 py-[2px] font-geist text-[0.5rem] font-bold uppercase tracking-[.03em] text-[color:var(--m-st-pending)]">
+        <span className="max-w-full break-words rounded-full bg-m-sheetop px-2 py-0.5 text-caption font-medium text-m-muted">
           {t('reservations.needsReview')}
         </span>
       )}
@@ -63,26 +64,44 @@ export function CardTitleButton({
   );
 }
 
-/** Round edit and delete buttons at the end of the header. */
-export function CardActions({ onEdit, onDelete, t }: { onEdit: () => void; onDelete: () => void; t: T }) {
+export function CardActions({
+  title,
+  onEdit,
+  onDelete,
+  statusAction,
+  t,
+}: {
+  title: string;
+  onEdit: () => void;
+  onDelete: () => void;
+  statusAction?: { label: string; onClick: () => void };
+  t: T;
+}) {
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={t('common.edit')}
-        className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-muted"
+      <MIconBtn
+        variant="neutral"
+        size={40}
+        ariaLabel={t('mobileNav.more')}
+        ariaHaspopup="dialog"
+        ariaExpanded={open}
+        onClick={() => setOpen(true)}
       >
-        <Pencil size={12} strokeWidth={2} />
-      </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        aria-label={t('common.delete')}
-        className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full bg-[color:var(--m-ic)] text-m-muted"
-      >
-        <Trash2 size={12} strokeWidth={2} />
-      </button>
+        <MoreHorizontal size={17} aria-hidden />
+      </MIconBtn>
+      {open && (
+        <MContextMenu
+          open
+          title={title}
+          onClose={() => setOpen(false)}
+          actions={[
+            { key: 'edit', label: t('common.edit'), icon: <Pencil size={17} aria-hidden />, onClick: onEdit },
+            ...(statusAction ? [{ key: 'status', ...statusAction, icon: <CircleCheck size={17} aria-hidden /> }] : []),
+            { key: 'delete', label: t('common.delete'), icon: <Trash2 size={17} aria-hidden />, onClick: onDelete },
+          ]}
+        />
+      )}
     </>
   );
 }
@@ -122,7 +141,9 @@ export function CardWhenAndCode({
                 <span dir="auto" className="min-w-0 truncate">
                   {dayValue}
                 </span>
-                <span className="flex-none font-medium text-m-faint">{dayDate}</span>
+                <MBadge tone="glass" caps={false}>
+                  {dayDate}
+                </MBadge>
               </span>
             ) : (
               dayValue
@@ -152,12 +173,15 @@ export function CardWhenAndCode({
  * never showed them, so notes typed into a flight were nowhere to be read
  * (reported on Discord, 15.10.2026); both cards now take them from here.
  */
-export function CardNotes({ notes }: { notes: string | null | undefined }) {
+export function CardNotes({ notes, label }: { notes: string | null | undefined; label?: string }) {
   if (!notes?.trim()) return null;
   return (
-    <div className="mt-2 rounded-[10px] border border-[color:var(--m-rowbr)] bg-m-card px-[10px] py-2">
-      <p className="whitespace-pre-wrap font-geist text-caption leading-[1.5] text-m-muted [overflow-wrap:anywhere]">
-        {notes}
+    <div className="mt-2">
+      {label && <div className={RESERVATION_FIELD_LABEL}>{label}</div>}
+      <p
+        className={`${RESERVATION_FIELD_SURFACE} flex items-center whitespace-pre-wrap px-[10px] py-1.5 text-m-ink [overflow-wrap:anywhere]`}
+      >
+        <bdi>{notes}</bdi>
       </p>
     </div>
   );
@@ -172,45 +196,45 @@ export function CardFiles({
   files,
   card,
   t,
+  detail = false,
 }: {
   files: ReturnType<typeof filesFor>;
   card: Pick<CardState, 'openFile' | 'downloadFile'>;
   t: T;
+  detail?: boolean;
 }) {
   if (files.length === 0) return null;
   return (
-    <div className="mt-2">
-      <div className="mb-[3px] font-geist text-[0.5625rem] font-bold uppercase tracking-[.08em] text-m-faint">
-        {t('files.title')}
-      </div>
-      <div className="flex flex-col gap-1">
-        {files.map((f) => (
-          <div
-            key={f.id}
-            className="flex items-stretch overflow-hidden rounded-[10px] border border-[color:var(--m-rowbr)] bg-m-card"
-          >
+    <section className={detail ? 'mt-4' : 'mt-2'}>
+      <h3 className={detail ? `mb-2 ${DETAIL_SECTION_TITLE}` : RESERVATION_FIELD_LABEL}>{t('files.title')}</h3>
+      <ul className={detail ? 'divide-y divide-m-rowbr rounded-[14px] bg-m-ic' : 'flex flex-col gap-1'}>
+        {files.map((file) => (
+          <li key={file.id} className={`flex items-stretch ${detail ? 'min-h-11' : RESERVATION_FIELD_SURFACE}`}>
             <button
               type="button"
-              onClick={() => card.openFile(f)}
-              className="flex min-w-0 flex-1 items-center gap-[6px] py-[7px] pe-1 ps-[10px] text-start"
+              onClick={() => card.openFile(file)}
+              className={`flex min-w-0 flex-1 items-center gap-2 pe-1 text-start ${detail ? 'py-2 ps-3' : 'py-1.5 ps-2.5'}`}
             >
-              <FileText size={12} strokeWidth={2} className="flex-none text-m-muted" />
-              <span dir="auto" className="truncate font-geist text-[0.65625rem] font-semibold text-m-muted">
-                {f.original_name}
+              <FileText size={16} strokeWidth={1.8} className="shrink-0 text-m-muted" aria-hidden />
+              <span
+                dir="auto"
+                className={`min-w-0 font-medium text-m-ink ${detail ? 'truncate text-caption' : '[overflow-wrap:anywhere]'}`}
+              >
+                {file.original_name}
               </span>
             </button>
             <button
               type="button"
-              onClick={() => card.downloadFile(f)}
-              aria-label={`${t('files.download')}: ${f.original_name}`}
-              className="grid w-9 flex-none place-items-center text-m-muted"
+              onClick={() => card.downloadFile(file)}
+              aria-label={`${t('files.download')}: ${file.original_name}`}
+              className="grid w-11 flex-none place-items-center text-m-muted"
             >
-              <Download size={13} strokeWidth={2} />
+              <Download size={16} strokeWidth={2} aria-hidden />
             </button>
-          </div>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }
 

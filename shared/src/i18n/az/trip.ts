@@ -125,11 +125,8 @@ const trip: TranslationStrings = {
     'Funksiyaları yalnız bu səyahət üçün açın və ya bağlayın. Bu, səyahətdəki hər kəsə aiddir.',
   'trip.addons.thisTripOnly': 'Yalnız bu səyahət',
   'trip.form.coverTitle': 'Örtük şəkli',
-  'trip.form.coverHint': 'Səfərin kartında və planlayıcının yuxarısında göstərilir.',
   'trip.form.aboutTitle': 'Ad və təsvir',
-  'trip.form.aboutHint': 'Səfərin adı və nə haqqında olduğu.',
   'trip.form.whenTitle': 'Tarixlər və valyuta',
-  'trip.form.whenHint': 'Səfərin nə vaxt olduğu, hansı valyutada ödənildiyi və nə vaxt xatırladılacağın.',
   'trip.tabs.journal': 'Gündəlik',
   'trip.journal.title': 'Gündəlik',
   'trip.journal.hint':

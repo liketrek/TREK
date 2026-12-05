@@ -49,6 +49,18 @@ const de: NotificationLocale = {
       title: 'Sammlungs-Einladung',
       body: `${p.actor} hat dich eingeladen, eine Sammlung zu teilen. Öffne TREK um anzunehmen oder abzulehnen.`,
     }),
+    journey_invite: (p) => ({
+      title: `Journey-Einladung: "${p.journey}"`,
+      body: `${p.actor} hat dich zur Journey "${p.journey}" hinzugefügt. Öffne TREK, um reinzuschauen.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Neuer Kommentar in "${p.journey}"`,
+      body: `${p.actor} hat "${p.entry}" in der Journey "${p.journey}" kommentiert.`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Neu in "${p.journey}"`,
+      body: `In der Journey "${p.journey}" gibt es Neues zu lesen.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'de', { one: `${p.count} Foto geteilt`, other: `${p.count} Fotos geteilt` }),
       body: pluralForm(p.count, 'de', {
@@ -120,6 +132,17 @@ const de: NotificationLocale = {
     ctaIntro: 'Passwort zurücksetzen',
     expiry: 'Dieser Link ist 60 Minuten gültig.',
     ignore: 'Wenn du das nicht warst, ignoriere diese E-Mail — dein Passwort bleibt unverändert.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Bestätige dein Abo für "{journey}"',
+    confirmBody:
+      'Du möchtest eine E-Mail bekommen, wenn es in der Journey "{journey}" etwas Neues gibt. Bestätige deine Adresse, um zu starten. Warst du das nicht, ignoriere diese E-Mail, dann kommt nichts mehr.',
+    confirmCta: 'Abo bestätigen',
+    digestSubject: 'Neu in "{journey}"',
+    digestIntro: 'In "{journey}" gibt es Neues zu lesen:',
+    digestCta: 'Journey lesen',
+    footer: 'Du bekommst diese E-Mail, weil du dieser Journey folgst.',
+    unsubscribe: 'Abbestellen',
   },
 };
 

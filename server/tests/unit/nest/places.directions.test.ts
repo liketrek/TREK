@@ -32,6 +32,7 @@ import {
   createTestJourneyPhotosRepo,
   createTestJourneyEntryPhotosRepo,
 } from '../../helpers/journey-repos';
+import { passThroughPlaceChanges } from '../../helpers/place-changes';
 import { buildPlaceImportService } from '../../helpers/place-import';
 import { makeStorageFixture } from '../../helpers/storage-fixture';
 import {
@@ -152,6 +153,7 @@ async function svc(searchNominatim: OsmClient['searchNominatim']): Promise<Place
     await createTestBudgetItemsRepo(testDb),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    passThroughPlaceChanges(),
   );
 }
 

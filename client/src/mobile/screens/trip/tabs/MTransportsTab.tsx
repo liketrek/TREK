@@ -1,79 +1,39 @@
-import MDancingTrek from '../../../components/MDancingTrek'
+import MReservationList from './MReservationList'
 import { RES_ICONS } from '../../../../components/Planner/DayPlanSidebar.constants'
 import { formatPriceText } from '../../../../utils/formatters'
 import { useTranslation } from '../../../../i18n'
 import type { Reservation } from '../../../../types'
-import { CardActions, CardDeleteSheet, CardFiles, CardNotes, CardTitleButton, CardWhenAndCode } from './MReservationCardParts'
-import { CardGrid, Field, ReservationPluginSlots, SectionHeader, StatusDot, TabScroller, TravelerAvatars, TravelerFilterRow } from './tabChrome'
+import { CardActions, CardDeleteSheet, CardFiles, CardNotes, CardTitleButton, CardTypeMarker, CardWhenAndCode, RESERVATION_CARD_SURFACE } from './MReservationCardParts'
+import { reservationHeaderTint } from './reservationHeaderTint'
+import { Field, ReservationPluginSlots, RESERVATION_FIELD_LABEL, RESERVATION_FIELD_SURFACE, TravelerAvatars } from './tabChrome'
 import { STATUS_COLOR, type MTabScreenProps } from './tabModel'
 import { cardWhen, parseTransportMeta } from './transportsModel'
 import { TRANSPORT_TYPE_COLOR } from '../../../../components/Planner/bookings/bookingsModel'
-import { listSections, useReservationListFilter } from '../../../../components/Planner/bookings/useReservationListFilter'
 import { useReservationCard } from '../../../../components/Planner/bookings/useReservationCard'
 import { orderedEndpoints, seatCells } from '../../../../utils/flightLegs'
 import { filesFor } from '../../../../utils/reservationFiles'
 import MFlightLiveStrip from '../MFlightLiveStrip'
 
-/**
- * Tab 1 — Transporte. Real `planner.reservations` filtered to the 10 transport
- * types, grouped Confirmed / Pending / Automated-Transit like the desktop
- * panel. The shell owns the header (Add transport / import / AirTrail / compact
- * toggle); this panel is the list. A row tap opens the existing transport
- * detail sheet; the status dot, edit and delete are gated on `day_edit` (the
- * convention MTransportSheet / MDaySheet already use for transports).
- */
 export default function MTransportsTab({ planner, shell }: MTabScreenProps) {
-  const { t, reservations, days } = planner
-  const allTransports = reservations.filter(r => planner.TRANSPORT_TYPES.has(r.type))
-  const {
-    travelerFilter, groups, showTravelerFilter, toggleTravelerFilter, clearTravelerFilter, collapsed, toggleSection: toggle,
-  } = useReservationListFilter(allTransports, days, planner.tripMembers.length)
+  const allTransports = planner.reservations.filter(r => planner.TRANSPORT_TYPES.has(r.type))
   const canEdit = planner.can('day_edit', planner.trip)
 
-  const sections = listSections(groups, t)
-
   return (
-    <TabScroller wide="full">
-      {showTravelerFilter && (
-        <TravelerFilterRow
-          members={planner.tripMembers}
-          active={travelerFilter}
-          onToggle={toggleTravelerFilter}
-          onClear={clearTravelerFilter}
-          label={t('reservations.travelers.label')}
-          allLabel={t('common.all')}
+    <MReservationList
+      planner={planner}
+      reservations={allTransports}
+      kind="transport"
+      renderRow={res => (
+        <TransportCard
+          key={res.id}
+          res={res}
+          planner={planner}
+          shell={shell}
+          canEdit={canEdit}
+          compact={shell.transportsCompact}
         />
       )}
-      {sections.length === 0 ? (
-        <div className="flex min-h-full flex-col items-center justify-center px-8 py-10 text-center">
-          <MDancingTrek scene="transport" className="mb-2" />
-          <p className="font-geist text-[0.8125rem] font-medium text-m-muted">{t('mobileTrip.transportsEmpty')}</p>
-        </div>
-      ) : sections.map(section => (
-        <div key={section.id}>
-          <SectionHeader
-            label={section.label}
-            count={section.rows.length}
-            open={!collapsed[section.id]}
-            onToggle={() => toggle(section.id)}
-          />
-          {!collapsed[section.id] && (
-            <CardGrid>
-              {section.rows.map(res => (
-              <TransportCard
-                key={res.id}
-                res={res}
-                planner={planner}
-                shell={shell}
-                canEdit={canEdit}
-                compact={shell.transportsCompact}
-              />
-              ))}
-            </CardGrid>
-          )}
-        </div>
-      ))}
-    </TabScroller>
+    />
   )
 }
 
@@ -95,7 +55,6 @@ function TransportCard({ res, planner, shell, canEdit, compact }: {
   const isTransit = res.type === 'transit'
   const confirmed = res.status === 'confirmed'
   const dotColor = isTransit ? STATUS_COLOR.info : confirmed ? STATUS_COLOR.confirmed : STATUS_COLOR.pending
-  const tint = isTransit ? 'rgba(74,125,219,.10)' : confirmed ? 'rgba(47,163,122,.10)' : 'rgba(232,161,58,.12)'
 
   const startDay = res.day_id != null ? days.find(d => d.id === res.day_id) : undefined
   const endDay = res.end_day_id != null ? days.find(d => d.id === res.end_day_id) : undefined
@@ -133,23 +92,23 @@ function TransportCard({ res, planner, shell, canEdit, compact }: {
   const { dayValue, dayDate, dayRange, timeValue } = cardWhen(res, startDay, endDay, t, locale, timeFormat)
 
   return (
-    <div className="mt-2 overflow-hidden rounded-2xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]">
+    <div className={RESERVATION_CARD_SURFACE}>
       {/* Header */}
-      <div className="flex items-center gap-[7px] border-b border-[color:var(--m-rowbr)] px-3 py-[10px]" style={{ background: tint }}>
-        {canEdit ? (
-          <button
-            type="button"
-            onClick={toggleStatus}
-            aria-label={confirmed ? t('reservations.pending') : t('reservations.confirmed')}
-            className="-m-1 flex flex-none p-1"
-          >
-            <StatusDot color={dotColor} />
-          </button>
-        ) : (
-          <StatusDot color={dotColor} />
+      <div className="flex items-center gap-[7px] border-b border-[color:var(--m-rowbr)] px-3 py-[10px]" style={{ background: reservationHeaderTint(dotColor) }}>
+        <CardTypeMarker icon={TypeIcon} color={typeColor} />
+        <CardTitleButton res={res} onOpen={openDetail} t={t} />
+        {canEdit && (
+          <CardActions
+            title={res.title}
+            onEdit={editTransport}
+            onDelete={card.askDelete}
+            statusAction={{
+              label: `${t('reservations.bookingStatus')}: ${t(confirmed ? 'reservations.pending' : 'reservations.confirmed')}`,
+              onClick: () => { void toggleStatus() },
+            }}
+            t={t}
+          />
         )}
-        <CardTitleButton res={res} TypeIcon={TypeIcon} typeColor={typeColor} onOpen={openDetail} t={t} />
-        {canEdit && <CardActions onEdit={editTransport} onDelete={card.askDelete} t={t} />}
       </div>
 
       {/* A flight TREK follows live: its moment in one line, on the compact card too. */}
@@ -174,28 +133,31 @@ function TransportCard({ res, planner, shell, canEdit, compact }: {
 
           <button type="button" onClick={openDetail} className="block w-full text-start">
             {eps.length >= 2 && (
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-[10px] border border-[color:var(--m-rowbr)] bg-m-card px-[10px] py-2 text-[0.71875rem] font-semibold text-m-ink">
-                {eps.map((ep, i) => (
-                  <span key={i} className="inline-flex min-w-0 items-center gap-2">
-                    {/* The vehicle heads for the next stop, so it turns round with the reading direction. */}
-                    {i > 0 && <TypeIcon size={12} strokeWidth={2.2} className="flex-none rtl:-scale-x-100" style={{ color: typeColor }} />}
-                    <span dir="auto" className="truncate">{ep.name}</span>
-                  </span>
-                ))}
+              <div className="mt-2">
+                <div className={RESERVATION_FIELD_LABEL}>{t('reservations.routeLabel')}</div>
+                <div className={`${RESERVATION_FIELD_SURFACE} flex flex-wrap items-center justify-center gap-2 px-[10px] py-1.5 font-semibold text-m-ink`}>
+                  {eps.map((ep, i) => (
+                    <span key={i} className="inline-flex min-w-0 items-center gap-2">
+                      {/* The vehicle heads for the next stop, so it turns round with the reading direction. */}
+                      {i > 0 && <TypeIcon size={12} strokeWidth={2.2} className="flex-none rtl:-scale-x-100" style={{ color: typeColor }} />}
+                      <span dir="auto" className="truncate">{ep.name}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
 
             {metaCells.length > 0 && (
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {metaCells.slice(0, 3).map((c, i) => (
-                  <Field key={i} label={c.label} className="flex-1">{c.value}</Field>
+                  <Field key={i} label={c.label} className="flex-[1_1_6.5rem]">{c.value}</Field>
                 ))}
               </div>
             )}
 
-            <TravelerAvatars travelers={res.travelers || []} label={t('reservations.travelers.label')} />
+            <TravelerAvatars travelers={res.travelers || []} label={t('reservations.travelers.label')} inset />
 
-            <CardNotes notes={res.notes} />
+            <CardNotes notes={res.notes} label={t('reservations.notes')} />
           </button>
 
           <CardFiles files={files} card={card} t={t} />

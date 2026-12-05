@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Route, Routes } from 'react-router';
 import { http, HttpResponse } from 'msw';

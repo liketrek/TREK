@@ -9,6 +9,7 @@ import {
 } from '../../constants/mapDefaults'
 import { hasWebGL, reportWebGLFailure } from '../../utils/webgl'
 import { isGpuInitFailure } from './glSupport'
+import { mapDeviceTier } from './deviceTier'
 import { isChunkLoadError, reloadOnceForChunk } from '../../utils/chunkReload'
 import { offlineStyle } from '../../native/offlineTiles'
 import { isNativeIos } from '../../native/platform'
@@ -263,11 +264,14 @@ export function VectorBasemap({ style, hideLabels = false }: { style: string; hi
       // The style is read through a ref, never from the dependency list: a style
       // change must retile in place rather than tear the layer down, the same
       // reason the raster maps keep their template out of the build effect (#2097).
-      const layer = maplibreGL({
+      const options = {
         style: offlineStyle(styleRef.current),
         interactive: false,
         attributionControl: false,
-      })
+        // The Leaflet bridge reads this option. Its published type lists only GL options.
+        padding: mapDeviceTier() === 'full' ? 0.25 : 0.1,
+      } satisfies Parameters<typeof maplibreGL>[0] & { padding: number }
+      const layer = maplibreGL(options)
       if (!attachGlLayer(map, layer, styleRef.current)) {
         setGlUsable(false)
         return

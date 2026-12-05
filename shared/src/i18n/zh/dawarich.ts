@@ -143,7 +143,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': '已勾掉 {count} 个心愿',
   'dawarich.bucket.skipped': '有 {count} 条记录没有坐标，无法核对。',
   'dawarich.bucket.truncated': '只核对了前面的部分条目。请再运行一次以处理其余内容。',
-  'dawarich.bucket.visitedFrom': '依据你的 Dawarich 记录勾掉',
   'dawarich.bucket.clearVisit': '撤销',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -160,8 +159,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': '来自 Dawarich',
   'dawarich.atlas.range': '查看范围：{from} 至 {to}',
 
-  'dawarich.atlas.trigger': '来自记录的心愿与国家',
-  'dawarich.atlas.dialogSubtitle': '你的记录对足迹地图说了什么',
   'dawarich.atlas.tab.wishes': '心愿单',
   'dawarich.atlas.tab.countries': '国家',
   'dawarich.atlas.window': '已查看最近 12 个月。',

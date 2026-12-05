@@ -5,6 +5,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { plyrSpriteAlias } from './plyrSpriteAlias.js';
 import { withoutRuntimeFonts } from './bookFontPrecache.js';
 import { ICON_CHUNK } from './iconChunk.js';
+import { GL_TILE_CACHE, isGlRasterTileRequest } from './src/sync/glTileCache.ts';
 import { readFileSync } from 'node:fs';
 
 // The version this bundle is built as, baked in at build time. The Docker build
@@ -112,6 +113,35 @@ export default defineConfig(({ mode }) => ({
             options: {
               cacheName: 'book-fonts',
               expiration: { maxEntries: 600, maxAgeSeconds: 365 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Raster tiles a GL map fetches with CORS: the MapLibre template
+            // style, the GL tour layers and the template-mode prefetch. Before the
+            // Leaflet rules below, which match the same hosts: their cache holds
+            // the opaque answers of Leaflet's images and the no-cors prefetch,
+            // which a CORS fetch cannot read (src/sync/glTileCache.ts). Only real
+            // 200s are kept here, and maxEntries is MAX_TILES as for map-tiles.
+            urlPattern: isGlRasterTileRequest,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: GL_TILE_CACHE,
+              expiration: { maxEntries: 12288, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // The finer country outlines a book map loads when it is regional
+            // (src/components/Studio/countryDetail.ts). Left out of the precache,
+            // since most installs never draw one, and kept once fetched so the map
+            // a book was proofread with prints the same offline. Not hashed, so
+            // revalidated in the background after a release.
+            urlPattern: /\/country-detail\/[A-Z]{2}\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'country-detail',
+              expiration: { maxEntries: 250, maxAgeSeconds: 365 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [200] },
             },
           },

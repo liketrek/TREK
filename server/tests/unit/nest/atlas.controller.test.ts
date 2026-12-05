@@ -1,3 +1,5 @@
+import type { AtlasFlightsService } from '../../../src/nest/atlas/atlas-flights.service';
+import { ATLAS_PEOPLE_MAX, type AtlasPeopleService } from '../../../src/nest/atlas/atlas-people.service';
 import type { AtlasWritesService } from '../../../src/nest/atlas/atlas-writes.service';
 import { AtlasController } from '../../../src/nest/atlas/atlas.controller';
 import { BucketItemExistsError } from '../../../src/nest/atlas/atlas.service';
@@ -15,7 +17,12 @@ const user = { id: 8 } as User;
 
 /** The reads come from AtlasService, the writes from AtlasWritesService; one stub stands in for both. */
 function makeController(svc: Partial<AtlasService> & Partial<AtlasWritesService>) {
-  return new AtlasController(svc as unknown as AtlasService, svc as unknown as AtlasWritesService);
+  return new AtlasController(
+    svc as unknown as AtlasService,
+    svc as unknown as AtlasWritesService,
+    svc as unknown as AtlasFlightsService,
+    svc as unknown as AtlasPeopleService,
+  );
 }
 
 function makeRes() {
@@ -46,6 +53,33 @@ describe('AtlasController (parity with the legacy /api/addons/atlas route)', () 
     const stats = vi.fn().mockReturnValue({ countries: 3 });
     expect(await makeController({ stats }).stats(user)).toEqual({ countries: 3 });
     expect(stats).toHaveBeenCalledWith(8);
+  });
+
+  describe('GET /people', () => {
+    it('asks for the well-formed ids only, as numbers, capped at the comparison maximum', async () => {
+      const people = vi.fn().mockResolvedValue([{ id: 2 }]);
+      const many = Array.from({ length: ATLAS_PEOPLE_MAX + 5 }, (_, i) => String(i + 1)).join(',');
+
+      expect(await makeController({ people } as never).people('2,abc,,-3,1.5,12345678901')).toEqual({
+        people: [{ id: 2 }],
+      });
+      expect(people).toHaveBeenLastCalledWith([2]);
+
+      await makeController({ people } as never).people(many);
+      expect(people.mock.calls[1][0]).toHaveLength(ATLAS_PEOPLE_MAX);
+    });
+
+    it('asks for nobody without ids', async () => {
+      const people = vi.fn().mockResolvedValue([]);
+      expect(await makeController({ people } as never).people(undefined)).toEqual({ people: [] });
+      expect(people).toHaveBeenCalledWith([]);
+    });
+  });
+
+  it('GET /flights hands back the flight map of the user', async () => {
+    const flights = vi.fn().mockResolvedValue({ routes: [] });
+    expect(await makeController({ flights } as never).flights(user)).toEqual({ routes: [] });
+    expect(flights).toHaveBeenCalledWith(8);
   });
 
   // The region routes read the committed per-country files (server/assets/atlas/admin1).

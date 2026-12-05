@@ -48,6 +48,18 @@ const ja: NotificationLocale = {
       title: 'コレクション招待',
       body: `${p.actor}がコレクションの共有に招待しています。TREKを開いて承認または拒否してください。`,
     }),
+    journey_invite: (p) => ({
+      title: `日記への招待:「${p.journey}」`,
+      body: `${p.actor}さんがあなたを日記「${p.journey}」に追加しました。TREKを開いてご覧ください。`,
+    }),
+    journey_comment: (p) => ({
+      title: `「${p.journey}」に新しいコメント`,
+      body: `${p.actor}さんが日記「${p.journey}」の「${p.entry}」にコメントしました。`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `「${p.journey}」の新着`,
+      body: `日記「${p.journey}」に新しく読める内容があります。`,
+    }),
     photos_shared: (p) => ({
       title: `${p.count}枚の写真が共有されました`,
       body: `${p.actor}が「${p.trip}」で${p.count}枚の写真を共有しました。`,
@@ -111,6 +123,17 @@ const ja: NotificationLocale = {
     ctaIntro: 'パスワードをリセット',
     expiry: 'このリンクは60分後に期限切れになります。',
     ignore: 'このリクエストをご自身でしていない場合は、このメールを無視してください — パスワードは変更されません。',
+  },
+  journeySubscription: {
+    confirmSubject: '「{journey}」の購読を確認してください',
+    confirmBody:
+      '日記「{journey}」に新しい内容が追加されたときにメールを受け取るよう依頼されました。開始するにはアドレスを確認してください。心当たりがない場合はこのメールを無視してください。これ以上何も送信されません。',
+    confirmCta: '購読を確認',
+    digestSubject: '「{journey}」の新着',
+    digestIntro: '「{journey}」に新しく読める内容があります:',
+    digestCta: '日記を読む',
+    footer: 'この日記をフォローしているため、このメールをお送りしています。',
+    unsubscribe: '購読を解除',
   },
 };
 

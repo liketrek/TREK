@@ -1,6 +1,6 @@
 TREK is a travel planner for the trips you take with other people. Plan the days together, see every place on the map, keep bookings, costs and packing lists in one place, and still have all of it with you when the connection drops.
 
-TREK is open source and works with a TREK server: one you run yourself, at home or on a rented server, one your organisation provides, or the public demo to try it out. Your trips stay on that server. The makers of TREK receive none of your data.
+TREK is open source and connects to a TREK server. Use a server you run, connect to one your organisation provides, or try the public demo. Where available, you can subscribe to a managed instance through TREK Cloud. The App Store shows the price and billing period for your storefront before purchase.
 
 PLAN TOGETHER
 • Days with places, notes, transports and stays, in order and on the map
@@ -17,8 +17,8 @@ ON THE ROAD
 • A travel journal with photos, and an atlas of the countries you have visited
 
 YOUR DATA
-• No account with us, no tracking, no ads
+• Your trips are stored on the TREK server you choose
 • Sign in with a password, a passkey or your organisation's single sign-on
 • Available in 27 languages
 
-To use the app you need the address of a TREK server. Without one yet, tap "Try the demo" on the first screen, or read how to run your own at github.com/liketrek/TREK.
+On the first screen you can enter your server address, choose TREK Cloud, or tap "Try the demo". To run your own server, see github.com/liketrek/TREK.

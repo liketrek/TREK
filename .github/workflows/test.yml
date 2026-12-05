@@ -35,7 +35,7 @@ permissions:
 #   Server tests i/10        one slice of the server suite, with coverage
 #   Server coverage          merges the slices, checks the per-domain
 #                            thresholds, uploads lcov
-#   Server Postgres 14 i/3, Server Postgres 18 i/3
+#   Server Postgres 14 i/3, Server Postgres 19 i/3
 #                            per supported major, in three slices: the probe
 #                            (the repository SQL against Postgres, first slice
 #                            only), then a slice of the lane (every suite that
@@ -55,7 +55,7 @@ permissions:
 #   Client e2e i/2           one slice of the browser flows in Chromium and
 #                            WebKit, in the Playwright container
 #   Docker and Helm          builds the image and boots it until ready, on
-#                            SQLite and on Postgres 18; lints and renders the
+#                            SQLite and on Postgres 19; lints and renders the
 #                            Helm chart and checks the compose files
 #   Sonar                    SonarCloud analysis, not required
 #   ci-ok                    the one required check (below)
@@ -438,10 +438,10 @@ jobs:
       - name: Lint
         # Errors fail, and the warnings per rule may not pass
         # scripts/eslint-baseline.json (src, tests and eslint-disable'd
-        # messages counted apart). Type-aware rules build the src + tests
-        # program, which outgrows Node's default ~4 GB heap on the runner.
+        # messages counted apart). The typed src and test programs can exhaust
+        # an 8 GiB heap. Leave headroom within the runner's 16 GB of RAM.
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          NODE_OPTIONS: --max-old-space-size=10240
           TREK_LINT_BASE: refs/remotes/lint-base
         run: cd server && npm run lint:warnings
 
@@ -600,7 +600,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: server-blob-${{ matrix.shard }}
-          path: server/.vitest-reports/
+          path: server/.vitest/blob/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -621,7 +621,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           pattern: server-blob-*
-          path: server/.vitest-reports/
+          path: server/.vitest/blob/
           merge-multiple: true
 
       - name: Merge the slices and check the thresholds
@@ -639,7 +639,7 @@ jobs:
           retention-days: 1
 
   # TREK on Postgres, once per supported major: the oldest (14) and the newest
-  # (18). Both steps run against the same service, the probe on an empty
+  # (19). Both steps run against the same service, the probe on an empty
   # database of its own, the lane on databases it creates and drops.
   #
   # The probe (server/scripts/pg-probe.ts): against an empty Postgres it
@@ -696,7 +696,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        postgres: [14, 18]
+        postgres: [14, 19]
         shard: [1, 2, 3]
     services:
       postgres:
@@ -757,14 +757,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # The image ships the 18 client tools, which write settings a 14 server
+      # The image ships the 19 client tools, which write settings a 14 server
       # does not know; the backup round trip runs with the same tools here.
-      - name: Install the PostgreSQL 18 client tools
+      - name: Install the PostgreSQL 19 client tools
         run: |
           set -euo pipefail
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
-          sudo apt-get install -y --no-install-recommends postgresql-client-18 >/dev/null
-          /usr/lib/postgresql/18/bin/pg_restore --version
+          sudo apt-get install -y --no-install-recommends postgresql-client-19 >/dev/null
+          /usr/lib/postgresql/19/bin/pg_restore --version
 
       - name: Run the Postgres lane
         if: ${{ !cancelled() }}
@@ -990,7 +990,7 @@ jobs:
         # Fails on any ESLint error, like lint:check did, and on any rule
         # whose warning count rises above scripts/eslint-baseline.json.
         # Typed linting (no-floating-promises, no-misused-promises) loads the
-        # whole TypeScript program, so it gets the heap the server lint gets.
+        # whole TypeScript program, which exceeds Node's default heap.
         env:
           NODE_OPTIONS: --max-old-space-size=8192
           TREK_LINT_BASE: refs/remotes/lint-base
@@ -1028,7 +1028,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: client-blob-${{ matrix.shard }}
-          path: client/.vitest-reports/
+          path: client/.vitest/blob/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -1049,7 +1049,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           pattern: client-blob-*
-          path: client/.vitest-reports/
+          path: client/.vitest/blob/
           merge-multiple: true
 
       - name: Merge the slices and check the thresholds
@@ -1347,7 +1347,7 @@ jobs:
           set -euo pipefail
           docker network create trek-ci-pg
           docker run -d --name trek-ci-db --network trek-ci-pg \
-            -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=trek postgres:18
+            -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=trek postgres:19
           for _ in $(seq 1 30); do
             docker exec trek-ci-db pg_isready -U postgres -d trek >/dev/null 2>&1 && break
             sleep 2
@@ -1468,7 +1468,7 @@ jobs:
           path: plugin-sdk/coverage/
 
       - name: Scan
-        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           # SonarQube Cloud is the scan action's default host, so no
           # SONAR_HOST_URL — the token is a sonarcloud.io token for the

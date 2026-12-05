@@ -127,6 +127,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Обмеження ваги',
   'packing.setBagLimit': 'Задати ліміт',
   'packing.hideDone': 'Сховати спаковане',
+  'packing.showDone': 'Показати спаковане',
   'packing.detail.list': 'Список',
   'packing.detail.bag': 'Сумка',
   'packing.detail.visibility': 'Видно',

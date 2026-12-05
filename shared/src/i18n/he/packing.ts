@@ -119,6 +119,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'מגבלת משקל',
   'packing.setBagLimit': 'הגדרת מגבלה',
   'packing.hideDone': 'הסתרת פריטים ארוזים',
+  'packing.showDone': 'הצגת פריטים ארוזים',
   'packing.detail.list': 'רשימה',
   'packing.detail.bag': 'תיק',
   'packing.detail.visibility': 'גלוי ל',

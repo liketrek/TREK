@@ -144,7 +144,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.confirmed': '已為 {count} 個願望打勾',
   'dawarich.bucket.skipped': '{count} 個項目沒有座標，無法核對。',
   'dawarich.bucket.truncated': '只核對了前面的項目，再執行一次以處理其餘部分。',
-  'dawarich.bucket.visitedFrom': '依據你的 Dawarich 記錄打勾',
   'dawarich.bucket.clearVisit': '復原',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -161,8 +160,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': '來自 Dawarich',
   'dawarich.atlas.range': '查看範圍 {from} 至 {to}',
 
-  'dawarich.atlas.trigger': '來自紀錄的心願與國家',
-  'dawarich.atlas.dialogSubtitle': '你的紀錄對 Atlas 說了什麼',
   'dawarich.atlas.tab.wishes': '心願清單',
   'dawarich.atlas.tab.countries': '國家',
   'dawarich.atlas.window': '已查看最近 12 個月。',

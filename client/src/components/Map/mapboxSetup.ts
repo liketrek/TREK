@@ -1,10 +1,12 @@
 import type mapboxgl from 'mapbox-gl'
+import type { GlStyle } from './glBasemap'
 
 // "mapbox/standard" and "mapbox/standard-satellite" ship their own 3D
 // buildings and terrain. For every other style we inject a fill-extrusion
 // layer against the classic `composite` vector source so the user still
 // gets real 3D buildings (not just a tilted 2D view) when they toggle 3D.
-export function isStandardFamily(style: string): boolean {
+// A style document built in memory (a MapLibre raster template) is never one of them.
+export function isStandardFamily(style: GlStyle): boolean {
   return style === 'mapbox://styles/mapbox/standard' || style === 'mapbox://styles/mapbox/standard-satellite'
 }
 

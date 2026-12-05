@@ -3,7 +3,7 @@ import { useTranslation } from '../../../i18n'
 import { useIsDark } from '../../../hooks/useIsDark'
 import {
   Puzzle, ListChecks, Wallet, FileText, CalendarDays, Globe, Briefcase, Image, Terminal, Link2, Compass, BookOpen,
-  Sparkles, Luggage, Plane, Bookmark, Users, Mountain, CarFront, Radar,
+  Sparkles, Luggage, Plane, Bookmark, Users, Mountain, CarFront, Radar, Trophy,
 } from 'lucide-react'
 import DawarichIcon from '../../../components/shared/DawarichIcon'
 import AirTrailIcon from '../../../components/shared/AirTrailIcon'
@@ -80,6 +80,8 @@ export default function MAdminAddonManager({ bagTrackingEnabled, onToggleBagTrac
     wandererOffered,
     toggleToursWanderer,
     mapSwitches,
+    atlasCompare,
+    toggleAtlasCompare,
   } = useAddonManager()
 
   if (loading) {
@@ -123,6 +125,15 @@ export default function MAdminAddonManager({ bagTrackingEnabled, onToggleBagTrac
                       subtitle={t('admin.bagTracking.subtitle')}
                       enabled={!!bagTrackingEnabled}
                       onToggle={onToggleBagTracking}
+                    />
+                  )}
+                  {addon.id === 'atlas' && addon.enabled && (
+                    <MSubRow
+                      icon={Trophy}
+                      title={t('admin.atlasCompare.title')}
+                      subtitle={t('admin.atlasCompare.subtitle')}
+                      enabled={atlasCompare}
+                      onToggle={() => void toggleAtlasCompare()}
                     />
                   )}
                   {addon.id === 'documents' && addon.enabled && <MProviderShelf options={documentProviderOptions} />}

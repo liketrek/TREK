@@ -4,7 +4,6 @@ import {
   Bug,
   Coffee,
   ExternalLink,
-  Github,
   Heart,
   Info,
   Lightbulb,
@@ -17,6 +16,7 @@ import { useTranslation } from '../../i18n';
 import { useAuthStore } from '../../store/authStore';
 import { donationsShown } from '../../utils/donations';
 import { fs } from '../shared/DialogShell';
+import { Github } from '../shared/legacyLucideIcons';
 import PatreonIcon, { PATREON_COLOR, PATREON_URL } from '../shared/PatreonIcon';
 import Section from './Section';
 import { StatusPill } from './settingsKit';

@@ -1,4 +1,6 @@
 import { runSchemaBootstrap } from '../../../src/db/orm';
+import { withRequestContext } from '../../../src/nest/database/request-context';
+import { RequestContext } from '@mikro-orm/core';
 import { Migrator } from '@mikro-orm/migrations';
 import { SeedManager } from '@mikro-orm/seeder';
 import { MikroORM } from '@mikro-orm/sqlite';
@@ -89,6 +91,37 @@ describe('a restored database is migrated forward', () => {
       expect(count('SELECT COUNT(*) AS c FROM schema_version')).toBe(1);
     } finally {
       after.close();
+    }
+  }, 60_000);
+
+  it('RESTORE-002: migrating a restored file inside a request leaves that request free to read on (#3264)', async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trek-restore-'));
+    const dbFile = path.join(tmpDir, 'behind.db');
+
+    // A backup a few migrations behind head: those run on restore, and nearly
+    // every migration reaches the platform through the migration-utils helpers.
+    const stale = await ormFor(dbFile);
+    const staleMigrator = stale.config.getExtension('@mikro-orm/migrator') as Migrator;
+    const all = await staleMigrator.getPending();
+    await staleMigrator.up({ to: all[all.length - 6].name });
+    await stale.close(true);
+
+    // A restore reopens and migrates the file inside the admin's HTTP request;
+    // what that request does next (reload the storage registry, write the audit
+    // row) reads through the same EntityManager.
+    const restored = await ormFor(dbFile);
+    try {
+      await withRequestContext(restored, async () => {
+        const em = RequestContext.getEntityManager();
+        await runSchemaBootstrap(restored, { snapshot: false });
+        expect(em?.getTransactionContext()).toBeUndefined();
+        const rows = (await em?.getConnection().execute('select count(*) as c from mikro_orm_migrations')) as
+          Array<{ c: number }> | undefined;
+        expect(rows?.[0]?.c).toBe(all.length);
+        await expect(em?.getConnection().execute('select 1 as one')).resolves.toEqual([{ one: 1 }]);
+      });
+    } finally {
+      await restored.close(true);
     }
   }, 60_000);
 });

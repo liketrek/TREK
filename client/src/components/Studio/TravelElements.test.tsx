@@ -1,8 +1,10 @@
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { bookMapElementSchema } from '@trek/shared'
+import { server } from '../../../tests/helpers/msw/server'
 import { TravelElementView } from './TravelElements'
-import { COUNTRY_SHAPES, countryParts } from './countryShapes'
+import { COUNTRY_SHAPES, countryParts, countryWorldPath } from './countryShapes'
 
 /*
  * The maps are measured, not snapshotted: what went wrong in #2021 is a number
@@ -112,5 +114,69 @@ describe('countryParts', () => {
     expect(parts).toHaveLength(1)
     expect(parts[0][0]).toBeCloseTo(COUNTRY_SHAPES.CH.b[0], 1)
     expect(parts[0][2]).toBeCloseTo(COUNTRY_SHAPES.CH.b[2], 1)
+  })
+})
+
+/** Every stop's position on the frame, in millimetres. */
+function pins(over: Record<string, unknown>): { x: number; y: number }[] {
+  const { container } = render(
+    <TravelElementView el={mapEl(over)} frameStyle={{ width: '100mm', height: '100mm' }} />,
+  )
+  return [...container.querySelectorAll('circle')].map(c => ({
+    x: Number(c.getAttribute('cx')),
+    y: Number(c.getAttribute('cy')),
+  }))
+}
+
+describe('MapView framed by hand (#3239)', () => {
+  it('shows the view it was given rather than fitting the route', () => {
+    const fitted = pinSpan({ countries: ['FR'], points: [PARIS, LYON], fitToCountries: false })
+    const framed = pinSpan({
+      countries: ['FR'],
+      points: [PARIS, LYON],
+      fitToCountries: false,
+      view: { west: -8, south: 40, east: 14, north: 53 },
+    })
+    // The whole of France around two stops: they sit far closer than on a map fitted to them.
+    expect(framed).toBeLessThan(fitted / 2)
+    expect(framed).toBeGreaterThan(5)
+  })
+
+  it('keeps a stop out of view out of the frame, where the view leaves it', () => {
+    const at = pins({ points: [PARIS, NICE], view: { west: 1, south: 47.5, east: 4, north: 50 } })
+    const paris = at[0]
+    const nice = at[1]
+    expect(paris.x).toBeGreaterThan(0)
+    expect(paris.x).toBeLessThan(100)
+    expect(nice.y).toBeGreaterThan(100)
+  })
+
+  it('draws two islands either side of the antimeridian next to each other', () => {
+    const at = pins({
+      points: [{ lat: -18.14, lng: 178.44 }, { lat: -16.85, lng: -179.97 }],
+      view: { west: 176, south: -20, east: 182, north: -15 },
+    })
+    expect(Math.abs(at[1].x - at[0].x)).toBeLessThan(40)
+    for (const p of at) {
+      expect(p.x).toBeGreaterThan(0)
+      expect(p.x).toBeLessThan(100)
+    }
+  })
+})
+
+describe('MapView finer coastline (#3056)', () => {
+  it('draws the finer outline once it is in, and the coarse one until then', async () => {
+    const detail = { d: 'M0 0L50 0L50 50L0 50Z', w: 100, h: 100, b: [-160, -23, -154, -17] as [number, number, number, number] }
+    server.use(http.get('/country-detail/US.json', () => HttpResponse.json(detail)))
+    const { container } = render(
+      <TravelElementView
+        el={mapEl({ countries: ['US'], points: [{ lat: 21.31, lng: -157.86 }, { lat: 19.72, lng: -155.09 }] })}
+        frameStyle={{ width: '100mm', height: '100mm' }}
+      />,
+    )
+    const land = () => [...container.querySelectorAll('path[d]')].map(p => p.getAttribute('d'))
+    expect(land()).toContain(countryWorldPath(COUNTRY_SHAPES.US))
+    await waitFor(() => expect(land()).toContain(countryWorldPath(detail)))
+    expect(land()).not.toContain(countryWorldPath(COUNTRY_SHAPES.US))
   })
 })

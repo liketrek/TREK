@@ -7,6 +7,7 @@ import { formatTime } from '../../../../utils/formatters'
 
 /** Inner row/card surface used inside glass sheets. */
 export const INNER_CLS = 'border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)]'
+export const DETAIL_SECTION_TITLE = 'text-body font-semibold text-m-ink'
 
 /** Eyebrow section label: Geist 10px/700 letter-spacing .09em, faint. */
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -17,9 +18,6 @@ export function Eyebrow({ children, className = '' }: { children: ReactNode; cla
   )
 }
 
-/** A text field of the sheets: 42 px, round, on the icon surface. */
-export const SHEET_FIELD =
-  'h-[42px] min-w-0 flex-1 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px] text-[length:calc(13px*var(--fs-scale-body,1))] font-medium text-m-ink outline-none placeholder:text-m-faint'
 /** The filled action with a label. Never icon-only: its padding leaves an icon no room in a circle, use SHEET_ROUND_PRIMARY. */
 export const SHEET_PRIMARY =
   'flex h-[42px] flex-none items-center gap-1.5 rounded-full bg-m-act px-4 text-[length:calc(13px*var(--fs-scale-body,1))] font-semibold text-m-actfg disabled:opacity-40'
@@ -38,42 +36,6 @@ export const SHEET_ROUND =
 /** A small badge inside a row (owner, you). */
 export const SHEET_PILL =
   'flex h-[22px] flex-none items-center gap-[3px] rounded-full px-[8px] font-geist text-[length:calc(9.5px*var(--fs-scale-caption,1))] font-bold uppercase tracking-[.06em]'
-
-/** A titled block of the sheet: the eyebrow, an optional line under it and the content on the inner surface. */
-export function SheetSection({
-  title,
-  count,
-  hint,
-  children,
-}: {
-  /** Left out where each field below carries its own label. */
-  title?: string
-  /** How many there are, as a small badge next to the title rather than glued onto it. */
-  count?: number
-  hint?: string
-  children: ReactNode
-}) {
-  return (
-    <section className={`rounded-[18px] p-3 ${INNER_CLS}`}>
-      {title && (
-      <div className="flex items-center gap-1.5">
-        <Eyebrow className="uppercase">{title}</Eyebrow>
-        {count != null && (
-          <span className="flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[color:var(--m-ic)] px-[5px] font-geist text-[length:calc(9.5px*var(--fs-scale-caption,1))] font-bold text-m-muted">
-            {count}
-          </span>
-        )}
-      </div>
-      )}
-      {hint && (
-        <p className="mt-1 font-geist text-[length:calc(11px*var(--fs-scale-caption,1))] leading-snug text-m-muted">
-          {hint}
-        </p>
-      )}
-      <div className={`${title || hint ? 'mt-2.5 ' : ''}flex flex-col gap-2`}>{children}</div>
-    </section>
-  )
-}
 
 interface TileHeaderProps {
   /** Left out for a plain picker; every other sheet shows its icon tile. */

@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'Juurdepääs asukohale on blokeeritud. Kontrolli seadme seadeid; paigaldatud rakendusel on brauserist eraldi asukohaluba.',
   'map.location.unavailable': 'Sinu asukohta ei õnnestunud määrata.',
   'map.location.timeout': 'Asukoha määramine võttis liiga kaua aega. Proovi uuesti lagedamas kohas.',
+  'map.placeNames.show': 'Näita kohanimesid',
+  'map.placeNames.hide': 'Peida kohanimed',
   'map.overview.show': 'Näita kogu reisi',
   'map.lock.lock': 'Lukusta kaardivaade',
   'map.lock.unlock': 'Lase kaardil valikut järgida',
@@ -47,5 +49,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D vajab WebGL2-te, mida see brauser ei paku. Kaart jääb 2D-vaatesse.',
   'map.offlineBasemap': 'Võrguühenduseta kaart',
   'map.offlineShowStored': 'Näita võrguühenduseta kaarti',
+  'map.templateClassic': 'Kaardimall klassikalises 2D-s',
 };
 export default map;

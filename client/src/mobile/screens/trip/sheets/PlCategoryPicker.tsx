@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from '../../../../components/shared/dialogFocus'
 import { createElement, useState } from 'react'
 import { Ban, Check, ChevronDown, Plus, X } from 'lucide-react'
 import { getCategoryIcon } from '../../../../components/shared/categoryIcons'
@@ -95,7 +96,7 @@ export default function PlCategoryPicker({ planner, value, onChange }: PlCategor
                   }
                 }}
                 placeholder={t('places.categoryNamePlaceholder')}
-                autoFocus
+                ref={focusRevealedEditor}
                 className={`${FIELD_CLS} flex-1`}
               />
               <button

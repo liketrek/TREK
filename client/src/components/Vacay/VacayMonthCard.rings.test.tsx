@@ -1,5 +1,4 @@
 // FE-COMP-VCYMC-001 to FE-COMP-VCYMC-004
-import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '../../../tests/helpers/render'
 import VacayMonthCard from './VacayMonthCard'

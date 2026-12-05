@@ -99,13 +99,10 @@ describe('StatusBadge', () => {
     expect(onChange).toHaveBeenCalledWith('want');
   });
 
-  it('FE-COMP-STATUSBADGE-010: interactive badge advertises the cycle hint in its title', () => {
+  it('FE-COMP-STATUSBADGE-010: interactive badge is named by its status, the cycle hint lives in the tooltip', () => {
     render(<Badge status="idea" onChange={vi.fn()} />);
-    // English: 'collections.status.cycleHint' = 'tap to change'
-    expect(screen.getByRole('button', { name: 'Idea' })).toHaveAttribute(
-      'title',
-      'Idea — tap to change',
-    );
+    const badge = screen.getByRole('button', { name: 'Idea' });
+    expect(badge).not.toHaveAttribute('title');
   });
 
   // ── Read-only (onChange omitted) ─────────────────────────────────────────────
@@ -116,12 +113,11 @@ describe('StatusBadge', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('FE-COMP-STATUSBADGE-012: read-only badge uses the plain label as its title (no cycle hint)', () => {
+  it('FE-COMP-STATUSBADGE-012: read-only badge shows its word and needs no tooltip', () => {
     render(<Badge status="visited" />);
     const label = screen.getByText('Visited');
     const pill = label.parentElement as HTMLElement;
-    expect(pill).toHaveAttribute('title', 'Visited');
-    expect(pill.getAttribute('title')).not.toMatch(/tap to change/i);
+    expect(pill).not.toHaveAttribute('title');
   });
 
   it('FE-COMP-STATUSBADGE-013: clicking a read-only badge does not throw', async () => {

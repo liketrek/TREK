@@ -193,7 +193,7 @@ describe('the assistant reads the same type', () => {
     expect(index).toContain('bebas 400 caps');
     expect(index).toContain('serif Lora 400-700 i');
     expect(index).not.toMatch(/[\u2013\u2014\n]/);
-    expect(String(bookFontIdSchema.description)).toContain(index);
+    expect(bookFontIdSchema.description).toContain('list_book_assets (kind font)');
   });
 
   it('BKFONT-010: sets a style or a text change at a weight the family has, and says so in the page description', () => {

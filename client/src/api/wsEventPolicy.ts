@@ -50,6 +50,12 @@ export const HANDLED_OUTSIDE_TRIP_STORE = [
   // hooks/useTripAddonsSync) puts the trip's list into the store and the device's copy, so the
   // tabs and panels a trip switched off disappear for every member at once.
   'tripAddons:changed',
+  // Linked lists (PLC-15/PLC-16): store/tripCollectionsStore (watchTripCollections) reads the
+  // trip's linked lists and map layer again; content-free because each member's answer differs.
+  'tripCollections:changed',
+  // Place activities (PLC-18): store/placeActivitiesStore (watchPlaceActivities) reads the
+  // bookings and tours of the held trip place, and the All places entries it is an origin of, again.
+  'placeActivities:changed',
   // components/Roadtrip/useDayBoundaries reloads the shared boundaries.
   'roadtripBoundary:changed',
   // In-app notifications: hooks/useInAppNotificationListener, which also keeps
@@ -125,6 +131,9 @@ export const HANDLED_OUTSIDE_TRIP_STORE = [
   // A day's recorded route was taken over or removed (JRN-01):
   // components/Journey/useJourneyRecordings reads the kept days again.
   'journey:recording:updated',
+  // A comment under an entry changed (#1702): components/Journey/useJourneyComments
+  // reads the journey's comments again; the journey page itself does not reload.
+  'journey:entry:commented',
   // Studio book — components/Studio/useBookStore (its own listener: a client
   // with nothing outstanding takes the new version, one with unsaved edits
   // deliberately does not and conflicts on its next save instead)

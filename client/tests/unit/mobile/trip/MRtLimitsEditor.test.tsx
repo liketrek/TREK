@@ -13,8 +13,8 @@ import { resetAllStores, seedStore } from '../../../helpers/store';
 // FE-MOB-RTEDIT-001 to FE-MOB-RTEDIT-012
 //
 // The driving figures as a form on an iPad or an unfolded Duo, inside the real
-// MRtInfoSheet and TranslationProvider. The phone keeps the read-out
-// (MRtInfoSheet.test.tsx); these pin the large screen's form.
+// MRtInfoSheet and TranslationProvider. The phone opens the same form
+// from its read-out.
 
 const USER_ID = 7;
 const TRIP_ID = 4;
@@ -66,10 +66,12 @@ describe('MRtLimitsEditor', () => {
     _pinSizeClass(null);
   });
 
-  it('FE-MOB-RTEDIT-001: the phone keeps the read-out and its desktop footnote', () => {
-    renderSheet(TYPED, 'compact');
+  it('FE-MOB-RTEDIT-001: the phone can save from the same editor as the tablet', () => {
+    const { saveRoadtripLimit } = renderSheet(TYPED, 'compact');
     expect(screen.queryByTestId('rt-limits-editor')).not.toBeInTheDocument();
-    expect(screen.getByText(/desktop/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Driving settings' }));
+    typeInto('rt-edit-range', '650');
+    expect(saveRoadtripLimit).toHaveBeenCalledWith('roadtrip_range_km', 650);
   });
 
   it('FE-MOB-RTEDIT-002: an iPad gets the form instead, without the footnote', () => {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../../../helpers/render';
 import { resetAllStores } from '../../../helpers/store';
@@ -113,6 +112,7 @@ describe('MNotificationRow', () => {
   it('FE-MOB-NROW-007b: a read row offers Mark as unread, an unread row does not', () => {
     const { unmount } = render(<MNotificationRow notification={buildNotification({ is_read: true })} />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mark as unread' }));
 
     expect(markUnread).toHaveBeenCalledWith(3);
@@ -126,6 +126,7 @@ describe('MNotificationRow', () => {
   it('FE-MOB-NROW-008: the trailing button deletes without marking read', () => {
     render(<MNotificationRow notification={buildNotification()} />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(deleteNotification).toHaveBeenCalledWith(3);

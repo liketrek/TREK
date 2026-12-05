@@ -1,3 +1,4 @@
+import { focusRevealedEditor } from './dialogFocus';
 import { Calendar, ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
 import { localIsoDate } from '../../utils/localDate';
 import React, { useEffect, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import { type DateField, dateFieldOrder, dateLayout, formatDisplayDate } from '.
 import { useDateFormat } from '../../hooks/useDateFormat';
 import { useRemeasureSignal } from '../../hooks/useAnchoredPosition';
 import { useWeekStartDay } from '../../hooks/useWeekStartDay';
+import { useOverlay } from '../../hooks/overlayStack';
 import { leadingBlanks, weekdayLabels } from '../../utils/calendarWeek';
 import { selectionHaptic } from '../../native/haptics';
 
@@ -32,6 +34,7 @@ interface CustomDatePickerProps {
   max?: string;
   /** What the field is, for a picker without a visible label around it; the trigger reads it with its date. */
   ariaLabel?: string;
+  clearLabel?: string;
 }
 
 export function CustomDatePicker({
@@ -45,6 +48,7 @@ export function CustomDatePicker({
   min,
   max,
   ariaLabel,
+  clearLabel,
 }: CustomDatePickerProps) {
   const { locale, t } = useTranslation();
   const weekStart = useWeekStartDay();
@@ -202,6 +206,7 @@ export function CustomDatePicker({
 
   const [textInput, setTextInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  useOverlay(open || isTyping, () => { setOpen(false); setIsTyping(false); }, true);
 
   const handleTextSubmit = () => {
     setIsTyping(false);
@@ -269,7 +274,7 @@ export function CustomDatePicker({
     <div ref={ref} style={{ position: 'relative', ...style }}>
       {isTyping ? (
         <input
-          autoFocus
+          ref={focusRevealedEditor}
           type="text"
           value={textInput}
           onChange={(e) => setTextInput(e.target.value)}
@@ -388,6 +393,7 @@ export function CustomDatePicker({
         createPortal(
           <div
             ref={dropRef}
+            className="trek-control-popover"
             role="dialog"
             aria-label={t('common.datepicker.dialog')}
             style={{
@@ -426,7 +432,7 @@ export function CustomDatePicker({
               zIndex: 99999,
               background: 'var(--bg-card)',
               border: '1px solid var(--border-primary)',
-              borderRadius: 14,
+              borderRadius: 'var(--control-popover-radius, 14px)',
               boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
               padding: 12,
               width: 268,
@@ -676,7 +682,7 @@ export function CustomDatePicker({
                     onChange('');
                     setOpen(false);
                   }}
-                  aria-label={t('common.datepicker.clearDate')}
+                  aria-label={clearLabel ?? t('common.datepicker.clearDate')}
                   style={{
                     background: 'none',
                     border: 'none',

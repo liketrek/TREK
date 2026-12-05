@@ -616,3 +616,32 @@ export const MAIL_INGEST_ATTACHMENTS: JsonColumn<MailIngestAttachment[]> = {
   schema: z.array(mailIngestAttachmentSchema),
   fallback: () => [],
 };
+
+/**
+ * A link a merge wrote or moved, with the use it named then: the undo only
+ * acts on a link that still names that use, so an id SQLite handed out again
+ * never moves someone else's link.
+ */
+const mergedLinkSchema = z.object({
+  link: z.number().int().positive(),
+  kind: z.enum(['trip', 'list']),
+  id: z.number().int().positive(),
+});
+export type MergedLink = z.infer<typeof mergedLinkSchema>;
+
+const userPlaceMergeLogSchema = z.object({
+  /** The links that moved from the merged own place to the leading one. */
+  moved: z.array(mergedLinkSchema),
+  /** The links the merge made for the leading entry when it was no own place yet. */
+  made: z.array(mergedLinkSchema),
+  /** Whether the merged entry became an own place only for the merge. */
+  merged_made: z.boolean(),
+});
+export type UserPlaceMergeLog = z.infer<typeof userPlaceMergeLogSchema>;
+
+/** What a merge of two own places moved and made (D6), for its undo. A broken row moves nothing back. */
+export const USER_PLACE_MERGE_MOVED_LINKS: JsonColumn<UserPlaceMergeLog> = {
+  column: 'user_place_merges.moved_link_ids',
+  schema: userPlaceMergeLogSchema,
+  fallback: () => ({ moved: [], made: [], merged_made: false }),
+};

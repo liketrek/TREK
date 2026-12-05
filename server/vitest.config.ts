@@ -28,6 +28,8 @@ export default defineConfig({
     // The Postgres-only suites run in their own lane (vitest.pg.config.ts, `npm run test:pg`).
     exclude: [...configDefaults.exclude, 'tests/postgres/**'],
     globals: true,
+    // Vitest 5 clears every mock's call history before each test; keep 4's behaviour.
+    clearMocks: false,
     // Migrates one database for the whole run and snapshots it; workers open a
     // copy instead of replaying 242 migrations per file. See tests/global-setup.ts.
     globalSetup: ['tests/global-setup.ts'],
@@ -166,6 +168,12 @@ export default defineConfig({
         // close. Set with a few points of slack against the Linux/Windows drift.
         // New domain: community enrichment of place details. On the floor until a
         // full CI run measures it; raise it with scripts/coverage-thresholds.mjs then.
+        // New domain (PLC-14): the history of a place's details. On the floor until a
+        // full CI run measures it; raise it with scripts/coverage-thresholds.mjs then.
+        // New domain (PLC-18): the bookings and tours a place names. On the floor until a
+        // full CI run measures it; raise it with scripts/coverage-thresholds.mjs then.
+        'src/nest/place-activities/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
+        'src/nest/place-changes/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/place-contrib/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/place-enrichment/**/*.ts': { statements: 96, branches: 95, functions: 94, lines: 97 },
         // New domain: the file and list readers that moved out of places/ and
@@ -181,6 +189,7 @@ export default defineConfig({
         // that it is off the 80 catch-all, where a new domain could shed twenty
         // points without anything noticing.
         'src/nest/place-shadow/**/*.ts': { statements: 90, branches: 80, functions: 90, lines: 95 },
+        'src/nest/places-library/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/places/**/*.ts': { statements: 91, branches: 82, functions: 96, lines: 94 },
         'src/nest/platform/**/*.ts': { statements: 99, branches: 99, functions: 99, lines: 99 },
         'src/nest/plugins/**/*.ts': { statements: 86, branches: 81, functions: 78, lines: 89 },
@@ -224,6 +233,7 @@ export default defineConfig({
         'src/nest/tokens/**/*.ts': { statements: 99, branches: 97, functions: 99, lines: 99 },
         'src/nest/tours/**/*.ts': { statements: 95, branches: 92, functions: 99, lines: 97 },
         'src/nest/transit/**/*.ts': { statements: 92, branches: 83, functions: 97, lines: 94 },
+        'src/nest/trip-collections/**/*.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/nest/trip-invite/**/*.ts': { statements: 91, branches: 93, functions: 93, lines: 89 },
         'src/nest/trip-membership/**/*.ts': { statements: 99, branches: 86, functions: 99, lines: 99 },
         'src/nest/trip-members/**/*.ts': { statements: 95, branches: 91, functions: 99, lines: 95 },

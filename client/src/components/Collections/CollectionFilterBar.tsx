@@ -1,67 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Check, Layers, Tag, CheckSquare, Star, Plus, ArrowDownUp, DownloadCloud } from 'lucide-react'
+import React from 'react'
+import { Layers, Tag, CheckSquare, Star, Plus, ArrowDownUp, DownloadCloud } from 'lucide-react'
 import type { StatusFilter, CollectionSortMode } from '../../store/collectionStore'
 import type { TranslationFn } from '../../types'
 import { getCategoryIcon } from '../shared/categoryIcons'
+import { Tooltip } from '../shared/Tooltip'
 import { STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { CategoryOption, LabelOption } from '../../pages/collections/collectionsModel'
 import CollectionLabelFilter from './CollectionLabelFilter'
-
-interface Opt {
-  key: string | number
-  label: string
-  icon?: React.ReactNode
-  count?: number
-}
-
-/** Small custom dropdown — compact trigger + click-away popover. */
-function Dropdown({ current, options, onSelect, lead }: {
-  current: string | number
-  options: Opt[]
-  onSelect: (key: string | number) => void
-  lead: React.ReactNode
-}): React.ReactElement {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDoc)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
-  const cur = options.find(o => o.key === current) ?? options[0]
-  return (
-    <div className="col-filter" ref={ref}>
-      <button type="button" className={`col-filter-btn${open ? ' open' : ''}${cur.key === options[0]?.key ? ' is-default' : ''}`} onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open} title={cur.label}>
-        {cur.icon ?? lead}
-        <span className="col-filter-lbl">{cur.label}</span>
-        <ChevronDown size={14} className="col-filter-chev" />
-      </button>
-      {open && (
-        <div className="col-filter-pop" role="listbox">
-          {options.map(o => (
-            <button
-              key={o.key}
-              type="button"
-              role="option"
-              aria-selected={o.key === current}
-              className={`col-filter-opt${o.key === current ? ' on' : ''}`}
-              onClick={() => { onSelect(o.key); setOpen(false) }}
-            >
-              {o.icon ?? <span className="col-filter-dot ghost" />}
-              <span className="col-filter-lbl">{o.label}</span>
-              {o.count != null && <span className="col-filter-count">{o.count}</span>}
-              {o.key === current && <Check size={13} className="col-filter-check" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
+import FilterDropdown, { type FilterOption as Opt } from './FilterDropdown'
 
 interface CollectionFilterBarProps {
   statusFilter: StatusFilter
@@ -142,38 +88,42 @@ export default function CollectionFilterBar({
   return (
     <div className="col-filterbar">
       {canAddPlace && (
-        <button type="button" onClick={onAddPlace} className="col-filter-btn col-filter-add" aria-label={t('collections.addPlace')} title={t('collections.addPlace')}>
-          <Plus size={15} />
-        </button>
+        <Tooltip label={t('collections.addPlace')}>
+          <button type="button" onClick={onAddPlace} className="col-filter-btn col-filter-add" aria-label={t('collections.addPlace')}>
+            <Plus size={15} />
+          </button>
+        </Tooltip>
       )}
-      <Dropdown current={statusFilter} options={statusOpts} onSelect={k => onStatusFilter(k as StatusFilter)} lead={<Layers size={13} />} />
+      <FilterDropdown current={statusFilter} options={statusOpts} onSelect={k => onStatusFilter(k as StatusFilter)} lead={<Layers size={13} />} />
       {categoryOptions.length > 0 && (
-        <Dropdown current={categoryFilter} options={catOpts} onSelect={k => onCategoryFilter(k as number | 'all')} lead={<Tag size={13} />} />
+        <FilterDropdown current={categoryFilter} options={catOpts} onSelect={k => onCategoryFilter(k as number | 'all')} lead={<Tag size={13} />} />
       )}
-      <Dropdown current={ratingFilter} options={ratingOpts} onSelect={k => onRatingFilter(k as number | 'all')} lead={<Star size={13} />} />
-      <Dropdown current={sortMode} options={sortOpts} onSelect={k => onSortMode(k as CollectionSortMode)} lead={<ArrowDownUp size={13} />} />
+      <FilterDropdown current={ratingFilter} options={ratingOpts} onSelect={k => onRatingFilter(k as number | 'all')} lead={<Star size={13} />} />
+      <FilterDropdown current={sortMode} options={sortOpts} onSelect={k => onSortMode(k as CollectionSortMode)} lead={<ArrowDownUp size={13} />} />
       {showSelect && (
-        <button
-          type="button"
-          onClick={onToggleSelect}
-          className={`col-filter-btn col-filter-icon col-filter-select${selectMode ? ' on' : ''}`}
-          aria-pressed={selectMode}
-          aria-label={t('collections.select')}
-          title={t('collections.select')}
-        >
-          <CheckSquare size={15} />
-        </button>
+        <Tooltip label={t('collections.select')}>
+          <button
+            type="button"
+            onClick={onToggleSelect}
+            className={`col-filter-btn col-filter-icon col-filter-select${selectMode ? ' on' : ''}`}
+            aria-pressed={selectMode}
+            aria-label={t('collections.select')}
+          >
+            <CheckSquare size={15} />
+          </button>
+        </Tooltip>
       )}
       {canImport && (
-        <button
-          type="button"
-          onClick={onImport}
-          className="col-filter-btn col-filter-icon"
-          aria-label={t('collections.importFromTrip')}
-          title={t('collections.importFromTrip')}
-        >
-          <DownloadCloud size={15} />
-        </button>
+        <Tooltip label={t('collections.importFromTrip')}>
+          <button
+            type="button"
+            onClick={onImport}
+            className="col-filter-btn col-filter-icon"
+            aria-label={t('collections.importFromTrip')}
+          >
+            <DownloadCloud size={15} />
+          </button>
+        </Tooltip>
       )}
       {showLabels && (labelOptions.length > 0 || canManageLabels) && (
         <CollectionLabelFilter

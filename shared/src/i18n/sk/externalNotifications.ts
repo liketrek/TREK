@@ -49,6 +49,18 @@ const sk: NotificationLocale = {
       title: 'Pozvánka do zbierky',
       body: `${p.actor} vás pozval(a) na zdieľanie zbierky. Otvorte TREK na prijatie alebo odmietnutie.`,
     }),
+    journey_invite: (p) => ({
+      title: `Pozvánka do denníka: "${p.journey}"`,
+      body: `${p.actor} vás pridal(a) do cestovného denníka "${p.journey}". Otvorte TREK a pozrite sa.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Nový komentár v denníku "${p.journey}"`,
+      body: `${p.actor} okomentoval(a) "${p.entry}" v cestovnom denníku "${p.journey}".`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Novinka v denníku "${p.journey}"`,
+      body: `V cestovnom denníku "${p.journey}" je niečo nové na čítanie.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'sk', {
         one: `${p.count} zdieľaná fotka`,
@@ -126,6 +138,17 @@ const sk: NotificationLocale = {
     ctaIntro: 'Obnoviť heslo',
     expiry: 'Tento odkaz vyprší za 60 minút.',
     ignore: 'Ak ste o to nežiadali, tento e-mail môžete pokojne ignorovať — vaše heslo sa nezmení.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Potvrďte odber denníka "{journey}"',
+    confirmBody:
+      'Požiadali ste o e-mail, keď sa v cestovnom denníku "{journey}" objaví niečo nové. Potvrďte svoju adresu a začnite. Ak ste to neboli vy, tento e-mail ignorujte a nič ďalšie nepríde.',
+    confirmCta: 'Potvrdiť odber',
+    digestSubject: 'Novinka v denníku "{journey}"',
+    digestIntro: 'V denníku "{journey}" je niečo nové na čítanie:',
+    digestCta: 'Čítať denník',
+    footer: 'Tento e-mail dostávate, pretože sledujete tento denník.',
+    unsubscribe: 'Odhlásiť odber',
   },
 };
 

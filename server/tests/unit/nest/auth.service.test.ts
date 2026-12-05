@@ -519,6 +519,30 @@ describe('registerUser — OIDC-only / registration-disabled', () => {
     expect(result.error).toMatch(/password registration is disabled/i);
   });
 
+  it.each(['environment', 'legacy setting'])(
+    'AUTH-DB-033b: honors the SSO-only registration policy from the %s',
+    async (source) => {
+      vi.stubEnv('OIDC_ONLY', source === 'environment' ? 'true' : '');
+      try {
+        if (source === 'legacy setting') await appSetting('oidc_only', 'true');
+        await appSetting('oidc_issuer', 'https://sso.example.test');
+        await appSetting('oidc_client_id', 'test-client');
+
+        const credentials = { username: 'signup', email: 'signup@example.test', password: 'Secure123!' };
+        expect(await asLegacyResult(svc.registerUser(credentials))).toMatchObject({ status: 403 });
+        expect(await countRows(orm, Users, {})).toBe(0);
+
+        const invite = createInviteToken(testDb);
+        const invited = await asLegacyResult(svc.registerUser({ ...credentials, invite_token: invite.token }));
+        expect(invited).toMatchObject({ status: 403 });
+        expect(await countRows(orm, Users, {})).toBe(1);
+        expect(await findRow(orm, InviteTokens, { id: invite.id })).toMatchObject({ used_count: 0 });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it('AUTH-DB-034: returns 403 when registration is disabled and no invite', async () => {
     createUser(testDb); // ensure userCount > 0
     await appSetting('allow_registration', 'false');
@@ -889,6 +913,15 @@ describe('getAppConfig', () => {
     expect((await svc.getAppConfig(null)).places_enrich_enabled).toBe(true);
     await set.run('true');
     expect((await svc.getAppConfig(null)).place_shadow_enabled).toBe(true);
+  });
+
+  it('AUTH-DB-052h: atlas_compare_enabled is on until an admin stores false', async () => {
+    createUser(testDb);
+    expect((await svc.getAppConfig(null)).atlas_compare_enabled).toBe(true);
+    await appSetting('atlas_compare_enabled', 'false');
+    expect((await svc.getAppConfig(null)).atlas_compare_enabled).toBe(false);
+    await appSetting('atlas_compare_enabled', 'true');
+    expect((await svc.getAppConfig(null)).atlas_compare_enabled).toBe(true);
   });
 });
 

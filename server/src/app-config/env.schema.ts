@@ -18,7 +18,7 @@ import {
   parseDurationMs,
   parseLinkLocalAllowList,
 } from './parsers';
-import { SUPPORTED_LANGUAGE_CODES } from '@trek/shared';
+import { SUPPORTED_LANGUAGE_CODES, parseMapConnectHosts } from '@trek/shared';
 
 import { z } from 'zod';
 
@@ -170,6 +170,7 @@ export const envSchema = z.object({
   LLM_TIMEOUT_MS: integer(1, 2_147_483_647, 'must be a whole number of milliseconds between 1 and 2147483647'),
   // Below 256 not even one reservation fits, so a value that small is a typo, not a choice.
   LLM_MAX_OUTPUT_TOKENS: integer(256, 1_000_000, 'must be a whole number of tokens between 256 and 1000000'),
+  OPENROUTER_PROVIDER: anyString,
   KITINERARY_EXTRACTOR_PATH: anyString,
   // The OS search path. Not configuration anybody sets for TREK — it is here so
   // the kitinerary probe can resolve its binary to an absolute path itself
@@ -213,6 +214,9 @@ export const envSchema = z.object({
   ADMIN_EMAIL: anyString,
   ADMIN_PASSWORD: anyString,
   TREK_MANAGED: boolStr,
+  TREK_MANAGED_ASSISTANT_URL: url,
+  TREK_MANAGED_ASSISTANT_TOKEN: anyString,
+  TREK_MANAGED_ASSISTANT_MODEL: anyString,
   PLACES_API_BASE: url,
   GOOGLE_LIST_DATA_BASE: url,
   TREK_PLACES_URL: url,
@@ -231,6 +235,14 @@ export const envSchema = z.object({
   AMAP_API_SECRET: anyString,
   MAPBOX_ACCESS_TOKEN: anyString,
   CARTO_API_KEY: anyString,
+  // Tile and style hosts a GL map may fetch from beyond the ones TREK ships. Every
+  // entry widens the Content-Security-Policy, so one that is not a plain host name
+  // refuses the boot rather than being dropped or read loosely.
+  MAP_EXTRA_CONNECT_HOSTS: optionalWith(
+    (v) => parseMapConnectHosts(v).invalid.length === 0,
+    'must be a comma-separated list of host names such as tiles.example.com, *.tiles.example.com or ' +
+      'tiles.example.com:8443 (https is implied: no scheme, path or user)',
+  ),
   DEMO_MODE: boolStr,
   DEMO_ADMIN_USER: anyString,
   DEMO_ADMIN_EMAIL: anyString,

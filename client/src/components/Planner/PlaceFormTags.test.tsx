@@ -84,15 +84,15 @@ describe('PlaceFormTags', () => {
     expect(screen.queryByRole('button', { name: '#10b981' })).not.toBeInTheDocument();
   });
 
-  it("FE-PLANNER-PLFORMTAGS-006: the new tag's colour is picked the same way and tints the field once a name is typed", () => {
+  it("FE-PLANNER-PLFORMTAGS-006: the new tag's colour is shown on its swatch and uses the same palette", () => {
     const tags = field({ name: 'Food' });
     render(<PlaceFormTags tags={tags} t={t} />);
     fireEvent.click(screen.getByRole('button', { name: 'places.newTagColor' }));
     fireEvent.click(screen.getByRole('button', { name: '#f97316' }));
     expect(tags.setNewColor).toHaveBeenCalledWith('#f97316');
     expect(tags.recolor).not.toHaveBeenCalled();
-    const pill = screen.getByRole('textbox', { name: 'places.newTag' }).parentElement as HTMLElement;
-    expect(pill.style.background).toContain('#ec4899');
+    const swatch = screen.getByRole('button', { name: 'places.newTagColor' }).querySelector('span');
+    expect(swatch).toHaveStyle({ background: '#ec4899' });
   });
 
   it('FE-PLANNER-PLFORMTAGS-007: Escape and a click outside close the palette without a pick', () => {

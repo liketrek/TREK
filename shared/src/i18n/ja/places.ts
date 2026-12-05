@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': '説明とメモ',
+  'places.formContactSection': '連絡先とファイル',
   'places.addPlace': '場所／アクティビティを追加',
   'places.addToSelectedDay': '開いている日に追加',
   'places.addPlaceShort': '新しい場所',
@@ -51,6 +53,7 @@ const places: TranslationStrings = {
   'places.dayScoped': '開いている日のみ表示中',
   'places.dayScopedClear': '旅行全体を表示',
   'places.filterTracks': 'トラック',
+  'places.filterVisited': '訪問済み',
   'places.filterByRating': '評価で絞り込む',
   'places.sortBy': '並べ替え',
   'places.sortNewest': '追加が新しい順',

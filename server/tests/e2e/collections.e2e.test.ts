@@ -25,6 +25,7 @@ import {
   createDayAssignment,
 } from '../helpers/factories';
 import { countRows, findRow } from '../helpers/factories/rows';
+import { oneByOne } from '../helpers/one-by-one';
 import { createTestMikroOrmModule, createTestOrm, type TestOrm } from '../helpers/test-orm';
 import { TestUnitOfWorkModule } from '../helpers/test-uow';
 import { sessionCookie } from './harness';
@@ -885,5 +886,124 @@ describe('Collections e2e (real auth guard + real service + temp SQLite)', () =>
       (await request(server).delete(`/api/addons/collections/${col.id}`).set('Cookie', sessionCookie(ownerId))).status,
     ).toBe(200);
     expect(await countRows(orm, Collections, { id: col.id })).toBe(0);
+  });
+
+  // ── PLC-03: the order of a list's places ──────────────────────────────────
+  it('COLLECTIONS-E2E-093: PUT /:id/places/reorder sets the order for an editor, refuses a foreign id, a viewer and a stranger', async () => {
+    const as = (userId: number) => ({ Cookie: sessionCookie(userId) });
+    const col = (await request(server).post('/api/addons/collections').set(as(ownerId)).send({ name: 'Ordered' })).body;
+    const ids: number[] = [];
+    const saves = await oneByOne(['One', 'Two', 'Three'], (name) =>
+      request(server).post('/api/addons/collections/places').set(as(ownerId)).send({ collection_id: col.id, name }),
+    );
+    ids.push(...saves.map((saved) => saved.body.place.id as number));
+    const reorder = (userId: number | null, orderedIds: number[]) => {
+      const req = request(server).put(`/api/addons/collections/${col.id}/places/reorder`);
+      return (userId === null ? req : req.set(as(userId))).send({ orderedIds });
+    };
+    const names = async () =>
+      (await request(server).get(`/api/addons/collections/${col.id}`).set(as(ownerId))).body.places.map(
+        (p: { name: string }) => p.name,
+      );
+    expect(await names()).toEqual(['One', 'Two', 'Three']);
+
+    const done = await reorder(ownerId, [ids[2], ids[0]]);
+    expect(done.status).toBe(200);
+    expect(done.body).toEqual({ success: true });
+    expect(await names()).toEqual(['Three', 'One', 'Two']);
+
+    const foreign = await reorder(ownerId, [ids[0], 999_999]);
+    expect(foreign.status).toBe(400);
+    expect(foreign.body).toEqual({ error: 'Every place of the order must be in this list, once' });
+    expect((await reorder(ownerId, [])).status).toBe(400);
+
+    // Not on the list: 404, no hint the list exists. A viewer: the read-only 403. No session: 401.
+    expect((await reorder(otherId, [ids[0]])).status).toBe(404);
+    await request(server)
+      .post('/api/addons/collections/invite')
+      .set(as(ownerId))
+      .send({ collection_id: col.id, user_id: otherId, role: 'viewer' });
+    await request(server)
+      .post('/api/addons/collections/invite/accept')
+      .set(as(otherId))
+      .send({ collection_id: col.id });
+    expect((await reorder(otherId, [ids[0]])).status).toBe(403);
+    expect((await reorder(null, [ids[0]])).status).toBe(401);
+    expect(await names()).toEqual(['Three', 'One', 'Two']);
+  });
+
+  // ── PLC-22: a KML or KMZ map read into a list file ────────────────────────
+  it('COLLECTIONS-E2E-094: POST /map/read reads an uploaded KML into a list file that /import then writes', async () => {
+    const as = (userId: number) => ({ Cookie: sessionCookie(userId) });
+    const kml = `<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+      <Folder><name>Food</name><Placemark><name>Pasteis</name><Point><coordinates>-9.2,38.69</coordinates></Point></Placemark></Folder>
+      <Placemark><name>Walk</name><LineString><coordinates>-9.1,38.7 -9.2,38.71</coordinates></LineString></Placemark>
+    </Document></kml>`;
+
+    const read = await request(server)
+      .post('/api/addons/collections/map/read')
+      .set(as(ownerId))
+      .attach('file', Buffer.from(kml), 'Lisbon.kml');
+    expect(read.status).toBe(200);
+    expect(read.body.file).toMatchObject({ name: 'Lisbon', places: [{ name: 'Pasteis', lat: 38.69, lng: -9.2 }] });
+    expect(read.body.folders).toEqual(['Food']);
+    expect(read.body.skipped).toEqual([{ name: 'Walk', folder: null, reason: 'line' }]);
+    // Reading wrote nothing.
+    expect(await countRows(orm, CollectionPlaces, { name: 'Pasteis' })).toBe(0);
+
+    const imported = await request(server)
+      .post('/api/addons/collections/import')
+      .set(as(ownerId))
+      .send({ file: read.body.file });
+    expect(imported.status).toBe(201);
+    expect(imported.body).toMatchObject({ imported: 1, skipped: 0 });
+  });
+
+  it('COLLECTIONS-E2E-095: /map/read refuses a missing file, another type and a broken map with a code, and needs a session', async () => {
+    const as = (userId: number) => ({ Cookie: sessionCookie(userId) });
+    const upload = (content: string, name: string) =>
+      request(server)
+        .post('/api/addons/collections/map/read')
+        .set(as(ownerId))
+        .attach('file', Buffer.from(content), name);
+
+    const none = await request(server).post('/api/addons/collections/map/read').set(as(ownerId)).field('x', '1');
+    expect(none.status).toBe(400);
+    expect(none.body).toEqual({ error: 'No file uploaded', code: 'no-file' });
+
+    const gpx = await upload('<gpx/>', 'route.gpx');
+    expect(gpx.status).toBe(400);
+    expect(gpx.body).toEqual({ error: expect.any(String), code: 'not-map' });
+
+    const broken = await upload('<kml><Document>', 'broken.kml');
+    expect(broken.status).toBe(400);
+    expect(broken.body).toEqual({ error: expect.any(String), code: 'unreadable' });
+
+    // Without a body: a guard answering while an upload still streams would reset the socket.
+    expect((await request(server).post('/api/addons/collections/map/read')).status).toBe(401);
+  });
+
+  // ── D9: notes of a copy into a trip ───────────────────────────────────────
+  it('COLLECTIONS-E2E-096: copy-to-trip leaves the notes behind unless include_notes is sent', async () => {
+    const as = (userId: number) => ({ Cookie: sessionCookie(userId) });
+    const col = (await request(server).post('/api/addons/collections').set(as(ownerId)).send({ name: 'Notes' })).body;
+    const save = (name: string, notes: string) =>
+      request(server)
+        .post('/api/addons/collections/places')
+        .set(as(ownerId))
+        .send({ collection_id: col.id, name, notes });
+    const quiet = await save('Quiet bar', 'my own note');
+    const open = await save('Open bar', 'for everyone');
+    const copy = (body: Record<string, unknown>) =>
+      request(server)
+        .post('/api/addons/collections/copy-to-trip')
+        .set(as(ownerId))
+        .send({ trip_id: tripId, ...body });
+
+    expect((await copy({ place_ids: [quiet.body.place.id] })).status).toBe(200);
+    expect((await copy({ place_ids: [open.body.place.id], include_notes: true })).status).toBe(200);
+
+    expect((await findRow(orm, Places, { trip: tripId, name: 'Quiet bar' }))?.notes).toBeNull();
+    expect((await findRow(orm, Places, { trip: tripId, name: 'Open bar' }))?.notes).toBe('for everyone');
   });
 });

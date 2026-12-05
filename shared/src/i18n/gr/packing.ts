@@ -115,6 +115,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'Όριο βάρους',
   'packing.setBagLimit': 'Ορισμός ορίου',
   'packing.hideDone': 'Απόκρυψη πακεταρισμένων',
+  'packing.showDone': 'Εμφάνιση πακεταρισμένων',
   'packing.detail.list': 'Λίστα',
   'packing.detail.bag': 'Τσάντα',
   'packing.detail.visibility': 'Ορατό σε',

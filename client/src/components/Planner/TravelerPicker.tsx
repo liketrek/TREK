@@ -13,7 +13,7 @@ function colorFor(userId: number) {
   return SPLIT_COLORS[(((Math.trunc(userId) - 1) % n) + n) % n]
 }
 
-function Avatar({ userId, username, avatarUrl, size = 22, dim = false }: {
+export function Avatar({ userId, username, avatarUrl, size = 22, dim = false }: {
   userId: number
   username?: string
   avatarUrl?: string | null

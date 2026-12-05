@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react'
-import { Plus, Settings2, Trash2, Loader2 } from 'lucide-react'
+import { Tags, Plus, Settings2, Trash2, Loader2 } from 'lucide-react'
 import { DialogButton, DialogHeader, DialogSection, DialogShell, DialogTile, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { INPUT, PANEL } from '../shared/dialogParts'
 import { Tooltip } from '../shared/Tooltip'
@@ -135,7 +135,7 @@ export default function LabelManager({ isOpen, labels, onCreate, onUpdate, onDel
         />
       )}
     >
-      <DialogSection label={t('collections.labels.title')}>
+      <DialogSection icon={Tags} label={t('collections.labels.title')}>
         {labels.length === 0 ? (
           <p className="m-0 rounded-[12px] bg-surface-secondary px-4 py-5 text-center text-content-faint" style={fs(12.5, 'body')}>{t('collections.labels.empty')}</p>
         ) : (

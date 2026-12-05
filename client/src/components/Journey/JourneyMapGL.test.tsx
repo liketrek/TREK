@@ -133,6 +133,7 @@ import { useSettingsStore } from '../../store/settingsStore'
 import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from '../Map/mapboxSetup'
 import JourneyMapGLWithEngine from './JourneyMapGL'
 import type { JourneyMapGLHandle } from './JourneyMapGL'
+import { mapLibreBasemap } from '../Map/glBasemap'
 
 // The engine is a prop now, not a module import — that is what keeps mapbox-gl and
 // maplibre-gl in separate chunks. This shim preserves the suite's existing call
@@ -220,6 +221,14 @@ describe('JourneyMapGL', () => {
     expect(options.aroundCenter).toBe(false)
     // projection is a mapbox-only option
     expect(options).not.toHaveProperty('projection')
+  })
+
+  it('FE-COMP-JMAPGL-003b: maplibre draws the style the engine hook resolved, a raster template up to zoom 19', () => {
+    const style = mapLibreBasemap('trek:template', 'https://tile.openstreetmap.de/{z}/{x}/{y}.png', false, []).style
+    render(<JourneyMapGL checkins={[]} entries={entries} glProvider="maplibre-gl" styleOverride={style} />)
+    const options = vi.mocked(maplibregl.Map).mock.calls[0][0] as unknown as Record<string, unknown>
+    expect(options.style).toBe(style)
+    expect(options.maxZoom).toBe(19)
   })
 
   it('FE-COMP-JMAPGL-004: quality mode turns on the globe projection and antialiasing', () => {

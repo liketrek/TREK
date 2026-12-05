@@ -8,7 +8,7 @@ import type { RoadtripStop } from './useRoadtripRoutes'
 import type { ScheduleEntry, ScheduleWarning } from './roadtripModel'
 import type { BookendReading } from './roadtripRowModel'
 import type { Reservation, RouteSegment } from '../../types'
-import { BookendStop, BookingChips, RideBlock, TerminalStop, UndatedRides } from './RoadtripSidebarBookingRows'
+import { BookendStop, DayBookingList, RideBlock, TerminalStop, UndatedRides } from './RoadtripSidebarBookingRows'
 import { tooltipOf } from '../../../tests/helpers/roadtripRail'
 
 const wrap = (ui: React.ReactElement) => render(<TranslationProvider>{ui}</TranslationProvider>)
@@ -100,6 +100,23 @@ describe('TerminalStop', () => {
     expect(screen.getByText('Lufthansa to Munich')).toBeInTheDocument()
     expect(screen.queryByText('Hamburg Airport')).toBeNull()
     expect(screen.getByText('HAM')).toBeInTheDocument()
+  })
+
+  it('FE-ROADTRIP-BOOKINGROWS-001d: a place the booking is driven through reads the place, not the booking', () => {
+    // The booking's name belongs on the desks, where the car changes hands. On a place
+    // the drive only passes through, it says the same thing twice and names no place:
+    // a car taken Hanover → Osnabrück → Bremen read "Weird Roadtrip" where Osnabrück goes.
+    wrap(
+      <TerminalStop
+        stop={stop({ name: 'Osnabrück', carrier: carrier({ type: 'car', role: 'stop', code: null }) })}
+        booking={booking({ id: 7, type: 'car', title: 'Weird Roadtrip' })}
+        entry={entry()}
+        late={[]}
+        continues
+      />,
+    )
+    expect(screen.getByText('Osnabrück')).toBeInTheDocument()
+    expect(screen.queryByText('Weird Roadtrip')).toBeNull()
   })
 
   it('FE-ROADTRIP-BOOKINGROWS-001c: a check-in the drive cannot make takes no pill on the card, neither the check-in nor that it is missed', () => {
@@ -300,15 +317,15 @@ describe('RideBlock', () => {
   })
 })
 
-describe('BookingChips', () => {
+describe('DayBookingList', () => {
   const table = booking({ id: 1, type: 'restaurant', title: 'Fischereihafen', reservation_time: '2026-06-01T19:30' })
   const train = booking({ id: 2, type: 'train', title: 'ICE 1007', status: 'confirmed' })
 
   it('FE-ROADTRIP-BOOKINGROWS-009: a pill opens when this reader may open it, and the rest stay plain pills that name their booking in the tooltip', () => {
     const onOpen = vi.fn()
-    const { container } = wrap(<BookingChips bookings={[table, train]} continues canEdit={false} onOpen={onOpen} />)
-    // Each pill says it is a reservation and carries its time; the title is in its name.
-    expect(screen.getAllByText('Reservation')).toHaveLength(2)
+    wrap(<DayBookingList bookings={[table, train]} canEdit={false} onOpen={onOpen} />)
+    expect(screen.getByText('Also booked this day')).toBeInTheDocument()
+    expect(screen.getByText('Fischereihafen')).toBeInTheDocument()
     expect(screen.getByText('19:30')).toBeInTheDocument()
     // The table has only its editor, which this reader may not open; the train has a view.
     expect(screen.queryByRole('button', { name: /Fischereihafen/ })).toBeNull()
@@ -316,33 +333,30 @@ describe('BookingChips', () => {
     const ride = screen.getByRole('button', { name: 'ICE 1007, Confirmed' })
     fireEvent.click(ride)
     expect(onOpen).toHaveBeenCalledWith(2)
-    expect(container.querySelector('.w-\\[1\\.5px\\]')).not.toBeNull()
   })
 
-  it('FE-ROADTRIP-BOOKINGROWS-009b: the word takes the status colour, green once confirmed and amber while pending', () => {
-    wrap(<BookingChips bookings={[table, train]} continues={false} canEdit={false} />)
-    const [pending, confirmed] = screen.getAllByText('Reservation')
-    expect(pending).toHaveClass('text-warning')
-    expect(confirmed).toHaveClass('text-success')
+  it('FE-ROADTRIP-BOOKINGROWS-009b: the booking icon takes its status colour', () => {
+    wrap(<DayBookingList bookings={[table, train]} canEdit={false} />)
+    expect(screen.getByText('Fischereihafen').parentElement).toHaveClass('text-warning')
+    expect(screen.getByText('ICE 1007').parentElement).toHaveClass('text-success')
   })
 
   it('FE-ROADTRIP-BOOKINGROWS-010: an editor opens every pill, and without a way to open any they are all plain', () => {
     const onOpen = vi.fn()
-    const editor = wrap(<BookingChips bookings={[table, train]} continues={false} canEdit onOpen={onOpen} />)
+    const editor = wrap(<DayBookingList bookings={[table, train]} canEdit onOpen={onOpen} />)
     expect(screen.getAllByRole('button')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Fischereihafen, Pending' }))
     expect(onOpen).toHaveBeenCalledWith(1)
-    expect(editor.container.querySelector('.w-\\[1\\.5px\\]')).toBeNull()
     editor.unmount()
 
-    wrap(<BookingChips bookings={[table, train]} continues={false} canEdit />)
+    wrap(<DayBookingList bookings={[table, train]} canEdit />)
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getAllByText('Reservation')).toHaveLength(2)
+    expect(screen.getByRole('list').children).toHaveLength(2)
   })
 
   it('FE-ROADTRIP-BOOKINGROWS-011: the clock follows the traveller\'s format', () => {
     settings({ time_format: '12h' })
-    wrap(<BookingChips bookings={[table]} continues={false} canEdit={false} />)
+    wrap(<DayBookingList bookings={[table]} canEdit={false} />)
     expect(screen.getByText('7:30 PM')).toBeInTheDocument()
   })
 })

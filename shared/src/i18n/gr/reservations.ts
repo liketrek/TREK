@@ -15,6 +15,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': 'Εμφάνιση Αρχείων',
   'reservations.editTitle': 'Επεξεργασία Κράτησης',
   'reservations.status': 'Κατάσταση',
+  'reservations.bookingStatus': 'Κατάσταση κράτησης',
   'reservations.datetime': 'Ημερομηνία & Ώρα',
   'reservations.startTime': 'Ώρα έναρξης',
   'reservations.endTime': 'Ώρα λήξης',

@@ -10,7 +10,7 @@ import { server } from '../../helpers/msw/server';
 import { http, HttpResponse } from 'msw';
 import { tripSyncManager } from '../../../src/sync/tripSyncManager';
 import { setAuthed } from '../../../src/sync/authGate';
-import { setTripPinned, setTripOfflineEnabled, _resetOfflinePrefs } from '../../../src/sync/offlinePrefs';
+import { getOfflinePrefs, setTripPinned, setTripOfflineEnabled, _resetOfflinePrefs } from '../../../src/sync/offlinePrefs';
 import { offlineDb, clearAll, upsertTrip } from '../../../src/db/offlineDb';
 import { useAddonStore } from '../../../src/store/addonStore';
 import { tripAddonsEntry, useTripAddonsStore } from '../../../src/store/tripAddonsStore';
@@ -115,6 +115,46 @@ describe('tripSyncManager.syncAll — offline guard', () => {
 
     await tripSyncManager.syncAll();
     expect(listed).toBe(false);
+  });
+});
+
+describe('prepareForOffline — selected trip', () => {
+  it('pins the selected trip and downloads its document without reconciling other trips', async () => {
+    const trip = buildTrip({ id: 401, end_date: dateOffset(-40) });
+    const other = buildTrip({ id: 402, end_date: dateOffset(-40) });
+    await upsertTrip(other);
+    setTripOfflineEnabled(trip.id, false);
+    const bundle = makeBundle(trip.id);
+    const list = vi.fn(() => HttpResponse.json({ trips: [] }));
+    server.use(
+      http.get('/api/trips', list),
+      http.get(`/api/trips/${trip.id}/bundle`, () => HttpResponse.json({ ...bundle, trip })),
+    );
+
+    expect(await tripSyncManager.prepareForOffline(undefined, trip)).toEqual({ status: 'done', trips: 1 });
+    expect(list).not.toHaveBeenCalled();
+    expect(await offlineDb.trips.get(other.id)).toBeDefined();
+    expect(await offlineDb.trips.get(trip.id)).toBeDefined();
+    const fileUrl = bundle.files[0]?.url;
+    if (!fileUrl) throw new Error('Expected a file URL in the trip bundle');
+    expect(await offlineDb.blobCache.get(fileUrl)).toBeDefined();
+    expect(getOfflinePrefs().pinnedTripIds).toEqual([trip.id]);
+    expect(getOfflinePrefs().disabledTripIds).not.toContain(trip.id);
+  });
+
+  it('keeps preferences intact after a bundle failure and allows a retry', async () => {
+    const trip = buildTrip({ id: 403, end_date: dateOffset(-40) });
+    setTripOfflineEnabled(trip.id, false);
+    const endpoint = `/api/trips/${trip.id}/bundle`;
+    server.use(http.get(endpoint, () => HttpResponse.json({}, { status: 503 })));
+
+    await expect(tripSyncManager.prepareForOffline(undefined, trip)).rejects.toBeDefined();
+    expect(getOfflinePrefs().disabledTripIds).toContain(trip.id);
+    expect(getOfflinePrefs().pinnedTripIds).not.toContain(trip.id);
+    expect(await offlineDb.syncMeta.get(trip.id)).toBeUndefined();
+
+    server.use(http.get(endpoint, () => HttpResponse.json({ ...makeBundle(trip.id), trip })));
+    expect(await tripSyncManager.prepareForOffline(undefined, trip)).toEqual({ status: 'done', trips: 1 });
   });
 });
 

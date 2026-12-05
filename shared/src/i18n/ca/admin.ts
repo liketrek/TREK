@@ -438,8 +438,9 @@ const admin: TranslationStrings = {
     'Planifica trajectes amb parades: els temps de conducció i les hores d’arribada es recalculen sols',
   'admin.addons.catalog.tours.name': 'Excursions',
   'admin.addons.catalog.tours.description': 'Caminades, sortides en bici i altres excursions que segueixen una ruta',
-  'admin.addons.catalog.collections.name': 'Col·leccions',
-  'admin.addons.catalog.collections.description': 'Recull llocs de qualsevol viatge en llistes amb nom i reutilitza’ls',
+  'admin.addons.catalog.collections.name': 'Els meus llocs',
+  'admin.addons.catalog.collections.description':
+    'Tots els llocs dels teus viatges i llistes en una sola vista, amb llistes amb nom per recollir-los i reutilitzar-los',
   'admin.oidcOnlyMode': 'Desactivar autenticació per contrasenya',
   'admin.oidcOnlyModeHint':
     "Si està activat, només es permet l'inici de sessió amb SSO. L'inici de sessió i registre amb contrasenya es bloquegen.",
@@ -1051,7 +1052,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     "Una connexió per a l'assistent i la importació de reserves. MCP permet que altres apps d'IA facin servir TREK.",
   'admin.addons.ai.setup': 'Configura la IA',
-  'admin.addons.ai.dialogSub': "La connexió que comparteixen l'assistent i l'anàlisi amb IA, i què pot fer cadascun.",
   'admin.addons.ai.tab.connection': 'Connexió',
   'admin.addons.ai.parsing.readsWith': 'Llegeix les reserves amb',
   'admin.addons.ai.parsing.own': 'Connexió pròpia',
@@ -1163,5 +1163,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Cerca de llocs i rutes',
   'admin.servicesCard.hint':
     'Els serveis propis de TREK, quin proveïdor respon la cerca i el transport públic, i el registre de cerques.',
+  'admin.atlasCompare.subtitle':
+    "Els viatgers d'aquesta instància veuen la classificació d'Atlas i les insígnies dels altres. Cada usuari es pot seguir ocultant.",
+  'admin.atlasCompare.title': 'Classificació i perfils',
 };
 export default admin;

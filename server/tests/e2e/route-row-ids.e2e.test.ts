@@ -28,7 +28,7 @@
  * (tests/unit/nest-rpc/rpc-row-id-params.test.ts) for plugin RPC params.
  *
  * It boots the app on the real database module, so it runs in the SQLite
- * suite and in the Postgres lane on 14 and 18.
+ * suite and in the Postgres lane on 14 and 19.
  */
 import { buildApp } from '../../src/bootstrap';
 import { Addons } from '../../src/db/entities/Addons.entity';
@@ -105,6 +105,7 @@ const NOT_ROW_ID_FIELDS: Record<string, string> = {
   client_id: 'an OAuth or OIDC client id is a string',
   accessKeyId: 'an S3 access key id is a credential',
   google_place_id: 'a Google place id is a provider string',
+  amap_poi_id: 'an Amap POI id is a provider string',
   osm_id: 'an OpenStreetMap id is a provider string such as "node/123"',
   placeId: 'a maps provider place id is a provider string',
   pickedPlaceId: 'a maps provider place id is a provider string',

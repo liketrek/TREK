@@ -531,10 +531,7 @@ describe('useMPlanTimeline', () => {
     const planner = makePlanner()
     const { result } = await renderTimeline(planner)
     act(() => { result.current.addPlace() })
-    expect(planner.setEditingPlace).toHaveBeenCalledWith(null)
-    expect(planner.setEditingAssignmentId).toHaveBeenCalledWith(null)
-    expect(planner.setPrefillCoords).toHaveBeenCalledWith(null)
-    expect(planner.setShowPlaceForm).toHaveBeenCalledWith(true)
+    expect(planner.openNewPlaceForDay).toHaveBeenCalledWith(2)
   })
 
   it('FE-MOB-PLTL-030: opens blank booking and transport forms from the add bar', async () => {

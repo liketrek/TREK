@@ -5,11 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../../../tests/helpers/msw/server';
 import { IcsSubscribeModal } from './IcsSubscribeModal';
 
-// The phone keeps the dialog's own markup, the desktop draws it in the shared
-// dialog frame. useIsPhone reads matchMedia, which the test setup always
-// answers with false, so the phone is switched on by hand.
-const phone = vi.hoisted(() => ({ value: false }));
-vi.mock('../../mobile/useIsPhone', () => ({ useIsPhone: () => phone.value }));
+import MIcsSubscribeSheet from '../../mobile/screens/trip/sheets/MIcsSubscribeSheet';
 
 const ENDPOINT = '/api/trips/9/feed';
 const TOKEN_URL = `${ENDPOINT}/token`;
@@ -31,17 +27,13 @@ function tokenHandlers(handler: (method: string) => Response | Promise<Response>
   ];
 }
 
-afterEach(() => { phone.value = false; });
-
 // Everything a user can do with the link works the same on both shells.
-describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal on the %s', (_shell, isPhone) => {
-  beforeEach(() => { phone.value = isPhone; });
-
+describe.each([['phone', MIcsSubscribeSheet], ['desktop', IcsSubscribeModal]] as const)('IcsSubscribeModal on the %s', (_shell, SubscribeDialog) => {
   it('FE-PLANNER-ICS-001: shows the loading state until the token read resolves', async () => {
     let release: (() => void) | null = null;
     const gate = new Promise<void>(res => { release = res; });
     server.use(http.get(TOKEN_URL, async () => { await gate; return HttpResponse.json({ feed_url: null }); }));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     expect(screen.getByText('Loading...')).toBeInTheDocument();
     release!();
     await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
@@ -49,7 +41,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-002: renders title and description in the header', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: null })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     expect(screen.getByText('Subscribe to this trip')).toBeInTheDocument();
     expect(screen.getByText('Keep the itinerary in your own calendar.')).toBeInTheDocument();
     await screen.findByRole('button', { name: /Enable calendar subscription/i });
@@ -57,7 +49,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-003: with no token yet it offers the enable button, no links', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: null })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     expect(await screen.findByRole('button', { name: /Enable calendar subscription/i })).toBeInTheDocument();
     expect(screen.getByText(/Creates a secret link/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Add to Google Calendar/i })).not.toBeInTheDocument();
@@ -69,7 +61,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
       http.get(TOKEN_URL, () => { seen.push('GET'); return HttpResponse.json({ feed_url: null }); }),
       http.post(TOKEN_URL, () => { seen.push('POST'); return HttpResponse.json({ feed_url: 'https://trek.example/api/trips/9/feed/tok.ics' }); }),
     );
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     fireEvent.click(await screen.findByRole('button', { name: /Enable calendar subscription/i }));
     expect(await screen.findByRole('link', { name: /Add to Google Calendar/i })).toBeInTheDocument();
     expect(seen).toEqual(['GET', 'POST']);
@@ -79,7 +71,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-005: an absolute feed_url is handed to the links as https and webcal', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: 'https://trek.example/feed/tok.ics' })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     expect(await screen.findByText('https://trek.example/feed/tok.ics')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Add to Apple Calendar \/ Outlook/i }))
       .toHaveAttribute('href', 'webcal://trek.example/feed/tok.ics');
@@ -87,7 +79,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-006: a host-relative feed_url is resolved against the current origin', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: '/api/trips/9/feed/tok.ics' })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     const absolute = `${window.location.origin}/api/trips/9/feed/tok.ics`;
     expect(await screen.findByText(absolute)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Add to Apple Calendar \/ Outlook/i }))
@@ -96,7 +88,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-012: a feed_url with neither scheme nor leading slash is used verbatim', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: 'trips/9/feed/tok.ics' })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     // Nothing to absolutize against, so the raw value reaches the copy rows and
     // the webcal handoff stays schemeless rather than being mangled.
     expect(await screen.findAllByText('trips/9/feed/tok.ics')).toHaveLength(2);
@@ -110,7 +102,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
       http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: 'https://trek.example/feed/old.ics' })),
       http.put(TOKEN_URL, () => { method = 'PUT'; return HttpResponse.json({ feed_url: 'https://trek.example/feed/new.ics' }); }),
     );
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     fireEvent.click(await screen.findByRole('button', { name: /Regenerate/i }));
     expect(await screen.findByText('https://trek.example/feed/new.ics')).toBeInTheDocument();
     expect(method).toBe('PUT');
@@ -122,7 +114,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
       http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: 'https://trek.example/feed/tok.ics' })),
       http.delete(TOKEN_URL, () => { method = 'DELETE'; return HttpResponse.json({ feed_url: null }); }),
     );
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     fireEvent.click(await screen.findByRole('button', { name: /Turn off/i }));
     expect(await screen.findByRole('button', { name: /Enable calendar subscription/i })).toBeInTheDocument();
     expect(method).toBe('DELETE');
@@ -130,7 +122,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-009: a failing token read still leaves the dialog usable', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.error()));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     // The catch swallows the error, loading clears, and the enable path is offered.
     expect(await screen.findByRole('button', { name: /Enable calendar subscription/i })).toBeInTheDocument();
   });
@@ -141,7 +133,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
         ? HttpResponse.json({ feed_url: 'https://trek.example/feed/keep.ics' })
         : new HttpResponse(null, { status: 500 }))),
     );
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     const regenerate = await screen.findByRole('button', { name: /Regenerate/i });
     fireEvent.click(regenerate);
     await waitFor(() => expect(regenerate).not.toBeDisabled());
@@ -150,7 +142,7 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-017: the day overview switch is on, and off adds days=0 to every link (#2602)', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: 'https://trek.example/feed/tok.ics' })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     const toggle = await screen.findByRole('button', { name: 'Day overview events' });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: /Add to Apple Calendar \/ Outlook/i }))
@@ -170,27 +162,24 @@ describe.each([['phone', true], ['desktop', false]] as const)('IcsSubscribeModal
 
   it('FE-PLANNER-ICS-018: the day overview switch only shows once there is a link to change', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: null })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<SubscribeDialog {...defaultProps} />);
     await screen.findByRole('button', { name: /Enable calendar subscription/i });
     expect(screen.queryByRole('button', { name: 'Day overview events' })).not.toBeInTheDocument();
   });
 });
 
 describe('IcsSubscribeModal on the phone', () => {
-  beforeEach(() => { phone.value = true; });
-
   it('FE-PLANNER-ICS-011: the close button and a backdrop click both call onClose, an inner click does not', async () => {
     const onClose = vi.fn();
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: null })));
-    render(<IcsSubscribeModal {...defaultProps} onClose={onClose} />);
+    render(<MIcsSubscribeSheet {...defaultProps} onClose={onClose} />);
     await screen.findByRole('button', { name: /Enable calendar subscription/i });
 
-    const closeBtn = screen.getByText('Subscribe to this trip').closest('div')!.parentElement!
-      .querySelector('button') as HTMLButtonElement;
-    fireEvent.click(closeBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    const backdrop = document.querySelector('[style*="position: fixed"]') as HTMLElement;
+    const backdrop = screen.getByRole('dialog', { name: defaultProps.title }).closest('[role="presentation"]');
+    if (!backdrop) throw new Error('Expected the sheet backdrop');
     fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(2);
 
@@ -200,10 +189,9 @@ describe('IcsSubscribeModal on the phone', () => {
 
   it('FE-PLANNER-ICS-013: the phone keeps its own sheet, not the desktop dialog frame', async () => {
     server.use(http.get(TOKEN_URL, () => HttpResponse.json({ feed_url: null })));
-    render(<IcsSubscribeModal {...defaultProps} />);
+    render(<MIcsSubscribeSheet {...defaultProps} />);
     await screen.findByRole('button', { name: /Enable calendar subscription/i });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(document.querySelector('[style*="z-index: 9999"]')).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: defaultProps.title })).toHaveAttribute('data-m-sheet', 'open');
   });
 });
 

@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Vitest 5 clears every mock's call history before each test; keep 4's behaviour.
+    clearMocks: false,
     coverage: {
       provider: 'v8',
       reporter: ['lcov', 'text'],

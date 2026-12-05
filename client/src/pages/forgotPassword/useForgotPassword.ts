@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { isAxiosError } from 'axios'
 import { authApi } from '../../api/client'
 
 /**
@@ -14,6 +15,7 @@ export function useForgotPassword() {
   const [submitted, setSubmitted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [smtpConfigured, setSmtpConfigured] = useState<boolean | null>(null)
+  const [deliveryIssue, setDeliveryIssue] = useState<'connection' | 'rateLimit' | null>(null)
 
   useEffect(() => {
     // Probe whether SMTP is configured so we can warn the user up-front that the
@@ -29,15 +31,21 @@ export function useForgotPassword() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (isLoading) return
+    setDeliveryIssue(null)
     setIsLoading(true)
     try {
       await authApi.forgotPassword({ email: email.trim() })
-    } catch {
-      // Enumeration-safe: success UX regardless of server outcome.
+    } catch (error) {
+      // These errors apply to the connection or requester, not to the mailbox.
+      // Keep every other outcome indistinguishable from an accepted request.
+      if (isAxiosError(error)) {
+        if (error.response?.status === 429) setDeliveryIssue('rateLimit')
+        else if (!error.response) setDeliveryIssue('connection')
+      }
     }
     setSubmitted(true)
     setIsLoading(false)
   }
 
-  return { navigate, email, setEmail, submitted, isLoading, smtpConfigured, handleSubmit }
+  return { navigate, email, setEmail, submitted, isLoading, smtpConfigured, deliveryIssue, handleSubmit }
 }

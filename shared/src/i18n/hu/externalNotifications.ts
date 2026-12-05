@@ -49,6 +49,18 @@ const hu: NotificationLocale = {
       title: 'Gyűjtemény meghívó',
       body: `${p.actor} meghívott egy gyűjtemény megosztására. Nyissa meg a TREK-et az elfogadáshoz vagy elutasításhoz.`,
     }),
+    journey_invite: (p) => ({
+      title: `Útinapló meghívó: "${p.journey}"`,
+      body: `${p.actor} hozzáadott a(z) "${p.journey}" útinaplóhoz. Nyisd meg a TREK-et a megtekintéshez.`,
+    }),
+    journey_comment: (p) => ({
+      title: `Új hozzászólás: "${p.journey}"`,
+      body: `${p.actor} hozzászólt ehhez: "${p.entry}" a(z) "${p.journey}" útinaplóban.`,
+    }),
+    journey_entry_published: (p) => ({
+      title: `Újdonság: "${p.journey}"`,
+      body: `A(z) "${p.journey}" útinaplóban újdonság olvasható.`,
+    }),
     photos_shared: (p) => ({
       title: pluralForm(p.count, 'hu', { one: `${p.count} fotó megosztva`, other: `${p.count} fotó megosztva` }),
       body: pluralForm(p.count, 'hu', {
@@ -120,6 +132,17 @@ const hu: NotificationLocale = {
     ctaIntro: 'Jelszó visszaállítása',
     expiry: 'Ez a link 60 perc után lejár.',
     ignore: 'Ha nem te kérted ezt, nyugodtan hagyd figyelmen kívül ezt az e-mailt — a jelszavad változatlan marad.',
+  },
+  journeySubscription: {
+    confirmSubject: 'Erősítsd meg a feliratkozást: "{journey}"',
+    confirmBody:
+      'E-mailt kértél arról, ha a(z) "{journey}" útinaplóban újdonság jelenik meg. Erősítsd meg a címed a kezdéshez. Ha nem te voltál, hagyd figyelmen kívül ezt az e-mailt, és többet nem kapsz.',
+    confirmCta: 'Feliratkozás megerősítése',
+    digestSubject: 'Újdonság: "{journey}"',
+    digestIntro: 'Újdonság olvasható itt: "{journey}":',
+    digestCta: 'Útinapló olvasása',
+    footer: 'Azért kapod ezt az e-mailt, mert követed ezt az útinaplót.',
+    unsubscribe: 'Leiratkozás',
   },
 };
 

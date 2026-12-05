@@ -1282,6 +1282,9 @@ describe('MapView track casing pane (#776)', () => {
 })
 
 describe('MapView selection panning (#921)', () => {
+  beforeEach(() => { mapMock.getZoom.mockReturnValue(17) })
+  afterEach(() => { mapMock.getZoom.mockReturnValue(10) })
+
   it('FE-COMP-MAPVIEW-051: pans to the padding-corrected point when the map can project', () => {
     const projectable = mapMock as unknown as Record<string, unknown>
     const add = vi.fn(() => ({ x: 5, y: 6 }))
@@ -1292,7 +1295,7 @@ describe('MapView selection panning (#921)', () => {
       const { rerender } = render(<MapView places={places} selectedPlaceId={null} />)
       rerender(<MapView places={places} selectedPlaceId={8} />)
 
-      expect(projectable.project).toHaveBeenCalledWith([48, 2])
+      expect(projectable.project).toHaveBeenCalledWith([48, 2], 17)
       // The offset is half the difference between the two padding corners.
       expect(add).toHaveBeenCalledWith([0, 0])
       expect(mapMock.panTo).toHaveBeenCalledWith([49, 4], { animate: true })
@@ -1816,14 +1819,12 @@ describe('MapView — picking a stop that shares its coordinates', () => {
     expect(clusterMock.asked).not.toContain(markerOf(1))
   })
 
-  it('FE-COMP-MAPVIEW-078: a stop with a pin of its own is left alone, camera included', () => {
+  it('FE-COMP-MAPVIEW-078: focuses a stop with a pin of its own without opening a cluster', () => {
     clusterMock.stacked = false
     const { rerender } = render(<MapView places={stacked} />)
     rerender(<MapView places={stacked} selectedPlaceId={1} />)
 
     expect(clusterMock.spiderfy).not.toHaveBeenCalled()
-    // The selection still only pans: the zoom belongs to the day fit.
-    expect(mapMock.panTo).toHaveBeenCalled()
-    expect(mapMock.setView).not.toHaveBeenCalled()
+    expect(mapMock.setView).toHaveBeenCalledWith([hotel.lat, hotel.lng], 16, { animate: false })
   })
 })

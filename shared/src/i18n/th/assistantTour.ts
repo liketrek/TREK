@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute': '{provider} ถึงขีดจำกัดหลังจากคำนวณเส้นทางแล้ว คุณยังดูตัวอย่างเส้นทางได้',
+  'assistant.card.tour.longDetour': 'เส้นทางนี้อ้อมไกล โปรดตรวจสอบเส้นทางบนแผนที่ก่อนเพิ่ม',
   'assistant.step.planningWalk': 'กำลังวางแผนเดินเล่น',
   'assistant.step.planningRoute': 'กำลังวางแผนเส้นทาง',
   'assistant.step.readingTour': 'กำลังอ่านทัวร์',

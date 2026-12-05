@@ -886,9 +886,9 @@ const admin: TranslationStrings = {
   'admin.tabs.notifications': 'Benachrichtigungen',
   'admin.addons.catalog.journey.name': 'Journey', // same-as-en
   'admin.addons.catalog.journey.description': 'Reise-Tracking & Tagebuch mit Check-ins, Fotos und Tagesberichten',
-  'admin.addons.catalog.collections.name': 'Sammlungen',
+  'admin.addons.catalog.collections.name': 'Meine Orte',
   'admin.addons.catalog.collections.description':
-    'Orte aus allen Reisen in benannten Listen sammeln und wiederverwenden',
+    'Alle Orte aus deinen Reisen und Listen an einem Platz, dazu benannte Listen zum Sammeln und Wiederverwenden',
   'admin.passkey.title': 'Passkey-Anmeldung',
   'admin.passkey.cardHint': 'Erlaube Benutzern die Anmeldung mit Passkeys (WebAuthn). Standardmäßig deaktiviert.',
   'admin.passkey.login': 'Passkey-Anmeldung aktivieren',
@@ -1045,7 +1045,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Eine Verbindung für den Assistenten und das Lesen von Buchungen. MCP öffnet TREK für andere KI-Apps.',
   'admin.addons.ai.setup': 'KI einrichten',
-  'admin.addons.ai.dialogSub': 'Die Verbindung, die Assistent und KI-Auswertung teilen, und was jeder davon darf.',
   'admin.addons.ai.tab.connection': 'Verbindung',
   'admin.addons.ai.parsing.readsWith': 'Liest Buchungen mit',
   'admin.addons.ai.parsing.own': 'Eigene Verbindung',
@@ -1157,5 +1156,8 @@ const admin: TranslationStrings = {
   'admin.servicesCard.title': 'Ortssuche und Routing',
   'admin.servicesCard.hint':
     'TREKs eigene Dienste, welcher Anbieter Suche und ÖPNV beantwortet, und das Suchprotokoll.',
+  'admin.atlasCompare.title': 'Rangliste und Profile',
+  'admin.atlasCompare.subtitle':
+    'Reisende dieser Instanz sehen die Atlas-Rangliste und die Abzeichen der anderen. Jeder kann sich weiterhin selbst ausblenden.',
 };
 export default admin;

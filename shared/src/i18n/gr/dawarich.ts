@@ -155,7 +155,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} καταχωρήσεις δεν έχουν συντεταγμένες και δεν ήταν δυνατό να ελεγχθούν.',
   'dawarich.bucket.skipped.one': '{count} καταχώρηση δεν έχει συντεταγμένες και δεν ήταν δυνατό να ελεγχθεί.',
   'dawarich.bucket.truncated': 'Ελέγχθηκαν μόνο οι πρώτες καταχωρήσεις. Εκτελέστε το ξανά για τις υπόλοιπες.',
-  'dawarich.bucket.visitedFrom': 'Σημειώθηκε ως εκπληρωμένη από τις καταγραφές σας στο Dawarich',
   'dawarich.bucket.clearVisit': 'Αναίρεση',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -175,8 +174,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Από το Dawarich',
   'dawarich.atlas.range': 'Εξετάστηκε το διάστημα {from} έως {to}',
 
-  'dawarich.atlas.trigger': 'Επιθυμίες και χώρες από τις καταγραφές σας',
-  'dawarich.atlas.dialogSubtitle': 'Τι λένε οι καταγραφές σας για το Atlas σας',
   'dawarich.atlas.tab.wishes': 'Λίστα επιθυμιών',
   'dawarich.atlas.tab.countries': 'Χώρες',
   'dawarich.atlas.window': 'Ελέγχθηκαν οι τελευταίοι 12 μήνες.',

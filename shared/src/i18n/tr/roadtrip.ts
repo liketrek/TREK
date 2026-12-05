@@ -119,6 +119,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.limit.range': 'son yakıt alımından beri {distance}',
   'roadtrip.limit.none': 'Ayarlanmadı',
   'roadtrip.line.section': 'Rota çizgisi',
+  'roadtrip.line.hotelBookendsShort': 'Başlangıç ve bitiş konaklama yerinde',
   'roadtrip.line.connect': 'Günleri birleştir',
   'roadtrip.line.dayColors': 'Her güne bir renk',
   'roadtrip.line.hint': 'İki gün arasındaki yolu da hesaplar ve varış gününe sayar.',
@@ -259,6 +260,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.day.fold': 'Katla',
   'roadtrip.day.folded': 'Katlandı',
   'roadtrip.stop.stayShort': 'Süre',
+  'roadtrip.stop.dwellDuration': 'Durakta {duration}',
   'roadtrip.stop.fillTitle': 'Şu kadar dolar',
   'roadtrip.stop.fillGives': 'buradan yaklaşık {distance}',
   'roadtrip.stop.fillNoRange': 'Ne kazandırdığını görmek için bir menzil gir.',
@@ -311,6 +313,7 @@ const roadtrip: TranslationStrings = {
   'roadtrip.ride.undated':
     '{title} rezervasyonu bu yolculuğun hiçbir gününde değil, bu yüzden sürüş onu hesaba katmıyor.',
   'roadtrip.bookings.loose': 'Bu gün için ayrıca rezerve edildi',
+  'roadtrip.bookings.additional': 'Diğer rezervasyonlar',
   'roadtrip.ride.departureFlight': 'Kalkış {time}',
   'roadtrip.ride.checkIn': 'Giriş',
   'roadtrip.ride.boarding': 'Biniş',

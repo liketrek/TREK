@@ -1,22 +1,20 @@
-import { ChevronDown, Eye, EyeOff, Loader2, Share2 } from 'lucide-react'
-import MSheet from '../../components/MSheet'
-import MUserPickerList from '../../components/MUserPickerList'
-import { useVacayStore } from '../../../store/vacayStore'
-import { useTranslation } from '../../../i18n'
+import { Eye, EyeOff, Share2 } from 'lucide-react'
 import { useVacayShareActions } from '../../../components/Vacay/useVacayShareActions'
 import { useVacayUserPicker } from '../../../components/Vacay/useVacayUserPicker'
-import { TileHeader } from '../trip/sheets/MTripSheetUi'
+import { useTranslation } from '../../../i18n'
+import { useVacayStore } from '../../../store/vacayStore'
+import MIconBtn from '../../components/MIconBtn'
+import MSheet from '../../components/MSheet'
+import { MUserPickerField } from '../../components/MUserPickerList'
+import {
+  FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS } from '../trip/sheets/PlSheetChrome'
+import { formOptionClass } from '../trip/sheets/formOptionClass'
 
 interface MVacayShareSheetProps {
   open: boolean
   onClose: () => void
 }
 
-/**
- * Read-only calendar sharing sheet (#444/#667): share your own calendar with
- * another TREK user (view only, no fusion), see who shares with you (with a
- * per-person overlay eye toggle) and stop shares in both directions.
- */
 export default function MVacayShareSheet({ open, onClose }: MVacayShareSheetProps) {
   const { t } = useTranslation()
   const { incomingShares, outgoingShares, shareWith } = useVacayStore()
@@ -28,107 +26,66 @@ export default function MVacayShareSheet({ open, onClose }: MVacayShareSheetProp
     sheetOpen: open,
   })
   const { toggleHidden, remove } = useVacayShareActions()
-
-  const handleShare = () => send(() => setSelected(null))
+  const title = t('vacay.sharedCalendars')
 
   return (
-    <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={t('vacay.sharedCalendars')}>
-      <div className="px-[18px] pb-[18px] pt-4">
-        <TileHeader
-          icon={<Share2 size={19} strokeWidth={1.8} />}
-          title={t('vacay.sharedCalendars')}
-          onClose={onClose}
-          closeLabel={t('common.close')}
-        />
-        <div className="mb-3 mt-2 font-geist text-[0.75rem] leading-normal text-m-muted">
-          {t('vacay.shareCalendarHint')}
-        </div>
-
-        {available.length === 0 ? (
-          <div className="rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px] py-3 text-center font-geist text-[0.75rem] text-m-faint">
-            {t('vacay.noUsersAvailable')}
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={togglePicker}
-                className="flex min-w-0 flex-1 items-center gap-[9px] rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[14px] py-3 text-[0.8125rem] font-semibold"
-              >
-                <span className={`min-w-0 flex-1 truncate text-start ${selectedUser ? '' : 'text-m-muted'}`}>
-                  {selectedUser ? selectedUser.username : t('vacay.selectUser')}
-                </span>
-                <ChevronDown size={14} strokeWidth={2} className="flex-none text-m-faint" />
-              </button>
-              <button
-                type="button"
-                onClick={handleShare}
-                disabled={!selected || sending}
-                className="flex flex-none items-center gap-[6px] rounded-full bg-m-act px-4 py-[10px] text-[0.78125rem] font-semibold text-m-actfg disabled:opacity-40"
-              >
-                {sending ? <Loader2 size={13} className="animate-spin" /> : <Share2 size={13} strokeWidth={2.2} />}
-                {t('vacay.share')}
-              </button>
-            </div>
-            {pickerOpen && <MUserPickerList users={available} selected={selected} onPick={pick} />}
-          </>
-        )}
-
+    <MSheet open={open} onClose={onClose} variant="card" material="glass" ariaLabel={title} form>
+      <FormSheetHeader icon={Share2} title={title} onClose={onClose} closeLabel={t('common.close')} />
+      <FormSheetBody className="space-y-4">
+        <p className="text-control leading-snug text-m-muted">{t('vacay.shareCalendarHint')}</p>
+        <FormSheetSection>
+          {available.length === 0 ? (
+            <p className="text-control text-m-muted">{t('vacay.noUsersAvailable')}</p>
+          ) : (
+            <MUserPickerField users={available} selected={selected} onPick={pick}
+              label={selectedUser?.username ?? ''} placeholder={t('vacay.selectUser')}
+              open={pickerOpen} onToggle={togglePicker} fieldClass={SELECT_FIELD_CLS} />
+          )}
+        </FormSheetSection>
         {incomingShares.length > 0 && (
-          <div className="mt-3 flex flex-col gap-[6px]">
-            <div className="px-1 font-geist text-[0.625rem] font-bold uppercase tracking-[.06em] text-m-faint">
-              {t('vacay.sharedWithYou')}
-            </div>
-            {incomingShares.map(s => (
-              <div key={s.id} className="flex items-center gap-[9px] rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-[14px] py-[10px]">
-                <span className="h-[11px] w-[11px] flex-none rounded-full" style={{ border: `2.5px solid ${s.color}` }} />
-                <span className={`min-w-0 flex-1 truncate text-[0.8125rem] font-semibold ${s.hidden ? 'text-m-faint' : ''}`}>
-                  {s.username}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => toggleHidden(s.id, !s.hidden)}
-                  aria-label={s.hidden ? t('vacay.showInCalendar') : t('vacay.hideFromCalendar')}
-                  className="flex h-[28px] w-[28px] flex-none items-center justify-center rounded-full bg-[color:var(--m-ic)]"
-                >
-                  {s.hidden
-                    ? <EyeOff size={13} strokeWidth={2.2} className="text-m-faint" />
-                    : <Eye size={13} strokeWidth={2.2} className="text-m-muted" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(s.id)}
-                  className="flex-none rounded-full px-[8px] py-1 font-geist text-[0.6875rem] font-semibold text-m-muted"
-                >
-                  {t('vacay.remove')}
-                </button>
-              </div>
-            ))}
-          </div>
+          <FormSheetSection title={t('vacay.sharedWithYou')}>
+            <ul className="divide-y divide-m-rowbr">
+              {incomingShares.map(share => (
+                <li key={share.id} className="flex min-h-12 flex-wrap items-center gap-2 py-1.5">
+                  <span dir="auto" className="flex min-w-0 flex-1 items-center gap-2 break-all text-control font-semibold">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: share.color }} aria-hidden />
+                    {share.username}
+                  </span>
+                  <MIconBtn variant="glass" size={40} onClick={() => toggleHidden(share.id, !share.hidden)}
+                    ariaLabel={t(share.hidden ? 'vacay.showInCalendar' : 'vacay.hideFromCalendar')}>
+                    {share.hidden ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+                  </MIconBtn>
+                  <button type="button" onClick={() => remove(share.id)} className={formOptionClass(false)}>
+                    {t('vacay.remove')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </FormSheetSection>
         )}
-
         {outgoingShares.length > 0 && (
-          <div className="mt-3 flex flex-col gap-[6px]">
-            <div className="px-1 font-geist text-[0.625rem] font-bold uppercase tracking-[.06em] text-m-faint">
-              {t('vacay.youShareWith')}
-            </div>
-            {outgoingShares.map(s => (
-              <div key={s.id} className="flex items-center gap-[9px] rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-[14px] py-[10px]">
-                <Share2 size={13} strokeWidth={2} className="flex-none text-m-faint" />
-                <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{s.username}</span>
-                <button
-                  type="button"
-                  onClick={() => remove(s.id)}
-                  className="flex-none rounded-full px-[10px] py-1 font-geist text-[0.6875rem] font-semibold text-m-muted"
-                >
-                  {t('vacay.stopSharing')}
-                </button>
-              </div>
-            ))}
-          </div>
+          <FormSheetSection title={t('vacay.youShareWith')}>
+            <ul className="divide-y divide-m-rowbr">
+              {outgoingShares.map(share => (
+                <li key={share.id} className="flex min-h-12 flex-wrap items-center gap-2 py-1.5">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-m-sheetop text-m-muted">
+                    <Share2 size={16} aria-hidden />
+                  </span>
+                  <span dir="auto" className="min-w-0 flex-1 break-words text-control font-semibold">{share.username}</span>
+                  <button type="button" onClick={() => remove(share.id)} className={formOptionClass(false)}>
+                    {t('vacay.stopSharing')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </FormSheetSection>
         )}
-      </div>
+      </FormSheetBody>
+      {available.length > 0 && (
+        <FormSheetFooter onCancel={onClose} cancelLabel={t('common.cancel')}
+          onSubmit={() => void send(() => setSelected(null))} submitDisabled={!selected || sending}
+          submitLabel={t(sending ? 'common.loading' : 'vacay.share')} />
+      )}
     </MSheet>
   )
 }

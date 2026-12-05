@@ -1,3 +1,4 @@
 node_modules/
 dist/
+src/generated/egress-policy.ts
 *.log

@@ -31,6 +31,8 @@ const map: TranslationStrings = {
     'Доступ до геолокації заблоковано. Перевірте налаштування пристрою; встановлений застосунок має власний дозвіл на геолокацію, окремий від браузера.',
   'map.location.unavailable': 'Не вдалося визначити ваше місцезнаходження.',
   'map.location.timeout': 'Визначення місцезнаходження тривало надто довго. Спробуйте ще раз просто неба.',
+  'map.placeNames.show': 'Показати назви місць',
+  'map.placeNames.hide': 'Сховати назви місць',
   'map.overview.show': 'Показати всю подорож',
   'map.lock.lock': 'Зафіксувати вигляд карти',
   'map.lock.unlock': 'Дозволити карті стежити за вибором',
@@ -52,5 +54,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'Для 3D потрібен WebGL2, а цей браузер його не підтримує. Карта залишається у 2D.',
   'map.offlineBasemap': 'Офлайн-карта',
   'map.offlineShowStored': 'Показати офлайн-карту',
+  'map.templateClassic': 'Шаблон карти в класичному 2D',
 };
 export default map;

@@ -85,7 +85,11 @@ export function formatDate(d: string, locale?: string): { weekday: string; month
   };
 }
 
-export function photoUrl(p: { photo_id: number }, size: 'thumbnail' | 'original' = 'thumbnail'): string {
+/**
+ * A journey photo's address. `preview` is the medium rendition for a large tile
+ * (#2874): the thumbnail drew blurry there, the original is far more than it shows.
+ */
+export function photoUrl(p: { photo_id: number }, size: 'thumbnail' | 'preview' | 'original' = 'thumbnail'): string {
   return `/api/photos/${p.photo_id}/${size}`;
 }
 

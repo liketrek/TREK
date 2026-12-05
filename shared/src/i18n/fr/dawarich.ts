@@ -155,7 +155,6 @@ const dawarich: TranslationStrings = {
   'dawarich.bucket.skipped': '{count} entrées n’ont pas de coordonnées et n’ont pas pu être vérifiées.',
   'dawarich.bucket.skipped.one': '{count} entrée n’a pas de coordonnées et n’a pas pu être vérifiée.',
   'dawarich.bucket.truncated': 'Seules les premières entrées ont été vérifiées. Relancez pour traiter le reste.',
-  'dawarich.bucket.visitedFrom': 'Coché à partir de vos enregistrements Dawarich',
   'dawarich.bucket.clearVisit': 'Annuler',
 
   // ── Atlas ──────────────────────────────────────────────────────────────────
@@ -175,8 +174,6 @@ const dawarich: TranslationStrings = {
   'dawarich.atlas.source': 'Depuis Dawarich',
   'dawarich.atlas.range': 'Période examinée : du {from} au {to}',
 
-  'dawarich.atlas.trigger': 'Envies et pays issus de vos enregistrements',
-  'dawarich.atlas.dialogSubtitle': 'Ce que vos enregistrements disent de votre Atlas',
   'dawarich.atlas.tab.wishes': 'Liste d’envies',
   'dawarich.atlas.tab.countries': 'Pays',
   'dawarich.atlas.window': 'Les 12 derniers mois ont été examinés.',

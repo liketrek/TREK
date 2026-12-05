@@ -31,6 +31,8 @@ const map: TranslationStrings = {
   'map.location.unavailable': 'Lokasi Anda tidak dapat ditentukan.',
   'map.location.timeout':
     'Penentuan lokasi terlalu lama. Coba lagi di tempat dengan pandangan langit yang lebih terbuka.',
+  'map.placeNames.show': 'Tampilkan nama tempat',
+  'map.placeNames.hide': 'Sembunyikan nama tempat',
   'map.overview.show': 'Tampilkan seluruh perjalanan',
   'map.lock.lock': 'Kunci tampilan peta',
   'map.lock.unlock': 'Biarkan peta mengikuti pilihan',
@@ -47,5 +49,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': '3D membutuhkan WebGL2, yang tidak disediakan browser ini. Peta tetap dalam 2D.',
   'map.offlineBasemap': 'Peta offline',
   'map.offlineShowStored': 'Tampilkan peta offline',
+  'map.templateClassic': 'Template peta dalam 2D klasik',
 };
 export default map;

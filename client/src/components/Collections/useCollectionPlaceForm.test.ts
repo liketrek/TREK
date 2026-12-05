@@ -1,4 +1,4 @@
-// FE-COMP-COLPLACEHOOK-001 to FE-COMP-COLPLACEHOOK-013: the saved place detail logic
+// FE-COMP-COLPLACEHOOK-001 to FE-COMP-COLPLACEHOOK-015: the saved place detail logic
 // behind both the desktop detail sheet and the phone sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { CollectionLabel, CollectionPlace } from '@trek/shared';
@@ -165,21 +165,16 @@ describe('useCollectionPlaceForm', () => {
       detail.result.current.setEditing(true);
       detail.result.current.setName('  ');
       detail.result.current.setLinks([{ label: ' Map ', url: 'maps.example' }, { url: '' }]);
-      detail.result.current.toggleLabel(10);
       detail.result.current.setLat('abc');
     });
-    // toggleLabel reads the rendered selection, so each pick gets its own render.
-    act(() => detail.result.current.toggleLabel(11));
     await act(async () => {
       await detail.result.current.save();
     });
     expect(detail.props.onSave).toHaveBeenCalledWith({
       name: 'Louvre',
       description: 'Museum',
-      notes: null,
       links: [{ label: 'Map', url: 'https://maps.example' }],
       category_id: 3,
-      label_ids: [11],
       address: 'Rue de Rivoli',
       lat: null,
       lng: 2.33,
@@ -193,31 +188,24 @@ describe('useCollectionPlaceForm', () => {
     expect(sheet.props.onSave).toHaveBeenCalledWith({
       name: 'Louvre',
       description: 'Museum',
-      notes: null,
       links: [{ label: 'Site', url: 'https://louvre.example' }],
       category_id: 3,
-      label_ids: [10],
       address: 'Rue de Rivoli',
     });
   });
 
-  it('FE-COMP-COLPLACEHOOK-014: seeds, edits and saves the own notes on a saved place (#3168)', async () => {
-    const sheet = setup({ place: place({ notes: 'Book a week ahead' }) });
-    expect(sheet.result.current.notes).toBe('Book a week ahead');
-    act(() => {
-      sheet.result.current.setEditing(true);
-      sheet.result.current.setNotes('  Closed on Tuesdays  ');
-    });
+  it('FE-COMP-COLPLACEHOOK-014: saving leaves the notes and tags to their own tabs', async () => {
+    // The tabs changed the place after the form was seeded: a save must not lay the old copy over it.
+    const first = place({ notes: 'Book a week ahead', label_ids: [10] });
+    const sheet = setup({ place: first });
+    sheet.rerender({ ...sheet.props, place: { ...first, notes: 'Closed on Tuesdays', label_ids: [10, 11] } });
+    act(() => sheet.result.current.setEditing(true));
     await act(async () => {
       await sheet.result.current.save();
     });
-    expect(sheet.props.onSave).toHaveBeenCalledWith(expect.objectContaining({ notes: 'Closed on Tuesdays' }));
-
-    act(() => sheet.result.current.setNotes('   '));
-    await act(async () => {
-      await sheet.result.current.save();
-    });
-    expect(sheet.props.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ notes: null }));
+    const patch = vi.mocked(sheet.props.onSave).mock.calls[0][0];
+    expect(patch).not.toHaveProperty('notes');
+    expect(patch).not.toHaveProperty('label_ids');
   });
 
   it('FE-COMP-COLPLACEHOOK-010: a failed save stays in edit mode and toasts', async () => {
@@ -271,5 +259,31 @@ describe('useCollectionPlaceForm', () => {
     });
     expect(onSave).toHaveBeenCalledWith({ image_url: null });
     expect(addToast).toHaveBeenCalledTimes(2);
+  });
+
+  it('FE-COMP-COLPLACEHOOK-014: a picked position is saved even where the form has no coordinate fields (#2837)', async () => {
+    const { result, props } = setup({ place: place({ address: null, lat: null, lng: null }) });
+    expect(result.current.needsPosition).toBe(true);
+    act(() => result.current.pickPosition({ lat: 35.66, lng: 139.7, address: 'Shibuya, Tokyo' }));
+    expect(result.current.address).toBe('Shibuya, Tokyo');
+    expect(result.current.positionPicked).toBe(true);
+    await act(() => result.current.save());
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ lat: 35.66, lng: 139.7, address: 'Shibuya, Tokyo' })
+    );
+  });
+
+  it('FE-COMP-COLPLACEHOOK-015: without a pick the phone form never sends coordinates, and a pick keeps a typed address', async () => {
+    const { result, props } = setup();
+    expect(result.current.needsPosition).toBe(false);
+    act(() => result.current.setAddress('Typed by hand'));
+    await act(() => result.current.save());
+    expect(props.onSave).toHaveBeenLastCalledWith(expect.not.objectContaining({ lat: expect.anything() }));
+    act(() => result.current.pickPosition({ lat: 0, lng: 0, address: 'Somewhere else' }));
+    expect(result.current.address).toBe('Typed by hand');
+    await act(() => result.current.save());
+    expect(props.onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lat: 0, lng: 0, address: 'Typed by hand' })
+    );
   });
 });

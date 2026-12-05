@@ -149,11 +149,11 @@ describe('MRtStopSheet', () => {
     expect(screen.queryByText('Calculated from the drive')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTSTOP-004: says the clock was worked out when the stop is not anchored', () => {
+  it('FE-MOB-RTSTOP-004: shows calculated times without a source caption', () => {
     renderSheet()
     expect(screen.getByText('13:05')).toBeInTheDocument()
     expect(screen.getByText('14:35')).toBeInTheDocument()
-    expect(screen.getByText('Calculated from the drive')).toBeInTheDocument()
+    expect(screen.queryByText('Calculated from the drive')).not.toBeInTheDocument()
     expect(screen.queryByText('Time you set')).not.toBeInTheDocument()
   })
 
@@ -185,9 +185,7 @@ describe('MRtStopSheet', () => {
     expect(screen.getByRole('button', { name: 'Navigation' })).toBeInTheDocument()
     // The stay tile loses its handler and stays a plain box rather than going dead.
     expect(screen.queryByRole('button', { name: /^Stay/ })).not.toBeInTheDocument()
-    const stayLabels = screen.getAllByText('Stay')
-    expect(stayLabels).toHaveLength(2)
-    expect(stayLabels[1].closest('button')).toBeNull()
+    expect(screen.getByText('Stay').closest('button')).toBeNull()
   })
 
   it('FE-MOB-RTSTOP-009: offers the map apps built from the stop itself when no place row matches', () => {
@@ -342,7 +340,7 @@ describe('MRtStopSheet', () => {
     expect(screen.queryByText('Leave')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTSTOP-021: a stop with no stay says so on the tile and files no stay finding', () => {
+  it('FE-MOB-RTSTOP-021: a stop without a stay shows that state in the stay row', () => {
     const day = {
       ...DAY_A,
       stops: [{ ...BREMEN, dwellMinutes: null }],
@@ -531,9 +529,10 @@ describe('MRtStopSheet', () => {
     const open = (day: RoadtripDay) =>
       renderSheet({ roadtripRoutes: { days: [day] } }, { sheet: { id: 'rtstop', payload: { dayId: 11, assignmentId: 105 } } })
 
-    it('FE-MOB-RTSTOP-036: reads the stay the End makes, and until when, on the finding and the tile', () => {
+    it('FE-MOB-RTSTOP-036: states the effective duration and end time once in the stay row', () => {
       open(leaving('10:00', '14:00'))
-      expect(screen.getAllByText('4 h until 14:00')).toHaveLength(2)
+      expect(screen.getByRole('button', { name: 'Stay, 4 h until 14:00' })).toBeInTheDocument()
+      expect(screen.getAllByText('4 h until 14:00')).toHaveLength(1)
       expect(screen.queryByText('30 min')).not.toBeInTheDocument()
     })
 
@@ -546,14 +545,14 @@ describe('MRtStopSheet', () => {
     it('FE-MOB-RTSTOP-038: reached after it, the stop says by how much', () => {
       open(leaving('14:30', '14:30', [{ index: 1, code: 'missedLeave', minutes: 30 }]))
       expect(screen.getByText('Arrives 30 min after the time you set to leave')).toBeInTheDocument()
-      expect(screen.getAllByText('0 min until 14:00')).toHaveLength(2)
+      expect(screen.getAllByText('0 min until 14:00')).toHaveLength(1)
       // Left at 14:30, so nothing under the clocks promises 14:00.
       expect(screen.queryByText('This visit has an end time, so the drive leaves at 14:00.')).not.toBeInTheDocument()
     })
 
     it('FE-MOB-RTSTOP-039: with the travel hours over first, it reads until when and says the drive goes on in the morning', () => {
       open(leaving('10:00', '12:00'))
-      expect(screen.getAllByText('until 14:00')).toHaveLength(2)
+      expect(screen.getAllByText('until 14:00')).toHaveLength(1)
       expect(screen.getByText('The travel day ends before 14:00, so the drive goes on the next morning.')).toBeInTheDocument()
     })
   })

@@ -1,10 +1,15 @@
-import { X, Plus } from 'lucide-react'
+import { useId } from 'react'
+import { focusRevealedEditor } from '../shared/dialogFocus'
+import { Backpack, Package, Plus } from 'lucide-react'
+import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../shared/DialogShell'
+import { CardHead, INPUT, PANEL } from '../shared/dialogParts'
 import type { PackingState } from './usePackingListPanel'
 import { bagFillPct, bagLoadSummary, packedWeight, perPersonLoads } from './packingListPanel.helpers'
 import { BagCard } from './PackingListPanelBagCard'
 import { PackingWeightSummary } from './PackingWeightSummary'
 
 export function BagModal(S: PackingState) {
+  const labelId = useId()
   const {
     setShowBagModal, t, bags, items, tripId, tripMembers, canEdit, currentUserId, handleDeleteBag, handleUpdateBag, handleSetBagMembers,
     showAddBag, setShowAddBag, newBagName, setNewBagName, handleCreateBag, unassignedWeightGrams, serverWeightsFresh,
@@ -15,81 +20,78 @@ export function BagModal(S: PackingState) {
   // whether or not you may see the items, so it comes from the server (#2191).
   const { myItems, bagItemsOf, bagWeightOf, heaviestBagWeight, unassigned, unassignedWeight, totalWeight } =
     bagLoadSummary(bags, items, currentUserId, unassignedWeightGrams, serverWeightsFresh)
+  const close = () => setShowBagModal(false)
+  const resetNewBag = () => { setShowAddBag(false); setNewBagName('') }
+
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: 20, paddingTop: 140, paddingBottom: 'calc(20px + var(--bottom-nav-h))', overflowY: 'auto' }}
-      role="button" tabIndex={0} aria-label={t('common.close')}
-      onClick={() => setShowBagModal(false)}
-      onKeyDown={e => {
-        if (e.target !== e.currentTarget) return
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowBagModal(false) }
-      }}>
-      <div role="presentation" style={{ background: 'var(--bg-card)', borderRadius: 16, width: '100%', maxWidth: 360, maxHeight: 'calc(100vh - 80px)', overflow: 'auto', padding: 20, boxShadow: '0 16px 48px rgba(0,0,0,0.15)', flexShrink: 0 }}
-        onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h3 style={{ margin: 0, fontSize: 'calc(16px * var(--fs-scale-subtitle, 1))', fontWeight: 700, color: 'var(--text-primary)' }}>{t('packing.bags')}</h3>
-          <button type="button" onClick={() => setShowBagModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', display: 'flex' }}><X size={18} /></button>
-        </div>
+    <DialogShell
+      onClose={close}
+      labelledBy={labelId}
+      width="narrow"
+      header={(
+        <DialogHeader
+          tile={<DialogTile><Backpack size={20} className="text-content-muted" /></DialogTile>}
+          tint={NEUTRAL_TINT}
+          labelId={labelId}
+          onClose={close}
+          title={t('packing.bags')}
+        />
+      )}
+      footer={(
+        <DialogFooter>
+          <FooterSpacer />
+          <DialogButton onClick={close}>{t('common.close')}</DialogButton>
+          {canEdit && (
+            showAddBag
+              ? <DialogButton variant="primary" onClick={handleCreateBag} disabled={!newBagName.trim()}>{t('packing.addBag')}</DialogButton>
+              : <DialogButton variant="primary" onClick={() => setShowAddBag(true)} icon={<Plus size={16} />}>{t('packing.addBag')}</DialogButton>
+          )}
+        </DialogFooter>
+      )}
+    >
+      {bags.map(bag => {
+        const bagItems = bagItemsOf(bag)
+        const bagWeight = bagWeightOf(bag)
+        const pct = bagFillPct(bagWeight, bag.weight_limit_grams, heaviestBagWeight)
+        return (
+          <BagCard key={bag.id} bag={bag} bagItems={bagItems} totalWeight={bagWeight} pct={pct} tripId={tripId} tripMembers={tripMembers} canEdit={canEdit} onDelete={() => handleDeleteBag(bag.id)} onUpdate={handleUpdateBag} onSetMembers={handleSetBagMembers} t={t} />
+        )
+      })}
 
-        {bags.map(bag => {
-          const bagItems = bagItemsOf(bag)
-          const bagWeight = bagWeightOf(bag)
-          const pct = bagFillPct(bagWeight, bag.weight_limit_grams, heaviestBagWeight)
-          return (
-            <BagCard key={bag.id} bag={bag} bagItems={bagItems} totalWeight={bagWeight} pct={pct} tripId={tripId} tripMembers={tripMembers} canEdit={canEdit} onDelete={() => handleDeleteBag(bag.id)} onUpdate={handleUpdateBag} onSetMembers={handleSetBagMembers} t={t} />
-          )
-        })}
-
-        {/* Unassigned */}
-        {(() => {
-          // Shown whenever there is weight to account for, even with no visible
-          // items: the grand total counts it, and a total nothing adds up to is
-          // the confusion this issue was about (#2191).
-          if (unassigned.length === 0 && unassignedWeight === 0) return null
-          return (
-            <div style={{ marginBottom: 16, opacity: 0.6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span style={{ width: 12, height: 12, borderRadius: '50%', border: '2px dashed var(--border-primary)', flexShrink: 0 }} />
-                <span style={{ flex: 1, fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 600, color: 'var(--text-faint)' }}>{t('packing.noBag')}</span>
-                <span style={{ fontSize: 'calc(13px * var(--fs-scale-body, 1))', color: 'var(--text-faint)' }}>
-                  {unassignedWeight >= 1000 ? `${(unassignedWeight / 1000).toFixed(1)} kg` : `${unassignedWeight} g`}
-                </span>
-              </div>
-              <div style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))', color: 'var(--text-faint)' }}>{unassigned.length} {t('admin.packingTemplates.items', { count: unassigned.length })}</div>
-            </div>
-          )
-        })()}
-
-        {/* Total, packed share and who carries what (#1131) */}
-        <div style={{ marginTop: 8, border: '1px solid var(--border-secondary)', borderRadius: 16, overflow: 'hidden' }}>
-          <PackingWeightSummary t={t} topRule={false}
-            // Same rule as the rows above it: a grand total mixing true bag
-            // weights with a per-viewer remainder would be worse than either.
-            total={totalWeight}
-            packed={packedWeight(myItems)}
-            people={perPersonLoads(bags, bagWeightOf)} />
-        </div>
-
-        {/* Add bag */}
-        {canEdit && (showAddBag ? (
-          <div style={{ display: 'flex', gap: 6, marginTop: 14 }}>
-            <input autoFocus value={newBagName} onChange={e => setNewBagName(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') void handleCreateBag(); if (e.key === 'Escape') { setShowAddBag(false); setNewBagName('') } }}
-              placeholder={t('packing.bagName')}
-              style={{ flex: 1, padding: '8px 12px', borderRadius: 10, border: '1px solid var(--border-primary)', fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontFamily: 'inherit', outline: 'none' }} />
-            <button type="button" onClick={handleCreateBag} disabled={!newBagName.trim()}
-              style={{ padding: '8px 12px', borderRadius: 10, border: 'none', background: newBagName.trim() ? 'var(--text-primary)' : 'var(--border-primary)', color: 'var(--bg-primary)', cursor: newBagName.trim() ? 'pointer' : 'default', display: 'flex', alignItems: 'center' }}>
-              <Plus size={14} />
-            </button>
+      {(unassigned.length > 0 || unassignedWeight > 0) && (
+        <section className={PANEL}>
+          <CardHead icon={<Package size={16} />} title={t('packing.noBag')} />
+          <div className="flex items-center justify-between gap-2 rounded-[10px] bg-surface-input px-3 py-2 text-body tabular-nums text-content-muted">
+            <span>{unassigned.length} {t('admin.packingTemplates.items', { count: unassigned.length })}</span>
+            <span>{unassignedWeight >= 1000 ? `${(unassignedWeight / 1000).toFixed(1)} kg` : `${unassignedWeight} g`}</span>
           </div>
-        ) : (
-          <button type="button" onClick={() => setShowAddBag(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, padding: '9px 14px', borderRadius: 10, border: '1px dashed var(--border-primary)', background: 'none', cursor: 'pointer', fontSize: 'calc(13px * var(--fs-scale-body, 1))', color: 'var(--text-faint)', fontFamily: 'inherit', width: '100%', transition: 'all 0.15s' }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--text-muted)'; e.currentTarget.style.color = 'var(--text-secondary)' }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-primary)'; e.currentTarget.style.color = 'var(--text-faint)' }}>
-            <Plus size={14} /> {t('packing.addBag')}
-          </button>
-        ))}
+        </section>
+      )}
+
+      {/* Total, packed share and who carries what (#1131) */}
+      <div className="overflow-hidden rounded-[14px] border border-edge-faint bg-surface-input">
+        <PackingWeightSummary t={t} topRule={false}
+          // Same rule as the rows above it: a grand total mixing true bag
+          // weights with a per-viewer remainder would be worse than either.
+          total={totalWeight}
+          packed={packedWeight(myItems)}
+          people={perPersonLoads(bags, bagWeightOf)} />
       </div>
-    </div>
+
+      {canEdit && showAddBag && (
+        <div className={PANEL}>
+          <CardHead icon={<Plus size={16} />} title={t('packing.addBag')} />
+          <input aria-label={t('packing.bagName')} ref={focusRevealedEditor} value={newBagName}
+            onChange={e => setNewBagName(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && newBagName.trim()) void handleCreateBag()
+              if (e.key === 'Escape') { e.preventDefault(); resetNewBag() }
+            }}
+            placeholder={t('packing.bagName')}
+            className={INPUT}
+          />
+        </div>
+      )}
+    </DialogShell>
   )
 }

@@ -46,7 +46,7 @@ function makePlanner(overrides: Record<string, unknown> = {}) {
     tripId: 4,
     selectedDayId: 11,
     roadtripRoutes: { days: [STAGE] },
-    setRoadtripStay: vi.fn(async () => undefined),
+    setRoadtripStay: vi.fn(async () => true),
     ...overrides,
   } as unknown as Partial<TripPlanner>)
 }
@@ -79,11 +79,11 @@ describe('MRtStaySheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('FE-MOB-RTSTAY-002: opens on the stay the place carries, named and scoped', () => {
+  it('FE-MOB-RTSTAY-002: opens on the named visit without claiming a trip-wide change', () => {
     renderSheet()
     expect(screen.getByRole('dialog', { name: 'Add a stay' })).toBeInTheDocument()
     expect(screen.getByText('Bremen Marktplatz')).toBeInTheDocument()
-    expect(screen.getByText('The stay belongs to the place, so it counts on every day this stop is planned.')).toBeInTheDocument()
+    expect(screen.queryByText('The stay belongs to the place, so it counts on every day this stop is planned.')).not.toBeInTheDocument()
     expect(value()).toHaveTextContent('30')
   })
 
@@ -119,6 +119,13 @@ describe('MRtStaySheet', () => {
     expect(value()).toHaveTextContent('45')
   })
 
+  it('uses the localized decimal-hour label for the 90-minute preset', async () => {
+    seedStore(useSettingsStore, { settings: { ...useSettingsStore.getState().settings, language: 'de' } })
+    renderSheet()
+    fireEvent.click(await screen.findByRole('button', { name: '1,5 h' }))
+    expect(screen.getByRole('status')).toHaveTextContent('90')
+  })
+
   it('FE-MOB-RTSTAY-007: previews the new departure as arrival plus the stay', () => {
     renderSheet({}, { sheet: { id: 'rtstay', payload: { placeId: 201, minutes: 30, name: 'Hamburg Hafen' } } })
     expect(screen.getByText('09:15')).toBeInTheDocument()
@@ -150,10 +157,16 @@ describe('MRtStaySheet', () => {
     expect(screen.getByText('9:45 AM')).toBeInTheDocument()
   })
 
-  it('FE-MOB-RTSTAY-011: drops the preview when the stop is not on the stage', () => {
-    renderSheet({ selectedDayId: 99 })
+  it('FE-MOB-RTSTAY-011: drops the preview when the stop is not part of a routed stage', () => {
+    renderSheet({ roadtripRoutes: { days: [] } })
     expect(screen.queryByText('Arrive')).not.toBeInTheDocument()
     expect(screen.queryByText('Leave')).not.toBeInTheDocument()
+  })
+
+  it('uses the visit time from its own stage when the selected day has changed', () => {
+    renderSheet({ selectedDayId: 99 })
+    expect(screen.getByText('Arrive')).toBeInTheDocument()
+    expect(screen.getByText('Leave')).toBeInTheDocument()
   })
 
   it('FE-MOB-RTSTAY-012: saving writes the minutes on the visit it was opened on, then hands back to the stop', async () => {
@@ -212,6 +225,18 @@ describe('MRtStaySheet', () => {
     expect(shell.openSheet).not.toHaveBeenCalled()
   })
 
+  it('keeps the duration and dialog open when the save reports a failure', async () => {
+    const { planner, shell } = renderSheet({ setRoadtripStay: vi.fn(async () => false) })
+    fireEvent.click(plus())
+    const save = screen.getByRole('button', { name: 'Save' })
+    fireEvent.click(save)
+    await waitFor(() => expect(save).toBeEnabled())
+    expect(planner.setRoadtripStay).toHaveBeenCalledWith(202, 35, 102)
+    expect(value()).toHaveTextContent('35')
+    expect(shell.openSheet).not.toHaveBeenCalled()
+    expect(shell.closeSheet).not.toHaveBeenCalled()
+  })
+
   it('FE-MOB-RTSTAY-016: without the edit right there is nothing to set the stay with', () => {
     renderSheet({ can: vi.fn(() => false) })
     expect(minus()).toBeDisabled()
@@ -224,6 +249,7 @@ describe('MRtStaySheet', () => {
   it('FE-MOB-RTSTAY-017: a stop that carries no stay yet opens on zero', () => {
     renderSheet({}, { sheet: { id: 'rtstay', payload: { placeId: 202, name: 'Bremen Marktplatz' } } })
     expect(value()).toHaveTextContent('0')
+    expect(screen.getByText('The stay belongs to the place, so it counts on every day this stop is planned.')).toBeInTheDocument()
     expect(minus()).toBeDisabled()
   })
 

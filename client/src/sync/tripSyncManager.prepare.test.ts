@@ -8,11 +8,19 @@ import { server } from '../../tests/helpers/msw/server'
 import { tripSyncManager, type PrepareProgress } from './tripSyncManager'
 import { prefetchTilesForTrip } from './tilePrefetcher'
 import { setAuthed } from './authGate'
-import { setCacheTiles, setTripOfflineEnabled, _resetOfflinePrefs } from './offlinePrefs'
+import { isTripPinned, setCacheTiles, setTripOfflineEnabled, _resetOfflinePrefs } from './offlinePrefs'
 import { prefetchPlacesForTrip } from './placePrefetcher'
 import { offlineDb, clearAll, upsertTrip } from '../db/offlineDb'
 import { buildTrip, buildDay, buildPlace, buildTripFile } from '../../tests/helpers/factories'
+import { keepOfflineShellFresh } from '../native/offlineShell'
+import { isNativeIos } from '../native/platform'
 import type { Trip, TripFile } from '../types'
+
+vi.mock('../native/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../native/platform')>()),
+  isNativeIos: vi.fn(() => false),
+}))
+vi.mock('../native/offlineShell', () => ({ keepOfflineShellFresh: vi.fn() }))
 
 vi.mock('./tilePrefetcher', () => ({
   prefetchTilesForTrip: vi.fn(async () => {}),
@@ -77,6 +85,8 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  vi.mocked(isNativeIos).mockReset()
+  vi.mocked(keepOfflineShellFresh).mockReset()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   _resetOfflinePrefs()
@@ -142,6 +152,45 @@ describe('tripSyncManager.prepareForOffline — full run', () => {
     expect(await offlineDb.tripMembers.where('tripId').equals(602).count()).toBe(1)
   })
 
+  it('waits for the iOS UI copy before reporting an offline download as ready', async () => {
+    vi.mocked(isNativeIos).mockReturnValue(true)
+    let publishCopy: (() => void) | undefined
+    vi.mocked(keepOfflineShellFresh).mockImplementation(() => new Promise(resolve => {
+      publishCopy = () => resolve(true)
+    }))
+    const trip = buildTrip({ id: 611, end_date: dateOffset(4) })
+    serveTrips([trip], { 611: bundleFor(trip) })
+    const progress = vi.fn()
+    const download = tripSyncManager.prepareForOffline(progress, trip)
+
+    try {
+      await vi.waitFor(() => expect(keepOfflineShellFresh).toHaveBeenCalledOnce())
+      expect(progress).not.toHaveBeenCalledWith(expect.objectContaining({ phase: 'done' }))
+    } finally {
+      publishCopy?.()
+      await download
+    }
+
+    expect(await download).toEqual({ status: 'done', trips: 1 })
+    expect(await offlineDb.trips.get(611)).toBeDefined()
+    const meta = await offlineDb.syncMeta.get(611)
+    expect(meta?.lastSyncedAt).toBeGreaterThan(0)
+    expect(isTripPinned(611)).toBe(true)
+
+    vi.mocked(keepOfflineShellFresh).mockResolvedValue(false)
+    progress.mockClear()
+    await expect(tripSyncManager.prepareForOffline(progress, trip)).rejects.toThrow('The offline app could not be cached')
+    expect(progress).not.toHaveBeenCalledWith(expect.objectContaining({ phase: 'done' }))
+    expect(await offlineDb.syncMeta.get(611)).toEqual(meta)
+    expect(isTripPinned(611)).toBe(true)
+
+    const newTrip = buildTrip({ id: 612, end_date: dateOffset(-2) })
+    serveTrips([newTrip], { 612: bundleFor(newTrip) })
+    await expect(tripSyncManager.prepareForOffline(progress, newTrip)).rejects.toThrow('The offline app could not be cached')
+    expect(await offlineDb.syncMeta.get(612)).toBeUndefined()
+    expect(isTripPinned(612)).toBe(false)
+  })
+
   it('FE-SYNC-PREP-006: forces the tile prefetch so an already-cached bbox is refreshed', async () => {
     const trip = buildTrip({ id: 603, end_date: dateOffset(4) })
     serveTrips([trip], { 603: bundleFor(trip) })
@@ -201,7 +250,7 @@ describe('tripSyncManager.prepareForOffline — full run', () => {
     const broken = buildTrip({ id: 608, end_date: dateOffset(4) })
     serveTrips([broken, good], { 607: bundleFor(good) })
 
-    expect(await tripSyncManager.prepareForOffline()).toEqual({ status: 'done', trips: 2 })
+    expect(await tripSyncManager.prepareForOffline()).toEqual({ status: 'done', trips: 1 })
     expect(await offlineDb.trips.get(607)).toBeDefined()
     expect(await offlineDb.trips.get(608)).toBeUndefined()
     expect(console.error).toHaveBeenCalled()

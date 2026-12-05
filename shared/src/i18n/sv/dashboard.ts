@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Lägg till en tagg…',
+  'dashboard.tags.existing': 'Befintliga taggar',
+  'dashboard.tags.filter': 'Filtrera efter tagg',
+  'dashboard.tags.all': 'Alla taggar',
+  'dashboard.tags.empty': 'Inga resor med den här taggen i den här vyn.',
   'dashboard.title': 'Mina resor',
   'dashboard.subtitle.loading': 'Laddar resor...',
   'dashboard.subtitle.trips': '{count} resor ({archived} i arkivet)',
@@ -181,7 +186,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'BÖRJAR IDAG',
   'dashboard.hero.badgeTomorrow': 'I MORGON',
   'dashboard.hero.badgeNext': 'NÄSTA',
-  'dashboard.hero.badgeRecent': 'SENASTE',
   'dashboard.hero.tripDates': 'Resedatum',
   'dashboard.hero.noDates': 'Tillgängliga datum',
   'dashboard.hero.travelers': '{count} resenärer',

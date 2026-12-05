@@ -208,6 +208,17 @@ export function usePlaceFormOpeners(options: PlaceFormOpenersOptions) {
     setShowPlaceForm(true)
   }, [can, trip, setEditingAssignmentId, setEditingPlace, setPlaceFormDayId, setPlaceFormPosition, setPrefillCoords, setServiceStopForm, setServiceStopKind, setShowPlaceForm])
 
+  const openNewPlaceForDay = useCallback((dayId: number | null) => {
+    setEditingPlace(null)
+    setEditingAssignmentId(null)
+    setPrefillCoords(null)
+    setPlaceFormDayId(dayId)
+    setPlaceFormPosition(null)
+    setServiceStopKind(null)
+    setServiceStopForm(false)
+    setShowPlaceForm(true)
+  }, [setEditingAssignmentId, setEditingPlace, setPlaceFormDayId, setPlaceFormPosition, setPrefillCoords, setServiceStopForm, setServiceStopKind, setShowPlaceForm])
+
   /**
    * What the place form needs to ask for a service stop, or null for every other use.
    *
@@ -321,7 +332,7 @@ export function usePlaceFormOpeners(options: PlaceFormOpenersOptions) {
 
   return {
     handleMapContextMenu, openAddPlaceFromPoi, handlePoiClick, openManualRoadtripStop, serviceStopMode,
-    stopDraftToForm, stopDraftDuplicate, openPlaceEditor,
+    stopDraftToForm, stopDraftDuplicate, openPlaceEditor, openNewPlaceForDay,
   }
 }
 

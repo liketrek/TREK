@@ -42,6 +42,8 @@ export interface RouteSegment {
 
 export interface MapViewProps {
   places?: Place[];
+  /** The trip map offers place names beside the pins, shown while the reader's setting is on (#2796). */
+  placeNames?: boolean;
   dayPlaces?: Place[];
   // Enables the plugin map contributions (markers + layers). Absent on surfaces
   // without a trip (CollectionMap), which naturally excludes them — same rule as
@@ -194,8 +196,9 @@ export interface MapViewProps {
    */
   onViewportChange?: (bbox: { south: number; west: number; north: number; east: number }, zoom: number) => void;
   /**
-   * The raster tile URL template. Only the Leaflet renderer draws raster tiles;
-   * the GL renderer draws the style of the chosen provider and ignores it.
+   * The user's basemap template, resolved (useTileUrl). Leaflet always draws it.
+   * A GL map draws the style of its provider instead, except MapLibre on the
+   * `trek:template` keyword, which draws this same template (useEffectiveMapEngine).
    */
   tileUrl?: string;
   /**

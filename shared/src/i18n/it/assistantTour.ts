@@ -1,6 +1,10 @@
 import type { TranslationStrings } from '../types';
 
 const assistantTour: TranslationStrings = {
+  'assistant.error.providerLimitAfterRoute':
+    '{provider} ha raggiunto un limite dopo il calcolo del percorso. L’anteprima è ancora disponibile.',
+  'assistant.card.tour.longDetour':
+    'Questo itinerario fa un lungo giro. Controlla il tracciato sulla mappa prima di aggiungerlo.',
   'assistant.step.planningWalk': 'Pianifico la passeggiata',
   'assistant.step.planningRoute': 'Pianifico il percorso',
   'assistant.step.readingTour': 'Leggo l’escursione',

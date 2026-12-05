@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
@@ -455,6 +454,19 @@ describe('App — on-mount effects', () => {
     )
     renderApp('/')
     await waitFor(() => expect(setManaged).toHaveBeenCalledWith(false))
+  })
+
+  it("FE-COMP-APP-018d: the operator's map hosts reach the store the map engine reads", async () => {
+    server.use(
+      http.get('/api/auth/app-config', () => HttpResponse.json({ map_extra_connect_hosts: ['tiles.example.com'] }))
+    )
+    useAuthStore.setState({
+      isLoading: false,
+      isAuthenticated: false,
+      loadUser: vi.fn().mockResolvedValue(undefined),
+    })
+    renderApp('/')
+    await waitFor(() => expect(useAuthStore.getState().mapExtraConnectHosts).toEqual(['tiles.example.com']))
   })
 
   it('FE-COMP-APP-018c: app-config is asked again after a failed answer, so managed is not lost', async () => {

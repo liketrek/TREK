@@ -4,7 +4,7 @@ import { useVacay } from '../../../pages/vacay/useVacay'
 import { useVacayStore } from '../../../store/vacayStore'
 import { useAuthStore } from '../../../store/authStore'
 import { useTranslation } from '../../../i18n'
-import { currentPeriodYear, windowMonths } from '../../../vacay/yearWindow'
+import { currentPeriodYear, inGridWindow, windowMonths } from '../../../vacay/yearWindow'
 import { localDateStr } from '../../../vacay/monthGrid'
 import { FALLBACK_PERSON_COLOR, type DayVisualContext } from './vacayDayModel'
 import { useVacayShareActions } from '../../../components/Vacay/useVacayShareActions'
@@ -17,15 +17,13 @@ function longMonthName(locale: string, m: { year: number; month: number }): stri
   return new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(m.year, m.month, 1))
 }
 
-export type MVacayView = 'grid' | 'edit'
 export type MVacayMode = VacayMode
 export type MVacaySheet = 'invite' | 'settings' | 'share' | 'people' | 'legend' | null
 
 /**
  * Screen state of the mobile Vacay experience. Data loading, WebSocket sync
  * and the per-year reloads come from the shared useVacay() page hook; this
- * hook adds the phone-only UI state (year grid vs. single-month edit, log
- * mode, sheets) plus the derived per-day render context.
+ * hook adds the phone-only UI state (month, log mode, sheets) plus the derived per-day render context.
  */
 export function useMVacay() {
   const { locale } = useTranslation()
@@ -43,7 +41,6 @@ export function useMVacay() {
   } = useVacayStore()
   const currentUser = useAuthStore(s => s.user)
 
-  const [view, setView] = useState<MVacayView>('grid')
   // Index into the window's twelve months (#737), not a calendar month — with a
   // fiscal year starting in July, slot 0 is July and slot 11 is the following June.
   const [monthSlot, setMonthSlot] = useState(0)
@@ -98,10 +95,8 @@ export function useMVacay() {
 
   const monthNameLong = useMemo(() => longMonthName(locale, activeMonth), [locale, activeMonth])
 
-  // The pagers draw the neighbours of the open month and year too: the long name
-  // of any slot of the window, and the twelve months of any year.
+  // The pager also draws the neighbouring months.
   const monthNameLongFor = useCallback((slot: number) => longMonthName(locale, months[slot] ?? months[0]), [locale, months])
-  const monthsFor = useCallback((year: number) => windowMonths(year, yearSettings), [yearSettings])
 
   const selectedUser = users.find(u => u.id === selectedUserId)
   const selectedColor = selectedUser?.color || FALLBACK_PERSON_COLOR
@@ -118,28 +113,6 @@ export function useMVacay() {
       setMode('vacation')
     }
   }, [isFused, currentUser?.id, setSelectedUserId, setMode])
-
-  // Zoom the year overview into one month's editor (#1811). The overview used to
-  // swallow every tap, leaving the pen FAB as the only way in; it is a way in
-  // itself now, while its ~21px mini cells stay out of data changes.
-  const openMonthSlot = useCallback((slot: number) => {
-    setMonthSlot(slot)
-    setView('edit')
-  }, [])
-
-  const handleDayTap = useCallback(async (dateStr: string) => {
-    // Outside edit mode a tap navigates instead of logging: it opens the month
-    // the day belongs to, where the cells are big enough to hit reliably (#1811).
-    if (view !== 'edit') {
-      const [year, month] = dateStr.split('-').map(Number)
-      // Resolved against the window months, not the calendar month: with a
-      // shifted leave year (#737) slot 0 is not January.
-      const slot = months.findIndex(m => m.year === year && m.month === month - 1)
-      if (slot >= 0) openMonthSlot(slot)
-      return
-    }
-    await logDay(dateStr)
-  }, [view, months, openMonthSlot, logDay])
 
   // Entitlement stepper: never below what is already used this year
   // (carried-over days cover the difference when used > entitlement).
@@ -163,12 +136,6 @@ export function useMVacay() {
     else { await handleAddPrevYear(); setSelectedYear(selectedYear - 1) }
   }, [years, selectedYear, setSelectedYear, handleAddPrevYear])
 
-  // A swipe only moves between years the plan already has; creating one stays
-  // with the arrows, where it is a deliberate step.
-  const selectYear = useCallback((year: number) => {
-    if (years.includes(year)) setSelectedYear(year)
-  }, [years, setSelectedYear])
-
   const nextYear = useCallback(async () => {
     const idx = years.indexOf(selectedYear)
     if (idx >= 0 && idx < years.length - 1) setSelectedYear(years[idx + 1])
@@ -179,23 +146,33 @@ export function useMVacay() {
   // period instead of jumping back to January of the calendar year.
   const prevMonth = useCallback(() => setMonthSlot(s => (s + 11) % 12), [])
   const nextMonth = useCallback(() => setMonthSlot(s => (s + 1) % 12), [])
-  const toggleView = useCallback(() => setView(v => (v === 'grid' ? 'edit' : 'grid')), [])
+  const goToToday = useCallback(() => {
+    const now = new Date()
+    const activeYear = currentPeriodYear(yearSettings, now)
+    const date = localDateStr(now.getFullYear(), now.getMonth(), now.getDate())
+    // A shifted period can end partway through a month shown in the next grid.
+    const year = inGridWindow(date, activeYear, yearSettings) ? activeYear : activeYear + 1
+    const slot = windowMonths(year, yearSettings).findIndex(m => m.year === now.getFullYear() && m.month === now.getMonth())
+    if (slot < 0) return
+    setSelectedYear(year)
+    setMonthSlot(slot)
+  }, [setSelectedYear, yearSettings])
   const goBack = useCallback(() => navigate('/dashboard'), [navigate])
 
   const tripDotColor = users.find(u => u.id === currentUser?.id)?.color || 'var(--m-st-info)'
 
   return {
-    loading, plan, selectedYear, years, selectYear, monthsFor, monthNameLongFor,
+    loading, plan, selectedYear, monthNameLongFor,
     users, isFused, currentUser,
     incomingInvites, acceptInvite, declineInvite,
     incomingShares, toggleShareHidden,
-    view, months, monthSlot, activeMonth, isShiftedYear: yearSettings.year_type !== 'calendar',
+    months, monthSlot, activeMonth, isShiftedYear: yearSettings.year_type !== 'calendar',
     mode, halfDay, setHalfDay, compDay, setCompDay, sheet, setSheet, setMode, setMonthSlot,
     tripDates, tripDotColor,
     blockWeekends, companyHolidaysEnabled, holidaysEnabled, weekStart, weekendDays,
     dayCtx, monthNamesShort, monthNameLong,
     selectedUser, selectedColor, selectedStat, selectedUserId, selectPerson,
-    handleDayTap, openMonthSlot, allowInc, allowDec,
-    prevYear, nextYear, prevMonth, nextMonth, toggleView, goBack,
+    handleDayTap: logDay, allowInc, allowDec,
+    prevYear, nextYear, prevMonth, nextMonth, goToToday, goBack,
   }
 }

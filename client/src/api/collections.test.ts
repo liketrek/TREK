@@ -1,4 +1,4 @@
-// FE-API-COLLECTIONS-001 to FE-API-COLLECTIONS-035
+// FE-API-COLLECTIONS-001 to FE-API-COLLECTIONS-038
 //
 // The Collections addon wrapper is thin, but every method encodes a URL, a verb and a
 // request-body shape that the server contract depends on. These tests drive each method
@@ -369,5 +369,51 @@ describe('collectionsApi', () => {
 
     expect(requestBody).toEqual({ gpx: '<gpx/>', file_name: 'tokyo.gpx' })
     expect(res).toEqual({ file, skipped: 0, track_points: 12 })
+  })
+
+  it('FE-API-COLLECTIONS-036: copyToTrip() passes the notes and tags a copy takes along (D9)', async () => {
+    server.use(http.post(`${BASE}/copy-to-trip`, record({ copied: 1, skipped: [], created: [] })))
+
+    await collectionsApi.copyToTrip({ trip_id: 7, place_ids: [10], include_notes: true, tag_ids: [4] })
+
+    expect(requestBody).toEqual({ trip_id: 7, place_ids: [10], include_notes: true, tag_ids: [4] })
+  })
+
+  it('FE-API-COLLECTIONS-037: reorderPlaces() puts the ordered ids of a list (PLC-03)', async () => {
+    let method = ''
+    server.use(
+      http.put(`${BASE}/:id/places/reorder`, async (info) => {
+        method = info.request.method
+        return record({ success: true })(info)
+      }),
+    )
+
+    const res = await collectionsApi.reorderPlaces(1, [11, 10])
+
+    expect(method).toBe('PUT')
+    expect(requestUrl).toContain(`${BASE}/1/places/reorder`)
+    expect(requestBody).toEqual({ orderedIds: [11, 10] })
+    expect(res).toEqual({ success: true })
+  })
+
+  it('FE-API-COLLECTIONS-038: readMap() uploads the map file as multipart and returns the list file (PLC-22)', async () => {
+    const read = {
+      file: { format: 'trek.collection', version: 1, name: 'Lisbon', places: [{ name: 'Miradouro' }] },
+      folders: ['Views'],
+      skipped: [{ name: 'Tram 28', folder: null, reason: 'line' }],
+    }
+    let contentType: string | null = null
+    server.use(
+      // jsdom cannot read a multipart body back, so the header says what was sent.
+      http.post(`${BASE}/map/read`, ({ request }) => {
+        contentType = request.headers.get('content-type')
+        return HttpResponse.json(read)
+      }),
+    )
+
+    const res = await collectionsApi.readMap(new File(['<kml/>'], 'lisbon.kml'))
+
+    expect(contentType).toMatch(/^multipart\/form-data/)
+    expect(res).toEqual(read)
   })
 })

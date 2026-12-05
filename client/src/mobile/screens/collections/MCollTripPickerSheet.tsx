@@ -1,14 +1,17 @@
-import { CalendarDays, Copy, Loader2, MapPin, Search, Luggage } from 'lucide-react'
+import { ChevronRight, Loader2, MapPin, Search, Luggage } from 'lucide-react'
 import type { TranslationFn } from '../../../types'
-import { useTripCopyPicker } from '../../../components/Collections/useTripCopyPicker'
+import { useTripCopyPicker, type CopyCarry, type CopyCarryOptions } from '../../../components/Collections/useTripCopyPicker'
+import CopyCarryPanel from '../../../components/Collections/CopyCarryPanel'
 import MSheet from '../../components/MSheet'
-import { SheetHeader } from './MCollSheetKit'
+import { AMOUNT_FIELD_CLS, FormSheetBody, FormSheetHeader } from '../trip/sheets/PlSheetChrome'
 import MSkeleton from '../../components/MSkeleton'
 
 interface MCollTripPickerSheetProps {
   open: boolean
   count: number
-  onCopy: (tripId: number) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  onCopy: (tripId: number, carry: CopyCarry) => Promise<{ copied: number; skipped: { id: number; name: string }[] }>
+  /** The notes and tags the copied places carry, offered to take along. */
+  carryOptions?: CopyCarryOptions
   onClose: () => void
   t: TranslationFn
 }
@@ -17,62 +20,64 @@ interface MCollTripPickerSheetProps {
  * "Copy to trip" trip picker: searchable trip rows; tapping one copies the
  * selected places and reconciles the dedup result into toasts.
  */
-export default function MCollTripPickerSheet({ open, count, onCopy, onClose, t }: MCollTripPickerSheetProps) {
-  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy } =
-    useTripCopyPicker({ open, onCopy, onClose, t })
+export default function MCollTripPickerSheet({ open, count, onCopy, carryOptions, onClose, t }: MCollTripPickerSheetProps) {
+  const { loading, search, setSearch, filtered, busyTripId, dateRange, handleCopy, offersCarry, includeNotes, setIncludeNotes, tagIds, toggleTag } =
+    useTripCopyPicker({ open, onCopy, onClose, t, carryOptions })
 
   const title = t('collections.copyN', { count })
 
   return (
-    <MSheet open={open} onClose={onClose} material="glass" ariaLabel={title}>
-      <SheetHeader
-        icon={<Luggage size={19} strokeWidth={1.8} />} title={title} onClose={onClose} closeLabel={t('common.close')} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
-        <div className="mb-2 flex h-9 items-center gap-2 rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-[13px]">
-          <Search size={15} strokeWidth={2.2} className="flex-none text-m-muted" />
+    <MSheet open={open} onClose={onClose} ariaLabel={title}>
+      <FormSheetHeader icon={Luggage} title={title} onClose={onClose} closeLabel={t('common.close')} />
+      <FormSheetBody className="space-y-3">
+        <div className={AMOUNT_FIELD_CLS}>
+          <Search size={15} strokeWidth={2} className="flex-none text-m-muted" aria-hidden />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             enterKeyHint="search" placeholder={t('collections.copyToTripSearch')}
-            className="min-w-0 flex-1 bg-transparent font-geist text-[0.78125rem] text-m-ink outline-none placeholder:text-m-faint"
+            aria-label={t('collections.copyToTripSearch')}
+            className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-m-muted"
           />
         </div>
+        {offersCarry && carryOptions && (
+          <CopyCarryPanel options={carryOptions} includeNotes={includeNotes} onIncludeNotes={setIncludeNotes} tagIds={tagIds} onToggleTag={toggleTag} variant="sheet" t={t} />
+        )}
         {loading ? (
           <MSkeleton variant="rows" count={4} />
         ) : filtered.length === 0 ? (
-          <div className="py-10 text-center font-geist text-[0.78125rem] text-m-faint">{t('collections.noTrips')}</div>
+          <p className="m-0 rounded-[14px] bg-m-ic p-4 text-center text-control text-m-muted">{t('collections.noTrips')}</p>
         ) : (
-          filtered.map(trip => {
-            const busy = busyTripId === trip.id
-            return (
-              <button
-                key={trip.id}
-                type="button"
-                onClick={() => handleCopy(trip.id)}
-                disabled={busy}
-                className="mb-2 flex w-full items-center gap-[11px] rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-3 py-[10px] text-start disabled:opacity-60"
-              >
-                <span className="flex h-9 w-9 flex-none items-center justify-center overflow-hidden rounded-[10px] bg-[color:var(--m-ic)] text-m-faint">
-                  {trip.cover_image
-                    ? <img src={trip.cover_image} alt="" className="h-full w-full object-cover" />
-                    : <MapPin size={15} strokeWidth={2} />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span dir="auto" className="block truncate text-[0.8125rem] font-semibold text-m-ink">{trip.title}</span>
-                  {dateRange(trip) && (
-                    <span className="mt-[1px] flex items-center gap-1 truncate font-geist text-[0.6875rem] text-m-muted">
-                      <CalendarDays size={11} strokeWidth={2} className="flex-none" /> {dateRange(trip)}
+          <ul className="divide-y divide-m-rowbr overflow-hidden rounded-[14px] border border-m-rowbr bg-m-sheetop">
+            {filtered.map(trip => {
+              const date = dateRange(trip)
+              return (
+                <li key={trip.id}>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy(trip.id)}
+                    disabled={busyTripId != null}
+                    className="flex min-h-12 w-full items-center gap-2.5 px-3 py-2 text-start active:bg-m-ic disabled:opacity-60"
+                  >
+                    <span className="grid size-9 flex-none place-items-center overflow-hidden rounded-lg bg-m-ic text-m-muted">
+                      {trip.cover_image
+                        ? <img src={trip.cover_image} alt="" className="size-full object-cover" />
+                        : <MapPin size={15} aria-hidden />}
                     </span>
-                  )}
-                </span>
-                {busy
-                  ? <Loader2 size={15} className="flex-none animate-spin text-m-faint" />
-                  : <Copy size={15} strokeWidth={2} className="flex-none text-m-faint" />}
-              </button>
-            )
-          })
+                    <span className="min-w-0 flex-1">
+                      <span dir="auto" className="block truncate text-control font-medium text-m-ink">{trip.title}</span>
+                      {date && <span className="block truncate text-caption text-m-muted">{date}</span>}
+                    </span>
+                    {busyTripId === trip.id
+                      ? <Loader2 size={15} className="flex-none animate-spin text-m-muted" aria-hidden />
+                      : <ChevronRight size={15} className="flex-none text-m-muted rtl:rotate-180" aria-hidden />}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
         )}
-      </div>
+      </FormSheetBody>
     </MSheet>
   )
 }

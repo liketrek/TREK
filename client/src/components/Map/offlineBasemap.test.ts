@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OFM_DARK, OFM_POSITRON } from '../../constants/mapDefaults';
 import { isOfflineForbiddenTemplate } from '../../utils/tileUrl';
+import { mapLibreBasemap } from './glBasemap';
 import { glWorksOffline, leafletWorksOffline, offlineStyleFor } from './offlineBasemap';
 
 describe('offlineBasemap', () => {
@@ -30,5 +31,18 @@ describe('offlineBasemap', () => {
     expect(leafletWorksOffline('https://tiles.example.com/{z}/{x}/{y}.png', false)).toBe(true);
     expect(leafletWorksOffline('https://tiles.example.com/{z}/{x}/{y}.png', true)).toBe(false);
     expect(leafletWorksOffline('https://tile.openstreetmap.org/{z}/{x}/{y}.png', false)).toBe(false);
+  });
+
+  it('draws a MapLibre raster template offline where Leaflet would keep the same tiles', () => {
+    const own = mapLibreBasemap('trek:template', 'https://tiles.example.com/{z}/{x}/{y}.png', false, [
+      'tiles.example.com',
+    ]);
+    const osm = mapLibreBasemap('trek:template', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', false, []);
+    expect(glWorksOffline('maplibre-gl', own.style)).toBe(true);
+    // The OSM tile usage policy forbids storing its tiles, so the stored basemap stands in.
+    expect(glWorksOffline('maplibre-gl', osm.style)).toBe(false);
+    expect(glWorksOffline('mapbox-gl', own.style)).toBe(false);
+    // A keyword read as a slot value is not a stored style.
+    expect(glWorksOffline('maplibre-gl', 'trek:template')).toBe(false);
   });
 });

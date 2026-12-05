@@ -16,7 +16,7 @@ const MS_PER_DAY = 86_400_000;
  * wherever the clock sits east of Greenwich.
  */
 export function addIsoDays(date: string, n: number): string {
-  const [y = NaN, m = NaN, d = NaN] = date.split('-').map(Number);
+  const [y = Number.NaN, m = Number.NaN, d = Number.NaN] = date.split('-').map(Number);
   const next = new Date(Date.UTC(y, m - 1, d) + n * MS_PER_DAY);
   const yyyy = next.getUTCFullYear();
   const mm = String(next.getUTCMonth() + 1).padStart(2, '0');

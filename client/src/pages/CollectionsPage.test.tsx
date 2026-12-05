@@ -5,7 +5,6 @@
 // render the page against a mocked useCollections hook (per the Page pattern) and
 // assert the Add affordance stays reachable — and that there is exactly one of it.
 import { describe, it, expect, vi } from 'vitest'
-import React from 'react'
 import { render, screen } from '../../tests/helpers/render'
 import CollectionsPage from './CollectionsPage'
 

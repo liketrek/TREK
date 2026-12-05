@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { convertHoursLine, isUnknownHoursLine, splitHoursLine } from './placeHoursFormat'
+import { closedHoursLine, closedHoursLines, convertHoursLine, isUnknownHoursLine, splitHoursLine } from './placeHoursFormat'
 
 describe('convertHoursLine', () => {
   it('FE-PLANNER-HOURS-001: a range that stays in one half of the day carries the meridiem back to its opener', () => {
@@ -52,5 +52,24 @@ describe('isUnknownHoursLine', () => {
   it('FE-PLANNER-HOURS-009: a bare question mark is the tag saying nothing', () => {
     expect(isUnknownHoursLine(' ? ')).toBe(true)
     expect(isUnknownHoursLine('09:00-18:00')).toBe(false)
+  })
+})
+
+describe('closedHoursLine', () => {
+  it('FE-PLANNER-HOURS-010: a day OSM tags off or closed reads as closed in the words of the reader', () => {
+    expect(closedHoursLine('Monday: off', 'Geschlossen')).toBe('Monday: Geschlossen')
+    expect(closedHoursLine('Sunday: Closed', 'Fermé')).toBe('Sunday: Fermé')
+    expect(closedHoursLine('off', 'Closed')).toBe('Closed')
+  })
+
+  it('FE-PLANNER-HOURS-011: any other line stays as the provider wrote it', () => {
+    expect(closedHoursLine('Tuesday: 17:00-23:00', 'Closed')).toBe('Tuesday: 17:00-23:00')
+    expect(closedHoursLine('Friday: 09:00-12:00 off', 'Closed')).toBe('Friday: 09:00-12:00 off')
+    expect(closedHoursLine('', 'Closed')).toBe('')
+  })
+
+  it('FE-PLANNER-HOURS-012: a whole week reads its closed days the same way, and no week stays none', () => {
+    expect(closedHoursLines(['Monday: off', 'Tuesday: 09:00-17:00'], 'Closed')).toEqual(['Monday: Closed', 'Tuesday: 09:00-17:00'])
+    expect(closedHoursLines(undefined, 'Closed')).toBeNull()
   })
 })

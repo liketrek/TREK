@@ -119,6 +119,18 @@ const UNNUMBERED = [
   'Migration20200101046500_an_address_moved_before_an_admin_saved_the_account',
   'Migration20200101046510_a_session_knows_its_provider_session',
   'Migration20200101046520_a_reset_link_belongs_to_the_address_it_was_sent_to',
+  'Migration20200101046530_a_user_keeps_their_own_place_identities',
+  'Migration20200101046540_a_trip_links_its_collections',
+  'Migration20200101046550_a_place_keeps_the_history_of_its_details',
+  'Migration20200101046570_a_place_links_the_tours_and_bookings_it_is_about',
+  'Migration20200101046580_a_person_tags_the_places_they_keep',
+  'Migration20200101046590_a_place_carries_the_tags_of_its_lists_and_trips',
+  'Migration20200101046600_a_list_tour_link_keeps_its_full_unique_name',
+  'Migration20200101046610_a_vote_remembers_when_it_last_changed',
+  'Migration20200101046620_a_journey_link_can_ask_for_a_password_and_run_out',
+  'Migration20200101046630_a_journey_gathers_comments_and_followers',
+  'Migration20200101046640_bahrain_flights_keep_bahrain_time',
+  'Migration20200101046650_trips_can_carry_custom_tags',
 ];
 // The last step the positional runner ever had; planLegacyBaseline refuses a
 // schema_version past it.

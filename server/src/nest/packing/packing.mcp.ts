@@ -23,6 +23,7 @@ import {
   packingCreateBagRequestSchema,
   packingCreateItemRequestSchema,
   packingListItemsRequestSchema,
+  packingSetBringersRequestSchema,
   packingSetSharingRequestSchema,
   packingUpdateBagRequestSchema,
   packingUpdateItemRequestSchema,
@@ -287,6 +288,32 @@ export class PackingMcp {
       itemId,
       visibility,
       recipient_ids ?? [],
+      await this.guards.tripWriter(tripId, ctx.userId),
+    );
+    return ok({ item });
+  }
+
+  @Tool({
+    name: 'set_packing_item_bringers',
+    description:
+      'Set who brings a Common packing item. Replaces the full selection, including the original bringer if omitted. Pass an empty list to clear it. To find the current selection, read owner_id and contributors in list_packing_items. Does not change sharing or recipients.',
+    inputSchema: {
+      tripId: idSchema,
+      itemId: idSchema,
+      ...packingSetBringersRequestSchema.shape,
+    },
+    annotations: TOOL_ANNOTATIONS_WRITE,
+    when: packingAddonOn,
+    access: { group: 'packing', mode: 'write' },
+  })
+  async setPackingItemBringers(
+    { tripId, itemId, user_ids }: { tripId: number; itemId: number; user_ids: number[] },
+    ctx: McpContext,
+  ) {
+    const item = await this.writes.setBringers(
+      tripId,
+      itemId,
+      user_ids,
       await this.guards.tripWriter(tripId, ctx.userId),
     );
     return ok({ item });

@@ -1,5 +1,4 @@
 // FE-COMP-SAVETOCOL-001 to FE-COMP-SAVETOCOL-020
-import React from 'react';
 import { afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render';
 import type { Collection, CollectionListResponse, CollectionMembership, CollectionSaveResult } from '@trek/shared';
@@ -113,7 +112,7 @@ describe('SaveToCollectionModal', () => {
 
     expect(await screen.findByText('Create a list first to save places.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /New list/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
   });
 
@@ -317,7 +316,7 @@ describe('SaveToCollectionModal', () => {
 
     await screen.findByText('Favorites');
     expect(screen.queryByRole('button', { name: 'Want to go' })).not.toBeInTheDocument();
-    expect(screen.getByTitle('Want to go')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Want to go' })).toBeInTheDocument();
     // Nothing to offer: the only list holding it is one the viewer cannot edit.
     expect(screen.queryByRole('button', { name: /Visited everywhere|Mark visited/ })).not.toBeInTheDocument();
   });
@@ -328,7 +327,7 @@ describe('SaveToCollectionModal', () => {
     await screen.findByText('Favorites');
 
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/collections');
+    expect(mockNavigate).toHaveBeenCalledWith('/places/saved');
     expect(useSaveToCollectionStore.getState().target).toBeNull();
     unmount();
 

@@ -67,7 +67,7 @@ export default function MoveToListModal({ mode, lists, count, onPick, onClose, t
         <div className="relative">
           <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-content-faint" aria-hidden="true" />
           <input
-            autoFocus
+            data-initial-focus
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder={t('collections.searchLists')}

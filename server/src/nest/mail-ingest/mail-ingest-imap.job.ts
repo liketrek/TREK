@@ -128,7 +128,9 @@ export class MailIngestImapJob implements OnApplicationBootstrap {
    * it waited {@link DEFER_DAYS} already, and is then given up the same way.
    */
   private async retryDeferred(session: ImapSession, now: Date): Promise<number> {
-    await session.open(await session.ensureFolder(DEFERRED_FOLDER));
+    const folder = await session.findFolder(DEFERRED_FOLDER);
+    if (folder === null) return 0;
+    await session.open(folder);
     const due = (await session.listAfter(0)).slice(0, DEFERRED_PER_RUN);
     if (due.length === 0) return 0;
     const outcomes = await this.takeAll(session, due);

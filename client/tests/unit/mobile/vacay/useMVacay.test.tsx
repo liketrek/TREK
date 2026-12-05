@@ -250,17 +250,15 @@ describe('useMVacay', () => {
     expect(result.current.monthSlot).toBe(11);
   });
 
-  it('FE-MOB-MVAC-012b: a swipe selects only years the plan has, and names any slot and any year', async () => {
+  it('FE-MOB-MVAC-012b: Today selects the current calendar year and month', async () => {
     const setSelectedYear = vi.fn((_year: number) => undefined);
-    mocks.vacay = buildVacay({ years: [2025, 2026], setSelectedYear });
+    mocks.vacay = buildVacay({ years: [2025, 2026], selectedYear: 2025, setSelectedYear });
     const { result } = await mount();
 
-    act(() => { result.current.selectYear(2025); });
-    act(() => { result.current.selectYear(2031); });
-    expect(setSelectedYear.mock.calls).toEqual([[2025]]);
-
-    expect(result.current.monthsFor(2025)[0]).toEqual({ year: 2025, month: 0 });
-    expect(result.current.monthNameLongFor(0)).toMatch(/jan/i);
+    act(() => { result.current.setMonthSlot((new Date().getMonth() + 1) % 12); });
+    act(() => { result.current.goToToday(); });
+    expect(setSelectedYear).toHaveBeenCalledWith(new Date().getFullYear());
+    expect(result.current.monthSlot).toBe(new Date().getMonth());
   });
 
   it('FE-MOB-MVAC-013: only a fused plan allows selecting another member', async () => {
@@ -285,28 +283,11 @@ describe('useMVacay', () => {
     expect(result.current.mode).toBe('vacation');
   });
 
-  it('FE-MOB-MVAC-015: the year overview never logs a day, it opens that month instead (#1811)', async () => {
-    const toggleEntry = vi.fn(async (_date: string, _userId?: number, _fraction?: 0.5 | 1, _kind?: 'vacation' | 'comp') => {});
-    act(() => { useVacayStore.setState({ toggleEntry }); });
-    const { result } = await mount();
-    act(() => { result.current.setMonthSlot(0); });
-
-    expect(result.current.view).toBe('grid');
-    await act(async () => { await result.current.handleDayTap('2026-06-15'); });
-
-    expect(toggleEntry).not.toHaveBeenCalled();
-    expect(result.current.view).toBe('edit');
-    expect(result.current.monthSlot).toBe(5);
-    expect(result.current.activeMonth).toEqual({ year: 2026, month: 5 });
-  });
-
   it('FE-MOB-MVAC-016: logs the selected person with the half-day and comp modifiers', async () => {
     const toggleEntry = vi.fn(async (_date: string, _userId?: number, _fraction?: 0.5 | 1, _kind?: 'vacation' | 'comp') => {});
     act(() => { useVacayStore.setState({ toggleEntry }); });
     const { result } = await mount();
 
-    act(() => { result.current.toggleView(); });
-    expect(result.current.view).toBe('edit');
 
     await act(async () => { await result.current.handleDayTap('2026-06-15'); });
     expect(toggleEntry).toHaveBeenLastCalledWith('2026-06-15', 1, 1, 'vacation');
@@ -320,7 +301,6 @@ describe('useMVacay', () => {
     const toggleEntry = vi.fn(async (_date: string, _userId?: number, _fraction?: 0.5 | 1, _kind?: 'vacation' | 'comp') => {});
     act(() => { useVacayStore.setState({ toggleEntry, companyHolidays: [{ date: '2026-12-24' }] }); });
     const { result } = await mount();
-    act(() => { result.current.toggleView(); });
 
     // 2026-06-13 is a Saturday.
     await act(async () => { await result.current.handleDayTap('2026-06-13'); });
@@ -337,7 +317,6 @@ describe('useMVacay', () => {
     mocks.vacay = buildVacay({ plan: buildPlan({ company_holidays_enabled: false }) });
     const { result, rerender } = await mount();
 
-    act(() => { result.current.toggleView(); });
     act(() => { result.current.setMode('company'); });
     await act(async () => { await result.current.handleDayTap('2026-12-24'); });
     expect(toggleCompanyHoliday).not.toHaveBeenCalled();
@@ -449,7 +428,6 @@ describe('useMVacay', () => {
     const entry: VacayEntry = { date: '2026-06-13', user_id: 1, fraction: 0.5, kind: 'comp' };
     act(() => { useVacayStore.setState({ toggleEntry, entries: [entry] }); });
     const { result } = await mount();
-    act(() => { result.current.toggleView(); });
 
     await act(async () => { await result.current.handleDayTap('2026-06-13'); });
     // Cleared with the entry's own fraction/kind, ignoring the toolbar modifiers —
@@ -461,41 +439,15 @@ describe('useMVacay', () => {
     expect(toggleEntry).toHaveBeenCalledTimes(1);
   });
 
-  it('FE-MOB-MVAC-027: zooming out of the overview resolves the slot in the shifted window (#737)', async () => {
+  it('FE-MOB-MVAC-027: the month selector keeps the right calendar year in a shifted leave period', async () => {
     act(() => {
       useVacayStore.setState({
         yearSettings: { year_type: 'fiscal', year_start_month: 7, year_start_day: 1, hire_date: null },
       });
     });
     const { result } = await mount();
-    act(() => { result.current.setMonthSlot(0); });
 
-    // Slot 6 of a July window is January of the following calendar year.
-    await act(async () => { await result.current.handleDayTap('2027-01-10'); });
-    expect(result.current.monthSlot).toBe(6);
+    act(() => { result.current.setMonthSlot(6); });
     expect(result.current.activeMonth).toEqual({ year: 2027, month: 0 });
-  });
-
-  it('FE-MOB-MVAC-028: a day outside the rendered window leaves the overview alone', async () => {
-    act(() => {
-      useVacayStore.setState({
-        yearSettings: { year_type: 'fiscal', year_start_month: 7, year_start_day: 1, hire_date: null },
-      });
-    });
-    const { result } = await mount();
-    act(() => { result.current.setMonthSlot(3); });
-
-    // Jan 2026 has no card in the Jul 2026 - Jun 2027 window.
-    await act(async () => { await result.current.handleDayTap('2026-01-10'); });
-    expect(result.current.view).toBe('grid');
-    expect(result.current.monthSlot).toBe(3);
-  });
-
-  it('FE-MOB-MVAC-029: the month chip opens its slot in the editor', async () => {
-    const { result } = await mount();
-
-    act(() => { result.current.openMonthSlot(9); });
-    expect(result.current.view).toBe('edit');
-    expect(result.current.monthSlot).toBe(9);
   });
 });

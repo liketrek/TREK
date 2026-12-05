@@ -30,6 +30,8 @@ const map: TranslationStrings = {
     'تم حظر الوصول إلى الموقع. تحقق من إعدادات الجهاز؛ فالتطبيق المثبت لديه إذن موقع خاص به منفصل عن المتصفح.',
   'map.location.unavailable': 'تعذر تحديد موقعك.',
   'map.location.timeout': 'استغرق تحديد موقعك وقتًا طويلًا. حاول مرة أخرى تحت سماء مكشوفة.',
+  'map.placeNames.show': 'إظهار أسماء الأماكن',
+  'map.placeNames.hide': 'إخفاء أسماء الأماكن',
   'map.overview.show': 'عرض الرحلة كاملة',
   'map.lock.lock': 'قفل عرض الخريطة',
   'map.lock.unlock': 'دع الخريطة تتبع التحديد',
@@ -56,5 +58,6 @@ const map: TranslationStrings = {
   'map.webgl2.terrain': 'يحتاج العرض ثلاثي الأبعاد إلى WebGL2، وهذا المتصفح لا يوفّره. تبقى الخريطة ثنائية الأبعاد.',
   'map.offlineBasemap': 'خريطة دون اتصال',
   'map.offlineShowStored': 'عرض الخريطة دون اتصال',
+  'map.templateClassic': 'قالب الخريطة بعرض ثنائي الأبعاد كلاسيكي',
 };
 export default map;

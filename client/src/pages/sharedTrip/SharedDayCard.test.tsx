@@ -46,4 +46,11 @@ describe('SharedDayCard', () => {
     expect(screen.getByText('08:30')).toBeInTheDocument();
     expect(screen.getByTestId('shared-note-detail')).toHaveTextContent('meet at the north entrance');
   });
+
+  it('keeps the first Markdown bullet in a note saved with a separate time', () => {
+    renderDay({ id: 2, text: 'Museum', time: '08:30\n- Bring tickets' });
+
+    expect(screen.getByText('08:30')).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Bring tickets');
+  });
 });

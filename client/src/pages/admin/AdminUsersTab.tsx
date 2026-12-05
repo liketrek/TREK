@@ -85,7 +85,7 @@ export default function AdminUsersTab({ admin, t, locale }: AdminUsersTabProps):
                 {users.map(u => {
                   const isMe = u.id === currentUser?.id
                   return (
-                    <tr key={u.id} className={`transition-colors hover:bg-surface-secondary ${isMe ? 'bg-surface-secondary' : ''}`}>
+                    <tr key={u.id} className="transition-colors hover:bg-surface-secondary">
                       <td className={TD}>
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div className="relative flex-none">
@@ -212,7 +212,7 @@ export default function AdminUsersTab({ admin, t, locale }: AdminUsersTabProps):
           <DialogFooter>
             <FooterSpacer />
             <DialogButton onClick={() => setShowCreateInvite(false)}>{t('common.cancel')}</DialogButton>
-            <DialogButton variant="primary" onClick={handleCreateInvite} icon={<Copy size={14} strokeWidth={2.1} />}>
+            <DialogButton variant="primary" onClick={() => void handleCreateInvite()} icon={<Copy size={14} strokeWidth={2.1} />}>
               {t('admin.invite.createAndCopy')}
             </DialogButton>
           </DialogFooter>

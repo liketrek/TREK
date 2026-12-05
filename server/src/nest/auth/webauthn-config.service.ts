@@ -63,11 +63,29 @@ export interface WebauthnConfig {
   origins: string[];
   /**
    * True when `origins` came from operator config (env / admin setting) — such
-   * a list is honored verbatim. False when derived from APP_URL, where the
-   * scheme/port may not match the real browsing origin (TLS-terminating proxy)
-   * and the verifier may widen within the RP ID's scope.
+   * a list is honored verbatim. Derived origins allow the verifier to account
+   * for proxy scheme or port differences on a configured host.
    */
   explicitOrigins: boolean;
+}
+
+/** Origins accepted for a registration or sign-in assertion. */
+export function passkeyVerificationOrigins(config: WebauthnConfig, clientOrigin: string | null): string[] {
+  if (
+    config.explicitOrigins ||
+    !clientOrigin ||
+    config.origins.includes(clientOrigin) ||
+    !originWithinRpScope(clientOrigin, config.rpID)
+  ) {
+    return config.origins;
+  }
+
+  // Keep the proxy fallback on the RP host only when a derived origin already uses that host.
+  const clientHost = hostOf(clientOrigin);
+  if (clientHost !== config.rpID || !config.origins.some((origin) => hostOf(origin) === clientHost)) {
+    return config.origins;
+  }
+  return [...config.origins, clientOrigin];
 }
 
 /**

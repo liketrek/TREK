@@ -32,7 +32,9 @@ import { prefetchPlacesForTrip } from './placePrefetcher'
 import { prefetchTilesForTrip } from './tilePrefetcher'
 import { isAuthed } from './authGate'
 import { isEffectivelyOffline } from './networkMode'
-import { getOfflinePrefs, isTripOfflineEnabled, isTripPinned } from './offlinePrefs'
+import { getOfflinePrefs, isTripOfflineEnabled, isTripPinned, setTripOfflineEnabled, setTripPinned } from './offlinePrefs'
+import { keepOfflineShellFresh } from '../native/offlineShell'
+import { isNativeIos } from '../native/platform'
 import { useSettingsStore } from '../store/settingsStore'
 import { useAddonStore } from '../store/addonStore'
 import { useTripAddonsStore } from '../store/tripAddonsStore'
@@ -395,69 +397,53 @@ export const tripSyncManager = {
    * front instead of deferring them to idle time, reports progress, and forces
    * the tile prefetch to run even for a bbox we believe is already cached.
    *
+   * An explicit trip is downloaded by itself and kept on this device after it ends.
    * Returns how many trips were prepared, or why the run never started.
    */
-  async prepareForOffline(onProgress?: (p: PrepareProgress) => void): Promise<SyncOutcome> {
+  async prepareForOffline(onProgress?: (p: PrepareProgress) => void, selectedTrip?: Trip): Promise<SyncOutcome> {
     const skipped = skipReason()
     if (skipped) return skipped
     _syncing = true
     try {
-      const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
-      const toSync = await reconcileTrips(trips, archived)
-      const total = toSync.length
+      // A trip must not gain a sync timestamp or a pin if its iOS UI is unavailable.
+      await prepareOfflineUi()
+      if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
+      const candidates = await offlineTripCandidates(selectedTrip)
+      const total = candidates.length
+      const prepared: Trip[] = []
 
       // 1) Trip bundles (structured data).
       let i = 0
-      for (const trip of toSync) {
+      for (const trip of candidates) {
         if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
         onProgress?.({ phase: 'trips', current: ++i, total, label: trip.title })
         try {
-          await syncTrip(trip.id)
+          if (!(await syncTripForOffline(trip, Boolean(selectedTrip)))) return { status: 'skipped', reason: 'signed-out' }
+          prepared.push(trip)
         } catch (err) {
+          if (selectedTrip) throw err
           console.error(`[tripSync] prepare failed for trip ${trip.id}:`, err)
         }
       }
 
       // Global user data (tags + categories) — awaited here.
       await Promise.all([
-        tagsApi.list().then(d => upsertTags(d.tags)).catch(() => {}),
-        categoriesApi.list().then(d => upsertCategories(d.categories)).catch(() => {}),
+        tagsApi.list().then(d => { if (isAuthed()) return upsertTags(d.tags) }).catch(() => {}),
+        categoriesApi.list().then(d => { if (isAuthed()) return upsertCategories(d.categories) }).catch(() => {}),
       ])
 
       // 2) File blobs — awaited so "prepared" really means downloaded.
       i = 0
-      for (const trip of toSync) {
+      for (const trip of prepared) {
         if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
-        onProgress?.({ phase: 'files', current: ++i, total, label: trip.title })
+        onProgress?.({ phase: 'files', current: ++i, total: prepared.length, label: trip.title })
         const files = await offlineDb.tripFiles.where('trip_id').equals(trip.id).toArray()
         await cacheFilesForTrip(trip.id, files).catch(console.error)
       }
 
-      // 3) Map tiles — awaited, and only when the user opted to store them. The
-      // places go with every run: "prepared" has to mean the offline search
-      // works, and the tile switch is about tens of megabytes of imagery, not
-      // about the megabyte a trip's places cost.
-      {
-        const wantTiles = getOfflinePrefs().cacheTiles
-        const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
-        const cartoKey = useSettingsStore.getState().settings.carto_api_key || undefined
-        i = 0
-        for (const trip of toSync) {
-          if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
-          // Reported only when there is a tile phase to report. The place
-          // prefetch rides along quietly, the way it always did — it is a
-          // megabyte, not the tens the progress bar exists for.
-          if (wantTiles) onProgress?.({ phase: 'tiles', current: ++i, total, label: trip.title })
-          const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
-          if (wantTiles) {
-            await prefetchTilesForTrip(trip.id, places, tileUrl, true, cartoKey).catch(console.error)
-          }
-          await prefetchPlacesForTrip(trip.id, places, true).catch(console.error)
-        }
-      }
-
-      onProgress?.({ phase: 'done', current: total, total })
-      return { status: 'done', trips: total }
+      if (!(await prepareOfflineMaps(prepared, onProgress))) return { status: 'skipped', reason: 'signed-out' }
+      onProgress?.({ phase: 'done', current: prepared.length, total: prepared.length })
+      return { status: 'done', trips: prepared.length }
     } finally {
       _syncing = false
     }
@@ -467,4 +453,48 @@ export const tripSyncManager = {
   _resetSyncing(): void {
     _syncing = false
   },
+}
+
+// Download tiles only when requested, but always cache the places needed for offline search.
+async function prepareOfflineMaps(trips: Trip[], onProgress?: (p: PrepareProgress) => void): Promise<boolean> {
+  const wantTiles = getOfflinePrefs().cacheTiles
+  const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
+  const cartoKey = useSettingsStore.getState().settings.carto_api_key || undefined
+  let i = 0
+  for (const trip of trips) {
+    if (!isAuthed()) return false
+    // Reported only when there is a tile phase to report. The place
+    // prefetch rides along quietly, the way it always did — it is a
+    // megabyte, not the tens the progress bar exists for.
+    if (wantTiles) onProgress?.({ phase: 'tiles', current: ++i, total: trips.length, label: trip.title })
+    const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
+    if (wantTiles) {
+      await prefetchTilesForTrip(trip.id, places, tileUrl, true, cartoKey).catch(console.error)
+    }
+    await prefetchPlacesForTrip(trip.id, places, true).catch(console.error)
+  }
+  return isAuthed()
+}
+
+async function prepareOfflineUi(): Promise<void> {
+  // The trip bundle is unusable on iOS if WebKit cannot load the planner itself.
+  if (!isAuthed() || !isNativeIos()) return
+  const ready = await keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language, { verifyAssets: true })
+  if (!ready) throw new Error('The offline app could not be cached')
+}
+
+async function offlineTripCandidates(selectedTrip?: Trip) {
+  if (selectedTrip) return [selectedTrip]
+  const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
+  return reconcileTrips(trips, archived)
+}
+
+async function syncTripForOffline(trip: Trip, pin: boolean) {
+  await syncTrip(trip.id)
+  if (!isAuthed()) return false
+  if (pin) {
+    setTripOfflineEnabled(trip.id, true)
+    setTripPinned(trip.id, true)
+  }
+  return true
 }

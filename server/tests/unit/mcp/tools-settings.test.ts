@@ -324,15 +324,17 @@ describe('Tool: update_display_settings', () => {
     await withHarness(user.id, async (h) => {
       const result = await update(h, {
         map_booking_labels: true,
+        map_place_labels: true,
         map_always_show_routes: false,
         map_poi_pill_enabled: true,
         blur_booking_codes: false,
         optimize_from_accommodation: true,
       });
       const data = parseToolResult(result) as any;
-      expect(data.updated).toBe(5);
+      expect(data.updated).toBe(6);
       expect(data.settings).toEqual({
         map_booking_labels: true,
+        map_place_labels: true,
         map_always_show_routes: false,
         map_poi_pill_enabled: true,
         blur_booking_codes: false,

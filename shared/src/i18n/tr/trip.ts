@@ -115,11 +115,8 @@ const trip: TranslationStrings = {
     'Özellikleri yalnızca bu seyahat için açın veya kapatın. Seyahatteki herkes için geçerlidir.',
   'trip.addons.thisTripOnly': 'Yalnızca bu seyahat',
   'trip.form.coverTitle': 'Kapak görseli',
-  'trip.form.coverHint': 'Seyahat kartında ve planlayıcının üstünde görünür.',
   'trip.form.aboutTitle': 'Ad ve açıklama',
-  'trip.form.aboutHint': 'Seyahatin adı ve neyle ilgili olduğu.',
   'trip.form.whenTitle': 'Tarihler ve para birimi',
-  'trip.form.whenHint': 'Seyahatin ne zaman olduğu, hangi para biriminde ödendiği ve ne zaman hatırlatılacağın.',
   'trip.tabs.journal': 'Günlük',
   'trip.journal.title': 'Günlük',
   'trip.journal.hint':

@@ -7,7 +7,12 @@ import { RateLimitService } from '../common/rate-limit.service';
 import { ServiceIdentityPort } from '../service-identity/service-identity.interface';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { VALHALLA_RELAY_REQUEST_SCHEMAS, compactValhallaRequest, type ValhallaRelayAction } from '@trek/shared';
+import {
+  stripTrailingSlashes,
+  VALHALLA_RELAY_REQUEST_SCHEMAS,
+  compactValhallaRequest,
+  type ValhallaRelayAction,
+} from '@trek/shared';
 
 /**
  * Questions one user may put to the TREK Valhalla a minute, the browser and the server's
@@ -78,7 +83,7 @@ export class RoutingRelayService {
 
   /** Whether an address names the TREK Valhalla, whose questions go through here and nowhere else. */
   serves(base: string): boolean {
-    return base.trim().replace(/\/+$/, '') === this.config.valhallaUrl;
+    return stripTrailingSlashes(base.trim()) === this.config.valhallaUrl;
   }
 
   async ask(

@@ -7,16 +7,13 @@ import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { DateFormat, DistanceUnit, Place, WeekStart } from '../../types';
 import { normalizeTileUrl } from '../../utils/tileUrl';
-import {
-  defaultStyleForProvider,
-  getStylePresets,
-  normalizeStyleForProvider,
-  styleSettingKey,
-} from '../Map/glProviders';
+import { defaultStyleForProvider, styleSettingKey } from '../Map/glProviders';
 import {
   type MapProvider,
+  glStylePresetsFor,
   mapboxOffered,
   mapPresetsFor,
+  normalizeGlSelection,
   normalizeProvider,
   styleForProvider,
 } from '../Settings/mapSettingsModel';
@@ -127,7 +124,8 @@ export function useDefaultUserSettings({ errorMessage, previewCreatedAt }: Defau
   const [mapPreviewPlaces] = useState((): Place[] => [adminPreviewPlace(previewCreatedAt())]);
 
   const mapProvider = normalizeProvider(defaults.map_provider);
-  const glStylePresets = mapProvider === 'leaflet' ? [] : getStylePresets(mapProvider);
+  // MapLibre also offers its keywords: a default that follows the colour scheme, or the template above.
+  const glStylePresets = mapProvider === 'leaflet' ? [] : glStylePresetsFor(mapProvider, t);
   const styleKey: keyof Defaults = mapProvider === 'maplibre-gl' ? 'maplibre_style' : 'mapbox_style';
 
   const saveMapProvider = (nextProvider: MapProvider) => {
@@ -158,11 +156,11 @@ export function useDefaultUserSettings({ errorMessage, previewCreatedAt }: Defau
     }
   };
 
-  /** A typed style is normalized for the provider before it is saved. */
+  /** A typed style is normalized for the provider before it is saved; a MapLibre keyword stays. */
   const commitStyle = () => {
     // The style input never renders for leaflet; this only narrows the provider type.
     if (mapProvider === 'leaflet') return;
-    const nextStyle = normalizeStyleForProvider(mapProvider, mapboxStyle);
+    const nextStyle = normalizeGlSelection(mapProvider, mapboxStyle);
     setMapboxStyle(nextStyle);
     void save({ [styleKey]: nextStyle });
   };

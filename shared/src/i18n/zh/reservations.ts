@@ -14,6 +14,7 @@ const reservations: TranslationStrings = {
   'reservations.showFiles': '查看文件',
   'reservations.editTitle': '编辑预订',
   'reservations.status': '状态',
+  'reservations.bookingStatus': '预订状态',
   'reservations.datetime': '日期和时间',
   'reservations.startTime': '开始时间',
   'reservations.endTime': '结束时间',

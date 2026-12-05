@@ -20,7 +20,7 @@ export const PAGE_WIDTH = 'mx-auto w-full max-w-[1280px] px-4 sm:px-6'
 // photo is; without a cover the same dark ground keeps the hero one piece.
 const HERO_GROUND = 'linear-gradient(135deg, #0b1020 0%, #1e293b 55%, #334155 100%)' // theme-lint-disable: the hero's own ground under white type
 const HERO_SCRIM = 'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.28) 45%, rgba(0,0,0,0.74) 100%)' // theme-lint-disable: a scrim over a photo
-const GLASS = 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 font-semibold text-white backdrop-blur-md' // theme-lint-disable: glass over a photo
+export const GLASS = 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 font-semibold text-white backdrop-blur-md' // theme-lint-disable: glass over a photo
 
 interface TopBarProps {
   title: string
@@ -62,10 +62,12 @@ export interface HeroStat {
 interface HeroProps {
   trip: { title: string; description?: string | null; cover_image?: string | null; start_date?: string | null; end_date?: string | null }
   stats: HeroStat[]
+  /** One quiet action beside the stats, such as following a shared journey (#1669). */
+  action?: ReactNode
 }
 
 /** The trip as a postcard: its cover, its dates, its name, what the owner wrote about it, and how big it is. */
-export function SharedHero({ trip, stats }: HeroProps) {
+export function SharedHero({ trip, stats, action }: HeroProps) {
   const { locale } = useTranslation()
   const cover = coverSrc(trip.cover_image)
   const dates = formatDateRange(trip.start_date, trip.end_date, locale)
@@ -84,7 +86,7 @@ export function SharedHero({ trip, stats }: HeroProps) {
         {trip.description && (
           <p className="max-w-2xl whitespace-pre-line text-white/80 [overflow-wrap:anywhere]" style={fs(14.5, 'body')}>{trip.description}</p> // theme-lint-disable: white type over a photo
         )}
-        {stats.length > 0 && (
+        {(stats.length > 0 || action) && (
           <div className="mt-1 flex flex-wrap gap-2">
             {stats.map(s => (
               <span key={s.key} className={GLASS} style={fs(12, 'body')}>
@@ -92,6 +94,7 @@ export function SharedHero({ trip, stats }: HeroProps) {
                 <span className="font-medium text-white/80">{s.label}</span>
               </span>
             ))}
+            {action}
           </div>
         )}
       </div>

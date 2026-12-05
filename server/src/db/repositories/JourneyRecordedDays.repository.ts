@@ -67,9 +67,13 @@ export class JourneyRecordedDaysRepository extends TrekRepository<JourneyRecorde
       ]);
   }
 
-  /** The days a journey keeps, earliest first. */
+  /** The days a journey keeps, earliest first, the sources of one day in the order of their names. */
   async listForJourney(journeyId: number): Promise<JourneyRecordedDayRow[]> {
-    return await this.selectRows().where('d.journey_id', '=', journeyId).orderBy('d.local_date', 'asc').execute();
+    return await this.selectRows()
+      .where('d.journey_id', '=', journeyId)
+      .orderBy('d.local_date', 'asc')
+      .orderBy('d.source', 'asc')
+      .execute();
   }
 
   /** The version a journey keeps for one day of one source; undefined while it keeps none. */
@@ -110,6 +114,36 @@ export class JourneyRecordedDaysRepository extends TrekRepository<JourneyRecorde
       .returning('id')
       .executeTakeFirstOrThrow();
     return written.id;
+  }
+
+  /**
+   * Keeps several days in one statement, each replacing the version kept for
+   * its journey, day and source; a replaced day keeps its id and the time it
+   * was first taken over. Nothing is written for an empty list.
+   */
+  async upsertDays(days: readonly JourneyRecordedDayWrite[]): Promise<void> {
+    if (days.length === 0) return;
+    const now = dbNow();
+    await this.db()
+      .insertInto('journey_recorded_days')
+      .values(days.map((day) => ({ ...day, created_at: now, updated_at: now })))
+      .onConflict((oc) =>
+        oc.columns(['journey_id', 'local_date', 'source']).doUpdateSet((eb) => ({
+          source_kind: eb.ref('excluded.source_kind'),
+          utc_offset_minutes: eb.ref('excluded.utc_offset_minutes'),
+          window_from: eb.ref('excluded.window_from'),
+          window_to: eb.ref('excluded.window_to'),
+          segments: eb.ref('excluded.segments'),
+          point_count: eb.ref('excluded.point_count'),
+          distance_m: eb.ref('excluded.distance_m'),
+          content_hash: eb.ref('excluded.content_hash'),
+          truncated: eb.ref('excluded.truncated'),
+          fetched_at: eb.ref('excluded.fetched_at'),
+          imported_by: eb.ref('excluded.imported_by'),
+          updated_at: now,
+        })),
+      )
+      .execute();
   }
 
   /**

@@ -143,6 +143,7 @@ const packing: TranslationStrings = {
   'packing.bagLimit': 'حد الوزن',
   'packing.setBagLimit': 'تعيين حد',
   'packing.hideDone': 'إخفاء ما تم حزمه',
+  'packing.showDone': 'إظهار ما تم حزمه',
   'packing.detail.list': 'القائمة',
   'packing.detail.bag': 'الحقيبة',
   'packing.detail.visibility': 'مرئي لـ',

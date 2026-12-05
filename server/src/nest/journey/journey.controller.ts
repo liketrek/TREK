@@ -22,10 +22,13 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import type { User } from '../../types';
+import { forEachInOrder } from '../../utils/for-each-in-order';
+import { fileMatchesRasterType, rasterImageType } from '../../utils/media-format';
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { isDemoWriteBlocked, DEMO_WRITE_ERROR } from '../common/demo-write';
 import { StorageService } from '../storage/storage.service';
-import { StorageReleaseService } from '../storage/storage-release.service';
+import { JourneyGalleryService } from './journey-gallery.service';
+import { captureHintFrom } from './journey-capture-hint';
 import { JourneyService } from './journey.service';
 import { JourneyBookService } from './journey-book.service';
 import { JourneyPhotoCaptureService, type ProviderPhotoBatch, type ProviderPhotoTarget } from './journey-photo-capture.service';
@@ -37,7 +40,7 @@ import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import {
   JourneyAddTripDto, JourneyContributorAddDto, JourneyContributorUpdateDto, JourneyCreateDto,
-  JourneyEntryCreateDto, JourneyEntryPhotoUploadDto, JourneyEntryUpdateDto, JourneyGalleryVideoDto,
+  JourneyEntryCreateDto, JourneyEntryPhotoUploadDto, JourneyEntryUpdateDto, JourneyGalleryPhotoUploadDto, JourneyGalleryVideoDto,
   JourneyLinkPhotoDto, JourneyPhotosMoveDto, JourneyPhotoUpdateDto, JourneyPreferencesDto, JourneyProviderPhotosDto,
   JourneyReorderEntriesDto,
   JourneyReorderEntryPhotosDto, JourneyShareLinkDto, JourneyUpdateDto,
@@ -102,6 +105,7 @@ export function journeyImageFileFilter(allowedTypes: AllowedFileTypesService): O
       err.statusCode = 400;
       cb(err);
     };
+    if (ext && !rasterImageType(file.originalname)) return reject();
     // R1.5: multer's fileFilter is a callback API that cannot await, and the
     // allowed-extension list is now an async read. The decision runs in a
     // detached async function that always answers through `cb`; a rejection
@@ -178,17 +182,24 @@ export class JourneyController {
     private readonly photoLinks: JourneyPhotoLinksService,
     // Whether DEMO_MODE is on, read on every upload (refuseDemoUpload).
     private readonly env: RuntimeEnvService,
-    // What a deleted photo named, once its row is gone (#2924).
-    private readonly release: StorageReleaseService,
+    // Deleting a journey's photos: the right, the release of their files (#2924), the event.
+    private readonly gallery: JourneyGalleryService,
   ) {}
 
   /**
-   * Commit spooled multer files to their final uploads/journey location. On any
-   * failure: best-effort removal of both spool leftovers and already-committed
-   * names, then rethrow (500) — so a DB row never references a missing file.
+   * Check image bytes before committing the batch. On failure, remove spool
+   * leftovers and any already-committed objects before the error reaches the caller.
    */
-  private async commitJourneyUploads(files: Express.Multer.File[]): Promise<void> {
+  private async commitJourneyUploads(files: Express.Multer.File[], kind: 'photos' | 'video' = 'photos'): Promise<void> {
     try {
+      if (kind === 'photos') {
+        await forEachInOrder(files, async (file) => {
+          const contentType = rasterImageType(file.filename);
+          if (!contentType || !(await fileMatchesRasterType(file.path, contentType))) {
+            throw new HttpException({ error: 'Invalid image file' }, 400);
+          }
+        });
+      }
       for (const f of files) await this.storage.put('journey', f.filename, { tmpPath: f.path });
     } catch (err) {
       for (const f of files) {
@@ -336,8 +347,9 @@ export class JourneyController {
     // When and where the picture was taken is read from the file afterwards
     // (#1614). Detached, so the add never waits for it, and without the journey
     // refresh the provider adds send (#1587): the client uploads one file per
-    // request and reloads once after the last.
-    this.photoCapture.scheduleUpload(results, user.id);
+    // request and reloads once after the last. What the client read from a
+    // HEIC before converting it fills in what the file lost (#3120).
+    this.photoCapture.scheduleUpload(results, user.id, files.length === 1 ? captureHintFrom(body) : null);
     return { photos: results };
   }
 
@@ -373,7 +385,7 @@ export class JourneyController {
       cleanup();
       throw new HttpException({ error: 'No video uploaded' }, 400);
     }
-    await this.commitJourneyUploads(poster ? [video, poster] : [video]);
+    await this.commitJourneyUploads(poster ? [video, poster] : [video], 'video');
     const durationMs = body?.duration_ms != null ? Number(body.duration_ms) : null;
     const photo = await withRowId(entryId, (id) => this.journey.addPhoto(
       id,
@@ -464,29 +476,17 @@ export class JourneyController {
 
   @Delete('photos/:photoId')
   @ResponseContract(successResponseSchema)
-  async deletePhoto(@CurrentUser() user: User, @Param('photoId', rowId('Photo not found')) photoId: number) {
-    const photo = await this.journey.deletePhoto(photoId, user.id);
-    if (!photo) {
+  async deletePhoto(@CurrentUser() user: User, @Param('photoId', rowId('Photo not found')) photoId: number, @Headers('x-socket-id') socketId?: string) {
+    if (!(await this.gallery.deletePhoto(photoId, user.id, socketId))) {
       throw new HttpException({ error: 'Photo not found' }, 404);
     }
-    await this.releasePhoto(photo);
     return { success: true };
-  }
-
-  /**
-   * After a photo's row went: its file and its poster are queued for release,
-   * and go once no other row (another journey's photo, a journey cover) names
-   * them (#2924). The thumbnail derived from the file is the nightly thumbnail
-   * sweep's, which drops every thumb no photo row accounts for.
-   */
-  private async releasePhoto(photo: { file_path?: string | null; thumbnail_path?: string | null }): Promise<void> {
-    await this.release.releaseValues([photo.file_path, photo.thumbnail_path], { bare: 'journey' });
   }
 
   // ── Gallery (prefix /:id/gallery — before /:id) ─────────────────────────
   @Post(':id/gallery/photos')
   @UseInterceptors(FilesInterceptor('photos'))
-  async uploadGalleryPhotos(@CurrentUser() user: User, @Param('id') id: string, @UploadedFiles() files: Express.Multer.File[] | undefined) {
+  async uploadGalleryPhotos(@CurrentUser() user: User, @Param('id') id: string, @UploadedFiles() files: Express.Multer.File[] | undefined, @Body() body?: JourneyGalleryPhotoUploadDto) {
     this.refuseDemoUpload(user, files ?? []);
     if (!files?.length) {
       throw new HttpException({ error: 'No files uploaded' }, 400);
@@ -501,7 +501,8 @@ export class JourneyController {
     // An uploaded file carries its own EXIF; reading it is what puts the photo on
     // the map later. Detached, like the provider branch, but without its journey
     // refresh: one file per request would mean one reload per photo (#1587).
-    this.photoCapture.scheduleUpload(photos, user.id);
+    // A HEIC's capture, read by the client before converting it, goes along (#3120).
+    this.photoCapture.scheduleUpload(photos, user.id, files.length === 1 ? captureHintFrom(body) : null);
     return { photos };
   }
 
@@ -532,7 +533,7 @@ export class JourneyController {
       cleanup();
       throw new HttpException({ error: 'No video uploaded' }, 400);
     }
-    await this.commitJourneyUploads(poster ? [video, poster] : [video]);
+    await this.commitJourneyUploads(poster ? [video, poster] : [video], 'video');
     const durationMs = body?.duration_ms != null ? Number(body.duration_ms) : null;
     const photos = (await withRowId(id, (journeyId) => this.journey.uploadGalleryPhotos(journeyId, user.id, [{
       path: `journey/${video.filename}`,
@@ -559,12 +560,16 @@ export class JourneyController {
   @Delete(':id/gallery/:journeyPhotoId')
   @HttpCode(204)
   @ResponseContract(emptyResponseSchema)
-  async deleteGalleryPhoto(@CurrentUser() user: User, @Param('journeyPhotoId', rowId('Photo not found or not allowed')) journeyPhotoId: number): Promise<void> {
-    const photo = await this.journey.deleteGalleryPhoto(journeyPhotoId, user.id);
-    if (!photo) {
+  async deleteGalleryPhoto(
+    @CurrentUser() user: User,
+    @Param('id', rowId('Photo not found or not allowed')) id: number,
+    @Param('journeyPhotoId', rowId('Photo not found or not allowed')) journeyPhotoId: number,
+    @Headers('x-socket-id') socketId?: string,
+  ): Promise<void> {
+    // The path names the journey: a photo of another journey reads as missing.
+    if (!(await this.gallery.deleteFromGallery(id, [journeyPhotoId], user.id, socketId))?.length) {
       throw new HttpException({ error: 'Photo not found or not allowed' }, 404);
     }
-    await this.releasePhoto(photo);
   }
 
   // ── Journeys /:id ───────────────────────────────────────────────────────
@@ -794,7 +799,7 @@ export class JourneyController {
     if (!contributorId) {
       throw new HttpException({ error: 'user_id required' }, 400);
     }
-    if (!(await this.journey.addContributor(id, user.id, contributorId, (body.role as 'editor' | 'viewer') || 'viewer'))) {
+    if (!(await this.journey.addContributor(id, user.id, contributorId, body.role ?? 'viewer'))) {
       throw new HttpException({ error: 'Not allowed' }, 403);
     }
     return { success: true };
@@ -803,7 +808,7 @@ export class JourneyController {
   @Patch(':id/contributors/:userId')
   @ResponseContract(successResponseSchema)
   async updateContributor(@CurrentUser() user: User, @Param('id', rowId('Not allowed', 403)) id: number, @Param('userId', rowId('Not allowed', 403)) userId: number, @Body() body: JourneyContributorUpdateDto) {
-    if (!(await this.journey.updateContributorRole(id, user.id, userId, body.role as 'editor' | 'viewer'))) {
+    if (!(await this.journey.updateContributorRole(id, user.id, userId, body.role))) {
       throw new HttpException({ error: 'Not allowed' }, 403);
     }
     return { success: true };
@@ -865,6 +870,12 @@ export class JourneyController {
       newest_first: body.newest_first as boolean | undefined,
       share_plan: body.share_plan,
       share_recordings: body.share_recordings,
+      // Left out keeps what the link has, null takes it off (#2553).
+      password: body.password,
+      expires_at: body.expires_at,
+      // Comments and following by email (#1702, #1669): left out keeps what the link has.
+      allow_comments: body.allow_comments,
+      allow_subscriptions: body.allow_subscriptions,
     });
     if (!result) {
       throw new HttpException({ error: 'Not allowed' }, 403);

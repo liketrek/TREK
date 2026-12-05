@@ -376,6 +376,13 @@ const NUMERIC_KEYWORDS: ReadonlyArray<readonly [string, 'number' | 'string' | 'b
   ['nullable', 'boolean'],
 ];
 
+function looksLikeEmail(address: string): boolean {
+  const at = address.indexOf('@');
+  if (at < 1 || address.includes('@', at + 1) || /\s/.test(address)) return false;
+  const dot = address.indexOf('.', at + 2);
+  return dot >= 0 && dot < address.length - 1;
+}
+
 /**
  * Formats worth enforcing. An unlisted one would be advertised and never checked.
  *
@@ -384,7 +391,7 @@ const NUMERIC_KEYWORDS: ReadonlyArray<readonly [string, 'number' | 'string' | 'b
  * advertises a format nothing checks or throws inside the caller's validation.
  */
 const FORMAT_CHECKS = new Map<string, (v: string) => boolean>([
-  ['email', (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)],
+  ['email', looksLikeEmail],
   ['uuid', (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)],
   ['uri', (v) => /^[a-z][a-z0-9+.-]*:/i.test(v)],
   ['date-time', (v) => !Number.isNaN(Date.parse(v))],

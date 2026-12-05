@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'คำอธิบายและบันทึก',
+  'places.formContactSection': 'ข้อมูลติดต่อและไฟล์',
   'places.addPlace': 'เพิ่มสถานที่/กิจกรรม',
   'places.importFile': 'นำเข้าไฟล์',
   'places.trackIndicator': 'เส้นทางที่บันทึกไว้',
@@ -44,6 +46,7 @@ const places: TranslationStrings = {
   'places.unplanned': 'ไม่ได้วางแผน',
   'places.planned': 'วางแผนแล้ว',
   'places.filterTracks': 'แทร็ก',
+  'places.filterVisited': 'เยี่ยมชมแล้ว',
   'places.filterByRating': 'กรองตามคะแนน',
   'places.sortBy': 'เรียงตาม',
   'places.sortNewest': 'เพิ่มล่าสุด',
