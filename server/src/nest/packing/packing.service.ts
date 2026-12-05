@@ -429,6 +429,27 @@ export class PackingService {
     return (await this.enrichItems([await this.itemsRepo.findById(id)]))[0];
   }
 
+  /** Replace the bringers of a Common item without changing who may see it. */
+  async setBringers(tripId: string | number, itemId: number, userIds: number[], actingUserId: number) {
+    return this.uow.transactional(async () => {
+      const item = await this.itemsRepo.findVisibleInTrip(itemId, tripId, actingUserId);
+      if (!item || item.is_private !== 0) return null;
+      const roster = await this.tripRosterIds(tripId);
+      if (userIds.some((id) => !roster.has(id))) {
+        throw new DomainError(400, 'Every bringer must be a trip member');
+      }
+
+      // The Common item's owner is its first bringer in the UI. When omitted,
+      // release them the same way as the single-person removal on REST.
+      const selected = new Set(userIds);
+      const contributors = [...selected].filter((id) => id !== item.owner_id);
+      if (item.owner_id != null && !selected.has(item.owner_id)) await this.itemsRepo.clearOwner(itemId);
+      await this.contributorsRepo.deleteExcept(itemId, contributors);
+      await this.contributorsRepo.insertManyIgnore(itemId, contributors);
+      return (await this.enrichItems([await this.itemsRepo.findById(itemId)]))[0];
+    });
+  }
+
   /** True when the bag exists AND belongs to the trip — the referenced-id rule
    *  the FK cannot enforce (it only checks existence). */
   private async bagInTrip(tripId: string | number, bagId: number): Promise<boolean> {

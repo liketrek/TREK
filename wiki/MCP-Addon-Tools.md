@@ -16,6 +16,7 @@ Requires `packing:read` or `packing:write` scope. The Packing addon is listed as
 | `create_packing_item` | Add an item to the packing checklist with optional category. |
 | `update_packing_item` | Rename an item, change its category, or count how many of it are already packed. |
 | `set_packing_item_sharing` | Move an item between the three sharing tiers: `common` puts it in the pool the whole trip packs from, `personal` keeps it to its owner, `shared` covers the trip members in `recipient_ids`. Only the item's owner may change this. |
+| `set_packing_item_bringers` | Replace who brings a Common packing item with `user_ids`, including the original bringer in that list if they should stay. An empty list clears all bringers. Read the item's `owner_id` and `contributors` with `list_packing_items` for its current bringers. Sharing and recipients stay as they are. |
 | `toggle_packing_item` | Check or uncheck a packing item. |
 | `delete_packing_item` | Remove a packing item. |
 | `reorder_packing_items` | Set the display order of packing items within a trip. |
