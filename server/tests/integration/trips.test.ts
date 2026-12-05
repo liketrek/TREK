@@ -22,7 +22,7 @@ import { Trips } from '../../src/db/entities/Trips.entity';
 import { Users } from '../../src/db/entities/Users.entity';
 import { invalidatePermissionsCache } from '../../src/nest/permissions/permissions-cache';
 import { StorageService } from '../../src/nest/storage/storage.service';
-import { authCookie } from '../helpers/auth';
+import { authCookie, withSameOrigin } from '../helpers/auth';
 import { makeBudgetItem } from '../helpers/factories/budget';
 import type { FactoryOrm } from '../helpers/factories/context';
 import { makeDayAccommodation, makeDayAssignment, makeDayNote } from '../helpers/factories/itinerary';
@@ -1318,6 +1318,7 @@ describe('Trip cover upload parity', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', FIXTURE_IMG, 'cover.png');
     expect(res.status).toBe(201);
     expect(res.body.cover_image).toMatch(/^\/uploads\/covers\/[0-9a-f-]{36}\.png$/);
@@ -1332,6 +1333,7 @@ describe('Trip cover upload parity', () => {
     const first = await request(app)
       .post(`/api/trips/${trip.id}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', FIXTURE_IMG, 'one.jpg');
     const firstName = first.body.cover_image.replace('/uploads/covers/', '');
     expect(fsMod.existsSync(pathMod.join(coversDir, firstName))).toBe(true);
@@ -1339,6 +1341,7 @@ describe('Trip cover upload parity', () => {
     const second = await request(app)
       .post(`/api/trips/${trip.id}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', FIXTURE_IMG, 'two.jpg');
     expect(second.status).toBe(201);
     // Not in the request any more: the bytes stay until the release job, a day later, finds nothing naming them.
@@ -1362,6 +1365,7 @@ describe('Trip cover upload parity', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', Buffer.from('plain text'), { filename: 'doc.txt', contentType: 'text/plain' });
     expect(res.status).toBe(500);
   });
@@ -1372,6 +1376,7 @@ describe('Trip cover upload parity', () => {
     const res = await request(app)
       .post('/api/trips/999999/cover')
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', FIXTURE_IMG);
     expect(res.status).toBe(404);
     expect(res.body.error).toBe('Trip not found');

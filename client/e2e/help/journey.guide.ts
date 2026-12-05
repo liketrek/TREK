@@ -7,6 +7,7 @@ import { connectJournalDawarich, releaseJournalDawarich, STAY_DAY, writtenEntryI
 import { day } from '../dates'
 import { journeyGuides, journeyContext, journalGuides, journalContext, studioGuides, studioContext } from '../../src/help/contexts/journey'
 import type { HelpGuide } from '../../src/help/types'
+import { E2E_BASE_URL } from '../../playwright.config'
 
 /**
  * Actions for the two Journey screens, keyed by the ids in
@@ -718,6 +719,7 @@ const SCRIPTS: Record<string, GuideScript> = {
       const entry = await journalEntry(p, ASAKUSA)
       const grove = await filesImageFixture('arashiyama')
       await answer(await p.request.post(`/api/journeys/entries/${entry.id}/photos`, {
+        headers: { Origin: E2E_BASE_URL },
         multipart: { photos: { name: 'morning-light.jpg', mimeType: 'image/jpeg', buffer: readFileSync(grove) } },
       }), `add a second photo to "${ASAKUSA}"`)
       await openJournal(p)

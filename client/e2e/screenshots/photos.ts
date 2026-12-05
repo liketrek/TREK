@@ -1,6 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { E2E_BASE_URL } from '../../playwright.config';
 
 /**
  * Cover photos for the demo trips.
@@ -70,6 +71,7 @@ export async function setTripCover(api: APIRequestContext, tripId: number, key: 
   if (!file) return;
   const { readFileSync } = await import('node:fs');
   const res = await api.post(`/api/trips/${tripId}/cover`, {
+    headers: { Origin: E2E_BASE_URL },
     multipart: { cover: { name: `${key}.jpg`, mimeType: 'image/jpeg', buffer: readFileSync(file) } },
   });
   if (!res.ok()) console.warn(`cover for trip ${tripId} was refused: ${res.status()} ${await res.text()}`);

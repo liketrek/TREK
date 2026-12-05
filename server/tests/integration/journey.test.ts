@@ -9,7 +9,7 @@ import { JourneyPhotos } from '../../src/db/entities/JourneyPhotos.entity';
 import { TrekPhotos } from '../../src/db/entities/TrekPhotos.entity';
 import { invalidatePermissionsCache } from '../../src/nest/permissions/permissions-cache';
 import { StorageService } from '../../src/nest/storage/storage.service';
-import { authCookie } from '../helpers/auth';
+import { authCookie, withSameOrigin } from '../helpers/auth';
 import { jpegWithExif } from '../helpers/exif-jpeg';
 import { addJourneyContributor, makeJourney, makeJourneyEntry } from '../helpers/factories/journeys';
 import { findRow, upsertRow } from '../helpers/factories/rows';
@@ -1139,6 +1139,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/entries/${entry.id}/photos`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('photos', FIXTURE_IMG, 'PHOTO.JPG');
     expect(res.status).toBe(201);
     expect(res.body.photos).toHaveLength(1);
@@ -1159,6 +1160,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/entries/${entry.id}/photos`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('photos', fsMod.readFileSync(FIXTURE_IMG), { filename: 'noext', contentType: 'image/jpeg' });
     expect(res.status).toBe(201);
     expect(res.body.photos[0].file_path).toMatch(/^journey\/[0-9a-f-]{36}\.jpg$/);
@@ -1172,6 +1174,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/entries/${entry.id}/photos`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('photos', Buffer.from('plain text'), { filename: 'doc.txt', contentType: 'text/plain' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Only image files are allowed');
@@ -1184,6 +1187,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/${journey.id}/gallery/photos`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('photos', FIXTURE_IMG);
     expect(res.status).toBe(201);
     expect(res.body.photos.length).toBeGreaterThan(0);
@@ -1198,6 +1202,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/${journey.id}/gallery/photos`)
       .set('Cookie', authCookie(other.id))
+      .use(withSameOrigin)
       .attach('photos', FIXTURE_IMG);
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('Not allowed');
@@ -1214,6 +1219,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/${journey.id}/gallery/video`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('video', Buffer.from('fake video bytes'), { filename: 'clip.MP4', contentType: 'video/mp4' })
       .attach('poster', fsMod.readFileSync(FIXTURE_IMG), { filename: 'poster.png', contentType: 'image/png' });
     expect(res.status).toBe(201);
@@ -1230,6 +1236,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/${journey.id}/gallery/video`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('poster', fsMod.readFileSync(FIXTURE_IMG), { filename: 'poster.png', contentType: 'image/png' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('No video uploaded');
@@ -1245,6 +1252,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/${journey.id}/gallery/video`)
       .set('Cookie', authCookie(other.id))
+      .use(withSameOrigin)
       .attach('video', Buffer.from('fake video bytes'), { filename: 'clip.mp4', contentType: 'video/mp4' })
       .attach('poster', fsMod.readFileSync(FIXTURE_IMG), { filename: 'poster.png', contentType: 'image/png' });
     expect(res.status).toBe(403);
@@ -1261,6 +1269,7 @@ describe('Journey upload parity', () => {
     const res = await request(app)
       .post(`/api/journeys/${journey.id}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', FIXTURE_IMG);
     expect(res.status).toBe(200);
     expect(res.body.cover_image).toMatch(/^journey\/[0-9a-f-]{36}\.jpg$/);
@@ -1311,6 +1320,7 @@ describe('Journey upload parity', () => {
       const res = await request(app)
         .post(`/api/journeys/entries/${entry.id}/photos`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .attach('photos', phonePhoto(), { filename: 'PXL_20260530_135219.jpg', contentType: 'image/jpeg' });
       expect(res.status).toBe(201);
 
@@ -1328,6 +1338,7 @@ describe('Journey upload parity', () => {
       const res = await request(app)
         .post(`/api/journeys/${journey.id}/gallery/photos`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .attach('photos', phonePhoto(), { filename: 'PXL_20260530_135219.jpg', contentType: 'image/jpeg' });
       expect(res.status).toBe(201);
 
@@ -1344,6 +1355,7 @@ describe('Journey upload parity', () => {
       const res = await request(app)
         .post(`/api/journeys/${journey.id}/gallery/photos`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .attach(
           'photos',
           jpegWithExif({
@@ -1366,6 +1378,7 @@ describe('Journey upload parity', () => {
       const res = await request(app)
         .post(`/api/journeys/${journey.id}/gallery/photos`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .field('taken_at', '2026-05-30T13:52:19.000Z')
         .field('lat', '64.1466000')
         .field('lng', '-21.9426000')
@@ -1386,6 +1399,7 @@ describe('Journey upload parity', () => {
       const res = await request(app)
         .post(`/api/journeys/entries/${entry.id}/photos`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .field('taken_at', '2020-01-01T00:00:00.000Z')
         .field('lat', '64.1466000')
         .field('lng', '-21.9426000')
@@ -1408,6 +1422,7 @@ describe('Journey upload parity', () => {
       const res = await request(app)
         .post(`/api/journeys/${journey.id}/gallery/photos`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .field('taken_at', 'yesterday')
         .field('lat', '0')
         .field('lng', '0')

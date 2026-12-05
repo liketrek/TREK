@@ -16,7 +16,7 @@ import { Places } from '../../src/db/entities/Places.entity';
 import { DomainError } from '../../src/nest/common/domain-error';
 import { invalidatePermissionsCache } from '../../src/nest/permissions/permissions-cache';
 import { PlacesService } from '../../src/nest/places/places.service';
-import { authCookie } from '../helpers/auth';
+import { authCookie, withSameOrigin } from '../helpers/auth';
 import { makeBudgetItem } from '../helpers/factories/budget';
 import type { FactoryOrm } from '../helpers/factories/context';
 import { makeCategory, makePlace, makeTag } from '../helpers/factories/places';
@@ -700,6 +700,7 @@ describe('GPX Import', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/gpx`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', GPX_FIXTURE);
     expect(res.status).toBe(201);
     expect(res.body.places).toBeDefined();
@@ -729,6 +730,7 @@ describe('KML/KMZ Import', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/map`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', KML_FIXTURE);
 
     expect(res.status).toBe(201);
@@ -754,6 +756,7 @@ describe('KML/KMZ Import', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/map`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', KML_NESTED_FIXTURE);
 
     expect(res.status).toBe(201);
@@ -778,6 +781,7 @@ describe('KML/KMZ Import', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/map`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', KML_MALFORMED_FIXTURE);
 
     expect(res.status).toBe(400);
@@ -798,6 +802,7 @@ describe('KML/KMZ Import', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/map`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', nonUtf8Kml, 'non-utf8.kml');
 
     expect(res.status).toBe(201);
@@ -813,6 +818,7 @@ describe('KML/KMZ Import', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/map`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', KMZ_FIXTURE);
 
     expect(res.status).toBe(201);
@@ -827,6 +833,7 @@ describe('KML/KMZ Import', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/map`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', Buffer.from('not-a-zip-archive'), 'invalid.kmz');
 
     expect(res.status).toBe(400);
@@ -851,6 +858,7 @@ describe('GPX Import — edge cases', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/import/gpx`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', emptyGpx, { filename: 'empty.gpx', contentType: 'application/gpx+xml' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/no matching places/i);
@@ -1018,6 +1026,7 @@ describe('Custom place image upload', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/${place.id}/image`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('image', FIXTURE_JPEG);
     expect(res.status).toBe(200);
     expect(res.body.place.image_url).toMatch(/^\/uploads\/places\/[0-9a-f-]{36}\./);
@@ -1043,6 +1052,7 @@ describe('Custom place image upload', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/places/${place.id}/image`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('image', FIXTURE_PDF);
     expect(res.status).toBe(400);
   });
@@ -1295,6 +1305,7 @@ describe('A-H1 / A-M1 / B-H1 — verifyTripAccess parses once with toRowId (Task
       const res = await request(app)
         .post(`/api/trips/${spelled}/places/import/gpx`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .attach('file', GPX_FIXTURE);
       expect(res.status).toBe(404);
       expect(res.body).toEqual({ error: 'Trip not found' });

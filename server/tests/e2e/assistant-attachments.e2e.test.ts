@@ -23,6 +23,7 @@ import { BookingImportService } from '../../src/nest/booking-import/booking-impo
 import { DemoService } from '../../src/nest/common/demo.service';
 import { PermissionsService } from '../../src/nest/permissions/permissions.service';
 import { StorageService } from '../../src/nest/storage/storage.service';
+import { withSameOrigin } from '../helpers/auth';
 import { makeReservation } from '../helpers/factories/reservations';
 import { countRows, findRow, findRows } from '../helpers/factories/rows';
 import { setAddonEnabled } from '../helpers/factories/settings';
@@ -198,6 +199,7 @@ async function upload(path: string, userId: number, opts: UploadOpts = {}): Prom
   let req = request(nestApp.getHttpServer())
     .post(path)
     .set('Cookie', sessionCookie(userId))
+    .use(withSameOrigin)
     .field('locale', opts.locale ?? CTX.locale)
     .field('timeZone', CTX.timeZone);
   if (opts.threadId !== undefined) req = req.field('threadId', String(opts.threadId));

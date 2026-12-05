@@ -36,6 +36,7 @@ import { OpenAiResponsesClient } from '../../src/nest/ai-connections/providers/o
 import type { AiFetch } from '../../src/nest/ai-connections/providers/provider-http';
 import { withRequestContext } from '../../src/nest/database/request-context';
 import { JourneyBookEditService } from '../../src/nest/journey/journey-book-edit.service';
+import { withSameOrigin } from '../helpers/auth';
 import { makeJourney } from '../helpers/factories/journeys';
 import { setAddonEnabled } from '../helpers/factories/settings';
 import { makeUser } from '../helpers/factories/users';
@@ -270,6 +271,7 @@ function studioTab(journeyId: number, userId: number) {
     const upload = request(nestApp.getHttpServer())
       .post(`/api/journeys/${journeyId}/assistant/threads/${threadId}/renders/${requestId}`)
       .set('Cookie', sessionCookie(userId))
+      .use(withSameOrigin)
       .field('bookVersion', String(bookVersion))
       .field('spreadId', spreadId)
       .attach('image', PAGE, { filename: 'page.jpg', contentType: 'image/jpeg' });

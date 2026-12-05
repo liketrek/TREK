@@ -16,6 +16,7 @@ import { BudgetItems } from '../../src/db/entities/BudgetItems.entity';
 import { Reservations } from '../../src/db/entities/Reservations.entity';
 import { createLocalMcpServer, McpRegistryService } from '../../src/nest-mcp';
 import { withRequestContext } from '../../src/nest/database/request-context';
+import { withSameOrigin } from '../helpers/auth';
 import { makeBudgetItem } from '../helpers/factories/budget';
 import { makeCollabNote } from '../helpers/factories/collab';
 import { linkFile, makeTripFile } from '../helpers/factories/files';
@@ -155,7 +156,8 @@ describe('trip-scoped REST', () => {
     const upload = (fields: Record<string, string>) => {
       const req = request(app.getHttpServer())
         .post(`/api/trips/${chosen.id}/files`)
-        .set('Cookie', sessionCookie(owner.id));
+        .set('Cookie', sessionCookie(owner.id))
+        .use(withSameOrigin);
       for (const [key, value] of Object.entries(fields)) req.field(key, value);
       return req.attach('file', Buffer.from('%PDF-1.4 test'), 'ferry.pdf');
     };

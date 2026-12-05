@@ -11,7 +11,7 @@ import { Addons } from '../../src/db/entities/Addons.entity';
 import { CollectionPlaces } from '../../src/db/entities/CollectionPlaces.entity';
 import { Collections } from '../../src/db/entities/Collections.entity';
 import { StorageService } from '../../src/nest/storage/storage.service';
-import { authCookie } from '../helpers/auth';
+import { authCookie, withSameOrigin } from '../helpers/auth';
 import type { FactoryOrm } from '../helpers/factories/context';
 import { insertRow, upsertRow } from '../helpers/factories/rows';
 import { makeUser } from '../helpers/factories/users';
@@ -79,6 +79,7 @@ describe('Collection cover upload', () => {
     const res = await request(app)
       .post(`/api/addons/collections/${collectionId}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', FIXTURE_IMG, 'cover.png');
     expect(res.status).toBe(201);
     expect(res.body.cover_image).toMatch(/^\/uploads\/covers\/[0-9a-f-]{36}\.png$/);
@@ -104,6 +105,7 @@ describe('Collection cover upload', () => {
     const res = await request(app)
       .post(`/api/addons/collections/${collectionId}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', Buffer.from('plain text'), { filename: 'doc.txt', contentType: 'text/plain' });
     expect(res.status).toBe(500);
   });
@@ -118,6 +120,7 @@ describe('Collection place image upload', () => {
     const res = await request(app)
       .post(`/api/addons/collections/places/${placeId}/image`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('image', FIXTURE_IMG, 'photo.jpg');
     expect(res.status).toBe(200);
     expect(res.body.image_url).toMatch(/^\/uploads\/places\/[0-9a-f-]{36}\.jpg$/);
@@ -133,6 +136,7 @@ describe('Collection place image upload', () => {
     const res = await request(app)
       .post(`/api/addons/collections/places/${placeId}/image`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('image', Buffer.from('%PDF-1.4'), { filename: 'doc.pdf', contentType: 'application/pdf' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Only jpg, png, gif, webp images allowed');

@@ -11,7 +11,7 @@ import { buildApp } from '../../src/bootstrap';
 import { AuditLog } from '../../src/db/entities/AuditLog.entity';
 import { TripFiles } from '../../src/db/entities/TripFiles.entity';
 import { StorageService } from '../../src/nest/storage/storage.service';
-import { authCookie, authHeader, generateToken } from '../helpers/auth';
+import { authCookie, authHeader, generateToken, withSameOrigin } from '../helpers/auth';
 import type { FactoryOrm } from '../helpers/factories/context';
 import { findRows, updateRows } from '../helpers/factories/rows';
 import { setAppSetting } from '../helpers/factories/settings';
@@ -174,6 +174,7 @@ describe('File download path traversal', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_IMG);
     expect(upload.status).toBe(201);
     const fileId = upload.body.file.id;

@@ -37,6 +37,7 @@ import { MapsService } from '../../src/nest/maps/maps.service';
 import { PermissionsService } from '../../src/nest/permissions/permissions.service';
 import { WeatherService } from '../../src/nest/weather/weather.service';
 import { tourRouteCard } from '../helpers/assistant-tour-cards';
+import { withSameOrigin } from '../helpers/auth';
 import { makeBudgetItem } from '../helpers/factories/budget';
 import { makeCollabMessage } from '../helpers/factories/collab';
 import { makeDayAssignment } from '../helpers/factories/itinerary';
@@ -222,6 +223,7 @@ async function upload(path: string, userId: number, fileName: string): Promise<A
   const req = request(nestApp.getHttpServer())
     .post(path)
     .set('Cookie', sessionCookie(userId))
+    .use(withSameOrigin)
     .field('locale', CTX.locale)
     .field('timeZone', CTX.timeZone)
     .attach('file', Buffer.from('%PDF-1.4\n'), { filename: fileName, contentType: 'application/pdf' });

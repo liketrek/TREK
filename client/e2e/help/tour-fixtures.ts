@@ -8,6 +8,7 @@ import { clearNotices } from '../screenshots/shot';
 import { seededTrip } from './fixtures';
 import { dismissReleaseNotice, settle } from './guide';
 import { closeDayDetails, selectDay } from './trip-shared';
+import { E2E_BASE_URL } from '../../playwright.config';
 
 /**
  * The demo data every Tours help picture runs on.
@@ -1627,6 +1628,7 @@ export async function ensureToursFixtures(api: APIRequestContext): Promise<Tours
       const file = await tourGpxFixture('seceda');
       await json(
         await api.post(`/api/trips/${tripId}/tours/import/gpx`, {
+          headers: { Origin: E2E_BASE_URL },
           multipart: {
             file: { name: TOUR_GPX.seceda.file, mimeType: 'application/gpx+xml', buffer: readFileSync(file) },
             tour_type: 'hike',
@@ -1771,6 +1773,7 @@ export async function ensureTourRecording(api: APIRequestContext): Promise<numbe
     writeFileSync(file, recordedGpx(TOUR_NAMES.inariRecording, line, localTime(day(-5), '07:42', 9), 0.55, 20));
     await json(
       await api.post(`/api/trips/${japan.tripId}/tours/import/gpx`, {
+        headers: { Origin: E2E_BASE_URL },
         multipart: {
           file: { name: 'fushimi-inari-recorded.gpx', mimeType: 'application/gpx+xml', buffer: readFileSync(file) },
           tour_type: 'hike',

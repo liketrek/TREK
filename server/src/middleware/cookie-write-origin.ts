@@ -3,6 +3,7 @@ import { isSameHostOrigin } from '../nest/common/same-origin';
 import type { Request, RequestHandler } from 'express';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const FORM_CONTENT_TYPES = new Set(['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain']);
 const ORIGIN_HEADER = /^https?:\/\/[^\s,\\/?#@%]+$/i;
 
 function httpOrigin(value: string | undefined): URL | null {
@@ -19,7 +20,9 @@ function sourceOrigin(headers: Request['headers']): URL | null {
 }
 
 function hasBrowserContext(headers: Request['headers']): boolean {
-  return ['origin', 'referer', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest'].some(
+  const contentType = headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase();
+  if (contentType && FORM_CONTENT_TYPES.has(contentType)) return true;
+  return ['origin', 'referer', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest', 'sec-fetch-user'].some(
     (name) => headers[name] !== undefined,
   );
 }
@@ -34,8 +37,8 @@ export function requireCookieWriteOrigin(
     const cookies = req.cookies as Record<string, unknown> | undefined;
     if (SAFE_METHODS.has(req.method) || !cookies?.trek_session || !hasBrowserContext(req.headers)) return next();
 
-    // URLSession and scripts can send a session cookie explicitly without
-    // browser headers. Browser writes must have a trusted Origin or Referer.
+    // Native JSON calls can carry a session cookie without browser headers.
+    // Forms need a trusted Origin or Referer even without Fetch Metadata.
     const source = sourceOrigin(req.headers);
     if (
       source &&

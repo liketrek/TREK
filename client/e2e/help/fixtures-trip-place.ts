@@ -1,6 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { coverFixture, seededTrip } from './fixtures';
+import { E2E_BASE_URL } from '../../playwright.config';
 
 /**
  * What the place card's own guides need beyond the shared fixtures: a photo
@@ -38,6 +39,7 @@ export async function ensurePlacePhoto(api: APIRequestContext): Promise<void> {
   const id = await placeId(api, PHOTO_PLACE);
   if ((await tripFiles(api)).some((f) => f.original_name === PHOTO_FILE && f.place_id === id)) return;
   const res = await api.post(`/api/trips/${tripId}/files`, {
+    headers: { Origin: E2E_BASE_URL },
     multipart: {
       file: { name: PHOTO_FILE, mimeType: 'image/jpeg', buffer: readFileSync(await coverFixture()) },
       place_id: String(id),

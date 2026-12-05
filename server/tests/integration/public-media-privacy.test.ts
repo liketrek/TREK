@@ -13,7 +13,7 @@ import { Addons } from '../../src/db/entities/Addons.entity';
 import { JourneyPhotos } from '../../src/db/entities/JourneyPhotos.entity';
 import { Photos } from '../../src/db/entities/Photos.entity';
 import { TrekPhotos } from '../../src/db/entities/TrekPhotos.entity';
-import { authCookie, generateToken } from '../helpers/auth';
+import { authCookie, generateToken, withSameOrigin } from '../helpers/auth';
 import { jpegWithExif } from '../helpers/exif-jpeg';
 import { makeJourney } from '../helpers/factories/journeys';
 import { findRow, insertRow, upsertRow } from '../helpers/factories/rows';
@@ -65,6 +65,7 @@ async function uploadGalleryPhoto(userId: number, journeyId: number): Promise<{ 
   const res = await request(app)
     .post(`/api/journeys/${journeyId}/gallery/photos`)
     .set('Cookie', authCookie(userId))
+    .use(withSameOrigin)
     .attach('photos', phonePhoto(), { filename: 'PXL_20260530_135219.jpg', contentType: 'image/jpeg' });
   expect(res.status).toBe(201);
   const filePath = res.body.photos[0].file_path as string;
@@ -166,6 +167,7 @@ describe('Journey media format', () => {
       await request(app)
         .post(`/api/journeys/${journey.id}/gallery/photos`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .attach('photos', Buffer.from('not an image'), { filename, contentType: 'image/png' })
         .expect(400);
 
@@ -202,6 +204,7 @@ describe('/uploads/journey', () => {
     const cover = await request(app)
       .post(`/api/journeys/${journey.id}/cover`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('cover', phonePhoto(), { filename: 'cover.jpg', contentType: 'image/jpeg' });
     expect(cover.status).toBe(200);
     const coverName = (cover.body.cover_image as string).replace(/^journey\//, '');

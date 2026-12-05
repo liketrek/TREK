@@ -7,6 +7,7 @@ import { openTrip, modal } from './trip-shared'
 import { RAMEN, RECEIPT_FILE, receiptFixture, removeReceiptFiles } from './fixtures-trip-costs'
 import { tripCostsContext, tripCostsGuides } from '../../src/help/contexts/tripCosts'
 import type { HelpGuide } from '../../src/help/types'
+import { E2E_BASE_URL } from '../../playwright.config'
 
 /**
  * Actions for the Costs tab of a trip, keyed by the ids in
@@ -211,6 +212,7 @@ async function ensureVoucher(page: Page): Promise<void> {
   const { files = [] } = (await res.json()) as { files?: { original_name: string }[] }
   if (files.some(f => f.original_name === VOUCHER)) return
   const uploaded = await page.request.post(`/api/trips/${tripId}/files`, {
+    headers: { Origin: E2E_BASE_URL },
     multipart: { file: { name: VOUCHER, mimeType: 'application/pdf', buffer: readFileSync(filesPdfFixture('JR-Pass-voucher')) } },
   })
   if (!uploaded.ok()) throw new Error(`could not upload ${VOUCHER}: ${uploaded.status()} ${await uploaded.text()}`)

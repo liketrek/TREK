@@ -7,6 +7,7 @@ import { toggleAddon } from './external'
 import { mockInstanceConnection, AI_KEY } from './fixtures-assistant'
 import { adminContext, adminTabContexts, adminGuides } from '../../src/help/contexts/admin'
 import type { HelpGuide } from '../../src/help/types'
+import { E2E_BASE_URL } from '../../playwright.config'
 
 /**
  * Actions for the admin screens, keyed by the ids in `src/help/contexts/admin.ts`.
@@ -709,6 +710,7 @@ const SCRIPTS: Record<string, GuideScript> = {
     guide: guide('install-plugin'),
     start: async p => {
       const upload = await p.request.post('/api/admin/plugins/upload', {
+        headers: { Origin: E2E_BASE_URL },
         multipart: { file: { name: 'trip-doctor.tar.gz', mimeType: 'application/gzip', buffer: pluginPackage() } },
       })
       if (!upload.ok()) throw new Error(`could not upload the plugin: ${upload.status()} ${await upload.text()}`)

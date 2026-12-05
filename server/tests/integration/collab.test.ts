@@ -8,7 +8,7 @@
 import { buildApp } from '../../src/bootstrap';
 import { StorageReleaseQueue } from '../../src/db/entities/StorageReleaseQueue.entity';
 import { CollabService } from '../../src/nest/collab/collab.service';
-import { authCookie, generateToken } from '../helpers/auth';
+import { authCookie, generateToken, withSameOrigin } from '../helpers/auth';
 import { findRow } from '../helpers/factories/rows';
 import { addTripMember, makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
@@ -178,6 +178,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     expect(upload.status).toBe(201);
     expect(upload.body.file).toBeDefined();
@@ -200,6 +201,7 @@ describe('Collab notes', () => {
       const res = await request(app)
         .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
         .set('Cookie', authCookie(user.id))
+        .use(withSameOrigin)
         .attach('file', svgPath);
       expect(res.status).toBe(400);
     } finally {
@@ -220,6 +222,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     const fileId = upload.body.file.id;
 
@@ -243,6 +246,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     expect(upload.status).toBe(201);
 
@@ -267,6 +271,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     const fileId = upload.body.file.id;
     const diskName = path.basename(upload.body.file.filename);
@@ -296,6 +301,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     const diskName = path.basename(upload.body.file.filename);
     expect(fs.existsSync(path.join(uploadsDir, diskName))).toBe(true);
@@ -323,6 +329,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     expect(upload.status).toBe(201);
 
@@ -344,6 +351,7 @@ describe('Collab notes', () => {
     await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
 
     const list = await request(app).get(`/api/trips/${trip.id}/collab/notes`).set('Cookie', authCookie(user.id));
@@ -368,6 +376,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     const fileUrl = upload.body.file.url;
 
@@ -397,6 +406,7 @@ describe('Collab notes', () => {
     const upload = await request(app)
       .post(`/api/trips/${trip.id}/collab/notes/${noteId}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', FIXTURE_PDF);
     const fileUrl = upload.body.file.url;
 

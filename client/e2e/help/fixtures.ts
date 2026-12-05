@@ -182,6 +182,7 @@ export async function ensureJourneyFixtures(api: APIRequestContext): Promise<num
   }
   const photo = await coverFixture()
   const upload = await api.post(`/api/journeys/entries/${skeletons[0].id}/photos`, {
+    headers: { Origin: E2E_BASE_URL },
     multipart: { photos: { name: 'asakusa.jpg', mimeType: 'image/jpeg', buffer: readFileSync(photo) } },
   })
   if (!upload.ok()) throw new Error(`could not upload the entry photo: ${upload.status()} ${await upload.text()}`)
@@ -373,6 +374,7 @@ export async function ensureTrack(api: APIRequestContext, tripId: number, id: ke
   const places = Array.isArray(body) ? body : (body.places ?? [])
   if (places.some(p => p.name === WALKS[id].name)) return
   const imported = await api.post(`/api/trips/${tripId}/places/import/gpx`, {
+    headers: { Origin: E2E_BASE_URL },
     multipart: {
       file: { name: `${id}.gpx`, mimeType: 'application/gpx+xml', buffer: readFileSync(gpxFixture(id)) },
       importWaypoints: 'true', importRoutes: 'true', importTracks: 'true',
@@ -1229,6 +1231,7 @@ export async function ensureBookingsFixtures(api: APIRequestContext): Promise<vo
   const { files = [] } = (await filesRes.json()) as { files?: { original_name: string }[] }
   if (!files.some(f => f.original_name === UNATTACHED_FILE)) {
     const uploaded = await api.post(`/api/trips/${tripId}/files`, {
+      headers: { Origin: E2E_BASE_URL },
       multipart: {
         file: { name: UNATTACHED_FILE, mimeType: 'application/pdf', buffer: readFileSync(bookingPdfFixture('kyoto-vouchers')) },
         description: 'Kyoto vouchers',
@@ -1858,6 +1861,7 @@ async function uploadTripFile(
   fields: Record<string, string> = {},
 ): Promise<number> {
   const res = await api.post(`/api/trips/${tripId}/files`, {
+    headers: { Origin: E2E_BASE_URL },
     multipart: {
       file: { name: doc.name, mimeType: doc.mimeType, buffer: readFileSync(await doc.from()) },
       ...fields,
@@ -1902,6 +1906,7 @@ export async function ensureFilesFixtures(api: APIRequestContext): Promise<void>
     const note = notes.find(n => n.title === COLLAB_NOTE)
     if (!note) throw new Error(`fixture collab note "${COLLAB_NOTE}" is missing`)
     const attached = await api.post(`/api/trips/${tripId}/collab/notes/${note.id}/files`, {
+      headers: { Origin: E2E_BASE_URL },
       multipart: {
         file: { name: COLLAB_ATTACHMENT, mimeType: 'image/png', buffer: readFileSync(await filesImageFixture('jr-pass-map')) },
       },

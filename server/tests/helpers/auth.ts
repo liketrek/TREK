@@ -7,6 +7,7 @@
 import { TEST_CONFIG } from './test-config';
 
 import jwt from 'jsonwebtoken';
+import type { Test } from 'supertest';
 
 /** Signs a JWT for the given user ID using the test secret. */
 export function generateToken(userId: number, extraClaims: Record<string, unknown> = {}): string {
@@ -27,4 +28,9 @@ export function authCookie(userId: number): string {
  */
 export function authHeader(userId: number): Record<string, string> {
   return { Authorization: `Bearer ${generateToken(userId)}` };
+}
+
+/** Browser form submissions tell TREK which origin initiated the request. */
+export function withSameOrigin(test: Test): void {
+  test.set({ Host: 'trek.test', Origin: 'http://trek.test' });
 }

@@ -9,7 +9,7 @@
 import { buildApp } from '../../src/bootstrap';
 import * as backupService from '../../src/nest/backup/backup.impl';
 import { DEFAULT_BACKUPS_ROOT } from '../../src/nest/storage/storage-paths';
-import { authCookie } from '../helpers/auth';
+import { authCookie, withSameOrigin } from '../helpers/auth';
 import { makeAdmin, makeUser } from '../helpers/factories/users';
 import { resetDatabase } from '../helpers/reset-database';
 import { resetRateLimits } from '../helpers/test-db';
@@ -366,6 +366,7 @@ describe('Backup upload-restore', () => {
     const res = await request(app)
       .post('/api/backup/upload-restore')
       .set('Cookie', authCookie(admin.id))
+      .use(withSameOrigin)
       .attach('backup', fakeZipBuffer, { filename: 'test-restore.zip', contentType: 'application/zip' });
 
     expect(res.status).toBe(200);
@@ -396,6 +397,7 @@ describe('Backup upload-restore', () => {
     const res = await request(app)
       .post('/api/backup/upload-restore')
       .set('Cookie', authCookie(admin.id))
+      .use(withSameOrigin)
       .attach('backup', fakeZipBuffer, { filename: 'bad-restore.zip', contentType: 'application/zip' });
 
     expect(res.status).toBe(400);

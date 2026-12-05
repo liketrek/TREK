@@ -16,6 +16,7 @@
 import { buildApp } from '../../src/bootstrap';
 import { Places } from '../../src/db/entities/Places.entity';
 import { HikePlanService } from '../../src/nest/tours/hike-plan.service';
+import { withSameOrigin } from '../helpers/auth';
 import { makePlace } from '../helpers/factories/places';
 import { countRows, findRow } from '../helpers/factories/rows';
 import { setAddonEnabled } from '../helpers/factories/settings';
@@ -168,6 +169,7 @@ async function upload(path: string, userId: number, fileName: string, text: stri
   const req = request(nestApp.getHttpServer())
     .post(path)
     .set('Cookie', sessionCookie(userId))
+    .use(withSameOrigin)
     .field('locale', CTX.locale)
     .field('timeZone', CTX.timeZone)
     .attach('file', Buffer.from(text, 'utf8'), { filename: fileName, contentType: 'application/gpx+xml' });

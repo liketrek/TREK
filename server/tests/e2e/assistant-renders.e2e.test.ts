@@ -15,6 +15,7 @@ import { buildApp } from '../../src/bootstrap';
 import { JourneyPhotos } from '../../src/db/entities/JourneyPhotos.entity';
 import { TrekPhotos } from '../../src/db/entities/TrekPhotos.entity';
 import { AssistantRenderRegistry, type PageImage } from '../../src/nest/assistant/assistant-render.registry';
+import { withSameOrigin } from '../helpers/auth';
 import { addJourneyContributor, makeJourney } from '../helpers/factories/journeys';
 import { insertRow } from '../helpers/factories/rows';
 import { setAddonEnabled } from '../helpers/factories/settings';
@@ -84,7 +85,7 @@ interface Upload {
 
 function upload(u: Upload) {
   const path = `/api/journeys/${u.journeyId}/assistant/threads/${u.threadId ?? 4}/renders/${u.requestId}`;
-  let req = request(nestApp.getHttpServer()).post(path).set('Cookie', sessionCookie(u.userId));
+  let req = request(nestApp.getHttpServer()).post(path).set('Cookie', sessionCookie(u.userId)).use(withSameOrigin);
   for (const [key, value] of Object.entries(u.fields ?? { bookVersion: '3', spreadId: 'sp-2' })) {
     req = req.field(key, value);
   }

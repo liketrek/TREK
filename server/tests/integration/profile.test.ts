@@ -5,7 +5,7 @@
 import { buildApp } from '../../src/bootstrap';
 import { StorageReleaseQueue } from '../../src/db/entities/StorageReleaseQueue.entity';
 import { Users } from '../../src/db/entities/Users.entity';
-import { authCookie } from '../helpers/auth';
+import { authCookie, withSameOrigin } from '../helpers/auth';
 import { findRow, insertRow } from '../helpers/factories/rows';
 import { makeTrip } from '../helpers/factories/trips';
 import { makeAdmin, makeUser } from '../helpers/factories/users';
@@ -124,6 +124,7 @@ describe('Avatar', () => {
     const res = await request(app)
       .post('/api/auth/avatar')
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('avatar', FIXTURE_JPEG);
     expect(res.status).toBe(200);
     expect(res.body.avatar_url).toBeDefined();
@@ -139,6 +140,7 @@ describe('Avatar', () => {
     const res = await request(app)
       .post('/api/auth/avatar')
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('avatar', FIXTURE_JPEG);
     expect(res.status).toBe(200);
     const first = pathMod.basename(res.body.avatar_url);
@@ -149,6 +151,7 @@ describe('Avatar', () => {
     const second = await request(app)
       .post('/api/auth/avatar')
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('avatar', FIXTURE_JPEG);
     expect(second.status).toBe(200);
     const secondName = pathMod.basename(second.body.avatar_url);
@@ -163,6 +166,7 @@ describe('Avatar', () => {
     const res = await request(app)
       .post('/api/auth/avatar')
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('avatar', FIXTURE_PDF);
     // multer fileFilter rejects non-image types (cb(null, false) → req.file undefined → 400)
     expect(res.status).toBe(400);
@@ -173,6 +177,7 @@ describe('Avatar', () => {
     const res = await request(app)
       .post('/api/auth/avatar')
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('avatar', Buffer.from('not an image'), { filename: 'avatar.png', contentType: 'image/png' });
 
     expect(res.status).toBe(400);
@@ -182,7 +187,11 @@ describe('Avatar', () => {
   it('PROFILE-005 — DELETE /api/auth/avatar clears avatar_url', async () => {
     const { user } = await makeUser(orm);
     // Upload first
-    await request(app).post('/api/auth/avatar').set('Cookie', authCookie(user.id)).attach('avatar', FIXTURE_JPEG);
+    await request(app)
+      .post('/api/auth/avatar')
+      .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
+      .attach('avatar', FIXTURE_JPEG);
 
     const res = await request(app).delete('/api/auth/avatar').set('Cookie', authCookie(user.id));
     expect(res.status).toBe(200);
@@ -309,6 +318,7 @@ describe('Demo mode protections', () => {
       const res = await request(app)
         .post('/api/auth/avatar')
         .set('Cookie', authCookie(demoUser.id))
+        .use(withSameOrigin)
         .attach('avatar', FIXTURE_JPEG);
       expect(res.status).toBe(403);
     } finally {
