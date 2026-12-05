@@ -128,6 +128,10 @@ export const packingAddContributorRequestSchema = z.object({
 });
 export type PackingAddContributorRequest = z.infer<typeof packingAddContributorRequestSchema>;
 
+export const packingSetBringersRequestSchema = z.object({
+  user_ids: z.array(idSchema).describe('User IDs of the trip members who bring this item'),
+});
+
 export const packingUpdateItemRequestSchema = z.object({
   name: z.string().optional(),
   // The legacy route accepted both boolean and 0/1 for checked — both stay valid.

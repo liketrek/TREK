@@ -23,6 +23,7 @@ import {
   packingCreateBagRequestSchema,
   packingCreateItemRequestSchema,
   packingListItemsRequestSchema,
+  packingSetBringersRequestSchema,
   packingSetSharingRequestSchema,
   packingUpdateBagRequestSchema,
   packingUpdateItemRequestSchema,
@@ -299,7 +300,7 @@ export class PackingMcp {
     inputSchema: {
       tripId: idSchema,
       itemId: idSchema,
-      user_ids: z.array(idSchema).describe('User IDs of the trip members who bring this item'),
+      ...packingSetBringersRequestSchema.shape,
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: packingAddonOn,

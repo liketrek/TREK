@@ -441,30 +441,7 @@ export const tripSyncManager = {
         await cacheFilesForTrip(trip.id, files).catch(console.error)
       }
 
-      // 3) Map tiles — awaited, and only when the user opted to store them. The
-      // places go with every run: "prepared" has to mean the offline search
-      // works, and the tile switch is about tens of megabytes of imagery, not
-      // about the megabyte a trip's places cost.
-      {
-        const wantTiles = getOfflinePrefs().cacheTiles
-        const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
-        const cartoKey = useSettingsStore.getState().settings.carto_api_key || undefined
-        i = 0
-        for (const trip of prepared) {
-          if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
-          // Reported only when there is a tile phase to report. The place
-          // prefetch rides along quietly, the way it always did — it is a
-          // megabyte, not the tens the progress bar exists for.
-          if (wantTiles) onProgress?.({ phase: 'tiles', current: ++i, total: prepared.length, label: trip.title })
-          const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
-          if (wantTiles) {
-            await prefetchTilesForTrip(trip.id, places, tileUrl, true, cartoKey).catch(console.error)
-          }
-          await prefetchPlacesForTrip(trip.id, places, true).catch(console.error)
-        }
-      }
-
-      if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
+      if (!(await prepareOfflineMaps(prepared, onProgress))) return { status: 'skipped', reason: 'signed-out' }
       onProgress?.({ phase: 'done', current: prepared.length, total: prepared.length })
       return { status: 'done', trips: prepared.length }
     } finally {
@@ -476,6 +453,27 @@ export const tripSyncManager = {
   _resetSyncing(): void {
     _syncing = false
   },
+}
+
+// Download tiles only when requested, but always cache the places needed for offline search.
+async function prepareOfflineMaps(trips: Trip[], onProgress?: (p: PrepareProgress) => void): Promise<boolean> {
+  const wantTiles = getOfflinePrefs().cacheTiles
+  const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
+  const cartoKey = useSettingsStore.getState().settings.carto_api_key || undefined
+  let i = 0
+  for (const trip of trips) {
+    if (!isAuthed()) return false
+    // Reported only when there is a tile phase to report. The place
+    // prefetch rides along quietly, the way it always did — it is a
+    // megabyte, not the tens the progress bar exists for.
+    if (wantTiles) onProgress?.({ phase: 'tiles', current: ++i, total: trips.length, label: trip.title })
+    const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
+    if (wantTiles) {
+      await prefetchTilesForTrip(trip.id, places, tileUrl, true, cartoKey).catch(console.error)
+    }
+    await prefetchPlacesForTrip(trip.id, places, true).catch(console.error)
+  }
+  return isAuthed()
 }
 
 async function prepareOfflineUi(): Promise<void> {
