@@ -96,11 +96,11 @@ export function startNativeApp(): void {
     if (isEffectivelyOffline()) return;
     // Not refreshed this time is no harm: the next launch tries again. An app
     // older than the offline copy has no such method, which is no failure.
-    keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language, isNativeAndroid()).catch(
-      (err: unknown) => {
-        if (!isUnimplemented(err)) reportNativeFailure(err);
-      }
-    );
+    keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language, {
+      nativeStore: isNativeAndroid(),
+    }).catch((err: unknown) => {
+      if (!isUnimplemented(err)) reportNativeFailure(err);
+    });
   }, OFFLINE_SHELL_DELAY_MS);
 }
 

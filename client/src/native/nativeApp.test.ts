@@ -154,14 +154,14 @@ describe('startNativeApp', () => {
     startNativeApp();
     expect(keepOfflineShellFresh).not.toHaveBeenCalled();
     vi.advanceTimersByTime(15_000);
-    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toBe(false);
+    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toEqual({ nativeStore: false });
   });
 
   it('refreshes it on Android too, into the store of the app', () => {
     vi.mocked(isNativeAndroid).mockReturnValue(true);
     startNativeApp();
     vi.advanceTimersByTime(15_000);
-    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toBe(true);
+    expect(vi.mocked(keepOfflineShellFresh).mock.calls[0]?.[2]).toEqual({ nativeStore: true });
   });
 
   it('skips the refresh while offline', () => {

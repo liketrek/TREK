@@ -405,6 +405,9 @@ export const tripSyncManager = {
     if (skipped) return skipped
     _syncing = true
     try {
+      // A trip must not gain a sync timestamp or a pin if its iOS UI is unavailable.
+      await prepareOfflineUi()
+      if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
       const candidates = await offlineTripCandidates(selectedTrip)
       const total = candidates.length
       const prepared: Trip[] = []
@@ -461,7 +464,6 @@ export const tripSyncManager = {
         }
       }
 
-      await prepareOfflineUi()
       if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
       onProgress?.({ phase: 'done', current: prepared.length, total: prepared.length })
       return { status: 'done', trips: prepared.length }
@@ -479,7 +481,7 @@ export const tripSyncManager = {
 async function prepareOfflineUi(): Promise<void> {
   // The trip bundle is unusable on iOS if WebKit cannot load the planner itself.
   if (!isAuthed() || !isNativeIos()) return
-  const ready = await keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language)
+  const ready = await keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language, { verifyAssets: true })
   if (!ready) throw new Error('The offline app could not be cached')
 }
 
