@@ -1,11 +1,11 @@
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, FileText } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../../../i18n';
 import { SoftPill } from '../../Planner/planParts';
 import CustomSelect from '../../shared/CustomSelect';
 import { INPUT, LABEL } from '../../shared/dialogParts';
 import { fs } from '../../shared/DialogShell';
-import { FoldButton, InfoDot, TourNotice, TourSection } from '../tourParts';
+import { FoldButton, InfoDot, RailCard, TourNotice, TourSection } from '../tourParts';
 import { HikingPreferencesField } from './HikingPreferencesField';
 import { TOUR_DURATION_INPUT_MAX_LENGTH, formatTourDuration, parseTourDuration } from './tourDurationInput';
 import type { TourPlannerController } from './useTourPlanner';
@@ -59,11 +59,11 @@ function FieldError({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-export function TourNameField({ planner, locked }: TourFieldProps) {
+export function TourNameField({ planner, locked, inHeader = false }: TourFieldProps & { inHeader?: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="min-w-0">
-      <label className={LABEL} htmlFor="tour-planner-name">
+      <label className={inHeader ? 'sr-only' : LABEL} htmlFor="tour-planner-name">
         {t('tours.planner.name')}
       </label>
       <input
@@ -85,7 +85,7 @@ export function TourNameField({ planner, locked }: TourFieldProps) {
             ski: t('tours.planner.namePlaceholder.ski'),
           }[planner.tourType]
         }
-        className={INPUT}
+        className={`${INPUT}${inHeader ? ' font-medium' : ''}`}
       />
     </div>
   );
@@ -338,7 +338,8 @@ export function TourDetailsSection({
   planner,
   locked,
   onDifficultyChange,
-}: TourFieldProps & { onDifficultyChange: (value: Difficulty) => void }) {
+  framed = false,
+}: TourFieldProps & { onDifficultyChange: (value: Difficulty) => void; framed?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(readDetailsOpen);
   const forcedOpen =
@@ -352,33 +353,43 @@ export function TourDetailsSection({
     setOpen(next);
     writeDetailsOpen(next);
   };
+  const title = t('tours.planner.details');
+  const toggleLabel = t(expanded ? 'tours.planner.collapseDetails' : 'tours.planner.expandDetails');
+  const fields = expanded && (
+    <>
+      <TourDescriptionField planner={planner} locked={locked} />
+      <TourWebsiteField planner={planner} locked={locked} />
+      {planner.tourType === 'hike' && (
+        <>
+          <TourDifficultyField planner={planner} locked={locked} onDifficultyChange={onDifficultyChange} />
+          <HikingPreferencesField planner={planner} locked={locked} />
+        </>
+      )}
+      <TourTimeFields planner={planner} locked={locked} />
+    </>
+  );
+  if (framed) {
+    return (
+      <RailCard icon={<FileText size={14} strokeWidth={2} />} title={title}
+        fold={{ expanded, onToggle: toggle, label: toggleLabel }}>
+        <div className="flex flex-col gap-3">{fields}</div>
+      </RailCard>
+    );
+  }
   return (
     <TourSection
-      label={<span className="text-content">{t('tours.planner.details')}</span>}
+      label={<span className="text-content">{title}</span>}
       action={
         <FoldButton
           expanded={expanded}
           onToggle={toggle}
           controls="tour-planner-details"
-          label={t(expanded ? 'tours.planner.collapseDetails' : 'tours.planner.expandDetails')}
+          label={toggleLabel}
         />
       }
     >
       <div id="tour-planner-details" hidden={!expanded} className="flex flex-col gap-3">
-        {expanded && (
-          <>
-            <TourDescriptionField planner={planner} locked={locked} />
-            <TourWebsiteField planner={planner} locked={locked} />
-            {/* A paddle tour is not graded on the hiking scale. */}
-            {planner.tourType === 'hike' && (
-              <>
-                <TourDifficultyField planner={planner} locked={locked} onDifficultyChange={onDifficultyChange} />
-                <HikingPreferencesField planner={planner} locked={locked} />
-              </>
-            )}
-            <TourTimeFields planner={planner} locked={locked} />
-          </>
-        )}
+        {fields}
       </div>
     </TourSection>
   );

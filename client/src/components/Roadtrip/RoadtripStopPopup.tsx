@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react'
-import { ParkingSquare, Hourglass, AlertTriangle, BedDouble } from 'lucide-react'
+import { CalendarCheck, ListFilter, Clock, Zap, ParkingSquare, Hourglass, AlertTriangle, BedDouble } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { PANEL, Segmented } from '../shared/dialogParts'
 import CustomTimePicker from '../shared/CustomTimePicker'
@@ -207,7 +207,7 @@ export default function RoadtripStopPopup({
               {/* Check-in only, and optional at that: it is the hour the drive can stop for
                   the night, the one thing about a booking the chain uses. A check-out is a
                   booking detail and lives under Days with the rest of them. */}
-              <DialogSection label={t('day.checkIn')}>
+              <DialogSection icon={CalendarCheck} label={t('day.checkIn')}>
                 <CustomTimePicker value={checkIn} onChange={setCheckIn} aria-label={t('day.checkIn')} placeholder="" style={{ width: '100%' }} />
               </DialogSection>
               {websiteHref || draft.poi.phone ? (
@@ -225,12 +225,12 @@ export default function RoadtripStopPopup({
             </>
           ) : (
             <>
-              <DialogSection label={t('roadtrip.stop.kind')}>
+              <DialogSection icon={ListFilter} label={t('roadtrip.stop.kind')}>
                 <div className={PANEL}>
                   <StopKindChips value={stopType} onPick={pickKind} white className="flex flex-wrap gap-1.5" />
                 </div>
               </DialogSection>
-              <DialogSection label={t('roadtrip.stop.stay')}>
+              <DialogSection icon={Clock} label={t('roadtrip.stop.stay')}>
                 <div className={PANEL}>
                   <StopStayChips value={dwell} onPick={setDwell} white className="flex flex-wrap gap-1.5" />
                 </div>
@@ -239,7 +239,7 @@ export default function RoadtripStopPopup({
                   being considered. Only for the kind that has an answer: a petrol station
                   or a bakery asks nothing, so picking either costs no request at all. */}
               {stopType === 'charging' ? (
-                <DialogSection label={t('roadtrip.charging.availability')}>
+                <DialogSection icon={Zap} label={t('roadtrip.charging.availability')}>
                   <ChargingInfo lat={draft.poi.lat} lng={draft.poi.lng} name={draft.poi.name} />
                 </DialogSection>
               ) : null}

@@ -15,7 +15,7 @@ import { formatMoney } from '../../../utils/formatters'
 import { parseMeta, displayTitle, type CostTotal } from './bookingsModel'
 import type { BookingFacts } from './bookingFacts'
 import {
-  AirTrailPill, BOX, Block, Field, FileRows, ReviewPill, RoundAction, RouteBox, StatusDot, TravelerChips, TypeChip, WhenFields,
+  AirTrailPill, BOX, Block, BookingTypeMarker, Field, FileRows, ReviewPill, RoundAction, RouteBox, TravelerChips, WhenFields,
   fs, toneOf, toneTint,
 } from './bookingParts'
 import { TransitLegs, transitSummary } from './transitParts'
@@ -32,7 +32,6 @@ export interface BookingCardProps {
   onSelect: () => void
   onEdit: () => void
   onDelete: () => void
-  onToggleStatus: () => void
   contributions: ViewContribution[]
   detailPlugins: ActivePlugin[]
   /** False while the detail pane shows this booking, so its plugin frames are not mounted twice. */
@@ -41,7 +40,7 @@ export interface BookingCardProps {
 
 /**
  * One booking or transport as the phone draws it: a head band tinted by its
- * status with the status switch, the type and the title, then framed fields.
+ * status with a category icon and title, then framed fields.
  * The desktop keeps every value the old card had, so nothing is behind a tap.
  */
 export default function BookingCard(p: BookingCardProps) {
@@ -58,8 +57,7 @@ export default function BookingCard(p: BookingCardProps) {
     >
       <div role="presentation" onClick={p.onSelect} className="flex flex-1 flex-col">
         <div className="flex items-center gap-2 border-b border-edge-faint px-3 py-2.5" style={{ background: toneTint(tone) }}>
-          <StatusDot r={r} canToggle={p.canEdit} onToggle={p.onToggleStatus} />
-          <TypeChip type={r.type} />
+          <BookingTypeMarker booking={r} inHeader />
           <button type="button" aria-label={title} className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--text-primary)]">
             <span className="min-w-0 truncate font-bold text-content" style={fs(13.5, 'body')}>{title}</span>
             {!!r.needs_review && <ReviewPill />}

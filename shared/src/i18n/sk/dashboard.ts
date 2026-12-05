@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Pridať štítok…',
+  'dashboard.tags.existing': 'Existujúce štítky',
+  'dashboard.tags.filter': 'Filtrovať podľa štítka',
+  'dashboard.tags.all': 'Všetky štítky',
+  'dashboard.tags.empty': 'V tomto zobrazení nie sú žiadne cesty s týmto štítkom.',
   'dashboard.title': 'Moje cesty',
   'dashboard.subtitle.loading': 'Načítavajú sa cesty...',
   'dashboard.subtitle.trips': '{count} ciest (archivované: {archived})',
@@ -194,7 +199,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'ZAČÍNA DNES',
   'dashboard.hero.badgeTomorrow': 'ZAJTRA',
   'dashboard.hero.badgeNext': 'NASLEDUJE',
-  'dashboard.hero.badgeRecent': 'NEDÁVNO',
   'dashboard.hero.tripDates': 'Termíny cesty',
   'dashboard.hero.noDates': 'Bez termínu',
   'dashboard.hero.travelers': '{count} cestovateľov',

@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'คำอธิบายและบันทึก',
+  'places.formContactSection': 'ข้อมูลติดต่อและไฟล์',
   'places.addPlace': 'เพิ่มสถานที่/กิจกรรม',
   'places.importFile': 'นำเข้าไฟล์',
   'places.trackIndicator': 'เส้นทางที่บันทึกไว้',

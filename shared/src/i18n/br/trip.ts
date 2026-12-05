@@ -113,11 +113,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Ative ou desative recursos só para esta viagem. Vale para todos na viagem.',
   'trip.addons.thisTripOnly': 'Só esta viagem',
   'trip.form.coverTitle': 'Imagem de capa',
-  'trip.form.coverHint': 'Aparece no cartão da viagem e no topo do planejador.',
   'trip.form.aboutTitle': 'Nome e descrição',
-  'trip.form.aboutHint': 'Como a viagem se chama e do que se trata.',
   'trip.form.whenTitle': 'Datas e moeda',
-  'trip.form.whenHint': 'Quando é a viagem, em que moeda se paga e quando você é lembrado.',
   'trip.tabs.journal': 'Diário',
   'trip.journal.title': 'Diário',
   'trip.journal.hint':

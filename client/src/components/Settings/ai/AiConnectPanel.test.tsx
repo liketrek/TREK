@@ -55,7 +55,7 @@ describe('AiConnectPanel', () => {
   it('FE-COMP-AI-CONNECT-PANEL-001: a user picks between ChatGPT and a key, nothing opens by itself', () => {
     render(<AiConnectPanel scope="user" onConnected={vi.fn()} />);
     expect(screen.getByRole('button', { name: /Sign in with ChatGPT/ })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Paste an API key/ })).toBeInTheDocument();
     expect(screen.queryByText('Own server')).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Paste your key here')).not.toBeInTheDocument();

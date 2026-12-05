@@ -306,8 +306,8 @@ function statusRank(r: Reservation, transitApart: boolean): number {
 export interface BookingGroup {
   id: string
   label: string
-  /** A second part of the head, after a straight cut (a day's date and title). */
-  sub?: string
+  dayDate?: string
+  dayTitle?: string
   items: Reservation[]
 }
 
@@ -361,7 +361,12 @@ export function groupReservations(sorted: Reservation[], by: GroupBy, days: Day[
     const day = start ?? (key ? days.find(d => d.date === key.slice(0, 10)) : undefined)
     if (phase === 'before') push('before', () => ({ id: 'before', label: L.before }), r)
     else if (phase === 'after') push('after', () => ({ id: 'after', label: L.after }), r)
-    else if (day) push(`day-${day.id}`, () => ({ id: `day-${day.id}`, label: L.dayN(day.day_number), sub: [day.date ? L.dayDate(day.date) : null, day.title].filter(Boolean).join('  ') || undefined }), r)
+    else if (day) push(`day-${day.id}`, () => ({
+      id: `day-${day.id}`,
+      label: L.dayN(day.day_number),
+      dayDate: day.date ? L.dayDate(day.date) : undefined,
+      dayTitle: day.title || undefined,
+    }), r)
     else if (key) push(`date-${key.slice(0, 10)}`, () => ({ id: `date-${key.slice(0, 10)}`, label: L.dayDate(key.slice(0, 10)) }), r)
     else push('undated', () => ({ id: 'undated', label: L.undated }), r)
   }

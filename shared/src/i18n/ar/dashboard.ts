@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'أضف وسمًا…',
+  'dashboard.tags.existing': 'الوسوم الموجودة',
+  'dashboard.tags.filter': 'التصفية حسب الوسم',
+  'dashboard.tags.all': 'كل الوسوم',
+  'dashboard.tags.empty': 'لا توجد رحلات بهذا الوسم في هذا العرض.',
   'dashboard.title': 'رحلاتي',
   'dashboard.subtitle.loading': 'جارٍ تحميل الرحلات...',
   'dashboard.subtitle.trips': '{count} رحلة ({archived} مؤرشفة)',
@@ -170,7 +175,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'تبدأ اليوم',
   'dashboard.hero.badgeTomorrow': 'غدًا',
   'dashboard.hero.badgeNext': 'التالية',
-  'dashboard.hero.badgeRecent': 'مؤخرًا',
   'dashboard.hero.tripDates': 'تواريخ الرحلة',
   'dashboard.hero.noDates': 'لا توجد تواريخ',
   'dashboard.hero.travelers': '{count} مسافر',

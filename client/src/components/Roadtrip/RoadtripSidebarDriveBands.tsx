@@ -3,7 +3,6 @@ import { Bike, CarFront, Footprints, Moon, Shuffle, Zap, type LucideIcon } from 
 import MDancingTrek from '../../mobile/components/MDancingTrek'
 import { useTranslation } from '../../i18n/TranslationContext'
 import { Tooltip } from '../shared/Tooltip'
-import { fs } from '../shared/DialogShell'
 import { useSettingsStore } from '../../store/settingsStore'
 import { formatDistance } from '../../utils/units'
 import { formatClockTime } from '../../utils/formatters'
@@ -70,11 +69,11 @@ export function DriveBand({ leg, carrier, onAskAlternatives, alternativesOpen }:
       <Icon size={11} strokeWidth={2} className="shrink-0" aria-hidden />
       {leg && ride ? (
         <>
-          {carrier ? <span className="min-w-0 truncate font-medium" style={fs(10.5)}>{carrier.title}</span> : null}
-          {duration ? <span className="shrink-0 font-medium tabular-nums" style={fs(10.5)}>{duration}</span> : null}
+          {carrier ? <span className="min-w-0 truncate font-medium">{carrier.title}</span> : null}
+          {duration ? <span className="shrink-0 font-medium tabular-nums">{duration}</span> : null}
         </>
       ) : (
-        <span className="min-w-0 truncate font-medium tabular-nums" style={fs(10.5)}>
+        <span className="min-w-0 truncate font-medium tabular-nums">
           {!leg
             ? t('roadtrip.leg.pending')
             : t('roadtrip.leg.driveText', {
@@ -102,11 +101,12 @@ export function DriveBand({ leg, carrier, onAskAlternatives, alternativesOpen }:
             type="button"
             onClick={onAskAlternatives}
             aria-pressed={alternativesOpen}
-            className={`group/leg my-1 flex w-full items-center gap-1.5 rounded-full py-[3px] pe-1 ps-2.5 text-start font-geist transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
+            className={`group/leg my-1 flex min-h-7 w-full items-center gap-1.5 rounded-full py-1 pe-1 ps-2.5 text-start font-geist transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
               alternativesOpen
                 ? 'bg-surface-selected text-content'
                 : 'bg-surface-tertiary text-content-muted hover:bg-surface-selected'
             }`}
+            style={{ fontSize: FS.time }}
           >
             {band}
             {/* The open leg darkens its ink, not its box. A filled accent square here put
@@ -122,7 +122,7 @@ export function DriveBand({ leg, carrier, onAskAlternatives, alternativesOpen }:
           </button>
           </Tooltip>
         ) : (
-          <div className="my-1 flex w-full items-center gap-1.5 rounded-full bg-surface-tertiary px-2.5 py-[3px] font-geist text-content-muted">
+          <div className="my-1 flex min-h-7 w-full items-center gap-1.5 rounded-full bg-surface-tertiary px-2.5 py-1 font-geist text-content-muted" style={{ fontSize: FS.time }}>
             {band}
           </div>
         )}

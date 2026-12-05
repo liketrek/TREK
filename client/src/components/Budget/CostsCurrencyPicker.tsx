@@ -27,7 +27,7 @@ export function CostsCurrencyPicker({
           options={options}
           size="sm"
           searchable
-          menuFit="content"
+          menuWidth={220}
           style={{ width: '100%' }}
         />
       </div>

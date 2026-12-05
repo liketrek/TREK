@@ -118,11 +118,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Zapněte nebo vypněte funkce jen pro tento výlet. Platí to pro všechny účastníky výletu.',
   'trip.addons.thisTripOnly': 'Jen tento výlet',
   'trip.form.coverTitle': 'Titulní obrázek',
-  'trip.form.coverHint': 'Zobrazí se na kartě cesty a nahoře v plánovači.',
   'trip.form.aboutTitle': 'Název a popis',
-  'trip.form.aboutHint': 'Jak se cesta jmenuje a o čem je.',
   'trip.form.whenTitle': 'Data a měna',
-  'trip.form.whenHint': 'Kdy cesta probíhá, v jaké měně se platí a kdy dostaneš připomínku.',
   'trip.tabs.journal': 'Deník',
   'trip.journal.title': 'Deník',
   'trip.journal.hint':

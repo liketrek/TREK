@@ -330,7 +330,7 @@ export default function ImportCollectionModal({
           disabled={reading}
           aria-busy={reading}
           className={`flex min-h-[132px] w-full flex-col items-center justify-center gap-1.5 rounded-[14px] border-2 border-dashed p-4 transition-colors ${
-            dragging ? 'border-accent bg-surface-tertiary' : 'border-edge bg-surface-secondary hover:border-content-faint'
+            dragging ? 'border-accent bg-surface-tertiary' : 'border-edge bg-surface-input hover:border-content-faint'
           }`}
         >
           {reading

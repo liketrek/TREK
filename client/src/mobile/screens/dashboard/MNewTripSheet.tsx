@@ -16,7 +16,9 @@ import MConfirmSheet from '../settings/MConfirmSheet'
 import { useTripRangeGuard, type RangeRemoval } from '../../../hooks/useTripRangeGuard'
 import { dayChips, shrinkTripLines } from '../../../utils/dayImpactLines'
 import { useTripCoverPicker } from '../../../components/Trips/useTripCoverPicker'
-import { endDateForNewStart, tripFormError } from '../../../components/Trips/tripFormModel'
+import { TripTagField } from '../../../components/Trips/TripTagField'
+import { tripTagsToSave } from '../../../components/Trips/tripTags'
+import { endDateForNewStart, REMINDER_PRESETS, tripFormError, tripReminderOptions } from '../../../components/Trips/tripFormModel'
 
 interface MNewTripSheetProps {
   open: boolean
@@ -29,8 +31,6 @@ interface MNewTripSheetProps {
   onArchive?: () => void
 }
 
-/** The reminder presets the desktop form offers; anything else is a custom number of days. */
-const REMINDER_PRESETS = [0, 1, 3, 9]
 
 
 /**
@@ -55,6 +55,8 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [tags, setTags] = useState<string[]>([])
+  const [tagDraft, setTagDraft] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [currency, setCurrency] = useState('EUR')
@@ -74,6 +76,8 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
     if (!open) return
     setTitle(trip?.title || '')
     setDescription(trip?.description || '')
+    setTags(trip?.tags ?? [])
+    setTagDraft('')
     setStartDate(trip?.start_date || '')
     setEndDate(trip?.end_date || '')
     setCurrency(trip?.currency || defaultCurrency)
@@ -109,6 +113,7 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
     return {
       title: title.trim(),
       description: description.trim() || null,
+      ...tripTagsToSave(tags, tagDraft, trip?.tags),
       start_date: startDate || null,
       end_date: endDate || null,
       currency,
@@ -189,6 +194,16 @@ export default function MNewTripSheet({ open, trip: tripProp, onClose, onSave, o
               className={FIELD_AREA_CLS}
             />
           </label>
+          <TripTagField
+            tags={tags}
+            draft={tagDraft}
+            onChange={setTags}
+            onDraftChange={setTagDraft}
+            readOnly={!canEditTrip}
+            inputClass={FIELD_CLS}
+            labelClass={`block ${FORM_LABEL_CLS}`}
+            className="mt-3"
+          />
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="min-w-0">
               <Eyebrow className="mb-[5px] truncate uppercase">{t('dashboard.startDate')}</Eyebrow>
@@ -328,13 +343,7 @@ function ReminderField({ enabled, days, custom, onPreset, onCustom, onDays }: {
   onDays: (days: number) => void
 }): React.ReactElement {
   const { t } = useTranslation()
-  const options = [
-    ...REMINDER_PRESETS.map(preset => ({
-      value: String(preset),
-      label: preset === 0 ? t('trips.reminderNone') : `${preset} ${t(preset === 1 ? 'trips.reminderDay' : 'trips.reminderDays')}`,
-    })),
-    { value: 'custom', label: t('trips.reminderCustom') },
-  ]
+  const options = tripReminderOptions(t)
   return (
     <div>
       <Eyebrow className="mb-1.5">

@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { ExternalLink, Download, X, FileText, ChevronLeft, ChevronRight, FileImage } from 'lucide-react'
+import { useIsPhone } from '../../hooks/useIsPhone'
+import { DialogHeader, DialogTile, NEUTRAL_TINT, PILL } from '../shared/DialogShell'
 import { useTranslation } from '../../i18n'
 import { getAuthUrl } from '../../api/authUrl'
 import { openFile as openFileUrl } from '../../utils/fileDownload'
@@ -15,6 +17,8 @@ interface ReceiptPreviewModalProps {
 
 export function ReceiptPreviewModal({ receipts, initialIndex = 0, onClose }: ReceiptPreviewModalProps) {
   const { t } = useTranslation()
+  const isPhone = useIsPhone()
+  const labelId = useId()
   const [index, setIndex] = useState(Math.max(0, Math.min(initialIndex, receipts.length - 1)))
   const [signedUrl, setSignedUrl] = useState('')
   const [loading, setLoading] = useState(false)
@@ -92,13 +96,16 @@ export function ReceiptPreviewModal({ receipts, initialIndex = 0, onClose }: Rec
       }}
     >
       <div
-        role="presentation"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={isPhone ? undefined : labelId}
+        aria-label={isPhone ? current.original_name : undefined}
         style={{
           width: '100%',
           maxWidth: 950,
           height: '94vh',
           background: 'var(--bg-card)',
-          borderRadius: 12,
+          borderRadius: isPhone ? 12 : 22,
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -106,95 +113,115 @@ export function ReceiptPreviewModal({ receipts, initialIndex = 0, onClose }: Rec
         }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Header - identical to PdfPreviewModal */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '10px 16px',
-            borderBottom: '1px solid var(--border-primary)',
-            flexShrink: 0,
-          }}
-        >
-          <span
+        {isPhone ? (
+          <div
             style={{
-              fontSize: 'calc(13px * var(--fs-scale-body, 1))',
-              fontWeight: 600,
-              color: 'var(--text-primary)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '10px 16px',
+              borderBottom: '1px solid var(--border-primary)',
+              flexShrink: 0,
             }}
           >
-            {current.original_name}
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <button
-              type="button"
-              onClick={handleOpenTab}
+            <span
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 'calc(12px * var(--fs-scale-body, 1))',
-                color: 'var(--text-muted)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                padding: '4px 8px',
-                borderRadius: 6,
-                transition: 'color 0.15s',
+                fontSize: 'calc(13px * var(--fs-scale-body, 1))',
+                fontWeight: 600,
+                color: 'var(--text-primary)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                flex: 1,
               }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
             >
-              <ExternalLink size={13} /> {t('files.openTab')}
-            </button>
-            <button
-              type="button"
-              onClick={handleDownload}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 'calc(12px * var(--fs-scale-body, 1))',
-                color: 'var(--text-muted)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                padding: '4px 8px',
-                borderRadius: 6,
-                transition: 'color 0.15s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
-            >
-              <Download size={13} /> {t('files.download') || 'Download'}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-faint)',
-                display: 'flex',
-                padding: 4,
-                borderRadius: 6,
-                transition: 'color 0.15s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-faint)')}
-            >
-              <X size={18} />
-            </button>
+              {current.original_name}
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={handleOpenTab}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 'calc(12px * var(--fs-scale-body, 1))',
+                  color: 'var(--text-muted)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  textDecoration: 'none',
+                  padding: '4px 8px',
+                  borderRadius: 6,
+                  transition: 'color 0.15s',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
+                onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
+              >
+                <ExternalLink size={13} /> {t('files.openTab')}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 'calc(12px * var(--fs-scale-body, 1))',
+                  color: 'var(--text-muted)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  textDecoration: 'none',
+                  padding: '4px 8px',
+                  borderRadius: 6,
+                  transition: 'color 0.15s',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
+                onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
+              >
+                <Download size={13} /> {t('files.download') || 'Download'}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t('common.close')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--text-faint)',
+                  display: 'flex',
+                  padding: 4,
+                  borderRadius: 6,
+                  transition: 'color 0.15s',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
+                onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-faint)')}
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <DialogHeader
+            tile={<DialogTile><FileText size={20} className="text-content-muted" /></DialogTile>}
+            tint={NEUTRAL_TINT}
+            labelId={labelId}
+            onClose={onClose}
+            title={current.original_name}
+            pills={(
+              <>
+                <button type="button" onClick={handleOpenTab} className={`${PILL} hover:bg-surface-hover`}>
+                  <ExternalLink size={14} /> {t('files.openTab')}
+                </button>
+                <button type="button" onClick={handleDownload} className={`${PILL} hover:bg-surface-hover`}>
+                  <Download size={14} /> {t('files.download')}
+                </button>
+              </>
+            )}
+          />
+        )}
 
         {/* Tab strip if multiple receipts */}
         {receipts.length > 1 && (
@@ -241,6 +268,7 @@ export function ReceiptPreviewModal({ receipts, initialIndex = 0, onClose }: Rec
                     {r.original_name}
                   </span>
                   <span
+                    aria-hidden="true"
                     style={{
                       fontSize: 'calc(10px * var(--fs-scale-caption, 1))',
                       opacity: active ? 0.8 : 0.5,

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, FileText, Printer, Scissors } from 'lucide-react'
+import { LayoutGrid, SlidersHorizontal, BookOpen, FileText, Printer, Scissors } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import type { BookDocument } from '@trek/shared'
 import { BookSheetsView } from './BookSheetsView'
@@ -131,14 +131,14 @@ export function StudioExport({
           </DialogFooter>
         )}
       >
-        <DialogSection label={t('journey.studio.exportLayout')}>
+        <DialogSection icon={LayoutGrid} label={t('journey.studio.exportLayout')}>
           <div className="flex flex-col gap-2">
             <Option icon={FileText} name={t('journey.studio.exportPages')} hint={t('journey.studio.exportPagesHint')} on={mode === 'pages'} onClick={() => setMode('pages')} />
             <Option icon={BookOpen} name={t('journey.studio.exportSpreads')} hint={t('journey.studio.exportSpreadsHint')} on={mode === 'spreads'} onClick={() => setMode('spreads')} />
           </div>
         </DialogSection>
 
-        <DialogSection label={t('journey.studio.exportFinishing')}>
+        <DialogSection icon={SlidersHorizontal} label={t('journey.studio.exportFinishing')}>
           <Option icon={Scissors} name={t('journey.studio.exportMarks')} hint={t('journey.studio.exportMarksHint', { bleed: doc.page.bleed })} on={marks} onClick={() => setMarks(!marks)} />
         </DialogSection>
 

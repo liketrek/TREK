@@ -1,6 +1,6 @@
 import React from 'react'
 import { useRef, useId } from 'react'
-import { Check, FileDown, Loader2, Upload } from 'lucide-react'
+import { FileUp, Check, FileDown, Loader2, Upload } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { useToast } from '../shared/Toast'
 import { useTripStore } from '../../store/tripStore'
@@ -106,7 +106,7 @@ export default function FileImportModal({ isOpen, onClose, tripId, pushUndo, ini
           onDragEnter={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`flex min-h-[96px] w-full flex-col items-center justify-center gap-1.5 rounded-[14px] border-2 border-dashed p-4 font-medium transition-colors ${isDragOver ? 'border-accent bg-surface-tertiary' : 'border-edge bg-surface-secondary hover:border-content-faint'}`}
+          className={`trek-form-control flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed p-4 font-medium transition-colors ${isDragOver ? 'border-accent bg-surface-tertiary' : 'border-edge bg-surface-input hover:border-content-faint'}`}
           style={fs(13, 'body')}
         >
           <Upload size={18} strokeWidth={1.8} className={`pointer-events-none ${isDragOver ? 'text-accent' : 'text-content-faint'}`} />
@@ -115,7 +115,7 @@ export default function FileImportModal({ isOpen, onClose, tripId, pushUndo, ini
       </EditorField>
 
       {isGpx && (
-        <DialogSection label={t('places.gpxImportTypes')}>
+        <DialogSection icon={FileUp} label={t('places.gpxImportTypes')}>
           <div className={TYPE_BOX}>
             {(['waypoints', 'routes', 'tracks'] as const).map(key => (
               <TypeCheck
@@ -131,7 +131,7 @@ export default function FileImportModal({ isOpen, onClose, tripId, pushUndo, ini
       )}
 
       {isKml && (
-        <DialogSection label={t('places.kmlImportTypes')}>
+        <DialogSection icon={FileUp} label={t('places.kmlImportTypes')}>
           <div className={TYPE_BOX}>
             {(['points', 'paths'] as const).map(key => (
               <TypeCheck

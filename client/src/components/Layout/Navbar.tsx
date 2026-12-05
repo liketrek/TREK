@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useId, useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useLocation } from 'react-router'
 import { useAuthStore } from '../../store/authStore'
@@ -14,6 +14,7 @@ import AssistantLauncher from '../Assistant/AssistantLauncher'
 import { resolvePluginIcon } from '../shared/PluginIcon'
 import { visibleManagedNavItems } from '../../managed'
 import { useCollapseOnOverflow } from '../../hooks/useCollapseOnOverflow'
+import { useOverlay } from '../../hooks/overlayStack'
 import { openMailInbox } from '../MailIngest/mailInboxOpener'
 import { useMailInboxShell } from '../MailIngest/useMailInboxShell'
 import MailInboxDialog from '../MailIngest/MailInboxDialog'
@@ -21,6 +22,9 @@ import { addonPath } from './navItems'
 import UserMenuFooter from './UserMenuFooter'
 
 const ADDON_ICONS: Record<string, LucideIcon> = { CalendarDays, Briefcase, Globe, Compass, Bookmark }
+const USER_MENU_ACTION = 'flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-sm font-medium transition-colors'
+const USER_MENU_LINK = `${USER_MENU_ACTION} text-content hover:bg-surface-hover`
+const USER_MENU_ICON = 'size-4 shrink-0 text-content-muted'
 
 interface NavbarProps {
   tripTitle?: string
@@ -47,6 +51,16 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
   const navigate = useNavigate()
   const location = useLocation()
   const [userMenuOpen, setUserMenuOpen] = useState<boolean>(false)
+  const userMenuId = useId()
+  const userMenuTrigger = useRef<HTMLButtonElement>(null)
+  const firstUserMenuAction = useRef<HTMLAnchorElement>(null)
+  useOverlay(userMenuOpen, () => {
+    setUserMenuOpen(false)
+    userMenuTrigger.current?.focus()
+  }, true)
+  useEffect(() => {
+    if (userMenuOpen) firstUserMenuAction.current?.focus({ preventScroll: true })
+  }, [userMenuOpen])
   const [scrolled, setScrolled] = useState<boolean>(false)
   // The booking mail import's inbox: its menu entry shows only where the import is on for this person.
   const { on: mailImportOn, pending: mailPending } = useMailInboxShell(user?.id)
@@ -166,34 +180,33 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
           </span>
         )}
 
-        {/* In a trip the way back lives in the trip's own pill: arrow and name in one. */}
+        {/* The trip title also takes you back when the parent view is available. */}
         {tripTitle && (showBack ? (
           <button
             type="button"
             onClick={onBack}
             aria-label={`${t('common.back')}: ${tripTitle}`}
-            className="trek-back-btn inline-flex min-w-0 max-w-64 items-center gap-1 rounded-full bg-surface-card py-1 ps-1.5 pe-3 text-content shadow-sm ring-1 ring-inset ring-edge-faint transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="trek-back-btn trek-desktop-panel inline-flex h-9 min-w-0 max-w-64 items-center gap-1.5 rounded-xl px-2.5 text-content transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <ChevronLeft className="trek-back-icon h-4 w-4 flex-none text-content-muted" aria-hidden="true" />
             <span className="truncate text-caption font-semibold">{tripTitle}</span>
           </button>
         ) : (
-          <span className="hidden sm:inline-flex min-w-0 max-w-56 items-center rounded-full bg-surface-card px-2.5 py-1 shadow-sm ring-1 ring-inset ring-edge-faint">
+          <span className="hidden h-9 min-w-0 max-w-56 items-center px-2.5 sm:inline-flex">
             <span className="truncate text-caption font-semibold text-content">{tripTitle}</span>
           </span>
         ))}
 
-        {/* The trip's Settings sit with the trip, beside its pill: they are about this
-            trip, not about the app the right side of the bar belongs to. */}
         {onSettings && (
-          // The same pill as the trip's own beside it, so the two read as one pair.
           <button
             type="button"
             onClick={onSettings}
-            className="inline-flex flex-none items-center gap-1.5 rounded-full bg-surface-card py-1 ps-2 pe-3 text-content shadow-sm ring-1 ring-inset ring-edge-faint transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            aria-label={t('trip.settings.title')}
+            title={t('trip.settings.title')}
+            className="trek-desktop-panel inline-flex h-9 flex-none items-center gap-1.5 rounded-xl bg-surface-secondary px-2.5 text-content transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Settings className="h-4 w-4 flex-none text-content-muted" aria-hidden="true" />
-            <span className="text-caption font-semibold">{t('trip.settings.title')}</span>
+            <span className="hidden text-caption font-medium sm:inline">{t('trip.settings.title')}</span>
           </button>
         )}
       </div>
@@ -292,7 +305,8 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
       {/* User menu */}
       {user && (
         <div className="relative">
-          <button type="button" onClick={() => setUserMenuOpen(!userMenuOpen)}
+          <button type="button" ref={userMenuTrigger} onClick={() => setUserMenuOpen(!userMenuOpen)}
+            aria-label={user.username} aria-expanded={userMenuOpen} aria-controls={userMenuOpen ? userMenuId : undefined}
             className="flex items-center gap-2 py-1.5 px-3 rounded-lg transition-colors"
             onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
             onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
@@ -313,61 +327,57 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
           {userMenuOpen && createPortal(
             <>
               <div style={{ position: 'fixed', inset: 0, zIndex: 9998 }} role="presentation" onClick={() => setUserMenuOpen(false)} />
-              <div className="trek-menu-enter w-60 rounded-xl shadow-xl border overflow-hidden bg-surface-card border-edge" style={{ position: 'fixed', top: 'var(--nav-h)', insetInlineEnd: 8, zIndex: 9999 }}>
-                <div className="px-4 py-3 border-b border-edge-secondary">
-                  <p className="text-sm font-medium text-content">{user.username}</p>
-                  <p className="text-xs truncate text-content-muted">{user.email}</p>
-                  {user.role === 'admin' && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium mt-1 text-content-secondary">
-                      <Shield className="w-3 h-3" /> {t('nav.administrator')}
-                    </span>
-                  )}
+              <div id={userMenuId} className="trek-desktop-panel trek-menu-enter w-[260px] max-w-[calc(100vw_-_24px)] overflow-y-auto rounded-[20px] border border-edge bg-surface-card p-2 shadow-xl" style={{ position: 'fixed', top: 'calc(var(--nav-h) + 6px)', maxHeight: 'calc(100dvh - var(--nav-h) - 18px)', insetInlineEnd: 12, zIndex: 9999 }}>
+                <div className="flex items-center gap-2.5 rounded-xl bg-surface-secondary px-3 py-2.5">
+                  {user.avatar_url
+                    ? <img src={user.avatar_url} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+                    : <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-text">{user.username?.charAt(0).toUpperCase()}</span>}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-content">{user.username}</p>
+                    <p className="truncate text-xs text-content-muted" title={user.email}>{user.email}</p>
+                    {user.role === 'admin' && (
+                      <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-content-muted">
+                        <Shield className="size-3" aria-hidden="true" /> {t('nav.administrator')}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="py-1">
-                  <Link to="/settings" onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2 text-sm transition-colors text-content-secondary"
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <Settings className="w-4 h-4" />
+                <div className="grid gap-0.5 py-1.5">
+                  <Link ref={firstUserMenuAction} to="/settings" onClick={() => setUserMenuOpen(false)} className={USER_MENU_LINK}>
+                    <Settings className={USER_MENU_ICON} aria-hidden="true" />
                     {t('nav.settings')}
                   </Link>
 
                   {/* Bookings from forwarded mails that wait for a decision; only where the import is on. */}
                   {mailImportOn && (
                   <button type="button" onClick={() => { setUserMenuOpen(false); openMailInbox() }}
-                    className="flex w-full items-center gap-2 px-4 py-2 text-body transition-colors text-content-secondary hover:bg-surface-hover">
-                    <Inbox className="w-4 h-4" />
+                    className={USER_MENU_LINK}>
+                    <Inbox className={USER_MENU_ICON} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-start">{t('mailInbox.title')}</span>
                     {mailPending > 0 && <span className="rounded-full bg-accent px-1.5 text-caption font-semibold text-accent-text">{mailPending}</span>}
                   </button>
                   )}
 
                   {!managed && (
-                  <Link to="/help" onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2 text-sm transition-colors text-content-secondary"
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <BookOpen className="w-4 h-4" />
+                  <Link to="/help" onClick={() => setUserMenuOpen(false)} className={USER_MENU_LINK}>
+                    <BookOpen className={USER_MENU_ICON} aria-hidden="true" />
                     {t('nav.help')}
                   </Link>
                   )}
 
                   {user.role === 'admin' && (
-                    <Link to="/admin" onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm transition-colors text-content-secondary"
-                      onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                      <Shield className="w-4 h-4" />
+                    <Link to="/admin" onClick={() => setUserMenuOpen(false)} className={USER_MENU_LINK}>
+                      <Shield className={USER_MENU_ICON} aria-hidden="true" />
                       {t('nav.admin')}
                     </Link>
                   )}
                 </div>
 
-                <div className="py-1 border-t border-edge-secondary">
+                <div className="border-t border-edge-faint pt-1.5">
                   <button type="button" onClick={handleLogout}
-                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-500 hover:bg-red-500/10 transition-colors">
-                    <LogOut className="w-4 h-4" />
+                    className={`${USER_MENU_ACTION} text-danger hover:bg-danger/10`}>
+                    <LogOut className="size-4 shrink-0" aria-hidden="true" />
                     {t('nav.logout')}
                   </button>
                   {appVersion && <UserMenuFooter appVersion={appVersion} dark={dark} managed={!!managed} />}

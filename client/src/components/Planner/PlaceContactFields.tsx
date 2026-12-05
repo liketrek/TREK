@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Copy, DoorClosed, Mail, Phone, RotateCcw, X } from 'lucide-react'
+import { Clock, Copy, DoorClosed, Mail, Phone, RotateCcw, X } from 'lucide-react'
 import type { PlaceClientOrigin, PlaceOpeningHours } from '@trek/shared'
 import CustomTimePicker from '../shared/CustomTimePicker'
 import { Tooltip } from '../shared/Tooltip'
@@ -68,7 +68,7 @@ export function PlaceContactFields({ id: anchorId, phone, email, openingHours, o
         </EditorField>
       </div>
 
-      <DialogSection
+      <DialogSection icon={Clock}
         label={t('inspector.openingHours')}
         action={editing ? (
           <div className="flex items-center gap-1">

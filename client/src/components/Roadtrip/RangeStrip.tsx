@@ -20,10 +20,7 @@ import { FS } from './typeScale'
  * Widths animate because this sits directly under the fields that feed it: typing a
  * consumption and watching the bar move is what makes the two ways of stating a range
  * visibly the same thing.
- *
- * No box, no border, no tinted panel. It used to sit in a card of its own, which made it
- * a second surface inside a dialog whose whole point is one plain column — and the box
- * was doing nothing the bar was not already doing better.
+
  */
 
 /**
@@ -98,7 +95,7 @@ export default function RangeStrip({ rangeKm, fillPercent, wearPercent, unit, el
       : t('roadtrip.limit.fullNote')
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-edge-faint bg-surface-card px-3 py-2.5">
+    <div className="flex flex-col gap-2 rounded-xl border border-edge-faint bg-surface-input px-3 py-2.5">
       {/* The figure and what it is a figure OF, on one baseline. Wrapping rather than
           truncating: "per charge" is three words in English and six in Hungarian. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -120,7 +117,7 @@ export default function RangeStrip({ rangeKm, fillPercent, wearPercent, unit, el
       </div>
 
       <div
-        className="h-2.5 w-full overflow-hidden rounded-full bg-surface"
+        className="h-2.5 w-full overflow-hidden rounded-full bg-surface-tertiary"
         role="img"
         aria-label={shown === null ? note : `${shown} ${getDistanceUnitLabel(unit)} — ${note}`}
       >

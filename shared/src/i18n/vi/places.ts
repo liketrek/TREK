@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Mô tả và ghi chú',
+  'places.formContactSection': 'Liên hệ và tệp',
   'places.addPlace': 'Thêm địa điểm/Hoạt động',
   'places.addToSelectedDay': 'Thêm vào ngày đang mở',
   'places.addPlaceShort': 'Địa điểm mới',

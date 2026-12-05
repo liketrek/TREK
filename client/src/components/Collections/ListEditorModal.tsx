@@ -1,5 +1,5 @@
 import React, { createElement, useId } from 'react'
-import { ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
+import { Image, Link, ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
 import { DeleteButton, DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, fs } from '../shared/DialogShell'
 import { AddRowButton, EditorField, INPUT, TEXTAREA } from '../shared/dialogParts'
 import { Tooltip } from '../shared/Tooltip'
@@ -80,11 +80,11 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
   return (
     // Pinned at the top: the photo results grow the body under the search.
     <DialogShell onClose={onClose} labelledBy={labelId} width="detail" align="top" header={header} footer={footer}>
-      <DialogSection label={t('collections.coverImage')}>
+      <DialogSection icon={Image} label={t('collections.coverImage')}>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-[14px] border border-edge-faint bg-surface-secondary transition-colors hover:border-content-faint"
+          className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-[10px] border border-dashed border-edge bg-surface-input transition-colors hover:border-content-faint"
         >
           {coverPreview && <img src={coverPreview} alt="" className="absolute inset-0 h-full w-full object-cover" />}
           <span className="absolute inset-0" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${color} 33%, transparent), transparent 70%)` }} />
@@ -191,7 +191,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
         />
       </EditorField>
 
-      <DialogSection label={t('collections.links')}>
+      <DialogSection icon={Link} label={t('collections.links')}>
         <div className="flex flex-col gap-2">
           {links.map((l, i) => (
             <div key={i} className="flex items-center gap-2">

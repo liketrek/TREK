@@ -1176,6 +1176,7 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
  * name, so nothing is lost but the letters.
  */
 const NARROW_PLAN_PX = 320
+const DAY_DATE_BADGE = 'inline-flex items-center rounded-full bg-surface-card px-2 py-0.5 font-medium text-content-muted'
 
 const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarProps) {
   const S = useDayPlanSidebar(props)
@@ -1663,12 +1664,12 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                 </div>
 
                 <div className={hasDayPills ? 'min-w-0 pt-[5px]' : 'min-w-0'}>
-                  <div className="flex min-w-0 items-baseline gap-2">
-                    <span className={`${headingFit(heading).primary} font-bold text-content`} style={fs(13.5, 'body')}>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className={`${headingFit(heading).primary} ${heading.nameFirst ? 'font-bold text-content' : DAY_DATE_BADGE}`} style={heading.nameFirst ? fs(13.5, 'body') : fs(11)}>
                       {heading.primary}
                     </span>
                     {heading.secondary && (
-                      <span className={`${headingFit(heading).secondary} text-content-faint`} style={fs(11)}>
+                      <span className={`${headingFit(heading).secondary} ${heading.nameFirst ? DAY_DATE_BADGE : 'text-content-muted'}`} style={fs(11)}>
                         {heading.secondary}
                       </span>
                     )}

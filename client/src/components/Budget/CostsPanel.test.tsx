@@ -173,7 +173,7 @@ describe('CostsPanel — settlements in the ledger', () => {
     )
     render(<CostsPanel tripId={1} tripMembers={tripMembers} />)
     await screen.findByText('Hotel')
-    expect(screen.getByText('Unfinished')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Unfinished' })).toBeInTheDocument()
   })
 
   // ── Notes on an expense (#1658) ────────────────────────────────────────────
@@ -2138,7 +2138,7 @@ describe('CostsPanel — negative amounts (#2176)', () => {
     mount([expense({ id: 320, name: 'Pending refund', category: 'misc', total_price: -50, payers: [], members: [{ user_id: 1, username: 'alice' }] })])
 
     await screen.findByText('Pending refund')
-    expect(screen.getByText('Unfinished')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Unfinished' })).toBeInTheDocument()
   })
 
   it('FE-W5COSTS-070: the category breakdown nets refunds and keeps a net-negative category listed', async () => {

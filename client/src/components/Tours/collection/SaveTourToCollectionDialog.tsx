@@ -162,7 +162,7 @@ export function SaveTourToCollectionDialog({ keep, tourName }: { keep: SaveTourT
         </DialogFooter>
       }
     >
-      <DialogSection label={t('tours.collection.list')}>
+      <DialogSection icon={Bookmark} label={t('tours.collection.list')}>
         <Lists keep={keep} />
       </DialogSection>
       {keep.status === 'ready' && keep.choices.length > 0 && (

@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'タグを追加…',
+  'dashboard.tags.existing': '既存のタグ',
+  'dashboard.tags.filter': 'タグで絞り込む',
+  'dashboard.tags.all': 'すべてのタグ',
+  'dashboard.tags.empty': 'このビューには、このタグが付いた旅行はありません。',
   'dashboard.title': 'マイ旅行',
   'dashboard.subtitle.loading': '旅行を読み込み中...',
   'dashboard.subtitle.trips': '{count}件の旅行（{archived}件アーカイブ）',
@@ -168,7 +173,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': '本日開始',
   'dashboard.hero.badgeTomorrow': '明日',
   'dashboard.hero.badgeNext': '次の旅行',
-  'dashboard.hero.badgeRecent': '最近',
   'dashboard.hero.tripDates': '旅行の日程',
   'dashboard.hero.noDates': '日程未設定',
   'dashboard.hero.travelers': '{count}人の旅行者',

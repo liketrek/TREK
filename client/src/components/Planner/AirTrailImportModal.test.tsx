@@ -326,7 +326,7 @@ describe('AirTrailImportModal', () => {
     const onClose = vi.fn();
     render(<AirTrailImportModal {...defaultProps} onClose={onClose} />);
     await screen.findByText('Import from AirTrail');
-    const backdrop = document.querySelector('[style*="z-index: 99999"]') as HTMLElement;
+    const backdrop = screen.getByRole('dialog', { name: 'Import from AirTrail' }).parentElement!;
 
     fireEvent.mouseDown(screen.getByText('Import from AirTrail'));
     fireEvent.click(backdrop);

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Plus, Tags, Trash2 } from 'lucide-react'
+import { Shapes, Plus, Tags, Trash2 } from 'lucide-react'
 import { NOTE_COLORS } from './CollabNotes.constants'
 import { EditableCatName } from './CollabNotesEditableCatName'
 import { originalCategoryName } from './CollabNotes.helpers'
@@ -96,7 +96,7 @@ export function CategorySettingsModal({ onClose, categories, categoryColors, onS
         </DialogFooter>
       )}
     >
-      <DialogSection label={t('collab.notes.category')}>
+      <DialogSection icon={Shapes} label={t('collab.notes.category')}>
         {allCats.length === 0 ? (
           <p className="m-0 rounded-[12px] bg-surface-secondary px-4 py-5 text-center text-content-faint" style={fs(12.5, 'body')}>
             {t('collab.notes.noCategoriesYet') || 'No categories yet'}

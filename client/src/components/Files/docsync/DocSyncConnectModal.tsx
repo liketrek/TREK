@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { AlertTriangle, Check, Loader2, Plug, ShieldAlert } from 'lucide-react'
 import { DeleteButton, DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../../shared/DialogShell'
+import { CardHead, INPUT, PANEL } from '../../shared/dialogParts'
 import ConfirmDialog from '../../shared/ConfirmDialog'
 import { Tooltip } from '../../shared/Tooltip'
 import ToggleSwitch from '../../Settings/ToggleSwitch'
@@ -86,8 +87,9 @@ export default function DocSyncConnectModal({
         </DialogFooter>
       )}
     >
-      <div className="space-y-4">
-        <p className="text-caption text-content-muted">{t(`docsync.connect.about.${provider.id}`)}</p>
+      <section className={PANEL}>
+        <CardHead icon={<Plug size={16} />} title={t('docsync.connection.title')} />
+        <p className="m-0 text-caption text-content-muted">{t(`docsync.connect.about.${provider.id}`)}</p>
 
         {form.fields.map(f => (
           <Field
@@ -101,12 +103,12 @@ export default function DocSyncConnectModal({
               value={form.valueOf(f.field_key)}
               placeholder={form.placeholderOf(f)}
               onChange={e => form.setValue(f.field_key, e.target.value)}
-              className="w-full rounded-lg border border-edge bg-surface-input px-3 py-2.5 text-body text-content ring-accent transition-shadow placeholder:text-content-faint focus:outline-none focus:ring-2"
+              className={INPUT}
             />
           </Field>
         ))}
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border border-edge bg-surface-secondary px-3 py-2.5">
+        <div className="flex items-start justify-between gap-4 rounded-[10px] border border-edge bg-surface-input px-3 py-2.5">
           <span className="min-w-0">
             <span className="block text-body text-content">{t('docsync.allowInsecureTls')}</span>
             <span id={`${labelId}-tls-hint`} className="mt-0.5 block text-caption text-content-muted">
@@ -117,7 +119,7 @@ export default function DocSyncConnectModal({
             <ToggleSwitch on={form.insecureTls} onToggle={() => form.setInsecureTls(!form.insecureTls)} label={t('docsync.allowInsecureTls')} describedBy={`${labelId}-tls-hint`} />
           </span>
         </div>
-      </div>
+      </section>
 
       <ConfirmDialog
         isOpen={confirmRemove}

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Check } from 'lucide-react'
+import { ChevronDown, Check, Search } from 'lucide-react'
 import { scrollAnchorIntoView } from '../../hooks/useAnchoredPosition'
 import { useOverlay } from '../../hooks/overlayStack'
 import { useTranslation } from '../../i18n'
@@ -39,6 +39,8 @@ interface CustomSelectProps {
    * offer a list of identical prefixes.
    */
   menuFit?: 'anchor' | 'content'
+  /** Preferred width in pixels for a menu opened from a compact toolbar button. */
+  menuWidth?: number
   /** The trigger's id, so a label outside can point at it. */
   id?: string
 }
@@ -85,6 +87,7 @@ export default function CustomSelect({
   size = 'md',
   disabled = false,
   menuFit = 'anchor',
+  menuWidth,
   id,
 }: CustomSelectProps) {
   const [search, setSearch] = useState('')
@@ -103,6 +106,9 @@ export default function CustomSelect({
   const formRect = menuOpen && !bounded ? ref.current?.closest('.m-form-sheet .m-fs-body')?.getBoundingClientRect() : undefined
   const expandedWidth = formRect && anchored ? Math.min(MENU_MAX_WIDTH, formRect.width - 36) : 0
   const expandMenu = Boolean(formRect && anchored && expandedWidth > anchored.width + 12)
+  const toolbarMenuWidth = anchored && menuWidth && !bounded && !expandMenu
+    ? Math.min(Math.max(anchored.width, menuWidth), document.documentElement.clientWidth - 16)
+    : undefined
 
   useEffect(() => {
     if (!menuOpen || !searchable || !searchRef.current) return
@@ -230,16 +236,18 @@ export default function CustomSelect({
       {/* Dropdown */}
       {menuOpen && createPortal(
         <div ref={dropRef} id={menuId} role="group" aria-label={ariaLabel || selected?.label || placeholder || undefined}
-          className={formRect ? 'm-root m-form-select-menu' : undefined} onKeyDown={handleKeyDown} style={{
+          className={formRect ? 'm-root m-form-select-menu' : 'trek-select-menu'} onKeyDown={handleKeyDown} style={{
           position: 'fixed',
           ...(anchored
             ? {
                 ...(anchored.flipped ? { bottom: anchored.bottom } : { top: anchored.top }),
-                left: expandMenu && formRect ? Math.max(8, formRect.left + 18) : anchored.left,
+                left: expandMenu && formRect ? Math.max(8, formRect.left + 18) : toolbarMenuWidth
+                  ? Math.max(8, Math.min(anchored.left, document.documentElement.clientWidth - toolbarMenuWidth - 8))
+                  : anchored.left,
                 // Never narrower than the trigger, and never past the right-hand edge of
                 // the window. The cap is read at render time rather than measured, and
                 // that is enough: every reason the anchor moved already re-renders this.
-                ...(expandMenu ? { width: expandedWidth } : !bounded && menuFit === 'content'
+                ...(toolbarMenuWidth ? { width: toolbarMenuWidth } : expandMenu ? { width: expandedWidth } : !bounded && menuFit === 'content'
                   ? {
                       minWidth: anchored.width,
                       width: 'max-content',
@@ -253,8 +261,8 @@ export default function CustomSelect({
           backdropFilter: 'blur(24px) saturate(180%)',
           WebkitBackdropFilter: 'blur(24px) saturate(180%)',
           border: '1px solid var(--border-primary)',
-          borderRadius: 10,
-          boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+          borderRadius: 'var(--select-menu-radius, 10px)',
+          boxShadow: 'var(--shadow-dropdown)',
           overflow: 'hidden',
           animation: 'trek-menu-enter 200ms cubic-bezier(0.23, 1, 0.32, 1)',
           overflowWrap: bounded ? 'anywhere' : undefined,
@@ -263,7 +271,8 @@ export default function CustomSelect({
         }}>
           {/* Search */}
           {searchable && (
-            <div style={{ padding: '6px 6px 2px' }}>
+            <div className="trek-select-search">
+              <Search size={15} aria-hidden />
               <input
                 ref={searchRef}
                 type="text"
@@ -272,9 +281,9 @@ export default function CustomSelect({
                 enterKeyHint="search" placeholder={t('common.search')}
                 aria-label={t('common.search')}
                 style={{
-                  width: '100%', border: '1px solid var(--border-secondary)', borderRadius: 6,
-                  padding: '5px 8px', fontSize: 'calc(12px * var(--fs-scale-body, 1))', outline: 'none', fontFamily: 'inherit',
-                  background: 'var(--bg-secondary)', color: 'var(--text-primary)',
+                  width: '100%', border: '1px solid var(--border-secondary)', borderRadius: 'var(--select-option-radius, 6px)',
+                  padding: 'var(--select-search-padding, 5px 8px)', fontSize: 'calc(var(--select-search-size, 12px) * var(--fs-scale-body, 1))', outline: 'none', fontFamily: 'inherit',
+                  background: 'var(--select-search-bg, var(--bg-secondary))', color: 'var(--text-primary)',
                   boxSizing: 'border-box',
                 }}
               />
@@ -283,7 +292,7 @@ export default function CustomSelect({
 
           {/* Options — capped at whatever the viewport still shows, so a list opened
               beside an on-screen keyboard shrinks instead of hiding under it (#2000). */}
-          <div style={{
+          <div className="trek-select-options" style={{
             maxHeight: Math.min(220, optionsHeight),
             overflowY: 'auto',
             // The panel is portaled to document.body and positioned fixed, so its
@@ -294,7 +303,7 @@ export default function CustomSelect({
             padding: '4px',
           }}>
             {filtered.length === 0 ? (
-              <div style={{ padding: '10px 12px', fontSize: 'calc(12px * var(--fs-scale-body, 1))', color: 'var(--text-faint)', textAlign: 'center' }}>—</div>
+              <div className="px-3 py-2.5 text-center text-caption text-content-muted">{t('collections.empty.noMatchTitle')}</div>
             ) : (
               filtered.map(option => {
                 if (option.isHeader) {
@@ -318,13 +327,13 @@ export default function CustomSelect({
                     onClick={() => { if (!isSelected) selectionHaptic(); onChange(option.value); closeMenu() }}
                     style={{
                       width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-                      padding: '7px 10px', borderRadius: 6,
-                      border: 'none', background: isSelected ? 'var(--bg-hover)' : 'transparent',
+                      padding: 'var(--select-option-padding, 7px 10px)', borderRadius: 'var(--select-option-radius, 6px)',
+                      border: 'none', background: isSelected ? 'var(--select-selected-bg, var(--bg-hover))' : 'transparent',
                       color: 'var(--text-primary)', fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontFamily: 'inherit',
                       cursor: 'pointer', textAlign: 'start', transition: 'background 0.1s',
                     }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = isSelected ? 'var(--bg-hover)' : 'transparent'}
+                    onMouseLeave={e => e.currentTarget.style.background = isSelected ? 'var(--select-selected-bg, var(--bg-hover))' : 'transparent'}
                   >
                     {option.icon && <span style={{ display: 'flex', flexShrink: 0 }}>{option.icon}</span>}
                     <span data-select-label="" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{option.label}</span>

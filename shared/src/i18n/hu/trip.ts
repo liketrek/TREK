@@ -117,11 +117,8 @@ const trip: TranslationStrings = {
     'Funkciók be- vagy kikapcsolása csak ehhez az utazáshoz. Ez az utazás minden résztvevőjére vonatkozik.',
   'trip.addons.thisTripOnly': 'Csak ez az utazás',
   'trip.form.coverTitle': 'Borítókép',
-  'trip.form.coverHint': 'Az utazás kártyáján és a tervező tetején jelenik meg.',
   'trip.form.aboutTitle': 'Név és leírás',
-  'trip.form.aboutHint': 'Hogy hívják az utazást, és miről szól.',
   'trip.form.whenTitle': 'Dátumok és pénznem',
-  'trip.form.whenHint': 'Mikor van az utazás, milyen pénznemben fizettek, és mikor kapsz emlékeztetőt.',
   'trip.tabs.journal': 'Napló',
   'trip.journal.title': 'Napló',
   'trip.journal.hint':

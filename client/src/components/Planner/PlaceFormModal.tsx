@@ -1,4 +1,4 @@
-import { LocateFixed, PencilLine, RotateCcw, Search } from 'lucide-react';
+import { Clock3, LocateFixed, Paperclip, PencilLine, RotateCcw, Search, Signpost } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { offersGoogleRetry } from '../../utils/placeSource';
 import { safeHexColor } from '../../utils/safeColor';
@@ -19,7 +19,7 @@ import {
 import { Tooltip } from '../shared/Tooltip';
 import { getCategoryIcon } from '../shared/categoryIcons';
 import { focusRevealedEditor } from '../shared/dialogFocus';
-import { EditorField, GRID_2, INPUT, LABEL, PANEL, TEXTAREA } from '../shared/dialogParts';
+import { CardHead, EditorField, GRID_2, INPUT, PANEL, TEXTAREA } from '../shared/dialogParts';
 import { BookingCostsSection } from './BookingCostsSection';
 import { PlaceContactFields } from './PlaceContactFields';
 import PlaceDetailsColumn from './PlaceDetailsColumn';
@@ -41,14 +41,13 @@ function SourceBadge({ label }: { label: string | null }) {
   return <SoftPill>{label}</SoftPill>;
 }
 
-const ROW = 'flex items-stretch gap-5';
+const ROW = 'flex items-start gap-5';
 const STACK = 'flex flex-col gap-5';
 const FORM_COLUMN = 'flex min-w-0 flex-1 flex-col gap-4';
 /** A row of the typed-ahead list or of the search results. */
 const PICK_ROW = 'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-start';
-/** The small accent square beside a field that runs its action, sized by the row it sits in. */
 const SIDE_BUTTON =
-  'grid w-[38px] flex-none place-items-center rounded-[10px] transition-colors disabled:cursor-default disabled:opacity-60';
+  'trek-form-control trek-form-square grid size-10 flex-none place-items-center rounded-[10px] border border-edge bg-surface-input text-content transition-colors hover:bg-surface-hover disabled:cursor-default disabled:opacity-50';
 /**
  * ServiceStopSection draws its labels in the old form's look and takes no class
  * for them; this gives them the eyebrow every other field here has.
@@ -113,8 +112,6 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
   let headerSub: ReactNode;
   if (serviceStopDuplicate) {
     headerSub = <span className="text-warning">{t('roadtrip.stop.duplicate', { name: serviceStopDuplicate })}</span>;
-  } else if (!form.name.trim()) {
-    headerSub = `${t('places.formName')} *`;
   }
 
   const header = (
@@ -211,6 +208,7 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
 
   const schedule = (proposal || (place && S.assignmentId)) && (
     <div className={PANEL}>
+      <CardHead icon={<Clock3 size={16} strokeWidth={2} />} title={t('places.formTime')} />
       <TimeSection
         form={form}
         handleChange={handleChange}
@@ -318,14 +316,17 @@ function PlaceFormColumns({
         />
       )}
       <form onSubmit={handleSubmit} className={FORM_COLUMN}>
-        <PlaceSearchFields state={S} fieldId={fieldId} />
-
-        <PlaceFormLocation
-          fieldId={fieldId}
-          form={form}
-          onChange={handleChange}
-          warnWithoutCoordinates={!serviceStop}
-        />
+        <div className={PANEL}>
+          <CardHead icon={<Search size={16} strokeWidth={2} />} title={t('common.search')} />
+          <PlaceSearchFields state={S} fieldId={fieldId} />
+          <PlaceFormLocation
+            fieldId={fieldId}
+            form={form}
+            onChange={handleChange}
+            warnWithoutCoordinates={!serviceStop}
+            grouped
+          />
+        </div>
 
         {/* For a stop on a drive: the kind of stop, how long, and where it belongs.
           The category it replaces is gone from the head band too: refuelling is
@@ -333,6 +334,7 @@ function PlaceFormColumns({
           `places.stop_type` and not in the trip's own editable category list. */}
         {serviceStop && (
           <div className={`${PANEL} ${SERVICE_STOP_LABELS}`}>
+            <CardHead icon={<Signpost size={16} strokeWidth={2} />} title={t('roadtrip.title')} />
             <ServiceStopSection
               mode={serviceStop}
               stopType={form.stop_type ?? null}
@@ -393,7 +395,6 @@ function PlaceFormColumns({
               onCreate={S.handleCreateExpense}
               onEdit={S.handleEditExpense}
               onRemove={S.handleRemoveExpense}
-              labelClassName={LABEL}
               customTooltips
               whiteButtons
             />
@@ -435,92 +436,90 @@ function PlaceSearchFields({ state: S, fieldId }: { state: PlaceFormState; field
     handleSearchKeyDown,
   } = S;
   return (
-    <div className={PANEL}>
-      <EditorField label={t('common.search')} htmlFor={`${fieldId}-search`}>
-        <div className="relative">
-          <div className="flex items-stretch gap-2">
-            <input
-              id={`${fieldId}-search`}
-              type="text"
-              // A new place starts at the search; an edit or a place brought
-              // in from the map already has what the search would give.
-              ref={!place && !prefillCoords ? focusRevealedEditor : undefined}
-              value={mapsSearch}
-              onChange={(e) => {
-                setMapsSearch(e.target.value);
-                S.setEmptySearch(null);
+    <div className="contents">
+      <div className="relative">
+        <div className="flex items-stretch gap-2">
+          <input
+            id={`${fieldId}-search`}
+            type="text"
+            aria-label={t('common.search')}
+            // A new place starts at the search; an edit or a place brought
+            // in from the map already has what the search would give.
+            ref={!place && !prefillCoords ? focusRevealedEditor : undefined}
+            value={mapsSearch}
+            onChange={(e) => {
+              setMapsSearch(e.target.value);
+              S.setEmptySearch(null);
+            }}
+            onKeyDown={handleSearchKeyDown}
+            onBlur={() => setTimeout(() => setAcSuggestions([]), 150)}
+            onFocus={() => {
+              if (mapsSearch.trim().length >= 2 && acSuggestions.length === 0 && mapsResults.length === 0) {
+                fetchSuggestions(mapsSearch.trim());
+              }
+            }}
+            placeholder={t('places.mapsSearchPlaceholder')}
+            className={`${INPUT} flex-1`}
+          />
+          <Tooltip label={t('common.search')}>
+            <button
+              type="button"
+              onClick={() => {
+                setAcSuggestions([]);
+                void handleMapsSearch();
               }}
-              onKeyDown={handleSearchKeyDown}
-              onBlur={() => setTimeout(() => setAcSuggestions([]), 150)}
-              onFocus={() => {
-                if (mapsSearch.trim().length >= 2 && acSuggestions.length === 0 && mapsResults.length === 0) {
-                  fetchSuggestions(mapsSearch.trim());
-                }
-              }}
-              placeholder={t('places.mapsSearchPlaceholder')}
-              className={`${INPUT} flex-1`}
-            />
-            <Tooltip label={t('common.search')}>
+              disabled={isSearchingMaps}
+              aria-label={t('common.search')}
+              className={SIDE_BUTTON}
+            >
+              {isSearchingMaps ? '...' : <Search size={15} strokeWidth={2.2} aria-hidden="true" />}
+            </button>
+          </Tooltip>
+          {pin && (
+            <Tooltip label={t('places.nearby')}>
               <button
                 type="button"
-                onClick={() => {
-                  setAcSuggestions([]);
-                  void handleMapsSearch();
-                }}
+                onClick={handleNearby}
                 disabled={isSearchingMaps}
-                aria-label={t('common.search')}
-                className={`${SIDE_BUTTON} bg-accent text-accent-text hover:opacity-90`}
-                style={fs(13, 'body')}
+                aria-label={t('places.nearby')}
+                className={SIDE_BUTTON}
               >
-                {isSearchingMaps ? '...' : <Search size={15} strokeWidth={2.2} aria-hidden="true" />}
+                <LocateFixed size={15} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </Tooltip>
-            {pin && (
-              <Tooltip label={t('places.nearby')}>
-                <button
-                  type="button"
-                  onClick={handleNearby}
-                  disabled={isSearchingMaps}
-                  aria-label={t('places.nearby')}
-                  className={`${SIDE_BUTTON} border border-edge bg-surface-card text-content-secondary hover:bg-surface-hover`}
-                >
-                  <LocateFixed size={15} strokeWidth={2.2} aria-hidden="true" />
-                </button>
-              </Tooltip>
-            )}
-          </div>
-
-          {/* Autocomplete dropdown. Capped and scrolling, because plugin rows can
-            follow the core ones (#2221) and the list must stay inside the dialog;
-            the row the arrow keys land on is scrolled into view. */}
-          {acSuggestions.length > 0 && (
-            <div className="absolute inset-x-0 z-20 mt-1 max-h-96 overflow-y-auto rounded-[12px] border border-edge-faint bg-surface-card p-1 shadow-dropdown">
-              {acSuggestions.map((s, idx) => (
-                <button
-                  key={s.placeId}
-                  ref={idx === acHighlight ? (el) => el?.scrollIntoView?.({ block: 'nearest' }) : undefined}
-                  type="button"
-                  onMouseDown={() => handleSelectSuggestion(s)}
-                  onMouseEnter={() => setAcHighlight(idx)}
-                  className={`${PICK_ROW} ${idx === acHighlight ? 'bg-surface-tertiary' : 'hover:bg-surface-hover'}`}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-content" style={fs(13, 'body')}>
-                      {s.mainText}
-                    </span>
-                    {s.secondaryText && (
-                      <span className="block truncate text-content-muted" style={fs(11.5)}>
-                        {s.secondaryText}
-                      </span>
-                    )}
-                  </span>
-                  <SourceBadge label={sourceLabel(s, acSource)} />
-                </button>
-              ))}
-            </div>
           )}
         </div>
-      </EditorField>
+
+        {/* Autocomplete dropdown. Capped and scrolling, because plugin rows can
+            follow the core ones (#2221) and the list must stay inside the dialog;
+            the row the arrow keys land on is scrolled into view. */}
+        {acSuggestions.length > 0 && (
+          <div className="absolute inset-x-0 z-20 mt-1 max-h-96 overflow-y-auto rounded-[12px] border border-edge-faint bg-surface-card p-1 shadow-dropdown">
+            {acSuggestions.map((s, idx) => (
+              <button
+                key={s.placeId}
+                ref={idx === acHighlight ? (el) => el?.scrollIntoView?.({ block: 'nearest' }) : undefined}
+                type="button"
+                onMouseDown={() => handleSelectSuggestion(s)}
+                onMouseEnter={() => setAcHighlight(idx)}
+                className={`${PICK_ROW} ${idx === acHighlight ? 'bg-surface-tertiary' : 'hover:bg-surface-hover'}`}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-content" style={fs(13, 'body')}>
+                    {s.mainText}
+                  </span>
+                  {s.secondaryText && (
+                    <span className="block truncate text-content-muted" style={fs(11.5)}>
+                      {s.secondaryText}
+                    </span>
+                  )}
+                </span>
+                <SourceBadge label={sourceLabel(s, acSource)} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Nothing found (#2472): say so, and offer the hand-made way in, taking
         the query as the name when there is none yet. */}
@@ -605,6 +604,7 @@ function PlaceContactAndFiles({ state: S, fieldId }: { state: PlaceFormState; fi
   const { canUploadFiles, form, handleChange, t } = S;
   return (
     <div className={PANEL}>
+      <CardHead icon={<Paperclip size={16} strokeWidth={2} />} title={t('places.formContactSection')} />
       {/* The link and the files side by side, as on a booking. */}
       <div className={canUploadFiles ? GRID_2 : ''}>
         <EditorField label={t('places.formWebsite')} htmlFor={`${fieldId}-website`}>

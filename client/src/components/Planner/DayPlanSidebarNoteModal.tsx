@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react'
+import { Palette, Text } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
@@ -9,8 +10,7 @@ import { noteSurface } from './noteSurface'
 import { markdownLinkComponents } from '../shared/markdownLink'
 import { Tooltip } from '../shared/Tooltip'
 import { DeleteButton, DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
-import { EditorField, TEXTAREA } from '../shared/dialogParts'
-import { EYEBROW } from './bookings/bookingParts'
+import { CardHead, EditorField, PANEL, TEXTAREA } from '../shared/dialogParts'
 import { tintOf } from './planParts'
 
 interface NoteModalUi {
@@ -115,10 +115,11 @@ function OpenNoteDialog({ dayId, ui, setNoteUi, cancelNote, saveNote, onRequestD
   )
 
   return (
-    <DialogShell onClose={() => cancelNote(day)} labelledBy={labelId} width="editor" header={header} footer={footer}>
-      <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-[210px_minmax(0,1fr)]">
+    <DialogShell onClose={() => cancelNote(day)} labelledBy={labelId} width="wide" header={header} footer={footer}>
+      <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(215px,1fr)_minmax(0,2fr)]">
         {/* Left: how it looks. */}
-        <div className="flex min-w-0 flex-col gap-4">
+        <section className={PANEL}>
+          <CardHead icon={<Palette size={16} />} title={t('notes.appearance')} />
           <EditorField label={t('dayplan.noteIcon')}>
             <div role="group" aria-label={t('dayplan.noteIcon')} className="flex flex-wrap gap-[5px]">
               {NOTE_ICONS.map(({ id, Icon }) => {
@@ -127,7 +128,7 @@ function OpenNoteDialog({ dayId, ui, setNoteUi, cancelNote, saveNote, onRequestD
                 return (
                   <Tooltip key={id} label={id}>
                     <button type="button" onClick={() => patch({ icon: id })} aria-pressed={on} aria-label={id}
-                      className={`grid h-[38px] w-[38px] place-items-center rounded-[10px] border-2 ${on ? 'border-content bg-surface-hover' : 'border-edge-faint hover:bg-surface-hover'}`}>
+                      className={`grid h-[38px] w-[38px] place-items-center rounded-[10px] border-2 ${on ? 'border-content bg-surface-hover' : 'border-edge-faint bg-surface-input hover:bg-surface-hover'}`}>
                       <Icon size={16} strokeWidth={1.8} color={on ? (color ?? 'var(--text-primary)') : 'var(--text-muted)'} />
                     </button>
                   </Tooltip>
@@ -151,17 +152,18 @@ function OpenNoteDialog({ dayId, ui, setNoteUi, cancelNote, saveNote, onRequestD
               </span>
             </div>
           </EditorField>
-        </div>
+        </section>
 
         {/* Right: what it says. */}
-        <div className="flex min-w-0 flex-col gap-3">
+        <section className={PANEL}>
           <div className="min-w-0">
             <div className="mb-[5px] flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor={bodyId} className={EYEBROW} style={fs(9.5)}>{t('dayplan.noteSubtitle')}</label>
+              <CardHead icon={<Text size={16} />} title={t('dayplan.noteSubtitle')} />
               <NoteFormatToolbar textareaRef={bodyRef} onChange={v => patch({ time: v })} compact />
             </div>
             <textarea
               id={bodyId}
+              aria-label={t('dayplan.noteSubtitle')}
               ref={bodyRef}
               value={ui.time}
               maxLength={DAY_NOTE_DETAIL_MAX}
@@ -182,7 +184,7 @@ function OpenNoteDialog({ dayId, ui, setNoteUi, cancelNote, saveNote, onRequestD
               <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownLinkComponents}>{ui.time}</Markdown>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </DialogShell>
   )

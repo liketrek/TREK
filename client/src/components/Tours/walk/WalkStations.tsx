@@ -283,7 +283,7 @@ export function WalkStationsCard({
   const visited = listed.filter((station) => station.key && visits?.[station.key] === 'visited').length;
   const marking = markState(canMark, assignmentId);
   return (
-    <DialogSection
+    <DialogSection icon={MapPin}
       className="flex-none"
       label={t('tours.walk.stations')}
       action={

@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { Clock, Pencil } from 'lucide-react'
 import EndDayControl, { type EndDayControlProps } from './EndDayControl'
 import { useTranslation } from '../../i18n/TranslationContext'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -25,9 +25,9 @@ export default function VisitControls({ endDay, stay }: { endDay?: EndDayControl
   const is12h = useSettingsStore(s => s.settings.time_format) === '12h'
   const until = stay?.until ? t('roadtrip.stay.until', { time: formatClockTime(stay.until, is12h) }) : null
   return (
-    <div className={`grid items-start gap-3 ${endDay && stay ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    <>
       {stay && (
-        <DialogSection label={t('roadtrip.stop.stayShort')}>
+        <DialogSection icon={Clock} label={t('roadtrip.stop.stayShort')}>
           <button type="button" onClick={stay.onEdit} disabled={!stay.onEdit}
             className={`${VISIT_BOX} w-full text-start transition-colors enabled:hover:bg-surface-hover disabled:cursor-default`}>
             <span className="flex min-w-0 items-center gap-1.5 font-medium text-content" style={fs(12.5, 'body')}>
@@ -39,10 +39,10 @@ export default function VisitControls({ endDay, stay }: { endDay?: EndDayControl
         </DialogSection>
       )}
       {endDay && (
-        <DialogSection label={t('roadtrip.window.title')}>
+        <DialogSection icon={Clock} label={t('roadtrip.window.title')}>
           <EndDayControl {...endDay} />
         </DialogSection>
       )}
-    </div>
+    </>
   )
 }

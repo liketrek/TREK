@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, useRef, type SyntheticEvent } from 'react'
-import { Briefcase, X, Plus, Image, Minus, Check, MapPin, Locate, Camera, Play, Loader2, NotebookPen } from 'lucide-react'
+import { ListChecks, Tags, Briefcase, X, Plus, Image, Minus, Check, MapPin, Locate, Camera, Play, Loader2, NotebookPen } from 'lucide-react'
 import { isVideoFile } from '../../utils/videoPoster'
 import { type ResilientResult, type UploadProgress } from '../../utils/uploadQueue'
 import { useTranslation } from '../../i18n'
@@ -417,7 +417,7 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
           <div className="flex min-w-0 flex-col gap-5">
             {/* Pros & Cons: gone entirely when the journey does not keep a verdict */}
             {showVerdict && (
-              <DialogSection label={t('journey.editor.prosCons')}>
+              <DialogSection icon={ListChecks} label={t('journey.editor.prosCons')}>
                 <div className="grid grid-cols-2 gap-3 rounded-[14px] border border-edge-faint bg-surface-secondary p-3">
                   <VerdictColumn
                     list="pros"
@@ -448,7 +448,7 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
             )}
 
             {/* Tags: the same field the phone sheet has, and what the journal search filters by */}
-            <DialogSection label={t('journey.editor.tags')}>
+            <DialogSection icon={Tags} label={t('journey.editor.tags')}>
               <div className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-edge bg-surface-input px-3 py-2">
                 {tags.map(tag => (
                   <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-surface-tertiary px-2.5 py-1 font-semibold text-content" style={fs(12, 'caption')}>

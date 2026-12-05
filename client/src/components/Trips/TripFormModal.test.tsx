@@ -196,29 +196,32 @@ describe('TripFormModal', () => {
     expect(screen.queryByText('Number of Days')).not.toBeInTheDocument();
   });
 
-  it('FE-COMP-TRIPFORM-019: reminder buttons visible when tripRemindersEnabled=true', async () => {
+  it('FE-COMP-TRIPFORM-019: all reminder choices are available when reminders are enabled', async () => {
+    const user = userEvent.setup();
     seedStore(useAuthStore, { tripRemindersEnabled: true });
     render(<TripFormModal {...defaultProps} trip={null} />);
-    expect(screen.getByRole('button', { name: 'None' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1 day' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '3 days' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '9 days' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Custom' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reminder', exact: true }));
+    const reminder = within(await screen.findByRole('group', { name: 'Reminder', exact: true }));
+    expect(reminder.getByRole('button', { name: 'None' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: '1 day' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: '3 days' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: '9 days' })).toBeInTheDocument();
+    expect(reminder.getByRole('button', { name: 'Custom' })).toBeInTheDocument();
   });
 
   it('FE-COMP-TRIPFORM-020: reminder section shows disabled hint when tripRemindersEnabled=false', () => {
     seedStore(useAuthStore, { tripRemindersEnabled: false });
     render(<TripFormModal {...defaultProps} trip={null} />);
     expect(screen.getByText(/Trip reminders are disabled/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'None' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Custom' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reminder', exact: true })).not.toBeInTheDocument();
   });
 
   it('FE-COMP-TRIPFORM-021: custom reminder input appears and accepts value', async () => {
     const user = userEvent.setup();
     seedStore(useAuthStore, { tripRemindersEnabled: true });
     render(<TripFormModal {...defaultProps} trip={null} />);
-    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    await user.click(screen.getByRole('button', { name: 'Reminder', exact: true }));
+    await user.click(await screen.findByRole('button', { name: 'Custom', exact: true }));
     // custom reminder input has max=30
     const customInput = document.querySelector('input[max="30"]') as HTMLInputElement;
     expect(customInput).toBeInTheDocument();
@@ -1004,7 +1007,8 @@ describe('TripFormModal', () => {
     render(<TripFormModal {...defaultProps} trip={null} onSave={onSave} />);
 
     await user.type(screen.getByPlaceholderText(/Summer in Japan/i), 'Reminder Trip');
-    await user.click(screen.getByRole('button', { name: '9 days' }));
+    await user.click(screen.getByRole('button', { name: 'Reminder', exact: true }));
+    await user.click(await screen.findByRole('button', { name: '9 days', exact: true }));
     await submitNewTrip(user);
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reminder_days: 9 })));
@@ -1016,7 +1020,8 @@ describe('TripFormModal', () => {
     const onSave = vi.fn().mockResolvedValue({});
     render(<TripFormModal {...defaultProps} trip={null} onSave={onSave} />);
 
-    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    await user.click(screen.getByRole('button', { name: 'Reminder', exact: true }));
+    await user.click(await screen.findByRole('button', { name: 'Custom', exact: true }));
     const custom = document.querySelector('input[max="30"]') as HTMLInputElement;
     expect(custom.value).toBe('7');
 

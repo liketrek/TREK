@@ -1,5 +1,5 @@
 import type { TourListItem } from '@trek/shared';
-import {
+import { Palette, CalendarDays, Text, NotebookPen, Paperclip,
   AlertTriangle,
   ArrowDown,
   ArrowUp,
@@ -720,7 +720,7 @@ export default function TourDetailDialog({
       closeButtonClassName="focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
     >
       {colorOpen && canEdit && onUpdatePlace && (
-        <DialogSection className="flex-none" label={t('tours.detail.trackColor')}>
+        <DialogSection icon={Palette} className="flex-none" label={t('tours.detail.trackColor')}>
           <div className={`${BOX} px-3 py-2.5`}>
             <TrackColorPicker
               value={place.route_color ?? null}
@@ -733,7 +733,7 @@ export default function TourDetailDialog({
         </DialogSection>
       )}
 
-      <DialogSection className="flex-none" label={t('tours.days.label')}>
+      <DialogSection icon={CalendarDays} className="flex-none" label={t('tours.days.label')}>
         {tourDays.length > 0 ? (
           <TourDayTiles tourDays={tourDays} />
         ) : (
@@ -786,17 +786,17 @@ export default function TourDetailDialog({
       />
 
       {description && (
-        <DialogSection className="flex-none" label={t('places.formDescription')}>
+        <DialogSection icon={Text} className="flex-none" label={t('places.formDescription')}>
           <MarkdownBox>{description}</MarkdownBox>
         </DialogSection>
       )}
       {place.notes && (
-        <DialogSection className="flex-none" label={t('places.formNotes')}>
+        <DialogSection icon={NotebookPen} className="flex-none" label={t('places.formNotes')}>
           <MarkdownBox>{place.notes}</MarkdownBox>
         </DialogSection>
       )}
       {assignment?.notes && (
-        <DialogSection className="flex-none" label={t('places.assignmentNotes')}>
+        <DialogSection icon={NotebookPen} className="flex-none" label={t('places.assignmentNotes')}>
           <MarkdownBox>{assignment.notes}</MarkdownBox>
         </DialogSection>
       )}
@@ -876,7 +876,7 @@ function TourFilesSection({
 
   if (placeFiles.length === 0 && !onFileUpload) return null;
   return (
-    <DialogSection
+    <DialogSection icon={Paperclip}
       className="flex-none"
       label={t('inspector.files')}
       action={

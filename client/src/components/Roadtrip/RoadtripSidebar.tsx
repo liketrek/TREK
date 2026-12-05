@@ -22,10 +22,9 @@ import { dayBookings, stopDaysOf } from './stopBookings'
 import type { Reservation } from '../../types'
 import type { StayDraft } from './RoadtripStayModal'
 import { missedLeaveOf, stayDraftOf } from './stayReading'
-import { RAIL_GRID, STAT_LABEL } from './RoadtripSidebar.constants'
 import { RefuelBand } from './RoadtripSidebarRefuelBand'
 import { DriveBand, SpillBlock } from './RoadtripSidebarDriveBands'
-import { BookendStop, BookingChips, RideBlock, TerminalStop, UndatedRides } from './RoadtripSidebarBookingRows'
+import { BookendStop, DayBookingList, RideBlock, TerminalStop, UndatedRides } from './RoadtripSidebarBookingRows'
 import { RouteViaStop, ServiceStop, Stop, type StopVehicle } from './RoadtripSidebarStopRows'
 import { DayHeader, TripSummary } from './RoadtripSidebarHeaders'
 
@@ -511,12 +510,8 @@ export function DaySection({ day, selectedAssignmentId, onSelectStop, onOpenBook
             better to put them and leaving them out would make the mode look like it
             lost them. */}
         {bookings.loose.length ? (
-          <li className="mt-1.5">
-            <div className="grid" style={RAIL_GRID}>
-              <span aria-hidden />
-              <span className={`${STAT_LABEL} px-1.5`} style={{ fontSize: FS.micro }}>{t('roadtrip.bookings.loose')}</span>
-            </div>
-            <BookingChips bookings={bookings.loose} continues={false} canEdit={!!canEditBookings} onOpen={onOpenBooking} />
+          <li className="mt-2">
+            <DayBookingList bookings={bookings.loose} canEdit={!!canEditBookings} onOpen={onOpenBooking} />
           </li>
         ) : null}
       </ol>
@@ -625,6 +620,7 @@ export default function RoadtripSidebar({
 }: RoadtripSidebarProps): React.ReactElement {
   const { t } = useTranslation()
   const rail = useElementSize<HTMLDivElement>()
+  const [scrolled, setScrolled] = useState(false)
   const narrow = rail.width > 0 && rail.width < RAIL_NARROW_PX
   // One drag state for the whole rail rather than one per day: a stop that cannot leave
   // its own day is exactly the move a road trip needs when a leg turns out too long.
@@ -667,7 +663,7 @@ export default function RoadtripSidebar({
   return (
     // The totals hold still while the days move under them: they are the answer to "how
     // long is this trip", and an answer that scrolls away is one you have to go back for.
-    <div ref={rail.ref} className="flex min-h-0 flex-1 flex-col gap-3 pt-1">
+    <div ref={rail.ref} className="trek-desktop-panel flex min-h-0 flex-1 flex-col gap-2 pt-1">
       <div className="shrink-0">
         <TripSummary routes={routes} narrow={narrow} />
         {routes.dayWindowIssue ? (
@@ -677,7 +673,11 @@ export default function RoadtripSidebar({
         ) : null}
         <UndatedRides rides={undated} onOpenBooking={onOpenBooking} />
       </div>
-      <div className="roadtrip-rail-scroll flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-3.5">
+      <div
+        className="roadtrip-rail-scroll flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-3.5"
+        data-fade-top={scrolled || undefined}
+        onScroll={event => setScrolled(event.currentTarget.scrollTop > 1)}
+      >
         {routes.days.map(day => (
           <DaySection
             key={day.dayId}

@@ -1,6 +1,6 @@
 import React, { useId, type ReactNode } from 'react'
 import { avatarSrc } from '../../utils/avatarSrc'
-import { UserPlus, UserMinus, UserX, Loader2, Clock, Crown, LogOut, Share2 } from 'lucide-react'
+import { Users, UserPlus, UserMinus, UserX, Loader2, Clock, Crown, LogOut, Share2 } from 'lucide-react'
 import type { CollectionMember, CollectionRole } from '@trek/shared'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import ConfirmDialog from '../shared/ConfirmDialog'
@@ -103,7 +103,7 @@ export default function ShareCollectionModal({
         )}
       >
         {isOwner && (
-          <DialogSection label={t('collections.share.invite')}>
+          <DialogSection icon={UserPlus} label={t('collections.share.invite')}>
             <p className="m-0 mb-2.5 leading-normal text-content-faint" style={fs(11.5)}>{t('collections.share.inviteHint')}</p>
             {availableUsers.length === 0 ? (
               <p className="m-0 rounded-[12px] border border-dashed border-edge px-3 py-3 text-center text-content-faint" style={fs(12, 'body')}>
@@ -137,7 +137,7 @@ export default function ShareCollectionModal({
           </DialogSection>
         )}
 
-        <DialogSection label={(
+        <DialogSection icon={Users} label={(
           <span className="inline-flex items-center gap-2">
             {t('collections.share.members')}
             <span className={COUNT} style={fs(10)}>{sortedMembers.length}</span>

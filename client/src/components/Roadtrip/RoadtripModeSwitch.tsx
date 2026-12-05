@@ -21,7 +21,7 @@ export default function RoadtripModeSwitch({ active, onChange }: RoadtripModeSwi
     [true, t('roadtrip.mode.roadtrip'), Route],
   ]
   return (
-    <div className="flex-none px-3 pb-1 pt-3" style={{ background: NEUTRAL_TINT }}>
+    <div className="trek-desktop-panel flex-none px-3 pb-1 pt-3" style={{ background: NEUTRAL_TINT }}>
     <div
       role="tablist"
       aria-label={t('roadtrip.mode.label')}
@@ -36,10 +36,7 @@ export default function RoadtripModeSwitch({ active, onChange }: RoadtripModeSwi
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(value)}
-            // Sized off the day plan's own type, like the road trip rail below it: the
-            // switcher sits above both, so it cannot be the largest thing in the column.
-            style={{ fontSize: 'calc(11.5px * var(--fs-scale-body, 1))' }}
-            className={`flex h-[30px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors ${
+            className={`flex h-[30px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-control transition-colors ${
               selected
                 ? 'bg-surface-card font-semibold text-content shadow-card'
                 : 'font-medium text-content-muted hover:bg-surface-hover hover:text-content'

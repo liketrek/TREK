@@ -1,7 +1,7 @@
 import GoogleRouteImport from './GoogleRouteImport'
 import React, { useMemo, useState } from 'react'
 import {
-  Search, Plus, RotateCw, AlertTriangle, X, BedDouble, MapPin, ChevronDown,
+  Search, Plus, RotateCw, AlertTriangle, X, BedDouble, MapPin, ChevronDown, Route,
 } from 'lucide-react'
 import { useTranslation } from '../../i18n/TranslationContext'
 import { Tooltip } from '../shared/Tooltip'
@@ -16,7 +16,7 @@ import { serviceColor } from './roadtripModel'
 import { alongLabel, offRouteLabel } from './corridorSearchModel'
 import { CORRIDOR_CATEGORY_BY_KEY, manualStopKindFor } from './stopKinds'
 import { FS } from './typeScale'
-import { fs } from '../shared/DialogShell'
+import { Segmented } from '../shared/dialogParts'
 import { CORRIDOR_CATEGORY_KEYS, CORRIDOR_SECTION_KM, CORRIDOR_WIDTHS_KM, type RoadtripCorridor } from './useRoadtripCorridor'
 import type { RoadtripStopType } from '@trek/shared'
 import type { CorridorPoi } from './useCorridorPois'
@@ -378,11 +378,14 @@ export default function RoadtripCorridorPanel({
       {/* Header: the panel's name. Pulled at, it is the first thing to go: it repeats
           what the column already is, and a heading that shortens to an ellipsis says less
           than no heading at all. */}
-      <div className="flex flex-shrink-0 items-center gap-2.5 px-1">
+      <div className="flex min-h-9 flex-shrink-0 items-center gap-2.5 px-1">
         {narrow ? null : (
-          <h2 className="min-w-0 truncate font-semibold tracking-[-0.022em] text-content" style={{ fontSize: FS.panelTitle }}>
-            {t('roadtrip.poi.title')}
-          </h2>
+          <>
+            <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-surface-secondary text-content-muted">
+              <Route size={16} aria-hidden />
+            </span>
+            <h2 className="m-0 min-w-0 truncate text-body font-semibold text-content">{t('roadtrip.poi.title')}</h2>
+          </>
         )}
         {tripId !== undefined && tripId > 0 && canImport && (
           <span className="ms-auto"><GoogleRouteImport tripId={tripId} dayId={corridor.day?.dayId} /></span>
@@ -390,9 +393,12 @@ export default function RoadtripCorridorPanel({
       </div>
 
       {/* What to look for. */}
-      <div className={`flex flex-shrink-0 flex-col gap-3.5 ${CARD} px-4 pb-3.5 pt-3.5`}>
+      <div className="flex flex-shrink-0 flex-col gap-3.5 rounded-2xl border border-edge-faint bg-surface-secondary p-3">
         <div className="flex flex-col gap-2">
-          <span className={EYEBROW} style={{ fontSize: FS.label }}>{t('roadtrip.poi.looking')}</span>
+          <span className="flex items-center gap-2 text-control font-semibold text-content">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-surface-input text-content-muted"><Search size={14} aria-hidden /></span>
+            {t('roadtrip.poi.looking')}
+          </span>
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
               <RoadtripCategoryPicker
@@ -408,47 +414,18 @@ export default function RoadtripCorridorPanel({
           </div>
         </div>
 
-        <span className="h-px bg-edge-faint" aria-hidden />
-
-        <div className="flex flex-col gap-2">
-          <span className={EYEBROW} style={{ fontSize: FS.label }}>{t('roadtrip.poi.within')}</span>
-          <div className="flex gap-1 rounded-xl bg-surface-tertiary p-1">
-            {CORRIDOR_WIDTHS_KM.map(km => (
-              <button
-                key={km}
-                type="button"
-                aria-pressed={corridor.widthKm === km}
-                onClick={() => corridor.setWidthKm(km)}
-                style={{ fontSize: FS.control }}
-                className={`flex h-[26px] flex-1 items-center justify-center rounded-lg tabular-nums transition-colors ${
-                  corridor.widthKm === km
-                    ? 'bg-surface-card font-semibold text-content shadow-card'
-                    : 'font-medium text-content-muted hover:bg-surface-hover hover:text-content'
-                }`}
-              >
-                {formatDistance(km, distanceUnit)}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-col gap-2 [&>[role=group]]:bg-[color:var(--bg-selected)]">
+          <span className="text-caption font-medium text-content">{t('roadtrip.poi.within')}</span>
+          <Segmented
+            label={t('roadtrip.poi.within')}
+            value={String(corridor.widthKm)}
+            onChange={value => corridor.setWidthKm(Number(value))}
+            options={CORRIDOR_WIDTHS_KM.map(km => ({ value: String(km), label: formatDistance(km, distanceUnit) }))}
+            fill
+          />
         </div>
 
-        {/* One word each, so both can be read at the size an action deserves. The panel
-            they sit in is headed "along the route" and every control above them narrows
-            the same search; repeating that on a button only made it small.
-
-            Their height is the controls' height, not a size of their own. At 38px the
-            search stood a head above the segmented rows it follows and read as a second
-            panel rather than as the end of this one.
-
-            Two halves of one row, because the search finds most of what is out there and
-            not all of it: a good share of the chargers standing at a junction are in
-            nobody's OpenStreetMap extract. The second button is the way to those, and it
-            sits beside the search rather than under it so neither is the afterthought.
-
-            Below `ICON_ONLY_BELOW_PX` the two drop their labels rather than shortening
-            them. A truncated word is worse than no word: "Add manu…" is neither the
-            label nor a shape you recognise, while the plus and the magnifier are both
-            read at a glance and keep their full names for a pointer and a reader. */}
+        {/* Search and manual entry share a row. At narrow widths the icons keep their accessible names. */}
         <div className="flex gap-2">
           <button
             type="button"
@@ -458,8 +435,7 @@ export default function RoadtripCorridorPanel({
             disabled={!canSearch}
             aria-label={t('roadtrip.poi.search')}
             title={narrow ? t('roadtrip.poi.search') : undefined}
-            className="flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent px-3 font-semibold text-accent-text transition-opacity enabled:hover:opacity-90 disabled:opacity-50"
-            style={fs(12, 'body')}
+            className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-3 text-control font-semibold text-accent-text transition-opacity enabled:hover:opacity-90 disabled:opacity-50"
           >
             {search.loading
               ? <RotateCw size={13} className="shrink-0 animate-spin" aria-hidden />
@@ -483,8 +459,7 @@ export default function RoadtripCorridorPanel({
               // the button carries the one word that fits beside "Search".
               aria-label={t('roadtrip.poi.addManual')}
               title={t('roadtrip.poi.addManual')}
-              className="flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-edge bg-surface-card px-3 font-semibold text-content transition-colors hover:bg-surface-hover"
-              style={fs(12, 'body')}
+              className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-edge bg-surface-input px-3 text-control font-semibold text-content transition-colors hover:bg-surface-hover"
             >
               <Plus size={13} strokeWidth={2.2} className="shrink-0" aria-hidden />
               {narrow ? null : <span className="min-w-0 truncate">{t('roadtrip.poi.addManualShort')}</span>}

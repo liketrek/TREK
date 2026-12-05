@@ -1,5 +1,5 @@
 import { Fragment, useState, useMemo, useCallback, useId, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, BarChart3, Plus, Search, ArrowRight, ArrowLeftRight, Check, RotateCcw, Pencil, Trash2, AlertCircle, Download, ChevronDown, Receipt, ScanLine, Users } from 'lucide-react'
+import { Banknote, NotebookPen, Wallet, Split, ArrowDown, ArrowUp, BarChart3, Plus, Search, ArrowRight, ArrowLeftRight, Check, RotateCcw, Pencil, Trash2, AlertCircle, Download, ChevronDown, Receipt, ScanLine, Users } from 'lucide-react'
 import { useTripStore } from '../../store/tripStore'
 import { useCanDo } from '../../store/permissionsStore'
 import { useToast } from '../shared/Toast'
@@ -672,10 +672,9 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
             <span className="text-content" style={{ fontSize: 'calc(15px * var(--fs-scale-subtitle, 1))', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
             {unfinished && !isMobile && (
               <Tooltip label={t('costs.unfinishedHint')}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px 2px 6px', borderRadius: 999, background: 'rgba(217,119,6,0.14)', color: '#d97706', fontSize: 'calc(11px * var(--fs-scale-caption, 1))', fontWeight: 700, flexShrink: 0 }}>
-                <span style={{ width: 14, height: 14, borderRadius: '50%', background: '#d97706', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 'calc(10px * var(--fs-scale-caption, 1))', fontWeight: 800 }}>!</span>
-                {t('costs.unfinished')}
-              </span>
+                <span role="img" aria-label={t('costs.unfinished')} className="grid size-5 shrink-0 place-items-center rounded-full bg-warning-soft text-warning">
+                  <AlertCircle size={13} strokeWidth={2.2} aria-hidden="true" />
+                </span>
               </Tooltip>
             )}
             {(e.receipts || []).length > 0 && (
@@ -1036,7 +1035,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
   }
 
   const payerSection = (
-    <DialogSection
+    <DialogSection icon={Wallet}
       label={t('costs.whoPaid')}
       className={GROUP} tallAction
       action={(
@@ -1110,7 +1109,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
   )
 
   const splitSection = (
-    <DialogSection
+    <DialogSection icon={Split}
       label={t('costs.split') || 'Split'}
       className={GROUP} tallAction
       action={(
@@ -1305,53 +1304,55 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
           </DialogFooter>
         )}
       >
-        <div className={`${GROUP} flex flex-col gap-3`}>
-        <div className={isMobile ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3'}>
-          <EditorField label={t('costs.totalAmount')}>
-            <div className="flex items-center rounded-[10px] border border-edge bg-surface-input px-3" style={{ height: FIELD_H, opacity: isTicketMode ? 0.6 : 1 }}>
-              <span className="text-content-faint" style={fs(15, 'subtitle')}>{sym(currency)}</span>
-              <NumericInput mode="signed-decimal" placeholder={zeroAmountInput(currency)} value={localizeAmountInput(isTicketMode ? amountToInputString(ticketInfo.total, currency) : total, currency)}
-                onValueChange={onTotalChange}
-                signToggleLabel={t('costs.toggleSign')}
-                disabled={isTicketMode}
-                className="w-full flex-1 border-0 bg-transparent ps-1.5 font-semibold text-content outline-none dark:bg-transparent" style={fs(15, 'subtitle')} />
+        <DialogSection icon={Banknote} label={t('costs.amount')} className={GROUP}>
+          <div className="flex flex-col gap-3">
+            <div className={isMobile ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3'}>
+              <EditorField label={t('costs.totalAmount')}>
+                <div className="flex items-center rounded-[10px] border border-edge bg-surface-input px-3" style={{ height: FIELD_H, opacity: isTicketMode ? 0.6 : 1 }}>
+                  <span className="text-content-faint" style={fs(15, 'subtitle')}>{sym(currency)}</span>
+                  <NumericInput mode="signed-decimal" placeholder={zeroAmountInput(currency)} value={localizeAmountInput(isTicketMode ? amountToInputString(ticketInfo.total, currency) : total, currency)}
+                    onValueChange={onTotalChange}
+                    signToggleLabel={t('costs.toggleSign')}
+                    disabled={isTicketMode}
+                    className="w-full flex-1 border-0 bg-transparent ps-1.5 font-semibold text-content outline-none dark:bg-transparent" style={fs(15, 'subtitle')} />
+                </div>
+              </EditorField>
+              <EditorField label={t('costs.currency')}>
+                <CustomSelect value={currency} onChange={v => setCurrency(String(v))} searchable
+                  options={currencyChoices}
+                  style={{ width: '100%' }} />
+              </EditorField>
+              <EditorField label={t('costs.day')}>
+                <CustomDatePicker value={day} onChange={setDay} style={{ width: '100%' }} />
+              </EditorField>
             </div>
-          </EditorField>
-          <EditorField label={t('costs.currency')}>
-            <CustomSelect value={currency} onChange={v => setCurrency(String(v))} searchable
-              options={currencyChoices}
-              style={{ width: '100%' }} />
-          </EditorField>
-          <EditorField label={t('costs.day')}>
-            <CustomDatePicker value={day} onChange={setDay} style={{ width: '100%' }} />
-          </EditorField>
-        </div>
 
-        {fx && (
-          <div className="flex flex-wrap items-center gap-1.5 text-content-faint" style={fs(12, 'body')}>
-            {badge(formatMoney(totalNum, currency, locale))}
-            {fx.inTrip != null && <>
-              <span>→</span>
-              {badge(formatMoney(fx.inTrip, tripCur, locale))}
-            </>}
-            {fx.shown != null && <>
-              <span>≈</span>
-              {badge(formatMoney(fx.shown, base, locale))}
-              <span>{t('costs.liveRate')}</span>
-            </>}
+            {fx && (
+              <div className="flex flex-wrap items-center gap-1.5 text-content-faint" style={fs(12, 'body')}>
+                {badge(formatMoney(totalNum, currency, locale))}
+                {fx.inTrip != null && <>
+                  <span>→</span>
+                  {badge(formatMoney(fx.inTrip, tripCur, locale))}
+                </>}
+                {fx.shown != null && <>
+                  <span>≈</span>
+                  {badge(formatMoney(fx.shown, base, locale))}
+                  <span>{t('costs.liveRate')}</span>
+                </>}
+              </div>
+            )}
           </div>
-        )}
-        </div>
+        </DialogSection>
 
         {showSplit && payerSection}
         {showSplit && splitSection}
 
         {/* Side by side the two panels share one height. */}
         <div className={isMobile ? 'flex flex-col gap-5' : 'grid grid-cols-2 gap-3'}>
-          <EditorField label={t('costs.note')} htmlFor="expense-note" className={GROUP}>
-            <textarea id="expense-note" value={note} onChange={e => setNote(e.target.value)} rows={3}
+          <DialogSection icon={NotebookPen} label={<label htmlFor={`${titleId}-note`}>{t('costs.note')}</label>} className={GROUP}>
+            <textarea id={`${titleId}-note`} value={note} onChange={e => setNote(e.target.value)} rows={3}
               placeholder={t('costs.notePlaceholder')} maxLength={NOTE_MAX} className={`${TEXTAREA} resize-y`} />
-          </EditorField>
+          </DialogSection>
           <ExpenseReceiptsSection className={GROUP} receipts={receipts} pendingFiles={pendingReceiptFiles} uploading={uploadingReceipt}
             linkable={linkableFiles} onPick={handleReceiptFileSelect} onLink={handleLinkReceipt}
             onPreview={index => setModalPreviewReceipts({ receipts, initialIndex: index })}

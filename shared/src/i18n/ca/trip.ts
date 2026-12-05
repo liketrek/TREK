@@ -113,11 +113,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': "Activa o desactiva funcions només per a aquest viatge. S'aplica a tothom del viatge.",
   'trip.addons.thisTripOnly': 'Només aquest viatge',
   'trip.form.coverTitle': 'Imatge de portada',
-  'trip.form.coverHint': 'Apareix a la targeta del viatge i a dalt del planificador.',
   'trip.form.aboutTitle': 'Nom i descripció',
-  'trip.form.aboutHint': 'Com es diu el viatge i de què tracta.',
   'trip.form.whenTitle': 'Dates i moneda',
-  'trip.form.whenHint': "Quan és el viatge, en quina moneda es paga i quan se t'avisa.",
   'trip.tabs.journal': 'Diari',
   'trip.journal.title': 'Diari',
   'trip.journal.hint':

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
   Archive, ArchiveRestore, ArrowRight, Bell, CalendarDays, CalendarPlus, Copy,
-  ChevronDown, LayoutGrid, List, MapPin, MoreHorizontal, Pencil, Plus, RefreshCw, Sparkles, Trash2, Users,
+  Check, ChevronDown, LayoutGrid, List, MapPin, MoreHorizontal, Pencil, Plus, RefreshCw, Sparkles, Tag, Trash2, Users,
 } from 'lucide-react'
 import { useTranslation } from '../../../i18n'
 import { useDashboard } from '../../../pages/dashboard/useDashboard'
@@ -12,6 +12,7 @@ import { useAuthStore } from '../../../store/authStore'
 import { useInAppNotificationStore } from '../../../store/inAppNotificationStore'
 import { useDashboardPlugins } from '../../../components/Dashboard/useDashboardPlugins'
 import { useAssistantHomeLauncher } from '../../../components/Assistant/useAssistantHome'
+import { TripTagChips } from '../../../components/Trips/TripTagField'
 import type { TripCardBadge } from '../../../api/client'
 import MDemoWelcome from './MDemoWelcome'
 import MIcsSubscribeSheet from '../trip/sheets/MIcsSubscribeSheet'
@@ -25,7 +26,7 @@ import { useMobileDashOrder, useMobileDashVisibility, MobileDashWidget } from '.
 import MNewTripSheet from './MNewTripSheet'
 import MContextMenu from '../../components/MContextMenu'
 import { useLongPress } from '../../components/useLongPress'
-import type { MobileDashToken } from '@trek/shared'
+import { tripTagKey, type MobileDashToken } from '@trek/shared'
 import { usePullToRefresh } from '../../usePullToRefresh'
 import MPullIndicator from '../../components/MPullIndicator'
 import SharedConfirmSheet from '../settings/MConfirmSheet'
@@ -50,6 +51,7 @@ export default function MDashboard(): React.ReactElement {
     demoMode, locale, t, navigate,
     spotlight, upcoming, gridTrips, hasTrips, isLoading, loadError, retryLoad, refreshQuietly,
     tripFilter, setTripFilter, viewMode, toggleViewMode,
+    tagOptions, selectedTag, setTripTagFilter,
     showForm, setShowForm, editingTrip, setEditingTrip,
     deleteTrip, setDeleteTrip, copyTrip, setCopyTrip, applyCoverUpdate,
     handleCreate, handleUpdate, confirmDelete, handleArchive, handleUnarchive, confirmCopy,
@@ -66,6 +68,7 @@ export default function MDashboard(): React.ReactElement {
   const { available: assistantAvailable, open: openAssistant } = useAssistantHomeLauncher()
   const [subOpen, setSubOpen] = useState(false)
   const [tripOptionsOpen, setTripOptionsOpen] = useState(false)
+  const [tagFilterOpen, setTagFilterOpen] = useState(false)
   const [widgetsOpen, setWidgetsOpen] = useState(false)
   // Long filter labels may need to scroll at narrow widths or large text sizes.
   const [filterStrip, setFilterStrip] = useState<HTMLDivElement | null>(null)
@@ -111,6 +114,10 @@ export default function MDashboard(): React.ReactElement {
   const showEmpty = tripFilter === 'planned' && !spotlight && gridTrips.length === 0 && !isLoading && !loadError
   const visibleWidgets = dashOrder.filter(id => id !== 'trips' && dashVisible[id])
   const tripOptions: CardAction[] = [
+    ...(tagOptions.length ? [{
+      key: 'tags', label: t('dashboard.tags.filter'),
+      icon: <Tag size={18} />, onClick: () => setTagFilterOpen(true),
+    }] : []),
     {
       key: 'view',
       label: t(viewMode === 'grid' ? 'dashboard.listView' : 'dashboard.gridView'),
@@ -122,6 +129,14 @@ export default function MDashboard(): React.ReactElement {
       icon: <CalendarPlus size={18} />, onClick: () => setSubOpen(true),
     },
   ]
+  const tagFilterActions = [
+    { key: '', label: t('dashboard.tags.all') },
+    ...tagOptions.map(tag => ({ key: tripTagKey(tag), label: tag })),
+  ].map(({ key, label }) => ({
+    key, label, icon: key === selectedTag ? <Check size={18} /> : <Tag size={18} />,
+    pressed: key === selectedTag,
+    onClick: () => setTripTagFilter(key),
+  }))
 
   // One dashboard block by token: 'trips' is the filter row + trip list; the
   // rest are the inline widgets (rendered only when their toggle is on).
@@ -140,9 +155,10 @@ export default function MDashboard(): React.ReactElement {
               aria-haspopup="dialog"
               aria-expanded={tripOptionsOpen}
               onClick={() => setTripOptionsOpen(true)}
-              className="m-round-control grid size-11 flex-none place-items-center rounded-full text-m-muted hover:bg-[color:var(--m-ic)] active:bg-[color:var(--m-ic)]"
+              className="m-round-control relative grid size-11 flex-none place-items-center rounded-full text-m-muted hover:bg-[color:var(--m-ic)] active:bg-[color:var(--m-ic)]"
             >
               <MoreHorizontal size={21} aria-hidden />
+              {selectedTag && <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-m-act" aria-hidden />}
             </button>
           )}
         </div>
@@ -160,6 +176,12 @@ export default function MDashboard(): React.ReactElement {
               ]}
             />
           </div>
+        )}
+
+        {!isLoading && selectedTag && gridTrips.length === 0 && (
+          <p role="status" className="mt-3 rounded-[20px] border border-[color:var(--m-cbr)] bg-[color:var(--m-card)] p-4 text-center text-body text-m-muted">
+            {t('dashboard.tags.empty')}
+          </p>
         )}
 
         {showEmpty && (
@@ -312,6 +334,7 @@ export default function MDashboard(): React.ReactElement {
       </div>
 
       <MContextMenu open={tripOptionsOpen} title={t('nav.myTrips')} actions={tripOptions} onClose={() => setTripOptionsOpen(false)} />
+      <MContextMenu open={tagFilterOpen} title={t('dashboard.tags.filter')} actions={tagFilterActions} onClose={() => setTagFilterOpen(false)} />
       <MContextMenu
         open={!!heldTrip?.open}
         title={heldTrip?.trip.title ?? ''}
@@ -386,8 +409,8 @@ function MSpotlightCard({ trip, t, onOpen, onLongPress }: {
   }
   const progress = ongoing && totalDays > 0 ? Math.round((dayOfTrip / totalDays) * 100) : 0
 
-  const primaryBadge = ongoing ? t('dashboard.status.ongoing')
-    : status === 'past' ? t('dashboard.hero.badgeRecent')
+  const primaryBadge = status === 'past' ? null
+    : ongoing ? t('dashboard.status.ongoing')
     : t('dashboard.hero.badgeNext')
   const secondaryBadge = ongoing ? t('dashboard.mobile.spotlightDayOf', { day: dayOfTrip, total: totalDays })
     : status === 'today' ? t('dashboard.hero.badgeToday')
@@ -415,17 +438,22 @@ function MSpotlightCard({ trip, t, onOpen, onLongPress }: {
         : <div className="absolute inset-0" style={{ backgroundImage: entityGradient(trip.id) }} />}
       <CoverMenuButton onOpen={onLongPress} />
       <div className="absolute bottom-[10px] inset-x-[10px] rounded-[18px] border border-white/[.16] bg-[rgba(14,14,17,.52)] p-[12px_14px] text-white backdrop-blur-[22px] backdrop-saturate-[1.6] wide:bottom-4 wide:end-auto wide:start-4 wide:w-[min(560px,calc(100%-32px))] wide:p-[16px_18px]">{/* theme-lint-disable — fixed dark glass on the cover photo */}
-        <span className="flex gap-[6px]">
-          <span className="rounded-full bg-white/[.92] px-2 py-[3px] text-[0.625rem] font-bold uppercase tracking-[.07em] text-[#101013]">{/* theme-lint-disable — fixed on-photo badge */}
-            {primaryBadge}
+        {(primaryBadge || secondaryBadge) && (
+          <span className="mb-[7px] flex gap-[6px]">
+            {primaryBadge && (
+              <span className="rounded-full bg-white/[.92] px-2 py-[3px] text-[0.625rem] font-bold uppercase tracking-[.07em] text-[#101013]">{/* theme-lint-disable — fixed on-photo badge */}
+                {primaryBadge}
+              </span>
+            )}
+            {secondaryBadge && (
+              <span className="rounded-full bg-white/[.28] px-2 py-[3px] text-[0.625rem] font-bold uppercase tracking-[.07em] text-white">
+                {secondaryBadge}
+              </span>
+            )}
           </span>
-          {secondaryBadge && (
-            <span className="rounded-full bg-white/[.28] px-2 py-[3px] text-[0.625rem] font-bold uppercase tracking-[.07em] text-white">
-              {secondaryBadge}
-            </span>
-          )}
-        </span>
-        <div dir="auto" className="mt-[7px] truncate text-[1.4375rem] font-bold">{trip.title}</div>
+        )}
+        <TripTagChips tags={trip.tags} limit={3} className="mb-[7px]" />
+        <div dir="auto" className="truncate text-[1.4375rem] font-bold">{trip.title}</div>
         {ongoing && (
           <div className="relative mb-2 mt-[9px] h-1 rounded-full bg-white/25">
             <span className="absolute bottom-0 start-0 top-0 rounded-full bg-white" style={{ width: `${progress}%` }} />
@@ -567,8 +595,9 @@ function MTripListCard({ trip, locale, t, pluginBadges, onOpen, onLongPress }: {
       <div className="relative h-[188px]" style={coverStyle(trip)}>
         <div className="absolute inset-0 bg-[image:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0)_42%,rgba(0,0,0,.55))]" />
         <CoverMenuButton onOpen={onLongPress} />
-        <div dir="auto" className="absolute bottom-[14px] inset-x-4 truncate text-[1.625rem] font-extrabold text-white [text-shadow:0_2px_12px_rgba(0,0,0,.4)]">
-          {trip.title}
+        <div className="absolute bottom-[14px] inset-x-4">
+          <TripTagChips tags={trip.tags} limit={3} className="mb-1.5 !flex-nowrap" />
+          <div dir="auto" className="truncate text-[1.625rem] font-extrabold text-white [text-shadow:0_2px_12px_rgba(0,0,0,.4)]">{trip.title}</div>
         </div>
       </div>
       <div className="p-[14px_16px_16px]">

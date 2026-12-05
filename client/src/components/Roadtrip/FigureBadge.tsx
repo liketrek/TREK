@@ -1,6 +1,7 @@
 import React from 'react'
 import { Tooltip } from '../shared/Tooltip'
 import { fs } from '../shared/DialogShell'
+import { FS } from './typeScale'
 
 /**
  * A fact on a stop's second line: what it is in the quiet ink (an icon or a word), then
@@ -20,8 +21,8 @@ const TONES = {
   pending: { lead: 'text-warning', value: 'text-content-secondary' },
 } as const
 
-// White with a light shadow and a hairline, so it still stands off the white card it sits on.
-const PILL = 'inline-flex h-[20px] flex-none items-center gap-1 self-start whitespace-nowrap rounded-full bg-surface-card px-2 font-geist font-normal leading-none tabular-nums shadow-sm ring-1 ring-inset ring-edge-faint'
+// The soft surface and hairline keep the facts separate from the stop's title.
+const PILL = 'inline-flex min-h-6 max-w-full flex-none items-center gap-1 self-start whitespace-nowrap rounded-full bg-surface-input px-2 font-geist font-normal leading-none tabular-nums shadow-sm ring-1 ring-inset ring-edge-faint'
 
 interface FigureBadgeProps {
   /** An icon, or a word (`caption`). */
@@ -58,7 +59,7 @@ export default function FigureBadge({
     <>
       <span
         className={`flex min-w-0 items-center gap-1 ${value === undefined && (tone === 'neutral' || tone === 'warning') ? colours.value : colours.lead} ${caption ? 'uppercase tracking-[.05em]' : ''}`}
-        style={caption ? fs(9.5) : undefined}
+        style={caption ? fs(10.5) : undefined}
       >
         {lead}
       </span>
@@ -85,12 +86,12 @@ export default function FigureBadge({
         onActivate(e.currentTarget)
       }}
       className={`${pill} cursor-pointer transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
-      style={fs(10.5)}
+      style={{ fontSize: FS.time }}
     >
       {body}
     </span>
   ) : (
-    <span dir={dir} className={pill} style={fs(10.5)}>{body}</span>
+    <span dir={dir} className={pill} style={{ fontSize: FS.time }}>{body}</span>
   )
   return tooltip ? <Tooltip label={tooltip}>{badge}</Tooltip> : badge
 }

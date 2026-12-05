@@ -3,8 +3,8 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { sanitizedMarkdownComponents, sanitizedMarkdownPlugins } from '../shared/markdownSanitize'
-import { Plus, Pencil, StickyNote, Settings, ExternalLink } from 'lucide-react'
-import CollabPanelHead, { HEAD_ACTION } from './CollabPanelHead'
+import { Text, Link, Paperclip, Plus, Pencil, StickyNote, Settings, ExternalLink } from 'lucide-react'
+import CollabPanelHead, { HEAD_ACTION, HEAD_ICON_ACTION } from './CollabPanelHead'
 import { Tooltip } from '../shared/Tooltip'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, PILL, fs } from '../shared/DialogShell'
 import { collabApi } from '../../api/client'
@@ -252,7 +252,7 @@ function CollabNotesHeader({ t, canEdit, setShowSettings, setShowNewModal, notes
         <>
           <Tooltip label={t('collab.notes.categorySettings')}>
             <button type="button" onClick={() => setShowSettings(true)} aria-label={t('collab.notes.categorySettings')}
-              className="grid h-7 w-7 place-items-center rounded-full bg-surface-card text-content-muted shadow-sm hover:text-content">
+              className={HEAD_ICON_ACTION}>
               <Settings size={13} />
             </button>
           </Tooltip>
@@ -371,13 +371,13 @@ function ViewNoteModal(S: NotesState) {
         </DialogFooter>
       ) : undefined}
     >
-      <DialogSection label={t('collab.notes.content')}>
+      <DialogSection icon={Text} label={t('collab.notes.content')}>
         <div className="collab-note-md-full text-content" style={{ ...fs(14, 'body'), lineHeight: 1.7 }}>
           <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={sanitizedMarkdownPlugins} components={sanitizedMarkdownComponents}>{viewingNote.content || ''}</Markdown>
         </div>
       </DialogSection>
       {websiteHref && (
-        <DialogSection label={t('collab.notes.website')}>
+        <DialogSection icon={Link} label={t('collab.notes.website')}>
           <a href={websiteHref} target="_blank" rel="noopener noreferrer"
             className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-secondary px-3 py-1.5 font-semibold text-content no-underline hover:opacity-80" style={fs(12, 'body')}>
             <ExternalLink size={13} className="flex-none text-content-muted" />
@@ -386,7 +386,7 @@ function ViewNoteModal(S: NotesState) {
         </DialogSection>
       )}
       {attachments.length > 0 && (
-        <DialogSection label={t('files.title')}>
+        <DialogSection icon={Paperclip} label={t('files.title')}>
           <div className="flex flex-wrap gap-2.5">
             {attachments.map(a => {
               const isImage = a.mime_type?.startsWith('image/')

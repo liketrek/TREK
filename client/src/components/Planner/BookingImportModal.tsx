@@ -1,7 +1,6 @@
-import { createPortal } from 'react-dom'
 import { useSharedImportStore } from '../../native/sharedFiles'
-import { useState, useRef, useEffect, type ReactNode, type DragEventHandler } from 'react'
-import { Upload, X } from 'lucide-react'
+import { useState, useRef, useEffect, useId, type ReactNode, type DragEventHandler } from 'react'
+import { FileUp, Upload } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { reservationsApi, healthApi } from '../../api/client'
 import { llmRepo } from '../../repo/llmRepo'
@@ -10,6 +9,8 @@ import { useBackgroundTasksStore } from '../../store/backgroundTasksStore'
 import { saveImportFiles } from '../../db/offlineDb'
 import { isEffectivelyOffline } from '../../sync/networkMode'
 import TripMailForward from '../MailIngest/TripMailForward'
+import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../shared/DialogShell'
+import { PANEL } from '../shared/dialogParts'
 
 export interface BookingImportModalProps {
   isOpen: boolean
@@ -55,7 +56,7 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind, rend
   const { t } = useTranslation()
   const addTask = useBackgroundTasksStore((s) => s.addTask)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const mouseDownTarget = useRef<EventTarget | null>(null)
+  const labelId = useId()
 
   const [files, setFiles] = useState<File[]>([])
   useEffect(() => {
@@ -194,97 +195,55 @@ export default function BookingImportModal({ isOpen, onClose, tripId, kind, rend
     })
   }
 
-  return createPortal(
-    <div
-      role="presentation"
-      className="bg-[rgba(0,0,0,0.4)]"
-      style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
-      onMouseDown={(e) => { mouseDownTarget.current = e.target }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && mouseDownTarget.current === e.currentTarget) handleClose()
-        mouseDownTarget.current = null
-      }}
-    >
-      <div
-        role="presentation"
-        onClick={(e) => e.stopPropagation()}
-        className="bg-surface-card"
-        style={{ borderRadius: 16, width: '100%', maxWidth: 540, padding: 24, boxShadow: '0 8px 32px rgba(0,0,0,0.2)', fontFamily: 'var(--font-system)', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
-      >
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <div style={{ flex: 1, fontSize: 'calc(15px * var(--fs-scale-subtitle, 1))', fontWeight: 700, color: 'var(--text-primary)' }}>
-            {t('reservations.import.title')}
-          </div>
-          <button type="button" onClick={handleClose} className="bg-transparent text-content-faint" style={{ border: 'none', cursor: 'pointer', padding: 4, borderRadius: 6, display: 'flex', alignItems: 'center' }}>
-            <X size={16} />
-          </button>
-        </div>
-
-        <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
-          <div style={{ fontSize: 'calc(12px * var(--fs-scale-body, 1))', color: 'var(--text-faint)', marginBottom: 14, lineHeight: 1.45 }}>
-            {t('reservations.import.acceptedFormats')}
-            {readsPhotos && <> {t('reservations.import.acceptedPhotos')}</>}
-          </div>
-
-          {fileInput}
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={handleDragOver}
-            onDragEnter={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={isDragOver ? 'bg-surface-tertiary' : 'bg-transparent'}
-            style={{
-              width: '100%', minHeight: 100, borderRadius: 12,
-              border: `2px dashed ${isDragOver ? 'var(--accent)' : 'var(--border-primary)'}`,
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              gap: 6, fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 500, cursor: 'pointer',
-              marginBottom: 12, padding: 16, boxSizing: 'border-box',
-              transition: 'border-color 0.15s, background 0.15s',
-            }}
-          >
-            <Upload size={18} strokeWidth={1.8} color={isDragOver ? 'var(--accent)' : 'var(--text-faint)'} style={{ pointerEvents: 'none' }} />
-            {isDragOver ? (
-              <span className="text-accent" style={{ pointerEvents: 'none' }}>{t('reservations.import.dropActive')}</span>
-            ) : files.length > 0 ? (
-              <span style={{ color: 'var(--text-primary)', textAlign: 'center', wordBreak: 'break-all', pointerEvents: 'none' }}>{files.map((f) => f.name).join(', ')}</span>
-            ) : (
-              <span style={{ color: 'var(--text-faint)', textAlign: 'center', pointerEvents: 'none' }}>{t('reservations.import.dropHere')}</span>
-            )}
-          </button>
-
-          {error && (
-            <div className="bg-[rgba(239,68,68,0.08)] text-[#b91c1c]" style={{ border: '1px solid rgba(239,68,68,0.35)', borderRadius: 10, padding: '8px 10px', fontSize: 'calc(12px * var(--fs-scale-body, 1))', whiteSpace: 'pre-wrap', marginTop: 8 }}>
-              {error}
-            </div>
-          )}
-
-          {/* The other way in: forward the booking mail to the trip's own address. */}
-          <TripMailForward tripId={tripId} />
-        </div>
-
-        {/* Footer */}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-faint)' }}>
-          <button type="button"
-            onClick={handleClose}
-            style={{ padding: '8px 16px', borderRadius: 10, border: '1px solid var(--border-primary)', background: 'none', color: 'var(--text-primary)', fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}
-          >
-            {t('common.cancel')}
-          </button>
-          <button type="button"
-            onClick={() => void handleParse()}
-            disabled={files.length === 0 || loading}
-            className={files.length > 0 && !loading ? 'bg-accent text-accent-text' : 'bg-surface-tertiary text-content-faint'}
-            style={{ padding: '8px 16px', borderRadius: 10, border: 'none', fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 500, cursor: files.length > 0 && !loading ? 'pointer' : 'default', fontFamily: 'inherit' }}
-          >
+  return (
+    <DialogShell
+      onClose={handleClose}
+      labelledBy={labelId}
+      width="narrow"
+      front
+      header={(
+        <DialogHeader
+          tile={<DialogTile><FileUp size={20} strokeWidth={1.9} className="text-content-muted" /></DialogTile>}
+          tint={NEUTRAL_TINT}
+          labelId={labelId}
+          onClose={handleClose}
+          title={t('reservations.import.title')}
+        />
+      )}
+      footer={(
+        <DialogFooter>
+          <FooterSpacer />
+          <DialogButton onClick={handleClose}>{t('common.cancel')}</DialogButton>
+          <DialogButton variant="primary" onClick={() => void handleParse()} disabled={files.length === 0 || loading}>
             {loading ? t('reservations.import.parsing') : t('common.import')}
-          </button>
-        </div>
+          </DialogButton>
+        </DialogFooter>
+      )}
+    >
+      <div className={PANEL}>
+        {fileInput}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={handleDragOver}
+          onDragEnter={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          aria-describedby={`${labelId}-formats`}
+          className={`trek-form-control flex min-h-24 [--form-control-min-height:96px] w-full flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed p-4 text-center font-medium ${isDragOver ? 'border-accent bg-surface-tertiary text-content' : 'border-edge bg-surface-input text-content-muted hover:border-content-faint'}`}
+        >
+          <Upload size={18} strokeWidth={1.8} className="pointer-events-none" aria-hidden />
+          <span className="pointer-events-none break-all">
+            {isDragOver ? t('reservations.import.dropActive') : files.length > 0 ? files.map(file => file.name).join(', ') : t('reservations.import.dropHere')}
+          </span>
+        </button>
+        <p id={`${labelId}-formats`} className="m-0 text-caption leading-snug text-content-muted">
+          {t('reservations.import.acceptedFormats')}
+          {readsPhotos && <> {t('reservations.import.acceptedPhotos')}</>}
+        </p>
+        {error && <div role="alert" className="whitespace-pre-wrap rounded-xl bg-danger-soft px-3 py-2.5 text-body text-danger">{error}</div>}
       </div>
-    </div>,
-    document.body
+      <TripMailForward tripId={tripId} />
+    </DialogShell>
   )
 }

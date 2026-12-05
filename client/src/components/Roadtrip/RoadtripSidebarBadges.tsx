@@ -100,8 +100,7 @@ export function StayBadge({ stay, onEdit }: { stay: StayReading; onEdit?: () => 
   if (!text && !until && !onEdit) return null
   return (
     <FigureBadge
-      caption
-      lead={t('roadtrip.stop.stayShort')}
+      lead={<><Clock size={12} strokeWidth={2} aria-hidden /><span className="sr-only">{t('roadtrip.stop.stayShort')}</span></>}
       value={(
         <>
           {text ?? (until ? null : '+')}
@@ -109,7 +108,7 @@ export function StayBadge({ stay, onEdit }: { stay: StayReading; onEdit?: () => 
         </>
       )}
       faint={!text}
-      tooltip={onEdit ? (stay.until ? t('roadtrip.stay.untilHint', { time: formatClockTime(stay.until, is12h) }) : t('roadtrip.stop.stay')) : undefined}
+      tooltip={stay.until ? t('roadtrip.stay.untilHint', { time: formatClockTime(stay.until, is12h) }) : t('roadtrip.stop.stay')}
       onActivate={onEdit}
       ariaLabel={onEdit
         ? text || until ? `${t('roadtrip.stop.stay')}: ${[text, until].filter(Boolean).join(' ')}` : t('roadtrip.stay.add')

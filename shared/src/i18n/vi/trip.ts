@@ -108,11 +108,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Bật hoặc tắt tính năng chỉ cho chuyến đi này. Áp dụng cho mọi người trong chuyến đi.',
   'trip.addons.thisTripOnly': 'Chỉ chuyến đi này',
   'trip.form.coverTitle': 'Ảnh bìa',
-  'trip.form.coverHint': 'Hiển thị trên thẻ chuyến đi và ở đầu trình lập kế hoạch.',
   'trip.form.aboutTitle': 'Tên và mô tả',
-  'trip.form.aboutHint': 'Chuyến đi tên gì và nói về điều gì.',
   'trip.form.whenTitle': 'Ngày và tiền tệ',
-  'trip.form.whenHint': 'Chuyến đi diễn ra khi nào, thanh toán bằng tiền gì và khi nào bạn được nhắc.',
   'trip.tabs.journal': 'Nhật ký',
   'trip.journal.title': 'Nhật ký',
   'trip.journal.hint':

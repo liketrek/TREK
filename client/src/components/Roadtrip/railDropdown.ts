@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 
 /** The closed control: one line, on the card's own ground, with the card's edge. */
 export const DROPDOWN_TRIGGER =
-  'flex h-[32px] items-center gap-2 rounded-xl border border-edge bg-surface-card pe-2 ps-2.5 text-start transition-colors hover:border-content-faint'
+  'flex h-9 items-center gap-2 rounded-[10px] border border-edge bg-surface-input pe-2 ps-2.5 text-start text-control transition-colors hover:border-content-faint'
 
 /** The list it opens, under it and at least as wide. */
 export const DROPDOWN_LIST =

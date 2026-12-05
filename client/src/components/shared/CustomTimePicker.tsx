@@ -170,7 +170,7 @@ export default function CustomTimePicker({ value, onChange, placeholder = '00:00
 
       {open && createPortal(
         // dir=ltr so hours, minutes and AM/PM read the same way round in an RTL locale.
-        <div ref={dropRef} dir="ltr" style={{
+        <div ref={dropRef} dir="ltr" className="trek-control-popover" style={{
           position: 'fixed',
           ...(anchored
             ? anchored.flipped
@@ -179,7 +179,7 @@ export default function CustomTimePicker({ value, onChange, placeholder = '00:00
             : { top: 0, left: 0 }),
           zIndex: 99999,
           background: 'var(--bg-card)', border: '1px solid var(--border-primary)',
-          borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+          borderRadius: 'var(--control-popover-radius, 12px)', boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
           padding: 12, display: 'flex', alignItems: 'center', gap: 6,
           animation: 'selectIn 0.15s ease-out',
           backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',

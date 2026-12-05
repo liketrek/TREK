@@ -75,8 +75,9 @@ describe('dashboard css', () => {
     // measured from the rules the browser would apply.
     const inherited = 1.5 // html's line-height; nothing in dashboard.css resets it
     const badge = block('.trek-dash .trip-status {')
+    const coverTop = block('.trek-dash .trip-cover-top {')
     const badgeBottom =
-      value(badge, 'top') + 2 * value(badge, 'border') + 2 * value(badge, 'padding') + value(badge, 'font-size') * inherited
+      value(coverTop, 'top') + 2 * value(badge, 'border') + 2 * value(badge, 'padding') + value(badge, 'font-size') * inherited
     const name = block('.trek-dash .trip-name {')
     // What the row ends up with: its own override where it has one, the shared
     // .trip-name rule otherwise.

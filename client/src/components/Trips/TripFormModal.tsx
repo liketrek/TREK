@@ -1,5 +1,5 @@
 import { addIsoDays, MAX_TRIP_DAYS, tripSpanDays, type TripCreateRequest } from '@trek/shared';
-import { CalendarDays, Camera, Image as ImageIcon, Pencil, Plane, Search, Type, X } from 'lucide-react';
+import { CalendarDays, Camera, Image as ImageIcon, Pencil, Plane, Search, Type, Users, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { authApi, tripsApi } from '../../api/client';
 import { useTripRangeGuard, type RangeCheck } from '../../hooks/useTripRangeGuard';
@@ -14,6 +14,7 @@ import type { ShiftMode } from '../../utils/dayImpactLines';
 import { currenciesWith, SYMBOLS } from '../Budget/BudgetPanel.constants';
 import { CustomDatePicker } from '../shared/CustomDateTimePicker';
 import CustomSelect from '../shared/CustomSelect';
+import { CardHead, INPUT, LABEL, PANEL } from '../shared/dialogParts';
 import {
   DialogButton,
   DialogFooter,
@@ -25,13 +26,16 @@ import {
 } from '../shared/DialogShell';
 import { NumericInput } from '../shared/NumericInput';
 import { useToast } from '../shared/Toast';
-import { CardHead, INPUT, LABEL, PANEL } from '../shared/dialogParts';
 import TripDateReview, { dateReviewIsWide } from './TripDateReview';
-import { tripFormError } from './tripFormModel';
+import { REMINDER_PRESETS, tripFormError, tripReminderOptions } from './tripFormModel';
+import { TripTagField } from './TripTagField';
+import { tripTagsToSave } from './tripTags';
 import { useTripCoverPicker } from './useTripCoverPicker';
 
 type DateShiftMode = ShiftMode;
 type TripPayload = TripCreateRequest & { date_shift_mode?: DateShiftMode };
+const MEMBER_CHIP =
+  'trek-form-chip inline-flex min-w-0 items-center gap-1.5 rounded-full border border-edge bg-surface-input px-3 font-medium text-content hover:bg-surface-hover';
 
 /**
  * A save held back for a look first: the start of a dated trip moved and the
@@ -94,6 +98,8 @@ export default function TripFormModal({
     day_count: 7 as number | '',
   });
   const [customReminder, setCustomReminder] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const cover = useTripCoverPicker({ trip, title: formData.title, onCoverUpdate, releasePreviewOnChange: false });
@@ -131,7 +137,7 @@ export default function TripFormModal({
         reminder_days: rd,
         day_count: trip.day_count || 7,
       });
-      setCustomReminder(![0, 1, 3, 9].includes(rd));
+      setCustomReminder(!REMINDER_PRESETS.includes(rd));
       cover.resetCover(trip.cover_image || null);
     } else {
       setFormData({
@@ -146,6 +152,8 @@ export default function TripFormModal({
       setCustomReminder(false);
       cover.resetCover(null);
     }
+    setTags(trip?.tags ?? []);
+    setTagDraft('');
     setSelectedMembers([]);
     setPendingReview(null);
     setDateShiftMode('keep_bookings');
@@ -213,6 +221,7 @@ export default function TripFormModal({
       end_date: formData.end_date || null,
       currency: formData.currency,
       reminder_days: formData.reminder_days,
+      ...tripTagsToSave(tags, tagDraft, trip?.tags),
       ...(sendDayCount ? { day_count: dayCount } : {}),
     };
     // Moving the start of a dated trip shifts the whole day grid, so let the user
@@ -322,13 +331,6 @@ export default function TripFormModal({
     });
   };
 
-  /* The dashboard's shapes, in the app's own tokens.
-     `.trek-dash` deliberately scopes its palette to that page, so none of its
-     variables are reachable from here — what carries over is the geometry:
-     generous radii, grouped panels instead of a single stack of labelled
-     fields, and overline captions rather than sentence-case labels. */
-  // The dialogs' own language: their fields, eyebrows, panels and buttons, so the
-  // form reads alike on its own and inside the trip settings.
   const inputCls = INPUT;
   const labelCls = `${LABEL.replace('block ', '')} flex items-center gap-1`;
   /* Two columns once there is room for them: the form had grown to eight stacked
@@ -397,11 +399,7 @@ export default function TripFormModal({
             {/* Cover image — gated by trip_cover_upload permission */}
             {canUploadCover && (
               <div className={panelCls}>
-                <CardHead
-                  icon={<ImageIcon size={16} strokeWidth={2} />}
-                  title={t('trip.form.coverTitle')}
-                  hint={t('trip.form.coverHint')}
-                />
+                <CardHead icon={<ImageIcon size={16} strokeWidth={2} />} title={t('trip.form.coverTitle')} />
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleCoverChange} />
                 {coverPreview ? (
                   <div className={`relative h-[110px] overflow-hidden rounded-xl`}>
@@ -443,16 +441,16 @@ export default function TripFormModal({
                       const file = e.dataTransfer.files?.[0];
                       if (file?.type.startsWith('image/')) void handleCoverSelect(file);
                     }}
-                    className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed px-4 text-[length:calc(13px*var(--fs-scale-body,1))] transition-colors ${
+                    className={`trek-form-control flex w-full items-center justify-center gap-2 rounded-[10px] border border-dashed px-4 font-medium transition-colors ${
                       coverDragActive
                         ? 'border-accent bg-accent-subtle text-content'
-                        : 'border-edge text-content-faint hover:border-edge-secondary hover:text-content-muted'
+                        : 'border-edge bg-surface-input text-content-muted hover:border-content-faint hover:text-content'
                     }`}
                   >
                     <Camera size={15} /> {uploadingCover ? t('common.uploading') : t('dashboard.addCoverImage')}
                   </button>
                 )}
-                <div className="mt-2 flex gap-2">
+                <div className="flex items-stretch gap-2">
                   <input
                     type="text"
                     value={coverSearchQuery}
@@ -470,7 +468,7 @@ export default function TripFormModal({
                     type="button"
                     onClick={handleCoverSearch}
                     disabled={searchingCover || (!coverSearchQuery.trim() && !formData.title.trim())}
-                    className="inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-accent px-4 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] font-medium text-accent-text hover:opacity-90 disabled:cursor-default disabled:opacity-50"
+                    className="trek-form-control inline-flex flex-none items-center gap-2 rounded-[10px] border border-edge bg-surface-input px-3 font-medium text-content hover:bg-surface-hover disabled:cursor-default disabled:opacity-50"
                   >
                     {searchingCover ? (
                       <div className="h-4 w-4 animate-spin rounded-full border-2 border-edge border-t-content-muted" />
@@ -514,7 +512,6 @@ export default function TripFormModal({
               <CardHead
                 icon={<Type size={16} strokeWidth={2} />}
                 title={embedded ? t('trip.form.aboutTitle') : t('dashboard.tripDescription')}
-                hint={embedded ? t('trip.form.aboutHint') : undefined}
               />
               {embedded && (
                 <div>
@@ -545,6 +542,15 @@ export default function TripFormModal({
                   className={`${inputCls} resize-none`}
                 />
               </div>
+              <TripTagField
+                tags={tags}
+                draft={tagDraft}
+                onChange={setTags}
+                onDraftChange={setTagDraft}
+                readOnly={!canEditTrip}
+                inputClass={inputCls}
+                labelClass={labelCls}
+              />
             </div>
           </div>
           {/* /left column */}
@@ -552,11 +558,7 @@ export default function TripFormModal({
           {/* Right column — when it happens, in what currency, with whom. */}
           <div className={columnCls}>
             <div className={panelCls}>
-              <CardHead
-                icon={<CalendarDays size={16} strokeWidth={2} />}
-                title={t('trip.form.whenTitle')}
-                hint={t('trip.form.whenHint')}
-              />
+              <CardHead icon={<CalendarDays size={16} strokeWidth={2} />} title={t('trip.form.whenTitle')} />
 
               {/* min-w-0 on both cells: a grid item defaults to min-width:auto, so a
           long date ("12. Sept. 2026" and the keyboard button beside it) pushed
@@ -625,44 +627,17 @@ export default function TripFormModal({
                     </p>
                   ) : (
                     <>
-                      <div className="flex flex-wrap gap-2">
-                        {[
-                          { value: 0, label: t('trips.reminderNone') },
-                          { value: 1, label: `1 ${t('trips.reminderDay')}` },
-                          { value: 3, label: `3 ${t('trips.reminderDays')}` },
-                          { value: 9, label: `9 ${t('trips.reminderDays')}` },
-                        ].map((opt) => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => {
-                              update('reminder_days', opt.value);
-                              setCustomReminder(false);
-                            }}
-                            className={`rounded-full border px-3 py-1.5 text-caption font-medium transition-colors ${
-                              !customReminder && formData.reminder_days === opt.value
-                                ? 'border-accent bg-accent text-accent-text'
-                                : 'border-edge bg-surface text-content-secondary hover:border-content-faint'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCustomReminder(true);
-                            if ([0, 1, 3, 9].includes(formData.reminder_days)) update('reminder_days', 7);
-                          }}
-                          className={`rounded-full border px-3 py-1.5 text-caption font-medium transition-colors ${
-                            customReminder
-                              ? 'border-accent bg-accent text-accent-text'
-                              : 'border-edge bg-surface text-content-secondary hover:border-content-faint'
-                          }`}
-                        >
-                          {t('trips.reminderCustom')}
-                        </button>
-                      </div>
+                      <CustomSelect
+                        ariaLabel={t('trips.reminder')}
+                        value={customReminder ? 'custom' : String(formData.reminder_days)}
+                        options={tripReminderOptions(t)}
+                        onChange={(value) => {
+                          const custom = value === 'custom';
+                          setCustomReminder(custom);
+                          if (!custom) update('reminder_days', Number(value));
+                          else if (REMINDER_PRESETS.includes(formData.reminder_days)) update('reminder_days', 7);
+                        }}
+                      />
                       {customReminder && (
                         <div className="mt-2 flex items-center gap-2">
                           <NumericInput
@@ -672,7 +647,8 @@ export default function TripFormModal({
                             onValueChange={(raw) =>
                               update('reminder_days', Math.max(1, Math.min(30, Number(raw) || 1)))
                             }
-                            className="focus:ring-accent/40 w-20 rounded-xl border border-edge bg-surface-input px-3 py-1.5 text-body text-content focus:outline-none focus:ring-2"
+                            aria-label={t('trips.reminderDaysBefore')}
+                            className={`${inputCls} !w-20`}
                           />
                           <span className="text-caption text-content-muted">{t('trips.reminderDaysBefore')}</span>
                         </div>
@@ -681,102 +657,99 @@ export default function TripFormModal({
                   )}
                 </div>
               )}
-
-              {/* Members. Not inside the trip settings, whose People area is where they are managed. */}
-              {!embedded && allUsers.filter((u) => u.id !== currentUser?.id).length > 0 && (
-                <div>
-                  <label className={labelCls}>{t('dashboard.addMembers')}</label>
-                  {/* Existing members (editing mode) */}
-                  {isEditing && existingMembers.length > 0 && (
-                    <div className="mb-2 flex flex-wrap gap-1.5">
-                      {existingMembers.map((m) => (
+            </div>
+            {/* Members. Not inside the trip settings, whose People area is where they are managed. */}
+            {!embedded && allUsers.filter((u) => u.id !== currentUser?.id).length > 0 && (
+              <div className={panelCls}>
+                <CardHead icon={<Users size={16} strokeWidth={2} />} title={t('dashboard.addMembers')} />
+                {/* Existing members (editing mode) */}
+                {isEditing && existingMembers.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {existingMembers.map((m) => (
+                      <button
+                        type="button"
+                        key={m.id}
+                        disabled={m.id === currentUser?.id}
+                        className={MEMBER_CHIP}
+                        onClick={async () => {
+                          if (m.id === currentUser?.id) return;
+                          if (isEffectivelyOffline()) {
+                            toast.error(t('common.needsConnection'));
+                            return;
+                          }
+                          try {
+                            await tripsApi.removeMember(trip!.id, m.id);
+                            setExistingMembers((prev) => prev.filter((x) => x.id !== m.id));
+                            toast.success(t('trips.memberRemoved', { username: m.username }));
+                          } catch {
+                            toast.error(t('trips.memberRemoveError'));
+                          }
+                        }}
+                        style={{ cursor: m.id === currentUser?.id ? 'default' : 'pointer' }}
+                      >
+                        {m.username}
+                        {m.id !== currentUser?.id && <X size={14} className="text-content-muted" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {/* Newly selected members (both modes) */}
+                {selectedMembers.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedMembers.map((uid) => {
+                      const user = allUsers.find((u) => u.id === uid)!;
+                      return (
                         <button
                           type="button"
-                          key={m.id}
-                          disabled={m.id === currentUser?.id}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-surface-card px-2.5 py-[3px] text-[length:calc(12px*var(--fs-scale-body,1))] font-medium text-content shadow-sm ring-1 ring-edge-faint"
-                          onClick={async () => {
-                            if (m.id === currentUser?.id) return;
-                            if (isEffectivelyOffline()) {
-                              toast.error(t('common.needsConnection'));
-                              return;
-                            }
-                            try {
-                              await tripsApi.removeMember(trip!.id, m.id);
-                              setExistingMembers((prev) => prev.filter((x) => x.id !== m.id));
-                              toast.success(t('trips.memberRemoved', { username: m.username }));
-                            } catch {
-                              toast.error(t('trips.memberRemoveError'));
-                            }
-                          }}
-                          style={{ cursor: m.id === currentUser?.id ? 'default' : 'pointer' }}
+                          key={uid}
+                          onClick={() => setSelectedMembers((prev) => prev.filter((id) => id !== uid))}
+                          className={MEMBER_CHIP}
                         >
-                          {m.username}
-                          {m.id !== currentUser?.id && <X size={11} className="text-content-faint" />}
+                          {user.username}
+                          <X size={14} className="text-content-muted" />
                         </button>
-                      ))}
-                    </div>
-                  )}
-                  {/* Newly selected members (both modes) */}
-                  {selectedMembers.length > 0 && (
-                    <div className="mb-2 flex flex-wrap gap-1.5">
-                      {selectedMembers.map((uid) => {
-                        const user = allUsers.find((u) => u.id === uid)!;
-                        return (
-                          <button
-                            type="button"
-                            key={uid}
-                            onClick={() => setSelectedMembers((prev) => prev.filter((id) => id !== uid))}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface-card px-2.5 py-[3px] text-[length:calc(12px*var(--fs-scale-body,1))] font-medium text-content shadow-sm ring-1 ring-edge-faint"
-                          >
-                            {user.username}
-                            <X size={11} className="text-content-faint" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <CustomSelect
-                      value={memberSelectValue}
-                      onChange={async (value) => {
-                        if (isEditing && trip?.id) {
-                          const user = allUsers.find((u) => u.id === Number(value));
-                          if (user && isEffectivelyOffline()) {
-                            toast.error(t('common.needsConnection'));
-                          } else if (user) {
-                            try {
-                              await tripsApi.addMember(trip.id, user.username);
-                              setExistingMembers((prev) => [...prev, { id: user.id, username: user.username }]);
-                              toast.success(t('trips.memberAdded', { username: user.username }));
-                            } catch {
-                              toast.error(t('trips.memberAddError'));
-                            }
-                          }
-                        } else {
-                          setSelectedMembers((prev) =>
-                            prev.includes(Number(value)) ? prev : [...prev, Number(value)]
-                          );
-                        }
-                        setMemberSelectValue('');
-                      }}
-                      placeholder={t('dashboard.addMember')}
-                      options={allUsers
-                        .filter(
-                          (u) =>
-                            u.id !== currentUser?.id &&
-                            !selectedMembers.includes(u.id) &&
-                            !existingMembers.some((m) => m.id === u.id)
-                        )
-                        .map((u) => ({ value: u.id, label: u.username }))}
-                      searchable
-                      size="sm"
-                    />
+                      );
+                    })}
                   </div>
+                )}
+                <div>
+                  <CustomSelect
+                    ariaLabel={t('dashboard.addMember')}
+                    value={memberSelectValue}
+                    onChange={async (value) => {
+                      if (isEditing && trip?.id) {
+                        const user = allUsers.find((u) => u.id === Number(value));
+                        if (user && isEffectivelyOffline()) {
+                          toast.error(t('common.needsConnection'));
+                        } else if (user) {
+                          try {
+                            await tripsApi.addMember(trip.id, user.username);
+                            setExistingMembers((prev) => [...prev, { id: user.id, username: user.username }]);
+                            toast.success(t('trips.memberAdded', { username: user.username }));
+                          } catch {
+                            toast.error(t('trips.memberAddError'));
+                          }
+                        }
+                      } else {
+                        setSelectedMembers((prev) => (prev.includes(Number(value)) ? prev : [...prev, Number(value)]));
+                      }
+                      setMemberSelectValue('');
+                    }}
+                    placeholder={t('dashboard.addMember')}
+                    options={allUsers
+                      .filter(
+                        (u) =>
+                          u.id !== currentUser?.id &&
+                          !selectedMembers.includes(u.id) &&
+                          !existingMembers.some((m) => m.id === u.id)
+                      )
+                      .map((u) => ({ value: u.id, label: u.username }))}
+                    searchable
+                    size="sm"
+                  />
                 </div>
-              )}
-            </div>
-            {/* /right panel */}
+              </div>
+            )}
           </div>
           {/* /right column */}
         </div>

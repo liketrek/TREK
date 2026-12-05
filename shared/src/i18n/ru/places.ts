@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Описание и заметки',
+  'places.formContactSection': 'Контакты и файлы',
   'places.addPlace': 'Добавить место/активность',
   'places.addToSelectedDay': 'Добавить в открытый день',
   'places.addPlaceShort': 'Новое место',
