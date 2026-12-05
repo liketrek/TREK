@@ -1,7 +1,7 @@
 import { contentTypeFor } from './content-type';
 import { MirrorDriver } from './drivers/mirror.driver';
 import { StorageRegistryService } from './storage-registry.service';
-import type { StorageDriver } from './storage.types';
+import { OWNER_ONLY_FILE_MODE, type StorageDriver } from './storage.types';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   STORAGE_CATEGORIES,
@@ -162,6 +162,7 @@ export class StorageJobsService {
       throw this.busyError('a sync is already running — one backfill at a time');
     }
     const prefixes = resolved.map((r) => r.keyPrefix);
+    const backupPrefix = categories.includes('backups') ? this.registry.resolve('backups').keyPrefix : undefined;
 
     const job: ActiveJob = {
       cancelled: false,
@@ -187,6 +188,7 @@ export class StorageJobsService {
           job.status = { ...job.status, ...progress };
         },
         isCancelled: () => job.cancelled,
+        localFileModeFor: (prefix) => (prefix === backupPrefix ? OWNER_ONLY_FILE_MODE : undefined),
       })
       .then((result) => {
         job.status = {
@@ -334,17 +336,18 @@ export class StorageJobsService {
     target: StorageDriver,
     sourceKey: string,
     destKey: string,
+    localFileMode: number | undefined,
   ): Promise<boolean> {
     const file = path.join(this.registry.tempDir(), randomUUID());
     try {
       const { stream } = await source.getStream(sourceKey);
-      await pipeline(stream, fs.createWriteStream(file)); // source errors RETHROW (abort → failed)
+      await pipeline(stream, fs.createWriteStream(file, { flags: 'wx', mode: localFileMode })); // source errors RETHROW (abort → failed)
     } catch (err) {
       await fs.promises.rm(file, { force: true });
       throw err;
     }
     try {
-      await target.put(destKey, fs.createReadStream(file), { contentType: contentTypeFor(destKey) });
+      await target.put(destKey, fs.createReadStream(file), { contentType: contentTypeFor(destKey), localFileMode });
       return true;
     } catch {
       return false; // per-object failure: counted, blocks the flip
@@ -368,6 +371,7 @@ export class StorageJobsService {
     // will actually resolve post-flip, instead of silently keeping the
     // source's prefix verbatim.
     const destKeyFor = (sourceKey: string): string => destPrefix + sourceKey.slice(sourcePrefix.length);
+    const localFileMode = s().category === 'backups' ? OWNER_ONLY_FILE_MODE : undefined;
     // Phase 1a: honest total.
     for await (const _stat of source.list(sourcePrefix)) job.status = { ...s(), total: s().total + 1 };
     // Phase 1b: copy.
@@ -384,7 +388,8 @@ export class StorageJobsService {
         job.status = { ...s(), skipped: s().skipped + 1 };
         continue;
       }
-      if (await this.copyObject(source, target, stat.key, destKey)) job.status = { ...s(), copied: s().copied + 1 };
+      if (await this.copyObject(source, target, stat.key, destKey, localFileMode))
+        job.status = { ...s(), copied: s().copied + 1 };
       else job.status = { ...s(), failed: s().failed + 1 };
     }
     if (s().failed > 0) {
@@ -423,7 +428,8 @@ export class StorageJobsService {
       if (existing && existing.size === stat.size) continue;
       const done = s().done + 1;
       job.status = { ...s(), done, total: Math.max(s().total, done) };
-      if (await this.copyObject(source, target, stat.key, destKey)) job.status = { ...s(), copied: s().copied + 1 };
+      if (await this.copyObject(source, target, stat.key, destKey, localFileMode))
+        job.status = { ...s(), copied: s().copied + 1 };
       else job.status = { ...s(), failed: s().failed + 1 }; // sweep failure: reported, flip already happened
     }
     job.status = { ...s(), status: 'done', total: s().done, reclaimable, finishedAt: Date.now() };

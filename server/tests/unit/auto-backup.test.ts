@@ -26,6 +26,7 @@ const fsMock = vi.hoisted(() => ({
   // cases below replace this default with a path-dependent implementation.
   existsSync: vi.fn((_p: PathLike) => false),
   mkdirSync: vi.fn(),
+  mkdtempSync: vi.fn((prefix: string) => prefix + 'mock'),
   readFileSync: vi.fn(() => '{}'),
   writeFileSync: vi.fn(),
   readdirSync: vi.fn(() => [] as unknown as string[]),
@@ -186,11 +187,11 @@ describe('auto-backup run', () => {
     await scheduledRun()();
 
     expect(maintenanceStub.vacuumInto).toHaveBeenCalledWith(
-      expect.stringContaining('/stub/spool/travel-snap-auto-backup-'),
+      path.join('/stub/spool', 'build-auto-backup-mock', 'travel-snap.db'),
     );
     const dbEntry = archiveMock.file.mock.calls.find(([, opts]) => opts?.name === 'travel.db');
     expect(dbEntry).toBeDefined();
-    expect(dbEntry?.[0]).toContain('/stub/spool/travel-snap-auto-backup-');
+    expect(dbEntry?.[0]).toBe(path.join('/stub/spool', 'build-auto-backup-mock', 'travel-snap.db'));
     expect(dbEntry?.[0]).not.toBe(liveDb);
   });
 
@@ -260,8 +261,10 @@ describe('auto-backup run', () => {
     // half-built zip spool and snapshot scratch are cleaned up, and retention
     // never runs
     expect(storageStub.put).not.toHaveBeenCalled();
-    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringContaining('zip-build-auto-backup-'), { force: true });
-    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringContaining('travel-snap-auto-backup-'), { force: true });
+    expect(fsMock.rmSync).toHaveBeenCalledWith(path.join('/stub/spool', 'build-auto-backup-mock'), {
+      recursive: true,
+      force: true,
+    });
     expect(storageStub.list).not.toHaveBeenCalledWith('backups');
     expect(storageStub.delete).not.toHaveBeenCalled();
   });

@@ -7,6 +7,7 @@ import { assertValidKey } from './storage-keys';
 import { StorageRegistryService } from './storage-registry.service';
 import {
   isClientAbortError,
+  OWNER_ONLY_FILE_MODE,
   StorageNotFoundError,
   type ByteRange,
   type ListOptions,
@@ -118,7 +119,8 @@ export class StorageService {
     opts?: PutOptions,
   ): Promise<void> {
     const { driver, key } = this.resolve(category, name);
-    return driver.put(key, source, opts);
+    const options = category === 'backups' ? { ...opts, localFileMode: OWNER_ONLY_FILE_MODE } : opts;
+    return driver.put(key, source, options);
   }
 
   async getStream(

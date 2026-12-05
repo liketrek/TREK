@@ -8,6 +8,7 @@ import {
   type ListOptions,
   type LocalTempFile,
   type ObjectStat,
+  type PutOptions,
   type StorageDriver,
 } from '../storage.types';
 
@@ -117,26 +118,35 @@ export class LocalDriver implements StorageDriver {
     return this.resolvePath(key);
   }
 
-  async put(key: string, source: Readable | LocalTempFile): Promise<void> {
+  async put(key: string, source: Readable | LocalTempFile, opts?: PutOptions): Promise<void> {
     const dest = this.resolvePath(key);
     await fs.promises.mkdir(path.dirname(dest), { recursive: true });
 
     if (isLocalTempFile(source)) {
       try {
+        if (opts?.localFileMode !== undefined) await fs.promises.chmod(source.tmpPath, opts.localFileMode);
         await fs.promises.rename(source.tmpPath, dest);
       } catch (err) {
         if (errnoCode(err) !== 'EXDEV') {
           throw new StorageBackendError(`put failed for '${key}' on '${this.id}'`, err);
         }
-        await fs.promises.copyFile(source.tmpPath, dest);
+        if (opts?.localFileMode !== undefined) {
+          await this.putStream(key, dest, fs.createReadStream(source.tmpPath), opts.localFileMode);
+        } else {
+          await fs.promises.copyFile(source.tmpPath, dest);
+        }
         await fs.promises.unlink(source.tmpPath);
       }
       return;
     }
 
+    await this.putStream(key, dest, source, opts?.localFileMode);
+  }
+
+  private async putStream(key: string, dest: string, source: Readable, mode?: number): Promise<void> {
     const spool = path.join(this.spoolDir(), randomUUID());
     try {
-      await pipeline(source, fs.createWriteStream(spool));
+      await pipeline(source, fs.createWriteStream(spool, { flags: 'wx', mode }));
       await fs.promises.rename(spool, dest);
     } catch (err) {
       await fs.promises.rm(spool, { force: true });

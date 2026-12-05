@@ -40,6 +40,7 @@ export interface BackfillProgress {
 export interface BackfillHooks {
   onProgress(progress: BackfillProgress): void;
   isCancelled(): boolean;
+  localFileModeFor?(prefix: string): number | undefined;
 }
 
 export interface BackfillResult extends BackfillProgress {
@@ -112,7 +113,7 @@ export class MirrorDriver implements StorageDriver {
     } else {
       file = path.join(this.tempDir(), randomUUID());
       try {
-        await pipeline(source, fs.createWriteStream(file));
+        await pipeline(source, fs.createWriteStream(file, { flags: 'wx', mode: opts?.localFileMode }));
       } catch (err) {
         await fs.promises.rm(file, { force: true });
         throw err;
@@ -258,6 +259,7 @@ export class MirrorDriver implements StorageDriver {
 
     const primaryKeys = new Set<string>();
     for (const prefix of prefixes) {
+      const localFileMode = hooks.localFileModeFor?.(prefix);
       for await (const stat of this.primary.list(prefix)) {
         if (hooks.isCancelled()) return { ...progress, cancelled: true };
         primaryKeys.add(stat.key);
@@ -287,7 +289,7 @@ export class MirrorDriver implements StorageDriver {
           const file = path.join(this.tempDir(), randomUUID());
           try {
             const { stream } = await this.primary.getStream(stat.key);
-            await pipeline(stream, fs.createWriteStream(file));
+            await pipeline(stream, fs.createWriteStream(file, { flags: 'wx', mode: localFileMode }));
           } catch (err) {
             await fs.promises.rm(file, { force: true });
             throw err;
@@ -295,7 +297,10 @@ export class MirrorDriver implements StorageDriver {
           try {
             for (const replica of needy) {
               try {
-                await replica.put(stat.key, fs.createReadStream(file), { contentType: contentTypeFor(stat.key) });
+                await replica.put(stat.key, fs.createReadStream(file), {
+                  contentType: contentTypeFor(stat.key),
+                  localFileMode,
+                });
                 progress.copied += 1;
               } catch (err) {
                 progress.failed += 1;

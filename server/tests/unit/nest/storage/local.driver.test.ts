@@ -129,6 +129,35 @@ describe('LocalDriver specifics', () => {
     expect(String(to)).toBe(path.join(fs.realpathSync(root), 'files/spooled.bin'));
   });
 
+  it.skipIf(process.platform === 'win32').each(['stream', 'rename', 'cross-volume'])(
+    'keeps private files owner-only when written by %s',
+    async (sourceKind) => {
+      const driver = new LocalDriver({ id: 'private', root: tmp() });
+      driver.init();
+      const options = { localFileMode: 0o600 };
+      let source: Readable | { tmpPath: string } = Readable.from('backup bytes');
+      if (sourceKind !== 'stream') {
+        const pathToMove = path.join(tmp(), 'archive.zip');
+        fs.writeFileSync(pathToMove, 'backup bytes', { mode: 0o644 });
+        source = { tmpPath: pathToMove };
+      }
+      if (sourceKind === 'cross-volume') {
+        vi.spyOn(fs.promises, 'rename').mockRejectedValueOnce(
+          Object.assign(new Error('Different volumes'), {
+            code: 'EXDEV',
+          }),
+        );
+      }
+
+      await driver.put('archive.zip', source, options);
+
+      const archive = driver.getLocalPath('archive.zip');
+      expect(fs.readFileSync(archive, 'utf8')).toBe('backup bytes');
+      expect(fs.statSync(archive).mode & 0o777).toBe(0o600);
+      expect(fs.readdirSync(driver.getSpoolDir())).toEqual([]);
+    },
+  );
+
   it('lists a missing prefix as empty', async () => {
     const driver = new LocalDriver({ id: 'empty', root: tmp() });
     driver.init();

@@ -32,6 +32,7 @@ import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 const fsMock = vi.hoisted(() => ({
   existsSync: vi.fn(),
   mkdirSync: vi.fn(),
+  mkdtempSync: vi.fn((prefix: string) => prefix + 'mock'),
   createWriteStream: vi.fn(),
   unlinkSync: vi.fn(),
   statSync: vi.fn(),
@@ -413,9 +414,15 @@ describe('BACKUP-036 createBackup', () => {
     expect(archiverInstanceMock.pipe).toHaveBeenCalled();
     expect(archiverInstanceMock.finalize).toHaveBeenCalled();
     // The zip is built in the backups backend's spool, then committed via put.
-    expect(fsMock.createWriteStream).toHaveBeenCalledWith(expect.stringContaining('/stub/spool/zip-build-backup-'));
+    expect(fsMock.createWriteStream).toHaveBeenCalledWith(
+      path.join('/stub/spool', 'build-backup-mock', 'archive.zip'),
+      {
+        flags: 'wx',
+        mode: 0o600,
+      },
+    );
     expect(storage.put).toHaveBeenCalledWith('backups', result.filename, {
-      tmpPath: expect.stringContaining('/stub/spool/zip-build-backup-'),
+      tmpPath: path.join('/stub/spool', 'build-backup-mock', 'archive.zip'),
     });
     expect(storage.stat).toHaveBeenCalledWith('backups', result.filename);
   });
@@ -457,7 +464,7 @@ describe('BACKUP-036 createBackup', () => {
       // The zip destination stream still needs the writableEvents wiring
       // setupArchiveSuccess set up (finalize() resolves the build via 'close');
       // staged files use a minimal fake that just resolves the pipeline.
-      if (String(p).includes('zip-build-')) {
+      if (path.basename(p) === 'archive.zip') {
         return {
           on: vi.fn((event: string, cb: Function) => {
             writableEvents[event] = cb;
@@ -488,10 +495,9 @@ describe('BACKUP-036 createBackup', () => {
     );
     expect(fileCall).toBeDefined();
     const stagedPath = fileCall![0] as string;
-    expect(stagedPath).toContain('/stub/spool/staging-backup-');
-    expect(stagedPath).toContain('files/remote.pdf');
-    // The staging dir is removed alongside zipSpool/dbSnap in the existing finally.
-    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringContaining('/stub/spool/staging-backup-'), {
+    expect(stagedPath).toBe(path.join('/stub/spool', 'build-backup-mock', 'staging', 'files', 'remote.pdf'));
+    // All staged material is removed with this build's directory.
+    expect(fsMock.rmSync).toHaveBeenCalledWith(path.join('/stub/spool', 'build-backup-mock'), {
       recursive: true,
       force: true,
     });
@@ -562,7 +568,7 @@ describe('BACKUP-036 createBackup', () => {
     expect(archiverInstanceMock.directory).not.toHaveBeenCalledWith(expect.anything(), 'plugins-code/devlink');
     // the snapshot staging lives in the backups spool
     expect(archiverInstanceMock.directory).toHaveBeenCalledWith(
-      expect.stringContaining('/stub/spool/plugins-snap-backup-'),
+      path.join('/stub/spool', 'build-backup-mock', 'plugins-snap'),
       'plugins-data',
     );
   });
@@ -614,7 +620,10 @@ describe('BACKUP-036 createBackup', () => {
 
     // Nothing is committed; the half-built spool file is removed in the finally.
     expect(storage.put).not.toHaveBeenCalled();
-    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringContaining('zip-build-backup-'), { force: true });
+    expect(fsMock.rmSync).toHaveBeenCalledWith(path.join('/stub/spool', 'build-backup-mock'), {
+      recursive: true,
+      force: true,
+    });
   });
 
   it('BACKUP-036d: archives a VACUUM INTO snapshot of the database, never the live file', async () => {
@@ -626,14 +635,20 @@ describe('BACKUP-036 createBackup', () => {
 
     expect(maintenanceRepoMock.walCheckpoint).toHaveBeenCalled();
     expect(maintenanceRepoMock.vacuumInto).toHaveBeenCalledWith(
-      expect.stringContaining('/stub/spool/travel-snap-backup-'),
+      path.join('/stub/spool', 'build-backup-mock', 'travel-snap.db'),
     );
-    expect(archiverInstanceMock.file).toHaveBeenCalledWith(expect.stringContaining('/stub/spool/travel-snap-backup-'), {
-      name: 'travel.db',
-    });
+    expect(archiverInstanceMock.file).toHaveBeenCalledWith(
+      path.join('/stub/spool', 'build-backup-mock', 'travel-snap.db'),
+      {
+        name: 'travel.db',
+      },
+    );
     expect(archiverInstanceMock.file).not.toHaveBeenCalledWith(DEFAULT_LIVE_DB, expect.anything());
     // The scratch snapshot goes with the rest of the spool.
-    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringContaining('travel-snap-backup-'), { force: true });
+    expect(fsMock.rmSync).toHaveBeenCalledWith(path.join('/stub/spool', 'build-backup-mock'), {
+      recursive: true,
+      force: true,
+    });
   });
 
   it('BACKUP-036q: a failed VACUUM INTO fails the backup: no live file archived, nothing committed, said in the log', async () => {
@@ -653,8 +668,10 @@ describe('BACKUP-036 createBackup', () => {
     expect(archiverInstanceMock.file).not.toHaveBeenCalled();
     expect(storage.put).not.toHaveBeenCalled();
     // A partial snapshot and the spool are cleaned up.
-    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringContaining('travel-snap-backup-'), { force: true });
-    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringContaining('zip-build-backup-'), { force: true });
+    expect(fsMock.rmSync).toHaveBeenCalledWith(path.join('/stub/spool', 'build-backup-mock'), {
+      recursive: true,
+      force: true,
+    });
     expect(logMock.logError).toHaveBeenCalledWith(expect.stringContaining('could not take a snapshot of the database'));
     expect(logMock.logError).toHaveBeenCalledWith(expect.stringContaining('No backup was written'));
   });
@@ -670,11 +687,14 @@ describe('BACKUP-036 createBackup', () => {
     await createBackup(deps(storage));
 
     expect(maintenanceRepoMock.vacuumInto).toHaveBeenCalledWith(
-      expect.stringContaining('/stub/spool/travel-snap-backup-'),
+      path.join('/stub/spool', 'build-backup-mock', 'travel-snap.db'),
     );
-    expect(archiverInstanceMock.file).toHaveBeenCalledWith(expect.stringContaining('/stub/spool/travel-snap-backup-'), {
-      name: 'travel.db',
-    });
+    expect(archiverInstanceMock.file).toHaveBeenCalledWith(
+      path.join('/stub/spool', 'build-backup-mock', 'travel-snap.db'),
+      {
+        name: 'travel.db',
+      },
+    );
   });
 
   it('BACKUP-036s: no database file to copy is said in the log, not passed over in silence', async () => {
@@ -802,11 +822,14 @@ describe('BACKUP-036 createBackup', () => {
     const result = await createBackup(deps(storage), 'auto-backup');
 
     expect(result.filename).toMatch(/^auto-backup-.*\.zip$/);
-    expect(archiverInstanceMock.file).toHaveBeenCalledWith(expect.stringContaining('travel-snap-auto-backup-'), {
-      name: 'travel.db',
-    });
+    expect(archiverInstanceMock.file).toHaveBeenCalledWith(
+      path.join('/stub/spool', 'build-auto-backup-mock', 'travel-snap.db'),
+      {
+        name: 'travel.db',
+      },
+    );
     expect(storage.put).toHaveBeenCalledWith('backups', result.filename, {
-      tmpPath: expect.stringContaining('zip-build-auto-backup-'),
+      tmpPath: path.join('/stub/spool', 'build-auto-backup-mock', 'archive.zip'),
     });
   });
 });

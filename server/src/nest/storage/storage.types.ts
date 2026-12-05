@@ -53,9 +53,12 @@ export interface ByteRange {
   end?: number;
 }
 
-/** Ignored by local drivers; a future S3 driver needs it for the PUT. */
+export const OWNER_ONLY_FILE_MODE = 0o600;
+
 export interface PutOptions {
   contentType?: string;
+  /** File mode for filesystem copies, including intermediate spool files. */
+  localFileMode?: number;
 }
 
 /**

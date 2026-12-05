@@ -13,7 +13,7 @@ import { pluginsCodeRoot, pluginsDataRoot } from '../plugins/paths';
 import { stageExtractedPluginTrees, applyStagedRestoreNow } from '../plugins/plugin-backup';
 import { storageOwnerMarkerInstall } from '../storage/storage-reclaim.types';
 import type { StorageService } from '../storage/storage.service';
-import { StorageInvalidKeyError } from '../storage/storage.types';
+import { OWNER_ONLY_FILE_MODE, StorageInvalidKeyError } from '../storage/storage.types';
 import { VALID_INTERVALS } from './auto-backup.settings';
 import { extractBackupArchive, markReclaimResetPending } from './backup-archive';
 import { RequestContext } from '@mikro-orm/core';
@@ -179,20 +179,15 @@ export async function createBackup(
 ): Promise<BackupInfo> {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const filename = `${prefix}-${timestamp}.zip`;
-  // All staging lives in the backups backend's own spool: same volume as the
-  // destination (the put commit stays an atomic rename) and crash leftovers are
-  // reaped by LocalDriver's boot spool-cleanup. The scratch names carry the
-  // prefix too: a scheduled run and a manual one that start in the same second
-  // would otherwise share a snapshot path, and the first to finish would delete
-  // the other's staging copy mid-archive.
+  // The private directory also protects formats that write their own files,
+  // such as database and plugin snapshots. Keeping it inside the backend's
+  // spool preserves the same-volume rename and boot cleanup of abandoned work.
   const spoolDir = storage.spoolDirFor('backups');
-  const zipSpool = path.join(spoolDir, `zip-build-${prefix}-${timestamp}`);
-  const pdataSnap = path.join(spoolDir, `plugins-snap-${prefix}-${timestamp}`);
-  const dbSnap = path.join(spoolDir, `travel-snap-${prefix}-${timestamp}.db`);
-  // Per-backup staging for uploads with no local path (a remote/S3 primary, or
-  // a local path that vanished between listing and archiving — see
-  // getLocalPathOrNull). Same spool as the rest of the build, same cleanup.
-  const stagingDir = path.join(spoolDir, `staging-${prefix}-${timestamp}`);
+  const workspace = fs.mkdtempSync(path.join(spoolDir, 'build-' + prefix + '-'));
+  const zipSpool = path.join(workspace, 'archive.zip');
+  const pdataSnap = path.join(workspace, 'plugins-snap');
+  const dbSnap = path.join(workspace, 'travel-snap.db');
+  const stagingDir = path.join(workspace, 'staging');
 
   try {
     // Flush the WAL first, so the snapshot below has less to copy from it.
@@ -256,7 +251,6 @@ export async function createBackup(
     // and the reason is logged.
     const hasDatabase = database.canSnapshot();
     if (hasDatabase) {
-      fs.rmSync(dbSnap, { force: true });
       try {
         await database.snapshot(dbSnap);
       } catch (e) {
@@ -270,10 +264,11 @@ export async function createBackup(
     }
 
     await new Promise<void>((resolve, reject) => {
-      const output = fs.createWriteStream(zipSpool);
+      const output = fs.createWriteStream(zipSpool, { flags: 'wx', mode: OWNER_ONLY_FILE_MODE });
       const archive = archiver('zip', { zlib: { level: 9 } });
 
       output.on('close', resolve);
+      output.on('error', reject);
       archive.on('error', reject);
       // archiver emits 'warning' (not 'error') for entries it couldn't
       // stat/read — a stale staged path, a permission error — and by default
@@ -363,15 +358,8 @@ export async function createBackup(
     console.error('Backup error:', err);
     throw err;
   } finally {
-    // put commits by rename, so on success the zip spool file is already gone;
-    // on failure these clean the half-built staging. The destination needs no
-    // unlink anymore — nothing lands there until put succeeds. (The await on
-    // the build promise resolves on the output stream's 'close', so the
-    // snapshots are no longer being read.)
-    fs.rmSync(zipSpool, { force: true });
-    fs.rmSync(pdataSnap, { recursive: true, force: true });
-    fs.rmSync(dbSnap, { force: true });
-    fs.rmSync(stagingDir, { recursive: true, force: true });
+    // The backend owns the committed archive. Only remove this run's workspace.
+    fs.rmSync(workspace, { recursive: true, force: true });
   }
 }
 
