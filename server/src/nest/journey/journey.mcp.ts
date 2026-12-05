@@ -327,7 +327,8 @@ export class JourneyMcp {
 
   @Tool({
     name: 'add_journey_trip',
-    description: 'Link a trip to a journey. Syncs skeleton entries for all places in the trip.',
+    description:
+      'Link a trip you can access to a journey you can edit. Syncs skeleton entries for all places in the trip.',
     inputSchema: { journeyId: idSchema, tripId: idSchema },
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
     when: journeyAddonOn,

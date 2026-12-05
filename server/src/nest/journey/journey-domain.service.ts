@@ -384,15 +384,10 @@ export class JourneyDomainService {
 
   /** The access checks, the link row and the trip's skeletons; the caller broadcasts after its commit. */
   private async linkTrip(journeyId: number, tripId: number, userId: number): Promise<boolean> {
-    // Only attach a trip the caller can actually access — otherwise a journey
-    // owner could pull an arbitrary trip's places + photos into their journey
-    // (cross-tenant leak). Mirrors the trip-access gate every other trip-scoped
-    // path enforces.
+    // Linking changes the journey and imports its trip's places. The caller must
+    // be able to edit the journey and be allowed to read the source trip.
+    if (!(await this.canEdit(journeyId, userId))) return false;
     if (!(await this.tripsRepo.findAccessible(tripId, userId))) return false;
-    // And a journey the caller can actually reach. Without this, any logged-in user
-    // could link a trip of theirs into a stranger's journey and seed entries and
-    // photos there — the MCP tool has always checked this, the REST route never did.
-    if (!(await this.canAccessJourney(journeyId, userId))) return false;
     const now = this.ts();
     try {
       await this.journeyTripsRepo.insertIgnore(journeyId, tripId, now);
