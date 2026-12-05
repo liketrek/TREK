@@ -1,5 +1,18 @@
 import type { TourActivity, TourListItem } from '@trek/shared';
-import { Badge, SlidersHorizontal, Route, AlertTriangle, Check, Clock, FileDown, Footprints, Link2, Loader2, Ruler, Upload } from 'lucide-react';
+import {
+  AlertTriangle,
+  Badge,
+  Check,
+  Clock,
+  FileDown,
+  Footprints,
+  Link2,
+  Loader2,
+  Route,
+  Ruler,
+  SlidersHorizontal,
+  Upload,
+} from 'lucide-react';
 import { useId, useMemo } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';
@@ -246,7 +259,8 @@ export default function TourActivityDialog({
         <DialogSection icon={SlidersHorizontal} label={t('tours.activity.execution')}>
           <ExecutionPicker assignment={assignment} />
         </DialogSection>
-        <DialogSection icon={Route}
+        <DialogSection
+          icon={Route}
           label={t('tours.activity.track')}
           action={
             <CardAction

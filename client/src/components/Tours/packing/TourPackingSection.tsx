@@ -1,5 +1,5 @@
 import type { TourListItem } from '@trek/shared';
-import { ListChecks, AlertTriangle, ArrowUpRight, Backpack, Check, Link2, PackageOpen, Unlink } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Backpack, Check, Link2, ListChecks, PackageOpen, Unlink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../../i18n';
 import type { PackingItem } from '../../../types';

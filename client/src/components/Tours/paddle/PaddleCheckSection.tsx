@@ -1,5 +1,5 @@
-import { Waves } from 'lucide-react'
 import type { TourListItem } from '@trek/shared';
+import { Waves } from 'lucide-react';
 import { useTranslation } from '../../../i18n';
 import { BOX } from '../../Planner/bookings/bookingParts';
 import { DialogSection } from '../../shared/DialogShell';

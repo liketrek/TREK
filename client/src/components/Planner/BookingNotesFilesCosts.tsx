@@ -1,5 +1,5 @@
-import { useId, type RefObject } from 'react';
 import { NotebookPen, Paperclip } from 'lucide-react';
+import { useId, type RefObject } from 'react';
 
 import { useTranslation } from '../../i18n';
 import type { TripFile } from '../../types';

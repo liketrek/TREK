@@ -1,5 +1,17 @@
 import type { PaddleRegion, PaddleRegionCatalogEntry } from '@trek/shared';
-import { Check, ChevronRight, Info, Loader2, MapPin, Plus, RefreshCw, Search, Trash2, Waves, WifiOff } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  Info,
+  Loader2,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Waves,
+  WifiOff,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useDateFormat } from '../../../hooks/useDateFormat';
 import { useTranslation } from '../../../i18n';

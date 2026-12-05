@@ -124,7 +124,9 @@ export function TripTagField({
   };
 
   if (readOnly) {
-    return <ReadOnlyTripTags tags={tags} label={t('mobileJourney.tags')} labelClass={labelClass} className={className} />;
+    return (
+      <ReadOnlyTripTags tags={tags} label={t('mobileJourney.tags')} labelClass={labelClass} className={className} />
+    );
   }
 
   return (

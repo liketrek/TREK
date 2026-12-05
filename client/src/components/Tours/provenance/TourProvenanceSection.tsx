@@ -1,5 +1,5 @@
 import type { TourListItem, TourProvenance, TourSourceCheckResponse, TourSourceHint } from '@trek/shared';
-import { FileCheck, CopyPlus, Download, ExternalLink, FileDown, Loader2, PenLine, RefreshCw } from 'lucide-react';
+import { CopyPlus, Download, ExternalLink, FileCheck, FileDown, Loader2, PenLine, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../../i18n';
 import { formatDate } from '../../../utils/formatters';
@@ -281,7 +281,8 @@ export default function TourProvenanceSection({ provenance, check, hint }: TourP
   const openHint = check && hint && !check.answered ? hint : null;
 
   return (
-    <DialogSection icon={FileCheck}
+    <DialogSection
+      icon={FileCheck}
       className="flex-none"
       label={t('tours.provenance.label')}
       action={check && !openHint && <CheckButton check={check} t={t} />}

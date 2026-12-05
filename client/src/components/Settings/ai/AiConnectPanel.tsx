@@ -351,10 +351,7 @@ const SCOPE_MODES: Record<AiConnectionScope, readonly AiConnectMode[]> = {
   instance: ['key', 'chatgpt', 'custom'],
 };
 
-const MODE_TILES: Record<
-  AiConnectMode,
-  { titleKey: string; subtitleKey: string; mark: React.ReactNode }
-> = {
+const MODE_TILES: Record<AiConnectMode, { titleKey: string; subtitleKey: string; mark: React.ReactNode }> = {
   chatgpt: {
     titleKey: 'assistant.connect.chatgpt',
     subtitleKey: 'assistant.connect.chatgptHint',
@@ -406,9 +403,11 @@ export default function AiConnectPanel({ scope, onConnected, initialMode, prefil
       <div
         role="group"
         aria-label={t('assistant.setup.question')}
-        className={scope === 'instance'
-          ? 'grid gap-2 [&>button>span:first-child]:bg-surface-secondary'
-          : 'grid grid-cols-2 gap-2 max-sm:grid-cols-1'}
+        className={
+          scope === 'instance'
+            ? 'grid gap-2 [&>button>span:first-child]:bg-surface-secondary'
+            : 'grid grid-cols-2 gap-2 max-sm:grid-cols-1'
+        }
       >
         {SCOPE_MODES[scope].map((m) => {
           const tile = MODE_TILES[m];

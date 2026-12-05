@@ -110,8 +110,11 @@ function InstanceConnection({ A }: { A: AiAdmin }) {
   const { t } = useTranslation();
   const { live, connection, replacing, cancelReplace, onConnected } = A.instance;
   return (
-    <DialogSection icon={Unplug} label={t('assistant.admin.connection')}
-      action={!live && <StatusPill>{t('assistant.admin.connectionNone')}</StatusPill>}>
+    <DialogSection
+      icon={Unplug}
+      label={t('assistant.admin.connection')}
+      action={!live && <StatusPill>{t('assistant.admin.connectionNone')}</StatusPill>}
+    >
       <div className="flex flex-col gap-2.5">
         {!replacing && <LiveConnection A={A} />}
         {A.showPanel && (

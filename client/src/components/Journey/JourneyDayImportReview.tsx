@@ -1,4 +1,4 @@
-import { Map, Bed, Clock, FilePen, Loader2, RefreshCw, Route, Users } from 'lucide-react';
+import { Bed, Clock, FilePen, Loader2, Map, RefreshCw, Route, Users } from 'lucide-react';
 import { useDateFormat } from '../../hooks/useDateFormat';
 import { useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -197,7 +197,8 @@ export function JourneyDayImportReview({ state, dayColor, prep }: Props) {
           <RouteLine state={state} />
         </div>
       </DialogSection>
-      <DialogSection icon={Bed}
+      <DialogSection
+        icon={Bed}
         label={t('journey.dayImport.stays')}
         action={
           choice && review.stays.length > 1 ? (

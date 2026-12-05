@@ -1,8 +1,9 @@
 import type { TourListItem } from '@trek/shared';
-import { Palette, CalendarDays, Text, NotebookPen, Paperclip,
+import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  CalendarDays,
   Check,
   CheckCheck,
   ChevronDown,
@@ -17,9 +18,13 @@ import { Palette, CalendarDays, Text, NotebookPen, Paperclip,
   Loader2,
   Minus,
   Navigation,
+  NotebookPen,
+  Palette,
+  Paperclip,
   Pencil,
   Route,
   Ruler,
+  Text,
   Upload,
 } from 'lucide-react';
 import { createElement, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
@@ -876,7 +881,8 @@ function TourFilesSection({
 
   if (placeFiles.length === 0 && !onFileUpload) return null;
   return (
-    <DialogSection icon={Paperclip}
+    <DialogSection
+      icon={Paperclip}
       className="flex-none"
       label={t('inspector.files')}
       action={

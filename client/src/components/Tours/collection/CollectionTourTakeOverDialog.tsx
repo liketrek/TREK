@@ -1,5 +1,5 @@
 import type { CollectionTourPoint, CollectionTourTarget } from '@trek/shared';
-import { Luggage, MapPin,
+import {
   AlertTriangle,
   ArrowRight,
   CalendarDays,
@@ -8,6 +8,8 @@ import { Luggage, MapPin,
   Flag,
   Info,
   Loader2,
+  Luggage,
+  MapPin,
   Play,
   Spline,
   Waypoints,

@@ -1,5 +1,5 @@
 import type { TourActivityTotals, TourTypeKey } from '@trek/shared';
-import { ChartBar, Route, Footprints } from 'lucide-react';
+import { ChartBar, Footprints, Route } from 'lucide-react';
 import { createElement, useId } from 'react';
 import { useTranslation } from '../../../i18n';
 import type { DistanceUnit } from '../../../types';
@@ -99,7 +99,8 @@ function StatsBody({ stats }: { stats: TourActivityStats }) {
           </ul>
         </DialogSection>
       )}
-      <DialogSection icon={Route}
+      <DialogSection
+        icon={Route}
         label={t('tours.mode.tours')}
         action={
           <span className="font-geist tabular-nums text-content-faint" style={fs(11)}>

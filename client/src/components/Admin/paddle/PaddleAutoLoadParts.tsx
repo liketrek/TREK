@@ -37,7 +37,10 @@ export function AutoLoadSettings({ admin }: { admin: Admin }) {
       <DialogSection icon={CloudDownload} label={t('admin.paddleRegions.auto.title')}>
         <div className="flex min-w-0 flex-col gap-3">
           <div className="min-w-0">
-            <fieldset disabled={saving} className="m-0 min-w-0 border-0 p-0 [&>[role=group]]:bg-[color:var(--bg-selected)]">
+            <fieldset
+              disabled={saving}
+              className="m-0 min-w-0 border-0 p-0 [&>[role=group]]:bg-[color:var(--bg-selected)]"
+            >
               <Segmented<PaddleRegionAutoMode>
                 value={settings.mode}
                 onChange={(mode) => void save({ mode })}
@@ -56,7 +59,10 @@ export function AutoLoadSettings({ admin }: { admin: Admin }) {
             <SettingsHint className="mt-1.5">{t(`admin.paddleRegions.auto.modeHint.${settings.mode}`)}</SettingsHint>
           </div>
           {settings.mode === 'auto' && (
-            <fieldset disabled={saving} className="m-0 min-w-0 border-0 p-0 [&_[aria-pressed=false]]:bg-surface-input [&_[aria-pressed=true]]:bg-accent [&_[aria-pressed=true]]:text-accent-text">
+            <fieldset
+              disabled={saving}
+              className="m-0 min-w-0 border-0 p-0 [&_[aria-pressed=false]]:bg-surface-input [&_[aria-pressed=true]]:bg-accent [&_[aria-pressed=true]]:text-accent-text"
+            >
               <span className={LABEL}>{t('admin.paddleRegions.auto.maxSize')}</span>
               <ChoiceChips<string>
                 value={String(settings.max_mb)}
@@ -136,8 +142,11 @@ export function RequestList({ admin }: { admin: Admin }) {
   const open = admin.requests.filter((request) => !request.declined).length;
   return (
     <div data-testid="paddle-region-requests">
-      <DialogSection icon={Inbox} label={t('admin.paddleRegions.requests.title')}
-        action={open > 0 && <StatusPill tone="warning">{open}</StatusPill>}>
+      <DialogSection
+        icon={Inbox}
+        label={t('admin.paddleRegions.requests.title')}
+        action={open > 0 && <StatusPill tone="warning">{open}</StatusPill>}
+      >
         <SettingRows>
           {ordered.map((request) => (
             <RequestRow key={request.id} request={request} admin={admin} />

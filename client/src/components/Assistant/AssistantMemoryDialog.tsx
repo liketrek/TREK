@@ -1,4 +1,4 @@
-import { Zap, NotebookPen, Plus } from 'lucide-react';
+import { NotebookPen, Plus, Zap } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { useTranslation } from '../../i18n';

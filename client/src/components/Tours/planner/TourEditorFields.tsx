@@ -85,7 +85,7 @@ export function TourNameField({ planner, locked, inHeader = false }: TourFieldPr
             ski: t('tours.planner.namePlaceholder.ski'),
           }[planner.tourType]
         }
-        className={`${INPUT}${inHeader ? ' font-medium' : ''}`}
+        className={`${INPUT}${inHeader ? 'font-medium' : ''}`}
       />
     </div>
   );
@@ -370,8 +370,11 @@ export function TourDetailsSection({
   );
   if (framed) {
     return (
-      <RailCard icon={<FileText size={14} strokeWidth={2} />} title={title}
-        fold={{ expanded, onToggle: toggle, label: toggleLabel }}>
+      <RailCard
+        icon={<FileText size={14} strokeWidth={2} />}
+        title={title}
+        fold={{ expanded, onToggle: toggle, label: toggleLabel }}
+      >
         <div className="flex flex-col gap-3">{fields}</div>
       </RailCard>
     );
@@ -379,14 +382,7 @@ export function TourDetailsSection({
   return (
     <TourSection
       label={<span className="text-content">{title}</span>}
-      action={
-        <FoldButton
-          expanded={expanded}
-          onToggle={toggle}
-          controls="tour-planner-details"
-          label={toggleLabel}
-        />
-      }
+      action={<FoldButton expanded={expanded} onToggle={toggle} controls="tour-planner-details" label={toggleLabel} />}
     >
       <div id="tour-planner-details" hidden={!expanded} className="flex flex-col gap-3">
         {fields}

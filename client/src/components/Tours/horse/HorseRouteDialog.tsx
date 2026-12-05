@@ -1,5 +1,5 @@
 import type { HorseRoute } from '@trek/shared';
-import { Waypoints, Compass, ShieldCheck, Link, ArrowRight, ExternalLink, Plus } from 'lucide-react';
+import { ArrowRight, Compass, ExternalLink, Link, Plus, ShieldCheck, Waypoints } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';

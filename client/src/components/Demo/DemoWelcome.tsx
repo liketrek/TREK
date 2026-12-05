@@ -1,4 +1,4 @@
-import { Compass, Lock, Sparkles, ArrowLeft, ArrowRight, Clock, ExternalLink, Images, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Compass, ExternalLink, Images, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import { lazy, Suspense, useId } from 'react';
 import { useTranslation } from '../../i18n';
 import { focusRevealedEditor } from '../shared/dialogFocus';

@@ -45,7 +45,8 @@ export function ExpenseReceiptsSection({
   const canLink = linkable.length > 0;
 
   return (
-    <DialogSection icon={Receipt}
+    <DialogSection
+      icon={Receipt}
       label={t('costs.receiptsTitle')}
       className={className}
       action={

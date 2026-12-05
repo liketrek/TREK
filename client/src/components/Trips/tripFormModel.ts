@@ -6,9 +6,12 @@ export const REMINDER_PRESETS = [0, 1, 3, 9];
 
 export function tripReminderOptions(t: T) {
   return [
-    ...REMINDER_PRESETS.map(value => ({
+    ...REMINDER_PRESETS.map((value) => ({
       value: String(value),
-      label: value === 0 ? t('trips.reminderNone') : `${value} ${t(value === 1 ? 'trips.reminderDay' : 'trips.reminderDays')}`,
+      label:
+        value === 0
+          ? t('trips.reminderNone')
+          : `${value} ${t(value === 1 ? 'trips.reminderDay' : 'trips.reminderDays')}`,
     })),
     { value: 'custom', label: t('trips.reminderCustom') },
   ];
