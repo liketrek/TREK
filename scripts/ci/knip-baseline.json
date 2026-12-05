@@ -96,7 +96,6 @@
     "server/src/nest/maps/providers/places-provider.ts": 1,
     "server/src/nest/notifications/channel-registry.ts": 1,
     "server/src/nest/notifications/push/push-subscription.helpers.ts": 2,
-    "server/src/nest/notifications/transports/ntfy.service.ts": 1,
     "server/src/nest/oauth/oauth.helpers.ts": 1,
     "server/src/nest/place-enrichment/place-enrichment.service.ts": 1,
     "server/src/nest/place-shadow/place-shadow.service.ts": 1,

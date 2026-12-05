@@ -160,20 +160,20 @@ describe('NotificationsController (parity with the legacy /api/notifications rou
       expect(testNtfy).toHaveBeenCalledWith({ topic: 'mine', server: 'http://ntfy.operator.example', token: null });
     });
 
-    it('a user with their own token keeps using it anywhere', async () => {
+    it('a different server uses newly supplied credentials only', async () => {
       const testNtfy = vi.fn().mockResolvedValue({ success: true });
-      const userNtfyConfig = vi.fn().mockReturnValue({ topic: 'mine', server: null, token: 'my-own-token' });
-      const adminNtfyConfig = vi
+      const userNtfyConfig = vi
         .fn()
-        .mockReturnValue({ server: 'https://ntfy.operator.example', token: 'operator-token' });
-      await makeController({ testNtfy, userNtfyConfig, adminNtfyConfig }).testNtfy(user, {
-        server: 'https://somewhere.else.example',
-      });
-      expect(testNtfy).toHaveBeenCalledWith({
-        topic: 'mine',
-        server: 'https://somewhere.else.example',
-        token: 'my-own-token',
-      });
+        .mockReturnValue({ topic: 'mine', server: 'https://saved.example/notify', token: 'stored-user-token' });
+      const adminNtfyConfig = vi.fn().mockReturnValue({ server: null, token: null });
+      const controller = makeController({ testNtfy, userNtfyConfig, adminNtfyConfig });
+      const server = 'https://preview.example/notify';
+
+      await controller.testNtfy(user, { server, token: MASKED });
+      expect(testNtfy).toHaveBeenLastCalledWith({ topic: 'mine', server, token: null });
+
+      await controller.testNtfy(user, { server, token: 'new-preview-token' });
+      expect(testNtfy).toHaveBeenLastCalledWith({ topic: 'mine', server, token: 'new-preview-token' });
     });
   });
 

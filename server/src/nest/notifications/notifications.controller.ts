@@ -104,12 +104,8 @@ export class NotificationsController {
 
     const resolvedTopic = topic || userCfg?.topic || undefined;
     const resolvedServer = server || userCfg?.server || adminCfg.server || undefined;
-    // Reuse the saved token when the request sends null, empty, or the masked placeholder.
-    // Not `?? adminCfg.token`: the caller picks `server`, so that handed the
-    // operator's decrypted token to any host an authenticated user named
-    // (GHSA-7pqc-fj3c-9346). Same rule as the live send path, and target-based
-    // rather than role-based on purpose — an admin-only gate here would take a
-    // working button away from every user with their own ntfy config.
+    // A masked or omitted token can reuse a saved credential for its original
+    // destination. Testing another server can supply a new token explicitly.
     const resolvedToken =
       token && token !== MASKED ? token : resolveNtfyToken(adminCfg, userCfg, resolvedServer ?? null);
 

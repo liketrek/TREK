@@ -56,59 +56,39 @@ const NTFY_DEFAULT_META = { priority: 3 as const, tags: [] as string[] };
  * Returns null if the user has no topic.
  */
 export function resolveNtfyUrl(adminCfg: NtfyConfig, userCfg: NtfyConfig | null): string | null {
-  const topic = userCfg?.topic;
-  if (!topic) return null;
-  // The lookbehind pins the strip to the start of the trailing run. Without it a
-  // configured server of nothing but slashes retries from every one of them.
-  const base = (userCfg?.server || adminCfg.server || 'https://ntfy.sh').replace(/(?<!\/)\/+$/, '');
-  return `${base}/${encodeURIComponent(topic)}`;
+  return ntfyTopicUrl(userCfg?.server || adminCfg.server, userCfg?.topic);
 }
 
-/**
- * Whether an ntfy target is the operator's own server.
- *
- * The admin token is the operator's credential for the operator's server, so it
- * may only travel there. Anyone can save their own `ntfy_server`, and without
- * this the decrypted admin token went out as `Authorization: Bearer` to whatever
- * host they named — on the test route and on every ordinary send
- * (GHSA-7pqc-fj3c-9346). The scheme is part of the comparison: an http:// twin
- * of an https:// server would put the token on the wire in the clear.
- * Both sides empty means ntfy.sh against ntfy.sh, which is still a match.
- */
-export function isOperatorNtfyServer(server: string | null | undefined, adminServer: string | null): boolean {
-  const normalize = (value: string | null | undefined): string => {
-    const raw = (value || 'https://ntfy.sh').replace(/(?<!\/)\/+$/, '');
-    try {
-      const parsed = new URL(raw);
-      return `${parsed.protocol}//${parsed.host}${stripTrailingSlashes(parsed.pathname)}`.toLowerCase();
-    } catch {
-      return raw.toLowerCase();
-    }
-  };
-  return normalize(server) === normalize(adminServer);
+function ntfyServerBase(server: string | null): string | null {
+  const url = URL.parse(server || 'https://ntfy.sh');
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) return null;
+  if (url.username || url.password || url.search || url.hash) return null;
+  return url.origin + stripTrailingSlashes(url.pathname);
 }
 
-/**
- * The token to send with a per-user ntfy request. The user's own token always
- * wins; the operator's is only reachable when the request is actually going to
- * the operator's server. Shared by the test route and the live send path so the
- * two cannot drift — closing only one of them closes nothing.
- */
+function ntfyTopicUrl(server: string | null, topic: string | null | undefined): string | null {
+  // A dot segment changes the configured base path instead of naming a topic.
+  if (!topic || topic === '.' || topic === '..') return null;
+  const base = ntfyServerBase(server);
+  return base ? `${base}/${encodeURIComponent(topic)}` : null;
+}
+
+/** Stored tokens may only go to the server for which they were configured. */
 export function resolveNtfyToken(
   adminCfg: NtfyConfig,
   userCfg: NtfyConfig | null,
   serverOverride?: string | null,
 ): string | null {
-  if (userCfg?.token) return userCfg.token;
-  const target = serverOverride ?? userCfg?.server ?? adminCfg.server;
-  return isOperatorNtfyServer(target, adminCfg.server) ? adminCfg.token : null;
+  const savedUserServer = userCfg?.server || adminCfg.server;
+  const target = ntfyServerBase(serverOverride || savedUserServer);
+  const credentialServer = ntfyServerBase(userCfg?.token ? savedUserServer : adminCfg.server);
+  if (!target || target !== credentialServer) return null;
+  return userCfg?.token || adminCfg.token;
 }
 
 /** Resolve the ntfy POST URL for admin-scoped sends. Returns null if no admin topic. */
 export function resolveAdminNtfyUrl(adminCfg: NtfyConfig): string | null {
-  if (!adminCfg.topic) return null;
-  const base = (adminCfg.server || 'https://ntfy.sh').replace(/(?<!\/)\/+$/, '');
-  return `${base}/${encodeURIComponent(adminCfg.topic)}`;
+  return ntfyTopicUrl(adminCfg.server, adminCfg.topic);
 }
 
 function encodeHeaderValue(value: string): string {
@@ -225,7 +205,7 @@ export class NtfyService {
   }): Promise<{ success: boolean; error?: string }> {
     const adminCfg = await this.getAdminNtfyConfig();
     const url = resolveNtfyUrl(adminCfg, { topic: cfg.topic, server: cfg.server ?? null, token: cfg.token ?? null });
-    if (!url) return { success: false, error: 'Could not resolve ntfy URL — missing topic' };
+    if (!url) return { success: false, error: 'Could not resolve ntfy URL' };
     try {
       const sent = await this.sendNtfy(url, cfg.token ?? null, {
         event: 'test',

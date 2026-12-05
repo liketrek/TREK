@@ -500,9 +500,21 @@ describe('resolveNtfyToken', () => {
     expect(resolveNtfyToken(adminCfg, user)).toBeNull();
   });
 
-  it("the user's own token always wins, wherever it is going", () => {
-    const user: NtfyConfig = { server: 'https://elsewhere.example', topic: 't', token: 'mine' };
+  it("the user's own token wins on the saved server", () => {
+    const user: NtfyConfig = { server: 'https://ntfy.example/Push', topic: 't', token: 'mine' };
     expect(resolveNtfyToken(adminCfg, user)).toBe('mine');
+    expect(resolveNtfyToken(adminCfg, user, 'https://NTFY.example:443/Push/')).toBe('mine');
+    expect(resolveNtfyToken(adminCfg, user, 'https://ntfy.example/push')).toBeNull();
+    expect(resolveNtfyToken(adminCfg, user, 'https://ntfy.example:8443/Push')).toBeNull();
+    expect(resolveNtfyToken(adminCfg, user, 'http://ntfy.example/Push')).toBeNull();
+  });
+
+  it("the user's own token follows the saved configuration's server default", () => {
+    const user: NtfyConfig = { server: null, topic: 't', token: 'mine' };
+    expect(resolveNtfyToken(adminCfg, user)).toBe('mine');
+    expect(resolveNtfyToken(adminCfg, user, 'https://ntfy.operator.example/')).toBe('mine');
+    expect(resolveNtfyToken(adminCfg, user, 'https://ntfy.sh')).toBeNull();
+    expect(resolveNtfyToken({ ...adminCfg, server: null }, user, 'https://ntfy.sh')).toBe('mine');
   });
 
   it('both sides unset means ntfy.sh against ntfy.sh, still a match', () => {
@@ -645,6 +657,19 @@ describe('resolveNtfyUrl', () => {
     const noServer: NtfyConfig = { server: null, topic: null, token: null };
     const user: NtfyConfig = { server: null, topic: 'my-topic', token: null };
     expect(resolveNtfyUrl(noServer, user)).toBe('https://ntfy.sh/my-topic');
+  });
+
+  it('uses the same canonical base URL for publishing and choosing credentials', () => {
+    const user: NtfyConfig = { server: ' https://NTFY.example:443/Push/ ', topic: 'alerts', token: 'mine' };
+    expect(resolveNtfyUrl(adminCfg, user)).toBe('https://ntfy.example/Push/alerts');
+    expect(resolveNtfyToken(adminCfg, user, 'https://ntfy.example/Push')).toBe('mine');
+  });
+
+  it('refuses invalid server URLs and topics that change the base path', () => {
+    const user: NtfyConfig = { server: 'https://ntfy.example/Push', topic: '..', token: 'mine' };
+    expect(resolveNtfyUrl(adminCfg, user)).toBeNull();
+    expect(resolveNtfyUrl(adminCfg, { ...user, topic: 'alerts', server: 'ftp://ntfy.example/Push' })).toBeNull();
+    expect(resolveNtfyToken(adminCfg, user, 'https://ntfy.example/Push?mode=other')).toBeNull();
   });
 });
 
