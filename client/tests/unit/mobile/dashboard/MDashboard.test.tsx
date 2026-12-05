@@ -393,11 +393,12 @@ describe('MDashboard', () => {
     expect(container.querySelector('img[src="/uploads/covers/x.jpg"]')).toBeInTheDocument();
   });
 
-  it('FE-MOB-DASH-023: a finished spotlight is labelled as recent', () => {
-    mocks.dash = buildDash({ spotlight: buildTrip({ start_date: iso(-20), end_date: iso(-10), day_count: 1 }) });
+  it('FE-MOB-DASH-023: a finished spotlight shows its trip tags without a recent badge', () => {
+    mocks.dash = buildDash({ spotlight: buildTrip({ start_date: iso(-20), end_date: iso(-10), day_count: 1, tags: ['City break'] }) });
     render(<MDashboard />);
 
-    expect(screen.getByText('dashboard.hero.badgeRecent')).toBeInTheDocument();
+    expect(screen.getByText('City break')).toBeInTheDocument();
+    expect(screen.queryByText('dashboard.hero.badgeRecent')).not.toBeInTheDocument();
     expect(screen.getByText('dashboard.mobile.spotlightDays')).toBeInTheDocument();
   });
 

@@ -11,7 +11,7 @@
   "src/components/Planner/DayDetailPanel.test.tsx": 2331,
   "src/components/Planner/DayPlanSidebar.test.tsx": 5349,
   "src/components/Planner/DayPlanSidebar.tsx": 2895,
-  "src/components/Planner/PlaceFormModal.test.tsx": 2836,
+  "src/components/Planner/PlaceFormModal.test.tsx": 2833,
   "src/components/Planner/PlaceInspector.tsx": 1014,
   "src/components/Studio/TravelElements.tsx": 1332,
   "src/components/Studio/countryShapes.ts": 2595,

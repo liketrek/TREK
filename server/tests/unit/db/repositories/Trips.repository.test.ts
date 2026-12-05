@@ -433,7 +433,7 @@ describe('TripsRepository.findForViewer / listForUser / activeTrip (Plan 3c Task
         )
         .all({ userId: owner.id });
       const rows = await trips.listForUser(owner.id, null);
-      expect(rows).toEqual(legacy.map(row => expectedTrip(row as Record<string, unknown>)));
+      expect(rows).toEqual(legacy.map((row) => expectedTrip(row as Record<string, unknown>)));
       expect(rows.map((r) => r.id).sort()).toEqual([owned.id, shared.id, archived.id].sort());
     });
 
@@ -454,7 +454,9 @@ describe('TripsRepository.findForViewer / listForUser / activeTrip (Plan 3c Task
       `,
         )
         .all({ userId: owner.id, archived: 1 });
-      expect(await trips.listForUser(owner.id, 1)).toEqual(legacyArchived.map(row => expectedTrip(row as Record<string, unknown>)));
+      expect(await trips.listForUser(owner.id, 1)).toEqual(
+        legacyArchived.map((row) => expectedTrip(row as Record<string, unknown>)),
+      );
       expect((await trips.listForUser(owner.id, 1)).map((r) => r.id)).toEqual([archived.id]);
       expect((await trips.listForUser(owner.id, 0)).map((r) => r.id)).toEqual([active.id]);
     });
@@ -1086,7 +1088,7 @@ describe('TripsRepository.listOwnedOrMember — AT1 parity with the legacy state
     const legacy = testDb.prepare(LEGACY_OWNED_OR_MEMBER).all(caller.id, caller.id, caller.id);
     const rows = await trips.listOwnedOrMember(caller.id);
 
-    expect(rows).toEqual(legacy.map(row => expectedTrip(row as Record<string, unknown>)));
+    expect(rows).toEqual(legacy.map((row) => expectedTrip(row as Record<string, unknown>)));
     expect(rows.map((r) => r.id)).toEqual([memberOf.id, owned.id]);
   });
 

@@ -557,7 +557,7 @@ export default function PlaceInspector({
   )
 }
 
-function InspectorRating({ place, review, onRate }: { place: Place; review?: string; onRate?: PlaceInspectorProps['onRate'] }) {
+function InspectorRating({ place, review, onRate }: { place: Place; review?: string | null; onRate?: PlaceInspectorProps['onRate'] }) {
   const { t } = useTranslation()
   return (
     <DialogSection icon={Star} className={onRate ? undefined : 'hidden md:block'} label={t('places.details.fact.rating')}>

@@ -5173,7 +5173,7 @@ describe('the day route-tools row', () => {
     render(<DayPlanSidebar {...makeDefaultProps({ days: [day], assignments: {} })} />)
     const secondary = screen.getByText('Day 1')
     expect(secondary).toHaveClass('text-content-muted')
-    expect(secondary.previousElementSibling?.className).toContain('font-bold')
+    expect(secondary.previousElementSibling).toHaveClass('bg-surface-card')
   })
 })
 

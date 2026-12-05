@@ -43,6 +43,26 @@ function availableTags(options: string[], selected: Set<string>, query: string, 
   return options.filter((tag) => !selected.has(tripTagKey(tag)) && tripTagKey(tag).includes(query)).slice(0, 6);
 }
 
+function ReadOnlyTripTags({
+  tags,
+  label,
+  labelClass,
+  className,
+}: {
+  tags: string[];
+  label: string;
+  labelClass: string;
+  className: string;
+}) {
+  if (!tags.length) return null;
+  return (
+    <div className={className}>
+      <div className={labelClass}>{label}</div>
+      <TripTagChips tags={tags} className="mt-1.5" />
+    </div>
+  );
+}
+
 export function TripTagField({
   tags,
   draft,
@@ -104,13 +124,7 @@ export function TripTagField({
   };
 
   if (readOnly) {
-    if (!tags.length) return null;
-    return (
-      <div className={className}>
-        <div className={labelClass}>{t('mobileJourney.tags')}</div>
-        <TripTagChips tags={tags} className="mt-1.5" />
-      </div>
-    );
+    return <ReadOnlyTripTags tags={tags} label={t('mobileJourney.tags')} labelClass={labelClass} className={className} />;
   }
 
   return (
