@@ -71,6 +71,7 @@ export function TripTagField({ tags, draft, onChange, onDraftChange, readOnly, i
   })
   const menuOpen = active && suggestions.length > 0 && !!position
   const activeTag = menuOpen ? suggestions[highlighted] : undefined
+  const { flipped, ...menuStyle } = position ?? { flipped: false }
   useOverlay(menuOpen, closeMenu, true)
 
   const add = (name: string) => {
@@ -182,7 +183,8 @@ export function TripTagField({ tags, draft, onChange, onDraftChange, readOnly, i
           ref={menuRef}
           id={menuId}
           className="trek-select-menu fixed z-[99999] flex flex-wrap content-start gap-1.5 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface-card p-2 shadow-lg"
-          style={{ top: position.top, bottom: position.bottom, left: position.left, width: position.width, maxHeight: position.maxHeight }}
+          data-side={flipped ? 'top' : 'bottom'}
+          style={menuStyle}
           role="listbox"
           aria-label={t('dashboard.tags.existing')}
         >

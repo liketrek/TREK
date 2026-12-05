@@ -145,6 +145,18 @@ export function SectionHead({ group, open, onToggle }: { group: BookingGroup; op
   )
 }
 
+/** Text label for the shared trip's booking cards. */
+export function TypeChip({ type }: { type: string }) {
+  const { t } = useTranslation()
+  const info = typeInfo(type)
+  return (
+    <span className="inline-flex flex-none items-center gap-1 rounded-full border border-edge-faint bg-surface-card px-2 py-[2px] font-geist font-bold uppercase tracking-[.06em] text-content-muted" style={fs(9.5)}>
+      <info.Icon size={11} strokeWidth={2.2} style={{ color: info.color }} />
+      {t(info.chipKey)}
+    </span>
+  )
+}
+
 export function BookingTypeMarker({ booking, inHeader = false }: { booking: Reservation; inHeader?: boolean }) {
   const { t } = useTranslation()
   const info = typeInfo(booking.type)
