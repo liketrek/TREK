@@ -22,7 +22,8 @@ const MANIFEST_URL = '/asset-manifest.json';
  */
 const CONCURRENCY = 2;
 /** The build whose files are all in the cache; a launch on the same build skips the walk. */
-const WARMED_KEY = 'trek.offlineShellBuild';
+// Older iOS builds counted an HTTP error page as a cached asset. Warm those builds once more.
+const WARMED_KEY = 'trek.offlineShellBuild.v2';
 const LOCALE_KEY = /\/i18n\/([^/]+)\/index\.[cm]?js$/;
 
 interface ManifestChunk {
@@ -105,22 +106,26 @@ export async function keepOfflineShellFresh(
   fetchImpl: typeof fetch = fetch,
   language?: string,
   nativeStore = false
-): Promise<void> {
-  if (!nativeStore) await TrekShell.refreshOfflineCopy();
+): Promise<boolean> {
+  const startPage = nativeStore ? null : await TrekShell.refreshOfflineCopy();
   const response = await fetchImpl(MANIFEST_URL, { cache: 'no-store' });
-  if (!response.ok) return;
+  if (!response.ok) return false;
   const files = manifestFiles(await response.json(), language);
+  if (!files.length) return false;
   // The build and the language together: a new language needs its own chunk.
   const build = `${[...files].sort((a, b) => a.localeCompare(b)).find((f) => /index-[^/]+\.js$/.test(f)) ?? files.length}:${language ?? 'en'}`;
   if (nativeStore) {
     // The native side fetches only what its store lacks, and keeps the start page fresh each time.
     const { complete } = await TrekShell.refreshOfflineCopy({ files: [...new Set([...files, ...pageScripts()])] });
     if (complete) rememberWarmed(build);
-    return;
+    return complete === true;
   }
-  if (warmedBuild() === build) return;
-  const complete = await warmCache(files, (path) =>
-    fetchImpl(path, { priority: 'low' } as RequestInit).then((r) => r.blob())
-  );
+  if (warmedBuild() === build) return startPage?.saved === true;
+  const complete = await warmCache(files, async (path) => {
+    const asset = await fetchImpl(path, { priority: 'low' } as RequestInit);
+    if (!asset.ok) throw new Error(`Could not cache ${path}: HTTP ${asset.status}`);
+    await asset.blob();
+  });
   if (complete) rememberWarmed(build);
+  return complete && startPage?.saved === true;
 }

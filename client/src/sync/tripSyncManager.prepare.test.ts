@@ -12,7 +12,15 @@ import { setCacheTiles, setTripOfflineEnabled, _resetOfflinePrefs } from './offl
 import { prefetchPlacesForTrip } from './placePrefetcher'
 import { offlineDb, clearAll, upsertTrip } from '../db/offlineDb'
 import { buildTrip, buildDay, buildPlace, buildTripFile } from '../../tests/helpers/factories'
+import { keepOfflineShellFresh } from '../native/offlineShell'
+import { isNativeIos } from '../native/platform'
 import type { Trip, TripFile } from '../types'
+
+vi.mock('../native/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../native/platform')>()),
+  isNativeIos: vi.fn(() => false),
+}))
+vi.mock('../native/offlineShell', () => ({ keepOfflineShellFresh: vi.fn() }))
 
 vi.mock('./tilePrefetcher', () => ({
   prefetchTilesForTrip: vi.fn(async () => {}),
@@ -77,6 +85,8 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  vi.mocked(isNativeIos).mockReset()
+  vi.mocked(keepOfflineShellFresh).mockReset()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   _resetOfflinePrefs()
@@ -140,6 +150,34 @@ describe('tripSyncManager.prepareForOffline — full run', () => {
     expect(await offlineDb.places.where('trip_id').equals(602).count()).toBe(1)
     expect((await offlineDb.blobCache.get('/api/trips/602/files/901/download'))!.mime).toBe('application/pdf')
     expect(await offlineDb.tripMembers.where('tripId').equals(602).count()).toBe(1)
+  })
+
+  it('waits for the iOS UI copy before reporting an offline download as ready', async () => {
+    vi.mocked(isNativeIos).mockReturnValue(true)
+    let publishCopy: (() => void) | undefined
+    vi.mocked(keepOfflineShellFresh).mockImplementation(() => new Promise(resolve => {
+      publishCopy = () => resolve(true)
+    }))
+    const trip = buildTrip({ id: 611, end_date: dateOffset(4) })
+    serveTrips([trip], { 611: bundleFor(trip) })
+    const progress = vi.fn()
+    const download = tripSyncManager.prepareForOffline(progress, trip)
+
+    try {
+      await vi.waitFor(() => expect(keepOfflineShellFresh).toHaveBeenCalledOnce())
+      expect(progress).not.toHaveBeenCalledWith(expect.objectContaining({ phase: 'done' }))
+    } finally {
+      publishCopy?.()
+      await download
+    }
+
+    expect(await download).toEqual({ status: 'done', trips: 1 })
+    expect(await offlineDb.trips.get(611)).toBeDefined()
+
+    vi.mocked(keepOfflineShellFresh).mockResolvedValue(false)
+    progress.mockClear()
+    await expect(tripSyncManager.prepareForOffline(progress, trip)).rejects.toThrow('The offline app could not be cached')
+    expect(progress).not.toHaveBeenCalledWith(expect.objectContaining({ phase: 'done' }))
   })
 
   it('FE-SYNC-PREP-006: forces the tile prefetch so an already-cached bbox is refreshed', async () => {

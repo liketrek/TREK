@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.mocked(isNativeIos).mockReturnValue(false);
   vi.mocked(isNativeAndroid).mockReturnValue(false);
   vi.mocked(isEffectivelyOffline).mockReturnValue(false);
-  vi.mocked(keepOfflineShellFresh).mockResolvedValue();
+  vi.mocked(keepOfflineShellFresh).mockResolvedValue(true);
   vi.mocked(hasNativeFeature).mockReturnValue(false);
   document.documentElement.classList.remove('dark');
   document.documentElement.removeAttribute('data-native-app');

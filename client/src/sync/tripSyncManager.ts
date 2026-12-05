@@ -33,6 +33,8 @@ import { prefetchTilesForTrip } from './tilePrefetcher'
 import { isAuthed } from './authGate'
 import { isEffectivelyOffline } from './networkMode'
 import { getOfflinePrefs, isTripOfflineEnabled, isTripPinned, setTripOfflineEnabled, setTripPinned } from './offlinePrefs'
+import { keepOfflineShellFresh } from '../native/offlineShell'
+import { isNativeIos } from '../native/platform'
 import { useSettingsStore } from '../store/settingsStore'
 import { useAddonStore } from '../store/addonStore'
 import { useTripAddonsStore } from '../store/tripAddonsStore'
@@ -459,6 +461,7 @@ export const tripSyncManager = {
         }
       }
 
+      await prepareOfflineUi()
       if (!isAuthed()) return { status: 'skipped', reason: 'signed-out' }
       onProgress?.({ phase: 'done', current: prepared.length, total: prepared.length })
       return { status: 'done', trips: prepared.length }
@@ -471,6 +474,13 @@ export const tripSyncManager = {
   _resetSyncing(): void {
     _syncing = false
   },
+}
+
+async function prepareOfflineUi(): Promise<void> {
+  // The trip bundle is unusable on iOS if WebKit cannot load the planner itself.
+  if (!isAuthed() || !isNativeIos()) return
+  const ready = await keepOfflineShellFresh(fetch, useSettingsStore.getState().settings.language)
+  if (!ready) throw new Error('The offline app could not be cached')
 }
 
 async function offlineTripCandidates(selectedTrip?: Trip) {
