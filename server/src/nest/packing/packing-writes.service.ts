@@ -187,7 +187,7 @@ export class PackingWritesService {
     await this.gate(tripId, writer);
     const item = await this.packing.setBringers(tripId, itemId, userIds, writer.userId);
     if (!item) throw itemNotFound();
-    writer.events.emit('packing:updated', { item } as TrekWsPayload<'packing:updated'>);
+    writer.events.emit('packing:updated', { item } as TrekWsPayload<'packing:updated'>, this.packing.viewersOf(item));
     return item;
   }
 

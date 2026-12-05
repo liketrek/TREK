@@ -979,6 +979,39 @@ describe('Tool: set_packing_item_bringers', () => {
     });
   });
 
+  it('serializes competing replacements and removes bringers when the item becomes private', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: first } = await makeUser(orm);
+    const { user: second } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, first.id, owner.id);
+    await addTripMember(orm, trip.id, second.id, owner.id);
+    const item = await makePackingItem(orm, trip.id);
+
+    await withHarness(owner.id, async (h) => {
+      const replacements = await Promise.all([
+        setBringers(h, trip.id, item.id, [first.id]),
+        setBringers(h, trip.id, item.id, [second.id]),
+      ]);
+      for (const result of replacements) expect(result.isError).not.toBe(true);
+      expect(parseToolResult(replacements[0])).toMatchObject({ item: { contributors: [{ user_id: first.id }] } });
+      expect(parseToolResult(replacements[1])).toMatchObject({ item: { contributors: [{ user_id: second.id }] } });
+
+      const restricted = await h.client.callTool({
+        name: 'update_packing_item',
+        arguments: { tripId: trip.id, itemId: item.id, is_private: true },
+      });
+      expect(parseToolResult(restricted)).toMatchObject({ item: { is_private: 1, contributors: [] } });
+      expect(broadcastMock).toHaveBeenLastCalledWith(
+        trip.id,
+        'packing:created',
+        expect.objectContaining({ item: expect.objectContaining({ is_private: 1 }) }),
+        undefined,
+        owner.id,
+      );
+    });
+  });
+
   it('validates every bringer before changing the current selection', async () => {
     const { user: owner } = await makeUser(orm);
     const { user: outsider } = await makeUser(orm);
