@@ -14,7 +14,7 @@ describe('FigureBadge', () => {
     const { container } = render(<FigureBadge lead={<Footprints size={10} aria-hidden />} value="240 m" />)
     const pill = container.firstElementChild!
     expect(classes(pill)).toEqual(of(
-      'inline-flex min-h-5 max-w-full flex-none items-center gap-1 self-start whitespace-nowrap rounded-full bg-surface-input px-2 font-geist font-normal leading-none tabular-nums shadow-sm ring-1 ring-inset ring-edge-faint',
+      'inline-flex min-h-6 max-w-full flex-none items-center gap-1 self-start whitespace-nowrap rounded-full bg-surface-input px-2 font-geist font-normal leading-none tabular-nums shadow-sm ring-1 ring-inset ring-edge-faint',
     ))
     expect(classes(pill.children[0])).toEqual(of('flex min-w-0 items-center gap-1 text-content-faint'))
     expect(pill.children[1]).toHaveAttribute('aria-hidden')

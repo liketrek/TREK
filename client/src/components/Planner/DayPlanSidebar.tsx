@@ -2531,7 +2531,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                           <span className="whitespace-nowrap [@container(max-width:340px)]:hidden">{t('dayplan.route')}</span>
                         </button>
                         {/* The day's travel mode as one segmented control. */}
-                        <div role="group" aria-label={t('dayplan.transportMode.change')}
+                        <div role="group" aria-label={t('dayplan.route')}
                           className={`inline-flex h-8 flex-none items-center gap-1 rounded-[10px] px-1 ${ROUTE_TOOL}`}>
                           {routeProfileOptions.map(p => {
                             const ModeIcon = routeModeIcon(p.key)

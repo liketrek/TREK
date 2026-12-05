@@ -262,9 +262,21 @@ export class TripsMcp {
       costs_mode: tripUpdateRequestSchema.shape.costs_mode.describe(
         'How the trip keeps its costs: split (who paid and who shares each expense, with settling up) or totals (what the trip costs, nothing split). Who paid and the shares stay stored either way. Needs the budget_edit permission rather than trip_edit',
       ),
-      tags: tripTagNamesSchema.optional().describe('Replace all custom tags on the trip. Send an empty array to clear them. Cannot be combined with add_tags or remove_tags'),
-      add_tags: tripTagNamesSchema.optional().describe('Assign existing or new custom tags to the trip, keeping its other tags. Tag names are matched case-insensitively'),
-      remove_tags: tripTagNamesSchema.optional().describe('Remove these custom tags from this trip only. Other tags stay assigned. Removals apply before additions'),
+      tags: tripTagNamesSchema
+        .optional()
+        .describe(
+          'Replace all custom tags on the trip. Send an empty array to clear them. Cannot be combined with add_tags or remove_tags',
+        ),
+      add_tags: tripTagNamesSchema
+        .optional()
+        .describe(
+          'Assign existing or new custom tags to the trip, keeping its other tags. Tag names are matched case-insensitively',
+        ),
+      remove_tags: tripTagNamesSchema
+        .optional()
+        .describe(
+          'Remove these custom tags from this trip only. Other tags stay assigned. Removals apply before additions',
+        ),
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     access: { group: 'trips', mode: 'write' },
@@ -329,7 +341,9 @@ export class TripsMcp {
     };
     // The rights PUT /api/trips/:id asks for, field by field: archiving, the cover and the costs mode have their own.
     const granted = await Promise.all(
-      tripUpdatePermissions({ ...fields, tags: tags ?? add_tags ?? remove_tags }).map(({ action }) => this.guards.hasTripPermission(action, tripId, ctx.userId)),
+      tripUpdatePermissions({ ...fields, tags: tags ?? add_tags ?? remove_tags }).map(({ action }) =>
+        this.guards.hasTripPermission(action, tripId, ctx.userId),
+      ),
     );
     if (granted.includes(false)) return permissionDenied();
     if (tags !== undefined && (add_tags !== undefined || remove_tags !== undefined))
@@ -425,7 +439,9 @@ export class TripsMcp {
     const notice = ctx.getDeprecationNotice ? ctx.getDeprecationNotice() : null;
     const accessible = await this.trips.list(ctx.userId, include_archived ? null : 0);
     const tagKey = tag ? tripTagKey(tag) : null;
-    const trips = tagKey ? accessible.filter(trip => trip.tags?.some(name => tripTagKey(name) === tagKey)) : accessible;
+    const trips = tagKey
+      ? accessible.filter((trip) => trip.tags?.some((name) => tripTagKey(name) === tagKey))
+      : accessible;
     if (notice)
       return {
         isError: true as const,

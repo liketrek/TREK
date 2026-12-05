@@ -397,20 +397,7 @@ export default function PlaceInspector({
         <div data-testid="inspector-scroll" className={`trek-desktop-panel trek-place-inspector-body ${collapsed ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-surface-card px-4 py-3 empty:hidden`}>
           {(showRating || showParticipants) && (
             <div className={DETAIL_GRID}>
-              {showRating && (
-                <DialogSection icon={Star} className={mode === 'trip' && onRate ? undefined : 'hidden md:block'} label={t('places.details.fact.rating')}>
-                  <div className="flex flex-col gap-1.5">
-                    {mode === 'trip' && onRate && (
-                      <div className={`${BOX} px-3 py-2`}>
-                        <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={rating => onRate(place.id, rating)} />
-                      </div>
-                    )}
-                    {shortReview && (
-                      <p className="m-0 hidden italic text-content-muted md:block" style={{ ...fs(12, 'body'), overflowWrap: 'anywhere' }}>„{shortReview.text}"</p>
-                    )}
-                  </div>
-                </DialogSection>
-              )}
+              {showRating && <InspectorRating place={place} review={shortReview?.text} onRate={mode === 'trip' ? onRate : undefined} />}
               {showParticipants && (
                 <ParticipantsBox tripMembers={tripMembers} participantIds={participantIds} allJoined={participantIds.length === 0}
                   onSetParticipants={onSetParticipants} selectedAssignmentId={selectedAssignmentId} selectedDayId={selectedDayId} />
@@ -567,6 +554,24 @@ export default function PlaceInspector({
         </footer>
       </div>
     </div>
+  )
+}
+
+function InspectorRating({ place, review, onRate }: { place: Place; review?: string; onRate?: PlaceInspectorProps['onRate'] }) {
+  const { t } = useTranslation()
+  return (
+    <DialogSection icon={Star} className={onRate ? undefined : 'hidden md:block'} label={t('places.details.fact.rating')}>
+      <div className="flex flex-col gap-1.5">
+        {onRate && (
+          <div className={`${BOX} px-3 py-2`}>
+            <PlaceRating ratings={place.ratings ?? []} ratingAvg={place.rating_avg} onRate={rating => onRate(place.id, rating)} />
+          </div>
+        )}
+        {review && (
+          <p className="m-0 hidden italic text-content-muted md:block" style={{ ...fs(12, 'body'), overflowWrap: 'anywhere' }}>„{review}"</p>
+        )}
+      </div>
+    </DialogSection>
   )
 }
 

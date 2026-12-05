@@ -308,9 +308,13 @@ describe('Tool: update_trip', () => {
         arguments: { tripId: trip.id, remove_tags: ['work'], add_tags: [' FAMILY ', 'City break'] },
       });
       expect(parseToolResult(result)).toMatchObject({ trip: { title: 'Weekend', tags: ['Family', 'City break'] } });
-      expect(broadcastMock).toHaveBeenCalledWith(trip.id, 'trip:updated', expect.objectContaining({
-        trip: expect.objectContaining({ tags: ['Family', 'City break'] }),
-      }));
+      expect(broadcastMock).toHaveBeenCalledWith(
+        trip.id,
+        'trip:updated',
+        expect.objectContaining({
+          trip: expect.objectContaining({ tags: ['Family', 'City break'] }),
+        }),
+      );
     });
   });
 

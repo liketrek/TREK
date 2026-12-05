@@ -535,7 +535,7 @@ describe('TripFormModal', () => {
     render(<TripFormModal {...defaultProps} trip={null} />);
     // Store default is false, so the section starts as the disabled hint.
     expect(screen.getByText(/Trip reminders are disabled/i)).toBeInTheDocument();
-    await screen.findByRole('button', { name: 'Custom' });
+    await screen.findByRole('button', { name: 'Reminder' });
     expect(useAuthStore.getState().tripRemindersEnabled).toBe(true);
   });
 

@@ -124,15 +124,21 @@ function Row({ r, p, facts, files, costs, t, locale, onNavigate }: {
           </div>
         )}
       </div>
-      <div className="text-end tabular-nums">
-        <div className="font-geist text-content-faint" style={fs(11)}>{facts.day ? [facts.day.label, facts.day.date].filter(Boolean).join('  ') : t('reservations.undated')}</div>
-        {facts.time && <div className="font-semibold text-content" style={fs(12.5, 'body')}>{facts.time}</div>}
-      </div>
+      <BookingRowWhen day={facts.day} time={facts.time} undated={t('reservations.undated')} />
       <div className="flex items-center justify-end gap-1.5">
         <TravelerStack travelers={r.travelers || []} />
         {p.canEdit && <RoundAction label={t('common.edit')} onClick={() => p.onEdit(r)}><Pencil size={12} strokeWidth={2} /></RoundAction>}
         {p.canEdit && <RoundAction label={t('common.delete')} onClick={() => p.onDelete(r)} danger><Trash2 size={12} strokeWidth={2} /></RoundAction>}
       </div>
+    </div>
+  )
+}
+
+function BookingRowWhen({ day, time, undated }: Pick<BookingFacts, 'day' | 'time'> & { undated: string }) {
+  return (
+    <div className="text-end tabular-nums">
+      <div className="font-geist text-content-faint" style={fs(11)}>{day ? [day.label, day.date].filter(Boolean).join('  ') : undated}</div>
+      {time && <div className="font-semibold text-content" style={fs(12.5, 'body')}>{time}</div>}
     </div>
   )
 }

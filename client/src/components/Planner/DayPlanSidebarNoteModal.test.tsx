@@ -173,6 +173,6 @@ describe('DayPlanSidebarNoteModal', () => {
     setup({ '10': adding() })
     const columns = screen.getByRole('group', { name: 'dayplan.noteIcon' }).closest('.grid') as HTMLElement
     expect(columns).toHaveClass('grid-cols-1')
-    expect(columns.className).toMatch(/sm:grid-cols-\[210px_minmax\(0,1fr\)\]/)
+    expect(columns.className).toMatch(/sm:grid-cols-\[minmax\(215px,1fr\)_minmax\(0,2fr\)\]/)
   })
 })

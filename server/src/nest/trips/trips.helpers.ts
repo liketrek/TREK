@@ -35,7 +35,16 @@ export function withoutFeedToken<T>(row: T): T {
 }
 
 /** The fields of a trip update that count as an edit, as against archiving it or changing its cover. */
-const TRIP_EDIT_FIELDS = ['title', 'description', 'tags', 'start_date', 'end_date', 'currency', 'reminder_days', 'day_count'];
+const TRIP_EDIT_FIELDS = [
+  'title',
+  'description',
+  'tags',
+  'start_date',
+  'end_date',
+  'currency',
+  'reminder_days',
+  'day_count',
+];
 
 /**
  * The permissions a trip update needs, in the order PUT /api/trips/:id checks

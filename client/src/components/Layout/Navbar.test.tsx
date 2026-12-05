@@ -474,7 +474,7 @@ describe('Navbar styling and menu details', () => {
     expect(back.style.background).toBe('transparent');
 
 
-    const theme = document.querySelector('button[title]:not([data-help-button])') as HTMLElement;
+    const theme = screen.getByTitle(/dark mode/i);
     fireEvent.mouseEnter(theme);
     expect(theme.style.background).toBe('var(--bg-hover)');
     fireEvent.mouseLeave(theme);
@@ -536,10 +536,7 @@ describe('Navbar styling and menu details', () => {
 
     for (const name of [/^Settings$/, /^Help$/, /^Admin$/]) {
       const link = screen.getByRole('link', { name });
-      fireEvent.mouseEnter(link);
-      expect(link.style.background).toBe('var(--bg-hover)');
-      fireEvent.mouseLeave(link);
-      expect(link.style.background).toBe('transparent');
+      expect(link).toHaveClass('hover:bg-surface-hover');
     }
 
     const discord = screen.getByTitle('Discord');

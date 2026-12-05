@@ -46,6 +46,17 @@ interface CardAction {
  * data hook — every mutation runs through the same store/hook actions the
  * desktop page uses.
  */
+function tripTagActions(t: ReturnType<typeof useTranslation>['t'], tagOptions: string[], selectedTag: string, setTripTagFilter: (tag: string) => void): CardAction[] {
+  return [
+    { key: '', label: t('dashboard.tags.all') },
+    ...tagOptions.map(tag => ({ key: tripTagKey(tag), label: tag })),
+  ].map(({ key, label }) => ({
+    key, label, icon: key === selectedTag ? <Check size={18} /> : <Tag size={18} />,
+    pressed: key === selectedTag,
+    onClick: () => setTripTagFilter(key),
+  }))
+}
+
 export default function MDashboard(): React.ReactElement {
   const {
     demoMode, locale, t, navigate,
@@ -129,14 +140,7 @@ export default function MDashboard(): React.ReactElement {
       icon: <CalendarPlus size={18} />, onClick: () => setSubOpen(true),
     },
   ]
-  const tagFilterActions = [
-    { key: '', label: t('dashboard.tags.all') },
-    ...tagOptions.map(tag => ({ key: tripTagKey(tag), label: tag })),
-  ].map(({ key, label }) => ({
-    key, label, icon: key === selectedTag ? <Check size={18} /> : <Tag size={18} />,
-    pressed: key === selectedTag,
-    onClick: () => setTripTagFilter(key),
-  }))
+  const tagFilterActions = tripTagActions(t, tagOptions, selectedTag, setTripTagFilter)
 
   // One dashboard block by token: 'trips' is the filter row + trip list; the
   // rest are the inline widgets (rendered only when their toggle is on).

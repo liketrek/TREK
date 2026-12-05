@@ -302,6 +302,30 @@ function ResultGroup({ category, pois, dayId, insertIndexFor, onAddPoi, onFocusP
  * it looks for, in the same dropdown, so the question reads as one line: these kinds,
  * along this day.
  */
+function CorridorSearchProgress({ done, total, progressPct }: { done: number; total: number; progressPct: number }) {
+  const { t } = useTranslation()
+  return (
+    <div
+      className="flex h-[32px] flex-shrink-0 items-center gap-2 rounded-xl border border-edge bg-surface-card pe-1.5 ps-3 text-content-muted"
+      role="progressbar"
+      aria-valuenow={progressPct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <RotateCw size={13} className="animate-spin" aria-hidden />
+      <span className="min-w-0 truncate font-medium" style={{ fontSize: FS.control }}>
+        {t('roadtrip.poi.searching', { done, total })}
+      </span>
+      <span
+        className="ms-auto inline-flex h-[22px] shrink-0 items-center rounded-full bg-inverse px-2 font-geist font-semibold tabular-nums tracking-[0.08em] text-inverse-text"
+        style={{ fontSize: FS.micro }}
+      >
+        {`${progressPct}%`}
+      </span>
+    </div>
+  )
+}
+
 export default function RoadtripCorridorPanel({
   corridor, routes, onAddPoi, onFocusPoint, onAddManual, tripId, canImport,
 }: RoadtripCorridorPanelProps): React.ReactElement {
@@ -471,26 +495,7 @@ export default function RoadtripCorridorPanel({
       {/* How the run is getting on — a row of its own while it lasts, with the share
           done as a figure rather than only as a bar: a corridor search is many requests
           and "58%" answers "is this worth waiting for" that a bar only hints at. */}
-      {search.loading ? (
-        <div
-          className="flex h-[32px] flex-shrink-0 items-center gap-2 rounded-xl border border-edge bg-surface-card pe-1.5 ps-3 text-content-muted"
-          role="progressbar"
-          aria-valuenow={progressPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <RotateCw size={13} className="animate-spin" aria-hidden />
-          <span className="min-w-0 truncate font-medium" style={{ fontSize: FS.control }}>
-            {t('roadtrip.poi.searching', { done: search.progress.done, total: search.progress.total })}
-          </span>
-          <span
-            className="ms-auto inline-flex h-[22px] shrink-0 items-center rounded-full bg-inverse px-2 font-geist font-semibold tabular-nums tracking-[0.08em] text-inverse-text"
-            style={{ fontSize: FS.micro }}
-          >
-            {`${progressPct}%`}
-          </span>
-        </div>
-      ) : null}
+      {search.loading && <CorridorSearchProgress done={search.progress.done} total={search.progress.total} progressPct={progressPct} />}
 
       {warnings.length > 0 ? (
         <div className="flex flex-shrink-0 flex-col gap-1.5">
