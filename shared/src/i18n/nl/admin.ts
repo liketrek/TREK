@@ -1044,7 +1044,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Eén verbinding voor de assistent en het inlezen van boekingen. Met MCP kunnen andere AI-apps TREK gebruiken.',
   'admin.addons.ai.setup': 'AI instellen',
-  'admin.addons.ai.dialogSub': 'De verbinding die de assistent en AI-verwerking delen, en wat elk ervan mag.',
   'admin.addons.ai.tab.connection': 'Verbinding',
   'admin.addons.ai.parsing.readsWith': 'Leest boekingen met',
   'admin.addons.ai.parsing.own': 'Eigen verbinding',

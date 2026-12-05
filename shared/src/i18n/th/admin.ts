@@ -948,7 +948,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.name': 'AI', // same-as-en
   'admin.addons.ai.description': 'การเชื่อมต่อเดียวสำหรับผู้ช่วยและการนำเข้าการจอง MCP ช่วยให้แอป AI อื่นใช้ TREK ได้',
   'admin.addons.ai.setup': 'ตั้งค่า AI',
-  'admin.addons.ai.dialogSub': 'การเชื่อมต่อที่ผู้ช่วยและการวิเคราะห์ด้วย AI ใช้ร่วมกัน และสิ่งที่แต่ละอย่างทำได้',
   'admin.addons.ai.tab.connection': 'การเชื่อมต่อ',
   'admin.addons.ai.parsing.readsWith': 'อ่านการจองด้วย',
   'admin.addons.ai.parsing.own': 'การเชื่อมต่อของตัวเอง',

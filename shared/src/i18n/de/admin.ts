@@ -1045,7 +1045,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Eine Verbindung für den Assistenten und das Lesen von Buchungen. MCP öffnet TREK für andere KI-Apps.',
   'admin.addons.ai.setup': 'KI einrichten',
-  'admin.addons.ai.dialogSub': 'Die Verbindung, die Assistent und KI-Auswertung teilen, und was jeder davon darf.',
   'admin.addons.ai.tab.connection': 'Verbindung',
   'admin.addons.ai.parsing.readsWith': 'Liest Buchungen mit',
   'admin.addons.ai.parsing.own': 'Eigene Verbindung',

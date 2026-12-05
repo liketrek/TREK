@@ -1,11 +1,42 @@
 import { ValidationError } from '../common/domain-errors';
-import { addIsoDays, MAX_TRIP_DAYS, tripSpanDays, type PermissionKey } from '@trek/shared';
+import {
+  addIsoDays,
+  MAX_TRIP_DAYS,
+  MAX_TRIP_TAGS,
+  tripSpanDays,
+  tripTagKey,
+  uniqueTripTags,
+  type PermissionKey,
+  type TripUpdateRequest,
+} from '@trek/shared';
 
 /**
  * Pure helpers of the trips domain, moved out of trips.service.ts. Nothing
  * here touches the DB, so they stay plain exports rather than methods on
  * TripsService.
  */
+
+export interface CreateTripData {
+  title: string;
+  description?: string | null;
+  tags?: string[];
+  start_date?: string | null;
+  end_date?: string | null;
+  currency?: string;
+  reminder_days?: number;
+  day_count?: number;
+}
+
+// The wire contract of PUT /api/trips/:id (tripUpdateRequestSchema), which
+// update_trip hands on as well; nullable where it is, as null always arrived.
+export type UpdateTripData = TripUpdateRequest & { add_tags?: string[]; remove_tags?: string[] };
+
+export function patchTripTags(current: string[], add: string[] = [], remove: string[] = []): string[] {
+  const removed = new Set(remove.map(tripTagKey));
+  const tags = uniqueTripTags([...current.filter((tag) => !removed.has(tripTagKey(tag))), ...add]);
+  if (tags.length > MAX_TRIP_TAGS) throw new ValidationError(`A trip can have up to ${MAX_TRIP_TAGS} tags.`);
+  return tags;
+}
 
 /**
  * The date range is refused, not cut short: generateDays used to clip the day

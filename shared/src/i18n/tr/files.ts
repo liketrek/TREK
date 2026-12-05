@@ -22,7 +22,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Yükleme başarısız oldu',
   'files.uploadErrorType': 'Bu dosya türü desteklenmiyor',
   'files.dropzone': 'Dosyaları buraya bırakın',
-  'files.dropzoneHint': 'veya göz atmak için tıklayın',
   'files.allowedTypes': 'Görsel, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Maks. 50 MB',
   'files.uploading': 'Yükleniyor...',
   'files.filterAll': 'Tüm',

@@ -25,7 +25,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Nahrávání se nezdařilo',
   'files.uploadErrorType': 'Tento typ souboru není podporován',
   'files.dropzone': 'Přetáhněte soubory sem',
-  'files.dropzoneHint': 'nebo klikněte pro výběr',
   'files.allowedTypes': 'Obrázky, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Max 50 MB',
   'files.uploading': 'Nahrávání...',
   'files.filterAll': 'Vše',

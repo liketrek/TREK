@@ -25,7 +25,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'ההעלאה נכשלה',
   'files.uploadErrorType': 'סוג קובץ זה אינו נתמך',
   'files.dropzone': 'שחררו קבצים כאן',
-  'files.dropzoneHint': 'או לחצו לבחירה',
   'files.allowedTypes': 'תמונות, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · מקסימום 50 MB',
   'files.uploading': 'מעלה...',
   'files.filterAll': 'הכל',

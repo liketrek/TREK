@@ -28,7 +28,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Помилка завантаження',
   'files.uploadErrorType': 'Цей тип файлу не підтримується',
   'files.dropzone': 'Перетягніть файли сюди',
-  'files.dropzoneHint': 'або натисніть для вибору',
   'files.allowedTypes': 'Зображення, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Макс. 50 МБ',
   'files.uploading': 'Завантаження...',
   'files.filterAll': 'Усі',

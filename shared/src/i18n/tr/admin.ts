@@ -1044,8 +1044,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Asistan ve rezervasyon içe aktarma için tek bağlantı. MCP, diğer yapay zekâ uygulamalarının TREK kullanmasını sağlar.',
   'admin.addons.ai.setup': 'Yapay zekâyı ayarla',
-  'admin.addons.ai.dialogSub':
-    'Asistanın ve yapay zekâ ayrıştırmanın paylaştığı bağlantı ve her birinin neler yapabileceği.',
   'admin.addons.ai.tab.connection': 'Bağlantı',
   'admin.addons.ai.parsing.readsWith': 'Rezervasyonları şununla okur',
   'admin.addons.ai.parsing.own': 'Kendi bağlantısı',

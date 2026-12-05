@@ -1014,7 +1014,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'One connection for the assistant and booking import. MCP lets other AI apps use TREK.',
   'admin.addons.ai.setup': 'Set up AI',
-  'admin.addons.ai.dialogSub': 'The connection the assistant and AI parsing share, and what each of them may do.',
   'admin.addons.ai.tab.connection': 'Connection',
   'admin.addons.ai.parsing.readsWith': 'Reads bookings with',
   'admin.addons.ai.parsing.own': 'Own connection',

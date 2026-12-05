@@ -1070,7 +1070,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'اتصال واحد للمساعد ولاستيراد الحجوزات. يتيح MCP لتطبيقات الذكاء الاصطناعي الأخرى استخدام TREK.',
   'admin.addons.ai.setup': 'إعداد الذكاء الاصطناعي',
-  'admin.addons.ai.dialogSub': 'الاتصال الذي يتشاركه المساعد والتحليل بالذكاء الاصطناعي، وما يُسمح لكل منهما به.',
   'admin.addons.ai.tab.connection': 'الاتصال',
   'admin.addons.ai.parsing.readsWith': 'يقرأ الحجوزات باستخدام',
   'admin.addons.ai.parsing.own': 'اتصال خاص',

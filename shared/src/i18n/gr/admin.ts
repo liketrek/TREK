@@ -1065,8 +1065,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Μία σύνδεση για τον βοηθό και την εισαγωγή κρατήσεων. Το MCP επιτρέπει σε άλλες εφαρμογές ΤΝ να χρησιμοποιούν το TREK.',
   'admin.addons.ai.setup': 'Ρύθμιση ΤΝ',
-  'admin.addons.ai.dialogSub':
-    'Η σύνδεση που μοιράζονται ο βοηθός και η ανάλυση με ΤΝ, και τι μπορεί να κάνει ο καθένας.',
   'admin.addons.ai.tab.connection': 'Σύνδεση',
   'admin.addons.ai.parsing.readsWith': 'Διαβάζει κρατήσεις με',
   'admin.addons.ai.parsing.own': 'Δική της σύνδεση',

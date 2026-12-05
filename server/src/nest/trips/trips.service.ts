@@ -27,7 +27,6 @@ import { TourWaypoints } from '../../db/entities/TourWaypoints.entity';
 import type { TourWaypointRow } from '../../db/repositories/TourWaypoints.repository';
 import {
   addIsoDays,
-  MAX_TRIP_TAGS,
   planDayGrid,
   resolveDayGridRange,
   type ActiveTrip,
@@ -36,8 +35,6 @@ import {
   type RoadtripDayBoundary,
   type TrekWsPayload,
   type TrekWsTripEventName,
-  type TripUpdateRequest,
-  tripTagKey,
   uniqueTripTags,
 } from '@trek/shared';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -57,22 +54,7 @@ import { inOrder } from '../common/in-order';
 import { UnitOfWork } from '../database/unit-of-work';
 import { legacyBoundIntegerText } from '../common/row-id';
 import { appClock } from '../common/timezoneService';
-import { assertTripSpan, leaveStartFor } from './trips.helpers';
-
-interface CreateTripData {
-  title: string;
-  description?: string | null;
-  tags?: string[];
-  start_date?: string | null;
-  end_date?: string | null;
-  currency?: string;
-  reminder_days?: number;
-  day_count?: number;
-}
-
-// The wire contract of PUT /api/trips/:id (tripUpdateRequestSchema), which
-// update_trip hands on as well; nullable where it is, as null always arrived.
-type UpdateTripData = TripUpdateRequest & { add_tags?: string[]; remove_tags?: string[] };
+import { assertTripSpan, leaveStartFor, patchTripTags, type CreateTripData, type UpdateTripData } from './trips.helpers';
 
 export interface UpdateTripResult {
   updatedTrip: any;
@@ -481,9 +463,7 @@ export class TripsService {
         // Read within the serialized write transaction so concurrent tag edits
         // merge against the latest tags and keep each other's changes.
         const current = (await this.tripsRepo.findRaw(tripIdNum))?.tags ?? [];
-        const removed = new Set(remove_tags?.map(tripTagKey));
-        tags = uniqueTripTags([...current.filter(tag => !removed.has(tripTagKey(tag))), ...(add_tags ?? [])]);
-        if (tags.length > MAX_TRIP_TAGS) throw new ValidationError(`A trip can have up to ${MAX_TRIP_TAGS} tags.`);
+        tags = patchTripTags(current, add_tags, remove_tags);
       }
 
       // Before the row: the rebase reads the outgoing currency off it (#1543).

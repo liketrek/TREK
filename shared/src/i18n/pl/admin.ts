@@ -1086,7 +1086,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Jedno połączenie dla asystenta i importu rezerwacji. MCP pozwala innym aplikacjom AI korzystać z TREK.',
   'admin.addons.ai.setup': 'Skonfiguruj AI',
-  'admin.addons.ai.dialogSub': 'Połączenie wspólne dla asystenta i analizy AI oraz to, co każde z nich może robić.',
   'admin.addons.ai.tab.connection': 'Połączenie',
   'admin.addons.ai.parsing.readsWith': 'Czyta rezerwacje za pomocą',
   'admin.addons.ai.parsing.own': 'Własne połączenie',

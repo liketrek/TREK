@@ -996,7 +996,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.name': 'בינה מלאכותית',
   'admin.addons.ai.description': 'חיבור אחד לעוזר ולייבוא הזמנות. MCP מאפשר לאפליקציות AI אחרות להשתמש ב-TREK.',
   'admin.addons.ai.setup': 'הגדרת AI',
-  'admin.addons.ai.dialogSub': 'החיבור שהעוזר והפענוח באמצעות AI חולקים, ומה כל אחד מהם רשאי לעשות.',
   'admin.addons.ai.tab.connection': 'חיבור',
   'admin.addons.ai.parsing.readsWith': 'קורא הזמנות עם',
   'admin.addons.ai.parsing.own': 'חיבור משלו',

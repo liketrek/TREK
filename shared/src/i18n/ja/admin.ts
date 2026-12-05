@@ -986,7 +986,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'アシスタントと予約の取り込みに使う接続を一つに。MCP を使うと他の AI アプリから TREK を使えます。',
   'admin.addons.ai.setup': 'AI を設定',
-  'admin.addons.ai.dialogSub': 'アシスタントと AI 解析が共有する接続と、それぞれに許可すること。',
   'admin.addons.ai.tab.connection': '接続',
   'admin.addons.ai.parsing.readsWith': '予約の読み取りに使う接続',
   'admin.addons.ai.parsing.own': '専用の接続',

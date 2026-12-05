@@ -1073,7 +1073,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Одне підключення для асистента й імпорту бронювань. MCP дає іншим ШІ-застосункам працювати з TREK.',
   'admin.addons.ai.setup': 'Налаштувати ШІ',
-  'admin.addons.ai.dialogSub': 'Підключення, спільне для асистента й ШІ-розбору, і що може кожен із них.',
   'admin.addons.ai.tab.connection': 'Підключення',
   'admin.addons.ai.parsing.readsWith': 'Читає бронювання через',
   'admin.addons.ai.parsing.own': 'Власне підключення',
