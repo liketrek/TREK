@@ -32,7 +32,7 @@ export const PRIMARY_MENU: MenuItem[] = [
 export const ADVANCED_MENU: MenuItem[] = [
   { value: 'validate', label: 'Validate', hint: 'The gate: same checks as status, but it exits non-zero' },
   { value: 'pack', label: 'Pack', hint: 'Build plugin.zip without releasing it' },
-  { value: 'keygen', label: 'Generate a signing key', hint: 'Create an Ed25519 signing key' },
+  { value: 'keygen', label: 'Generate a signing key', hint: 'Create an ML-DSA-65 post-quantum signing key' },
   { value: 'sign', label: 'Sign an artifact', hint: 'Print a signature + public key' },
   { value: 'entry', label: 'Registry entry', hint: 'Print the ready-to-PR registry JSON' },
   { value: 'preflight', label: 'Preflight', hint: 'The registry checks that need the release to exist' },

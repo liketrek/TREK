@@ -4,7 +4,8 @@ const settings: TranslationStrings = {
   'beli.food': 'Food for you',
   'beli.intro': 'Food picks for your trips, based on your Beli tastes.',
   'beli.privacyTitle': 'Privacy & connection details',
-  'beli.privacy': 'Your history and suggestions are private. Your password is never saved; session data is encrypted. This unofficial connection only reads Beli. Only places you choose to save are shared with trip members.',
+  'beli.privacy':
+    'Your history and suggestions are private. Your password is never saved; session data is encrypted. This unofficial connection only reads Beli. Only places you choose to save are shared with trip members.',
   'beli.summary': '{count} rated places · Updated {date}',
   'beli.email': 'Beli email or phone',
   'beli.password': 'Beli password',
@@ -26,7 +27,8 @@ const settings: TranslationStrings = {
   'beli.category.DES': 'Dessert',
   'beli.radius': 'Radius',
   'beli.search': 'Find food',
-  'beli.distanceHint': 'Private suggestions using your history and Beli predictions. Distances are straight-line, not walking routes. Coverage may be incomplete; check current hours before visiting.',
+  'beli.distanceHint':
+    'Private suggestions using your history and Beli predictions. Distances are straight-line, not walking routes. Coverage may be incomplete; check current hours before visiting.',
   'beli.noOrigin': 'Add a trip place with coordinates to choose a search origin.',
   'beli.manage': 'Manage your Beli connection',
   'beli.results': '{total} nearby unvisited places · {scored} with predictions · history synced {date}',
@@ -76,7 +78,8 @@ const settings: TranslationStrings = {
   'settings.mapTemplatePlaceholder': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   'settings.mapHint': 'URL template for map tiles',
   'settings.mapProvider': 'Map Provider',
-  'settings.mapProviderHint': 'Trip Planner and Journey maps use MapLibre or Mapbox so labels follow your account language. Leaflet OSM raster keeps local-script labels (offline prefetch only). Atlas always uses Leaflet.',
+  'settings.mapProviderHint':
+    'Trip Planner and Journey maps use MapLibre or Mapbox so labels follow your account language. Leaflet OSM raster keeps local-script labels (offline prefetch only). Atlas always uses Leaflet.',
   'settings.mapLeafletSubtitle': 'Raster tiles (local-script labels; offline prefetch)',
   'settings.mapMapboxSubtitle': 'Vector tiles, 3D buildings & terrain',
   'settings.mapMapLibreSubtitle': 'OpenFreeMap vector tiles, no token, account language',

@@ -171,7 +171,9 @@ have none — you don't have to know `--sign` or `keygen` exist. Scripts and CI 
 prompted: pass `--sign`.
 
 A signature proves the artifact came from **you**, not just that its bytes match what
-the registry saw. Signing is dependency-free Ed25519 over the artifact bytes.
+the registry saw. New signing keys use Node's built-in ML-DSA-65 (FIPS 204), with
+an explicit `mldsa65:` algorithm prefix. The SDK requires Node 24.6 or later;
+existing Ed25519 keys and signatures remain verifiable.
 
 It is a one-way door you may walk through **late**:
 
@@ -214,7 +216,7 @@ bin if you install the package). `trek-plugin help <command>` — or
 - `validate [dir]` — the gate: the same checks as `status`, but it exits non-zero.
 - `pack [dir] [--out plugin.zip] [--json]` — build the artifact, print `sha256` + `size`. Refuses a plugin that could not *load*; does not enforce the publish gates, because packing is how you sideload a plugin to try it.
 - `shot [dir] [--port 4317] [--out docs/screenshot.png] [--dark] [--no-serve]` — capture `docs/screenshot.png`. Needs Playwright.
-- `keygen [--key file]` — create an Ed25519 signing key.
+- `keygen [--key file]` — create an ML-DSA-65 post-quantum signing key (Node 24.6+).
 - `sign [zip] [--key file]` — print a signature + public key for an artifact.
 - `entry --repo o/n --tag vX [--merge f] [--sign [key]] [--out f]` — emit the registry entry JSON.
 - `preflight [dir] --repo o/n --tag vX [--entry f] [--all]` — the registry checks that need the network: the tag resolves to the pinned commit, the released artifact downloads and hashes, the id is not bound to another owner, and an update does not drop or rotate a published signing key.

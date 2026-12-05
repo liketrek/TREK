@@ -25,7 +25,7 @@
     "url": "https://github.com/liketrek/TREK/issues"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=24.6.0"
   },
   "publishConfig": {
     "access": "public"
@@ -74,7 +74,7 @@
     "prepublishOnly": "npm run build && npm test"
   },
   "devDependencies": {
-    "@types/node": "^22.20.0",
+    "@types/node": "^24.19.4",
     "@types/semver": "^7.7.1",
     "@types/update-notifier": "^6.0.8",
     "typescript": "^5.9.3",

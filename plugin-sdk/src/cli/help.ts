@@ -161,9 +161,10 @@ your plugin changes instead.
   },
 
   keygen: {
-    summary: 'create an Ed25519 signing key',
+    summary: 'create an ML-DSA-65 post-quantum signing key',
     usage: 'trek-plugin keygen [--key file]',
-    body: `Generates a signing key at ~/.trek-plugin/signing.key. One key for all your plugins.
+    body: `Generates an ML-DSA-65 signing key at ~/.trek-plugin/signing.key. Requires Node 24.6 or later.
+One key for all your plugins. Existing Ed25519 keys remain usable for legacy signatures.
 
 BACK IT UP. Signing is a one-way door: once a plugin has shipped signed, TREK refuses an unsigned
 update — and one signed with a different key — on every instance that already has it. Losing the

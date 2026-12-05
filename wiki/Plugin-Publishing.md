@@ -279,11 +279,11 @@ are maintained by CI on merge; don't set them yourself.
 signature additionally proves the bytes were signed by **you**, so a compromised
 registry can't ship attacker code under your name. The entry schema allows two
 optional fields — `authorPublicKey` on the entry and `signature` on each version.
-TREK verifies the signature offline (minisign / Ed25519, no external service) and
+TREK verifies the signature offline (ML-DSA-65 or legacy minisign / Ed25519, no external service) and
 pins your key on first install (trust-on-first-use): a later release signed with a
 different key is refused until an admin re-trusts it.
 
-**The easy way — let the SDK do it** (dependency-free Ed25519, no minisign needed).
+**The easy way — let the SDK do it** (built-in ML-DSA-65, no extra crypto package needed).
 In a terminal, `publish` **proposes signing**: it explains the tradeoff, offers to
 create the key if you have none, and signs. You never have to know `keygen` or
 `--sign` exist. Scripts and CI are never prompted — they pass `--sign`:
@@ -292,8 +292,10 @@ create the key if you have none, and signs. You never have to know `keygen` or
 npx trek-plugin-sdk publish --repo you/repo --tag v1.2.0 --sign
 ```
 
-`--sign` signs the exact artifact bytes and fills both `authorPublicKey` (entry)
-and `signature` (version) for you. If the plugin was already published signed,
+`--sign` signs the exact artifact bytes with ML-DSA-65 and fills both
+`authorPublicKey` (entry) and `signature` (version) for you. The key and signature
+strings start with `mldsa65:` so verifiers can select and enforce the algorithm.
+Existing Ed25519/minisign signatures remain verifiable. If the plugin was already published signed,
 `publish` **refuses an unsigned release at step 1** — before anything is packed,
 tagged or released — because a GitHub release is immutable and learning this at
 step 4 would have burned the tag. **Back up `~/.trek-plugin/signing.key`** —

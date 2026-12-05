@@ -757,9 +757,18 @@ describe('getTravelStats', () => {
     ).run(reservationId, role, sequence, `Endpoint ${sequence}`, lat, lng);
   }
 
+  it.each([undefined, '2999-01-01'])('does not count flight countries for an unfinished trip ending %s', (endDate) => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id, { end_date: endDate });
+    const reservation = createReservation(testDb, trip.id, { type: 'flight' });
+    endpoint(reservation.id, 'to', 0, 35.6762, 139.6503);
+
+    expect(getTravelStats(user.id).countries).toEqual([]);
+  });
+
   it('AUTH-DB-047: #1486 counts the from/to countries of a flight', () => {
     const { user } = createUser(testDb);
-    const trip = createTrip(testDb, user.id, { title: 'Tokyo Trip' });
+    const trip = createTrip(testDb, user.id, { title: 'Tokyo Trip', end_date: '2025-01-01' });
     const res = createReservation(testDb, trip.id, { type: 'flight' });
     endpoint(res.id, 'from', 0, 50.9014, 4.4844);   // Brussels
     endpoint(res.id, 'to', 1, 35.6762, 139.6503);   // Tokyo
@@ -773,7 +782,7 @@ describe('getTravelStats', () => {
     // The Atlas query grew a role filter for #1486 but this copy of it did not, so the
     // dashboard passport card still counted a plane change as a visited country.
     const { user } = createUser(testDb);
-    const trip = createTrip(testDb, user.id, { title: 'Connection Trip' });
+    const trip = createTrip(testDb, user.id, { title: 'Connection Trip', end_date: '2025-01-01' });
     const res = createReservation(testDb, trip.id, { type: 'flight' });
     endpoint(res.id, 'from', 0, 50.9014, 4.4844);     // Brussels
     endpoint(res.id, 'stop', 1, 35.6762, 139.6503);   // Tokyo — never leaves the airport
@@ -787,7 +796,7 @@ describe('getTravelStats', () => {
 
   it('AUTH-DB-049: #1490 a country removed in Atlas is not counted on the dashboard either', () => {
     const { user } = createUser(testDb);
-    const trip = createTrip(testDb, user.id, { title: 'Tokyo Trip' });
+    const trip = createTrip(testDb, user.id, { title: 'Tokyo Trip', end_date: '2025-01-01' });
     const res = createReservation(testDb, trip.id, { type: 'flight' });
     endpoint(res.id, 'from', 0, 50.9014, 4.4844);
     endpoint(res.id, 'to', 1, 35.6762, 139.6503);

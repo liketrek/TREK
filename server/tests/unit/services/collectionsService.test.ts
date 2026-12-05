@@ -233,10 +233,10 @@ describe('status + updatePlace move', () => {
 
 describe('copyToTrip', () => {
   it('COLLECTIONS-SVC-019: migrates provenance columns onto an existing places table', () => {
-    const version = (testDb.prepare('SELECT version FROM schema_version').get() as { version: number }).version;
     testDb.exec('ALTER TABLE places DROP COLUMN source_collection_id');
     testDb.exec('ALTER TABLE places DROP COLUMN source_collection_place_id');
-    testDb.prepare('UPDATE schema_version SET version = ?').run(version - 1);
+    // Provenance was added in migration 189, not whichever migration is latest.
+    testDb.prepare('UPDATE schema_version SET version = ?').run(188);
 
     runMigrations(testDb);
 

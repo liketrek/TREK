@@ -84,7 +84,7 @@ function resolveCommit(dir: string, tag: string, override?: string): string {
 export function buildEntry(opts: {
   dir: string; repo: string; tag: string; zipPath: string;
   commit?: string; asset?: string; mergePath?: string; now: string;
-  /** Optional Ed25519 private-key file — signs the artifact and pins the author key. */
+  /** Optional ML-DSA-65 or legacy Ed25519 private-key file — signs the artifact and pins the author key. */
   signKeyPath?: string;
 }): Entry {
   const manifest = readJsonFile<Record<string, unknown>>(path.join(opts.dir, 'trek-plugin.json'));

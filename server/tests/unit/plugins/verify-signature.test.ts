@@ -1,7 +1,6 @@
 /**
- * Author-signature verification (#plugins, #4). Ed25519 via node:crypto, in the
- * minisign shapes TREK accepts: bare raw key+sig, minisign legacy ('Ed', signs
- * the file), and minisign prehashed ('ED', signs BLAKE2b-512 of the file).
+ * Author-signature verification (#plugins, #4). ML-DSA-65 plus the legacy
+ * Ed25519/minisign formats TREK continues to accept for existing releases.
  */
 import { describe, it, expect } from 'vitest';
 import crypto from 'node:crypto';
@@ -17,11 +16,34 @@ function makeKeypair() {
   };
 }
 
+function makeMlDsaKeypair() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-dsa-65');
+  const publicDer = publicKey.export({ format: 'der', type: 'spki' });
+  return {
+    publicKey: `mldsa65:${publicDer.toString('base64')}`,
+    sign: (msg: Buffer) => crypto.sign(null, msg, privateKey),
+  };
+}
+
 const KEY_ID = Buffer.from('0011223344556677', 'hex');
 const b64 = (b: Buffer) => b.toString('base64');
 
 describe('verifyAuthorSignature', () => {
   const bytes = Buffer.from('the exact plugin.zip bytes');
+
+  it('verifies versioned ML-DSA-65 signatures over the exact artifact', () => {
+    const { publicKey, sign } = makeMlDsaKeypair();
+    const sig = `mldsa65:${b64(sign(bytes))}`;
+    expect(verifyAuthorSignature(bytes, sig, publicKey)).toBe(true);
+    expect(verifyAuthorSignature(Buffer.from('tampered'), sig, publicKey)).toBe(false);
+  });
+
+  it('rejects ML-DSA-65 signatures paired with a legacy Ed25519 key', () => {
+    const { publicKey, sign } = makeMlDsaKeypair();
+    const { rawPub } = makeKeypair();
+    expect(verifyAuthorSignature(bytes, `mldsa65:${b64(sign(bytes))}`, b64(rawPub))).toBe(false);
+    expect(() => verifyAuthorSignature(bytes, 'mldsa65:AAAA', publicKey)).toThrow(SignatureError);
+  });
 
   it('accepts a bare raw Ed25519 key + 64-byte signature over the file', () => {
     const { rawPub, sign } = makeKeypair();

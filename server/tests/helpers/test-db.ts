@@ -27,6 +27,10 @@ import type { RateLimitService } from '../../src/nest/auth/rate-limit.service';
 // Keep in sync with schema.ts + migrations.ts. Intentionally excluded: categories, addons,
 // photo_providers, photo_provider_fields, schema_version (seed/config data, not user data).
 const RESET_TABLES = [
+  'weather_climate_country_samples',
+  'weather_climate_cache',
+  'seasonal_data_cache',
+  'seasonal_provider_state',
   // Collab
   'file_links',
   'collab_message_reactions',

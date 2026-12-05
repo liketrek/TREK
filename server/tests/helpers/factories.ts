@@ -13,6 +13,7 @@ let _userSeq = 0;
 let _tripSeq = 0;
 let _categorySeq = 0;
 let _tagSeq = 0;
+let _journeySeq = 0;
 
 // ---------------------------------------------------------------------------
 // Users
@@ -654,4 +655,37 @@ export function createTag(
   const color = overrides.color ?? '#10b981';
   const result = db.prepare('INSERT INTO tags (user_id, name, color) VALUES (?, ?, ?)').run(userId, name, color);
   return db.prepare('SELECT * FROM tags WHERE id = ?').get(result.lastInsertRowid) as { id: number; user_id: number; name: string; color: string };
+}
+
+export interface TestJourney {
+  id: number;
+  user_id: number;
+  title: string;
+  subtitle: string | null;
+  status: string;
+  cover_image: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export function createJourney(
+  db: Database.Database,
+  userId: number,
+  overrides: Partial<{ title: string; subtitle: string; status: string }> = {}
+): TestJourney {
+  _journeySeq++;
+  const title = overrides.title ?? `Test Journey ${_journeySeq}`;
+  const now = Date.now();
+  const result = db.prepare(
+    'INSERT INTO journeys (user_id, title, subtitle, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(userId, title, overrides.subtitle ?? null, overrides.status ?? 'active', now, now);
+
+  const journeyId = result.lastInsertRowid as number;
+
+  // Auto-add owner as contributor
+  db.prepare(
+    "INSERT INTO journey_contributors (journey_id, user_id, role, added_at) VALUES (?, ?, 'owner', ?)"
+  ).run(journeyId, userId, now);
+
+  return db.prepare('SELECT * FROM journeys WHERE id = ?').get(journeyId) as TestJourney;
 }

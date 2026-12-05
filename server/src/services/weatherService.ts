@@ -114,7 +114,7 @@ let openMeteoQueue = Promise.resolve()
 const OPEN_METEO_DAILY_LIMIT = 3_000 // shortcut: reserve 70% of Open-Meteo's free daily quota for headroom; revisit only if account plan changes.
 const OPEN_METEO_MIN_INTERVAL_MS = 5_000
 const MONTHLY_CLIMATE_BATCH_SIZE = 10
-const monthlyClimateBatchInFlight = new Map<string, Promise<Array<{ key: string; months?: MonthlyClimate[]; error?: string }>>>()
+const monthlyClimateBatchInFlight = new Map<string, Promise<Array<{ key: string; months?: MonthlyClimate[]; error?: string; status?: number }>>>()
 const MONTHLY_CLIMATE_YEARS = 2
 const MONTHLY_CLIMATE_GRID_DEGREES = 1
 const MAX_CLIMATE_SAMPLES_PER_COUNTRY = 2
@@ -245,6 +245,13 @@ function scheduleClimateWarm(delayMs: number): void {
   }, delayMs)
 }
 
+export function cancelClimateWarm(): void {
+  if (climateWarmTimer) clearTimeout(climateWarmTimer)
+  climateWarmTimer = undefined
+  climateWarmTimerAt = 0
+  climateWarmQueue.clear()
+}
+
 function climateCooldownMs(error: ApiError): number {
   if (error.message.includes('after UTC midnight')) {
     const tomorrow = new Date()
@@ -299,7 +306,7 @@ async function fetchMonthlyClimateBatch(locations: Array<{ key: string; lat: num
     entry.keys.push(key)
     unique.set(cacheKey, entry)
   }
-  const results = new Map<string, { months?: MonthlyClimate[]; error?: string }>()
+  const results = new Map<string, { months?: MonthlyClimate[]; error?: string; status?: number }>()
   const missing = [...unique].filter(([key]) => {
     const cached = getCachedMonthlyClimate(key)
     if (cached) {
@@ -341,7 +348,7 @@ async function fetchMonthlyClimateBatch(locations: Array<{ key: string; lat: num
       if (err instanceof ApiError && (err.status === 429 || err.status === 503)) {
         for (const [key, item] of missing.slice(offset)) {
           climateWarmQueue.set(key, { key, lat: item.lat, lng: item.lng })
-          item.keys.forEach(locationKey => results.set(locationKey, { error: message }))
+          item.keys.forEach(locationKey => results.set(locationKey, { error: message, status: err.status }))
         }
         scheduleClimateWarm(climateCooldownMs(err))
         break
@@ -372,7 +379,7 @@ async function loadMonthlyClimateBatch(locations: Array<{ key: string; lat: numb
     unique.set(cacheKey, entry)
   }
 
-  const results = new Map<string, { months?: MonthlyClimate[]; error?: string }>()
+  const results = new Map<string, { months?: MonthlyClimate[]; error?: string; status?: number }>()
   const cached = new Map<string, MonthlyClimate[]>()
   for (const [key, item] of unique) {
     const months = getCachedMonthlyClimate(key)
@@ -440,7 +447,7 @@ async function loadMonthlyClimateBatch(locations: Array<{ key: string; lat: numb
       if (cached.has(key)) continue
       const representativeKey = representativeByLocation.get(key)
       const result = representativeKey ? fetched.get(representativeKey) : undefined
-      item.keys.forEach(locationKey => results.set(locationKey, result?.months ? { months: result.months } : { error: result?.error || 'Climate history unavailable for this destination' }))
+      item.keys.forEach(locationKey => results.set(locationKey, result?.months ? { months: result.months } : { error: result?.error || 'Climate history unavailable for this destination', status: result?.status }))
     }
   }
   return locations.map(({ key }) => ({ key, ...(results.get(key) ?? { error: 'Invalid coordinates' }) }))
@@ -452,7 +459,8 @@ export function getMonthlyClimateBatch(locations: Array<{ key: string; lat: numb
   if (existing) return existing
   const request = loadMonthlyClimateBatch(locations, ensureCountrySamples)
   monthlyClimateBatchInFlight.set(requestKey, request)
-  void request.finally(() => { if (monthlyClimateBatchInFlight.get(requestKey) === request) monthlyClimateBatchInFlight.delete(requestKey) })
+  const cleanup = () => { if (monthlyClimateBatchInFlight.get(requestKey) === request) monthlyClimateBatchInFlight.delete(requestKey) }
+  void request.then(cleanup, cleanup)
   return request
 }
 
@@ -485,7 +493,7 @@ export async function getMonthlyClimate(lat: number, lng: number): Promise<Month
     const result = (await getMonthlyClimateBatch([{ key, lat: gridLat, lng: gridLng }]))[0]
     if (result?.months) return result.months
     const message = result?.error || 'Climate history unavailable'
-    throw new ApiError(/rate limit|daily request budget|cooling down/i.test(message) ? 429 : 503, message)
+    throw new ApiError(result?.status ?? 503, message)
   })()
   monthlyClimateInFlight.set(key, request)
   try { return await request }

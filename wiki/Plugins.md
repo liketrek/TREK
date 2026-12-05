@@ -297,4 +297,5 @@ are refused (they'd collide with admin API routes) — and an `id` stays bound t
 the GitHub owner who first registered it, so
 nobody can repoint an existing plugin. Entries may optionally carry an author
 signing key (`authorPublicKey` + a per-version `signature`) for offline signature
-verification on top of the SHA-256 pin.
+verification on top of the SHA-256 pin. New SDK keys use versioned ML-DSA-65;
+older Ed25519/minisign signatures remain verifiable.

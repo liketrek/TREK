@@ -611,6 +611,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
         query: {
           pages: {
             '1': {
+              title: 'Some Place',
               imageinfo: [
                 { url: 'https://commons.org/img.jpg', mime: 'image/jpeg', extmetadata: { Artist: { value: 'Alice' } } },
               ],
@@ -635,6 +636,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
         query: {
           pages: {
             '1': {
+              title: 'Some Place',
               imageinfo: [
                 {
                   url: 'https://commons.org/original-16mb.jpg',
@@ -669,16 +671,15 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
     expect(result).toBeNull();
   });
 
-  it('MAPS-037b: skips strategy 1 entirely when name is undefined', async () => {
-    // Only one fetch call is made (the Commons geosearch), not two
+  it('MAPS-037b: refuses unnamed candidates without making requests', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ query: { pages: {} } }),
     });
     vi.stubGlobal('fetch', fetchMock);
     const { fetchWikimediaPhoto } = await import('../../../src/services/mapsService');
-    await fetchWikimediaPhoto(48.8, 2.3);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await fetchWikimediaPhoto(48.8, 2.3)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('MAPS-037c: falls through to geosearch when Wikipedia fetch throws', async () => {
@@ -688,6 +689,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
         query: {
           pages: {
             '1': {
+              title: 'Some Place',
               imageinfo: [{ url: 'https://commons.org/fallback.jpg', mime: 'image/png', extmetadata: {} }],
             },
           },
@@ -714,6 +716,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
         query: {
           pages: {
             '1': {
+              title: 'Some Place',
               imageinfo: [
                 {
                   url: 'https://commons.org/photo.jpg',
@@ -737,7 +740,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
   it('MAPS-037e: returns null when Commons geosearch returns not ok', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
     const { fetchWikimediaPhoto } = await import('../../../src/services/mapsService');
-    const result = await fetchWikimediaPhoto(48.8, 2.3);
+    const result = await fetchWikimediaPhoto(48.8, 2.3, 'Some Place');
     expect(result).toBeNull();
   });
 
@@ -750,14 +753,14 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
       }),
     );
     const { fetchWikimediaPhoto } = await import('../../../src/services/mapsService');
-    const result = await fetchWikimediaPhoto(48.8, 2.3);
+    const result = await fetchWikimediaPhoto(48.8, 2.3, 'Some Place');
     expect(result).toBeNull();
   });
 
   it('MAPS-037g: returns null when Commons fetch throws', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Commons network error')));
     const { fetchWikimediaPhoto } = await import('../../../src/services/mapsService');
-    const result = await fetchWikimediaPhoto(48.8, 2.3);
+    const result = await fetchWikimediaPhoto(48.8, 2.3, 'Some Place');
     expect(result).toBeNull();
   });
 
@@ -770,6 +773,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
           query: {
             pages: {
               '1': {
+              title: 'Some Place',
                 imageinfo: [{ url: 'https://commons.org/diagram.svg', mime: 'image/svg+xml' }],
               },
             },
@@ -778,7 +782,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
       }),
     );
     const { fetchWikimediaPhoto } = await import('../../../src/services/mapsService');
-    const result = await fetchWikimediaPhoto(48.8, 2.3);
+    const result = await fetchWikimediaPhoto(48.8, 2.3, 'Some Place');
     expect(result).toBeNull();
   });
 
@@ -791,6 +795,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
           query: {
             pages: {
               '1': {
+              title: 'Some Place',
                 imageinfo: [
                   {
                     url: 'https://commons.org/photo.png',
@@ -805,7 +810,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
       }),
     );
     const { fetchWikimediaPhoto } = await import('../../../src/services/mapsService');
-    const result = await fetchWikimediaPhoto(48.8, 2.3);
+    const result = await fetchWikimediaPhoto(48.8, 2.3, 'Some Place');
     expect(result!.photoUrl).toBe('https://commons.org/photo.png');
     expect(result!.attribution).toBe('Carol');
   });
@@ -819,6 +824,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
           query: {
             pages: {
               '1': {
+              title: 'Some Place',
                 imageinfo: [{ url: 'https://commons.org/noattr.jpg', mime: 'image/jpeg', extmetadata: {} }],
               },
             },
@@ -827,7 +833,7 @@ describe('fetchWikimediaPhoto (fetch stubbed)', () => {
       }),
     );
     const { fetchWikimediaPhoto } = await import('../../../src/services/mapsService');
-    const result = await fetchWikimediaPhoto(48.8, 2.3);
+    const result = await fetchWikimediaPhoto(48.8, 2.3, 'Some Place');
     expect(result!.attribution).toBeNull();
   });
 });
@@ -1462,6 +1468,8 @@ describe('getPlaceDetails (fetch stubbed)', () => {
 // ── getPlacePhoto (fetch stubbed) ────────────────────────────────────────────
 
 describe('getPlacePhoto (fetch stubbed)', () => {
+  const emptyCommons = { ok: true, json: async () => ({ query: { pages: {} } }) };
+
   it('MAPS-042: returns proxy URL for coordinate-based lookup via Wikimedia (no API key)', async () => {
     vi.stubGlobal(
       'fetch',
@@ -1475,6 +1483,8 @@ describe('getPlacePhoto (fetch stubbed)', () => {
           }),
         })
         // Second call: fetch Wikimedia image bytes
+        .mockResolvedValueOnce(emptyCommons)
+        .mockResolvedValueOnce(emptyCommons)
         .mockResolvedValueOnce({
           ok: true,
           arrayBuffer: async () => new ArrayBuffer(100),
@@ -1650,6 +1660,8 @@ describe('getPlacePhoto (fetch stubbed)', () => {
             query: { pages: { '1': { thumbnail: { source: 'https://wiki.org/coords-photo.jpg' } } } },
           }),
         })
+        .mockResolvedValueOnce(emptyCommons)
+        .mockResolvedValueOnce(emptyCommons)
         .mockResolvedValueOnce({
           ok: true,
           arrayBuffer: async () => new ArrayBuffer(120),
@@ -1684,6 +1696,8 @@ describe('getPlacePhoto (fetch stubbed)', () => {
           json: async () => ({ query: { pages: { '1': { thumbnail: { source: 'https://wiki.org/guinness.jpg' } } } } }),
         })
         // 3) image bytes
+        .mockResolvedValueOnce(emptyCommons)
+        .mockResolvedValueOnce(emptyCommons)
         .mockResolvedValueOnce({
           ok: true,
           arrayBuffer: async () => new ArrayBuffer(200),

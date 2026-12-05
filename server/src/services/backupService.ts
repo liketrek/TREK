@@ -198,7 +198,7 @@ export async function createBackup(): Promise<BackupInfo> {
         } catch (e) {
           // Falling back to the live DB would export the Beli session and history.
           archive.abort();
-          throw new Error('Could not create a private database backup snapshot.');
+          throw new Error('Could not create a private database backup snapshot.', { cause: e });
         }
         archive.file(dbSnap, { name: 'travel.db' });
       }

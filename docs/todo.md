@@ -1,11 +1,16 @@
 # TREK audit backlog
 
+- [x] TREK lint/server fixes (2026-12-03): restored missing Journey hooks/RPC wiring without changing access grants; retired destructive migration 187 in its existing slot and added seeded upgrade preservation coverage. Preserved typed weather cooldown status, handled rejecting promise cleanup, and isolated provider caches/fixtures. Verification: workspace lint has 0 errors; server typecheck passed; all 5,229 server tests and 164 shared tests passed, with no unhandled test errors. Existing nonfatal warnings remain. Pre-existing edits and staging were preserved; no personal database migration or GUI capture was run.
+
+- [x] Narrow instruction audit (2026-12-03; no ablation): trimmed duplicate root guidance; direct `shots` now forces isolated CI ports/database. Playwright listing passed: 137 cases, no servers/seeding. Lint no longer uses `--fix`; verified all 1,797 TypeScript source/test files stayed unchanged. Existing gates remain red: 19 shared formatting diagnostics, server `backupService.ts:201` caught-error cause diagnostic, and server tests (5,185 passed / 41 failed / 2 unhandled errors); shared tests: 164 passed. Preserved those unrelated sources and all existing changes.
+
 Generated from the repository audit on 2026-09-18. These are proposed items, not committed work.
 
 Legend: **Verified** is directly supported by the current source or captures; **Measure** needs a production-like profile before implementation. Keep user travel data and secrets out of tickets and examples.
 
 ## Active user-requested follow-ups
 
+- [x] **Plugin signing PQ migration.** SDK keygen now creates version-tagged ML-DSA-65 signatures using Node 24.6+ built-in crypto; installer and SDK preflight verify them while retaining legacy Ed25519/minisign support. Focused verifier, SDK, and server registry tests pass. The external `TREK-Plugins` registry verifier still needs the same change before ML-DSA signatures can pass its CI.
 - [x] **Beli personal integration.** Per-user linking without a feature flag, encrypted history/prediction snapshot, private suggestions near trip places, and explicit public-place saving. Tested account isolation, rotation/disconnect races, backup exclusion, tied rankings and missing predictions; desktop/mobile captures reviewed. [Implementation and limits](beli-integration-plan.md).
 - [ ] **Beli live activation — paused by user request.** API routes, local linking command and Settings/Planner entry points disabled; saved tokens removed; encrypted cached data retained. No Beli requests or login attempts until explicitly resumed. [Pause status](beli-integration-plan.md).
 
@@ -163,3 +168,5 @@ Legend: **Verified** is directly supported by the current source or captures; **
 - [x] Capture the successful plugin page host on desktop and Pixel 7 with a deterministic mock; fix the mobile iframe overlapping bottom navigation by sizing it against `--bottom-nav-h`. Both host captures pass and the mobile frame clears the nav. A registry-installed plugin bundle is still unverified.
 - [x] **P2 · UX · Reduce mobile tab-bar label crowding when page plugins are active.** The Pixel 7 capture exposed truncated destination labels. The mobile bar now keeps four destinations visible and moves the rest into a keyboard-accessible More group; focused overflow tests pass (2/2), and the isolated plugin route capture was refreshed and reviewed with More open. Zero/one plugin behavior remains direct; multiple destinations reach More without truncation.
 - [x] Remove the floating geoBoundaries badge from Atlas while retaining the linked credit in standard map attribution, and restore normal brightness for the dark-theme Trip Planner basemap. Live desktop browser screenshots confirm both results; focused Atlas/map-provider tests passed 64/64 and client typecheck passed. Isolated screenshot capture was attempted but blocked by sandbox `EPERM` binding `127.0.0.1:3002`.
+
+- [x] Pre-commit verification: synchronized the SDK journal hook permission with the host; covered by SDK permission parity tests.

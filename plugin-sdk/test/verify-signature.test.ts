@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-/** A throwaway Ed25519 keypair, via the SDK's own keygen (not a hand-rolled one). */
+/** A throwaway ML-DSA-65 keypair, via the SDK's own keygen. */
 function keypair(): { key: crypto.KeyObject; pub: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trek-sig-'));
   const keyPath = path.join(dir, 'signing.key');
@@ -25,14 +25,21 @@ function keypair(): { key: crypto.KeyObject; pub: string } {
   return { key, pub: publicKeyBase64(key) };
 }
 
+function legacyKeypair(): { key: crypto.KeyObject; pub: string } {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const raw = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32);
+  return { key: privateKey, pub: raw.toString('base64') };
+}
+
 const BYTES = Buffer.from('a plugin artifact, pretend this is a zip');
 
 describe('verifyAuthorSignature', () => {
-  // The round-trip that actually ships: `sign` emits a bare 64-byte signature over the raw
-  // bytes and `keygen` a bare 32-byte key, and all three verifiers must accept that pair.
-  it('accepts what the SDK itself signs', () => {
+  it('accepts the versioned ML-DSA-65 format emitted by the SDK', () => {
     const { key, pub } = keypair();
-    expect(verifyAuthorSignature(BYTES, signArtifact(BYTES, key), pub)).toBe(true);
+    const sig = signArtifact(BYTES, key);
+    expect(pub).toMatch(/^mldsa65:/);
+    expect(sig).toMatch(/^mldsa65:/);
+    expect(verifyAuthorSignature(BYTES, sig, pub)).toBe(true);
   });
 
   it('rejects a signature over DIFFERENT bytes (a re-pack after signing)', () => {
@@ -61,10 +68,24 @@ describe('verifyAuthorSignature', () => {
   // The two-line minisign form, which an author may paste in from a `minisign` keypair. The
   // comment line must be skipped rather than parsed as the payload.
   it('accepts a minisign-style key with an "untrusted comment" line', () => {
-    const { key, pub } = keypair();
+    const { key, pub } = legacyKeypair();
     const sig = signArtifact(BYTES, key);
     const twoLine = `untrusted comment: minisign public key ABC\n${pub}\n`;
     expect(verifyAuthorSignature(BYTES, sig, twoLine)).toBe(true);
+  });
+
+  it('keeps legacy Ed25519 signatures verifiable and rejects algorithm mismatches', () => {
+    const old = legacyKeypair();
+    const current = keypair();
+    const oldSignature = signArtifact(BYTES, old.key);
+    expect(verifyAuthorSignature(BYTES, oldSignature, old.pub)).toBe(true);
+    expect(verifyAuthorSignature(BYTES, oldSignature, current.pub)).toBe(false);
+  });
+
+  it('rejects malformed ML-DSA-65 encodings before verification', () => {
+    const { pub } = keypair();
+    expect(() => verifyAuthorSignature(BYTES, 'mldsa65:AAAA', pub)).toThrow(SignatureError);
+    expect(() => verifyAuthorSignature(BYTES, 'mldsa65:' + 'A'.repeat(100), 'mldsa65:AAAA')).toThrow(SignatureError);
   });
 });
 
@@ -99,5 +120,15 @@ describe('checkSignatureShape', () => {
       .toMatch(/authorPublicKey is not a valid/);
     expect(checkSignatureShape({ authorPublicKey: pub, versions: [{ version: '2.1.0', signature: 'AAAA' }] })[0])
       .toMatch(/2\.1\.0: signature is malformed/);
+  });
+
+  it('reports a signature/key algorithm mismatch before network preflight', () => {
+    const current = keypair();
+    const legacy = legacyKeypair();
+    const sig = signArtifact(BYTES, current.key);
+    expect(checkSignatureShape({
+      authorPublicKey: legacy.pub,
+      versions: [{ version: '2.1.0', signature: sig }],
+    })).toEqual(['2.1.0: signature algorithm does not match authorPublicKey']);
   });
 });

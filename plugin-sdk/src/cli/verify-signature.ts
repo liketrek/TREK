@@ -6,10 +6,8 @@
  * scripts/lib/verify-signature.mjs). All three MUST accept exactly the same inputs.
  *
  * The point of preflight is to tell an author what the registry's CI would say before
- * they open the PR. `sign.ts`'s verifyArtifact only understands the bare key/signature
- * pair the SDK itself emits, so it cannot answer that question for a minisign key — and
- * a preflight that says "green" on a signature the registry would reject is worse than
- * no preflight at all, because the author trusts it.
+ * they open the PR. A preflight that says "green" on a signature the registry would
+ * reject is worse than no preflight at all, because the author trusts it.
  *
  * node:crypto only, like the rest of the SDK.
  */
@@ -17,6 +15,8 @@ import crypto from 'node:crypto';
 
 // SPKI DER prefix for a raw 32-byte Ed25519 public key (RFC 8410).
 const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
+const ML_DSA_65_PREFIX = 'mldsa65:';
+type SignatureAlgorithm = 'ed25519' | 'ml-dsa-65';
 
 export class SignatureError extends Error {}
 
@@ -27,28 +27,41 @@ function ed25519KeyFromRaw(raw: Buffer): crypto.KeyObject {
 }
 
 /**
- * Parse a minisign public key: either the two-line minisign format (comment + base64
- * payload) or a bare base64 payload. The 10-byte payload header is `Ed` + an 8-byte key
- * id; the trailing 32 bytes are the key. A bare 32-byte base64 key (what `keygen` emits)
- * is also accepted.
+ * Parse an ML-DSA-65 SPKI key or a legacy minisign public key: either the two-line
+ * format (comment + base64 payload) or a bare base64 payload.
  */
-function parseMinisignPubKey(pub: string): { key: crypto.KeyObject; keyId: Buffer | null } {
+function parseMinisignPubKey(pub: string): { key: crypto.KeyObject; keyId: Buffer | null; algorithm: SignatureAlgorithm } {
+  if (pub.trim().startsWith(ML_DSA_65_PREFIX)) {
+    const der = Buffer.from(pub.trim().slice(ML_DSA_65_PREFIX.length), 'base64');
+    if (der.length !== 1974) throw new SignatureError('ML-DSA-65 public key must be 1974 bytes of SPKI DER');
+    try {
+      const key = crypto.createPublicKey({ key: der, format: 'der', type: 'spki' });
+      if (key.asymmetricKeyType !== 'ml-dsa-65') throw new SignatureError('public key is not ML-DSA-65');
+      return { key, keyId: null, algorithm: 'ml-dsa-65' };
+    } catch (e) {
+      if (e instanceof SignatureError) throw e;
+      throw new SignatureError('invalid ML-DSA-65 public key');
+    }
+  }
   const line = pub.trim().split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('untrusted comment')).pop();
   if (!line) throw new SignatureError('empty public key');
   const buf = Buffer.from(line, 'base64');
-  if (buf.length === 32) return { key: ed25519KeyFromRaw(buf), keyId: null };
+  if (buf.length === 32) return { key: ed25519KeyFromRaw(buf), keyId: null, algorithm: 'ed25519' };
   if (buf.length === 42 && buf.subarray(0, 2).toString('latin1') === 'Ed') {
-    return { key: ed25519KeyFromRaw(buf.subarray(10)), keyId: buf.subarray(2, 10) };
+    return { key: ed25519KeyFromRaw(buf.subarray(10)), keyId: buf.subarray(2, 10), algorithm: 'ed25519' };
   }
   throw new SignatureError('unrecognized public key format');
 }
 
 /**
- * Parse a minisign signature: 2-byte algorithm (`Ed` legacy | `ED` prehashed) + 8-byte
- * key id + 64-byte signature. A bare 64-byte base64 signature (what `sign` emits, over
- * the raw artifact bytes) is also accepted.
+ * Parse a versioned ML-DSA-65 signature or legacy minisign/bare Ed25519 signatures.
  */
-function parseMinisignSignature(sig: string): { algo: 'Ed' | 'ED' | 'raw'; keyId: Buffer | null; signature: Buffer } {
+function parseMinisignSignature(sig: string): { algo: 'Ed' | 'ED' | 'raw' | 'ml-dsa-65'; keyId: Buffer | null; signature: Buffer } {
+  if (sig.trim().startsWith(ML_DSA_65_PREFIX)) {
+    const signature = Buffer.from(sig.trim().slice(ML_DSA_65_PREFIX.length), 'base64');
+    if (signature.length !== 3309) throw new SignatureError('ML-DSA-65 signature must be 3309 bytes');
+    return { algo: 'ml-dsa-65', keyId: null, signature };
+  }
   const line = sig.trim().split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('untrusted comment')).shift();
   if (!line) throw new SignatureError('empty signature');
   const buf = Buffer.from(line, 'base64');
@@ -67,8 +80,10 @@ function parseMinisignSignature(sig: string): { algo: 'Ed' | 'ED' | 'raw'; keyId
  * SignatureError on malformed input.
  */
 export function verifyAuthorSignature(bytes: Buffer, signatureB64: string, publicKeyB64: string): boolean {
-  const { key, keyId } = parseMinisignPubKey(publicKeyB64);
+  const { key, keyId, algorithm } = parseMinisignPubKey(publicKeyB64);
   const { algo, keyId: sigKeyId, signature } = parseMinisignSignature(signatureB64);
+
+  if ((algo === 'ml-dsa-65') !== (algorithm === 'ml-dsa-65')) return false;
 
   // If both carry a key id, they must name the same key (catches a wrong-key mixup).
   if (keyId && sigKeyId && !keyId.equals(sigKeyId)) return false;
@@ -93,12 +108,13 @@ export function checkSignatureShape(entry: { authorPublicKey?: string; versions?
   const problems: string[] = [];
   const key = entry.authorPublicKey;
   const versions = Array.isArray(entry.versions) ? entry.versions : [];
+  let keyAlgorithm: SignatureAlgorithm | undefined;
 
   if (key) {
     try {
-      parseMinisignPubKey(key);
+      keyAlgorithm = parseMinisignPubKey(key).algorithm;
     } catch (e) {
-      problems.push(`authorPublicKey is not a valid Ed25519/minisign public key: ${(e as Error).message}`);
+      problems.push(`authorPublicKey is not a valid ML-DSA-65 or Ed25519/minisign public key: ${(e as Error).message}`);
     }
   }
 
@@ -108,7 +124,10 @@ export function checkSignatureShape(entry: { authorPublicKey?: string; versions?
     }
     if (v.signature) {
       try {
-        parseMinisignSignature(v.signature);
+        const { algo } = parseMinisignSignature(v.signature);
+        if (keyAlgorithm && (algo === 'ml-dsa-65') !== (keyAlgorithm === 'ml-dsa-65')) {
+          problems.push(`${v.version}: signature algorithm does not match authorPublicKey`);
+        }
       } catch (e) {
         problems.push(`${v.version}: signature is malformed: ${(e as Error).message}`);
       }

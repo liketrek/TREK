@@ -57,7 +57,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
-    "lint": "eslint --fix \"src/**/*.ts\"",
+    "lint": "eslint \"src/**/*.ts\"",
     "i18n:parity": "node scripts/i18n-parity.mjs",
     "i18n:parity:strict": "node scripts/i18n-parity.mjs --strict"
   },

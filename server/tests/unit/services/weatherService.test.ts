@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
 
 const { resolveCountryGeography } = vi.hoisted(() => ({ resolveCountryGeography: vi.fn() }));
 vi.mock('../../../src/services/crowdSeasonalityService', () => ({ resolveCountryGeography }));
@@ -20,14 +20,18 @@ import {
   getMonthlyClimateBatch,
   monthlyClimatePeriod,
   scheduleMonthlyClimateWarm,
+  cancelClimateWarm,
   ApiError,
   type WeatherResult,
 } from '../../../src/services/weatherService';
 import { db } from '../../../src/db/database';
 
+afterEach(() => cancelClimateWarm());
+
 beforeEach(() => {
   db.prepare("DELETE FROM seasonal_provider_state WHERE provider = 'open-meteo'").run();
   db.prepare('DELETE FROM weather_climate_country_samples').run();
+  db.prepare('DELETE FROM weather_climate_cache').run();
   resolveCountryGeography.mockImplementation(async (locations: Array<{ key: string }>) => locations.map(({ key }) => ({ key, countryCode: `C-${key}` })));
 });
 
@@ -191,8 +195,10 @@ describe('getMonthlyClimate', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(db.prepare("SELECT next_allowed_at, request_count, retry_count FROM seasonal_provider_state WHERE provider = 'open-meteo'").get()).toMatchObject({ next_allowed_at: expect.any(Number), request_count: 53, retry_count: 1 })
 
+    const daily = { time: ['1991-01-01'], temperature_2m_max: [20], temperature_2m_min: [10], precipitation_sum: [0] }
+    // Automatic warming retries both blocked destinations in one provider batch.
+    vi.mocked(fetch).mockResolvedValueOnce(mockResponse([{ daily }, { daily }]))
     await vi.advanceTimersByTimeAsync(120_000)
-    vi.mocked(fetch).mockResolvedValueOnce(mockResponse({ daily: { time: ['1991-01-01'], temperature_2m_max: [20], temperature_2m_min: [10], precipitation_sum: [0] } }))
     await expect(getMonthlyClimate(45.11, 12.21)).resolves.toHaveLength(12)
     expect(fetch).toHaveBeenCalledTimes(2)
   })

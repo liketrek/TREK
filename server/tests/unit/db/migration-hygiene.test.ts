@@ -6,9 +6,10 @@
  * ALTER ... DROP) is introduced, or when an empty/silent `catch` block creeps
  * back into the migration runner.
  *
- * Migrations 1..N are append-only and immutable once shipped (the live schema
- * has already applied them; rewriting an applied migration is a breaking
- * change). The destructive statements that already exist were each reviewed
+ * Migration slots keep their shipped numbering; applied transformations stay
+ * immutable. Exception: obsolete Journey removal 187 is retired as a no-op to
+ * protect pending upgrades, covered by the seeded preservation test below.
+ * The destructive statements that already exist were each reviewed
  * and are legitimate — almost all are the standard SQLite "table rebuild"
  * pattern (create *_new, copy rows, DROP old, RENAME), plus a handful of
  * deliberate, data-preserving cleanups. They are recorded in
@@ -20,6 +21,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createTestDb } from '../../helpers/test-db';
+import { runMigrations } from '../../../src/db/migrations';
+import { createUser, createTrip, createJourney } from '../../helpers/factories';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_PATH = resolve(here, '../../../src/db/migrations.ts');
@@ -140,6 +143,28 @@ const ALLOWED_DESTRUCTIVE: Record<string, string> = {
 };
 
 describe('migration hygiene — destructive operation guard', () => {
+  it('preserves Journey data and addon settings across the retired removal migration', () => {
+    const db = createTestDb();
+    try {
+      const { user } = createUser(db);
+      const trip = createTrip(db, user.id);
+      const journey = createJourney(db, user.id);
+      db.prepare('INSERT INTO journey_trips (journey_id, trip_id, added_at) VALUES (?, ?, ?)').run(journey.id, trip.id, 1);
+      db.prepare("INSERT INTO journey_entries (journey_id, author_id, type, entry_date, story, created_at, updated_at) VALUES (?, ?, 'entry', '2025-01-01', 'preserved story', 1, 1)").run(journey.id, user.id);
+      db.prepare("UPDATE addons SET enabled = 1, config = ? WHERE id = 'journey'").run('{"fixture":true}');
+      db.prepare('UPDATE schema_version SET version = 186').run();
+
+      runMigrations(db);
+
+      expect(db.prepare('SELECT story FROM journey_entries WHERE journey_id = ?').get(journey.id)).toEqual({ story: 'preserved story' });
+      expect(db.prepare('SELECT trip_id FROM journey_trips WHERE journey_id = ?').get(journey.id)).toEqual({ trip_id: trip.id });
+      expect(db.prepare('SELECT role FROM journey_contributors WHERE journey_id = ? AND user_id = ?').get(journey.id, user.id)).toEqual({ role: 'owner' });
+      expect(db.prepare("SELECT enabled, config FROM addons WHERE id = 'journey'").get()).toEqual({ enabled: 1, config: '{"fixture":true}' });
+    } finally {
+      db.close();
+    }
+  });
+
   it('introduces no destructive migration statement outside the reviewed allowlist', () => {
     const hits = findDestructiveStatements(scannableSource);
     const offenders = hits.filter((h) => !(h.signature in ALLOWED_DESTRUCTIVE));
