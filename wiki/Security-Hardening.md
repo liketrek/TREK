@@ -43,7 +43,7 @@ A session ends when:
 | `DELETE /api/auth/sessions/{id}` | That one session of your own account. |
 | `POST /api/auth/sessions/revoke-others` | Every session of your account but the current one. |
 | Password change | Every session. A browser that made the change with its session cookie gets a new one; an API client calling it with a Bearer token gets none, since it would never receive it. |
-| Password reset by email | Every session. |
+| Password reset by email | Every session. When the instance requires MFA, an account enrolled only with a passkey needs administrator-assisted recovery. An account with TOTP can still use an authenticator or backup code. |
 | Admin sets a new password for a user | Every session of that user. |
 | Recovery script `reset-admin.js` | Every session of the account it resets. |
 | Disabling two-factor authentication | Every other session; the one that proved the password and code stays. |

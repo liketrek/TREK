@@ -1035,6 +1035,13 @@ export class AuthService {
     const newPv = (user.password_version ?? 0) + 1;
 
     await this.uow.transactional(async () => {
+      if (
+        !mfaOn &&
+        (await readAppSetting(this.appSettings, 'require_mfa')) === 'true' &&
+        (await this.webauthnCredentials.hasAny(user.id))
+      ) {
+        throw new DomainError(403, 'Email recovery is unavailable for this account. Contact your administrator.');
+      }
       // Burn the token first, atomic with the password change; a second use racing this one loses here.
       if (!(await this.passwordResetTokens.markConsumed(row.id))) throw new DomainError(400, 'This reset link has already been used');
       // Also burn every OTHER live token for this user — a fresh login

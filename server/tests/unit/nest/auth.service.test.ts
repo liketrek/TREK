@@ -1302,6 +1302,35 @@ describe('MFA success flows', () => {
 });
 
 describe('resetPassword', () => {
+  it('keeps recovery credentials unchanged when the policy requires the enrolled passkey', async () => {
+    const { user } = createUser(testDb);
+    const credentials = await createTestWebauthnCredentialsRepo(testDb);
+    await credentials.insertCredential({
+      user_id: user.id,
+      credential_id: 'configured-passkey',
+      public_key: Buffer.from('public key placeholder'),
+      counter: 0,
+      transports: null,
+      device_type: null,
+      backed_up: 0,
+      name: null,
+      aaguid: null,
+    });
+    const issued = await svc.requestPasswordReset(user.email, null);
+    expect(issued.reason).toBe('issued');
+    await appSetting('require_mfa', 'true');
+    const before = await readUser(orm, user.id);
+
+    expect(
+      await asLegacyResult(svc.resetPassword({ token: issued.tokenForDelivery ?? '', new_password: 'Fresh123!' })),
+    ).toEqual({ error: 'Email recovery is unavailable for this account. Contact your administrator.', status: 403 });
+    expect(await readUser(orm, user.id)).toMatchObject({
+      password_hash: before.password_hash,
+      password_version: before.password_version,
+    });
+    expect(await findRow(orm, PasswordResetTokens, { user_id: user.id })).toMatchObject({ consumed_at: null });
+  });
+
   it('AUTH-DB-082: consumes an issued token, bumps password_version and burns sibling tokens', async () => {
     const { user } = createUser(testDb);
     const issued = await svc.requestPasswordReset(user.email, '1.2.3.4');
