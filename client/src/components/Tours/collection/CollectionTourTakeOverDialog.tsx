@@ -8,6 +8,8 @@ import {
   Flag,
   Info,
   Loader2,
+  Luggage,
+  MapPin,
   Play,
   Spline,
   Waypoints,
@@ -381,11 +383,11 @@ export function CollectionTourTakeOverDialog({ takeOver }: { takeOver: Collectio
         <div className="grid min-h-0 grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <KeptTourPreview takeOver={takeOver} />
           <div className="flex min-w-0 flex-col gap-4">
-            <DialogSection label={t('tours.collection.intoTrip')}>
+            <DialogSection icon={Luggage} label={t('tours.collection.intoTrip')}>
               <DetailProblem takeOver={takeOver} />
               <TripChoices takeOver={takeOver} />
             </DialogSection>
-            <DialogSection label={t('tours.library.controlPoints')}>
+            <DialogSection icon={MapPin} label={t('tours.library.controlPoints')}>
               <PointsChoices takeOver={takeOver} />
             </DialogSection>
             <EditorField label={t('tours.collection.nameInTrip')} htmlFor={nameId}>

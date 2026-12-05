@@ -976,7 +976,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     '어시스턴트와 예약 가져오기에 쓰는 연결 하나. MCP로 다른 AI 앱에서 TREK을 사용할 수 있습니다.',
   'admin.addons.ai.setup': 'AI 설정',
-  'admin.addons.ai.dialogSub': '어시스턴트와 AI 분석이 함께 쓰는 연결, 그리고 각각 할 수 있는 일.',
   'admin.addons.ai.tab.connection': '연결',
   'admin.addons.ai.parsing.readsWith': '예약을 읽는 연결',
   'admin.addons.ai.parsing.own': '전용 연결',

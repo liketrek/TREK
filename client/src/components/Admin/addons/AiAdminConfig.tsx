@@ -1,4 +1,4 @@
-import { Check, Loader2, Sparkles } from 'lucide-react';
+import { Check, CreditCard, Loader2, Settings2, Sparkles, Unplug } from 'lucide-react';
 import React, { useId, useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import ToggleSwitch from '../../Settings/ToggleSwitch';
@@ -11,6 +11,7 @@ import {
   DialogButton,
   DialogFooter,
   DialogHeader,
+  DialogSection,
   DialogShell,
   DialogTile,
   FooterSpacer,
@@ -25,17 +26,12 @@ import { POLICY_CHOICES, useAiAdminConfig } from './useAiAdminConfig';
 
 type AiAdmin = ReturnType<typeof useAiAdminConfig>;
 
-const EYEBROW = 'font-geist font-bold uppercase tracking-[.08em] text-content-faint';
-
-/** Who pays, as three rows to pick one from: the labels are too long for a segmented track in a shelf. */
+/** The instance's payment policy, with room for each translated option. */
 function PolicyChoice({ A }: { A: AiAdmin }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-2">
-      <span className={EYEBROW} style={fs(9.5)}>
-        {t('assistant.admin.policy')}
-      </span>
-      <div role="radiogroup" aria-label={t('assistant.admin.policy')} className="flex flex-col gap-1.5">
+    <DialogSection icon={CreditCard} label={t('assistant.admin.policy')}>
+      <div role="radiogroup" aria-label={t('assistant.admin.policy')} className="grid gap-2 sm:grid-cols-3">
         {POLICY_CHOICES.map((choice) => {
           const on = A.policy === choice.value;
           return (
@@ -45,7 +41,7 @@ function PolicyChoice({ A }: { A: AiAdmin }) {
               role="radio"
               aria-checked={on}
               onClick={() => A.setPolicy(choice.value)}
-              className={`flex items-center gap-2 rounded-[10px] border px-3 py-2 text-start transition-colors ${on ? 'border-[color:var(--text-primary)] bg-surface-card shadow-sm' : 'border-edge bg-surface-card hover:border-edge-secondary'}`}
+              className={`flex min-h-11 items-center gap-2 rounded-xl border bg-surface-input px-3 py-2 text-start transition-colors ${on ? 'border-[color:var(--text-primary)]' : 'border-edge-faint hover:bg-surface-hover'}`}
             >
               <span
                 className={`min-w-0 flex-1 font-medium ${on ? 'text-content' : 'text-content-muted'}`}
@@ -58,8 +54,8 @@ function PolicyChoice({ A }: { A: AiAdmin }) {
           );
         })}
       </div>
-      {A.policyHintKey && <SettingsHint>{t(A.policyHintKey)}</SettingsHint>}
-    </div>
+      {A.policyHintKey && <SettingsHint className="mt-2">{t(A.policyHintKey)}</SettingsHint>}
+    </DialogSection>
   );
 }
 
@@ -71,7 +67,7 @@ function LiveConnection({ A }: { A: AiAdmin }) {
   const status = CONNECTION_STATUS[live.status];
   return (
     <div
-      className={`flex flex-col gap-3 rounded-[12px] border border-edge-faint bg-surface-card p-3 ${busy ? 'opacity-60' : ''}`}
+      className={`flex flex-col gap-3 rounded-[12px] border border-edge-faint bg-surface-input p-3 ${busy ? 'opacity-60' : ''}`}
     >
       <div className="flex items-center gap-2.5">
         <ProviderMark kind={live.kind} />
@@ -114,21 +110,23 @@ function InstanceConnection({ A }: { A: AiAdmin }) {
   const { t } = useTranslation();
   const { live, connection, replacing, cancelReplace, onConnected } = A.instance;
   return (
-    <div className="flex flex-col gap-2.5">
-      <span className={EYEBROW} style={fs(9.5)}>
-        {t('assistant.admin.connection')}
-      </span>
-      {!replacing && <LiveConnection A={A} />}
-      {!live && <SettingsHint>{t('assistant.admin.connectionNone')}</SettingsHint>}
-      {A.showPanel && (
-        <AiConnectPanel scope="instance" onConnected={onConnected} prefill={connection?.prefill ?? null} />
-      )}
-      {replacing && (
-        <button type="button" onClick={cancelReplace} className={`${SETTINGS_BUTTON} self-start`}>
-          {t('common.cancel')}
-        </button>
-      )}
-    </div>
+    <DialogSection
+      icon={Unplug}
+      label={t('assistant.admin.connection')}
+      action={!live && <StatusPill>{t('assistant.admin.connectionNone')}</StatusPill>}
+    >
+      <div className="flex flex-col gap-2.5">
+        {!replacing && <LiveConnection A={A} />}
+        {A.showPanel && (
+          <AiConnectPanel scope="instance" onConnected={onConnected} prefill={connection?.prefill ?? null} />
+        )}
+        {replacing && (
+          <button type="button" onClick={cancelReplace} className={`${SETTINGS_BUTTON} self-start`}>
+            {t('common.cancel')}
+          </button>
+        )}
+      </div>
+    </DialogSection>
   );
 }
 
@@ -229,8 +227,6 @@ export default function AiSettingsDialog({
           labelId={labelId}
           eyebrow={t('admin.addons.ai.name')}
           title={t('admin.addons.ai.setup')}
-          sub={t('admin.addons.ai.dialogSub')}
-          subWraps
           onClose={onClose}
         />
       }
@@ -258,7 +254,11 @@ export default function AiSettingsDialog({
               {A.instancePays && <InstanceConnection A={A} />}
             </div>
           )}
-          {shown === 'assistant' && <AssistantLimits A={A} />}
+          {shown === 'assistant' && (
+            <DialogSection icon={Settings2} label={t('admin.addons.catalog.ai_assistant.name')}>
+              <AssistantLimits A={A} />
+            </DialogSection>
+          )}
           {shown === 'parsing' && parsing && (
             <ParsingSettings addon={parsing} A={A} onOpenConnection={() => setTab('connection')} />
           )}

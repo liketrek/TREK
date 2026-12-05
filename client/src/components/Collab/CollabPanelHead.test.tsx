@@ -16,7 +16,7 @@ describe('CollabPanelHead', () => {
     const { rerender } = render(<CollabPanelHead icon={StickyNote} title="Notes" count={0} />);
     expect(screen.queryByText('0')).toBeNull();
     rerender(<CollabPanelHead icon={StickyNote} title="Notes" />);
-    expect(screen.getByRole('heading', { name: 'Notes' }).parentElement?.querySelectorAll('span')).toHaveLength(0);
+    expect(screen.getByRole('heading', { name: 'Notes' }).parentElement?.querySelectorAll('span.rounded-full')).toHaveLength(0);
   });
 
   it('FE-COLLAB-PANELHEAD-003: its actions sit on the right and work', async () => {

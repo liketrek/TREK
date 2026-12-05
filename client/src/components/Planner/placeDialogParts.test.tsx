@@ -16,10 +16,10 @@ describe('placeDialogParts', () => {
     expect(screen.getByTestId('hint-icon')).toBeInTheDocument();
   });
 
-  it('FE-PLANNER-PLACEDLGPARTS-003: the column frame stretches with the dialog and clips its cards', () => {
-    expect(SIDE_COLUMN).toContain('self-stretch');
+  it('FE-PLANNER-PLACEDLGPARTS-003: the column frame caps its height and clips its cards', () => {
+    expect(SIDE_COLUMN).toContain('max-h-[60vh]');
     expect(SIDE_COLUMN).toContain('overflow-hidden');
-    expect(COLUMN_CARD).toContain('bg-surface-card');
+    expect(COLUMN_CARD).toContain('bg-surface-input');
   });
 
   it('FE-PLANNER-PLACEDLGPARTS-004: the white button dims when disabled', () => {

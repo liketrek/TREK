@@ -913,7 +913,7 @@ describe('PlaceInspector', () => {
 
   it('FE-PLANNER-INSPECTOR-044b: with upload but no files, the files row does not open to nothing', () => {
     render(<PlaceInspector {...defaultProps} files={[]} />);
-    const row = screen.getByRole('button', { name: 'Files' });
+    const row = screen.getByRole('button', { name: 'No files yet' });
     expect(row).toBeDisabled();
     expect(row).toHaveAttribute('aria-expanded', 'false');
   });
@@ -975,7 +975,8 @@ describe('PlaceInspector', () => {
     // clip the text with no scroll (issue #1195).
     expect(notes.length).toBe(2);
     for (const el of notes) {
-      expect((el.closest('section') as HTMLElement).className.split(/\s+/)).toContain('flex-none');
+      const section = el.closest('section');
+      expect(section?.closest('.flex-none')).toBeTruthy();
       expect(el.style.overflow).toBe('');
     }
   });
@@ -1816,17 +1817,19 @@ describe('PlaceInspector', () => {
         selectedAssignmentId={99}
         assignments={{ '1': assignmentInDay }}
         reservations={[buildReservation({ id: 610, title: 'Summit ticket', assignment_id: 99 })]}
+        onRate={vi.fn()}
         tripMembers={[{ id: 1, username: 'ada' }, { id: 2, username: 'bob' }]}
       />
     );
     for (const [label, content] of [['Description', 'Iron lady'], ['Notes', 'Bring cash'], ['Notes for this day', 'Early entry'], ['Bookings', 'Summit ticket'], ['Participants', 'ada'], ['Files', '']] as const) {
-      const section = screen.getByText(label, { selector: 'div' }).closest('section') as HTMLElement;
+      const section = screen.getByRole('heading', { name: label }).closest('section') as HTMLElement;
       expect(section).toBeTruthy();
       if (content) expect(within(section).getByText(content)).toBeTruthy();
     }
-    // Bookings and participants sit side by side from sm up.
-    const grid = screen.getByText('Bookings').closest('section')!.parentElement as HTMLElement;
-    expect(grid.className).toContain('sm:grid-cols-2');
+    const participants = screen.getByRole('heading', { name: 'Participants' }).closest('section');
+    const rating = screen.getByRole('heading', { name: 'Rating' }).closest('section');
+    expect(participants?.parentElement).toBe(rating?.parentElement);
+    expect(rating?.parentElement).toHaveClass('grid');
   });
 })
 

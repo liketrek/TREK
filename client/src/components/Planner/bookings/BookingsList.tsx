@@ -8,7 +8,7 @@ import { bookingSeats } from '../../../utils/flightLegs'
 import { TransitLegChips } from '../transitDisplay'
 import { displayTitle, parseMeta, type BookingGroup, type CostTotal } from './bookingsModel'
 import type { BookingFacts } from './bookingFacts'
-import { AirTrailPill, CountPill, EYEBROW, ReviewPill, RoundAction, StatusDot, TravelerStack, TypeTile, fs } from './bookingParts'
+import { AirTrailPill, BookingGroupHeading, BookingTypeMarker, ReviewPill, RoundAction, TravelerStack, fs } from './bookingParts'
 
 export interface BookingsListProps {
   groups: BookingGroup[]
@@ -22,7 +22,6 @@ export interface BookingsListProps {
   onSelect: (r: Reservation) => void
   onEdit: (r: Reservation) => void
   onDelete: (r: Reservation) => void
-  onToggleStatus: (r: Reservation) => void
 }
 
 /**
@@ -53,9 +52,7 @@ export default function BookingsList(p: BookingsListProps) {
             {g.label && (
               <button type="button" onClick={() => p.onToggleGroup(g.id)} onKeyDown={onNavigate} aria-expanded={open}
                 className="flex w-full items-center gap-2 bg-surface-secondary px-3.5 py-2.5 text-start">
-                <span className={EYEBROW} style={fs(10.5)}>{g.label}</span>
-                {g.sub && <span className="truncate font-geist font-medium text-content-muted" style={fs(11.5)}>{g.sub}</span>}
-                <CountPill>{g.items.length}</CountPill>
+                <BookingGroupHeading group={g} open={open} />
               </button>
             )}
             {open && g.items.map(r => (
@@ -98,10 +95,9 @@ function Row({ r, p, facts, files, costs, t, locale, onNavigate }: {
         if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.onSelect(r) }
         else onNavigate(e)
       }}
-      className={`group relative grid cursor-pointer grid-cols-[22px_32px_minmax(0,1fr)_minmax(118px,auto)_auto] items-center gap-3 border-t border-edge-faint px-3.5 py-2.5 first:border-t-0 hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface-hover ${selected ? 'bg-surface-hover shadow-[inset_3px_0_0_0_var(--text-primary)]' : ''}`}
+      className={`group relative grid cursor-pointer grid-cols-[32px_minmax(0,1fr)_minmax(118px,auto)_auto] items-center gap-3 border-t border-edge-faint px-3.5 py-2.5 first:border-t-0 hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface-hover ${selected ? 'bg-surface-hover shadow-[inset_3px_0_0_0_var(--text-primary)]' : ''}`}
     >
-      <StatusDot r={r} canToggle={p.canEdit} onToggle={() => p.onToggleStatus(r)} />
-      <TypeTile type={r.type} />
+      <BookingTypeMarker booking={r} />
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate font-semibold text-content" style={fs(13.5, 'body')}>{displayTitle(r)}</span>
@@ -128,15 +124,21 @@ function Row({ r, p, facts, files, costs, t, locale, onNavigate }: {
           </div>
         )}
       </div>
-      <div className="text-end tabular-nums">
-        <div className="font-geist text-content-faint" style={fs(11)}>{facts.day ? [facts.day.label, facts.day.date].filter(Boolean).join('  ') : t('reservations.undated')}</div>
-        {facts.time && <div className="font-semibold text-content" style={fs(12.5, 'body')}>{facts.time}</div>}
-      </div>
+      <BookingRowWhen day={facts.day} time={facts.time} undated={t('reservations.undated')} />
       <div className="flex items-center justify-end gap-1.5">
         <TravelerStack travelers={r.travelers || []} />
         {p.canEdit && <RoundAction label={t('common.edit')} onClick={() => p.onEdit(r)}><Pencil size={12} strokeWidth={2} /></RoundAction>}
         {p.canEdit && <RoundAction label={t('common.delete')} onClick={() => p.onDelete(r)} danger><Trash2 size={12} strokeWidth={2} /></RoundAction>}
       </div>
+    </div>
+  )
+}
+
+function BookingRowWhen({ day, time, undated }: Pick<BookingFacts, 'day' | 'time'> & { undated: string }) {
+  return (
+    <div className="text-end tabular-nums">
+      <div className="font-geist text-content-faint" style={fs(11)}>{day ? [day.label, day.date].filter(Boolean).join('  ') : undated}</div>
+      {time && <div className="font-semibold text-content" style={fs(12.5, 'body')}>{time}</div>}
     </div>
   )
 }

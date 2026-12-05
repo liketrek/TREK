@@ -92,7 +92,7 @@ function AdminPageDesktop(): React.ReactElement {
   return (
     <PageShell background="var(--bg-primary)">
       <HelpAnchor id={helpId} />
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        <div className="trek-desktop-panel w-full px-4 sm:px-6 lg:px-8 py-6">
           {/* Header: the page's bar, with the four counts as tiles on its right */}
           <SettingsHeader
             icon={Shield}

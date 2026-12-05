@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Lisa silt…',
+  'dashboard.tags.existing': 'Olemasolevad sildid',
+  'dashboard.tags.filter': 'Filtreeri sildi järgi',
+  'dashboard.tags.all': 'Kõik sildid',
+  'dashboard.tags.empty': 'Selles vaates pole selle sildiga reise.',
   'dashboard.title': 'Minu reisid',
   'dashboard.subtitle.loading': 'Reiside laadimine...',
   'dashboard.subtitle.trips': '{count} reisi ({archived} arhiveeritud)',
@@ -181,7 +186,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'ALGAB TÄNA',
   'dashboard.hero.badgeTomorrow': 'HOMME',
   'dashboard.hero.badgeNext': 'JÄRGMISENA',
-  'dashboard.hero.badgeRecent': 'HILJUTINE',
   'dashboard.hero.tripDates': 'Reisi kuupäevad',
   'dashboard.hero.noDates': 'Kuupäevad lahtised',
   'dashboard.hero.travelers': '{count} reisijat',

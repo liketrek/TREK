@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import {
+import { Wrench, Link, Info,
   Blocks, AlertTriangle, RefreshCw, Trash2, Download, Bug, ShieldCheck, UploadCloud,
   ArrowUpCircle, ExternalLink, Check, Search, Link2, KeyRound, ShieldAlert,
   SlidersHorizontal, CircleDot, Database,
@@ -711,7 +711,7 @@ function InstanceSettingsDialog({ settings, t }: { settings: ReturnType<typeof u
         )
       })}
       {form.actions.length > 0 && (
-        <DialogSection label={t('admin.plugins.actions')}>
+        <DialogSection icon={SlidersHorizontal} label={t('admin.plugins.actions')}>
           {!form.active && <SettingsHint className="mb-2">{t('admin.plugins.actions.inactive')}</SettingsHint>}
           <SettingRows>
             {form.actions.map(a => {
@@ -826,7 +826,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
       )}
 
       {manifest && (
-        <DialogSection label={t('admin.plugins.accessTitle')}>
+        <DialogSection icon={ShieldCheck} label={t('admin.plugins.accessTitle')}>
           {access.length === 0 && !permissions.includes('db:own') ? (
             <SettingsHint>{t('admin.plugins.noAccess')}</SettingsHint>
           ) : (
@@ -847,7 +847,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
           this dialog shows it. An admin approving the grant should read the
           names and descriptions first, not discover them in a chat. */}
       {manifest && (manifest.capabilities?.mcpTools?.length ?? 0) > 0 && (
-        <DialogSection label={t('admin.plugins.mcpToolsTitle')}>
+        <DialogSection icon={Wrench} label={t('admin.plugins.mcpToolsTitle')}>
           <DialogList>
             {(manifest.capabilities?.mcpTools ?? []).map(tool => (
               <DialogListItem key={tool.name} icon={<Bot size={14} />}>
@@ -869,7 +869,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
         itemClassName="text-content-secondary text-[length:calc(13px*var(--fs-scale-body,1))]" />
 
       {manifest && (egress.length > 0 || manifest.operatorEgress) && (
-        <DialogSection label={t('admin.plugins.connectsTitle')}>
+        <DialogSection icon={Link} label={t('admin.plugins.connectsTitle')}>
           <div className="flex flex-wrap items-center gap-1.5">
             {egress.map(h => (
               <code key={h} className="rounded-full bg-info-soft px-2.5 py-1 font-mono text-info" style={fs(11.5)}>{h}</code>
@@ -887,7 +887,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
       )}
 
       {manifest && settings.length > 0 && (
-        <DialogSection label={t('admin.plugins.setupTitle')}>
+        <DialogSection icon={SlidersHorizontal} label={t('admin.plugins.setupTitle')}>
           <DialogList>
             {settings.map(s => (
               <DialogListItem key={s.key}
@@ -904,7 +904,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
         </DialogSection>
       )}
 
-      <DialogSection label={t('admin.plugins.detailsTitle')}>
+      <DialogSection icon={Info} label={t('admin.plugins.detailsTitle')}>
         <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
           {item.latest && <Meta k={t('admin.plugins.metaVersion')} v={`v${item.latest}`} />}
           {sizeKb !== null && <Meta k={t('admin.plugins.metaSize')} v={`${sizeKb} KB`} />}
@@ -923,7 +923,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
       {/* Every published version, installable individually. The compat verdict per
           version is SERVER-computed — an incompatible one is explained, never offered. */}
       {(detail?.versions?.length ?? 0) > 1 && (
-        <DialogSection label={t('admin.plugins.versionsTitle')}>
+        <DialogSection icon={History} label={t('admin.plugins.versionsTitle')}>
           <DialogList>
             {detail!.versions!.map(v => (
               <DialogListItem key={v.version}
@@ -1105,7 +1105,7 @@ function UpdateConsentDialog({ data, unsigned, t, onApprove, onLater }: {
           this informs, it does not block. */}
       {unsigned && <WarnNote icon={<ShieldAlert size={13} />}>{t('admin.plugins.sig.consentUnsigned')}</WarnNote>}
       {data.newPermissions.length > 0 && (
-        <DialogSection label={t('admin.plugins.updateNewPermissions')}>
+        <DialogSection icon={ShieldCheck} label={t('admin.plugins.updateNewPermissions')}>
           <DialogList>
             {data.newPermissions.map(perm => (
               <DialogListItem key={perm} icon={<Check size={14} className="text-warning" />}><PermLabel perm={perm} t={t} /></DialogListItem>
@@ -1114,7 +1114,7 @@ function UpdateConsentDialog({ data, unsigned, t, onApprove, onLater }: {
         </DialogSection>
       )}
       {data.newEgress.length > 0 && (
-        <DialogSection label={t('admin.plugins.updateNewEgress')}>
+        <DialogSection icon={Globe} label={t('admin.plugins.updateNewEgress')}>
           <div className="flex flex-wrap gap-1.5">
             {data.newEgress.map(host => (
               <code key={host} className="rounded-full bg-info-soft px-2.5 py-1 font-mono text-info" style={fs(11.5)}>{host}</code>

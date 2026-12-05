@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': '설명 및 메모',
+  'places.formContactSection': '연락처 및 파일',
   'places.addPlace': '장소/활동 추가',
   'places.addToSelectedDay': '열린 날짜에 추가',
   'places.addPlaceShort': '새 장소',

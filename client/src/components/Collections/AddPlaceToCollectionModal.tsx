@@ -2,7 +2,7 @@ import React, { useId, useRef } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
-import { Bookmark, Search, MapPin, MapPinned, Loader2, Trash2, Check, X } from 'lucide-react'
+import { Text, Link, Bookmark, Search, MapPin, MapPinned, Loader2, Trash2, Check, X } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { AddRowButton, EditorField, INPUT, Segmented, TEXTAREA } from '../shared/dialogParts'
 import NoteFormatToolbar from '../shared/NoteFormatToolbar'
@@ -176,7 +176,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
         />
       </EditorField>
 
-      <DialogSection
+      <DialogSection icon={Text}
         label={<label htmlFor={`${fieldId}-description`}>{t('collections.description')}</label>}
         action={<NoteFormatToolbar textareaRef={descRef} onChange={setDescription} compact customTooltips />}
       >
@@ -196,7 +196,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
         )}
       </DialogSection>
 
-      <DialogSection label={t('collections.links')}>
+      <DialogSection icon={Link} label={t('collections.links')}>
         <div className="flex flex-col gap-2">
           {links.map((l, i) => (
             <div key={i} className="flex items-center gap-2">

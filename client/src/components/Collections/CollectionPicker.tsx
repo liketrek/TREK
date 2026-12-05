@@ -228,7 +228,7 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
     // of different widths flanking one form read as a mistake rather than a
     // hierarchy, and neither of them is the more important one.
     <aside className={`${SIDE_COLUMN} sm:w-80`}>
-      <ColumnHead icon={<Bookmark size={13} strokeWidth={2.2} />}>{t('collections.picker.title')}</ColumnHead>
+      <ColumnHead icon={<Bookmark size={16} strokeWidth={2} />}>{t('collections.picker.title')}</ColumnHead>
       <div className="flex flex-none flex-col gap-2 px-3 pb-2.5">
         <EditorField label={t('common.search')} htmlFor={searchId}>
           <div className="relative">

@@ -1,0 +1,294 @@
+.roadtrip-rail-scroll[data-fade-top] {
+  mask-image: linear-gradient(to bottom, transparent, currentColor 18px);
+}
+
+.trek-select-search {
+  position: relative;
+  padding: 6px 6px 2px;
+}
+.trek-select-search > svg {
+  display: none;
+}
+.trek-dialog-section-icon {
+  display: none;
+}
+
+/* The default desktop palette mirrors the matte surfaces of mobile sheets. */
+@media (min-width: 768px) and (min-height: 501px),
+  (min-width: 768px) and (pointer: fine),
+  (min-width: 768px) and (pointer: none) {
+  html:not(.dark, [data-scheme], [data-native-app])
+    :where(
+      .trek-modal-enter,
+      [role='dialog'],
+      [role='alertdialog'],
+      .trek-select-menu,
+      .trek-control-popover,
+      .trek-desktop-panel
+    ) {
+    --bg-card: #f7f7f7;
+    --bg-secondary: #eeeeee;
+    --bg-tertiary: #e9e9e9;
+    --bg-input: #ffffff;
+    --bg-hover: #e7e7e7;
+    --bg-selected: #e4e4e4;
+    --text-primary: #101013;
+    --text-secondary: #353535;
+    --text-muted: #595959;
+    --text-faint: #666666;
+    --border-primary: #dddddd;
+    --border-secondary: #e5e5e5;
+    --border-faint: #dedede;
+    --accent: var(--text-primary);
+    --accent-on: var(--accent);
+    --accent-hover: #313131;
+    --accent-subtle: var(--bg-secondary);
+    --bg-inverse: var(--text-primary);
+    --scrollbar-track: #f0f0f0;
+    --scrollbar-thumb: #cccccc;
+    --scrollbar-hover: #999999;
+  }
+
+  html.dark:not([data-scheme], [data-native-app])
+    :where(
+      .trek-modal-enter,
+      [role='dialog'],
+      [role='alertdialog'],
+      .trek-select-menu,
+      .trek-control-popover,
+      .trek-desktop-panel
+    ) {
+    --bg-card: #181818;
+    --bg-secondary: #222222;
+    --bg-tertiary: #2a2a2a;
+    --bg-input: #191919;
+    --bg-hover: #2e2e2e;
+    --bg-selected: #343434;
+    --text-primary: #f5f5f5;
+    --text-secondary: #dddddd;
+    --text-muted: #bbbbbb;
+    --text-faint: #aaaaaa;
+    --border-primary: #393939;
+    --border-secondary: #333333;
+    --border-faint: #353535;
+    --accent: var(--text-primary);
+    --accent-on: var(--accent);
+    --accent-hover: #dadada;
+    --accent-subtle: var(--bg-secondary);
+    --bg-inverse: var(--text-primary);
+    --scrollbar-track: #202020;
+    --scrollbar-thumb: #626262;
+    --scrollbar-hover: #808080;
+  }
+
+  html:not([data-scheme], [data-native-app]) .trek-desktop-panel {
+    --bg-card: var(--bg-input);
+    --bg-tertiary: var(--bg-secondary);
+  }
+
+  html:not([data-native-app]) .trek-control-popover {
+    --control-popover-radius: 14px;
+    --context-menu-padding: 6px;
+    --context-menu-item-radius: 8px;
+    --context-menu-item-size: 13px;
+    --context-menu-item-height: 36px;
+  }
+
+  html:not([data-native-app]) .trek-control-popover button:focus-visible {
+    outline: 2px solid var(--text-muted);
+    outline-offset: -2px;
+  }
+
+  html:not([data-native-app]) .trek-select-menu {
+    --select-menu-radius: 14px;
+    --select-option-radius: 8px;
+    --select-option-padding: 7px 10px;
+    --select-search-padding: 8px 10px;
+    --select-search-size: 13px;
+    --select-search-bg: var(--bg-input);
+    --select-selected-bg: var(--bg-selected);
+    padding: 6px;
+  }
+
+  html:not([data-native-app]) .trek-select-menu .trek-select-search {
+    --select-search-padding: 8px 10px 8px 32px;
+    padding: 0 0 6px;
+  }
+
+  html:not([data-native-app]) .trek-select-menu .trek-select-search > svg {
+    position: absolute;
+    inset-inline-start: 10px;
+    top: 10px;
+    display: block;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  html:not([data-native-app]) .trek-select-menu .trek-select-search input {
+    padding-inline: 32px 10px;
+  }
+  html:not([data-native-app]) .trek-select-menu .trek-select-search input::placeholder {
+    color: var(--text-faint);
+  }
+  html:not([data-native-app]) .trek-select-menu .trek-select-options {
+    border-radius: 10px;
+    background: var(--bg-input);
+    scrollbar-gutter: stable;
+  }
+  html:not([data-native-app]) .trek-select-menu [data-select-option] {
+    min-height: 36px;
+  }
+  html:not([data-native-app]) .trek-select-menu [data-select-option][aria-pressed='true'] {
+    font-weight: 600;
+  }
+  html:not([data-native-app]) .trek-select-menu :is(input, [data-select-option]):focus-visible {
+    box-shadow: inset 0 0 0 1px var(--text-muted);
+  }
+
+  html:not([data-native-app])
+    :where(.trek-modal-enter, [role='dialog'], [role='alertdialog'], .trek-tour-panel, .trek-place-inspector-body)
+    :is(.trek-dialog-field-label, .trek-dialog-section-label) {
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: calc(12px * var(--fs-scale-body, 1));
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  html:not([data-native-app])
+    :where(.trek-modal-enter, [role='dialog'], .trek-tour-panel)
+    :is(.trek-form-control, [data-field-trigger]) {
+    min-height: var(--form-control-min-height, 40px);
+    font-size: calc(13px * var(--fs-scale-body, 1));
+  }
+
+  html:not([data-native-app]) :where(.trek-modal-enter, [role='dialog']) .trek-form-chip {
+    min-height: 34px;
+    padding-block: 0;
+    font-size: calc(12px * var(--fs-scale-body, 1));
+  }
+
+  html:not([data-native-app]) :where(.trek-modal-enter, [role='dialog']) .trek-form-square {
+    width: 40px;
+    height: 40px;
+  }
+
+  html:not([data-native-app])
+    :where(.trek-modal-enter, [role='dialog'], [role='alertdialog'], .trek-dialog-footer, .trek-tour-panel)
+    [data-dialog-action] {
+    min-height: 40px;
+    padding-inline: 16px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .trek-tour-panel .font-geist {
+    font-family: inherit;
+  }
+  .trek-tour-panel .trek-tour-rail-head {
+    align-items: center;
+  }
+  .trek-tour-panel .trek-tour-rail-title h2 {
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+  .trek-tour-panel .trek-tour-rail-title {
+    padding-block-start: 0;
+  }
+  .trek-tour-panel .trek-tour-card {
+    background: var(--bg-secondary);
+  }
+  .trek-tour-panel .trek-tour-card-heading {
+    border-bottom-color: var(--border-faint);
+  }
+  .trek-tour-panel .trek-tour-card-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--bg-input);
+  }
+  .trek-tour-panel .trek-tour-icon-action,
+  .trek-tour-panel .trek-tour-editor-toolbar > button,
+  .trek-tour-panel .trek-tour-retry {
+    border-radius: 999px;
+    background: var(--bg-input);
+    color: var(--text-muted);
+  }
+  .trek-tour-panel .trek-tour-icon-action:enabled:hover,
+  .trek-tour-panel .trek-tour-editor-toolbar > button:enabled:hover,
+  .trek-tour-panel .trek-tour-retry:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .trek-tour-panel .trek-tour-count {
+    display: grid;
+    min-width: 24px;
+    min-height: 24px;
+    place-items: center;
+    padding-inline: 5px;
+    border-radius: 999px;
+    background: var(--bg-input);
+  }
+  .trek-tour-panel .trek-tour-waypoints {
+    margin-inline: 0;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--bg-input);
+  }
+
+  html:not([data-native-app]) .trek-dialog-footer [data-dialog-icon-action] {
+    width: 40px;
+    height: 40px;
+  }
+
+  html:not([data-native-app]) .trek-dialog-footer > [data-dialog-action='secondary'] {
+    background: var(--bg-secondary);
+    box-shadow: none;
+  }
+
+  html:not([data-native-app]) .trek-dialog-footer > [data-dialog-action='secondary']:hover {
+    background: var(--bg-tertiary);
+  }
+
+  html:not([data-native-app])
+    :where(.trek-modal-enter, [role='dialog'], .trek-place-inspector-body)
+    .trek-dialog-section {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border-faint);
+    border-radius: 14px;
+    background: var(--bg-secondary);
+  }
+
+  html:not([data-native-app])
+    :where(.trek-modal-enter, [role='dialog'], .trek-place-inspector-body)
+    .trek-dialog-section-head[data-section-icon] {
+    min-height: 32px;
+    height: auto;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  html:not([data-native-app])
+    :where(.trek-modal-enter, [role='dialog'], .trek-place-inspector-body)
+    .trek-dialog-section-head[data-section-icon]
+    .trek-dialog-section-icon {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--bg-input);
+    color: var(--text-muted);
+  }
+
+  html:not([data-native-app])
+    :where(.trek-modal-enter, [role='dialog'], .trek-place-inspector-body)
+    .trek-dialog-section-head[data-section-icon]
+    .trek-dialog-section-label {
+    font-size: calc(14px * var(--fs-scale-body, 1));
+    font-weight: 600;
+  }
+}

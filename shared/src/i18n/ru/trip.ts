@@ -124,11 +124,8 @@ const trip: TranslationStrings = {
     'Включайте и выключайте функции только для этой поездки. Это действует для всех участников.',
   'trip.addons.thisTripOnly': 'Только эта поездка',
   'trip.form.coverTitle': 'Обложка',
-  'trip.form.coverHint': 'Показывается на карточке поездки и вверху планировщика.',
   'trip.form.aboutTitle': 'Название и описание',
-  'trip.form.aboutHint': 'Как называется поездка и о чём она.',
   'trip.form.whenTitle': 'Даты и валюта',
-  'trip.form.whenHint': 'Когда поездка, в какой валюте платите и когда придёт напоминание.',
   'trip.tabs.journal': 'Дневник',
   'trip.journal.title': 'Дневник',
   'trip.journal.hint':

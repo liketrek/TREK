@@ -55,7 +55,7 @@ describe('CollabLinks', () => {
     render(<CollabLinks tripId={1} />);
     const heading = await screen.findByRole('heading', { level: 3 });
     expect(heading).toHaveTextContent(/links/i);
-    expect(heading).toHaveClass('uppercase');
+    expect(heading).toHaveClass('font-semibold');
     expect(screen.getByRole('button', { name: /add link|collab\.links\.add/i })).toBeInTheDocument();
   });
 

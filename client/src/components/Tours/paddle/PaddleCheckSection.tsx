@@ -1,4 +1,5 @@
 import type { TourListItem } from '@trek/shared';
+import { Waves } from 'lucide-react';
 import { useTranslation } from '../../../i18n';
 import { BOX } from '../../Planner/bookings/bookingParts';
 import { DialogSection } from '../../shared/DialogShell';
@@ -21,7 +22,7 @@ export function PaddleCheckSection({ tour }: { tour: TourListItem }) {
     );
   }
   return (
-    <DialogSection className="flex-none" label={t('tours.paddle.check.title')}>
+    <DialogSection icon={Waves} className="flex-none" label={t('tours.paddle.check.title')}>
       <div className="flex flex-col gap-2">
         <div data-testid="paddle-check-summary" className={`${BOX} flex flex-col gap-2 px-3 py-2.5`}>
           <div className="flex flex-wrap items-center gap-1">

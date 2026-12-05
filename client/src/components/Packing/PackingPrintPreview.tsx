@@ -1,6 +1,6 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import { Printer } from 'lucide-react'
-import Modal from '../shared/Modal'
+import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../shared/DialogShell'
 import { useTranslation } from '../../i18n'
 
 interface PackingPrintPreviewProps {
@@ -19,27 +19,35 @@ interface PackingPrintPreviewProps {
  */
 export default function PackingPrintPreview({ html, title, onClose }: PackingPrintPreviewProps) {
   const { t } = useTranslation()
+  const labelId = useId()
   const frameRef = useRef<HTMLIFrameElement>(null)
   return (
-    <Modal
-      isOpen={html != null}
+    <DialogShell
+      open={html != null}
       onClose={onClose}
-      title={title}
-      size="3xl"
+      labelledBy={labelId}
+      width="wide"
+      header={(
+        <DialogHeader
+          tile={<DialogTile><Printer size={20} className="text-content-muted" /></DialogTile>}
+          tint={NEUTRAL_TINT}
+          labelId={labelId}
+          onClose={onClose}
+          title={title}
+        />
+      )}
       footer={(
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg border border-edge px-4 py-2 text-body text-content-muted hover:bg-surface-hover">
-            {t('common.close')}
-          </button>
-          <button
-            type="button"
+        <DialogFooter>
+          <FooterSpacer />
+          <DialogButton onClick={onClose}>{t('common.close')}</DialogButton>
+          <DialogButton
+            variant="primary"
             onClick={() => frameRef.current?.contentWindow?.print()}
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-body font-medium text-accent-text hover:bg-accent-hover"
+            icon={<Printer size={15} strokeWidth={2.2} />}
           >
-            <Printer size={15} strokeWidth={2.2} />
             {t('packing.exportPrint')}
-          </button>
-        </div>
+          </DialogButton>
+        </DialogFooter>
       )}
     >
       {html != null && (
@@ -51,6 +59,6 @@ export default function PackingPrintPreview({ html, title, onClose }: PackingPri
           className="block h-[62vh] w-full rounded-lg border border-edge"
         />
       )}
-    </Modal>
+    </DialogShell>
   )
 }

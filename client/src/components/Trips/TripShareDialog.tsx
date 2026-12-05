@@ -46,7 +46,7 @@ interface Ask {
 }
 
 const COUNT = 'rounded-full bg-surface-tertiary px-2 py-[2px] font-geist font-bold text-content-muted'
-const ROWS = 'flex flex-col gap-0.5 rounded-[14px] border border-edge-faint bg-surface-secondary p-1.5'
+const ROWS = 'flex flex-col gap-0.5 rounded-[14px] border border-edge-faint p-1.5'
 const ROW = 'flex min-h-[48px] items-center gap-3 rounded-[10px] px-2.5 py-1.5 hover:bg-surface-card'
 const BADGE = 'inline-flex flex-none items-center gap-1 rounded-full px-2 py-[2px] font-semibold'
 /**
@@ -212,7 +212,7 @@ function AreaPanel({ area, shown, titled, children }: { area: (typeof AREAS)[num
 function InviteUser({ m }: { m: TripMembersState }) {
   const { t } = useTranslation()
   return (
-    <DialogSection label={t('members.inviteUser')}>
+    <DialogSection icon={UserPlus} label={t('members.inviteUser')}>
       <div className="flex items-center gap-2">
         <CustomSelect
           value={m.selectedUserId}
@@ -262,13 +262,13 @@ function SectionLabel({ text, count }: { text: string; count?: number }) {
 function MembersList({ m, onAsk }: { m: TripMembersState; onAsk: (ask: Ask) => void }) {
   const { t } = useTranslation()
   return (
-    <DialogSection label={<SectionLabel text={t('members.access')} count={m.loading ? undefined : m.realMembers.length} />}>
+    <DialogSection icon={Users} label={<SectionLabel text={t('members.access')} count={m.loading ? undefined : m.realMembers.length} />}>
       {m.loading ? (
-        <div className={ROWS}>
+        <div className={`${ROWS} bg-surface-input`}>
           {[1, 2].map(i => <div key={i} className="h-12 animate-pulse rounded-[10px] bg-surface-tertiary" />)}
         </div>
       ) : (
-        <div className={ROWS}>
+        <div className={`${ROWS} bg-surface-input`}>
           {m.realMembers.map(member => {
             const isSelf = member.id === m.user?.id
             const isOwner = member.role === 'owner'
@@ -320,10 +320,10 @@ function MembersList({ m, onAsk }: { m: TripMembersState; onAsk: (ask: Ask) => v
 function GuestsList({ m, onAsk }: { m: TripMembersState; onAsk: (ask: Ask) => void }) {
   const { t } = useTranslation()
   return (
-    <DialogSection label={<SectionLabel text={t('members.guests')} count={m.guests.length || undefined} />}>
+    <DialogSection icon={Users} label={<SectionLabel text={t('members.guests')} count={m.guests.length || undefined} />}>
       <p className="m-0 mb-2.5 leading-normal text-content-faint" style={fs(11.5)}>{t('members.guestsHint')}</p>
       {m.guests.length > 0 && (
-        <div className={`${ROWS} mb-2.5`}>
+        <div className={`${ROWS} mb-2.5 bg-surface-secondary`}>
           {m.guests.map(g => (
             <div key={g.id} className={ROW}>
               <TripMemberAvatar username={g.username} avatarUrl={null} />
@@ -434,10 +434,10 @@ function TripAddonsList({ tripId }: { tripId: number }) {
   const { rows, loading } = useTripAddonRows(tripId)
   if (loading) return <div className="h-[120px] animate-pulse rounded-[14px] bg-surface-secondary" />
   return (
-    <div className={ROWS}>
+    <div className={`${ROWS} bg-surface-secondary`}>
       {rows.map(row => (
         <div key={row.id} className={ROW}>
-          <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-surface-tertiary ${row.enabled ? 'text-content' : 'text-content-faint'}`}>
+          <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-surface-input ${row.enabled ? 'text-content' : 'text-content-faint'}`}>
             <row.Icon size={16} strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1">
@@ -485,7 +485,7 @@ function PublicLink({ tripId }: { tripId: number }) {
           </div>
         </>
       ) : (
-        <AddRowButton onClick={() => void link.create()}>{t('share.createLink')}</AddRowButton>
+        <AddRowButton raised onClick={() => void link.create()}>{t('share.createLink')}</AddRowButton>
       )}
     </LinkCard>
   )
@@ -511,7 +511,7 @@ function InviteLink({ tripId }: { tripId: number }) {
           </div>
         </>
       ) : (
-        <AddRowButton onClick={() => void link.create()} disabled={link.busy}>{t('trip.invite.create')}</AddRowButton>
+        <AddRowButton raised onClick={() => void link.create()} disabled={link.busy}>{t('trip.invite.create')}</AddRowButton>
       )}
     </LinkCard>
   )

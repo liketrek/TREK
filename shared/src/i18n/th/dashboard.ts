@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'เพิ่มแท็ก…',
+  'dashboard.tags.existing': 'แท็กที่มีอยู่',
+  'dashboard.tags.filter': 'กรองตามแท็ก',
+  'dashboard.tags.all': 'แท็กทั้งหมด',
+  'dashboard.tags.empty': 'ไม่มีทริปที่ใช้แท็กนี้ในมุมมองนี้',
   'dashboard.title': 'การเดินทางของฉัน',
   'dashboard.subtitle.loading': 'กำลังโหลดการเดินทาง...',
   'dashboard.subtitle.trips': '{count} ทริป (เก็บถาวรแล้ว {archived} ทริป)',
@@ -164,7 +169,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'เริ่มวันนี้',
   'dashboard.hero.badgeTomorrow': 'พรุ่งนี้',
   'dashboard.hero.badgeNext': 'ถัดไป',
-  'dashboard.hero.badgeRecent': 'ล่าสุด',
   'dashboard.hero.tripDates': 'วันเดินทาง',
   'dashboard.hero.noDates': 'ยังไม่กำหนดวัน',
   'dashboard.hero.travelers': 'นักเดินทาง {count} คน',

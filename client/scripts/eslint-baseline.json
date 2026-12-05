@@ -12,7 +12,7 @@
     "react-hooks/set-state-in-effect": 188,
     "@typescript-eslint/no-floating-promises": 156,
     "react-hooks/exhaustive-deps": 112,
-    "@typescript-eslint/no-unused-vars": 95,
+    "@typescript-eslint/no-unused-vars": 92,
     "react-hooks/immutability": 26,
     "max-lines-per-function": 125,
     "react-hooks/static-components": 34,
@@ -35,7 +35,7 @@
   },
   "tests": {
     "@typescript-eslint/no-explicit-any": 484,
-    "@typescript-eslint/no-non-null-assertion": 1845,
+    "@typescript-eslint/no-non-null-assertion": 1844,
     "@typescript-eslint/no-misused-promises": 22,
     "@typescript-eslint/no-unused-vars": 48,
     "@typescript-eslint/no-floating-promises": 33,

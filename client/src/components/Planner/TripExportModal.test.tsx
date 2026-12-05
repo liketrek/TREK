@@ -86,7 +86,6 @@ describe('TripExportModal', () => {
   it('FE-PLANNER-EXPORTMODAL-002: open, every export sits in its own section', () => {
     render(<TripExportModal {...makeProps()} />)
     expect(screen.getByRole('dialog', { name: 'dayplan.export' })).toBeInTheDocument()
-    expect(screen.getByText('dayplan.exportIntro')).toBeInTheDocument()
     expect(screen.getByText('dayplan.exportDocument')).toBeInTheDocument()
     expect(screen.getByText('dayplan.exportCalendar')).toBeInTheDocument()
     // The format stands beside the plain-language heading as a pill, not behind a "·".

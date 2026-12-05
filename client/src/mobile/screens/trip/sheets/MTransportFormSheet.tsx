@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Plus, TrainFront, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, TrainFront, X } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import { MBookingCodeStatus, MBookingNotes, MBookingTravelers, MBookingTypeOptions, MRouteStopCard } from './MBookingFields'
 import { useTripAddonEnabled } from '../../../../store/tripAddonsStore'
@@ -21,6 +21,7 @@ import { expenseRequestAfterSave, travelerIdsOf, filesNeedConnection, type Booki
 import { useBookingFollowUp } from '../../../../components/Planner/useBookingFollowUp'
 import { useBookingExpenseIntent } from '../../../../components/Planner/useBookingExpenseIntent'
 import { Eyebrow, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection } from './PlSheetChrome'
+import { AddRouteStop } from '../../../../components/Planner/AddRouteStop'
 import MBookingFilesCosts from './MBookingFilesCosts'
 import type { Reservation } from '../../../../types'
 import type { BookingReviewDraft } from '../../../../components/Planner/parsedItemToDraft'
@@ -312,6 +313,7 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
                         </MRouteStopCard>
                         {!isLast && (
                           <AddRouteStop
+                            mobile
                             onClick={() => setWaypoints(prev => [...prev.slice(0, i + 1), emptyWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}
                             label={t('reservations.layover.addStop')}
                           />
@@ -374,6 +376,7 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
                         </MRouteStopCard>
                         {!isLast && (
                           <AddRouteStop
+                            mobile
                             onClick={() => setTrainWaypoints(prev => [...prev.slice(0, i + 1), emptyStationWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}
                             label={t(cruise ? 'reservations.cruise.addPort' : 'reservations.layover.addStop')}
                           />
@@ -448,6 +451,7 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
                         </div>
                       ))}
                       <AddRouteStop
+                        mobile
                         onClick={() => setCarStops(prev => [...prev, emptyCarStop()])}
                         label={t('reservations.layover.addStop')}
                       />
@@ -525,20 +529,5 @@ export default function MTransportFormSheet({ planner, onOpenExpense }: MTranspo
         />
       )}
     </MSheet>
-  )
-}
-
-function AddRouteStop({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-1.5 text-start text-control font-medium text-m-ink active:bg-m-ic"
-    >
-      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-m-ic text-m-muted">
-        <Plus size={16} strokeWidth={2} aria-hidden />
-      </span>
-      {label}
-    </button>
   )
 }

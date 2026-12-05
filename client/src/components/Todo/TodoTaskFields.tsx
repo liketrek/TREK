@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Flag, ListPlus, Plus, User } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import { CalendarDays, Flag, List, ListPlus, Plus, Text, User, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { avatarSrc } from '../../utils/avatarSrc'
 import CustomSelect from '../shared/CustomSelect'
@@ -7,7 +7,8 @@ import { CustomDatePicker } from '../shared/CustomDateTimePicker'
 import NameDialog from '../shared/NameDialog'
 import { Tooltip } from '../shared/Tooltip'
 import MarkdownEditable from '../shared/MarkdownEditable'
-import { GRID_2, LABEL, TEXTAREA } from '../shared/dialogParts'
+import { DialogSection } from '../shared/DialogShell'
+import { GRID_2, TEXTAREA } from '../shared/dialogParts'
 import { PRIO_CONFIG, katColor, taskInputStyle, taskLabelClass, type Member, type TaskFieldValues } from './todoListModel'
 
 interface TodoTaskFieldsProps {
@@ -16,14 +17,13 @@ interface TodoTaskFieldsProps {
   categories: string[]
   members: Member[]
   canEdit?: boolean
-  /** 'dialog' draws the fields like the planner's dialogs: small caps labels, list and due date side by side. */
+  /** 'dialog' draws the fields like the planner's dialogs: icon headings, list and due date side by side. */
   variant?: 'pane' | 'dialog'
 }
 
 /**
  * The fields a task is made of, shared by the detail pane and the new-task
- * dialog so both read and behave the same: description, priority as one
- * segmented track, the list (a new one is named in a dialog), the due date and
+ * dialog: description, priority, the list (a new one is named in a dialog), the due date and
  * who does it.
  */
 export default function TodoTaskFields({ values, onChange, categories, members, canEdit = true, variant = 'pane' }: TodoTaskFieldsProps) {
@@ -32,7 +32,13 @@ export default function TodoTaskFields({ values, onChange, categories, members, 
   const [listName, setListName] = useState('')
   const { desc, priority, category, dueDate, assignedUserId } = values
   const dialog = variant === 'dialog'
-  const labelClass = dialog ? LABEL : taskLabelClass
+  const descriptionId = useId()
+  const field = (icon: LucideIcon, label: string, controls: ReactNode, htmlFor?: string) => {
+    const fieldLabel = <label className={dialog ? undefined : taskLabelClass} htmlFor={htmlFor}>{label}</label>
+    return dialog
+      ? <DialogSection icon={icon} label={fieldLabel}>{controls}</DialogSection>
+      : <div>{fieldLabel}{controls}</div>
+  }
 
   const confirmList = () => {
     const name = listName.trim()
@@ -42,77 +48,77 @@ export default function TodoTaskFields({ values, onChange, categories, members, 
     setListName('')
   }
 
-  const listField = (
-    <div>
-      <label className={labelClass}>{t('todo.detail.category')}</label>
-      <div style={{ display: 'flex', gap: 6 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <CustomSelect
-            value={category}
-            onChange={v => onChange({ category: String(v) })}
-            options={[
-              { value: '', label: t('todo.noCategory') },
-              ...categories.map(c => ({
-                value: c, label: c,
-                icon: <span style={{ width: 8, height: 8, borderRadius: '50%', background: katColor(c, categories), display: 'inline-block' }} />,
-              })),
-              ...(category && !categories.includes(category) ? [{
-                value: category, label: `${category} (${t('todo.newCategoryLabel')})`,
-                icon: <span style={{ width: 8, height: 8, borderRadius: '50%', background: katColor(category, categories), display: 'inline-block' }} />,
-              }] : []),
-            ]}
-            placeholder={t('todo.noCategory')}
-            size="sm"
-            disabled={!canEdit}
-          />
-        </div>
-        {canEdit && (
-          <Tooltip label={t('todo.addCategory')}>
-            <button type="button" onClick={() => setNamingList(true)} aria-label={t('todo.addCategory')}
-              style={{ width: 36, flexShrink: 0, background: 'var(--bg-tertiary)', border: 'none', borderRadius: 10, cursor: 'pointer', color: 'var(--text-muted)', display: 'grid', placeItems: 'center' }}>
-              <Plus size={14} />
-            </button>
-          </Tooltip>
-        )}
+  const listField = field(
+    List,
+    t('todo.detail.category'),
+    <div className="flex items-start gap-1.5">
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <CustomSelect
+          value={category}
+          onChange={v => onChange({ category: String(v) })}
+          options={[
+            { value: '', label: t('todo.noCategory') },
+            ...categories.map(c => ({
+              value: c, label: c,
+              icon: <span style={{ width: 8, height: 8, borderRadius: '50%', background: katColor(c, categories), display: 'inline-block' }} />,
+            })),
+            ...(category && !categories.includes(category) ? [{
+              value: category, label: `${category} (${t('todo.newCategoryLabel')})`,
+              icon: <span style={{ width: 8, height: 8, borderRadius: '50%', background: katColor(category, categories), display: 'inline-block' }} />,
+            }] : []),
+          ]}
+          placeholder={t('todo.noCategory')}
+          size="sm"
+          disabled={!canEdit}
+        />
       </div>
-    </div>
+      {canEdit && (
+        <Tooltip label={t('todo.addCategory')}>
+          <button type="button" onClick={() => setNamingList(true)} aria-label={t('todo.addCategory')}
+            className={dialog
+              ? 'trek-form-square grid flex-none place-items-center rounded-[10px] border border-edge bg-surface-input text-content-muted hover:bg-surface-hover'
+              : 'grid w-9 flex-none self-stretch place-items-center rounded-[10px] bg-surface-tertiary text-content-muted'}>
+            <Plus size={14} />
+          </button>
+        </Tooltip>
+      )}
+    </div>,
   )
 
-  const dueField = (
-    <div>
-      <label className={labelClass}>{t('todo.detail.dueDate')}</label>
-      <CustomDatePicker value={dueDate} onChange={v => onChange({ dueDate: v })} />
-    </div>
+  const dueField = field(
+    CalendarDays,
+    t('todo.detail.dueDate'),
+    <CustomDatePicker value={dueDate} onChange={v => onChange({ dueDate: v })} />,
   )
 
   return (
     <>
-      <div>
-        <label className={labelClass}>{t('todo.detail.description')}</label>
-        {dialog ? (
-          <textarea value={desc} onChange={e => onChange({ desc: e.target.value })} disabled={!canEdit} rows={3}
-            placeholder={t('todo.descriptionPlaceholder')} className={TEXTAREA} />
-        ) : (
-          <MarkdownEditable value={desc} canEdit={canEdit} editLabel={t('todo.editDescription')}
-            className="text-content-secondary"
-            style={{ ...taskInputStyle, minHeight: 84, lineHeight: 1.5, overflowWrap: 'break-word' }}
-            renderEditor={editor => (
-              <textarea value={desc} onChange={e => onChange({ desc: e.target.value })} rows={4} {...editor}
-                placeholder={t('todo.descriptionPlaceholder')}
-                style={{ ...taskInputStyle, resize: 'vertical', minHeight: 84 }} />
-            )} />
-        )}
-      </div>
+      {field(Text, t('todo.detail.description'), dialog ? (
+        <textarea id={descriptionId} value={desc} onChange={e => onChange({ desc: e.target.value })} disabled={!canEdit} rows={3}
+          placeholder={t('todo.descriptionPlaceholder')} className={TEXTAREA} />
+      ) : (
+        <MarkdownEditable value={desc} canEdit={canEdit} editLabel={t('todo.editDescription')}
+          className="text-content-secondary"
+          style={{ ...taskInputStyle, minHeight: 84, lineHeight: 1.5, overflowWrap: 'break-word' }}
+          renderEditor={editor => (
+            <textarea value={desc} onChange={e => onChange({ desc: e.target.value })} rows={4} {...editor}
+              placeholder={t('todo.descriptionPlaceholder')}
+              style={{ ...taskInputStyle, resize: 'vertical', minHeight: 84 }} />
+          )} />
+      ), dialog ? descriptionId : undefined)}
 
-      <div>
-        <label className={labelClass}>{t('todo.detail.priority')}</label>
-        <div style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 11, background: 'var(--bg-tertiary)' }}>
+      {field(Flag, t('todo.detail.priority'), (
+        <div role="group" aria-label={t('todo.detail.priority')}
+          className={dialog ? 'flex flex-wrap gap-1.5' : 'flex gap-0.5 rounded-[11px] bg-surface-tertiary p-[3px]'}>
           {[0, 1, 2, 3].map(p => {
             const cfg = PRIO_CONFIG[p]
             const isActive = priority === p
             return (
-              <button type="button" key={p} onClick={() => canEdit && onChange({ priority: p })} aria-pressed={isActive}
-                style={{
+              <button type="button" key={p} onClick={() => onChange({ priority: p })} aria-pressed={isActive} disabled={!canEdit}
+                className={dialog
+                  ? `trek-form-chip inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full border px-3 text-caption font-medium disabled:opacity-50 ${isActive ? 'border-transparent bg-accent text-accent-text' : 'border-edge bg-surface-input text-content-muted hover:bg-surface-hover'}`
+                  : undefined}
+                style={dialog ? undefined : {
                   flex: 1, height: 28, borderRadius: 8, border: 'none', cursor: canEdit ? 'pointer' : 'default',
                   fontSize: 'calc(11.5px * var(--fs-scale-caption, 1))', fontWeight: 600, fontFamily: 'inherit',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
@@ -126,12 +132,11 @@ export default function TodoTaskFields({ values, onChange, categories, members, 
             )
           })}
         </div>
-      </div>
+      ))}
 
       {dialog ? <div className={GRID_2}>{listField}{dueField}</div> : <>{listField}{dueField}</>}
 
-      <div>
-        <label className={labelClass}>{t('todo.detail.assignedTo')}</label>
+      {field(User, t('todo.detail.assignedTo'), (
         <CustomSelect
           value={String(assignedUserId ?? '')}
           onChange={v => onChange({ assignedUserId: v ? Number(v) : null })}
@@ -153,7 +158,7 @@ export default function TodoTaskFields({ values, onChange, categories, members, 
           size="sm"
           disabled={!canEdit}
         />
-      </div>
+      ))}
 
       <NameDialog
         open={namingList}

@@ -393,6 +393,7 @@ export function CustomDatePicker({
         createPortal(
           <div
             ref={dropRef}
+            className="trek-control-popover"
             role="dialog"
             aria-label={t('common.datepicker.dialog')}
             style={{
@@ -431,7 +432,7 @@ export function CustomDatePicker({
               zIndex: 99999,
               background: 'var(--bg-card)',
               border: '1px solid var(--border-primary)',
-              borderRadius: 14,
+              borderRadius: 'var(--control-popover-radius, 14px)',
               boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
               padding: 12,
               width: 268,

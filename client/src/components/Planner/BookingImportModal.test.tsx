@@ -211,8 +211,8 @@ describe('BookingImportModal', () => {
   it('FE-PLANNER-BOOKIMP-015: a backdrop press-and-release closes, a press inside does not', () => {
     const onClose = vi.fn();
     render(<BookingImportModal {...defaultProps} onClose={onClose} />);
-    const backdrop = document.querySelector('[style*="z-index: 99999"]') as HTMLElement;
-    const card = screen.getByText('Import booking confirmations').closest('div')!.parentElement!;
+    const card = screen.getByRole('dialog', { name: 'Import booking confirmations' });
+    const backdrop = card.parentElement!;
 
     // A drag that starts inside the dialog and ends on the backdrop must not close it.
     fireEvent.mouseDown(card);

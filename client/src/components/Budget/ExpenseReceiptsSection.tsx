@@ -46,6 +46,7 @@ export function ExpenseReceiptsSection({
 
   return (
     <DialogSection
+      icon={Receipt}
       label={t('costs.receiptsTitle')}
       className={className}
       action={

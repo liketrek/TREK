@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Címke hozzáadása…',
+  'dashboard.tags.existing': 'Meglévő címkék',
+  'dashboard.tags.filter': 'Szűrés címke szerint',
+  'dashboard.tags.all': 'Összes címke',
+  'dashboard.tags.empty': 'Ebben a nézetben nincs ezzel a címkével ellátott utazás.',
   'dashboard.title': 'Utazásaim',
   'dashboard.subtitle.loading': 'Utazások betöltése...',
   'dashboard.subtitle.trips': '{count} utazás ({archived} archivált)',
@@ -171,7 +176,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'MA KEZDŐDIK',
   'dashboard.hero.badgeTomorrow': 'HOLNAP',
   'dashboard.hero.badgeNext': 'KÖVETKEZŐ',
-  'dashboard.hero.badgeRecent': 'LEGUTÓBBI',
   'dashboard.hero.tripDates': 'Utazás dátumai',
   'dashboard.hero.noDates': 'Nincs dátum megadva',
   'dashboard.hero.travelers': '{count} utazó',

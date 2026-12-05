@@ -248,14 +248,10 @@ export default function PlaceDetailsColumn({
   if (mobile && !selection) return pictures
 
   return (
-    // 320px, not 288: the picture grid was doing (288 - 24 - 12) / 3 = 84px
-    // tiles, which is too small to tell a facade from a foyer. The column is
-    // stretched to the form's height by the row it sits in, so the extra room
-    // costs nothing that was being used.
     <aside className={dialog ? `${SIDE_COLUMN} ${fluid ? '' : 'sm:w-80'}` : `w-full ${fluid ? '' : 'sm:w-80'} shrink-0 flex flex-col self-stretch`}>
       {mobile && pictures}
       {dialog ? (
-        <ColumnHead icon={<Landmark size={13} strokeWidth={2.2} />}>{t('places.details.title')}</ColumnHead>
+        <ColumnHead icon={<Landmark size={16} strokeWidth={2} />}>{t('places.details.title')}</ColumnHead>
       ) : (
         <button
           type="button"

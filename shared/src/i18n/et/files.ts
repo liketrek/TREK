@@ -22,7 +22,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Üleslaadimine ebaõnnestus',
   'files.uploadErrorType': 'Seda failitüüpi ei toetata',
   'files.dropzone': 'Lohista failid siia',
-  'files.dropzoneHint': 'või klõpsa sirvimiseks',
   'files.allowedTypes': 'Pildid, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Kuni 50 MB',
   'files.uploading': 'Üleslaadimine...',
   'files.filterAll': 'Kõik',

@@ -1024,7 +1024,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Một kết nối cho trợ lý và việc nhập đặt chỗ. MCP cho phép các ứng dụng AI khác dùng TREK.',
   'admin.addons.ai.setup': 'Thiết lập AI',
-  'admin.addons.ai.dialogSub': 'Kết nối mà trợ lý và phân tích bằng AI dùng chung, và những gì mỗi bên được làm.',
   'admin.addons.ai.tab.connection': 'Kết nối',
   'admin.addons.ai.parsing.readsWith': 'Đọc đặt chỗ bằng',
   'admin.addons.ai.parsing.own': 'Kết nối riêng',

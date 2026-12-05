@@ -6,7 +6,7 @@ import CustomSelect from '../shared/CustomSelect'
 import { BookingCodeInput } from '../shared/BookingCode'
 import { buildAssignmentOptions } from './assignmentOptions'
 import AddressInput from './AddressInput'
-import { Link2 } from 'lucide-react'
+import { Bed, CalendarClock, Link2, MapPin, Ticket } from 'lucide-react'
 import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
 import { CustomDatePicker } from '../shared/CustomDateTimePicker'
@@ -21,7 +21,7 @@ import type { BookingReviewDraft } from './parsedItemToDraft'
 import { stayPlaces } from '../../utils/stayPlaces'
 import { BookingDialogHeader, StatusPill } from './bookings/BookingDialogShell'
 import { DialogShell, DialogFooter, FooterSpacer, DialogButton } from '../shared/DialogShell'
-import { INPUT, GRID_2, GRID_3, EditorField, PillSelect } from '../shared/dialogParts'
+import { INPUT, GRID_2, GRID_3, CardHead, EditorField, PANEL, PillSelect } from '../shared/dialogParts'
 import { typeInfo } from './bookings/bookingsModel'
 import type { StatusTone } from './bookings/bookingParts'
 import { RESERVATION_TYPE_OPTIONS as TYPE_OPTIONS, reservationFieldsFrom, reservationFieldsFromPrefill, selectedDayDate } from './reservationFormModel'
@@ -239,7 +239,8 @@ export function ReservationModal({ isOpen, onClose, onSave, reservation, days, p
     >
       {/* When: the plan stop it belongs to, then start and end (hidden for hotels) */}
       {form.type !== 'hotel' && (
-        <div className="flex flex-col gap-3">
+        <section className={PANEL}>
+          <CardHead icon={<CalendarClock size={16} />} title={t('reservations.datetime')} />
           {assignmentOptions.length > 0 && (
             <EditorField label={<><Link2 size={10} className="me-[3px] inline align-[-1px]" />{t('reservations.linkAssignment')}</>}>
               <CustomSelect
@@ -289,36 +290,40 @@ export function ReservationModal({ isOpen, onClose, onSave, reservation, days, p
               <CustomTimePicker value={form.reservation_end_time} onChange={v => set('reservation_end_time', v)} />
             </EditorField>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Where: a trip place/activity (#1353) and the address. Hotels pick their
           place through the accommodation below. */}
       {form.type !== 'hotel' && (
-        <div className={GRID_2}>
-          <EditorField label={t('reservations.meta.linkPlace')}>
-            <CustomSelect
-              value={form.place_id}
-              onChange={pickPlace}
-              placeholder={t('reservations.meta.pickPlace')}
-              options={[
-                { value: '', label: '—' },
-                ...places.map(p => ({ value: p.id, label: p.name })),
-              ]}
-              searchable
-              size="sm"
-            />
-          </EditorField>
-          <EditorField label={t('reservations.locationAddress')}>
-            <AddressInput value={form.location} onChange={v => set('location', v)}
-              placeholder={t('reservations.locationPlaceholder')} className={INPUT} />
-          </EditorField>
-        </div>
+        <section className={PANEL}>
+          <CardHead icon={<MapPin size={16} />} title={t('reservations.place')} />
+          <div className={GRID_2}>
+            <EditorField label={t('reservations.meta.linkPlace')}>
+              <CustomSelect
+                value={form.place_id}
+                onChange={pickPlace}
+                placeholder={t('reservations.meta.pickPlace')}
+                options={[
+                  { value: '', label: '—' },
+                  ...places.map(p => ({ value: p.id, label: p.name })),
+                ]}
+                searchable
+                size="sm"
+              />
+            </EditorField>
+            <EditorField label={t('reservations.locationAddress')}>
+              <AddressInput value={form.location} onChange={v => set('location', v)}
+                placeholder={t('reservations.locationPlaceholder')} className={INPUT} />
+            </EditorField>
+          </div>
+        </section>
       )}
 
       {/* The stay: place and nights, then the check-in window */}
       {form.type === 'hotel' && (
-        <>
+        <section className={PANEL}>
+          <CardHead icon={<Bed size={16} />} title={t('reservations.type.hotel')} />
           <div className="flex flex-col gap-3">
             <div className={GRID_3}>
               <EditorField label={t('reservations.meta.hotelPlace')}>
@@ -375,19 +380,22 @@ export function ReservationModal({ isOpen, onClose, onSave, reservation, days, p
             hidden={!!form.hotel_place_id}
             onRetry={() => stayPin.lookUp(form.title, form.hotel_address)}
           />
-        </>
+        </section>
       )}
 
       {/* The booking code, and the trip members and guests on this booking (#1517) */}
-      <div className={GRID_2}>
-        <EditorField label={t('reservations.confirmationCode')}>
-          <BookingCodeInput value={form.confirmation_number} onChange={e => set('confirmation_number', e.target.value)}
-            placeholder={t('reservations.confirmationPlaceholder')} className={INPUT} />
-        </EditorField>
-        <EditorField label={t('reservations.travelers.label')}>
-          <TravelerPicker tripMembers={tripMembers} selectedIds={travelerIds} onToggle={toggleTraveler} />
-        </EditorField>
-      </div>
+      <section className={PANEL}>
+        <CardHead icon={<Ticket size={16} />} title={t('reservations.title')} />
+        <div className={GRID_2}>
+          <EditorField label={t('reservations.confirmationCode')}>
+            <BookingCodeInput value={form.confirmation_number} onChange={e => set('confirmation_number', e.target.value)}
+              placeholder={t('reservations.confirmationPlaceholder')} className={INPUT} />
+          </EditorField>
+          <EditorField label={t('reservations.travelers.label')}>
+            <TravelerPicker tripMembers={tripMembers} selectedIds={travelerIds} onToggle={toggleTraveler} />
+          </EditorField>
+        </div>
+      </section>
 
       <BookingNotesFilesCosts
         form={form}

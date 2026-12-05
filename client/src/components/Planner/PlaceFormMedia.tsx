@@ -1,9 +1,9 @@
-import { Paperclip, X } from 'lucide-react';
+import { ImagePlus, Paperclip, X } from 'lucide-react';
 import React from 'react';
 import type { TranslationFn } from '../../types';
 import { fs } from '../shared/DialogShell';
 import { Tooltip } from '../shared/Tooltip';
-import { LABEL } from '../shared/dialogParts';
+import { CardHead, LABEL } from '../shared/dialogParts';
 import PlaceImagePicker, { type PlaceImageOwn } from './PlaceImagePicker';
 import { COLUMN_CARD, WHITE_BUTTON } from './placeDialogParts';
 import { offersPictures, type ChosenImage } from './placeImageChoice';
@@ -84,8 +84,8 @@ export function PlaceImageSection({
     );
   }
   return (
-    <div className="min-w-0">
-      <div className={LABEL}>{t('places.details.pickImage')}</div>
+    <div className="min-w-0 space-y-3">
+      <CardHead icon={<ImagePlus size={16} strokeWidth={2} />} title={t('places.details.pickImage')} />
       <div className={`${COLUMN_CARD} p-2`}>
         <PlaceImagePicker photos={[]} chosen={image.chosen} onPickUrl={onPickUrl} own={image.own} dialog t={t} />
       </div>

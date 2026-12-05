@@ -1025,8 +1025,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Satu koneksi untuk asisten dan impor pemesanan. MCP memungkinkan aplikasi AI lain memakai TREK.',
   'admin.addons.ai.setup': 'Atur AI',
-  'admin.addons.ai.dialogSub':
-    'Koneksi yang dipakai bersama oleh asisten dan penguraian AI, serta apa yang boleh dilakukan masing-masing.',
   'admin.addons.ai.tab.connection': 'Koneksi',
   'admin.addons.ai.parsing.readsWith': 'Membaca pemesanan dengan',
   'admin.addons.ai.parsing.own': 'Koneksi sendiri',

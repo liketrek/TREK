@@ -1,4 +1,4 @@
-import {
+import { KeyRound,
   AlertTriangle,
   ArrowUpCircle,
   CheckCircle,
@@ -286,7 +286,7 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
                 options={roleOptions}
               />
             </EditorField>
-            <DialogSection label={t('admin.passkey.reset')}>
+            <DialogSection icon={Fingerprint} label={t('admin.passkey.reset')}>
               <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-edge-faint bg-surface-secondary px-3.5 py-3">
                 <p className="m-0 min-w-0 flex-1 basis-52 leading-snug text-content-muted" style={fs(12, 'body')}>
                   {t('admin.passkey.resetHint')}
@@ -303,7 +303,7 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
               </div>
             </DialogSection>
             {editingUser && editingUser.id !== currentUser?.id && (
-              <DialogSection label={t('admin.mfa.reset')}>
+              <DialogSection icon={KeyRound} label={t('admin.mfa.reset')}>
                 <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-edge-faint bg-surface-secondary px-3.5 py-3">
                   <p className="m-0 min-w-0 flex-1 basis-52 leading-snug text-content-muted" style={fs(12, 'body')}>
                     {t('admin.mfa.resetHint')}
@@ -513,7 +513,7 @@ function SsoUnlinkSection({
   if (!ssoSetUp || !user || user.id === me?.id) return null;
   return (
     <>
-      <DialogSection label={t('admin.sso.unlink')}>
+      <DialogSection icon={Unlink} label={t('admin.sso.unlink')}>
         <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-edge-faint bg-surface-secondary px-3.5 py-3">
           <p className="m-0 min-w-0 flex-1 basis-52 leading-snug text-content-muted" style={fs(12, 'body')}>
             {t('admin.sso.unlinkHint')}

@@ -3,7 +3,7 @@ import React, { useId } from 'react'
 import { useTranslation } from '../../i18n'
 import { useFormatDate } from '../../hooks/useDateFormat'
 import { useToast } from '../shared/Toast'
-import { Trash2, Copy, Terminal, Plus, Check, Key, KeyRound, RefreshCw, AlertTriangle, Link2 } from 'lucide-react'
+import { Trash2, Copy, Terminal, Plus, Check, Key, KeyRound, RefreshCw, AlertTriangle, Link2, LayoutTemplate, ShieldCheck } from 'lucide-react'
 import PhotoProvidersSection from './PhotoProvidersSection'
 import AirTrailConnectionSection from './AirTrailConnectionSection'
 import MailImportSection from './MailImportSection'
@@ -14,8 +14,8 @@ import ApiKeysSection from './ApiKeysSection'
 import ScopeGroupPicker from '../OAuth/ScopeGroupPicker'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import { Tooltip } from '../shared/Tooltip'
-import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
-import { EditorField, INPUT, Segmented, TEXTAREA } from '../shared/dialogParts'
+import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
+import { CardHead, EditorField, INPUT, PANEL, Segmented, TEXTAREA } from '../shared/dialogParts'
 import { SETTINGS_BUTTON, SETTINGS_BUTTON_PRIMARY, SETTINGS_ICON_BUTTON, SettingRows, SettingsColumns, SettingsHint, StatusPill } from './settingsKit'
 import { OAUTH_PRESETS, useMcpIntegration, type OAuthClient } from './useMcpIntegration'
 import { useIntegrationGates } from './useIntegrationGates'
@@ -415,6 +415,7 @@ function CreateTokenDialog({ S }: { S: IntegrationsState }) {
           <CopyValue value={mcpCreatedToken} copied={copiedKey === 'new-token'} label={t('settings.mcp.copy')} onCopy={() => handleCopy(mcpCreatedToken, 'new-token')} wrap />
         </>
       ) : (
+        <div className={PANEL}>
         <EditorField label={t('settings.mcp.modal.tokenName')} htmlFor={`${labelId}-name`}>
           <input id={`${labelId}-name`} type="text" value={mcpNewName} onChange={e => setMcpNewName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleCreateMcpToken()}
@@ -422,6 +423,7 @@ function CreateTokenDialog({ S }: { S: IntegrationsState }) {
             className={INPUT}
             data-initial-focus />
         </EditorField>
+        </div>
       )}
     </DialogShell>
   )
@@ -472,7 +474,8 @@ function ClientForm({ S, labelId }: { S: IntegrationsState; labelId: string }) {
   const { t, oauthNewName, setOauthNewName, oauthNewUris, setOauthNewUris, oauthNewScopes, setOauthNewScopes, oauthIsMachine, setOauthIsMachine } = S
   return (
     <>
-      <DialogSection label={t('settings.oauth.modal.presets')}>
+      <div className={PANEL}>
+        <CardHead icon={<LayoutTemplate size={16} aria-hidden />} title={t('settings.oauth.modal.presets')} />
         <div className="flex flex-wrap gap-1.5" style={fs(12.5, 'body')}>
           {OAUTH_PRESETS.map(preset => (
             <button
@@ -488,8 +491,9 @@ function ClientForm({ S, labelId }: { S: IntegrationsState; labelId: string }) {
             </button>
           ))}
         </div>
-      </DialogSection>
+      </div>
 
+      <div className={PANEL}>
       <EditorField label={t('settings.oauth.modal.clientName')} htmlFor={`${labelId}-name`}>
         <input id={`${labelId}-name`} type="text" value={oauthNewName} onChange={e => setOauthNewName(e.target.value)}
           placeholder={t('settings.oauth.modal.clientNamePlaceholder')}
@@ -507,11 +511,13 @@ function ClientForm({ S, labelId }: { S: IntegrationsState; labelId: string }) {
             className={`${TEXTAREA} font-mono`} />
         </EditorField>
       )}
+      </div>
 
-      <DialogSection label={t('settings.oauth.modal.scopes')}>
-        <SettingsHint className="mb-2.5">{t('settings.oauth.modal.scopesHint')}</SettingsHint>
+      <div className={PANEL}>
+        <CardHead icon={<ShieldCheck size={16} aria-hidden />} title={t('settings.oauth.modal.scopes')} />
         <ScopeGroupPicker selected={oauthNewScopes} onChange={setOauthNewScopes} />
-      </DialogSection>
+        <SettingsHint>{t('settings.oauth.modal.scopesHint')}</SettingsHint>
+      </div>
     </>
   )
 }

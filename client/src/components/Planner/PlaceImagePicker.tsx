@@ -204,7 +204,7 @@ function UploadTile({
             disabled={reading}
             aria-pressed={selected}
             aria-label={t('places.uploadImage')}
-            className={`${TILE} ${ring(selected, dialog)} ${preview ? '' : dialog ? 'border border-edge-faint bg-surface-secondary hover:bg-surface-tertiary' : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]'}`}
+            className={`${TILE} ${ring(selected, dialog)} ${preview ? '' : dialog ? 'border border-dashed border-edge bg-surface-input hover:bg-surface-hover' : 'border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)]'}`}
             onMouseEnter={() => onHover(!!preview)}
             onMouseLeave={() => onHover(false)}
           >

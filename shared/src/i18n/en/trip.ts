@@ -113,11 +113,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Switch features on or off for this trip only. It applies to everyone on the trip.',
   'trip.addons.thisTripOnly': 'This trip only',
   'trip.form.coverTitle': 'Cover image',
-  'trip.form.coverHint': "Shown on the trip's card and at the top of the planner.",
   'trip.form.aboutTitle': 'Name and description',
-  'trip.form.aboutHint': 'What the trip is called and what it is about.',
   'trip.form.whenTitle': 'Dates and currency',
-  'trip.form.whenHint': 'When the trip runs, what it is paid in, and when you are reminded.',
   'trip.tabs.journal': 'Journal',
   'trip.journal.title': 'Journal',
   'trip.journal.hint':

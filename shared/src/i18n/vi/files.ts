@@ -19,7 +19,6 @@ const files: TranslationStrings = {
   'files.uploaded': 'Đã tải lên {count} tệp',
   'files.uploadError': 'Tải lên không thành công',
   'files.dropzone': 'Thả tập tin ở đây',
-  'files.dropzoneHint': 'hoặc bấm vào để duyệt',
   'files.allowedTypes': 'Hình ảnh, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Tối đa 50 MB',
   'files.uploading': 'Đang tải lên...',
   'files.filterAll': 'Tất cả',

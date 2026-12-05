@@ -73,7 +73,7 @@ export function RailStatusBadges({ planner }: { planner: TourPlannerController }
         <button
           type="button"
           onClick={planner.retry}
-          className="inline-flex h-[20px] items-center rounded-full bg-accent px-2 font-semibold text-accent-text shadow-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="trek-tour-retry inline-flex h-[20px] items-center rounded-full bg-accent px-2 font-semibold text-accent-text shadow-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           style={fs(10.5)}
         >
           {t('tours.planner.retry')}

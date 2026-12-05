@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'הוספת תגית…',
+  'dashboard.tags.existing': 'תגיות קיימות',
+  'dashboard.tags.filter': 'סינון לפי תגית',
+  'dashboard.tags.all': 'כל התגיות',
+  'dashboard.tags.empty': 'אין בתצוגה הזו טיולים עם התגית הזו.',
   'dashboard.title': 'הטיולים שלי',
   'dashboard.subtitle.loading': 'טוען טיולים...',
   'dashboard.subtitle.trips': '{count} טיולים ({archived} בארכיון)',
@@ -193,7 +198,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'מתחיל היום',
   'dashboard.hero.badgeTomorrow': 'מחר',
   'dashboard.hero.badgeNext': 'הבא בתור',
-  'dashboard.hero.badgeRecent': 'לאחרונה',
   'dashboard.hero.tripDates': 'תאריכי הטיול',
   'dashboard.hero.noDates': 'תאריכים פתוחים',
   'dashboard.hero.travelers': '{count} מטיילים',

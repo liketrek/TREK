@@ -24,7 +24,6 @@ const files: TranslationStrings = {
   'files.uploadErrorType': 'Bu fayl növü dəstəklənmir',
 
   'files.dropzone': 'Faylları buraya sürükləyib buraxın',
-  'files.dropzoneHint': 'və ya seçmək üçün klikləyin',
   'files.allowedTypes': 'Şəkillər, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Maksimum 50 MB',
   'files.uploading': 'Yüklənir...',
 

@@ -1,5 +1,18 @@
 import type { TourActivity, TourListItem } from '@trek/shared';
-import { AlertTriangle, Check, Clock, FileDown, Footprints, Link2, Loader2, Ruler, Upload } from 'lucide-react';
+import {
+  AlertTriangle,
+  Badge,
+  Check,
+  Clock,
+  FileDown,
+  Footprints,
+  Link2,
+  Loader2,
+  Route,
+  Ruler,
+  SlidersHorizontal,
+  Upload,
+} from 'lucide-react';
 import { useId, useMemo } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';
@@ -126,7 +139,7 @@ function ChoicePreview({ choice }: { choice: TourListItem }) {
   const analysis = useMemo(() => analyzeRouteGeometry(line), [line]);
   const minutes = recordedMinutes(choice.track_started_at, choice.track_ended_at);
   return (
-    <DialogSection label={t('tours.activity.badge')}>
+    <DialogSection icon={Badge} label={t('tours.activity.badge')}>
       <TourMetricFields
         analysis={analysis}
         unit={unit}
@@ -243,10 +256,11 @@ export default function TourActivityDialog({
           </DialogFooter>
         }
       >
-        <DialogSection label={t('tours.activity.execution')}>
+        <DialogSection icon={SlidersHorizontal} label={t('tours.activity.execution')}>
           <ExecutionPicker assignment={assignment} />
         </DialogSection>
         <DialogSection
+          icon={Route}
           label={t('tours.activity.track')}
           action={
             <CardAction

@@ -1077,7 +1077,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Одно подключение для ассистента и импорта бронирований. MCP позволяет другим ИИ-приложениям работать с TREK.',
   'admin.addons.ai.setup': 'Настроить ИИ',
-  'admin.addons.ai.dialogSub': 'Подключение, общее для ассистента и ИИ-разбора, и что может каждый из них.',
   'admin.addons.ai.tab.connection': 'Подключение',
   'admin.addons.ai.parsing.readsWith': 'Читает бронирования через',
   'admin.addons.ai.parsing.own': 'Собственное подключение',

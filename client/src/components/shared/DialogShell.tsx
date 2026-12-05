@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Trash2, X } from 'lucide-react'
+import { Trash2, X, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { lockBodyScroll } from '../../utils/bodyScrollLock'
 import { Tooltip } from './Tooltip'
@@ -34,6 +34,8 @@ export interface DialogShellProps {
   blocked?: boolean
   /** A separate dialog is open in front of this one. */
   covered?: boolean
+  /** An editor launched over an already open planner overlay. */
+  front?: boolean
   header: ReactNode
   footer?: ReactNode
   /** Makes the scrolling body a form. */
@@ -80,8 +82,6 @@ function pressPrimaryOnCtrlEnter(e: ReactKeyboardEvent<HTMLDivElement>, panel: H
   setTimeout(() => { if (primary.isConnected && !primary.disabled) primary.click() })
 }
 
-const DISCARD_BUTTON = 'inline-flex items-center gap-1.5 rounded-[10px] bg-danger px-4 py-2 font-medium text-white hover:opacity-90' // theme-lint-disable: white on the danger fill, as ConfirmDialog draws it
-
 /**
  * The frame of the planner's dialogs: dimmed backdrop, the rounded panel, a
  * head band that stays put, a body that scrolls and a bar that stays in reach.
@@ -90,7 +90,7 @@ export function DialogShell({ open = true, ...frame }: DialogShellProps) {
   return open ? <DialogFrame {...frame} /> : null
 }
 
-function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false, align = 'center', blocked = false, covered = false, header, footer, onSubmit, children, bodyClassName, onPaste, discardGuard }: Omit<DialogShellProps, 'open'>) {
+function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false, align = 'center', blocked = false, covered = false, front = false, header, footer, onSubmit, children, bodyClassName, onPaste, discardGuard }: Omit<DialogShellProps, 'open'>) {
   const { t } = useTranslation()
   const panelRef = useRef<HTMLDivElement>(null)
   const pressedOn = useRef<EventTarget | null>(null)
@@ -140,7 +140,7 @@ function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false
       aria-hidden={covered || undefined}
       inert={covered || undefined}
       className={`${BACKDROP} ${align === 'top' ? 'items-start' : 'items-center'}`}
-      style={{ paddingTop: 40, paddingBottom: 'calc(40px + var(--bottom-nav-h, 0px))' }}
+      style={{ paddingTop: 40, paddingBottom: 'calc(40px + var(--bottom-nav-h, 0px))', zIndex: front ? 'calc(var(--z-toast) - 1)' : undefined }}
       // Only a press that starts and ends on the backdrop closes: a selection
       // dragged out of a field must not throw the dialog away.
       onMouseDown={e => { pressedOn.current = e.target }}
@@ -173,11 +173,9 @@ function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false
             <div role="alertdialog" aria-labelledby={`${labelledBy}-discard`} className="trek-modal-enter w-full max-w-[340px] rounded-[18px] border border-edge-faint bg-surface-card p-5 shadow-xl">
               <div id={`${labelledBy}-discard`} className="font-semibold text-content" style={fs(15, 'subtitle')}>{t('common.unsavedTitle')}</div>
               <p className="m-0 mt-1.5 text-content-muted" style={fs(12.5, 'body')}>{t('common.unsavedMessage')}</p>
-              <div className="mt-4 flex justify-end gap-2">
+              <div className="trek-dialog-footer mt-4 flex justify-end gap-2">
                 <DialogButton autoFocus onClick={keepEditing}>{t('common.keepEditing')}</DialogButton>
-                <button type="button" onClick={discard} className={DISCARD_BUTTON} style={fs(13, 'body')}>
-                  {t('common.discard')}
-                </button>
+                <DialogButton variant="danger" onClick={discard}>{t('common.discard')}</DialogButton>
               </div>
             </div>
           </div>
@@ -304,8 +302,9 @@ export function DialogHeader(p: DialogHeaderProps) {
 export const PILL = 'inline-flex flex-none items-center gap-1.5 rounded-full bg-surface-card px-2.5 py-1 font-semibold text-content shadow-sm'
 
 /** A labelled block of the body, with room for an action on the right of its label. */
-export function DialogSection({ label, action, tallAction = false, className, children }: {
+export function DialogSection({ label, icon: Icon, action, tallAction = false, className, children }: {
   label: ReactNode
+  icon?: LucideIcon
   action?: ReactNode
   /** The action is a control as tall as a button (a Segmented): the head grows to hold it instead of letting it overhang the card. */
   tallAction?: boolean
@@ -313,11 +312,12 @@ export function DialogSection({ label, action, tallAction = false, className, ch
   children: ReactNode
 }) {
   return (
-    <section className={className}>
+    <section className={`trek-dialog-section ${className ?? ''}`}>
       {/* A fixed height, so a section with an action (an upload pill) starts its content on the
           same line as its neighbour without one; the pill is centred and may overhang. */}
-      <div className={`flex items-center gap-2 ${tallAction ? 'mb-3 min-h-4 flex-wrap gap-y-2' : 'mb-2 h-4'}`}>
-        <div className={EYEBROW} style={fs(9.5)}>{label}</div>
+      <div data-section-icon={Icon ? '' : undefined} className={`trek-dialog-section-head flex items-center gap-2 ${tallAction ? 'mb-3 min-h-4 flex-wrap gap-y-2' : 'mb-2 h-4'}`}>
+        {Icon && <span className="trek-dialog-section-icon" aria-hidden="true"><Icon size={16} strokeWidth={1.8} /></span>}
+        <h3 className={`trek-dialog-section-label m-0 text-[length:calc(9.5px*var(--fs-scale-caption,1))] ${EYEBROW}`}>{label}</h3>
         {action && <span className="ms-auto flex items-center">{action}</span>}
       </div>
       {children}
@@ -327,7 +327,7 @@ export function DialogSection({ label, action, tallAction = false, className, ch
 
 /** The bar under the body. Put a FooterSpacer between what sits left and what sits right. */
 export function DialogFooter({ children }: { children: ReactNode }) {
-  return <footer className="flex flex-none items-center gap-2 border-t border-edge-faint px-6 py-3.5">{children}</footer>
+  return <footer className="trek-dialog-footer flex flex-none items-center gap-2 border-t border-edge-faint px-6 py-3.5">{children}</footer>
 }
 
 export function FooterSpacer() {
@@ -357,7 +357,7 @@ export function DialogButton({ variant = 'secondary', active = false, icon, chil
   const primary = variant === 'primary'
   const look = primary ? BUTTON_LOOK.primary : variant === 'danger' ? BUTTON_LOOK.danger : active ? BUTTON_LOOK.active : BUTTON_LOOK.secondary
   return (
-    <button {...rest} type={type} className={look} style={fs(13, 'body')} data-dialog-primary={primary ? '' : undefined}>
+    <button {...rest} type={type} className={look} style={fs(13, 'body')} data-dialog-action={active && variant === 'secondary' ? 'active' : variant} data-dialog-primary={primary ? '' : undefined}>
       {icon}{children}
     </button>
   )
@@ -376,7 +376,7 @@ export function DialogIconButton({ label, icon, danger = false, ...rest }: Omit<
 }) {
   return (
     <Tooltip label={label} placement="top">
-      <button type="button" {...rest} aria-label={label}
+      <button type="button" {...rest} aria-label={label} data-dialog-icon-action=""
         className={`${ICON_BUTTON} ${danger ? 'text-danger hover:bg-danger-soft' : 'text-content hover:bg-surface-secondary'}`}>
         {icon}
       </button>

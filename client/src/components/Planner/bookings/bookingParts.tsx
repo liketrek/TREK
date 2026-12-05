@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { AlertCircle, ChevronDown, ChevronUp, Download, FileText, Mail, Plane } from 'lucide-react'
+import { AlertCircle, ArrowLeftRight, Check, ChevronDown, ChevronUp, Clock, Download, FileText, Mail, Plane } from 'lucide-react'
 import type { Reservation, TripFile } from '../../../types'
 import type { ReservationTraveler } from '@trek/shared'
 import { useTranslation } from '../../../i18n'
@@ -8,7 +8,7 @@ import GuestBadge from '../../shared/GuestBadge'
 import { Tooltip } from '../../shared/Tooltip'
 import { PILL } from '../../shared/DialogShell'
 import { useToast } from '../../shared/Toast'
-import { parseMeta, typeInfo } from './bookingsModel'
+import { parseMeta, typeInfo, type BookingGroup } from './bookingsModel'
 import type { BookingFacts } from './bookingFacts'
 import { downloadAttachment, openAttachment } from './openAttachment'
 
@@ -106,46 +106,46 @@ export function CountPill({ children }: { children: ReactNode }) {
   )
 }
 
-/** A collapsible section head: the label, what the day is, the count, and the chevron on the right. */
-export function SectionHead({ label, sub, count, open, onToggle }: { label: string; sub?: string; count: number; open: boolean; onToggle: () => void }) {
+export function BookingGroupHeading({ group, open }: { group: BookingGroup; open: boolean }) {
+  const { label, dayDate, dayTitle, items } = group
+  const Chevron = open ? ChevronUp : ChevronDown
   return (
-    <button type="button" onClick={onToggle} aria-expanded={open} className="mb-3 flex w-full items-center gap-2 px-0.5 text-start">
-      <span className={EYEBROW} style={fs(11)}>{label}</span>
-      {sub && <span className="truncate font-geist font-medium text-content-muted" style={fs(11.5)}>{sub}</span>}
-      <CountPill>{count}</CountPill>
-      {open
-        ? <ChevronUp size={14} strokeWidth={2} className="ms-auto flex-none text-content-faint" />
-        : <ChevronDown size={14} strokeWidth={2} className="ms-auto flex-none text-content-faint" />}
+    <>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="inline-flex min-h-6 max-w-full items-center gap-2 rounded-full border border-edge-faint bg-surface-input px-2.5 font-geist font-semibold text-content" style={fs(11)}>
+          <span>{label}</span>
+          {dayDate && <span className="border-s border-edge ps-2 font-medium text-content-muted">{dayDate}</span>}
+        </span>
+        {dayTitle && <span className="min-w-0 max-w-full truncate font-geist font-semibold text-content" dir="auto" style={fs(11.5)}>{dayTitle}</span>}
+      </span>
+      <span className="ms-auto flex flex-none items-center gap-2">
+        <span className="inline-grid min-h-6 min-w-6 place-items-center rounded-full border border-edge-faint bg-surface-input px-1.5 font-geist font-semibold tabular-nums text-content-muted" style={fs(11)}>{items.length}</span>
+        <Chevron size={14} strokeWidth={2} aria-hidden className="text-content-muted" />
+      </span>
+    </>
+  )
+}
+
+export function SectionHead({ group, open, onToggle }: { group: BookingGroup; open: boolean; onToggle: () => void }) {
+  const StatusIcon = group.id === 'confirmed' ? Check : group.id === 'pending' ? Clock : group.id === 'transit' ? ArrowLeftRight : null
+  const Chevron = open ? ChevronUp : ChevronDown
+  return (
+    <button type="button" onClick={onToggle} aria-expanded={open} className="mb-3 flex min-h-11 w-full items-center gap-2 rounded-xl border border-edge-faint bg-surface-secondary px-3 py-1.5 text-start transition-colors hover:bg-surface-hover">
+      {StatusIcon ? (
+        <>
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-surface-input text-content-muted">
+            <StatusIcon size={15} strokeWidth={2} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-control font-semibold text-content">{group.label}</span>
+          <span className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-surface-input text-caption font-medium tabular-nums text-content-muted">{group.items.length}</span>
+          <Chevron size={14} strokeWidth={2} aria-hidden className="shrink-0 text-content-muted" />
+        </>
+      ) : <BookingGroupHeading group={group} open={open} />}
     </button>
   )
 }
 
-/**
- * The status dot. With the right to edit bookings it is a switch between
- * confirmed and pending, as on the phone; a transit journey has no status and
- * shows its dot in the info colour.
- */
-export function StatusDot({ r, canToggle, onToggle, size = 8 }: { r: Reservation; canToggle: boolean; onToggle: () => void; size?: number }) {
-  const { t } = useTranslation()
-  const tone = toneOf(r)
-  const dot = <span className="block flex-none rounded-full" style={{ width: size, height: size, background: toneColor(tone) }} />
-  if (!canToggle || tone === 'transit') return <span className="grid h-[22px] w-[22px] flex-none place-items-center">{dot}</span>
-  const next = tone === 'confirmed' ? t('reservations.pending') : t('reservations.confirmed')
-  const label = t('reservations.status.switchTo', { status: next })
-  return (
-    <Tooltip label={label}>
-      <button
-        type="button"
-        onClick={e => { e.stopPropagation(); onToggle() }}
-        aria-label={label}
-        className="grid h-[22px] w-[22px] flex-none place-items-center rounded-full hover:bg-surface-hover"
-      >
-        {dot}
-      </button>
-    </Tooltip>
-  )
-}
-
+/** Text label for the shared trip's booking cards. */
 export function TypeChip({ type }: { type: string }) {
   const { t } = useTranslation()
   const info = typeInfo(type)
@@ -153,6 +153,21 @@ export function TypeChip({ type }: { type: string }) {
     <span className="inline-flex flex-none items-center gap-1 rounded-full border border-edge-faint bg-surface-card px-2 py-[2px] font-geist font-bold uppercase tracking-[.06em] text-content-muted" style={fs(9.5)}>
       <info.Icon size={11} strokeWidth={2.2} style={{ color: info.color }} />
       {t(info.chipKey)}
+    </span>
+  )
+}
+
+export function BookingTypeMarker({ booking, inHeader = false }: { booking: Reservation; inHeader?: boolean }) {
+  const { t } = useTranslation()
+  const info = typeInfo(booking.type)
+  const tone = toneOf(booking)
+  const status = tone === 'transit' ? null : t(tone === 'confirmed' ? 'reservations.confirmed' : 'reservations.pending')
+  const label = [t(info.chipKey), status].filter(Boolean).join(', ')
+  return (
+    <span role="img" aria-label={label} title={label}
+      className="grid size-8 flex-none place-items-center rounded-full"
+      style={{ background: inHeader ? 'var(--bg-input)' : toneTint(tone), color: info.color }}>
+      <info.Icon size={16} strokeWidth={2} aria-hidden />
     </span>
   )
 }

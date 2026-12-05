@@ -1062,8 +1062,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Assistent və rezervasiya idxalı üçün bir bağlantı. MCP digər süni intellekt tətbiqlərinə TREK-dən istifadə etməyə imkan verir.',
   'admin.addons.ai.setup': 'Süni intellekti qur',
-  'admin.addons.ai.dialogSub':
-    'Assistentin və süni intellekt təhlilinin paylaşdığı bağlantı və hər birinin nə edə biləcəyi.',
   'admin.addons.ai.tab.connection': 'Bağlantı',
   'admin.addons.ai.parsing.readsWith': 'Rezervasiyaları bununla oxuyur',
   'admin.addons.ai.parsing.own': 'Öz bağlantısı',

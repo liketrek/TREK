@@ -1,5 +1,16 @@
 import type { TourActivity, TourListItem } from '@trek/shared';
-import { CalendarDays, CheckCheck, Clock, CloudOff, FileDown, Footprints, Plus, RefreshCw, Unlink } from 'lucide-react';
+import {
+  Activity,
+  CalendarDays,
+  CheckCheck,
+  Clock,
+  CloudOff,
+  FileDown,
+  Footprints,
+  Plus,
+  RefreshCw,
+  Unlink,
+} from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';
@@ -259,6 +270,7 @@ export default function TourActivitySection({
   }
   return (
     <DialogSection
+      icon={Activity}
       className="flex-none"
       label={t('tours.activity.label')}
       action={

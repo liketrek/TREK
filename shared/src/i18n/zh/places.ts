@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': '描述和笔记',
+  'places.formContactSection': '联系方式和文件',
   'places.addPlace': '添加地点/活动',
   'places.addToSelectedDay': '添加到当前打开的日期',
   'places.addPlaceShort': '新地点',

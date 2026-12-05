@@ -65,6 +65,7 @@ export class Trips {
   updated_at?: string | null;
   reminder_sent_for?: string | null;
   costs_mode: TTripsCostsMode & Opt = TripsCostsMode.SPLIT;
+  tags_json?: string | null;
   assistant_attachments_collection = new Collection<AssistantAttachments>(this);
   assistant_threads_collection = new Collection<AssistantThreads>(this);
   budget_category_order_collection = new Collection<BudgetCategoryOrder>(this);
@@ -146,6 +147,7 @@ export const TripsSchema = defineEntity({
     updated_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
     reminder_sent_for: p.text().nullable(),
     costs_mode: p.enum(() => TripsCostsMode).default('split'),
+    tags_json: p.text().nullable(),
     assistant_attachments_collection: () => p.oneToMany(AssistantAttachments).mappedBy('trip').hidden(),
     assistant_threads_collection: () => p.oneToMany(AssistantThreads).mappedBy('trip').hidden(),
     budget_category_order_collection: () => p.oneToMany(BudgetCategoryOrder).mappedBy('trip').hidden(),

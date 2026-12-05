@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Leírás és jegyzetek',
+  'places.formContactSection': 'Kapcsolat és fájlok',
   'places.addPlace': 'Hely/Tevékenység hozzáadása',
   'places.addToSelectedDay': 'Hozzáadás a megnyitott naphoz',
   'places.addPlaceShort': 'Új hely',

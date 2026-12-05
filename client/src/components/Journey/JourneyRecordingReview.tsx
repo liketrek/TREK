@@ -1,5 +1,5 @@
 import type { JourneyRecordedDay, JourneyRecordingPreview } from '@trek/shared';
-import { AlertTriangle, Clock, Info, Loader2, RefreshCw, Route, Users } from 'lucide-react';
+import { AlertTriangle, Clock, Globe, Info, ListFilter, Loader2, RefreshCw, Route, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -205,7 +205,7 @@ export function JourneyRecordingReview({
   const { t } = useTranslation();
   return (
     <>
-      <DialogSection label={t('journey.recording.zone')}>
+      <DialogSection icon={Globe} label={t('journey.recording.zone')}>
         <CustomSelect
           ariaLabel={t('journey.recording.zone')}
           value={day.zone}
@@ -217,7 +217,7 @@ export function JourneyRecordingReview({
           {t('journey.recording.zoneHint')}
         </p>
       </DialogSection>
-      <DialogSection label={t('journey.recording.scope')}>
+      <DialogSection icon={ListFilter} label={t('journey.recording.scope')}>
         <RecordingState day={day} stored={stored ?? day.preview?.stored ?? undefined} />
       </DialogSection>
     </>

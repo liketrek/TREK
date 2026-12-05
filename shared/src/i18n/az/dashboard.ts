@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Teq əlavə et…',
+  'dashboard.tags.existing': 'Mövcud teqlər',
+  'dashboard.tags.filter': 'Teqə görə filtrlə',
+  'dashboard.tags.all': 'Bütün teqlər',
+  'dashboard.tags.empty': 'Bu görünüşdə bu teqlə səyahət yoxdur.',
   'dashboard.title': 'Səyahətlərim',
   'dashboard.subtitle.loading': 'Səyahətlər yüklənir...',
   'dashboard.subtitle.trips': '{count} səyahət ({archived} arxivləşdirilib)',
@@ -184,7 +189,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'BU GÜN BAŞLAYIR',
   'dashboard.hero.badgeTomorrow': 'SABAH',
   'dashboard.hero.badgeNext': 'NÖVBƏTİ',
-  'dashboard.hero.badgeRecent': 'SON',
   'dashboard.hero.tripDates': 'Səyahət tarixləri',
   'dashboard.hero.noDates': 'Tarixlər təyin edilməyib',
   'dashboard.hero.travelers': '{count} səyahətçi',

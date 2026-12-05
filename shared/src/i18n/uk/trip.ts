@@ -123,11 +123,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Вмикайте або вимикайте функції лише для цієї подорожі. Це діє для всіх учасників.',
   'trip.addons.thisTripOnly': 'Лише ця подорож',
   'trip.form.coverTitle': 'Обкладинка',
-  'trip.form.coverHint': 'Показується на картці подорожі та вгорі планувальника.',
   'trip.form.aboutTitle': 'Назва й опис',
-  'trip.form.aboutHint': 'Як називається подорож і про що вона.',
   'trip.form.whenTitle': 'Дати й валюта',
-  'trip.form.whenHint': 'Коли подорож, у якій валюті платите і коли прийде нагадування.',
   'trip.tabs.journal': 'Щоденник',
   'trip.journal.title': 'Щоденник',
   'trip.journal.hint':

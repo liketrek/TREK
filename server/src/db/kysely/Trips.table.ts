@@ -18,4 +18,5 @@ export interface TripsTable {
   updated_at: InsertOptional<string | null>;
   reminder_sent_for: InsertOptional<string | null>;
   costs_mode: InsertOptional<string>;
+  tags_json: InsertOptional<string | null>;
 }

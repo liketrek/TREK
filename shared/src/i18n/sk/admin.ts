@@ -1051,7 +1051,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Jedno pripojenie pre asistenta a import rezervácií. MCP umožní iným AI aplikáciám používať TREK.',
   'admin.addons.ai.setup': 'Nastaviť AI',
-  'admin.addons.ai.dialogSub': 'Pripojenie, ktoré zdieľa asistent a AI spracovanie, a čo smie každý z nich.',
   'admin.addons.ai.tab.connection': 'Pripojenie',
   'admin.addons.ai.parsing.readsWith': 'Číta rezervácie pomocou',
   'admin.addons.ai.parsing.own': 'Vlastné pripojenie',

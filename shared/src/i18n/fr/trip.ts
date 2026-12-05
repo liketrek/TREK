@@ -115,11 +115,8 @@ const trip: TranslationStrings = {
     'Activez ou désactivez des fonctions pour ce voyage uniquement. Cela vaut pour tous les participants.',
   'trip.addons.thisTripOnly': 'Ce voyage uniquement',
   'trip.form.coverTitle': 'Image de couverture',
-  'trip.form.coverHint': 'Affichée sur la carte du voyage et en haut du planificateur.',
   'trip.form.aboutTitle': 'Nom et description',
-  'trip.form.aboutHint': 'Le nom du voyage et son sujet.',
   'trip.form.whenTitle': 'Dates et devise',
-  'trip.form.whenHint': 'Quand le voyage a lieu, dans quelle devise et quand vous êtes rappelé.',
   'trip.tabs.journal': 'Journal', // same-as-en
   'trip.journal.title': 'Journal', // same-as-en
   'trip.journal.hint':

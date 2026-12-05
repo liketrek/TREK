@@ -1,5 +1,5 @@
 import type { HorseRoute } from '@trek/shared';
-import { ArrowRight, ExternalLink, Plus } from 'lucide-react';
+import { ArrowRight, Compass, ExternalLink, Link, Plus, ShieldCheck, Waypoints } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';
@@ -104,18 +104,18 @@ export function HorseRouteDialog({
       }
     >
       <HorseRouteMap route={route} chosen={pick.leg} ride={planner.route} />
-      <DialogSection label={t('tours.horse.routes.sections')}>
+      <DialogSection icon={Waypoints} label={t('tours.horse.routes.sections')}>
         <SectionChips route={route} chosen={pick.section?.number} onPick={pick.pick} unit={unit} />
       </DialogSection>
       {pick.leg && (
         <>
-          <DialogSection label={t('tours.horse.dialog.direction')}>
+          <DialogSection icon={Compass} label={t('tours.horse.dialog.direction')}>
             <DirectionField pick={pick} />
           </DialogSection>
-          <DialogSection label={<AccessLabel />}>
+          <DialogSection icon={ShieldCheck} label={<AccessLabel />}>
             <AccessPills leg={pick.leg} unit={unit} />
           </DialogSection>
-          <DialogSection label={t('tours.horse.dialog.connection')}>
+          <DialogSection icon={Link} label={t('tours.horse.dialog.connection')}>
             <ConnectionField pick={pick} unit={unit} />
           </DialogSection>
         </>

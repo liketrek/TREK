@@ -934,7 +934,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.name': 'AI', // same-as-en
   'admin.addons.ai.description': '助手和预订导入共用一个连接。MCP 让其他 AI 应用也能使用 TREK。',
   'admin.addons.ai.setup': '设置 AI',
-  'admin.addons.ai.dialogSub': '助手和 AI 解析共用的连接，以及各自可以做什么。',
   'admin.addons.ai.tab.connection': '连接',
   'admin.addons.ai.parsing.readsWith': '读取预订所用的连接',
   'admin.addons.ai.parsing.own': '专用连接',

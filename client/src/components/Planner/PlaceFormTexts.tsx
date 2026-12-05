@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from 'react';
 
 import { fs } from '../shared/DialogShell';
 import NoteFormatToolbar from '../shared/NoteFormatToolbar';
-import { PANEL, Segmented } from '../shared/dialogParts';
+import { CardHead, PANEL, Segmented } from '../shared/dialogParts';
 import { usePlaceTextTabs, type PlaceTextField } from './usePlaceTextTabs';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
@@ -60,6 +60,7 @@ export function PlaceFormTexts({
 
   return (
     <div className={PANEL}>
+      <CardHead icon={<StickyNote size={16} strokeWidth={2} />} title={t('places.formTextSection')} />
       <Segmented<PlaceTextField>
         fill
         value={shown.field}
@@ -82,17 +83,6 @@ export function PlaceFormTexts({
           ),
         }))}
       />
-      {tabs.map((tab) => (
-        <p
-          key={tab.field}
-          id={`${fieldId}-${tab.field}-hint`}
-          hidden={tab.field !== shown.field}
-          className="m-0 -mb-1 leading-snug text-content-muted"
-          style={fs(11)}
-        >
-          {tab.hint}
-        </p>
-      ))}
       {/* The box hides, not the field: the field's own `block` class would win over `hidden`. */}
       {tabs.map((tab) => (
         <div key={tab.field} hidden={tab.field !== shown.field} className={FIELD_BOX}>
@@ -118,6 +108,17 @@ export function PlaceFormTexts({
             </div>
           )}
         </div>
+      ))}
+      {tabs.map((tab) => (
+        <p
+          key={tab.field}
+          id={`${fieldId}-${tab.field}-hint`}
+          hidden={tab.field !== shown.field}
+          className={tab.field === 'description' ? 'sr-only' : 'm-0 leading-snug text-content-muted'}
+          style={fs(12)}
+        >
+          {tab.hint}
+        </p>
       ))}
     </div>
   );

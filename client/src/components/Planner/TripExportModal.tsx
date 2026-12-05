@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { CalendarDays, CalendarPlus, ChevronRight, Download, FileText, Loader2, MapPin, MapPinned, Route as RouteIcon, UserRound } from 'lucide-react'
+import { Map, CalendarDays, CalendarPlus, ChevronRight, Download, FileText, Loader2, MapPin, MapPinned, Route as RouteIcon, UserRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { DialogHeader, DialogSection, DialogShell, DialogTile, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { IcsSubscribeModal } from './IcsSubscribeModal'
@@ -87,8 +87,6 @@ export function TripExportModal({
       labelId={titleId}
       onClose={onClose}
       title={t('dayplan.export')}
-      sub={t('dayplan.exportIntro')}
-      subWraps
     />
   )
 
@@ -97,7 +95,7 @@ export function TripExportModal({
       {/* While the subscription dialog sits on top, Escape and the backdrop are
           its own: one key press closes only the dialog in front. */}
       <DialogShell open={isOpen} onClose={onClose} labelledBy={titleId} width="narrow" blocked={subscribeOpen} header={header}>
-        <DialogSection label={t('dayplan.exportDocument')}>
+        <DialogSection icon={FileText} label={t('dayplan.exportDocument')}>
           <div className="flex flex-col gap-1.5">
             <ExportRow
               icon={FileText}
@@ -130,7 +128,7 @@ export function TripExportModal({
           </div>
         </DialogSection>
 
-        <DialogSection label={t('dayplan.exportCalendar')}>
+        <DialogSection icon={CalendarDays} label={t('dayplan.exportCalendar')}>
           <div className="flex flex-col gap-1.5">
             <ExportRow
               icon={CalendarDays}
@@ -155,7 +153,7 @@ export function TripExportModal({
         {/* GPX: the counterpart to the GPX import in the places sidebar. The
             format name carries more than a translated heading would, so it
             stands beside the plain-language one as a pill of its own. */}
-        <DialogSection label={<span className="inline-flex items-center gap-1.5">{t('dayplan.exportMaps')}<SoftPill caps>GPX</SoftPill></span>}>
+        <DialogSection icon={Map} label={<span className="inline-flex items-center gap-1.5">{t('dayplan.exportMaps')}<SoftPill caps>GPX</SoftPill></span>}>
           <div className="flex flex-col gap-1.5">
             {GPX_SCOPES.map(scope => (
               <ExportRow
@@ -172,7 +170,7 @@ export function TripExportModal({
 
         {/* Google Maps keeps no list from outside, but My Maps takes the places
             as a KML layer (#1866); the format pill as for GPX above. */}
-        <DialogSection label={<span className="inline-flex items-center gap-1.5">{t('dayplan.exportGoogleMaps')}<SoftPill caps>KML</SoftPill></span>}>
+        <DialogSection icon={Map} label={<span className="inline-flex items-center gap-1.5">{t('dayplan.exportGoogleMaps')}<SoftPill caps>KML</SoftPill></span>}>
           <ExportRow
             icon={MapPinned}
             title={t('dayplan.kmlPlaces')}
@@ -211,7 +209,7 @@ function ExportRow({ icon: Icon, title, sub, busy = false, disabled = false, onC
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="group flex w-full items-center gap-3 rounded-[14px] border border-edge-faint bg-surface-card px-3 py-2.5 text-start transition-colors enabled:hover:bg-surface-hover disabled:cursor-default disabled:opacity-50"
+      className="group flex w-full items-center gap-3 rounded-[14px] border border-edge-faint bg-surface-input px-3 py-2.5 text-start transition-colors enabled:hover:bg-surface-hover disabled:cursor-default disabled:opacity-50"
     >
       <span className="grid h-9 w-9 flex-none place-items-center rounded-[10px] bg-surface-tertiary text-content-secondary transition-colors group-enabled:group-hover:bg-surface-card group-enabled:group-hover:text-content">
         {busy ? <Loader2 size={16} strokeWidth={2} className="animate-spin" /> : <Icon size={16} strokeWidth={1.9} />}

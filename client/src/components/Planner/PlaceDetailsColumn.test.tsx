@@ -722,7 +722,7 @@ describe('PlaceDetailsColumn — dialog variant', () => {
   it('FE-PDC-044: the adopt button is a white button, blocked with the reason under it', async () => {
     const first = renderDialog()
     const adopt = await screen.findByRole('button', { name: 'places.details.adopt' })
-    expect(adopt).toHaveClass('bg-surface-card')
+    expect(adopt).toHaveClass('bg-surface-input')
     expect(adopt).not.toHaveAttribute('aria-describedby')
     fireEvent.click(adopt)
     expect(first.onAdoptDescription).toHaveBeenCalledWith('Ein Museum in Köln.')

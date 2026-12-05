@@ -1,4 +1,4 @@
-import { Clock, FilePen, Loader2, RefreshCw, Route, Users } from 'lucide-react';
+import { Bed, Clock, FilePen, Loader2, Map, RefreshCw, Route, Users } from 'lucide-react';
 import { useDateFormat } from '../../hooks/useDateFormat';
 import { useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -120,7 +120,7 @@ function DayEntries({ state }: { state: JourneyDayImportState }) {
   const entries = state.review?.entries ?? [];
   if (entries.length === 0) return null;
   return (
-    <DialogSection label={t('journey.dayImport.existing')}>
+    <DialogSection icon={Map} label={t('journey.dayImport.existing')}>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {entries.map((entry) => (
           <li
@@ -182,7 +182,7 @@ export function JourneyDayImportReview({ state, dayColor, prep }: Props) {
   return (
     <>
       <DayNotices state={state} prep={prep} />
-      <DialogSection label={t('journey.dayImport.map')}>
+      <DialogSection icon={Map} label={t('journey.dayImport.map')}>
         <div className="flex flex-col gap-2.5">
           <div className="overflow-hidden rounded-[12px] border border-edge-faint">
             <JourneyMap
@@ -198,6 +198,7 @@ export function JourneyDayImportReview({ state, dayColor, prep }: Props) {
         </div>
       </DialogSection>
       <DialogSection
+        icon={Bed}
         label={t('journey.dayImport.stays')}
         action={
           choice && review.stays.length > 1 ? (

@@ -1035,7 +1035,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Üks ühendus assistendile ja broneeringute impordile. MCP laseb teistel TI-rakendustel TREKi kasutada.',
   'admin.addons.ai.setup': 'Seadista TI',
-  'admin.addons.ai.dialogSub': 'Ühendus, mida jagavad assistent ja TI-analüüs, ning mida kumbki teha tohib.',
   'admin.addons.ai.tab.connection': 'Ühendus',
   'admin.addons.ai.parsing.readsWith': 'Loeb broneeringuid ühendusega',
   'admin.addons.ai.parsing.own': 'Oma ühendus',

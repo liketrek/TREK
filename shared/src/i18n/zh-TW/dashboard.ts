@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': '新增標籤…',
+  'dashboard.tags.existing': '現有標籤',
+  'dashboard.tags.filter': '依標籤篩選',
+  'dashboard.tags.all': '所有標籤',
+  'dashboard.tags.empty': '目前檢視中沒有含此標籤的旅程。',
   'dashboard.title': '我的旅行',
   'dashboard.subtitle.loading': '載入旅行中...',
   'dashboard.subtitle.trips': '{count} 個旅行（其中 {archived} 個已歸檔）',
@@ -152,7 +157,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': '今天開始',
   'dashboard.hero.badgeTomorrow': '明天',
   'dashboard.hero.badgeNext': '即將開始',
-  'dashboard.hero.badgeRecent': '最近',
   'dashboard.hero.tripDates': '旅行日期',
   'dashboard.hero.noDates': '未設定日期',
   'dashboard.hero.travelers': '{count} 位旅客',

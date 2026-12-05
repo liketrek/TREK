@@ -32,10 +32,12 @@ export default function TourWorkspaceRail({
   workspace,
   canEdit,
   canAssign,
+  desktopLayout,
 }: {
   workspace: TourWorkspaceRailParts;
   canEdit: boolean;
   canAssign: boolean;
+  desktopLayout?: boolean;
 }) {
   const {
     tourPlanner,
@@ -54,6 +56,7 @@ export default function TourWorkspaceRail({
       planner={tourPlanner}
       canEdit={canEdit}
       canAssign={canAssign}
+      desktopLayout={desktopLayout}
       conversion={tourConversion}
       recordedTrack={recordedTrack}
       trackPaddlePlan={trackPaddlePlan}

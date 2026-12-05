@@ -1,8 +1,10 @@
-import type { RefObject } from 'react';
+import { NotebookPen, Paperclip } from 'lucide-react';
+import { useId, type RefObject } from 'react';
 
 import { useTranslation } from '../../i18n';
 import type { TripFile } from '../../types';
-import { EditorField, INPUT, LABEL, TEXTAREA } from '../shared/dialogParts';
+import { DialogSection } from '../shared/DialogShell';
+import { INPUT, LABEL, PANEL, TEXTAREA } from '../shared/dialogParts';
 import { BookingCostsSection } from './BookingCostsSection';
 import { BookingLinkAndFiles } from './BookingLinkAndFiles';
 import type { useBookingExpenseIntent } from './useBookingExpenseIntent';
@@ -42,47 +44,53 @@ export function BookingNotesFilesCosts({
   expense: ReturnType<typeof useBookingExpenseIntent>;
 }) {
   const { t } = useTranslation();
+  const notesId = useId();
   return (
     <>
-      <EditorField label={t('reservations.notes')}>
+      <DialogSection icon={NotebookPen} label={<label htmlFor={notesId}>{t('reservations.notes')}</label>}>
         <textarea
+          id={notesId}
           value={form.notes}
           onChange={(e) => set('notes', e.target.value)}
           rows={2}
           placeholder={t('reservations.notesPlaceholder')}
           className={TEXTAREA}
         />
-      </EditorField>
+      </DialogSection>
 
-      <BookingLinkAndFiles
-        url={form.url}
-        onUrlChange={(url) => set('url', url)}
-        labelClass={LABEL}
-        inputClass={INPUT}
-        reservationId={reservationId}
-        tripFiles={tripFiles}
-        attachedFiles={attach.attachedFiles}
-        pendingFiles={pendingFiles}
-        onRemovePending={attach.removePending}
-        fileInputRef={fileInputRef}
-        onFileChange={attach.handleFileChange}
-        canAttach={canAttach}
-        uploading={saving}
-        onLinked={attach.linkFile}
-        onDetached={attach.detachFile}
-      />
+      <DialogSection icon={Paperclip} label={t('places.formContactSection')}>
+        <BookingLinkAndFiles
+          url={form.url}
+          onUrlChange={(url) => set('url', url)}
+          labelClass={LABEL}
+          inputClass={INPUT}
+          reservationId={reservationId}
+          tripFiles={tripFiles}
+          attachedFiles={attach.attachedFiles}
+          pendingFiles={pendingFiles}
+          onRemovePending={attach.removePending}
+          fileInputRef={fileInputRef}
+          onFileChange={attach.handleFileChange}
+          canAttach={canAttach}
+          uploading={saving}
+          onLinked={attach.linkFile}
+          onDetached={attach.detachFile}
+        />
+      </DialogSection>
 
       {/* Costs: create or view the expenses linked to this booking */}
       {showCosts && (
-        <BookingCostsSection
-          reservationId={reservationId ?? null}
-          pendingExpense={pendingExpense}
-          onCreate={expense.create}
-          onEdit={expense.edit}
-          onRemove={expense.remove}
-          labelClassName={LABEL}
-          customTooltips
-        />
+        <section className={PANEL}>
+          <BookingCostsSection
+            reservationId={reservationId ?? null}
+            pendingExpense={pendingExpense}
+            onCreate={expense.create}
+            onEdit={expense.edit}
+            onRemove={expense.remove}
+            customTooltips
+            whiteButtons
+          />
+        </section>
       )}
     </>
   );

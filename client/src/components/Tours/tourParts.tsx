@@ -295,7 +295,7 @@ export function FoldButton({ expanded, onToggle, controls, label, corner, hint }
     <Tooltip label={hint ? `${label}: ${hint}` : label}>
       <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={controls} aria-label={label}
         aria-describedby={hint ? hintId : undefined}
-        className="relative grid h-6 w-6 place-items-center rounded-full text-content-faint transition-colors hover:bg-surface-card hover:text-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        className="trek-tour-icon-action relative grid h-6 w-6 place-items-center rounded-full text-content-faint transition-colors hover:bg-surface-card hover:text-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
         <ChevronDown size={14} strokeWidth={2.2} className={`transition-transform ${expanded ? '' : '-rotate-90'}`} />
         {corner}
         {hint && <span id={hintId} className="sr-only">{hint}</span>}
@@ -405,6 +405,7 @@ export function RailCard({
   children,
   className = '',
   foldId,
+  fold,
 }: {
   icon: ReactNode
   title: string
@@ -413,34 +414,37 @@ export function RailCard({
   className?: string
   /** Lets the card fold to its head, remembered in this browser under this id across reloads. */
   foldId?: string
+  /** A form can keep a section open while one of its fields needs attention. */
+  fold?: { expanded: boolean; onToggle: () => void; label: string }
 }) {
   const { t } = useTranslation()
   const bodyId = useId()
   const { folded: storedFolded, toggle } = useRailFold(foldId ?? '')
-  const folded = !!foldId && storedFolded
+  const canFold = !!(fold || foldId)
+  const folded = fold ? !fold.expanded : !!foldId && storedFolded
+  const onToggle = fold?.onToggle ?? toggle
   return (
     <section
-      className={`flex-none overflow-hidden rounded-2xl border border-edge-faint bg-surface-card ${className}`}
+      className={`trek-tour-card flex-none overflow-hidden rounded-2xl border border-edge-faint bg-surface-card ${className}`}
       aria-label={title}
     >
-      <div className={`flex items-center gap-2 bg-surface-secondary px-3 py-2 ${folded ? '' : 'border-b border-edge-faint'}`}>
-        <span className="grid h-4 w-4 flex-none place-items-center text-content-muted">{icon}</span>
-        {foldId ? (
+      <div className={`trek-tour-card-heading flex items-center gap-2 bg-surface-secondary px-3 py-2 ${folded ? '' : 'border-b border-edge-faint'}`}>
+        <span className="trek-tour-card-icon grid h-4 w-4 flex-none place-items-center text-content-muted" aria-hidden="true">{icon}</span>
+        {canFold ? (
           // The title folds the card too: a wide target, not only the chevron.
-          <button type="button" onClick={toggle} aria-expanded={!folded} aria-controls={bodyId}
-            className="min-w-0 flex-1 truncate text-start font-semibold text-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            style={fs(12.5, 'body')}>
+          <button type="button" onClick={onToggle} aria-expanded={!folded} aria-controls={bodyId}
+            className="min-w-0 flex-1 truncate text-start text-control font-semibold text-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {title}
           </button>
         ) : (
-          <span className="min-w-0 flex-1 truncate font-semibold text-content" style={fs(12.5, 'body')}>
+          <span className="min-w-0 flex-1 truncate text-control font-semibold text-content">
             {title}
           </span>
         )}
         {aside}
-        {foldId && (
-          <FoldButton expanded={!folded} onToggle={toggle} controls={bodyId}
-            label={`${t(folded ? 'common.expand' : 'common.collapse')}: ${title}`} />
+        {canFold && (
+          <FoldButton expanded={!folded} onToggle={onToggle} controls={bodyId}
+            label={fold?.label ?? `${t(folded ? 'common.expand' : 'common.collapse')}: ${title}`} />
         )}
       </div>
       {!folded && <div id={bodyId} className="px-3 py-3">{children}</div>}

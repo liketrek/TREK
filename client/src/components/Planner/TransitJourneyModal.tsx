@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
-import { CalendarDays, Clock, Pencil, RefreshCw } from 'lucide-react'
+import { Route, NotebookPen, CalendarDays, Clock, Pencil, RefreshCw } from 'lucide-react'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import { DialogShell, DialogSection, DialogFooter, FooterSpacer, DialogButton, DeleteButton, PILL, fs } from '../shared/DialogShell'
 import { Segmented, TEXTAREA } from '../shared/dialogParts'
@@ -135,11 +135,11 @@ export default function TransitJourneyModal({ reservation, onClose, onSave, onDe
           </div>
         )}
         {legs.length > 0 && (
-          <DialogSection label={t('transit.itinerary')}>
+          <DialogSection icon={Route} label={t('transit.itinerary')}>
             <TransitLegs legs={legs} />
           </DialogSection>
         )}
-        <DialogSection label={t('reservations.notes')} action={noteTools}>
+        <DialogSection icon={NotebookPen} label={t('reservations.notes')} action={noteTools}>
           {canEdit && notesTab === 'write' ? (
             <textarea
               ref={notesRef}

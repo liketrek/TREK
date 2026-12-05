@@ -22,7 +22,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Uploaden mislukt',
   'files.uploadErrorType': 'Dit bestandstype wordt niet ondersteund',
   'files.dropzone': 'Sleep bestanden hierheen',
-  'files.dropzoneHint': 'of klik om te bladeren',
   'files.allowedTypes': 'Afbeeldingen, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Max 50 MB',
   'files.uploading': 'Uploaden...',
   'files.filterAll': 'Alle',

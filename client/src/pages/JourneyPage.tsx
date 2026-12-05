@@ -2,7 +2,7 @@ import { useId, type Dispatch, type SetStateAction } from 'react'
 import PageShell from '../components/Layout/PageShell'
 import { localIsoDate } from '../utils/localDate'
 import { useTranslation, TransHtml } from '../i18n'
-import {
+import { Luggage,
   Plus, Search, Sparkles, Calendar, MapPin,
   Check, X, ChevronRight, BookOpen,
 } from 'lucide-react'
@@ -365,7 +365,7 @@ function CreateJourneyDialog({ title, onTitleChange, subtitle, onSubtitleChange,
       </EditorField>
 
       {trips.length > 0 && (
-        <DialogSection label={t('journey.frontpage.selectTrips')}>
+        <DialogSection icon={Luggage} label={t('journey.frontpage.selectTrips')}>
           <div className="flex flex-col gap-0.5 rounded-[14px] border border-edge-faint bg-surface-secondary p-1.5">
             {trips.map(trip => {
               const selected = selectedTripIds.has(trip.id)

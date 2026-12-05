@@ -1,5 +1,5 @@
 import { useId, useState, useRef, type ReactNode } from 'react'
-import { X, ImagePlus, Trash2, Archive, ArchiveRestore, Undo2, Settings, Crown } from 'lucide-react'
+import { Image, CircleCheck, Route, Radio, SlidersHorizontal, Link, Users, X, ImagePlus, Trash2, Archive, ArchiveRestore, Undo2, Settings, Crown } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import { Tooltip } from '../shared/Tooltip'
@@ -114,12 +114,12 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
       >
         <div className="grid grid-cols-2 items-start gap-6 max-md:grid-cols-1">
           <div className="flex flex-col gap-5">
-            <DialogSection label={t('journey.settings.coverImage')}>
+            <DialogSection icon={Image} label={t('journey.settings.coverImage')}>
               <input ref={coverRef} type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
               <button
                 type="button"
                 onClick={() => coverRef.current?.click()}
-                className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded-[14px] border border-edge-faint bg-surface-secondary transition-colors hover:border-content-faint"
+                className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded-[10px] border border-dashed border-edge bg-surface-input transition-colors hover:border-content-faint"
               >
                 {journey.cover_image && <img src={`/uploads/${journey.cover_image}`} className="absolute inset-0 h-full w-full object-cover" alt="" />}
                 {/* A chip rather than bare text, so it reads the same on any photo. */}
@@ -140,7 +140,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
             </EditorField>
 
             {/* The journey's state, by hand or from the trips (#762) */}
-            <DialogSection label={t('journey.settings.status')}>
+            <DialogSection icon={CircleCheck} label={t('journey.settings.status')}>
               <div className={savingStatus ? 'opacity-60' : undefined}>
                 <Segmented<'auto' | 'draft' | 'live' | 'completed'>
                   label={t('journey.settings.status')}
@@ -161,7 +161,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
             </DialogSection>
 
             {/* Trip GPX tracks on the journey map (#2194) */}
-            <DialogSection label={t('journey.settings.tracks')}>
+            <DialogSection icon={Route} label={t('journey.settings.tracks')}>
               <div className={ROWS}>
                 <div className={`${ROW}${savingTracks ? ' opacity-60' : ''}`}>
                   <span className="min-w-0 flex-1">
@@ -179,7 +179,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
 
             {/* Days recorded in Dawarich, prepared for review while a trip runs (JRN-03) */}
             {recordingPrep && (
-              <DialogSection label={t('journey.settings.recordings')}>
+              <DialogSection icon={Radio} label={t('journey.settings.recordings')}>
                 <div className={ROWS}>
                   <JourneyRecordingPrepRow on={!!journey.auto_prepare_recordings} prep={recordingPrep} rowClass={ROW} />
                 </div>
@@ -188,7 +188,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
             )}
 
             {/* Places from photos (#1003): the GPS a picture carries puts its entry on the map */}
-            <DialogSection label={t('journey.settings.photosSection')}>
+            <DialogSection icon={Image} label={t('journey.settings.photosSection')}>
               <div className={ROWS}>
                 <div className={`${ROW}${savingPhotoLocation ? ' opacity-60' : ''}`}>
                   <span className="min-w-0 flex-1">
@@ -205,7 +205,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
             </DialogSection>
 
             {/* The three fields a journey may put away (discussion #2299) */}
-            <DialogSection label={t('journey.settings.entryFields')}>
+            <DialogSection icon={SlidersHorizontal} label={t('journey.settings.entryFields')}>
               <p className="m-0 mb-2.5 leading-normal text-content-faint" style={fs(11.5)}>{t('journey.settings.entryFieldsHint')}</p>
               <div className={ROWS}>
                 {([
@@ -246,7 +246,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
           </div>
 
           <div className="flex flex-col gap-5">
-            <DialogSection label={t('journey.detail.syncedTrips')}>
+            <DialogSection icon={Link} label={t('journey.detail.syncedTrips')}>
               {journey.trips.length > 0 ? (
                 <div className={`${ROWS} mb-2.5`}>
                   {journey.trips.map(trip => (
@@ -268,7 +268,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
               <AddRowButton onClick={() => setShowAddTrip(true)}>{t('journey.trips.addTrip')}</AddRowButton>
             </DialogSection>
 
-            <DialogSection label={t('journey.detail.contributors')}>
+            <DialogSection icon={Users} label={t('journey.detail.contributors')}>
               <div className={`${ROWS} mb-2.5`}>
                 {journey.contributors.map(c => (
                   <div key={c.user_id} className={ROW}>
@@ -352,7 +352,7 @@ function TripAccessSection({ access, roleLabel }: {
   const { t } = useTranslation()
   if (!access?.length) return null
   return (
-    <DialogSection label={t('journey.contributors.viaTrips')}>
+    <DialogSection icon={Users} label={t('journey.contributors.viaTrips')}>
       <p className="m-0 mb-2.5 leading-normal text-content-faint" style={fs(11.5)}>{t('journey.contributors.viaTripsHint')}</p>
       <div className={ROWS}>
         {access.map(a => (

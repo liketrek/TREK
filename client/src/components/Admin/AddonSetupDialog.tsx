@@ -28,7 +28,7 @@ export default function AddonSetupDialog({
   icon: ReactNode;
   eyebrow: string;
   title: string;
-  sub: string;
+  sub?: string;
   onClose: () => void;
   /** A confirmation stacked on top holds the dialog while it is open. */
   blocked?: boolean;

@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Plus, Pencil, Trash2, Pipette, Tags, Loader2 } from 'lucide-react'
+import { Shapes, Palette, Eye, Plus, Pencil, Trash2, Pipette, Tags, Loader2 } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { Tooltip } from '../shared/Tooltip'
 import ConfirmDialog from '../shared/ConfirmDialog'
@@ -52,7 +52,7 @@ export default function CategoryManager() {
         </DialogFooter>
       }
     >
-      <DialogSection label={t('categories.icon')}>
+      <DialogSection icon={Shapes} label={t('categories.icon')}>
         <div className="max-h-52 overflow-y-auto rounded-[14px] border border-edge-faint bg-surface-secondary p-2">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(38px,1fr))] gap-1">
             {ICON_NAMES.map(name => {
@@ -79,7 +79,7 @@ export default function CategoryManager() {
         </div>
       </DialogSection>
 
-      <DialogSection label={t('categories.color')}>
+      <DialogSection icon={Palette} label={t('categories.color')}>
         <div className="flex flex-wrap items-center gap-2">
           {PRESET_COLORS.map(color => (
             <button key={color} type="button" onClick={() => setForm(prev => ({ ...prev, color }))}
@@ -116,7 +116,7 @@ export default function CategoryManager() {
         </div>
       </DialogSection>
 
-      <DialogSection label={t('categories.preview')}>
+      <DialogSection icon={Eye} label={t('categories.preview')}>
         <div className="flex items-center rounded-[14px] border border-edge-faint bg-surface-secondary px-3.5 py-3">
           <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 truncate rounded-full px-2.5 py-1 font-semibold"
             style={{ ...fs(12.5, 'body'), backgroundColor: `${form.color}20`, color: form.color }}>

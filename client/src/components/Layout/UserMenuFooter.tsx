@@ -64,37 +64,39 @@ interface Props {
 export default function UserMenuFooter({ appVersion, dark, managed }: Props): React.ReactElement {
   const links = !managed && donationsShown() ? [...SUPPORT, DISCORD] : [DISCORD];
   return (
-    <div className="mt-1 flex items-center justify-center gap-1.5 border-t border-edge-secondary px-3 pb-2.5 pt-2">
-      <div className="inline-flex items-center gap-[5px] rounded-full bg-surface-tertiary px-2.5 py-1">
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5 border-t border-edge-faint px-1 pt-2">
+      <div className="inline-flex h-6 items-center gap-[5px] rounded-full bg-surface-tertiary px-2.5">
         <img src={dark ? '/text-light.svg' : '/text-dark.svg'} alt="TREK" className="h-2.5 opacity-50" />
         <span
-          className="font-semibold text-content-faint"
+          className="font-semibold text-content-muted"
           style={{ fontSize: 'calc(10px * var(--fs-scale-caption, 1))' }}
         >
           v{appVersion}
         </span>
       </div>
-      {links.map((link) => (
-        <a
-          key={link.title}
-          href={link.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={link.title}
-          aria-label={link.title}
-          className="grid h-6 w-6 flex-none place-items-center rounded-full bg-surface-tertiary text-content-faint transition-colors"
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = `${link.tint}26`;
-            e.currentTarget.style.color = 'var(--text-primary)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = '';
-            e.currentTarget.style.color = '';
-          }}
-        >
-          {link.icon}
-        </a>
-      ))}
+      <div className="flex flex-wrap gap-1">
+        {links.map((link) => (
+          <a
+            key={link.title}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={link.title}
+            aria-label={link.title}
+            className="grid size-6 flex-none place-items-center rounded-full bg-surface-tertiary text-content-muted transition-colors"
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = `${link.tint}26`;
+              e.currentTarget.style.color = 'var(--text-primary)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = '';
+              e.currentTarget.style.color = '';
+            }}
+          >
+            {link.icon}
+          </a>
+        ))}
+      </div>
     </div>
   );
 }

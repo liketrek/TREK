@@ -22,7 +22,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Fehler beim Hochladen',
   'files.uploadErrorType': 'Dieser Dateityp wird nicht unterstützt',
   'files.dropzone': 'Dateien hier ablegen',
-  'files.dropzoneHint': 'oder klicken zum Auswählen',
   'files.allowedTypes': 'Bilder, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Max 50 MB',
   'files.uploading': 'Wird hochgeladen...',
   'files.filterAll': 'Alle',

@@ -19,7 +19,6 @@ const files: TranslationStrings = {
   'files.uploadError': '업로드 실패',
   'files.uploadErrorType': '지원되지 않는 파일 형식입니다',
   'files.dropzone': '여기에 파일을 놓으세요',
-  'files.dropzoneHint': '또는 클릭하여 탐색',
   'files.allowedTypes': '이미지, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · 최대 50 MB',
   'files.uploading': '업로드 중...',
   'files.filterAll': '전체',

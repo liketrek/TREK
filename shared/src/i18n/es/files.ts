@@ -22,7 +22,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'La subida falló',
   'files.uploadErrorType': 'Este tipo de archivo no es compatible',
   'files.dropzone': 'Arrastra aquí los archivos',
-  'files.dropzoneHint': 'o haz clic para explorar',
   'files.allowedTypes': 'Imágenes, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Máx. 50 MB',
   'files.uploading': 'Subiendo...',
   'files.filterAll': 'Todo',

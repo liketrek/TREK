@@ -53,6 +53,7 @@ describe('CopyTripDialog', () => {
     const { onClose, baseElement } = setup()
     const backdrop = baseElement.querySelector('.trek-backdrop-enter')!
 
+    fireEvent.mouseDown(backdrop)
     fireEvent.click(backdrop)
 
     expect(onClose).toHaveBeenCalledOnce()

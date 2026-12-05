@@ -25,7 +25,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Nahrávanie zlyhalo',
   'files.uploadErrorType': 'Tento typ súboru nie je podporovaný',
   'files.dropzone': 'Presuňte súbory sem',
-  'files.dropzoneHint': 'alebo kliknite pre výber',
   'files.allowedTypes': 'Obrázky, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Max 50 MB',
   'files.uploading': 'Nahráva sa...',
   'files.filterAll': 'Všetko',

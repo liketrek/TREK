@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { useParams } from 'react-router'
-import { X, Trash2, ChevronUp, ChevronDown, CalendarDays } from 'lucide-react'
+import { Route, Users, X, Trash2, ChevronUp, ChevronDown, CalendarDays, Ticket } from 'lucide-react'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import CustomSelect from '../shared/CustomSelect'
 import { BookingCodeInput } from '../shared/BookingCode'
@@ -15,6 +15,7 @@ import { useTripStore } from '../../store/tripStore'
 import { useTripAddonEnabled } from '../../store/tripAddonsStore'
 import type { Day, Place, Accommodation, Reservation, TripFile, AssignmentsMap } from '../../types'
 import { BookingNotesFilesCosts } from './BookingNotesFilesCosts'
+import { AddRouteStop } from './AddRouteStop'
 import { TravelerPicker } from './TravelerPicker'
 import type { TripMember } from '../Budget/BudgetPanelMemberChips'
 import type { BookingExpenseRequest } from './BookingCostsSection.types'
@@ -24,7 +25,7 @@ import { getTransitDayPlaces } from './transitDayPlaces'
 import type { TransitPrefill } from './transitLeg'
 import { BookingDialogHeader, StatusPill } from './bookings/BookingDialogShell'
 import { DialogShell, DialogSection, DialogFooter, FooterSpacer, DialogButton, DeleteButton } from '../shared/DialogShell'
-import { INPUT, READONLY_BOX, GRID_2, GRID_3, PANEL, SEARCH_ON_PANEL, EditorField, Segmented, PillSelect, AddRowButton } from '../shared/dialogParts'
+import { INPUT, READONLY_BOX, GRID_2, GRID_3, PANEL, SEARCH_ON_PANEL, EditorField, Segmented, PillSelect } from '../shared/dialogParts'
 import { fs, Eyebrow, type StatusTone } from './bookings/bookingParts'
 import { deleteBodyKey, typeInfo } from './bookings/bookingsModel'
 import {
@@ -313,7 +314,7 @@ export function TransportModal({ isOpen, onClose, onSave, reservation, days, sel
 
   // Flight route: ordered airports (origin, stops, destination) on one rail.
   const flightRoute = () => (
-    <DialogSection key="flight" label={t('reservations.layover.route')}>
+    <DialogSection icon={Route} key="flight" label={t('reservations.layover.route')}>
       <ol>
         {waypoints.map((wp, i) => {
           const isFirst = i === 0
@@ -363,9 +364,10 @@ export function TransportModal({ isOpen, onClose, onSave, reservation, days, sel
               </div>
               {!isLast && (
                 <div className="py-2.5">
-                  <AddRowButton onClick={() => setWaypoints(prev => [...prev.slice(0, i + 1), emptyWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}>
-                    {t('reservations.layover.addStop')}
-                  </AddRowButton>
+                  <AddRouteStop
+                    label={t('reservations.layover.addStop')}
+                    onClick={() => setWaypoints(prev => [...prev.slice(0, i + 1), emptyWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}
+                  />
                 </div>
               )}
             </RailStop>
@@ -377,7 +379,7 @@ export function TransportModal({ isOpen, onClose, onSave, reservation, days, sel
 
   // Train route: ordered stations on the same rail, per-leg train fields.
   const trainRoute = () => (
-    <DialogSection key="train" label={t('reservations.layover.route')}>
+    <DialogSection icon={Route} key="train" label={t('reservations.layover.route')}>
       <ol>
         {trainWaypoints.map((wp, i) => {
           const isFirst = i === 0
@@ -426,9 +428,10 @@ export function TransportModal({ isOpen, onClose, onSave, reservation, days, sel
               </div>
               {!isLast && (
                 <div className="py-2.5">
-                  <AddRowButton onClick={() => setTrainWaypoints(prev => [...prev.slice(0, i + 1), emptyStationWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}>
-                    {t(form.type === 'cruise' ? 'reservations.cruise.addPort' : 'reservations.layover.addStop')}
-                  </AddRowButton>
+                  <AddRouteStop
+                    label={t(form.type === 'cruise' ? 'reservations.cruise.addPort' : 'reservations.layover.addStop')}
+                    onClick={() => setTrainWaypoints(prev => [...prev.slice(0, i + 1), emptyStationWaypoint(prev[i]?.depDayId || ''), ...prev.slice(i + 1)])}
+                  />
                 </div>
               )}
             </RailStop>
@@ -440,7 +443,7 @@ export function TransportModal({ isOpen, onClose, onSave, reservation, days, sel
 
   // Every other type: one From and one To, the day and time rows under them.
   const plainRoute = () => (
-    <DialogSection key="plain" label={t('reservations.layover.route')}>
+    <DialogSection icon={Route} key="plain" label={t('reservations.layover.route')}>
       <div className={PANEL}>
         <div className={GRID_2}>
           <EditorField label={t('reservations.meta.from')}>
@@ -493,7 +496,10 @@ export function TransportModal({ isOpen, onClose, onSave, reservation, days, sel
                   </IconAction>
                 </div>
               ))}
-              <AddRowButton onClick={() => setCarStops(prev => [...prev, emptyCarStop()])}>{t('reservations.layover.addStop')}</AddRowButton>
+              <AddRouteStop
+                label={t('reservations.layover.addStop')}
+                onClick={() => setCarStops(prev => [...prev, emptyCarStop()])}
+              />
             </div>
           </div>
         )}
@@ -530,16 +536,17 @@ export function TransportModal({ isOpen, onClose, onSave, reservation, days, sel
       ) : (
         <>
           {/* Travelers: trip members and guests on this booking (#1517) */}
-          <DialogSection label={t('reservations.travelers.label')}>
+          <DialogSection icon={Users} label={t('reservations.travelers.label')}>
             <TravelerPicker tripMembers={tripMembers} selectedIds={travelerIds} onToggle={toggleTraveler} />
           </DialogSection>
 
           {form.type === 'flight' ? flightRoute() : stationRoute ? trainRoute() : plainRoute()}
 
-          <EditorField label={t('reservations.confirmationCode')}>
-            <BookingCodeInput value={form.confirmation_number} onChange={e => set('confirmation_number', e.target.value)}
+          <DialogSection icon={Ticket} label={<label htmlFor={`${titleId}-booking-code`}>{t('reservations.confirmationCode')}</label>}>
+            <BookingCodeInput id={`${titleId}-booking-code`} value={form.confirmation_number}
+              onChange={e => set('confirmation_number', e.target.value)}
               placeholder={t('reservations.confirmationPlaceholder')} className={INPUT} />
-          </EditorField>
+          </DialogSection>
 
           <BookingNotesFilesCosts
             form={form}

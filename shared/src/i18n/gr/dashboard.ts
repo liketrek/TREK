@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Προσθήκη ετικέτας…',
+  'dashboard.tags.existing': 'Υπάρχουσες ετικέτες',
+  'dashboard.tags.filter': 'Φίλτρο ανά ετικέτα',
+  'dashboard.tags.all': 'Όλες οι ετικέτες',
+  'dashboard.tags.empty': 'Δεν υπάρχουν ταξίδια με αυτή την ετικέτα σε αυτή την προβολή.',
   'dashboard.title': 'Τα Ταξίδια μου',
   'dashboard.subtitle.loading': 'Φόρτωση των ταξιδιών...',
   'dashboard.subtitle.trips': '{count} ταξίδια (αρχειοθετημένα: {archived})',
@@ -186,7 +191,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'ΞΕΚΙΝΑ ΣΗΜΕΡΑ',
   'dashboard.hero.badgeTomorrow': 'ΑΥΡΙΟ',
   'dashboard.hero.badgeNext': 'ΕΠΟΜΕΝΟ',
-  'dashboard.hero.badgeRecent': 'ΠΡΟΣΦΑΤΟ',
   'dashboard.hero.tripDates': 'Ημερομηνίες ταξιδιού',
   'dashboard.hero.noDates': 'Χωρίς ημερομηνίες',
   'dashboard.hero.travelers': '{count} ταξιδιώτες',

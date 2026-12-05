@@ -80,7 +80,7 @@ import { walkTimeFields } from '../walk/walkTimeFields'
 /** The title of a rail's head band, with an optional line under it. */
 export function RailTitle({ title, sub, aside }: { title: string; sub?: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="min-w-0 flex-1 pt-[5px]">
+    <div className="trek-tour-rail-title min-w-0 flex-1 pt-[5px]">
       <div className="flex min-w-0 items-center gap-1.5">
         <h2 className="m-0 min-w-0 truncate font-bold tracking-[-0.01em] text-content" style={fs(14, 'body')}>{title}</h2>
         {aside}
@@ -132,23 +132,25 @@ function NeutralRail({
   planner,
   canEdit,
   onOpenWanderer,
+  desktopLayout,
 }: {
   planner: TourPlannerController
   canEdit: boolean
   onOpenWanderer?: () => void
+  desktopLayout: boolean
 }) {
   const railHead = useRailHeadProps({ bare: true })
   const { t } = useTranslation()
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label={t('tours.planner.title')}>
-      <div {...railHead}>
+      <div {...(desktopLayout ? { className: 'flex items-center gap-2 p-2' } : railHead)}>
         <button
           type="button"
           disabled={!canEdit}
           onClick={() => {
             if (canEdit) planner.startNewTour()
           }}
-          className="flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-[10px] bg-accent px-3 font-semibold text-accent-text shadow-sm transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40"
+          className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap bg-accent px-3 font-semibold text-accent-text shadow-sm transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40 ${desktopLayout ? 'h-9 rounded-full' : 'h-8 rounded-[10px]'}`}
           style={fs(12.5, 'body')}
         >
           <Plus size={14} strokeWidth={2.2} className="flex-none" />
@@ -160,7 +162,7 @@ function NeutralRail({
               type="button"
               onClick={onOpenWanderer}
               data-testid="tour-rail-open-wanderer"
-              className="flex h-8 flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-surface-card px-3 font-semibold text-content-secondary shadow-sm ring-1 ring-inset ring-edge-faint transition-colors hover:text-content"
+              className={`flex flex-none items-center justify-center gap-1.5 whitespace-nowrap bg-surface-card px-3 font-semibold text-content-secondary shadow-sm ring-1 ring-inset ring-edge-faint transition-colors hover:text-content ${desktopLayout ? 'h-9 rounded-full' : 'h-8 rounded-[10px]'}`}
               style={fs(12.5, 'body')}
             >
               <WandererMark size={14} className="flex-none" />
@@ -313,6 +315,7 @@ function PaddleEditorCards({ planner, locked, checklist }: {
 
 export function TourPlannerRail({ planner,
   onOpenWanderer,
+  desktopLayout = false,
   conversion,
   paddleChecklist,
   recordedTrack, trackPaddlePlan, skiClassification, tourPlaceIds, canEdit: editPermission, canAssign: assignPermission }: { planner: TourPlannerController
@@ -328,6 +331,7 @@ export function TourPlannerRail({ planner,
   skiClassification?: SkiClassification
   /** Browse the user's wanderer trails instead; offered while nothing is being edited. */
   onOpenWanderer?: () => void
+  desktopLayout?: boolean
   /** The trip's tours, never offered as a stop of another tour (PR1-10). */
   tourPlaceIds?: ReadonlySet<number>
 } & TourPermissionProps) {
@@ -358,18 +362,24 @@ export function TourPlannerRail({ planner,
   })
 
   if (planner.mode.type === 'neutral')
-    return <NeutralRail planner={planner} canEdit={canEdit} onOpenWanderer={onOpenWanderer}
-          />
+    return <NeutralRail planner={planner} canEdit={canEdit} onOpenWanderer={onOpenWanderer} desktopLayout={desktopLayout} />
   if (planner.mode.type === 'view-gpx')
     return <GpxViewRail planner={planner} canEdit={canEdit} conversion={conversion} trackPaddlePlan={trackPaddlePlan}
       paddleChecklist={paddleChecklist} skiClassification={skiClassification} />
 
   const isSavedEdit = planner.mode.type === 'edit-saved'
+  const typeFields = (
+    <>
+      <TourTypeFields planner={planner} locked={locked} sectionHeading={desktopLayout} />
+      <TourStageModeField planner={planner} locked={locked} />
+    </>
+  )
 
   return (
     <>
       <section className="flex h-full min-h-0 flex-col" aria-label={t('tours.planner.title')}>
-        <div {...railHead}>
+        <div className={desktopLayout ? 'flex-none border-b border-edge-faint bg-surface-secondary p-3' : undefined}>
+        <div {...(desktopLayout ? { className: 'trek-tour-editor-toolbar mb-2 flex items-center gap-2' } : railHead)}>
           <BarButton label={t('tours.planner.backToTours')} onClick={() => requestClose()} disabled={isSaving} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <ArrowLeft size={16} strokeWidth={2} />
           </BarButton>
@@ -390,17 +400,20 @@ export function TourPlannerRail({ planner,
             <Redo2 size={15} strokeWidth={2} />
           </BarButton>
         </div>
+        {desktopLayout && <TourNameField planner={planner} locked={locked} inHeader />}
+        </div>
 
         <div ref={editorScrollRef} data-testid="tour-planner-editor-scroll" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3.5">
           <PopoverBoundary value={editorScrollRef}>
             <TourRemoteChangeNotice planner={planner} />
             <WalkImportDraftNotice planner={planner} />
             <WalkRoutePendingNotice planner={planner} />
-            <TourNameField planner={planner} locked={locked} />
-
-            <TourTypeFields planner={planner} locked={locked} />
-
-            <TourStageModeField planner={planner} locked={locked} />
+            {!desktopLayout && <TourNameField planner={planner} locked={locked} />}
+            {desktopLayout ? (
+              <RailCard icon={<Mountain size={14} strokeWidth={2} />} title={t('tours.planner.tourType')}>
+                <div className="flex flex-col gap-3">{typeFields}</div>
+              </RailCard>
+            ) : typeFields}
 
             {recordedTrack?.available && <RecordedTrackCard recordedTrack={recordedTrack} disabled={isSaving} />}
 
@@ -429,7 +442,7 @@ export function TourPlannerRail({ planner,
 
             <PaddleEditorCards planner={planner} locked={locked} checklist={paddleChecklist} />
 
-            <TourDetailsSection planner={planner} locked={locked} onDifficultyChange={changeDifficulty} />
+            <TourDetailsSection planner={planner} locked={locked} onDifficultyChange={changeDifficulty} framed={desktopLayout} />
           </PopoverBoundary>
         </div>
 

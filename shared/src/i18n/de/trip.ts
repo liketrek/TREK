@@ -114,11 +114,8 @@ const trip: TranslationStrings = {
   'trip.settings.addonsHint': 'Funktionen nur für diese Reise ein- oder ausschalten. Das gilt für alle auf der Reise.',
   'trip.addons.thisTripOnly': 'Nur diese Reise',
   'trip.form.coverTitle': 'Titelbild',
-  'trip.form.coverHint': 'Erscheint auf der Karte der Reise und oben im Planer.',
   'trip.form.aboutTitle': 'Name und Beschreibung',
-  'trip.form.aboutHint': 'Wie die Reise heißt und worum es geht.',
   'trip.form.whenTitle': 'Daten und Währung',
-  'trip.form.whenHint': 'Wann die Reise ist, in welcher Währung bezahlt wird und wann du erinnert wirst.',
   'trip.tabs.journal': 'Journal', // same-as-en
   'trip.journal.title': 'Journal', // same-as-en
   'trip.journal.hint':

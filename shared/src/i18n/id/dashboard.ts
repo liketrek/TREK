@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const dashboard: TranslationStrings = {
+  'dashboard.tags.placeholder': 'Tambahkan tag…',
+  'dashboard.tags.existing': 'Tag yang sudah ada',
+  'dashboard.tags.filter': 'Filter berdasarkan tag',
+  'dashboard.tags.all': 'Semua tag',
+  'dashboard.tags.empty': 'Tidak ada perjalanan dengan tag ini pada tampilan ini.',
   'dashboard.title': 'Perjalananku',
   'dashboard.subtitle.loading': 'Memuat perjalanan...',
   'dashboard.subtitle.trips': '{count} perjalanan ({archived} diarsipkan)',
@@ -156,7 +161,6 @@ const dashboard: TranslationStrings = {
   'dashboard.hero.badgeToday': 'MULAI HARI INI',
   'dashboard.hero.badgeTomorrow': 'BESOK',
   'dashboard.hero.badgeNext': 'BERIKUTNYA',
-  'dashboard.hero.badgeRecent': 'TERBARU',
   'dashboard.hero.tripDates': 'Tanggal perjalanan',
   'dashboard.hero.noDates': 'Tanggal belum diatur',
   'dashboard.hero.travelers': '{count} pelancong',

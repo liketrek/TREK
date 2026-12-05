@@ -1052,8 +1052,6 @@ const admin: TranslationStrings = {
   'admin.addons.ai.description':
     'Egy kapcsolat az asszisztensnek és a foglalások beolvasásának. Az MCP-vel más MI-alkalmazások is használhatják a TREK-et.',
   'admin.addons.ai.setup': 'MI beállítása',
-  'admin.addons.ai.dialogSub':
-    'A kapcsolat, amelyen az asszisztens és az MI-feldolgozás osztozik, és hogy melyik mit tehet.',
   'admin.addons.ai.tab.connection': 'Kapcsolat',
   'admin.addons.ai.parsing.readsWith': 'A foglalásokat ezzel olvassa',
   'admin.addons.ai.parsing.own': 'Saját kapcsolat',

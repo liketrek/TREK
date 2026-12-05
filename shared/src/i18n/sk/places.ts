@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const places: TranslationStrings = {
+  'places.formTextSection': 'Popis a poznámky',
+  'places.formContactSection': 'Kontakt a súbory',
   'places.addPlace': 'Pridať miesto/aktivitu',
   'places.addToSelectedDay': 'Pridať k otvorenému dňu',
   'places.addPlaceShort': 'Nové miesto',

@@ -2,6 +2,7 @@ import { CalendarCheck } from 'lucide-react';
 import React, { useMemo } from 'react';
 import type { TranslationFn } from '../../types';
 import { BOX } from '../Planner/bookings/bookingParts';
+import { DialogSection } from '../shared/DialogShell';
 import { visitDate } from './libraryDates';
 import { tripPlaceEntry, usePlaceVisits } from './usePlaceVisits';
 
@@ -26,11 +27,10 @@ export default function TripPlaceVisits({
   const last = visitDate(v.lastVisit, null, language);
   if (v.count === 0 || !last) return null;
   return (
-    <div className={`${BOX} flex flex-none items-center gap-2.5 px-3 py-2`}>
-      <CalendarCheck size={15} className="flex-none text-success" />
-      <span className="min-w-0 flex-1 truncate text-body text-content-secondary">
+    <DialogSection icon={CalendarCheck} label={t('visits.title')}>
+      <p className={`${BOX} m-0 px-3 py-2 text-body text-content-secondary`}>
         {t('visits.summary', { count: v.count, date: last })}
-      </span>
-    </div>
+      </p>
+    </DialogSection>
   );
 }

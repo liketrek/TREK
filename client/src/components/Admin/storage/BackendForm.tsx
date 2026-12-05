@@ -1,5 +1,5 @@
 import React, { useId } from 'react'
-import { HardDrive } from 'lucide-react'
+import { Server, HardDrive } from 'lucide-react'
 import {
   STORAGE_BACKEND_TYPE_IDS,
   type StorageBackend,
@@ -199,7 +199,7 @@ export default function BackendForm({
       {fields.length > 0 && <div className={GRID_2}>{fields.map(renderField)}</div>}
 
       {mirror && (
-        <DialogSection label={t('storage.mirror.targets')}>
+        <DialogSection icon={Server} label={t('storage.mirror.targets')}>
           <p className="m-0 mb-2.5 leading-normal text-content-faint" style={fs(11.5)}>{t('storage.mirror.targetsHelp')}</p>
           {visibleCandidates.length > 0 && (
             <div className={CHECK_ROWS}>

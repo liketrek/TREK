@@ -98,7 +98,9 @@ describe('ReservationsRepository — CL1 (findRaw, existing method reused by cal
     // test-sql-allow: the legacy statement is the oracle the repository read is held to.
     const legacy = testDb.prepare('SELECT * FROM trips WHERE id = ?').get(trip.id);
 
-    expect(typed).toEqual(legacy);
+    const { tags_json, ...tripFields } = legacy as Record<string, unknown>;
+    expect(tags_json).toBeNull();
+    expect(typed).toEqual({ ...tripFields, tags: [] });
   });
 });
 

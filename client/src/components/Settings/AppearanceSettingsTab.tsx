@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react'
-import { Paintbrush, Eye, LayoutDashboard, Sun, Moon, Monitor, RotateCcw } from 'lucide-react'
+import { Smartphone, Paintbrush, Eye, LayoutDashboard, Sun, Moon, Monitor, RotateCcw } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { DialogSection, fs } from '../shared/DialogShell'
 import { Segmented } from '../shared/dialogParts'
@@ -219,7 +219,7 @@ export default function AppearanceSettingsTab(): React.ReactElement {
         icon={LayoutDashboard}
         hint={tr('settings.appearance.dashboardWidgetsHint', 'Choose which widgets appear on the dashboard — independently for desktop and mobile.')}
       >
-        <DialogSection label={tr('settings.appearance.desktop', 'Desktop')}>
+        <DialogSection icon={Monitor} label={tr('settings.appearance.desktop', 'Desktop')}>
           <div className="flex flex-col gap-3">
             {DESKTOP_GROUPS.map((g) => {
               const masterOn = g.master ? cfg.dashboard.desktop[g.master] : true
@@ -253,7 +253,7 @@ export default function AppearanceSettingsTab(): React.ReactElement {
           </div>
         </DialogSection>
 
-        <DialogSection label={tr('settings.appearance.mobile', 'Mobile')}>
+        <DialogSection icon={Smartphone} label={tr('settings.appearance.mobile', 'Mobile')}>
           <div className="flex flex-col gap-3">
             {MOBILE_GROUPS.map((g) => (
               <WidgetGroup key={g.id} caption={tr(`settings.appearance.group.${g.id}`, g.fallback)}>

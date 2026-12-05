@@ -2,14 +2,13 @@ import type { CSSProperties, ReactNode } from 'react'
 import MDancingTrek, { type TrekScene, type TrekMood } from '../../mobile/components/MDancingTrek'
 
 /**
- * The one desktop empty state: the TREK mascot acting out the page's scene with
- * a single title beneath it — no subtitle, one uniform look everywhere.
+ * The desktop empty state pairs a TREK mascot with the message and next action.
  *
  * The mascot is monochrome and drives its colours off two mobile tokens
  * (`--m-ink` body / `--m-bg` cutouts) that only exist inside the mobile shell,
  * so we map them onto the desktop palette here. Its `.trek-*` choreography is
- * global CSS, so it animates outside the shell as-is. `surface` should match the
- * background the state sits on so the cut-out eyes read as holes (default: card).
+ * global CSS, so it animates outside the shell as-is. `surface` is the background
+ * the state sits on; the mascot's matte tile takes its tint from it.
  *
  * `layout="row"` puts the mascot beside the title with tight padding, for short
  * content-sized panels (the Atlas glass pill) where the stacked look towers over
@@ -60,17 +59,31 @@ export default function EmptyState({
   /** Optional call to action under the title, for states that have an obvious next step. */
   action?: ReactNode
 }) {
-  const layoutClasses = layout === 'row'
-    ? 'flex flex-row items-center justify-center gap-3 px-6 py-3'
-    : `flex flex-col items-center justify-center gap-3 px-6 text-center ${fill ? 'min-h-full pt-4 pb-14' : 'py-12'}`
+  const row = layout === 'row'
+  const layoutClasses = row
+    ? 'flex flex-row items-center justify-center gap-3 px-4 py-3'
+    : `flex flex-col items-center justify-center gap-3 px-4 text-center ${fill ? 'min-h-full pt-5 pb-9' : 'py-9'}`
   return (
     <div
       className={`${layoutClasses} ${className}`}
-      style={{ '--m-ink': 'var(--text-primary)', '--m-bg': surface } as CSSProperties}
+      style={{
+        '--m-ink': 'var(--text-primary)',
+        '--m-bg': `color-mix(in srgb, ${surface} 95%, var(--text-primary))`,
+        '--empty-mascot-size': `${size}px`,
+      } as CSSProperties}
     >
-      <MDancingTrek scene={scene} mood={mood} size={size} />
-      <p className={compact ? 'text-caption text-content-muted' : 'text-[15px] font-semibold text-content-secondary'}>{title}</p>
-      {action}
+      <div
+        className="relative max-w-full shrink-0 overflow-hidden rounded-[28px] border border-edge-faint bg-[color:var(--m-bg)]"
+        style={{ width: row ? 'calc(var(--empty-mascot-size) * 1.2)' : 'calc(var(--empty-mascot-size) * 1.45)', height: 'calc(var(--empty-mascot-size) * 1.3)' }}
+      >
+        <div className="absolute inset-0 flex items-center justify-center">
+          <MDancingTrek scene={scene} mood={mood} size={size} className="max-w-none shrink-0" />
+        </div>
+      </div>
+      <div className={`flex min-w-0 max-w-[28rem] flex-col gap-2 ${row ? 'items-start' : 'items-center'}`}>
+        <p className={compact ? 'm-0 text-caption text-content-muted' : 'm-0 text-body font-semibold text-content'}>{title}</p>
+        {action}
+      </div>
     </div>
   )
 }

@@ -22,7 +22,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'Feltöltés sikertelen',
   'files.uploadErrorType': 'Ez a fájltípus nem támogatott',
   'files.dropzone': 'Húzd ide a fájlokat',
-  'files.dropzoneHint': 'vagy kattints a böngészéshez',
   'files.allowedTypes': 'Képek, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · Max 50 MB',
   'files.uploading': 'Feltöltés...',
   'files.filterAll': 'Összes',

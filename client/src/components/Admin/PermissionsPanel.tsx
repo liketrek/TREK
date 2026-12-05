@@ -50,7 +50,7 @@ export default function PermissionsPanel(): React.ReactElement {
     >
       <div className={`flex flex-col gap-5 transition-opacity ${saving ? 'opacity-60' : ''}`}>
         {CATEGORIES.map(cat => (
-          <DialogSection key={cat.id} label={t(`perm.cat.${cat.id}`)}>
+          <DialogSection icon={ShieldCheck} key={cat.id} label={t(`perm.cat.${cat.id}`)}>
             <SettingRows>
               {cat.keys.map(key => {
                 const entry = entryMap.get(key)

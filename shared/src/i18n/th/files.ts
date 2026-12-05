@@ -19,7 +19,6 @@ const files: TranslationStrings = {
   'files.uploadError': 'การอัปโหลดล้มเหลว',
   'files.uploadErrorType': 'ไม่รองรับไฟล์ประเภทนี้',
   'files.dropzone': 'วางไฟล์ที่นี่',
-  'files.dropzoneHint': 'หรือคลิกเพื่อเรียกดู',
   'files.allowedTypes': 'รูปภาพ, PDF, DOC, DOCX, XLS, XLSX, TXT, CSV · สูงสุด 50 MB',
   'files.uploading': 'กำลังอัปโหลด...',
   'files.filterAll': 'ทั้งหมด',

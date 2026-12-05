@@ -16,6 +16,8 @@ interface PlaceFormLocationProps {
   onChange: (field: LocationField, value: string) => void;
   /** Off where the form explains a missing position in its own words (a service stop). */
   warnWithoutCoordinates: boolean;
+  /** Search and location already share a panel in the place editor. */
+  grouped?: boolean;
 }
 
 /**
@@ -23,7 +25,13 @@ interface PlaceFormLocationProps {
  * An address typed without coordinates says under the field that the place will not be
  * on the map, and how to put it there (#2837).
  */
-export function PlaceFormLocation({ fieldId, form, onChange, warnWithoutCoordinates }: PlaceFormLocationProps) {
+export function PlaceFormLocation({
+  fieldId,
+  form,
+  onChange,
+  warnWithoutCoordinates,
+  grouped = false,
+}: PlaceFormLocationProps) {
   const { t } = useTranslation();
   // "48.85, 2.35" pasted into either coordinate fills both halves.
   const pastePair = (e: React.ClipboardEvent<HTMLInputElement>) => {
@@ -41,7 +49,7 @@ export function PlaceFormLocation({ fieldId, form, onChange, warnWithoutCoordina
     </span>
   );
   return (
-    <div className={PANEL}>
+    <div className={grouped ? 'contents' : PANEL}>
       <EditorField label={t('places.formAddress')} htmlFor={`${fieldId}-address`} hint={hint}>
         <input
           id={`${fieldId}-address`}

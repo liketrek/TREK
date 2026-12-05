@@ -1,12 +1,12 @@
 import type { AiApiKeyKind, AiConnectionScope, AiParsingPrefill } from '@trek/shared';
-import { KeyRound, Loader2, Server, ShieldCheck } from 'lucide-react';
+import { ChevronRight, KeyRound, Loader2, Server, ShieldCheck } from 'lucide-react';
 import React, { useId, useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useAssistantStore } from '../../../store/assistantStore';
 import { AI_PROVIDERS, API_KEY_KINDS, providerLabel } from '../../Assistant/providerCatalog';
-import { fs } from '../../shared/DialogShell';
+import { DialogSection, fs } from '../../shared/DialogShell';
 import { EditorField, GRID_2, INPUT } from '../../shared/dialogParts';
-import { SETTINGS_BUTTON, SETTINGS_BUTTON_PRIMARY, SettingsHint, StatusPill } from '../settingsKit';
+import { SETTINGS_BUTTON, SETTINGS_BUTTON_PRIMARY, SettingsHint } from '../settingsKit';
 import ChatGptPasteStep, { ConnectErrorNote } from './ChatGptPasteStep';
 import { type AiConnectMode } from './aiConnectModel';
 import { useChatgptConnect, useCustomConnect, useKeyConnect, useOpenrouterStart } from './useAiConnect';
@@ -56,34 +56,32 @@ function ModeTile({
   mark,
   title,
   subtitle,
-  badge,
+  row,
 }: {
   active: boolean;
   onClick: () => void;
   mark: React.ReactNode;
   title: string;
   subtitle: string;
-  badge?: React.ReactNode;
+  row: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex min-w-0 items-start gap-3 rounded-xl border bg-surface-card p-3 text-start transition-colors ${active ? 'border-[color:var(--text-primary)] shadow-sm' : 'border-edge hover:border-edge-secondary'}`}
+      className={`flex min-w-0 gap-3 rounded-xl border p-3 text-start transition-colors ${row ? 'items-center bg-surface-input' : 'items-start bg-surface-card'} ${active ? 'border-[color:var(--text-primary)]' : 'border-edge-faint hover:bg-surface-hover'}`}
     >
       {mark}
       <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="font-semibold text-content" style={fs(13, 'body')}>
-            {title}
-          </span>
-          {badge}
+        <span className="block font-semibold text-content" style={fs(13, 'body')}>
+          {title}
         </span>
         <span className="mt-0.5 block leading-snug text-content-faint" style={fs(11.5)}>
           {subtitle}
         </span>
       </span>
+      {row && <ChevronRight className="shrink-0 text-content-muted rtl:rotate-180" size={16} aria-hidden />}
     </button>
   );
 }
@@ -309,25 +307,36 @@ function CustomForm({ custom }: { custom: ReturnType<typeof useCustomConnect> })
  * What leaves TREK, said before anything is saved: the provider by name once
  * it is known, and the three lines behind "What gets shared?".
  */
-function PrivacyNote({ provider }: { provider: string }) {
+function PrivacyNote({ provider, scope }: { provider: string; scope: AiConnectionScope }) {
   const { t } = useTranslation();
-  return (
-    <div className="rounded-[12px] bg-surface-tertiary px-3 py-2.5">
+  const details = (
+    <>
       {provider && (
         <p className="m-0 mb-1.5 leading-snug text-content-secondary" style={fs(12, 'body')}>
           {t('assistant.privacy.banner', { provider })}
         </p>
       )}
-      {/* Said in full before anything is saved, not folded behind a link. */}
-      <div className="inline-flex items-center gap-1.5 font-medium text-content-muted" style={fs(12, 'body')}>
-        <ShieldCheck size={13} strokeWidth={2.2} />
-        {t('assistant.privacy.what')}
-      </div>
-      <ul className="m-0 mt-2 flex list-disc flex-col gap-1 ps-5 text-content-faint" style={fs(11.5)}>
+      <ul className="m-0 flex list-disc flex-col gap-1 ps-5 text-content-muted" style={fs(11.5)}>
         <li>{t('assistant.privacy.shared')}</li>
         <li>{t('assistant.privacy.notShared')}</li>
         {provider && <li>{t('assistant.privacy.provider', { provider })}</li>}
       </ul>
+    </>
+  );
+  if (scope === 'instance') {
+    return (
+      <DialogSection icon={ShieldCheck} label={t('assistant.privacy.what')} className="!bg-surface-input">
+        {details}
+      </DialogSection>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-[12px] bg-surface-tertiary px-3 py-2.5">
+      <div className="inline-flex items-center gap-1.5 font-medium text-content-muted" style={fs(12, 'body')}>
+        <ShieldCheck size={13} strokeWidth={2.2} />
+        {t('assistant.privacy.what')}
+      </div>
+      {details}
     </div>
   );
 }
@@ -342,15 +351,11 @@ const SCOPE_MODES: Record<AiConnectionScope, readonly AiConnectMode[]> = {
   instance: ['key', 'chatgpt', 'custom'],
 };
 
-const MODE_TILES: Record<
-  AiConnectMode,
-  { titleKey: string; subtitleKey: string; mark: React.ReactNode; beta?: boolean }
-> = {
+const MODE_TILES: Record<AiConnectMode, { titleKey: string; subtitleKey: string; mark: React.ReactNode }> = {
   chatgpt: {
     titleKey: 'assistant.connect.chatgpt',
     subtitleKey: 'assistant.connect.chatgptHint',
     mark: <ProviderMark kind="chatgpt" />,
-    beta: true,
   },
   key: { titleKey: 'assistant.connect.key', subtitleKey: 'assistant.setup.keySubtitle', mark: <KeyMark /> },
   custom: {
@@ -398,7 +403,11 @@ export default function AiConnectPanel({ scope, onConnected, initialMode, prefil
       <div
         role="group"
         aria-label={t('assistant.setup.question')}
-        className="grid grid-cols-2 gap-2 max-sm:grid-cols-1"
+        className={
+          scope === 'instance'
+            ? 'grid gap-2 [&>button>span:first-child]:bg-surface-secondary'
+            : 'grid grid-cols-2 gap-2 max-sm:grid-cols-1'
+        }
       >
         {SCOPE_MODES[scope].map((m) => {
           const tile = MODE_TILES[m];
@@ -410,7 +419,7 @@ export default function AiConnectPanel({ scope, onConnected, initialMode, prefil
               mark={tile.mark}
               title={t(tile.titleKey)}
               subtitle={t(tile.subtitleKey)}
-              badge={tile.beta ? <StatusPill>{t('assistant.setup.beta')}</StatusPill> : undefined}
+              row={scope === 'instance'}
             />
           );
         })}
@@ -431,7 +440,7 @@ export default function AiConnectPanel({ scope, onConnected, initialMode, prefil
       {mode === 'key' && <KeyForm scope={scope} keyConnect={keyConnect} />}
       {mode === 'custom' && <CustomForm custom={custom} />}
 
-      <PrivacyNote provider={mode ? receivers[mode] : ''} />
+      <PrivacyNote provider={mode ? receivers[mode] : ''} scope={scope} />
     </div>
   );
 }

@@ -284,6 +284,7 @@ export function WalkStationsCard({
   const marking = markState(canMark, assignmentId);
   return (
     <DialogSection
+      icon={MapPin}
       className="flex-none"
       label={t('tours.walk.stations')}
       action={
