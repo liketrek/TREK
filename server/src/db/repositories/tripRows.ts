@@ -1,6 +1,6 @@
-import { tripTagNamesSchema, uniqueTripTags } from '@trek/shared';
 import type { TTripsCostsMode, Trips } from '../entities/Trips.entity';
 import type { AssertRowKeys } from './_shared/rows';
+import { tripTagNamesSchema, uniqueTripTags } from '@trek/shared';
 
 /**
  * `SELECT * FROM trips WHERE id = ?`, every scalar column — the row
