@@ -32,7 +32,7 @@ export interface CreateTripData {
 export type UpdateTripData = TripUpdateRequest & { add_tags?: string[]; remove_tags?: string[] };
 
 export function patchTripTags(current: string[], add: string[] = [], remove: string[] = []): string[] {
-  const removed = new Set(remove.map(tripTagKey));
+  const removed = new Set(remove.map((tag) => tripTagKey(tag)));
   const tags = uniqueTripTags([...current.filter((tag) => !removed.has(tripTagKey(tag))), ...add]);
   if (tags.length > MAX_TRIP_TAGS) throw new ValidationError(`A trip can have up to ${MAX_TRIP_TAGS} tags.`);
   return tags;

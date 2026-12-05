@@ -93,7 +93,7 @@ export function TripTagField({
   const [active, setActive] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
   const [options, setOptions] = useState<string[]>([]);
-  const selected = new Set(tags.map(tripTagKey));
+  const selected = new Set(tags.map((tag) => tripTagKey(tag)));
   const draftKey = tripTagKey(draft);
   const atLimit = tags.length >= MAX_TRIP_TAGS;
   const canAdd = !atLimit && draftKey.length > 0 && !selected.has(draftKey);
