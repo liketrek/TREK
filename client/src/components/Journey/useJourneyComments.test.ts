@@ -108,21 +108,31 @@ describe('useJourneyComments', () => {
   });
 
   it('keeps a confirmed comment when the initial response is older, and merges it only once', async () => {
-    const initial = Promise.withResolvers<{ comments: JourneyComment[]; can_moderate: boolean }>();
-    repo.comments.mockReturnValueOnce(initial.promise);
+    type CommentsResult = { comments: JourneyComment[]; can_moderate: boolean };
+    let resolveInitial!: (data: CommentsResult) => void;
+    const initial = new Promise<CommentsResult>((resolve) => {
+      resolveInitial = resolve;
+    });
+    repo.comments.mockReturnValueOnce(initial);
     const added = comment({ id: 5, body: 'New' });
     repo.addComment.mockResolvedValue(added);
     const { result } = renderHook(() => useJourneyComments(7));
 
-    await act(async () => { expect(await result.current.add(10, 'New')).toBe(true); });
+    await act(async () => {
+      expect(await result.current.add(10, 'New')).toBe(true);
+    });
     expect(result.current.comments).toEqual([added]);
 
-    await act(async () => { initial.resolve({ comments: [comment()], can_moderate: true }); });
+    await act(async () => {
+      resolveInitial({ comments: [comment()], can_moderate: true });
+    });
     expect(result.current.comments).toEqual([comment(), added]);
     expect(result.current.canModerate).toBe(true);
 
     repo.comments.mockResolvedValue({ comments: [comment(), added], can_moderate: true });
-    await act(async () => { await pings.handlers.get('journey:entry:commented')?.(); });
+    await act(async () => {
+      await pings.handlers.get('journey:entry:commented')?.();
+    });
     expect(result.current.comments).toEqual([comment(), added]);
   });
 
@@ -133,7 +143,9 @@ describe('useJourneyComments', () => {
     const { result } = renderHook(() => useJourneyComments(7));
     await waitFor(() => expect(result.current.status).toBe('failed'));
 
-    await act(async () => { expect(await result.current.add(10, 'New')).toBe(true); });
+    await act(async () => {
+      expect(await result.current.add(10, 'New')).toBe(true);
+    });
     expect(result.current.comments).toEqual([added]);
     expect(result.current.status).toBe('ready');
   });

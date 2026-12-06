@@ -458,7 +458,11 @@ describe('GlobeEngine worker builds', () => {
     const world = new Promise((resolve) => {
       sendWorld = resolve;
     });
-    const ctx = await start({ prepare: (files) => (files['world/w0.json'] = world) });
+    const ctx = await start({
+      prepare: (files) => {
+        files['world/w0.json'] = world;
+      },
+    });
     ctx.worker.onerror?.(new ErrorEvent('error', { message: 'Worker startup failed' }));
     sendWorld(TOPO);
     await flush();

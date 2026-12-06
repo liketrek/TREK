@@ -232,21 +232,25 @@ describe('assembleRoadtrip connected days', () => {
       dayNumber: dayId,
       date: `2026-06-0${dayId}`,
       title: null,
-      stops: [0, 1].map((ownerIndex) => stop({
-        assignmentId: dayId * 10 + ownerIndex,
-        placeId: dayId * 10 + ownerIndex,
-        ownerDayId: dayId,
-        ownerIndex,
-        lat: 50 + dayId * 2 + ownerIndex,
-      })),
+      stops: [0, 1].map((ownerIndex) =>
+        stop({
+          assignmentId: dayId * 10 + ownerIndex,
+          placeId: dayId * 10 + ownerIndex,
+          ownerDayId: dayId,
+          ownerIndex,
+          lat: 50 + dayId * 2 + ownerIndex,
+        }),
+      ),
     }));
     plan[0]!.stops[0]!.carrier = { ...rental, role: 'pickup' };
     plan[2]!.stops[1]!.carrier = { ...rental, role: 'return' };
     const orderedStops = plan.flatMap((day) => day.stops);
-    const allLegs = Object.fromEntries(orderedStops.slice(0, -1).map((from, index) => {
-      const to = orderedStops[index + 1]!;
-      return [legKey(from, to), lineFrom(from, to)];
-    }));
+    const allLegs = Object.fromEntries(
+      orderedStops.slice(0, -1).map((from, index) => {
+        const to = orderedStops[index + 1]!;
+        return [legKey(from, to), lineFrom(from, to)];
+      }),
+    );
 
     const routes = assembleRoadtrip({
       plan,

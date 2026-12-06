@@ -232,9 +232,12 @@ describe('JourneyEntriesFromPhotosService.preview', () => {
     await galleryPhoto(journey.id, owner.id, '2026-05-16T07:00:00Z', { lat: 45.4, lng: 11.6 });
     await galleryPhoto(journey.id, owner.id, '2026-05-17T07:00:00Z', { lat: 45.4, lng: 11.0 });
 
-    const started = Promise.withResolvers<void>();
+    let signalStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      signalStarted = resolve;
+    });
     reverseGeocode.mockImplementationOnce(() => {
-      started.resolve();
+      signalStarted();
       return new Promise((resolve) => setTimeout(() => resolve({ name: 'Venezia', address: null }), 7_500));
     });
     reverseGeocode.mockImplementationOnce(
@@ -248,7 +251,7 @@ describe('JourneyEntriesFromPhotosService.preview', () => {
       const done = svc.preview(owner.id, journey.id, {}).then((result) => {
         preview = result;
       });
-      await started.promise;
+      await started;
       await vi.advanceTimersByTimeAsync(20_000);
 
       expect(preview?.clusters.map((cluster) => cluster.titleSource)).toEqual(['place', 'place', 'country', 'country']);

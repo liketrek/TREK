@@ -11,7 +11,6 @@ import { PlaceRatings } from '../../src/db/entities/PlaceRatings.entity';
 import type { McpContext } from '../../src/nest-mcp';
 import { withRequestContext } from '../../src/nest/database/request-context';
 import { PlaceVotesLibraryMcp, PlaceVotesMcp } from '../../src/nest/places-library/place-votes.mcp';
-import { PlaceVotesService } from '../../src/nest/places-library/place-votes.service';
 import { addCollectionMember, makeCollection, makeCollectionPlace } from '../helpers/factories/collections';
 import { makePlace } from '../helpers/factories/places';
 import { deleteRows, findRows, insertRow, updateRows } from '../helpers/factories/rows';

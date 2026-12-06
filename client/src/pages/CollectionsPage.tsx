@@ -523,7 +523,7 @@ function CollectionsPageDesktop(): React.ReactElement {
       <ConfirmDialog
         isOpen={c.confirmRemove != null}
         onClose={c.closeConfirmRemove}
-        onConfirm={c.handleConfirmRemove}
+        onConfirm={() => void c.handleConfirmRemove()}
         title={t('common.delete')}
         message={c.confirmRemove?.lists.join(', ')}
         confirmLabel={t('common.delete')}

@@ -258,7 +258,7 @@ export const useAuthStore = create<AuthState>()(
   placeShadowEnabled: false,
 
   login: async (email: string, password: string, rememberMe?: boolean) => {
-    if (logoutInFlight) await logoutInFlight
+    if (logoutInFlight !== null) await logoutInFlight
     authSequence++
     set({ isLoading: true, error: null })
     try {
@@ -289,7 +289,7 @@ export const useAuthStore = create<AuthState>()(
   },
 
   completeMfaLogin: async (mfaToken: string, code: string, rememberMe?: boolean) => {
-    if (logoutInFlight) await logoutInFlight
+    if (logoutInFlight !== null) await logoutInFlight
     authSequence++
     set({ isLoading: true, error: null })
     try {
@@ -316,7 +316,7 @@ export const useAuthStore = create<AuthState>()(
   },
 
   register: async (username: string, email: string, password: string, invite_token?: string) => {
-    if (logoutInFlight) await logoutInFlight
+    if (logoutInFlight !== null) await logoutInFlight
     authSequence++
     set({ isLoading: true, error: null })
     try {
@@ -348,7 +348,7 @@ export const useAuthStore = create<AuthState>()(
   },
 
   loadUser: async (opts?: { silent?: boolean }) => {
-    if (logoutInFlight) await logoutInFlight
+    if (logoutInFlight !== null) await logoutInFlight
     const seq = authSequence
     const silent = !!opts?.silent
     if (!silent) set({ isLoading: true })
@@ -487,7 +487,7 @@ export const useAuthStore = create<AuthState>()(
   setPlaceShadowEnabled: (val: boolean) => set({ placeShadowEnabled: val }),
 
   demoLogin: async () => {
-    if (logoutInFlight) await logoutInFlight
+    if (logoutInFlight !== null) await logoutInFlight
     authSequence++
     set({ isLoading: true, error: null })
     try {

@@ -171,7 +171,7 @@ describe('PlaceHistoryController and PlaceHistoryMcp', () => {
     const result = await mcp.getLibraryPlaceHistory({ kind: 'list', id: 20, cursor: '5', limit: 3 }, ctx);
     expect(changes.page).toHaveBeenCalledWith([10], [20], 5, 4);
     expect(JSON.stringify(result)).toContain('next_cursor');
-    expect(library.reach).toHaveBeenCalledWith(7);
+    expect(library.reach).toHaveBeenCalledWith(7, { trips: true, lists: true });
 
     const entry = getEntry(PlaceHistoryMcp as unknown as ClassRef, 'getLibraryPlaceHistory');
     if (entry?.kind !== 'tool') throw new Error('getLibraryPlaceHistory is no tool');
