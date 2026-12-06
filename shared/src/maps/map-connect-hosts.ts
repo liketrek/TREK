@@ -47,6 +47,11 @@ export function isMapConnectHost(entry: string): boolean {
   return host.length <= MAX_HOST_LENGTH && labels.length >= 2 && labels.every(isLabel);
 }
 
+function canonicalHttpsHost(host: string): string {
+  // URL.host omits HTTPS's default port, including when it was written explicitly.
+  return host.toLowerCase().replace(/:443$/, '');
+}
+
 /**
  * MAP_EXTRA_CONNECT_HOSTS read as a list: comma-separated, each entry trimmed
  * and lower-cased, blank entries skipped. `invalid` names what was refused,
@@ -60,7 +65,7 @@ export function parseMapConnectHosts(raw: string | undefined): { hosts: string[]
     const trimmed = entry.trim();
     if (trimmed === '') continue;
     const host = trimmed.toLowerCase();
-    if (isMapConnectHost(host)) hosts.add(host);
+    if (isMapConnectHost(host)) hosts.add(canonicalHttpsHost(host));
     else invalid.push(trimmed);
   }
   return { hosts: [...hosts], invalid };
@@ -74,9 +79,9 @@ export function parseMapConnectHosts(raw: string | undefined): { hosts: string[]
  * question of a tile URL that the browser will ask of the policy.
  */
 export function mapConnectHostAllows(entry: string, urlHost: string): boolean {
-  const [entryHost = '', entryPort = ''] = entry.toLowerCase().split(':');
-  const [host = '', port = ''] = urlHost.toLowerCase().split(':');
-  if (entryPort !== (port === '443' ? '' : port)) return false;
+  const [entryHost = '', entryPort = ''] = canonicalHttpsHost(entry).split(':');
+  const [host = '', port = ''] = canonicalHttpsHost(urlHost).split(':');
+  if (entryPort !== port) return false;
   if (entryHost.startsWith('*.')) return host.endsWith(entryHost.slice(1));
   return host === entryHost;
 }

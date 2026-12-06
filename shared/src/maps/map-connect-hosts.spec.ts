@@ -70,6 +70,16 @@ describe('parseMapConnectHosts', () => {
     });
   });
 
+  it('uses the same HTTPS host with and without the standard port', () => {
+    expect(parseMapConnectHosts('Tiles.Example.com:443, tiles.example.com, *.maps.example.org:443')).toEqual({
+      hosts: ['tiles.example.com', '*.maps.example.org'],
+      invalid: [],
+    });
+    expect(mapConnectHostAllows('tiles.example.com:443', new URL('https://tiles.example.com:443').host)).toBe(true);
+    expect(mapConnectHostAllows('*.maps.example.org:443', new URL('https://tile.maps.example.org').host)).toBe(true);
+    expect(mapConnectHostAllows('*.maps.example.org:443', new URL('https://maps.example.org').host)).toBe(false);
+  });
+
   it('names every refused entry as it was written and keeps it out of the hosts', () => {
     expect(parseMapConnectHosts('tiles.example.com, https://evil.example.com, *.com')).toEqual({
       hosts: ['tiles.example.com'],
