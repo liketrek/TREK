@@ -7,7 +7,6 @@ import { TripAddonsService } from '../addons/trip-addons.service';
 import { BudgetService } from '../budget/budget.service';
 import { restTripWriter, type TripWriter } from '../common/trip-writer';
 import { RealtimeService } from '../realtime/realtime.service';
-import { TripMembershipService } from '../trip-membership/trip-membership.service';
 import { TripMembersService } from './trip-members.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
@@ -33,7 +32,6 @@ export class TripMemberWritesService {
     @InjectRepository(Users) private readonly users: UsersRepository,
     private readonly addons: AddonsService,
     private readonly tripAddons: TripAddonsService,
-    private readonly membership: TripMembershipService,
   ) {}
 
   /** REST's writer for a roster change: the room minus the tab that sent the request. */
@@ -46,7 +44,6 @@ export class TripMemberWritesService {
     const result = await this.roster.addMember(tripId, identifier, tripOwnerId, writer.userId);
     writer.events.emit('member:added', { member: result.member });
     await this.tripAddons.reattachJoinedMember(Number(tripId), result.targetUserId);
-    await this.membership.joins.joined(Number(tripId), result.targetUserId); // the votes they bring along (PlaceVotesService)
     // The invitation names who sent it by name, as the route does with its session user.
     const actor = { id: writer.userId, username: (await this.users.findById(writer.userId))?.username ?? '' };
     this.roster.notifyInvite(String(tripId), actor, result.targetUserId, result.tripTitle, result.member.email);

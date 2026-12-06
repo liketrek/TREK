@@ -30,9 +30,8 @@ function restEvents(places: PlacesService, socketId: string | undefined): VoteEv
 
 /**
  * The vote on a saved place (#1435) and on an entry of All places, under the
- * Collections addon like every list route. A vote on one copy of a place is
- * the person's vote on all of its copies (PlaceVotesService); the route, its
- * check and its answer are the ones the list route always had.
+ * Collections addon like every list route. Existing list routes vote on the
+ * named copy; the All places route votes on all visible copies.
  */
 @Controller('api/addons/collections')
 @UseGuards(AddonGuard, JwtAuthGuard)
@@ -84,8 +83,7 @@ export class PlaceVotesListController {
 
 /**
  * The vote on a trip place (#1435), the routes and answers the trip's place
- * routes always had: every member may vote, place_edit is not asked, and the
- * vote lands on the person's other copies of the place too.
+ * routes always had: every member may vote without place_edit.
  */
 @Controller('api/trips/:tripId/places')
 @UseGuards(JwtAuthGuard)

@@ -71,7 +71,6 @@ import { PlaceChangesService, savedPlaceTarget } from '../place-changes/place-ch
 import { PlaceImportService, type ExportedCollectionFile } from '../place-import/place-import.service';
 import { UnitOfWork } from '../database/unit-of-work';
 import { PlaceCopiesSlot, type FollowCopies, type PlaceCopyChanges } from '../common/place-copies.port';
-import { JoinListeners } from '../common/join-listeners';
 import {
   collectionFileOf, filePlaceOf, groupByPid, hydratedPlaceOf, parseLinks, placeWriteOf, placeOrderOf, serializeLinks, tagKeyOf, tripDedupSet,
   tagsToCarry, tripPlaceFields, tripTagIdsOf,
@@ -126,9 +125,8 @@ export class CollectionsService {
     private readonly changes: PlaceChangesService, // PLC-14: the history of every details write, in its transaction
   ) {}
 
-  /** The other copies of a place follow an edit (the places library registers here), and who joined a list hears of. */
+  /** The other copies of a place follow an edit (the places library registers here). */
   readonly copies = new PlaceCopiesSlot();
-  readonly joins = new JoinListeners();
 
   /** Another copy's edit on this saved place (place-copies.port.ts), in its transaction; no event. Its list, its old picture. */
   async writeCopy(placeId: number, changes: PlaceCopyChanges, editorId: number) {
@@ -873,14 +871,12 @@ export class CollectionsService {
 
   /**
    * The user's vote on a saved place (#1435) under the list's check (any member, viewers too), null taking it back;
-   * no event, PlaceVotesService announces each list after the commit. With `carry` (the carry-over) it only adds a
-   * vote where the user has none, as changed at `carry.at`, never overwriting one. Answers the list.
+   * no event, PlaceVotesService announces each list after the commit. Returns the list id.
    */
-  async writeRating(userId: number, placeId: number, rating: number | null, carry?: { at: string | null }) {
+  async writeRating(userId: number, placeId: number, rating: number | null) {
     const collectionId = await this.collectionIdOfPlace(placeId);
     await this.assertAccess(userId, collectionId);
     if (rating === null) await this.collectionPlaceRatings.deleteRating(placeId, userId);
-    else if (carry) await this.collectionPlaceRatings.insertIgnoreRating(placeId, userId, rating, carry.at);
     else await this.collectionPlaceRatings.upsertRating(placeId, userId, rating);
     return collectionId;
   }
@@ -1280,7 +1276,6 @@ export class CollectionsService {
     const inviteId = await this.members.findPendingInvite(collectionId, userId);
     if (inviteId === undefined) throw new DomainError(404, 'No pending invite');
     await this.members.accept(inviteId);
-    await this.joins.joined(collectionId, userId); // before the list hears of it: the votes they bring along (PlaceVotesService)
     await this.notifyCollectionUsers(collectionId, socketId, 'collections:accepted');
   }
 

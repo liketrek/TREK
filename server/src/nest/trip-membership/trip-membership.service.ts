@@ -2,7 +2,6 @@ import { TripMembers } from '../../db/entities/TripMembers.entity';
 import { Trips } from '../../db/entities/Trips.entity';
 import type { TripMembersRepository } from '../../db/repositories/TripMembers.repository';
 import type { TripsRepository } from '../../db/repositories/Trips.repository';
-import { JoinListeners } from '../common/join-listeners';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 
@@ -28,8 +27,6 @@ export class TripMembershipService {
     @InjectRepository(TripMembers) private readonly tripMembers: TripMembersRepository,
   ) {}
 
-  /** Who hears that somebody joined a trip (join-listeners.ts): the places library carries their votes in. */
-  readonly joins = new JoinListeners();
 
   /** The trip owner's user id, or null when the trip does not exist. */
   async getOwnerId(tripId: string | number): Promise<number | null> {
@@ -79,7 +76,6 @@ export class TripMembershipService {
     // Added by a person (a trip-bound invite, a plugin acting for a member
     // manager): the removal note from GHSA-wr4c-964p-39jg no longer applies.
     if (invitedBy !== null) await this.tripMembers.clearRemoval(tripId, userId);
-    await this.joins.joined(tripId, userId); // the votes they bring along (PlaceVotesService)
     return { joined: true, tripId };
   }
 

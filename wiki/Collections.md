@@ -122,7 +122,7 @@ From a GPX, every waypoint becomes a place, and so does a route point somebody n
 
 A few things deliberately stay behind, because they belong to the instance the file came from rather than to the list:
 
-- **Star ratings and members.** A rating is an opinion somebody gave the people on that list.
+- **Star ratings and members.** A rating is an opinion somebody gave the people on that list. A vote made in a list or trip stays with that copy. Updating TREK or joining a list or trip does not copy older votes onto it. An explicit rating in **All places** applies across the copies you can open.
 - **Uploaded photos and cover images.** They live on the sender's server; a place keeps an image only when it is an ordinary `https://` address.
 - **Ids of any kind**, including which trip a place was originally saved from. The receiving instance issues its own; a category comes across by name and is matched against the palette on the other side, or left empty when there is no match.
 

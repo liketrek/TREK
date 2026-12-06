@@ -147,10 +147,6 @@ export const APP_SETTINGS = {
   map_provider_default_chosen: { schema: flag, default: null },
   /** The release the admins were last notified about (the version-check job's memory). */
   last_notified_version: { schema: text, default: null },
-  /** When the one pass that carried every person's place votes onto their other copies of the place finished. */
-  place_votes_carried_over: { schema: text, default: null },
-  /** How many starts that pass has run on; past its limit it is marked finished even with people it could not carry. */
-  place_votes_carry_runs: { schema: intText, default: null },
   // The trip assistant: whose connection it runs on, how many turns a day a
   // user may take on the instance's, and how long chats are kept (the JSON of
   // aiRetentionSchema). The admin sets them through /api/admin/ai/settings.

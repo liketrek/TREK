@@ -67,15 +67,6 @@ export interface LibraryRatingRow {
   changed_at?: string | null;
   id?: number;
 }
-/** One of a person's votes: on a trip place (from_list 0) or a saved place. */
-export interface LibraryOwnVoteRow {
-  from_list: number;
-  use_id: number;
-  rating: number;
-  /** When the person last changed the vote, or cast it when they never changed it. */
-  changed_at: string | null;
-  id: number;
-}
 interface LibraryDayRow {
   place_id: number;
   day_id: number;
@@ -226,57 +217,6 @@ export class PlacesLibraryDetailsRepository {
       ])
       .where('pr.place_id', 'in', idsOrNone(placeIds))
       .execute();
-  }
-
-  /** Every vote of the user, on trip places and on saved places, in row order. */
-  async votesOfUser(userId: number): Promise<LibraryOwnVoteRow[]> {
-    const db = this.db();
-    const trips = await db
-      .selectFrom('place_ratings')
-      .select([
-        'place_id as use_id',
-        'rating',
-        (eb) => eb.fn.coalesce('updated_at', 'created_at').as('changed_at'),
-        'id',
-      ])
-      .where('user_id', '=', userId)
-      .orderBy('id')
-      .execute();
-    const saved = await db
-      .selectFrom('collection_place_ratings')
-      .select([
-        'collection_place_id as use_id',
-        'rating',
-        (eb) => eb.fn.coalesce('updated_at', 'created_at').as('changed_at'),
-        'id',
-      ])
-      .where('user_id', '=', userId)
-      .orderBy('id')
-      .execute();
-    return [...trips.map((row) => ({ ...row, from_list: 0 })), ...saved.map((row) => ({ ...row, from_list: 1 }))];
-  }
-
-  /** Up to `limit` of the people with a vote anywhere, by id, after the id `after`. */
-  async voterIds(after: number, limit: number): Promise<number[]> {
-    const db = this.db();
-    const trips = await db
-      .selectFrom('place_ratings')
-      .select('user_id')
-      .distinct()
-      .where('user_id', '>', after)
-      .orderBy('user_id')
-      .limit(limit)
-      .execute();
-    const saved = await db
-      .selectFrom('collection_place_ratings')
-      .select('user_id')
-      .distinct()
-      .where('user_id', '>', after)
-      .orderBy('user_id')
-      .limit(limit)
-      .execute();
-    const ids = new Set([...trips, ...saved].map((row) => Number(row.user_id)));
-    return [...ids].sort((a, b) => a - b).slice(0, limit);
   }
 
   /** The days each place is planned on, in day order, with the time set there. */

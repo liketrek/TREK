@@ -21,7 +21,7 @@ const collectionsAddonOn = addonGate(ADDON_IDS.COLLECTIONS);
 const votesInListsAndTrips = (ctx: McpContext) => canWrite(ctx.scopes, 'collections') && canWrite(ctx.scopes, 'places');
 
 const ONE_VOTE =
-  'A vote belongs to the person: it is the same on every copy of the place they have (the copies list_all_places shows as one entry, in the lists they belong to and the trips they are on), so it is set or cleared on all of them at once, on the trip copies with the places:write scope and on the list copies with collections:write. Each list and trip shows only its own members their votes.';
+  'An All places vote is set or cleared on the copies in the lists and trips the user can access. Each list and trip shows its own members their votes. A vote made directly on one trip or list stays there.';
 
 /** A refusal as the tool answers it: the text alone, marked as an error. */
 function refusal(text: string) {
@@ -55,7 +55,7 @@ export class PlaceVotesMcp {
 
   @Tool({
     name: 'rate_place',
-    description: `Set or clear the current user's 1-5 star rating on a trip place (#1435). Every trip member rates independently; the place shows the average. Omit rating (or pass null) to remove the user's vote. ${ONE_VOTE} Use the ratings to capture the user's preferences and shape the itinerary around highly-rated places.`,
+    description: "Set or clear the current user's 1-5 star rating on this trip place. Every trip member rates independently; the place shows the average. Omit rating (or pass null) to remove the user's vote.",
     inputSchema: placeRateToolInputSchema.shape,
     annotations: TOOL_ANNOTATIONS_WRITE,
     access: { group: 'places', mode: 'write' },
@@ -91,7 +91,7 @@ export class PlaceVotesLibraryMcp {
 
   @Tool({
     name: 'rate_collection_place',
-    description: `Set or clear the current user's 1-5 star rating on a saved collection place (#1435). Every member rates independently; the place shows the average. Pass null (or omit rating) to remove the user's vote. ${ONE_VOTE} Ratings a member casts here follow the place into any trip it is later copied to. Use the ratings to capture the user's preferences.`,
+    description: "Set or clear the current user's 1-5 star rating on this saved collection place. Every member rates independently; the place shows the average. Pass null (or omit rating) to remove the user's vote.",
     inputSchema: collectionPlaceRateToolInputSchema.shape,
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: collectionsAddonOn,

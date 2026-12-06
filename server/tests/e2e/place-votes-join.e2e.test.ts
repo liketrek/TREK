@@ -1,10 +1,6 @@
 /**
- * Late joiners bring their votes, end to end on the whole app (buildApp, the
- * real guards and a migrated temp database; in the Postgres lane on Postgres
- * too): who accepts an invitation to a list or is added to a trip gets their
- * latest vote on the copies there of a place they voted on elsewhere, where
- * they have none, as an insert that never overwrites, and the list or the
- * trip's room hears of it.
+ * Votes stay with the place where they were cast when somebody joins a list
+ * or trip, through the real application and both database engines in CI.
  */
 import { buildApp } from '../../src/bootstrap';
 import { CollectionPlaceRatings } from '../../src/db/entities/CollectionPlaceRatings.entity';
@@ -85,8 +81,8 @@ afterAll(async () => {
   await app?.close();
 });
 
-describe('who joins brings their votes', () => {
-  it('accepting a list invitation carries the vote onto its copy and the list hears of it', async () => {
+describe('membership leaves previous votes where they were cast', () => {
+  it('accepting a list invite leaves a previous vote on the trip', async () => {
     const s = await seed();
     // The joiner's own trip place, voted on, that the shared list's copy came from.
     const home = await makeTrip(orm, s.joiner.id, { title: 'Home' });
@@ -106,7 +102,8 @@ describe('who joins brings their votes', () => {
       .set(as(s.joiner.id))
       .send({ collection_id: s.food.id });
     expect(res.status).toBe(200);
-    expect(await listVotes(barCopy.id)).toEqual({ [s.joiner.id]: 4 });
+    expect(await listVotes(barCopy.id)).toEqual({});
+    expect(await tripVotes(visited.id)).toEqual({ [s.joiner.id]: 4 });
     // Only into the list joined: the trip they are not on keeps none.
     expect(await tripVotes(s.cafe.id)).toEqual({});
     expect(realtime.broadcastToUser).toHaveBeenCalledWith(
@@ -116,19 +113,17 @@ describe('who joins brings their votes', () => {
     );
   });
 
-  it('being added to a trip carries the vote onto its copy and tells the trip room', async () => {
+  it('being added to a trip leaves a previous vote on the list', async () => {
     const s = await seed();
     const res = await request(server)
       .post(`/api/trips/${s.alps.id}/members`)
       .set(as(s.owner.id))
       .send({ identifier: s.joiner.email });
     expect(res.status).toBe(201);
-    expect(await tripVotes(s.cafe.id)).toEqual({ [s.joiner.id]: 4 });
-    expect(realtime.broadcast).toHaveBeenCalledWith(
-      String(s.alps.id),
-      'place:updated',
-      { place: expect.objectContaining({ id: s.cafe.id }) },
-      undefined,
+    expect(await tripVotes(s.cafe.id)).toEqual({});
+    expect(await listVotes(s.own.id)).toEqual({ [s.joiner.id]: 4 });
+    expect(realtime.broadcast).not.toHaveBeenCalledWith(
+      String(s.alps.id), 'place:updated', expect.anything(), undefined,
     );
   });
 

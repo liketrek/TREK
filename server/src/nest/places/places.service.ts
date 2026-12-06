@@ -1462,16 +1462,6 @@ export class PlacesService {
     return await this.placesRepo.findWithTagsAndRatings(id); // PL52
   }
 
-  /**
-   * The carry-over's vote (PlaceVotesService) on the place `id` of `tripId`: added only where the user has none, as
-   * changed at `at`, never overwriting one. False when the trip holds no such place; nothing is read back.
-   */
-  async carryRating(tripId: number, id: number, userId: number, rating: number, at: string | null): Promise<boolean> {
-    if (!(await this.placesRepo.existsInTrip(id, tripId))) return false;
-    await this.placeRatingsRepo.insertIgnore(id, userId, rating, at);
-    return true;
-  }
-
   /** @txStandalone a journey hook: a non-fatal sync after the place write, like the route's try/catch. */
   async onCreated(tripId: string, placeId: number): Promise<void> {
     try {

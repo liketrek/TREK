@@ -1,26 +1,21 @@
 /**
  * One vote per person on a place, end to end on the whole app (buildApp, the
  * real guards and a migrated temp database; in the Postgres lane on Postgres
- * too): a vote cast or taken back on one copy of a place lands on the person's
- * other copies of it, a list never shows the vote of someone who is not on it,
- * the entry of All places counts every person once, the vote by entry key, the
- * carry-over of the votes cast before (and that it adds nothing when it runs
- * again), the votes a copy into a trip or a list brings along, and the vote
+ * too): a local vote stays on the copy chosen. All places counts each person
+ * once and accepts explicit votes across copies. Also covers copied places and the
  * tools over MCP.
  */
 import { buildApp } from '../../src/bootstrap';
-import { AppSettings } from '../../src/db/entities/AppSettings.entity';
 import { CollectionPlaceRatings } from '../../src/db/entities/CollectionPlaceRatings.entity';
 import { PlaceRatings } from '../../src/db/entities/PlaceRatings.entity';
 import type { McpContext } from '../../src/nest-mcp';
 import { withRequestContext } from '../../src/nest/database/request-context';
-import { PlaceVotesCarryJob } from '../../src/nest/places-library/place-votes-carry.job';
 import { PlaceVotesLibraryMcp, PlaceVotesMcp } from '../../src/nest/places-library/place-votes.mcp';
 import { PlaceVotesService } from '../../src/nest/places-library/place-votes.service';
 import { addCollectionMember, makeCollection, makeCollectionPlace } from '../helpers/factories/collections';
 import { makePlace } from '../helpers/factories/places';
 import { deleteRows, findRows, insertRow, updateRows } from '../helpers/factories/rows';
-import { readAppSetting, setAddonEnabled } from '../helpers/factories/settings';
+import { setAddonEnabled } from '../helpers/factories/settings';
 import { addTripMember, makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
 import { spyOnRealtime, type RealtimeSpies } from '../helpers/fake-realtime';
@@ -106,8 +101,8 @@ afterAll(async () => {
   await app?.close();
 });
 
-describe('a vote on one copy lands on every copy of the person', () => {
-  it('a vote on the trip place is the vote on the saved copy, and each trip and list hears of it', async () => {
+describe('a local vote stays on its own copy', () => {
+  it('a vote on a trip place does not change the saved copy', async () => {
     const s = await seed();
     const res = await request(server)
       .put(`/api/trips/${s.alps.id}/places/${s.cafe.id}/rating`)
@@ -117,24 +112,19 @@ describe('a vote on one copy lands on every copy of the person', () => {
     expect(res.status).toBe(200);
     expect(res.body.place).toMatchObject({ id: s.cafe.id, rating_avg: 4, rating_count: 1 });
     expect(await tripVotes(s.cafe.id)).toEqual({ [s.me.id]: 4 });
-    expect(await listVotes(s.saved.id)).toEqual({ [s.me.id]: 4 });
-    // The trip place voted on skips the caller's socket; the list it reached does not.
+    expect(await listVotes(s.saved.id)).toEqual({});
     expect(realtime.broadcast).toHaveBeenCalledWith(String(s.alps.id), 'place:updated', expect.anything(), '7');
-    expect(realtime.broadcastToUser).toHaveBeenCalledWith(
-      s.me.id,
-      { type: 'collections:updated', collectionId: s.food.id },
-      undefined,
-    );
+    expect(realtime.broadcastToUser).not.toHaveBeenCalled();
   });
 
-  it('taking the vote back on the saved copy takes it off the trip place too', async () => {
+  it('taking the vote back on a saved copy leaves the trip vote', async () => {
     const s = await seed();
     await request(server).put(`${COLLECTIONS}/places/${s.saved.id}/rating`).set(as(s.me.id)).send({ rating: 5 });
-    expect(await tripVotes(s.cafe.id)).toEqual({ [s.me.id]: 5 });
+    await insertRow(orm, PlaceRatings, { place: s.cafe.id, user: s.me.id, rating: 3 });
     const res = await request(server).delete(`${COLLECTIONS}/places/${s.saved.id}/rating`).set(as(s.me.id));
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: s.saved.id, rating_avg: null, rating_count: 0 });
-    expect(await tripVotes(s.cafe.id)).toEqual({});
+    expect(await tripVotes(s.cafe.id)).toEqual({ [s.me.id]: 3 });
     expect(await listVotes(s.saved.id)).toEqual({});
   });
 
@@ -174,6 +164,7 @@ describe('a list or trip shows only its own members their votes', () => {
       .put(`/api/trips/${s.alps.id}/places/${s.cafe.id}/rating`)
       .set(as(s.me.id))
       .send({ rating: 4 });
+    await request(server).put(`${COLLECTIONS}/places/${s.saved.id}/rating`).set(as(s.me.id)).send({ rating: 4 });
     expect(await listVotes(s.saved.id)).toEqual({ [s.me.id]: 4 });
     const list = await request(server).get(`${COLLECTIONS}/${s.food.id}`).set(as(s.listmate.id));
     expect(list.status).toBe(200);
@@ -240,7 +231,7 @@ describe('a list or trip shows only its own members their votes', () => {
     expect(again.body.entry.rating).toEqual({ average: 1, count: 1, mine: 1, votes: [voter(s.me, 1)] });
   });
 
-  it('a vote records when it was changed, on every copy it lands on', async () => {
+  it('a local vote records when it was changed', async () => {
     const s = await seed();
     await request(server).put(`${COLLECTIONS}/places/${s.saved.id}/rating`).set(as(s.me.id)).send({ rating: 2 });
     await updateRows(
@@ -255,8 +246,7 @@ describe('a list or trip shows only its own members their votes', () => {
     expect(listVote?.rating).toBe(4);
     expect(listVote?.updated_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     expect(listVote?.updated_at).not.toBe('2026-01-01 00:00:00');
-    expect(tripVote?.rating).toBe(4);
-    expect(tripVote?.updated_at).not.toBeNull();
+    expect(tripVote).toBeUndefined();
   });
 
   it('a vote copied along with a place keeps when it was last changed, into a list and back into a trip', async () => {
@@ -351,52 +341,6 @@ describe('the vote by entry key', () => {
   });
 });
 
-describe('the votes cast before are carried over', () => {
-  it('adds the last vote where a copy has none, leaves differing votes alone and adds nothing a second time', async () => {
-    const s = await seed();
-    // me voted on the saved copy only; friend on the trip place only and is not on the list.
-    await insertRow(orm, CollectionPlaceRatings, { collectionPlace: s.saved.id, user: s.me.id, rating: 3 });
-    await insertRow(orm, PlaceRatings, { place: s.cafe.id, user: s.friend.id, rating: 4 });
-    const votes = app.get(PlaceVotesService);
-    expect(await withRequestContext(orm, () => votes.carryOver(s.me.id))).toBe(1);
-    expect(await tripVotes(s.cafe.id)).toEqual({ [s.me.id]: 3, [s.friend.id]: 4 });
-    // The carried copy keeps the time of the vote it came from, so it never reads as the newer one.
-    const [source] = await findRows(orm, CollectionPlaceRatings, { collectionPlace: s.saved.id, user: s.me.id });
-    const [carried] = await findRows(orm, PlaceRatings, { place: s.cafe.id, user: s.me.id });
-    expect(carried?.updated_at ?? null).toBe(source?.updated_at ?? source?.created_at ?? null);
-    expect(await listVotes(s.saved.id)).toEqual({ [s.me.id]: 3 });
-    expect(await withRequestContext(orm, () => votes.carryOver(s.me.id))).toBe(0);
-    expect(await withRequestContext(orm, () => votes.carryOver(s.friend.id))).toBe(0);
-
-    // Differing votes on the two copies stay as they are.
-    await request(server)
-      .put(`/api/trips/${s.alps.id}/places/${s.cafe.id}/rating`)
-      .set(as(s.me.id))
-      .send({ rating: 3 });
-    await deleteRows(orm, CollectionPlaceRatings, { collectionPlace: s.saved.id, user: s.me.id });
-    await insertRow(orm, CollectionPlaceRatings, { collectionPlace: s.saved.id, user: s.me.id, rating: 2 });
-    expect(await withRequestContext(orm, () => votes.carryOver(s.me.id))).toBe(0);
-    expect(await tripVotes(s.cafe.id)).toMatchObject({ [s.me.id]: 3 });
-    expect(await listVotes(s.saved.id)).toEqual({ [s.me.id]: 2 });
-  });
-
-  it('the boot pass carries every voter once, remembers it and then stays put', async () => {
-    const s = await seed();
-    await insertRow(orm, PlaceRatings, { place: s.cafe.id, user: s.me.id, rating: 5 });
-    await deleteRows(orm, AppSettings, { key: { $in: ['place_votes_carried_over', 'place_votes_carry_runs'] } });
-    const job = app.get(PlaceVotesCarryJob);
-    await job.run();
-    expect(await listVotes(s.saved.id)).toEqual({ [s.me.id]: 5 });
-    expect(await readAppSetting(orm, 'place_votes_carried_over')).not.toBeNull();
-    expect(await readAppSetting(orm, 'place_votes_carry_runs')).toBe('1');
-
-    // Finished: a later start reads the mark and adds nothing, also where a copy lost its vote.
-    await deleteRows(orm, CollectionPlaceRatings, { collectionPlace: s.saved.id });
-    await job.run();
-    expect(await listVotes(s.saved.id)).toEqual({});
-  });
-});
-
 describe('a copy brings the votes of the members of its target along', () => {
   it('copying a saved place into a trip carries the votes of the trip members only', async () => {
     const s = await seed();
@@ -431,7 +375,7 @@ describe('a copy brings the votes of the members of its target along', () => {
     const copies = await findRows(orm, CollectionPlaceRatings, { user: s.friend.id });
     expect(copies).toEqual([]);
     const mine = await findRows(orm, CollectionPlaceRatings, { user: s.me.id });
-    expect(mine.map((vote) => vote.rating).sort()).toEqual([4, 4]);
+    expect(mine.map((vote) => vote.rating)).toEqual([4]);
   });
 });
 
@@ -449,11 +393,12 @@ describe('the vote tools', () => {
     expect(await tripVotes(s.cafe.id)).toEqual({ [s.me.id]: 4 });
 
     await withRequestContext(orm, () => tools.ratePlace({ tripId: s.alps.id, placeId: s.cafe.id }, ctx));
-    expect(await listVotes(s.saved.id)).toEqual({});
+    expect(await listVotes(s.saved.id)).toEqual({ [s.me.id]: 4 });
     expect(realtime.broadcast).toHaveBeenCalledWith(s.alps.id, 'place:updated', expect.anything());
 
     await withRequestContext(orm, () => libraryTools.rateCollectionPlace({ placeId: s.saved.id, rating: 2 }, ctx));
-    expect(await tripVotes(s.cafe.id)).toEqual({ [s.me.id]: 2 });
+    expect(await listVotes(s.saved.id)).toEqual({ [s.me.id]: 2 });
+    expect(await tripVotes(s.cafe.id)).toEqual({});
 
     const { user: stranger } = await makeUser(orm);
     const refused = await withRequestContext(orm, () =>
