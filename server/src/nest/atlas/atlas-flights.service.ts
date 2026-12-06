@@ -1,5 +1,6 @@
 import { ReservationEndpoints } from '../../db/entities/ReservationEndpoints.entity';
 import type { ReservationEndpointsRepository } from '../../db/repositories/ReservationEndpoints.repository';
+import { wallClockInstant } from '../common/timezoneService';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 
@@ -27,6 +28,8 @@ export interface AtlasFlights {
 }
 
 const EARTH_KM = 6371;
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export function greatCircleKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const r = Math.PI / 180;
@@ -41,7 +44,7 @@ function airportKey(p: AtlasAirport): string {
 }
 
 /**
- * The flight map of the Atlas (#2642, #1369): the user's own flight bookings,
+ * The flight map of the Atlas (#2642, #1369): the user's own elapsed, confirmed flights,
  * each consecutive pair of endpoints one leg, legs between the same two airports
  * folded into one route with a count. AirTrail imports land here too, since
  * they arrive as flight reservations.
@@ -51,20 +54,39 @@ export class AtlasFlightsService {
   constructor(@InjectRepository(ReservationEndpoints) private readonly endpoints: ReservationEndpointsRepository) {}
 
   async flights(userId: number): Promise<AtlasFlights> {
+    const now = Date.now();
     const rows = await this.endpoints.listOwnedFlightRoutesForUser(userId);
-    return aggregateFlights(rows);
+    return aggregateFlights(rows, (a, b) => hasArrived(a, b, now));
   }
 }
 
-export function aggregateFlights(
-  rows: Array<{
-    reservation_id: number;
-    code: string | null;
-    name: string;
-    lat: number;
-    lng: number;
-    local_date: string | null;
-  }>,
+type FlightScheduleEndpoint = Awaited<
+  ReturnType<ReservationEndpointsRepository['listOwnedFlightRoutesForUser']>
+>[number];
+
+function hasArrived(departure: FlightScheduleEndpoint, arrival: FlightScheduleEndpoint, now: number): boolean {
+  if (arrival.status !== 'confirmed') return false;
+  const date = arrival.local_date ?? departure.local_date;
+  if (!date) return false;
+  if (arrival.local_date && arrival.local_time && arrival.timezone) {
+    const arrivalInstant = wallClockInstant(arrival.local_date, arrival.local_time, arrival.timezone);
+    if (arrivalInstant !== null) return arrivalInstant <= now;
+  }
+  const zone = arrival.timezone ?? departure.timezone ?? 'UTC';
+  const endOfDay = wallClockInstant(date, '23:59', zone) ?? wallClockInstant(date, '23:59', 'UTC');
+  // An old booking may only name its departure day. Allow for an overnight leg.
+  const overnight = arrival.local_date ? 0 : DAY_MS;
+  return endOfDay !== null && endOfDay + MINUTE_MS + overnight <= now;
+}
+
+interface FlightPoint extends AtlasAirport {
+  reservation_id: number;
+  local_date: string | null;
+}
+
+export function aggregateFlights<T extends FlightPoint>(
+  rows: readonly T[],
+  includeLeg?: (departure: T, arrival: T) => boolean,
 ): AtlasFlights {
   const routes = new Map<string, AtlasFlightRoute>();
   const airports = new Map<string, AtlasAirport & { count: number }>();
@@ -76,6 +98,7 @@ export function aggregateFlights(
     const q = rows[i];
     if (p.reservation_id !== q.reservation_id) continue;
     if (!Number.isFinite(p.lat) || !Number.isFinite(q.lat)) continue;
+    if (includeLeg && !includeLeg(p, q)) continue;
     const a: AtlasAirport = { code: p.code, name: p.name, lat: p.lat, lng: p.lng };
     const b: AtlasAirport = { code: q.code, name: q.name, lat: q.lat, lng: q.lng };
     const ka = airportKey(a);

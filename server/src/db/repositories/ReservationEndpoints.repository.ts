@@ -271,7 +271,7 @@ export class ReservationEndpointsRepository extends TrekRepository<ReservationEn
 
   /**
    * The Atlas flight map: every endpoint of the user's own flight bookings with
-   * its airport and date, in leg order. Same ownership rule as
+   * its airport, booking status and local schedule, in leg order. Same ownership rule as
    * {@link listOwnedFlightLegsForUser} (TRAVELER_OWNS), cancelled flights left out.
    */
   async listOwnedFlightRoutesForUser(userId: number): Promise<
@@ -283,6 +283,9 @@ export class ReservationEndpointsRepository extends TrekRepository<ReservationEn
       lat: number;
       lng: number;
       local_date: string | null;
+      local_time: string | null;
+      timezone: string | null;
+      status: string | null;
     }[]
   > {
     return await this.kysely<TravelerOwnedEndpointsWithTripsKyselyDB>()
@@ -290,7 +293,18 @@ export class ReservationEndpointsRepository extends TrekRepository<ReservationEn
       .innerJoin('reservations as r', 'r.id', 're.reservation_id')
       .innerJoin('trips as t', 't.id', 'r.trip_id')
       .leftJoin('trip_members as tm', (join) => join.onRef('tm.trip_id', '=', 't.id').on('tm.user_id', '=', userId))
-      .select(['re.reservation_id', 're.sequence', 're.code', 're.name', 're.lat', 're.lng', 're.local_date'])
+      .select([
+        're.reservation_id',
+        're.sequence',
+        're.code',
+        're.name',
+        're.lat',
+        're.lng',
+        're.local_date',
+        're.local_time',
+        're.timezone',
+        'r.status',
+      ])
       .where((eb) => eb.or([eb('t.user_id', '=', userId), eb('tm.user_id', 'is not', null)]))
       .where('r.type', '=', 'flight')
       .where('r.status', '!=', 'cancelled')

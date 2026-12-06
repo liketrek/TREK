@@ -28,14 +28,23 @@ const row = (
   local_date,
 });
 
+function endpoint(
+  reservation: number,
+  at: typeof FRA,
+  sequence: number,
+  localDate: string | null,
+  status = 'confirmed',
+  time: string | null = null,
+  zone: string | null = null,
+) {
+  return { ...row(reservation, at, localDate), sequence, status, local_time: time, timezone: zone };
+}
+
 const db = createSnapshotTestDb();
 let t: TestModule;
 let service: AtlasFlightsService;
 const endpoints = {
-  listOwnedFlightRoutesForUser: vi.fn(async () => [
-    { ...row(1, FRA, '2024-05-01'), sequence: 0 },
-    { ...row(1, JFK), sequence: 1 },
-  ]),
+  listOwnedFlightRoutesForUser: vi.fn(async () => [endpoint(1, FRA, 0, '2024-05-01'), endpoint(1, JFK, 1, null)]),
 };
 
 beforeAll(async () => {
@@ -53,6 +62,34 @@ afterAll(async () => {
 });
 
 describe('AtlasFlightsService', () => {
+  it('counts only elapsed and confirmed legs, using the destination time zone on the day of arrival', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-03-08T11:00:00Z'));
+    endpoints.listOwnedFlightRoutesForUser.mockResolvedValueOnce([
+      endpoint(1, FRA, 0, '2025-01-03'),
+      endpoint(1, JFK, 1, null),
+      endpoint(2, FRA, 0, '2025-01-03', 'pending'),
+      endpoint(2, JFK, 1, '2025-01-03', 'pending'),
+      endpoint(3, FRA, 0, '2026-03-08'),
+      endpoint(3, JFK, 1, '2026-03-08', 'confirmed', '10:30', 'America/New_York'),
+      endpoint(4, LHR, 0, '2026-03-08'),
+      endpoint(4, FRA, 1, '2026-03-08', 'confirmed', '11:30', 'Europe/Berlin'),
+      endpoint(5, FRA, 0, '2026-03-09'),
+      endpoint(5, LHR, 1, '2026-03-09'),
+      endpoint(6, LHR, 0, null),
+      endpoint(6, JFK, 1, null),
+    ]);
+    try {
+      const map = await service.flights(9);
+      expect(map.routes.map(({ a, b, count }) => [a.code, b.code, count])).toEqual([
+        ['FRA', 'JFK', 1],
+        ['FRA', 'LHR', 1],
+      ]);
+      expect(map.totals).toMatchObject({ flights: 2, airports: 3 });
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("ATLAS2-REST-020: reads the user's own flight endpoints and folds them into the map", async () => {
     const map = await service.flights(9);
     expect(endpoints.listOwnedFlightRoutesForUser).toHaveBeenCalledWith(9);
