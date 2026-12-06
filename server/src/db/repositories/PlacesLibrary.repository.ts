@@ -1,8 +1,8 @@
-import { castIntegerKysely, containsIgnoringCaseKysely } from '../dialect/kysely-functions';
+import { castIntegerKysely, containsIgnoringCaseKysely, inIdSetKysely } from '../dialect/kysely-functions';
 import type { DB } from '../kysely/db';
 import type { EntityManager } from '@mikro-orm/core';
 import type { SqlEntityManager } from '@mikro-orm/sql';
-import { COORD_DEDUP_TOLERANCE } from '@trek/shared';
+import { COORD_DEDUP_TOLERANCE, tripTagKey } from '@trek/shared';
 import { SERVICE_STOP_TYPES } from '@trek/shared/roadtrip';
 
 import type { Expression, Kysely, SqlBool } from 'kysely';
@@ -111,13 +111,13 @@ interface LibraryRatingMatch {
 }
 
 /**
- * The tag names an entry must carry one of (PLC-21), each as the engines fold
- * a name (`lower(trim(name))`), so a name matches whatever its case. `reach`
+ * The matching tag and label ids (PLC-21), resolved with a common Unicode key. `reach`
  * is every trip and list the user can open: a tag on any use of an entry
  * counts, also on a use another filter of the page leaves out.
  */
 interface LibraryTagMatch {
-  foldedNames: string[];
+  tagIds: number[];
+  labelIds: number[];
   reach: LibraryArms;
 }
 
@@ -443,7 +443,7 @@ export class PlacesLibraryRepository {
    * one of their trip places or a list label on one of their saved places.
    */
   private taggedAnchors(db: Kysely<LibraryDB>, tags: LibraryTagMatch) {
-    const names = tags.foldedNames.length > 0 ? tags.foldedNames : [''];
+    const platform = this.em.getPlatform();
     return db
       .selectFrom(this.entries(db, tags.reach, NO_MATCH))
       .select('u.anchor_key')
@@ -454,12 +454,9 @@ export class PlacesLibraryRepository {
             eb.exists(
               eb
                 .selectFrom('place_tags as pt')
-                .innerJoin('tags as tg', 'tg.id', 'pt.tag_id')
                 .select('pt.tag_id')
                 .whereRef('pt.place_id', '=', 'u.use_id')
-                .where((inner) =>
-                  inner(inner.fn<string>('lower', [inner.fn<string>('trim', ['tg.name'])]), 'in', names),
-                ),
+                .where((inner) => inIdSetKysely(platform, inner.ref('pt.tag_id'), tags.tagIds)),
             ),
           ]),
           eb.and([
@@ -467,16 +464,42 @@ export class PlacesLibraryRepository {
             eb.exists(
               eb
                 .selectFrom('collection_place_labels as cpl')
-                .innerJoin('collection_labels as lb', 'lb.id', 'cpl.label_id')
                 .select('cpl.label_id')
                 .whereRef('cpl.collection_place_id', '=', 'u.use_id')
-                .where((inner) =>
-                  inner(inner.fn<string>('lower', [inner.fn<string>('trim', ['lb.name'])]), 'in', names),
-                ),
+                .where((inner) => inIdSetKysely(platform, inner.ref('cpl.label_id'), tags.labelIds)),
             ),
           ]),
         ]),
       );
+  }
+
+  /** Match names using the same key on SQLite and Postgres, including legacy personal tags. */
+  async matchTagNames(reach: LibraryArms, names: readonly string[]): Promise<LibraryTagMatch> {
+    const db = this.db();
+    const platform = this.em.getPlatform();
+    const tags = await db
+      .selectFrom('tags as t')
+      .select(['t.id', 't.name'])
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('place_tags as pt')
+            .innerJoin('places as p', 'p.id', 'pt.place_id')
+            .select('pt.tag_id')
+            .whereRef('pt.tag_id', '=', 't.id')
+            .where((inner) => inIdSetKysely(platform, inner.ref('p.trip_id'), reach.tripIds)),
+        ),
+      )
+      .execute();
+    const labels = await db
+      .selectFrom('collection_labels')
+      .select(['id', 'name'])
+      .where((eb) => inIdSetKysely(platform, eb.ref('collection_id'), reach.collectionIds))
+      .execute();
+    const wanted = new Set(names.map(tripTagKey));
+    const matches = (rows: { id: number; name: string }[]) =>
+      rows.filter(({ name }) => wanted.has(tripTagKey(String(name)))).map(({ id }) => id);
+    return { tagIds: matches(tags), labelIds: matches(labels), reach };
   }
 
   /**

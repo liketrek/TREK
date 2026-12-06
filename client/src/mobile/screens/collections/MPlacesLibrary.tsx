@@ -1,4 +1,5 @@
 import type { CollectionPlace, CollectionStatus, PlacesLibraryEntry, PlacesLibrarySort } from '@trek/shared';
+import { tripTagKey } from '@trek/shared';
 import {
   ArrowDownUp,
   Bookmark,
@@ -261,7 +262,7 @@ function FilterDrop({
               />
             }
             label={tag.name}
-            on={lib.tagNames.some((name) => name.toLowerCase() === tag.name.toLowerCase())}
+            on={lib.tagNames.some((name) => tripTagKey(name) === tripTagKey(tag.name))}
             onPick={() => lib.toggleTagName(tag.name)}
           />
         ))}

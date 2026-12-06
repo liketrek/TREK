@@ -144,6 +144,22 @@ describe('PlacesLibraryService: the tag filter', () => {
     expect(keys(await page({ tags: 'Ancient', collection_id: f.lists.food.id }))).toEqual([]);
   });
 
+  it('finds Unicode case variants on trip places and saved places', async () => {
+    const tag = await makeTag(orm, f.me.id, { name: 'ÜBERBLICK', color: null });
+    await tagPlace(orm, f.places.cafe.id, [tag.id]);
+    const label = await createRow(orm, CollectionLabels, { collection: f.lists.food.id, name: 'überblick' });
+    await labelCollectionPlace(orm, f.saved.savedCafe.id, label.id);
+    await labelCollectionPlace(orm, f.saved.lunch.id, label.id);
+
+    const result = await page({ tags: 'überblick' });
+    expect(keys(result).sort()).toEqual([`list:${f.saved.lunch.id}`, `trip:${f.places.cafe.id}`].sort());
+    expect(
+      result.entries
+        .find((entry) => entry.key === `trip:${f.places.cafe.id}`)
+        ?.tags?.filter((item) => item.name.toLowerCase() === 'überblick'),
+    ).toEqual([{ name: 'ÜBERBLICK', color: null }]);
+  });
+
   it('PLIBTAG-012: a name no tag of the reachable lists and trips has matches nothing', async () => {
     expect((await page({ tags: 'Secret' })).total).toBe(0);
     expect((await page({ tags: 'Unused' })).total).toBe(0);

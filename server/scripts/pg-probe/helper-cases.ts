@@ -20,6 +20,7 @@ import {
   concatKysely,
   containsIgnoringCaseKysely,
   currentTimestampKysely,
+  inIdSetKysely,
   integerTextEqualsKysely,
   nowPlusSecondsKysely,
   startsWithIsoDateKysely,
@@ -413,6 +414,14 @@ export const HELPER_CASES: readonly HelperCase[] = [
     kysely: (p, eb) => eb.case().when(integerTextEqualsKysely(p, eb, 'a', 'n')).then('yes').else('no').end(),
     expect: { equals: 'no' },
   },
+  ...[[], [2, 14]].map(
+    (ids): HelperCase => ({
+      name: `inIdSetKysely matches 14 in ${JSON.stringify(ids)}`,
+      row: { n: 14 },
+      kysely: (p, eb) => eb.case().when(inIdSetKysely(p, eb.ref('n'), ids)).then('yes').else('no').end(),
+      expect: { equals: ids.includes(14) ? 'yes' : 'no' },
+    }),
+  ),
   {
     name: 'unixEpochToIsoKysely',
     row: { n: EPOCH_MS },

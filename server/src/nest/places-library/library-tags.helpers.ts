@@ -1,6 +1,6 @@
 import type { LibraryOwnedTagRow, LibraryTripTagRow } from '../../db/repositories/PlacesLibraryDetails.repository';
 import type { EntryRows } from './places-library.helpers';
-import type { PlacesLibraryEntryTag, PlacesLibraryTag } from '@trek/shared';
+import { tripTagKey, type PlacesLibraryEntryTag, type PlacesLibraryTag } from '@trek/shared';
 
 /**
  * PLC-21, the pure half of the tags on "All places". A place carries the tags
@@ -15,31 +15,6 @@ interface LibraryLabelTagRow {
   id: number;
   name: string;
   color: string | null;
-}
-
-/** Two names are one tag when they read the same, whatever their case. */
-function nameKey(name: string): string {
-  return name.trim().toLowerCase();
-}
-
-/** Lower case for ASCII letters only, the way SQLite's `lower()` reads a name. */
-function asciiLower(name: string): string {
-  return name.replace(/[A-Z]/g, (char) => char.toLowerCase());
-}
-
-/**
- * The names a filter asks for, each in every spelling an engine folds a stored
- * name to (`lower(trim(name))`): SQLite lowers ASCII letters only, Postgres
- * every letter, so a name typed as stored matches on both, whatever its case.
- */
-export function foldTagNames(names: readonly string[]): string[] {
-  const folded = new Set<string>();
-  for (const name of names) {
-    const trimmed = name.trim();
-    folded.add(trimmed.toLowerCase());
-    folded.add(asciiLower(trimmed));
-  }
-  return [...folded];
 }
 
 /** A tag row as a detail names it. */
@@ -62,7 +37,7 @@ export function entryTagsOf(
     const savedIds = new Set(entry.saved.map((saved) => saved.id));
     const byName = new Map<string, PlacesLibraryEntryTag>();
     const add = (row: { name: string; color: string | null }) => {
-      const key = nameKey(row.name);
+      const key = tripTagKey(row.name);
       if (key !== '' && !byName.has(key)) byName.set(key, { name: row.name, color: row.color });
     };
     for (const row of tripTags) if (placeIds.has(row.place_id)) add(row);

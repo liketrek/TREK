@@ -125,6 +125,21 @@ describe('All places tags e2e (real guards + temp SQLite)', () => {
     expect(stranger.body.total).toBe(0);
   });
 
+  it('matches Unicode case variants from trips and lists', async () => {
+    const tag = await makeTag(orm, f.me.id, { name: 'ÜBERBLICK', trip: f.alps.id });
+    await tagPlace(orm, f.places.cafe.id, [tag.id]);
+    const label = await createRow(orm, CollectionLabels, { collection: f.lists.food.id, name: 'überblick' });
+    await labelCollectionPlace(orm, f.saved.lunch.id, label.id);
+
+    const responses = await oneByOne(['überblick', 'ÜBERBLICK'], (tags) =>
+      request(server).get(LIBRARY).query({ tags }).set(as(f.me.id)),
+    );
+    for (const response of responses) {
+      expect(response.status).toBe(200);
+      expect(keysOf(response.body)).toEqual([`list:${f.saved.lunch.id}`, `trip:${f.places.cafe.id}`]);
+    }
+  });
+
   it('refuses the old id filter, an empty one and too many names', async () => {
     const many = Array.from({ length: 51 }, (_, i) => `t${i}`).join(',');
     const bad = await oneByOne([{ tag_ids: '3' }, { tags: '' }, { tags: ',, ' }, { tags: many }], (query) =>

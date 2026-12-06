@@ -21,6 +21,20 @@ import {
   type StringReference,
 } from 'kysely';
 
+/** Match ids using one bind parameter, even when the set holds many rows. */
+export function inIdSetKysely(
+  platform: Platform,
+  column: Expression<number | null>,
+  ids: readonly number[],
+): RawBuilder<SqlBool> {
+  const json = JSON.stringify(ids);
+  if (isSqlite(platform)) return sql<SqlBool>`${column} in (select value from json_each(${json}))`;
+  if (isPostgres(platform)) {
+    return sql<SqlBool>`${column} in (select cast(value as bigint) from json_array_elements_text(cast(${json} as json)))`;
+  }
+  return unsupported(platform);
+}
+
 /**
  * The Kysely-expression half of the dialect layer: the twins of the MikroORM
  * `raw()` helpers in `sql-functions.ts`, for statements built with

@@ -6,6 +6,7 @@ import type {
   PlacesLibraryKind,
   PlacesLibrarySort,
 } from '@trek/shared';
+import { tripTagKey } from '@trek/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { OnlineOnlyError } from '../../repo/onlineOnly';
@@ -111,8 +112,8 @@ function useLibraryFilters(initial = DEFAULT_LIBRARY_FILTERS) {
   const toggleTagName = useCallback(
     (name: string) =>
       setTagNames((names) => {
-        const key = name.trim().toLowerCase();
-        const kept = names.filter((n) => n.trim().toLowerCase() !== key);
+        const key = tripTagKey(name);
+        const kept = names.filter((n) => tripTagKey(n) !== key);
         return kept.length < names.length || key === '' ? kept : [...names, name.trim()];
       }),
     []
@@ -338,7 +339,7 @@ function withTagsOf(
   let next: Map<string, TagOption> | null = null;
   for (const entry of entries)
     for (const tag of entry.tags ?? []) {
-      const key = tag.name.toLowerCase();
+      const key = tripTagKey(tag.name);
       if (seen.has(key) || next?.has(key)) continue;
       next ??= new Map(seen);
       next.set(key, { name: tag.name, color: tag.color ?? null });
@@ -361,7 +362,7 @@ export function useTagOptions(entries: readonly PlacesLibraryEntry[], picked: re
   }
   return useMemo(() => {
     const all = new Map(seen);
-    for (const name of picked) if (!all.has(name.toLowerCase())) all.set(name.toLowerCase(), { name, color: null });
+    for (const name of picked) if (!all.has(tripTagKey(name))) all.set(tripTagKey(name), { name, color: null });
     return [...all.values()].sort((x, y) => x.name.localeCompare(y.name));
   }, [seen, picked]);
 }

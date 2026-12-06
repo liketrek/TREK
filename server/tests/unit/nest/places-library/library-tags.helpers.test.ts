@@ -1,12 +1,10 @@
 /**
- * The pure half of the tags on "All places" (PLC-21): how a filter's names are
- * folded for both engines, how an entry gathers the tags of its trip places
+ * The pure half of the tags on "All places" (PLC-21): how an entry gathers the tags of its trip places
  * and saved places, how the tags of each trip or list are grouped, and which
  * tags an origin offers.
  */
 import {
   entryTagsOf,
-  foldTagNames,
   offeredTags,
   tagsByOwner,
 } from '../../../../src/nest/places-library/library-tags.helpers';
@@ -23,15 +21,6 @@ const entryOf = (placeIds: number[], savedIds: number[]): EntryRows =>
     saved: savedIds.map((id) => ({ id })),
     linked: new Set<string>(),
   }) as unknown as EntryRows;
-
-describe('foldTagNames', () => {
-  it('LIBTAG-H-001: folds each name trimmed, the way SQLite and Postgres lower it, each spelling once', () => {
-    expect(foldTagNames([' Coffee ', 'coffee'])).toEqual(['coffee']);
-    // SQLite lowers ASCII letters only, Postgres every letter: both spellings are asked for.
-    expect(foldTagNames(['Über'])).toEqual(['über', 'Über']);
-    expect(foldTagNames([])).toEqual([]);
-  });
-});
 
 describe('entryTagsOf', () => {
   it('LIBTAG-H-010: gathers the tags of every use, a name once whatever its case, sorted by name', () => {

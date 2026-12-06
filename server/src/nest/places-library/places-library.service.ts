@@ -12,7 +12,7 @@ import { CollectionsService } from '../collections/collections.service';
 import { badRequest, notFound } from '../common/domain-error';
 import { PermissionsService } from '../permissions/permissions.service';
 import { TripMembershipService } from '../trip-membership/trip-membership.service';
-import { entryTagsOf, foldTagNames, offeredTags, tagOf, tagsByOwner } from './library-tags.helpers';
+import { entryTagsOf, offeredTags, tagOf, tagsByOwner } from './library-tags.helpers';
 import { PlaceVisitsReaderService } from './place-visits-reader.service';
 import {
   decodeLibraryCursor,
@@ -132,7 +132,7 @@ export class PlacesLibraryService {
       categoryId: query.category_id ?? null,
       status: query.status ?? null,
       // PLC-21: a tag on any use the user reaches counts, whatever the page's other filters leave out.
-      tags: query.tags === undefined ? null : { foldedNames: foldTagNames(query.tags), reach: armsOfReach(reach) },
+      tags: query.tags === undefined ? null : await this.repo.matchTagNames(armsOfReach(reach), query.tags),
       // The votes of every copy the user reaches count, as in the entry's rating, whatever the page's other filters leave out.
       rating:
         query.min_rating === undefined && sort !== 'rating'

@@ -1,3 +1,4 @@
+import { tripTagKey } from '@trek/shared';
 import { Check, ChevronDown, Tag } from 'lucide-react';
 import React from 'react';
 import type { TranslationFn } from '../../types';
@@ -45,7 +46,7 @@ export default function TagFilterDropdown({
       {open && (
         <div className="col-filter-pop" role="listbox" aria-multiselectable="true">
           {tags.map((tag) => {
-            const on = picked.some((name) => name.toLowerCase() === tag.name.toLowerCase());
+            const on = picked.some((name) => tripTagKey(name) === tripTagKey(tag.name));
             return (
               <button
                 key={tag.name}
