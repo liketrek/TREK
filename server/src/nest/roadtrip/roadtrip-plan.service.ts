@@ -26,7 +26,7 @@ import {
   carrierSeam,
   foldRouteRun,
   hotelBookendsOn,
-  incomingDayJoin,
+  createIncomingDayJoin,
   isStationaryJoin,
   oneNightPerStay,
   splitIntoRuns,
@@ -294,11 +294,11 @@ export class RoadtripPlanService {
     const chains = window
       ? plan.filter((d) => d.stops.length)
       : spillChains(driveDays, quietDays, (a, b) => allLegs[stopKey(a) + '>' + stopKey(b)]);
-    let previous: readonly RoadtripStop[] = [];
+    const incomingDayJoin = createIncomingDayJoin(connectDays);
     for (const chain of chains) {
       const pairs = chain.stops.slice(0, -1).map((from, index) => ({ from, to: chain.stops[index + 1] }));
       const to = chain.stops[0];
-      const from = incomingDayJoin(previous, chain.stops, connectDays);
+      const from = incomingDayJoin(chain.stops);
       if (from && to) pairs.push({ from, to });
       for (const { from, to } of pairs) {
         // A night spent at one hotel is no drive, and no router is asked about it.
@@ -309,7 +309,6 @@ export class RoadtripPlanService {
           from.legMode ?? context.days.find((d) => d.id === chain.dayId)?.default_transport_mode ?? 'driving',
         );
       }
-      if (chain.stops.length) previous = chain.stops;
     }
     const vehicleKind = preferences.roadtrip_vehicle || null;
     const rangeKm =

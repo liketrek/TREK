@@ -593,26 +593,31 @@ export function closesTheDay(role: CarrierTerminal['role'] | undefined): boolean
   return role === 'departure' || role === 'return';
 }
 
-/** The preceding day's tail, if the trip or the same hire car connects it to this day. */
-export function incomingDayJoin(
-  previous: readonly RoadtripStop[],
-  next: readonly RoadtripStop[],
-  connectDays: boolean,
-): RoadtripStop | undefined {
-  const last = previous[previous.length - 1];
-  if (!last || !next.length) return undefined;
-  if (connectDays) return last;
-  const returning = next.find((stop) => stop.carrier)?.carrier;
-  if (returning?.role !== 'return') return undefined;
+/**
+ * Reads days in order. Separate days join only when returning the same hire car;
+ * an ordinary day without terminals updates the route's tail without ending the hire.
+ */
+export function createIncomingDayJoin(connectDays: boolean) {
+  let tail: RoadtripStop | undefined;
+  let previousCarrier: RoadtripStop['carrier'];
+  return (stops: readonly RoadtripStop[]): RoadtripStop | undefined => {
+    if (!stops.length) return undefined;
+    const previous = tail;
+    tail = stops[stops.length - 1];
+    if (connectDays) return previous;
 
-  for (let index = previous.length - 1; index >= 0; index--) {
-    const carrier = previous[index]?.carrier;
-    if (!carrier) continue;
-    return carrier.reservationId === returning.reservationId && (carrier.role === 'pickup' || carrier.role === 'stop')
-      ? last
-      : undefined;
-  }
-  return undefined;
+    const rental = previousCarrier;
+    const returning = stops.find((stop) => stop.carrier)?.carrier;
+    for (const stop of stops) if (stop.carrier) previousCarrier = stop.carrier;
+    if (
+      returning?.role === 'return' &&
+      rental?.reservationId === returning.reservationId &&
+      (rental.role === 'pickup' || rental.role === 'stop')
+    ) {
+      return previous;
+    }
+    return undefined;
+  };
 }
 
 /**

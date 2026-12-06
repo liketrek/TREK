@@ -1,5 +1,5 @@
 import { useRoadtripSettings } from '../../hooks/useRoadtripSettings'
-import { assembleRoadtrip, bookendStaysOf, carrierLegsFor, carrierSeam, foldRouteRun, hotelBookendsOn, incomingDayJoin, isCarrierMode, isStationaryJoin, mergeRouteSegments, oneNightPerStay, seatCarrierStops, seatNightBookends, standsAsDay, terminalAssignmentId, viasOnLeg, type CarrierSeam, type RoadtripStop, type RoadtripRoutes, type PlanDay, type QuietDay, type RoutedLeg } from '@trek/shared/roadtrip'
+import { assembleRoadtrip, bookendStaysOf, carrierLegsFor, carrierSeam, createIncomingDayJoin, foldRouteRun, hotelBookendsOn, isCarrierMode, isStationaryJoin, mergeRouteSegments, oneNightPerStay, seatCarrierStops, seatNightBookends, standsAsDay, terminalAssignmentId, viasOnLeg, type CarrierSeam, type RoadtripStop, type RoadtripRoutes, type PlanDay, type QuietDay, type RoutedLeg } from '@trek/shared/roadtrip'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { avoidedClasses, calculateRouteWithLegs, routeEngineFor, RoutingRefusedError } from '../Map/RouteCalculator'
 import { routerAsks } from '../Map/routerAsks'
@@ -693,12 +693,10 @@ export function useRoadtripRoutes(
         want(from, to, chain.dayId)
       }
     }
-    for (let d = 1; d < routingChains.length; d++) {
-      const previous = routingChains[d - 1]
-      const chain = routingChains[d]
-      if (!previous || !chain) continue
+    const incomingDayJoin = createIncomingDayJoin(connectDays)
+    for (const chain of routingChains) {
       const to = chain.stops[0]
-      const from = incomingDayJoin(previous.stops, chain.stops, connectDays)
+      const from = incomingDayJoin(chain.stops)
       if (from && to) want(from, to, chain.dayId)
     }
     return { seams: out, seamMisses: misses }

@@ -1,5 +1,5 @@
 import { spurFor } from './accessSpur';
-import { carriesTheCar, incomingDayJoin, isCarrierMode, isPickupStop } from './carriers';
+import { carriesTheCar, createIncomingDayJoin, isCarrierMode, isPickupStop } from './carriers';
 import { pointAtMeters } from './corridor';
 import type { RoadtripDayBoundary } from './day-boundary.schema';
 import { planDayWindow, type DayWindow } from './dayWindow';
@@ -112,7 +112,7 @@ export function assembleRoadtrip({
   const out: RoadtripDay[] = [];
   let carryKm: number | null = 0;
 
-  let previousStops: readonly RoadtripStop[] = [];
+  const incomingDayJoin = createIncomingDayJoin(connectDays);
   for (const chain of displayChains) {
     const routed = chain.stops.slice(0, -1).map((s, i) => legFor(s, chain.stops[i + 1]!));
 
@@ -127,7 +127,7 @@ export function assembleRoadtrip({
       }
     }
     if (!automaticSchedule) {
-      const previousStop = incomingDayJoin(previousStops, chain.stops, connectDays);
+      const previousStop = incomingDayJoin(chain.stops);
       // No band for a night spent at one hotel: nothing is driven between the evening and
       // the morning, and a band would read "0 km" between a hotel and itself.
       const joined =
@@ -141,7 +141,6 @@ export function assembleRoadtrip({
         arrivingFrom = previousStop;
       }
     }
-    if (chain.stops.length) previousStops = chain.stops;
     for (let i = 0; i < chain.stops.length; i++) {
       const inbound = inboundAt.get(i);
       if (inbound) {
