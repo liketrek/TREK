@@ -55,8 +55,11 @@ Requires `atlas:read` or `atlas:write` scope.
 | Tool | Description |
 |---|---|
 | `mark_country_visited` | Mark a country as visited using its ISO 3166-1 alpha-2 code (e.g. `"FR"`, `"JP"`). The answer's `after` says where the country stands now and how many countries count as visited. |
-| `unmark_country_visited` | Remove a country from your visited list. The answer's `after` says where the country stands now (a country your trips put on the map stays) and how many countries count as visited. |
+| `unmark_country_visited` | Remove a country from your visited list. The answer's `after` says where the country stands now (the country is hidden even when derived from a trip) and how many countries count as visited. |
 | `get_atlas_stats` | Get atlas statistics — visited country counts, region counts, and continent breakdown. |
+| `list_atlas_flight_routes` | List your flown routes, with both directions counted together, and airport counts and flight totals. |
+| `list_atlas_badges` | List your Atlas badges with tier, progress and the year earned when available. |
+| `list_atlas_travellers` | Compare selected users on the same instance by visited countries, region and continent counts, flight distance and earned badges. The comparison is on by default. Users can hide their profiles, and an admin can disable the comparison for the instance. |
 | `list_visited_regions` | List all manually visited sub-country regions for the current user. |
 | `locate_atlas_region` | Resolve a coordinate to the country and region codes the Atlas map can highlight, which is where the pair `mark_region_visited` expects comes from. A point outside every bundled polygon answers with `null` fields rather than an error. For a postal address use `reverse_geocode` instead. |
 | `mark_region_visited` | Mark a sub-country region as visited (e.g. `"US-CA"`). The answer's `after` also counts the visited regions of that country. On all four mark tools `after` is left out when the atlas cannot be read back; the change itself stands. |
