@@ -37,7 +37,8 @@ import type { RegionInfo } from './atlas-geo';
 import { isCountryName } from './known-countries';
 import { cityFromAddress } from './city-from-address';
 import { transferEndpointIds } from './transfer-endpoints';
-import { countryVisitDates } from './visit-dates';
+import { countryVisitDates, daysBetween } from './visit-dates';
+import { atlasCountryOfflineState, type AtlasRegionRow } from './atlas-offline-state';
 import { placeCountryResolver } from './place-countries';
 import { haversineKm } from '../common/geo';
 import { CountryVisits, latestPerCoordinate } from './atlas-visit-order';
@@ -50,17 +51,6 @@ type CachedRegionRow = LocatedPlace & { country_code: string; region_code: strin
 
 /** How many cached rows the #2527 repair checks before it lets other work run. */
 const REPAIR_YIELD_EVERY = 200;
-
-/**
- * Whole days from `today` to `isoDate`, both `YYYY-MM-DD` in UTC: the legacy
- * `CAST(julianday(start_date) - julianday(date('now')) AS INTEGER)` (#2542),
- * truncated toward zero the same way.
- */
-function daysBetween(today: string, isoDate: string): number {
-  const from = Date.parse(`${today.slice(0, 10)}T00:00:00Z`);
-  const to = Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`);
-  return Math.trunc((to - from) / 86_400_000);
-}
 
 /**
  * A reservation endpoint plus the two booking columns that decide whether it may
@@ -327,16 +317,23 @@ export class AtlasService {
 
   // ── Stats ─────────────────────────────────────────────────────────────────
 
-  async stats(userId: number) {
+  async stats(userId: number, includeOfflineState = false) {
     const trips = await this.getUserTrips(userId);
     const tripIds = trips.map((t) => t.id);
 
     if (tripIds.length === 0) {
       const hiddenOnly = await this.getHiddenCountries(userId);
-      const manualCountryCodes = await this.visitedCountries.listCodesForUser(userId); // AT5
-      const countries = manualCountryCodes
-        .filter((code) => !hiddenOnly.has(code))
-        .map((code) => ({ code, placeCount: 0, tripCount: 0, firstVisit: null, lastVisit: null }));
+      const marks = await this.visitedCountries.listMarksForUser(userId); // AT5
+      const countries = marks
+        .filter((mark) => !hiddenOnly.has(mark.country_code))
+        .map((mark) => ({
+          code: mark.country_code,
+          placeCount: 0,
+          tripCount: 0,
+          firstVisit: null,
+          lastVisit: null,
+          ...atlasCountryOfflineState(includeOfflineState, mark.source, null),
+        }));
       return {
         countries,
         trips: [],
@@ -405,8 +402,9 @@ export class AtlasService {
     const hidden = await this.getHiddenCountries(userId);
 
     // Merge manually marked countries
-    const manualCountryCodes = await this.visitedCountries.listCodesForUser(userId); // AT7
-    for (const code of manualCountryCodes) {
+    const marks = await this.visitedCountries.listMarksForUser(userId); // AT7
+    const markSources = new Map(marks.map((mark) => [mark.country_code, mark.source]));
+    for (const code of markSources.keys()) {
       if (hidden.has(code)) continue;
       const existing = countries.find((c) => c.code === code);
       if (existing) {
@@ -547,7 +545,12 @@ export class AtlasService {
     const firstYear = tripYears.size > 0 ? Math.min(...tripYears) : null;
 
     return {
-      countries,
+      countries: includeOfflineState
+        ? countries.map((c) => ({
+            ...c,
+            ...atlasCountryOfflineState(true, markSources.get(c.code), countrySet.get(c.code)?.status ?? null),
+          }))
+        : countries,
       stats: {
         totalTrips: trips.length,
         totalPlaces: footprint.totalPlaces,
@@ -747,12 +750,7 @@ export class AtlasService {
 
   // ── Visited regions ───────────────────────────────────────────────────────
 
-  async visitedRegions(userId: number): Promise<{
-    regions: Record<
-      string,
-      { code: string; name: string; placeCount: number; status: VisitStatus; manuallyMarked?: boolean }[]
-    >;
-  }> {
+  async visitedRegions(userId: number, includeOfflineState = false): Promise<{ regions: Record<string, AtlasRegionRow[]> }> {
     const trips = await this.getUserTrips(userId);
     const tripIds = trips.map((t) => t.id);
     const places = await this.getPlacesForTrips(tripIds);
@@ -795,10 +793,7 @@ export class AtlasService {
       }
     }
 
-    const result: Record<
-      string,
-      { code: string; name: string; placeCount: number; status: VisitStatus; manuallyMarked?: boolean }[]
-    > = {};
+    const result: Record<string, AtlasRegionRow[]> = {};
     for (const [country, regions] of Object.entries(regionMap)) {
       result[country] = [...regions.values()];
     }
@@ -809,6 +804,7 @@ export class AtlasService {
       if (!result[r.country_code]) result[r.country_code] = [];
       const existing = result[r.country_code].find((x) => x.code === r.region_code);
       if (existing) {
+        if (includeOfflineState) existing.placeStatus = existing.status;
         existing.status = 'visited';
       } else {
         result[r.country_code].push({

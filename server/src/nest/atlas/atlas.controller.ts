@@ -83,14 +83,14 @@ export class AtlasController {
   }
 
   @Get('stats')
-  async stats(@CurrentUser() user: User) {
-    return this.atlas.stats(user.id);
+  async stats(@CurrentUser() user: User, @Query('offline') offline?: string) {
+    return offline === '1' ? this.atlas.stats(user.id, true) : this.atlas.stats(user.id);
   }
 
   @Get('regions')
   @Header('Cache-Control', 'no-cache, no-store')
-  async regions(@CurrentUser() user: User) {
-    return this.atlas.visitedRegions(user.id);
+  async regions(@CurrentUser() user: User, @Query('offline') offline?: string) {
+    return offline === '1' ? this.atlas.visitedRegions(user.id, true) : this.atlas.visitedRegions(user.id);
   }
 
   /**

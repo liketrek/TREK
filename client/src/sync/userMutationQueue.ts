@@ -97,6 +97,9 @@ async function settle(row: UserQueuedMutation, err: unknown): Promise<Outcome> {
   const status = (err as { response?: { status?: number } } | null)?.response?.status;
   // A delete of something the server no longer has did what it set out to do.
   if (status === 404 && row.method === 'DELETE') {
+    const account = offlineDb.name;
+    if (row.resource.startsWith('atlas')) await reconcileAtlasWrite(row);
+    if (account !== offlineDb.name) return 'stop';
     await offlineDb.userMutationQueue.delete(row.id);
     return 'done';
   }
@@ -119,6 +122,7 @@ async function settle(row: UserQueuedMutation, err: unknown): Promise<Outcome> {
 async function replay(row: UserQueuedMutation, idMap: Map<number, number>): Promise<Outcome> {
   const ids = resolveIds(row, idMap);
   if (!ids) return park(row, 'unresolved temp id (dependent create did not sync)');
+  const account = offlineDb.name;
   await offlineDb.userMutationQueue.update(row.id, { status: 'syncing', syncingSince: Date.now() });
   try {
     const response = await apiClient.request({
@@ -127,13 +131,15 @@ async function replay(row: UserQueuedMutation, idMap: Map<number, number>): Prom
       data: row.body,
       headers: { 'X-Idempotency-Key': row.id },
     });
+    if (account !== offlineDb.name) return 'stop';
     const realId = row.tempId === undefined ? undefined : createdId(response.data);
     if (row.tempId !== undefined && realId !== undefined) await learnId(row.tempId, realId, idMap);
-    if (row.resource.startsWith('atlas')) await reconcileAtlasWrite({ ...row, ids, answer: response.data });
+    if (row.resource.startsWith('atlas')) await reconcileAtlasWrite(row);
+    if (account !== offlineDb.name) return 'stop';
     await offlineDb.userMutationQueue.delete(row.id);
     return 'done';
   } catch (err: unknown) {
-    return settle(row, err);
+    return account === offlineDb.name ? settle(row, err) : 'stop';
   }
 }
 

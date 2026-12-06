@@ -90,6 +90,7 @@ describe('VisitedCountriesRepository: countries that came in through a region (#
 
     expect((await findRow(t, VisitedCountries, { user: user.id, country_code: 'NO' }))?.source).toBe('region');
     expect(await repo.findSource(user.id, 'NO')).toEqual({ source: 'manual' });
+    expect(await repo.listMarksForUser(user.id)).toEqual([{ country_code: 'NO', source: 'region' }]);
     expect((await repo.listForUser(user.id)).map((r) => r.source)).toEqual(['manual']);
     expect(await repo.hasOwnMark(user.id, 'NO')).toBe(false);
   });

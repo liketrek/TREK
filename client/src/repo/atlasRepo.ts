@@ -127,7 +127,7 @@ async function write(spec: WriteSpec): Promise<void> {
         headers: { 'X-Idempotency-Key': id },
       });
       if (account === offlineDb.name) {
-        await reconcileAtlasWrite({ ...spec, ids: {}, body, createdAt: Date.now() }).catch(() => undefined);
+        await reconcileAtlasWrite({ ...spec, body }).catch(() => undefined);
       }
       return;
     } catch (err) {
@@ -174,12 +174,15 @@ export const atlasRepo = {
   },
 
   async stats(): Promise<unknown> {
-    return readThrough('stats', async () => (await apiClient.get('/addons/atlas/stats')).data as unknown);
+    return readThrough(
+      'stats',
+      async () => (await apiClient.get('/addons/atlas/stats', { params: { offline: 1 } })).data as unknown
+    );
   },
 
   async regions(): Promise<Record<string, AtlasRegionRow[]>> {
     return readThrough('regions', async () => {
-      const res = await apiClient.get('/addons/atlas/regions');
+      const res = await apiClient.get('/addons/atlas/regions', { params: { offline: 1 } });
       return (res.data?.regions ?? {}) as Record<string, AtlasRegionRow[]>;
     });
   },

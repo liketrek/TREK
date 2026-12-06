@@ -138,7 +138,7 @@ describe('atlasRepo writes offline', () => {
     setOnline(true);
 
     const regions = await atlasRepo.regions();
-    expect(regions.PT[0]).toMatchObject({ code: 'PT-11', manuallyMarked: false });
+    expect(regions.PT).toBeUndefined();
     expect(regions.ES).toEqual([
       { code: 'ES-CT', name: 'Catalunya', placeCount: 0, status: 'visited', manuallyMarked: true },
     ]);
@@ -192,6 +192,37 @@ describe('atlasRepo writes online', () => {
 
     await expect(atlasRepo.markCountry('IS')).resolves.toBeUndefined();
     await expect(atlasRepo.addBucketItem({ name: 'Faro' })).resolves.toEqual({ id: 9, name: 'Faro' });
+  });
+
+  it('FE-REPO-ATLAS-025: a wish removed elsewhere stays gone after the queued delete gets a 404', async () => {
+    await readOnline();
+    setOnline(false);
+    await atlasRepo.deleteBucketItem(7);
+
+    server.use(http.delete('/api/addons/atlas/bucket-list/7', () => new HttpResponse(null, { status: 404 })));
+    setOnline(true);
+    await mutationQueue.flush();
+    setOnline(false);
+
+    expect(await offlineDb.userMutationQueue.count()).toBe(0);
+    expect(await atlasRepo.bucketList()).toEqual([{ id: 8, name: 'Madeira' }]);
+  });
+
+  it('FE-REPO-ATLAS-026: replaying a region removal refreshes a legacy country read with unknown provenance', async () => {
+    await readOnline();
+    setOnline(false);
+    await atlasRepo.unmarkRegion('PT-11');
+
+    server.use(
+      http.delete('/api/addons/atlas/region/PT-11/mark', () => HttpResponse.json({ success: true })),
+      http.get('/api/addons/atlas/stats', () => HttpResponse.json({ countries: [STATS.countries[1]] }))
+    );
+    setOnline(true);
+    await mutationQueue.flush();
+    setOnline(false);
+
+    expect(await atlasRepo.stats()).toEqual({ countries: [STATS.countries[1]] });
+    expect(await atlasRepo.regions()).toEqual({});
   });
 
   it('FE-REPO-ATLAS-021: online behind an older queued write, a write waits in line', async () => {

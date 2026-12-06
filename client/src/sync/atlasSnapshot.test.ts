@@ -45,7 +45,13 @@ const region = (code: string, method: 'POST' | 'DELETE', body: unknown = null) =
 });
 
 interface Stats {
-  countries: Array<{ code: string; status?: string; placeCount?: number; tripCount?: number }>;
+  countries: Array<{
+    code: string;
+    status?: string;
+    placeCount?: number;
+    tripCount?: number;
+    offline?: { directMark: boolean; placeStatus: string | null };
+  }>;
   stats?: Record<string, number | undefined>;
   continents?: Record<string, number>;
   continentsPlanned?: Record<string, number>;
@@ -107,12 +113,16 @@ describe('countries over the stats read', () => {
   it('FE-ATLAS2-DATA-005: marking a country already visited changes nothing, also one without a status', async () => {
     await queued(country('PT'));
     const data = baseStats();
+    data.countries[0].offline = { directMark: true, placeStatus: 'visited' };
     expect(await withWaitingWrites('stats', data)).toBe(data);
 
     await clearAll();
     const noStatus: Stats = { countries: [{ code: 'FR' }], stats: { totalCountries: 1 } };
     await queued(country('FR'));
-    expect(await withWaitingWrites('stats', noStatus)).toEqual(noStatus);
+    expect(await withWaitingWrites('stats', noStatus)).toEqual({
+      countries: [{ code: 'FR', offline: { directMark: true, placeStatus: null } }],
+      stats: { totalCountries: 1 },
+    });
   });
 
   it('FE-ATLAS2-DATA-006: a read without a countries list is not touched', async () => {
@@ -240,6 +250,7 @@ describe('regions', () => {
       placeCount: 4,
       status: 'visited',
       manuallyMarked: true,
+      placeStatus: 'visited',
     });
     expect(out.PT).toHaveLength(2);
   });
@@ -261,10 +272,10 @@ describe('regions', () => {
     expect(await withWaitingWrites('regions', null)).toBeNull();
   });
 
-  it('FE-ATLAS2-DATA-021: unmarking a region with places keeps it, only the manual flag goes', async () => {
+  it('FE-ATLAS2-DATA-021: unmarking hides a region even when it has places', async () => {
     await queued(region('PT-11', 'DELETE'));
     const out = (await withWaitingWrites('regions', regions())) as ReturnType<typeof regions>;
-    expect(out.PT[0]).toMatchObject({ code: 'PT-11', manuallyMarked: false, placeCount: 4 });
+    expect(out.PT.map((r) => r.code)).toEqual(['PT-13']);
   });
 
   it('FE-ATLAS2-DATA-022: unmarking a region without places drops it', async () => {
@@ -280,11 +291,41 @@ describe('regions', () => {
     expect(await withWaitingWrites('regions', null)).toBeNull();
   });
 
-  it('FE-ATLAS2-DATA-024: a country write or a PUT on a region leaves the regions read alone', async () => {
+  it('FE-ATLAS2-DATA-024: unmarking a country clears its manual regions but keeps its places', async () => {
     await queued(country('PT', 'DELETE'));
     await queued({ ...region('PT-11', 'POST', { country_code: 'PT' }), method: 'PUT' });
     const data = regions();
-    expect(await withWaitingWrites('regions', data)).toBe(data);
+    expect(await withWaitingWrites('regions', data)).toEqual({ PT: [data.PT[0]] });
+  });
+
+  it('FE-ATLAS2-DATA-033: a region added offline also marks its country visited', async () => {
+    await queued(region('JP-13', 'POST', { country_code: 'JP', name: 'Tokyo' }));
+
+    const stats = (await withWaitingWrites('stats', baseStats())) as Stats;
+    expect(stats.countries.find((c) => c.code === 'JP')).toMatchObject({
+      status: 'visited',
+      offline: { directMark: false, placeStatus: null },
+    });
+    expect(stats.stats?.totalCountries).toBe(2);
+  });
+
+  it('FE-ATLAS2-DATA-034: a country loses its last region in queue order unless it has its own mark', async () => {
+    await keepAtlasPart('regions', regions());
+    await queued(region('PT-11', 'DELETE'));
+    await queued(region('PT-13', 'DELETE'));
+    const data = baseStats();
+    data.countries[0].offline = { directMark: false, placeStatus: 'planned' };
+
+    expect(await withWaitingWrites('stats', data)).toMatchObject({
+      countries: [
+        { code: 'PT', status: 'planned' },
+        { code: 'ES', status: 'planned' },
+      ],
+      stats: { totalCountries: 0, totalCountriesPlanned: 2 },
+    });
+
+    data.countries[0].offline.directMark = true;
+    expect(await withWaitingWrites('stats', data)).toBe(data);
   });
 });
 
@@ -320,15 +361,12 @@ describe('a write that went through', () => {
     await keepAtlasPart('flights', { routes: [] });
     await keepAtlasPart('bucketList', [{ id: 7 }, { id: 9 }]);
 
-    await reconcileAtlasWrite({ ...country('JP'), ids: {}, body: null, createdAt: 1 });
+    await reconcileAtlasWrite({ ...country('JP'), body: null });
     await reconcileAtlasWrite({
       resource: ATLAS_RESOURCE.bucket,
       entity: `${ATLAS_RESOURCE.bucket}:9`,
       method: 'DELETE',
-      ids: {},
       body: null,
-      createdAt: 2,
-      answer: { success: true },
     });
 
     const stats = (await keptAtlasPart('stats'))?.data as Stats;
@@ -339,10 +377,14 @@ describe('a write that went through', () => {
 
   it('FE-ATLAS2-DATA-029: laying the same write in twice changes nothing more', async () => {
     await keepAtlasPart('regions', {});
-    const w = { ...region('ES-CT', 'POST', { name: 'Catalunya', country_code: 'ES' }), ids: {}, createdAt: 1 };
+    const w = region('ES-CT', 'POST', { name: 'Catalunya', country_code: 'ES' });
+    await keepAtlasPart('stats', baseStats());
     await reconcileAtlasWrite(w);
     const once = (await keptAtlasPart('regions'))?.data;
+    const stats = (await keptAtlasPart('stats'))?.data;
     await reconcileAtlasWrite(w);
+    expect((await keptAtlasPart('stats'))?.data).toEqual(stats);
+    expect(stats).toMatchObject({ countries: [{ code: 'PT' }, { code: 'ES', status: 'visited' }] });
     expect((await keptAtlasPart('regions'))?.data).toEqual(once);
     expect(once).toEqual({
       ES: [{ code: 'ES-CT', name: 'Catalunya', placeCount: 0, status: 'visited', manuallyMarked: true }],
@@ -350,7 +392,7 @@ describe('a write that went through', () => {
   });
 
   it('FE-ATLAS2-DATA-030: with nothing kept there is nothing to change', async () => {
-    await reconcileAtlasWrite({ ...country('JP'), ids: {}, body: null, createdAt: 1 });
+    await reconcileAtlasWrite({ ...country('JP'), body: null });
     expect(await offlineDb.atlasSnapshot.count()).toBe(0);
   });
 });

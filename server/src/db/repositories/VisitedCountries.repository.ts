@@ -61,20 +61,18 @@ export class VisitedCountriesRepository extends TrekRepository<VisitedCountries>
     return rows.map((row) => ({ ...row, source: publicSource(row.source) }));
   }
 
-  /**
-   * AT5/AT7/AT43 (`stats`'s no-trip early return, `stats`'s manual-country
-   * merge, `getTravelStats`'s manual-country merge — three identical-text
-   * call sites) — `SELECT country_code FROM visited_countries WHERE user_id
-   * = ?`. Returns the bare code list; every one of the three callers only
-   * ever reads `.country_code` off the legacy row shape.
-   */
+  /** The user's visited codes (AT5/AT7/AT43). */
   async listCodesForUser(userId: number): Promise<string[]> {
-    const rows = await this.writeDb()
+    return (await this.listMarksForUser(userId)).map((row) => row.country_code);
+  }
+
+  /** The offline projection needs the stored source to distinguish a country's own mark. */
+  async listMarksForUser(userId: number): Promise<Pick<VisitedCountryRow, 'country_code' | 'source'>[]> {
+    return this.writeDb()
       .selectFrom('visited_countries')
-      .select('country_code')
+      .select(['country_code', 'source'])
       .where('user_id', '=', userId)
       .execute();
-    return rows.map((r) => r.country_code);
   }
 
   /** AT8/AT9 (`countryPlaces`'s no-trip early return, `countryPlaces`'s mark lookup — identical text) — `SELECT source FROM visited_countries WHERE user_id = ? AND country_code = ?`. */

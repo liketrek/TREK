@@ -38,3 +38,14 @@ export function countryVisitDates(
   }
   return { firstVisit, lastVisit };
 }
+
+/**
+ * Whole days from `today` to `isoDate`, both `YYYY-MM-DD` in UTC: the legacy
+ * `CAST(julianday(start_date) - julianday(date('now')) AS INTEGER)` (#2542),
+ * truncated toward zero the same way.
+ */
+export function daysBetween(today: string, isoDate: string): number {
+  const from = Date.parse(`${today.slice(0, 10)}T00:00:00Z`);
+  const to = Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`);
+  return Math.trunc((to - from) / 86_400_000);
+}
