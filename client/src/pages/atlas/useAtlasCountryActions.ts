@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { useToast } from '../../components/shared/Toast';
 import { atlasRepo } from '../../repo/atlasRepo';
+import { isEffectivelyOffline } from '../../sync/networkMode';
 import { getApiErrorMessage, type TranslationFn } from '../../types';
 import {
   findBucketDuplicate,
@@ -172,7 +173,13 @@ export function useAtlasCountryActions({
     try {
       await atlasRepo.unmarkRegion(regionCode);
       setVisitedRegions((prev) => withRegionUnmarked(prev, countryCode, regionCode));
-      if (!(await isCountryStillMarked(countryCode))) {
+      if (isEffectivelyOffline()) {
+        try {
+          setData((await atlasRepo.stats()) as AtlasData);
+        } catch {
+          // A missing snapshot does not undo the queued write. Keep the current countries until the next load.
+        }
+      } else if (!(await isCountryStillMarked(countryCode))) {
         setData((prev) => withCountryDroppedAfterRegionUnmark(prev, countryCode, regionCode, visitedRegions));
       }
     } catch (err) {

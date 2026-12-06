@@ -1,4 +1,4 @@
-// FE-PAGE-ATLASACTIONS-001 to FE-PAGE-ATLASACTIONS-015: the country / region popup logic
+// FE-PAGE-ATLASACTIONS-001 to FE-PAGE-ATLASACTIONS-016: the country / region popup logic
 // behind both the desktop dialog and the phone sheet.
 import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 
 import { buildAtlasData, buildBucketItem } from '../../../tests/helpers/atlas';
 import { server } from '../../../tests/helpers/msw/server';
+import { atlasRepo } from '../../repo/atlasRepo';
+import { isForcedOffline, setForcedOffline } from '../../sync/networkMode';
 import type { AtlasData, BucketItem } from './atlasModel';
 import {
   bucketMonthTarget,
@@ -203,6 +205,36 @@ describe('useAtlasCountryActions', () => {
     expect(result.current.visitedRegions).toEqual({});
     expect(result.current.data?.countries).toEqual([]);
     expect(result.current.confirmAction).toBeNull();
+  });
+
+  it('FE-PAGE-ATLASACTIONS-016: offline region removal refreshes the open globe from projected stats', async () => {
+    const alreadyForced = isForcedOffline();
+    const projected = buildAtlasData({ countries: [] });
+    const unmark = vi.spyOn(atlasRepo, 'unmarkRegion').mockResolvedValue(undefined);
+    const stats = vi.spyOn(atlasRepo, 'stats').mockResolvedValue(projected);
+    const countryDetail = vi.spyOn(atlasRepo, 'countryDetail');
+    try {
+      setForcedOffline(true);
+      const { result } = setup({
+        confirmAction: { type: 'unmark-region', code: 'ES', name: 'Galicia', regionCode: 'ES-GA' },
+        data: buildAtlasData({
+          countries: [{ code: 'ES', tripCount: 0, placeCount: 0, firstVisit: null, lastVisit: null }],
+        }),
+        visitedRegions: { ES: [{ code: 'ES-GA', name: 'Galicia', placeCount: 0 }] },
+      });
+      await act(() => result.current.actions.unmarkRegion());
+      expect(unmark).toHaveBeenCalledWith('ES-GA');
+      expect(stats).toHaveBeenCalledOnce();
+      expect(countryDetail).not.toHaveBeenCalled();
+      expect(result.current.data).toBe(projected);
+      expect(result.current.visitedRegions).toEqual({});
+      expect(result.current.confirmAction).toBeNull();
+    } finally {
+      setForcedOffline(alreadyForced);
+      unmark.mockRestore();
+      stats.mockRestore();
+      countryDetail.mockRestore();
+    }
   });
 
   it('FE-PAGE-ATLASACTIONS-015: a country the server still holds as marked stays when its last region goes (#2597)', async () => {
