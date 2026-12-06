@@ -1,5 +1,5 @@
 import React from 'react'
-import { Bell, CheckCheck, Trash2 } from 'lucide-react'
+import { Bell, CheckCheck, RotateCw, Trash2 } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import PageShell from '../components/Layout/PageShell'
 import HelpAnchor from '../components/Help/HelpAnchor'
@@ -20,8 +20,8 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
   const { t } = useTranslation()
   // Page = wiring container: store, filter, fetch + infinite scroll live in the hook.
   const {
-    notifications, unreadCount, total, isLoading, hasMore,
-    unreadOnly, setUnreadOnly, loaderRef, displayed,
+    notifications, unreadCount, total, isLoading, loadError, hasMore,
+    unreadOnly, setUnreadOnly, loaderRef, displayed, retryLoad,
     markAllRead, confirmingDeleteAll, requestDeleteAll, cancelDeleteAll, confirmDeleteAll,
   } = useInAppNotifications()
 
@@ -88,16 +88,32 @@ function InAppNotificationsPageDesktop(): React.ReactElement {
             <div className="flex items-center justify-center py-16">
               <Spinner className="w-6 h-6 border-2 border-edge border-t-current" />
             </div>
-          ) : displayed.length === 0 ? (
+          ) : displayed.length > 0 ? (
+            <NotificationDayList notifications={displayed} />
+          ) : !loadError && (
             <div className="rounded-2xl border border-edge-faint bg-surface-secondary">
               <EmptyState scene="notifications" size={96} surface="var(--bg-secondary)" title={t('notifications.empty')} />
             </div>
-          ) : (
-            <NotificationDayList notifications={displayed} />
+          )}
+
+          {loadError && (
+            <div
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-edge-faint bg-surface-secondary px-4 py-3"
+              role="status"
+            >
+              <p className="min-w-0 text-control text-content-muted">{t('common.errorPanelTitle')}</p>
+              <button
+                type="button"
+                onClick={() => { void retryLoad() }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-edge-faint bg-surface-input px-3 text-control font-semibold text-content hover:bg-surface-hover"
+              >
+                <RotateCw size={15} aria-hidden />{t('common.errorRetry')}
+              </button>
+            </div>
           )}
 
           {/* Infinite scroll trigger */}
-          {hasMore && (
+          {hasMore && !loadError && (
             <div ref={loaderRef} className="flex items-center justify-center py-4">
               {isLoading && <Spinner className="w-5 h-5 border-2 border-edge border-t-current" />}
             </div>
