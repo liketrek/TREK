@@ -277,7 +277,7 @@ export async function withWaitingWrites(part: AtlasSnapshotPart, data: unknown):
   if (part !== 'stats' || !writes.some((w) => w.resource === ATLAS_RESOURCE.region && w.method === 'DELETE')) {
     return writes.reduce((out, w) => applyAtlasWrite(part, out, w), data);
   }
-  let regions = (await keptAtlasPart('regions'))?.data ?? {};
+  let regions: unknown = (await keptAtlasPart('regions'))?.data ?? {};
   for (const w of writes) {
     data = applyToStats(data, w, regions);
     regions = applyToRegions(regions, w);
