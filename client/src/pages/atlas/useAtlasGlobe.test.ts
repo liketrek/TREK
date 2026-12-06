@@ -290,6 +290,21 @@ describe('useAtlasGlobe: loading', () => {
     expect(result.current.data).toEqual(DATA);
   });
 
+  it('keeps a failed globe visible after data arrives and starts another attempt on retry', async () => {
+    const { result } = mount();
+    const oldAttempt = result.current.globeAttempt;
+    await act(async () => {
+      result.current.setError('mesh unavailable');
+    });
+    expect(result.current.data).toEqual(DATA);
+    expect(result.current.error).toBe('mesh unavailable');
+
+    await act(async () => result.current.retryLoad());
+    expect(result.current.globeAttempt).toBe(oldAttempt + 1);
+    expect(result.current.error).toBeNull();
+    expect(result.current.manifest).toBeNull();
+  });
+
   it('FE-ATLAS2-HOOK-007: an error without a message falls back to the translated common error', async () => {
     vi.useFakeTimers();
     vi.mocked(atlasRepo.stats).mockRejectedValue('nope');
@@ -312,10 +327,13 @@ describe('useAtlasGlobe: loading', () => {
     expect(atlasRepo.stats).toHaveBeenCalledTimes(1);
   });
 
-  it('FE-ATLAS2-HOOK-009: an atlas:changed ping reads the Atlas again and clears the error', async () => {
-    const { result } = await mountLoaded();
+  it('FE-ATLAS2-HOOK-009: an atlas:changed ping reads the Atlas again and clears a data error', async () => {
+    vi.useFakeTimers();
+    vi.mocked(atlasRepo.stats).mockRejectedValue(new Error('stale'));
+    const { result } = mount();
+    await act(async () => vi.advanceTimersByTimeAsync(31_000));
+    expect(result.current.error).toBe('stale');
     expect(vi.mocked(useServerPing).mock.lastCall?.slice(0, 2)).toEqual(['atlas:changed', true]);
-    act(() => result.current.setError('stale'));
     const next = buildAtlasData({ countries: [{ code: 'JP', tripCount: 1, placeCount: 1, status: 'visited' }] });
     vi.mocked(atlasRepo.stats).mockResolvedValue(next);
     await act(async () => {
@@ -323,7 +341,7 @@ describe('useAtlasGlobe: loading', () => {
     });
     expect(result.current.error).toBeNull();
     expect(result.current.data).toEqual(next);
-    expect(atlasRepo.stats).toHaveBeenCalledTimes(2);
+    expect(atlasRepo.stats).toHaveBeenCalledTimes(7);
   });
 
   it('FE-ATLAS2-HOOK-010: fetchJson reads the globe geometry through the repo', async () => {

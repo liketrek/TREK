@@ -107,7 +107,8 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   const [colorMode, setColorMode] = useState<GlobeColorMode>('country');
   const [year, setYear] = useState<number | null>(null);
   const [timelineOpen, setTimelineOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
+  const [globeError, setGlobeError] = useState<string | null>(null);
   const [regionTick, setRegionTick] = useState(0);
   const [flights, setFlights] = useState<AtlasFlights | null>(null);
   const [showFlights, setShowFlights] = useState(false);
@@ -157,12 +158,12 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     const attempt = (n: number) => {
       reload()
         .then(() => {
-          if (!cancelled) setError(null);
+          if (!cancelled) setDataError(null);
         })
         .catch((err: unknown) => {
           if (cancelled) return;
           if (n < LOAD_RETRIES) timer = window.setTimeout(() => attempt(n + 1), 1000 * 2 ** n);
-          else setError(getApiErrorMessage(err, t('common.error')));
+          else setDataError(getApiErrorMessage(err, t('common.error')));
         });
     };
     attempt(0);
@@ -173,14 +174,16 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   }, [reload, t, loadTry]);
   /** The error card's retry: read the Atlas again, without reloading the page. */
   const retryLoad = useCallback(() => {
-    setError(null);
+    setDataError(null);
+    setGlobeError(null);
+    setManifest(null);
     setLoadTry((n) => n + 1);
   }, []);
 
   // Another tab, the assistant or a Dawarich scan changed the Atlas: read it again.
   useServerPing('atlas:changed', true, async () => {
     await reload();
-    setError(null);
+    setDataError(null);
   });
 
   const fetchJson = useCallback((path: string) => atlasRepo.mesh(path), []);
@@ -651,8 +654,9 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     regions,
     bucket,
     manifest,
-    error,
-    setError,
+    error: globeError ?? dataError,
+    globeAttempt: loadTry,
+    setError: setGlobeError,
     retryLoad,
     fetchJson,
     paint,

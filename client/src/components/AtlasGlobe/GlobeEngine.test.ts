@@ -43,6 +43,8 @@ type FakeRenderer = InstanceType<typeof fakes.FakeRenderer>;
 class FakeWorker {
   static instances: FakeWorker[] = [];
   onmessage: ((e: MessageEvent<MeshResponse>) => void) | null = null;
+  onerror: ((e: ErrorEvent) => void) | null = null;
+  onmessageerror: (() => void) | null = null;
   posted: MeshRequest[] = [];
   open: MeshRequest[] = [];
   terminate = vi.fn();
@@ -409,6 +411,32 @@ describe('GlobeEngine boot retries', () => {
 });
 
 describe('GlobeEngine worker builds', () => {
+  it('reports a worker startup failure that happened before there was a mesh job', async () => {
+    let sendWorld: (value: unknown) => void = () => {
+      throw new Error('World request has not started');
+    };
+    const world = new Promise((resolve) => {
+      sendWorld = resolve;
+    });
+    const ctx = await start({ prepare: (files) => (files['world/w0.json'] = world) });
+    ctx.worker.onerror?.(new ErrorEvent('error', { message: 'Worker startup failed' }));
+    sendWorld(TOPO);
+    await flush();
+    expect(ctx.cb.onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Worker startup failed' }));
+    expect(ctx.cb.onReady).not.toHaveBeenCalled();
+  });
+
+  it('reports an unreadable worker response for a pending mesh job', async () => {
+    const ctx = await start();
+    await flush();
+    ctx.worker.onmessageerror?.();
+    await flush();
+    expect(ctx.cb.onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Atlas mesh worker returned an unreadable message' })
+    );
+    expect(ctx.cb.onReady).not.toHaveBeenCalled();
+  });
+
   it('FE-ATLAS2-ENGINE-010: a build the worker refuses reports its error through onError', async () => {
     const ctx = await start();
     await flush();

@@ -145,6 +145,7 @@ export class GlobeEngine {
   private worker: Worker;
   private job = 0;
   private pending = new Map<number, { resolve: (l: BuiltLayer) => void; reject: (err: Error) => void }>();
+  private workerError: Error | null = null;
   private worldLoading = new Set<string>();
   private regionLoading = new Set<string>();
   private regionFailedAt = new Map<string, number>();
@@ -188,6 +189,8 @@ export class GlobeEngine {
       if (e.data.layer) job.resolve(e.data.layer);
       else job.reject(new Error(e.data.error ?? 'Atlas mesh build failed'));
     };
+    this.worker.onerror = (e) => this.failWorker(new Error(e.message || 'Atlas mesh worker failed'));
+    this.worker.onmessageerror = () => this.failWorker(new Error('Atlas mesh worker returned an unreadable message'));
     this.bindInput(opts.canvas);
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(opts.canvas);
@@ -197,7 +200,14 @@ export class GlobeEngine {
 
   // ---------------------------------------------------------------- loading
 
+  private failWorker(err: Error): void {
+    this.workerError ??= err;
+    for (const job of this.pending.values()) job.reject(this.workerError);
+    this.pending.clear();
+  }
+
   private build(topo: Topology, object: string, maxEdge: number, idBase: number): Promise<BuiltLayer> {
+    if (this.workerError) return Promise.reject(this.workerError);
     const job = ++this.job;
     return new Promise((resolve, reject) => {
       this.pending.set(job, { resolve, reject });

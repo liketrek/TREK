@@ -57,6 +57,7 @@ export default function MAtlasGlobe(): React.ReactElement {
     // h-dvh, as the classic phone Atlas: the shell gives no definite height (#1809).
     <div className="atlas-globe m-bleed relative h-dvh overflow-hidden">
       <AtlasGlobe
+        key={s.globeAttempt}
         ref={globeRef}
         fetchJson={s.fetchJson}
         dark

@@ -142,6 +142,20 @@ beforeEach(() => {
 });
 
 describe('AtlasGlobeView layout', () => {
+  it('keeps the globe mounted through a rerender and restarts it for a new attempt', () => {
+    view.state = buildViewState({ manifest: MANIFEST, globeAttempt: 0 });
+    const { rerender } = render(<AtlasGlobeView />);
+    const globe = screen.getByTestId('globe');
+
+    view.state = buildViewState({ manifest: MANIFEST, globeAttempt: 0, dark: false });
+    rerender(<AtlasGlobeView />);
+    expect(screen.getByTestId('globe')).toBe(globe);
+
+    view.state = buildViewState({ manifest: null, globeAttempt: 1 });
+    rerender(<AtlasGlobeView />);
+    expect(screen.getByTestId('globe')).not.toBe(globe);
+  });
+
   it('FE-ATLAS2-VIEWA-120: hands the hook its refs and the globe the state it paints with', () => {
     const s = mount();
     expect(view.hookArgs[0]).toHaveProperty('globeRef');

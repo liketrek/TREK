@@ -57,6 +57,7 @@ export default function AtlasGlobeView(): React.ReactElement {
         style={{ top: 'var(--nav-h)', height: 'calc(100dvh - var(--nav-h))' }}
       >
         <AtlasGlobe
+          key={s.globeAttempt}
           ref={globeRef}
           fetchJson={s.fetchJson}
           dark

@@ -60,8 +60,11 @@ const AtlasGlobe = forwardRef<AtlasGlobeHandle, AtlasGlobeProps>(function AtlasG
         theme: globeTheme(propsRef.current.dark),
         onHover: (h, x, y) => propsRef.current.onHover?.(h, x, y),
         onSelect: (h, x, y) => propsRef.current.onSelect?.(h, x, y),
-        onError: (e) => propsRef.current.onError?.(e),
+        onError: (e) => {
+          if (engineRef.current === engine) propsRef.current.onError?.(e);
+        },
         onReady: () => {
+          if (engineRef.current !== engine) return;
           if (engine.manifest) propsRef.current.onReady?.(engine.manifest);
           propsRef.current.paint(engine);
           setReady(true);
@@ -80,8 +83,8 @@ const AtlasGlobe = forwardRef<AtlasGlobeHandle, AtlasGlobeProps>(function AtlasG
     engine.onRegionLoaded = () => propsRef.current.paint(engine);
     engineRef.current = engine;
     return () => {
-      engine.dispose();
       engineRef.current = null;
+      engine.dispose();
     };
   }, []);
 
