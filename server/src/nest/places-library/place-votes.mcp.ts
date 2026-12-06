@@ -55,7 +55,8 @@ export class PlaceVotesMcp {
 
   @Tool({
     name: 'rate_place',
-    description: "Set or clear the current user's 1-5 star rating on this trip place. Every trip member rates independently; the place shows the average. Omit rating (or pass null) to remove the user's vote.",
+    description:
+      "Set or clear the current user's 1-5 star rating on this trip place. Every trip member rates independently; the place shows the average. Omit rating (or pass null) to remove the user's vote.",
     inputSchema: placeRateToolInputSchema.shape,
     annotations: TOOL_ANNOTATIONS_WRITE,
     access: { group: 'places', mode: 'write' },
@@ -91,7 +92,8 @@ export class PlaceVotesLibraryMcp {
 
   @Tool({
     name: 'rate_collection_place',
-    description: "Set or clear the current user's 1-5 star rating on this saved collection place. Every member rates independently; the place shows the average. Pass null (or omit rating) to remove the user's vote.",
+    description:
+      "Set or clear the current user's 1-5 star rating on this saved collection place. Every member rates independently; the place shows the average. Pass null (or omit rating) to remove the user's vote.",
     inputSchema: collectionPlaceRateToolInputSchema.shape,
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: collectionsAddonOn,

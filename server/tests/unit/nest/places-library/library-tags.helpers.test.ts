@@ -3,11 +3,7 @@
  * and saved places, how the tags of each trip or list are grouped, and which
  * tags an origin offers.
  */
-import {
-  entryTagsOf,
-  offeredTags,
-  tagsByOwner,
-} from '../../../../src/nest/places-library/library-tags.helpers';
+import { entryTagsOf, offeredTags, tagsByOwner } from '../../../../src/nest/places-library/library-tags.helpers';
 import type { EntryRows } from '../../../../src/nest/places-library/places-library.helpers';
 
 import { describe, expect, it } from 'vitest';

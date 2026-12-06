@@ -27,7 +27,6 @@ export class TripMembershipService {
     @InjectRepository(TripMembers) private readonly tripMembers: TripMembersRepository,
   ) {}
 
-
   /** The trip owner's user id, or null when the trip does not exist. */
   async getOwnerId(tripId: string | number): Promise<number | null> {
     return this.trips.getOwnerId(tripId);

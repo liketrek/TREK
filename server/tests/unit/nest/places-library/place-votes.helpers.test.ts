@@ -1,5 +1,6 @@
 import { voteTargetsOf } from '../../../../src/nest/places-library/place-votes.helpers';
 import type { EntryRows } from '../../../../src/nest/places-library/places-library.helpers';
+
 import { describe, expect, it } from 'vitest';
 
 describe('voteTargetsOf', () => {

@@ -123,7 +123,10 @@ describe('membership leaves previous votes where they were cast', () => {
     expect(await tripVotes(s.cafe.id)).toEqual({});
     expect(await listVotes(s.own.id)).toEqual({ [s.joiner.id]: 4 });
     expect(realtime.broadcast).not.toHaveBeenCalledWith(
-      String(s.alps.id), 'place:updated', expect.anything(), undefined,
+      String(s.alps.id),
+      'place:updated',
+      expect.anything(),
+      undefined,
     );
   });
 
