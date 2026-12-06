@@ -1,5 +1,5 @@
 import apiClient from '../api/client';
-import type { AtlasSnapshotPart } from '../db/offlineDb';
+import { offlineDb, type AtlasSnapshotPart } from '../db/offlineDb';
 import {
   ATLAS_RESOURCE,
   keepAtlasPart,
@@ -83,9 +83,12 @@ export const ATLAS_NOT_CACHED = 'The Atlas has not been opened online on this de
 async function readThrough<T>(part: AtlasSnapshotPart, fetch: () => Promise<T>): Promise<T> {
   return onlineThenCache(
     async () => {
+      const account = offlineDb.name;
       const data = await fetch();
-      await keepAtlasPart(part, data);
-      return (await withWaitingWrites(part, data)) as T;
+      if (account !== offlineDb.name) return data;
+      await keepAtlasPart(part, data).catch(() => undefined);
+      if (account !== offlineDb.name) return data;
+      return (await withWaitingWrites(part, data).catch(() => data)) as T;
     },
     async () => {
       const kept = await keptAtlasPart(part);
@@ -114,20 +117,24 @@ interface WriteSpec {
 async function write(spec: WriteSpec): Promise<void> {
   const id = generateUUID();
   const body = spec.body ?? null;
-  if (!(await userMutationQueue.mustQueue(spec.entity, []))) {
+  const account = offlineDb.name;
+  if (!(await userMutationQueue.mustQueue(spec.entity, []).catch(() => false))) {
     try {
-      const res = await apiClient.request({
+      await apiClient.request({
         method: spec.method,
         url: spec.url,
         data: spec.body,
         headers: { 'X-Idempotency-Key': id },
       });
-      await reconcileAtlasWrite({ ...spec, ids: {}, body, createdAt: Date.now(), answer: res.data });
+      if (account === offlineDb.name) {
+        await reconcileAtlasWrite({ ...spec, ids: {}, body, createdAt: Date.now() }).catch(() => undefined);
+      }
       return;
     } catch (err) {
       if (!isNetworkError(err)) throw err;
     }
   }
+  if (account !== offlineDb.name) return;
   await userMutationQueue.enqueue({
     id,
     method: spec.method,
@@ -227,9 +234,13 @@ export const atlasRepo = {
 
   /** Online only: the server refuses a wish that is on the list already (409). */
   async addBucketItem(data: Record<string, unknown>): Promise<unknown> {
+    const account = offlineDb.name;
     const item = (await apiClient.post('/addons/atlas/bucket-list', data)).data?.item as unknown;
-    const kept = await keptAtlasPart('bucketList');
-    if (kept && Array.isArray(kept.data) && item) await keepAtlasPart('bucketList', [item, ...kept.data]);
+    if (account !== offlineDb.name) return item;
+    const kept = await keptAtlasPart('bucketList').catch(() => undefined);
+    if (account === offlineDb.name && kept && Array.isArray(kept.data) && item) {
+      await keepAtlasPart('bucketList', [item, ...kept.data]).catch(() => undefined);
+    }
     return item;
   },
 

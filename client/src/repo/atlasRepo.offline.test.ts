@@ -77,6 +77,22 @@ describe('atlasRepo reads', () => {
     expect((await atlasRepo.flights()).totals.flights).toBe(0);
   });
 
+  it('FE-REPO-ATLAS-004: returns the server answer if the cache cannot be written', async () => {
+    serveAtlas();
+    vi.spyOn(offlineDb.atlasSnapshot, 'put').mockRejectedValue(new Error('QuotaExceededError'));
+
+    expect(await atlasRepo.stats()).toEqual(STATS);
+  });
+
+  it('FE-REPO-ATLAS-005: returns the server answer if the queue cannot be opened', async () => {
+    serveAtlas();
+    vi.spyOn(offlineDb.userMutationQueue, 'where').mockImplementation(() => {
+      throw new Error('DatabaseClosedError');
+    });
+
+    expect(await atlasRepo.stats()).toEqual(STATS);
+  });
+
   it('FE-REPO-ATLAS-002: a request that never reaches the server falls back to the kept answer', async () => {
     await readOnline();
     server.use(http.get('/api/addons/atlas/stats', () => HttpResponse.error()));
@@ -148,6 +164,34 @@ describe('atlasRepo writes online', () => {
     setOnline(false);
     const stats = (await atlasRepo.stats()) as Stats;
     expect(stats.countries.some((c) => c.code === 'IS' && c.status === 'visited')).toBe(true);
+  });
+
+  it('FE-REPO-ATLAS-023: sends an online write when the queue cannot be opened', async () => {
+    vi.spyOn(offlineDb.userMutationQueue, 'where').mockImplementation(() => {
+      throw new Error('DatabaseClosedError');
+    });
+    let sent = 0;
+    server.use(
+      http.post('/api/addons/atlas/country/IS/mark', () => {
+        sent += 1;
+        return HttpResponse.json({ success: true });
+      })
+    );
+
+    await expect(atlasRepo.markCountry('IS')).resolves.toBeUndefined();
+    expect(sent).toBe(1);
+  });
+
+  it('FE-REPO-ATLAS-024: a failed cache update after a save keeps the server result', async () => {
+    await readOnline();
+    vi.spyOn(offlineDb.atlasSnapshot, 'put').mockRejectedValue(new Error('QuotaExceededError'));
+    server.use(
+      http.post('/api/addons/atlas/country/IS/mark', () => HttpResponse.json({ success: true })),
+      http.post('/api/addons/atlas/bucket-list', () => HttpResponse.json({ item: { id: 9, name: 'Faro' } }))
+    );
+
+    await expect(atlasRepo.markCountry('IS')).resolves.toBeUndefined();
+    await expect(atlasRepo.addBucketItem({ name: 'Faro' })).resolves.toEqual({ id: 9, name: 'Faro' });
   });
 
   it('FE-REPO-ATLAS-021: online behind an older queued write, a write waits in line', async () => {
