@@ -12,6 +12,13 @@ import { deleteCurrentUserDb, offlineDb, reopenAnonymous, reopenForUser } from '
 
 const LIBERTY = 'https://tiles.openfreemap.org/styles/liberty';
 const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const PRIVATE_SETTINGS = {
+  llm_api_key: 'test-llm-key',
+  webhook_url: 'https://example.test/test-webhook',
+  ntfy_token: 'test-ntfy-token',
+  assistant_memory: { '1': 'test-assistant-memory' },
+  future_server_preference: 'test-unknown-value',
+};
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -90,5 +97,64 @@ describe('account settings kept offline', () => {
     await expect(cachedAccountSettings()).resolves.toBeNull();
     await expect(cacheAccountSettings({ map_provider: 'maplibre-gl' })).resolves.toBeUndefined();
     await expect(cacheAccountSettingsPatch({ map_provider: 'maplibre-gl' })).resolves.toBeUndefined();
+  });
+
+  it('FE-DB-ACCOUNTSETTINGS-008: writes only the offline preferences from a server answer', async () => {
+    await reopenForUser(701);
+    const preferences = {
+      language: 'de',
+      start_page: 'active_trip',
+      temperature_unit: 'celsius',
+      mapbox_access_token: 'pk.test-public-map-token',
+      carto_api_key: 'test-public-tile-key',
+    } as const;
+
+    await cacheAccountSettings({ ...PRIVATE_SETTINGS, ...preferences });
+
+    expect(await offlineDb.accountSettings.get('account')).toEqual({ key: 'account', settings: preferences });
+  });
+
+  it('FE-DB-ACCOUNTSETTINGS-009: filters old cached values and the new patch before writing', async () => {
+    await reopenForUser(701);
+    await offlineDb.accountSettings.put({
+      key: 'account',
+      settings: { ...PRIVATE_SETTINGS, map_provider: 'leaflet', mapbox_access_token: 'pk.test-old-map-token' },
+    });
+
+    await cacheAccountSettingsPatch({
+      ...PRIVATE_SETTINGS,
+      mapbox_access_token: 'sk.test-private-map-token',
+      distance_unit: 'imperial',
+    });
+
+    expect(await offlineDb.accountSettings.get('account')).toEqual({
+      key: 'account',
+      settings: { map_provider: 'leaflet', distance_unit: 'imperial' },
+    });
+  });
+
+  it('FE-DB-ACCOUNTSETTINGS-010: reads and replaces a legacy row with just the offline preferences', async () => {
+    await reopenForUser(701);
+    await offlineDb.accountSettings.put({
+      key: 'account',
+      settings: { ...PRIVATE_SETTINGS, map_tile_url: OSM, mapbox_access_token: 'sk.test-private-map-token' },
+    });
+
+    expect(await cachedAccountSettings()).toEqual({ map_tile_url: OSM });
+    expect(await offlineDb.accountSettings.get('account')).toEqual({
+      key: 'account',
+      settings: { map_tile_url: OSM },
+    });
+  });
+
+  it('FE-DB-ACCOUNTSETTINGS-011: returns only offline preferences even when the scrub cannot write', async () => {
+    await reopenForUser(701);
+    await offlineDb.accountSettings.put({
+      key: 'account',
+      settings: { ...PRIVATE_SETTINGS, map_tile_url: OSM },
+    });
+    vi.spyOn(offlineDb.accountSettings, 'put').mockRejectedValue(new Error('refused'));
+
+    expect(await cachedAccountSettings()).toEqual({ map_tile_url: OSM });
   });
 });

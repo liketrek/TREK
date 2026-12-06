@@ -1,7 +1,13 @@
 import { create } from 'zustand'
 import { settingsApi } from '../api/client'
 import type { Settings } from '../types'
-import { DEFAULT_APPEARANCE, DEFAULT_DATE_FORMAT, DEFAULT_WEEK_START } from '@trek/shared'
+import {
+  DEFAULT_APPEARANCE,
+  DEFAULT_DATE_FORMAT,
+  DEFAULT_WEEK_START,
+  type SettingUpsertResponse,
+  type SettingsBulkResponse,
+} from '@trek/shared'
 import { getApiErrorMessage } from '../types'
 import { SUPPORTED_LANGUAGE_CODES } from '../i18n/supportedLanguages'
 import { detectBrowserLanguage } from '../i18n/detectBrowserLanguage'
@@ -214,8 +220,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     if (key === 'language') localStorage.setItem('app_language', next as string)
     rememberStartDestination({ [key]: next } as Partial<Settings>)
     try {
-      await settingsApi.set(key, next)
-      void cacheAccountSettingsPatch({ [key]: next } as Partial<Settings>)
+      const saved: SettingUpsertResponse | undefined = await settingsApi.set(key, next)
+      if (!saved?.managed && !saved?.unchanged) void cacheAccountSettingsPatch({ [key]: next } as Partial<Settings>)
     } catch (err: unknown) {
       console.error('Failed to save setting:', err)
       throw new Error(getApiErrorMessage(err, 'Error saving setting'))
@@ -248,8 +254,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }))
     rememberStartDestination(patch)
     try {
-      await settingsApi.setBulk(patch)
-      void cacheAccountSettingsPatch(patch)
+      const saved: SettingsBulkResponse | undefined = await settingsApi.setBulk(patch)
+      if (!saved) return
+      const managed = new Set(saved.managed_keys)
+      const accepted = Object.entries(patch).filter(([key]) => !managed.has(key))
+      // Some no-ops report only a count, so fetch what was actually saved.
+      if (accepted.length === saved.updated) void cacheAccountSettingsPatch(Object.fromEntries(accepted))
+      else void get().loadSettings()
     } catch (err: unknown) {
       console.error('Failed to save settings:', err)
       throw new Error(getApiErrorMessage(err, 'Error saving settings'))
