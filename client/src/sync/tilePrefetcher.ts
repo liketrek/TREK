@@ -33,7 +33,7 @@ import { clearVectorCache, prefetchStyleAssets, prefetchVectorForPlaces } from '
 import { isNativeIos } from '../native/platform'
 import { isIosDevice } from '../utils/iosDevice'
 import { openCacheStorage } from './openCacheStorage'
-import { GL_TILE_CACHE, isGlRasterTileRequest } from './glTileCache'
+import { GL_TILE_CACHE, hasGlRasterCache } from './glTileCache'
 import { useSettingsStore } from '../store/settingsStore'
 import { MAPLIBRE_FROM_TEMPLATE } from '@trek/shared'
 
@@ -308,14 +308,7 @@ async function openTileCache(cacheName: string = TILE_CACHE): Promise<Cache | nu
  */
 function fetchedAsGl(template: string): boolean {
   const { map_provider: provider, maplibre_style: style } = useSettingsStore.getState().settings
-  if (provider !== 'maplibre-gl' || style !== MAPLIBRE_FROM_TEMPLATE) return false
-  try {
-    const url = new URL(template.replace(/\{s\}/g, 'a'))
-    // The service worker's own matcher, asked about a CORS request for this host.
-    return isGlRasterTileRequest({ url, request: { mode: 'cors' } as Request })
-  } catch {
-    return false
-  }
+  return provider === 'maplibre-gl' && style === MAPLIBRE_FROM_TEMPLATE && hasGlRasterCache(template)
 }
 
 /**

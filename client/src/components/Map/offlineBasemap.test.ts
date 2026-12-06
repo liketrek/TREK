@@ -33,12 +33,14 @@ describe('offlineBasemap', () => {
     expect(leafletWorksOffline('https://tile.openstreetmap.org/{z}/{x}/{y}.png', false)).toBe(false);
   });
 
-  it('draws a MapLibre raster template offline where Leaflet would keep the same tiles', () => {
+  it('keeps only MapLibre raster templates supported by the CORS cache', () => {
     const own = mapLibreBasemap('trek:template', 'https://tiles.example.com/{z}/{x}/{y}.png', false, [
       'tiles.example.com',
     ]);
     const osm = mapLibreBasemap('trek:template', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', false, []);
-    expect(glWorksOffline('maplibre-gl', own.style)).toBe(true);
+    const cached = mapLibreBasemap('trek:template', 'https://tile.openstreetmap.de/{z}/{x}/{y}.png', false, []);
+    expect(glWorksOffline('maplibre-gl', cached.style)).toBe(true);
+    expect(glWorksOffline('maplibre-gl', own.style)).toBe(false);
     // The OSM tile usage policy forbids storing its tiles, so the stored basemap stands in.
     expect(glWorksOffline('maplibre-gl', osm.style)).toBe(false);
     expect(glWorksOffline('mapbox-gl', own.style)).toBe(false);

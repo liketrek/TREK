@@ -264,6 +264,21 @@ describe('useEffectiveMapEngine: the MapLibre keywords', () => {
       expect(result.current.pill).toBeNull();
     });
 
+    it('FE-MAP-EFFENGINE-041: a custom GL raster host swaps offline and returns when online', () => {
+      settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
+      seedStore(useAuthStore, { mapExtraConnectHosts: ['tiles.example.com'] });
+      const { result, rerender } = renderHook(() => useEffectiveMapEngine(OWN_RASTER));
+      expect(result.current).toMatchObject({
+        engine: 'maplibre-gl',
+        styleOverride: OFM_POSITRON,
+        pill: { kind: 'stored' },
+      });
+      env.offline = false;
+      rerender();
+      expect(styleSource(result.current.styleOverride)?.tiles).toEqual([OWN_RASTER]);
+      expect(result.current.pill).toBeNull();
+    });
+
     it('FE-MAP-EFFENGINE-038: OpenStreetMap, never stored, swaps to the stored basemap', () => {
       settings({ map_provider: 'maplibre-gl', maplibre_style: 'trek:template' });
       const { result } = renderHook(() => useEffectiveMapEngine('https://tile.openstreetmap.org/{z}/{x}/{y}.png'));

@@ -23,7 +23,7 @@ export const GL_TILE_CACHE = 'map-tiles-gl';
  * service worker by its source text, so it must not reach anything outside its
  * own body: the host list stays inline.
  */
-export function isGlRasterTileRequest({ url, request }: { url: URL; request: Request }): boolean {
+export function isGlRasterTileRequest({ url, request }: { url: URL; request: Pick<Request, 'mode'> }): boolean {
   if (request.mode !== 'cors' || url.protocol !== 'https:') return false;
   const hosts = [
     'basemaps.cartocdn.com',
@@ -37,4 +37,14 @@ export function isGlRasterTileRequest({ url, request }: { url: URL; request: Req
   ];
   const host = url.hostname.toLowerCase();
   return hosts.some((entry) => (entry.startsWith('*.') ? host.endsWith(entry.slice(1)) : host === entry));
+}
+
+/** Whether prefetch and the service worker can keep readable GL tiles for this template. */
+export function hasGlRasterCache(template: string): boolean {
+  try {
+    const url = new URL(template.replaceAll('{s}', 'a'));
+    return isGlRasterTileRequest({ url, request: { mode: 'cors' } });
+  } catch {
+    return false;
+  }
 }
