@@ -43,7 +43,10 @@ export function useJourneyComments(journeyId: number | null): JourneyCommentsSta
       if (journeyId === null || !body.trim()) return false;
       try {
         const comment = await journeySocialRepo.addComment(journeyId, entryId, body);
-        update((prev) => (prev ? { ...prev, comments: [...prev.comments, comment] } : null));
+        update((prev) => {
+          if (prev?.comments.some((existing) => existing.id === comment.id)) return prev;
+          return { can_moderate: prev?.can_moderate ?? false, comments: [...(prev?.comments ?? []), comment] };
+        });
         return true;
       } catch {
         return false;

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useServerPing } from '../../sync/useServerPing';
 
+type Change<T> = (data: T | null) => T | null;
+
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
 /** Read journey data on open and server updates. Keep the last good read when a refresh fails. */
@@ -8,7 +10,7 @@ export function useJourneyLiveData<T>(journeyId: number | null, eventName: strin
   const [loaded, setLoaded] = useState<{ journeyId: number; data: T } | null>(null);
   const [failedFor, setFailedFor] = useState<number | null>(null);
   const activeId = useRef(journeyId);
-  const latestRead = useRef<symbol | null>(null);
+  const latestRead = useRef<{ changes: Change<T>[] } | null>(null);
   useLayoutEffect(() => {
     activeId.current = journeyId;
     return () => {
@@ -19,14 +21,19 @@ export function useJourneyLiveData<T>(journeyId: number | null, eventName: strin
 
   const refresh = useCallback(async () => {
     if (journeyId === null) return;
-    const version = Symbol();
-    latestRead.current = version;
+    const pending = { changes: [] as Change<T>[] };
+    latestRead.current = pending;
     await read(journeyId).then(
       (data) => {
-        if (latestRead.current === version) setLoaded({ journeyId, data });
+        if (latestRead.current !== pending) return;
+        latestRead.current = null;
+        const merged = pending.changes.reduce((result, change) => change(result) ?? result, data);
+        setLoaded({ journeyId, data: merged });
       },
       () => {
-        if (latestRead.current === version) setFailedFor(journeyId);
+        if (latestRead.current !== pending) return;
+        latestRead.current = null;
+        setFailedFor(journeyId);
       }
     );
   }, [journeyId, read]);
@@ -38,8 +45,9 @@ export function useJourneyLiveData<T>(journeyId: number | null, eventName: strin
   useServerPing(eventName, journeyId !== null, refresh);
 
   const update = useCallback(
-    (change: (data: T | null) => T | null) => {
+    (change: Change<T>) => {
       if (journeyId === null || activeId.current !== journeyId) return;
+      latestRead.current?.changes.push(change);
       setLoaded((previous) => {
         const data = change(previous?.journeyId === journeyId ? previous.data : null);
         return data === null ? previous : { journeyId, data };

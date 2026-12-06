@@ -107,6 +107,37 @@ describe('useJourneyComments', () => {
     expect(result.current.comments).toEqual([comment()]);
   });
 
+  it('keeps a confirmed comment when the initial response is older, and merges it only once', async () => {
+    const initial = Promise.withResolvers<{ comments: JourneyComment[]; can_moderate: boolean }>();
+    repo.comments.mockReturnValueOnce(initial.promise);
+    const added = comment({ id: 5, body: 'New' });
+    repo.addComment.mockResolvedValue(added);
+    const { result } = renderHook(() => useJourneyComments(7));
+
+    await act(async () => { expect(await result.current.add(10, 'New')).toBe(true); });
+    expect(result.current.comments).toEqual([added]);
+
+    await act(async () => { initial.resolve({ comments: [comment()], can_moderate: true }); });
+    expect(result.current.comments).toEqual([comment(), added]);
+    expect(result.current.canModerate).toBe(true);
+
+    repo.comments.mockResolvedValue({ comments: [comment(), added], can_moderate: true });
+    await act(async () => { await pings.handlers.get('journey:entry:commented')?.(); });
+    expect(result.current.comments).toEqual([comment(), added]);
+  });
+
+  it('shows a confirmed comment after a failed first read', async () => {
+    repo.comments.mockRejectedValue(new Error('down'));
+    const added = comment({ id: 5, body: 'New' });
+    repo.addComment.mockResolvedValue(added);
+    const { result } = renderHook(() => useJourneyComments(7));
+    await waitFor(() => expect(result.current.status).toBe('failed'));
+
+    await act(async () => { expect(await result.current.add(10, 'New')).toBe(true); });
+    expect(result.current.comments).toEqual([added]);
+    expect(result.current.status).toBe('ready');
+  });
+
   it('FE-JRN-COMMENTS-HOOK-004: reads again on a ping, keeps what it had when a read fails, and idles without a journey', async () => {
     repo.comments.mockRejectedValueOnce(new Error('down'));
     const { result } = renderHook(() => useJourneyComments(7));
