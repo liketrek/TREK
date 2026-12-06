@@ -86,7 +86,11 @@ async function readThrough<T>(part: AtlasSnapshotPart, fetch: () => Promise<T>):
       const account = offlineDb.name;
       const data = await fetch();
       if (account !== offlineDb.name) return data;
-      await keepAtlasPart(part, data).catch(() => undefined);
+      try {
+        await keepAtlasPart(part, data);
+      } catch {
+        // A full or disabled cache still allows an online read.
+      }
       if (account !== offlineDb.name) return data;
       return (await withWaitingWrites(part, data).catch(() => data)) as T;
     },
@@ -127,7 +131,11 @@ async function write(spec: WriteSpec): Promise<void> {
         headers: { 'X-Idempotency-Key': id },
       });
       if (account === offlineDb.name) {
-        await reconcileAtlasWrite({ ...spec, body }).catch(() => undefined);
+        try {
+          await reconcileAtlasWrite({ ...spec, body });
+        } catch {
+          // The server accepted the write. A later online read can repair the cached copy.
+        }
       }
       return;
     } catch (err) {
@@ -240,9 +248,13 @@ export const atlasRepo = {
     const account = offlineDb.name;
     const item = (await apiClient.post('/addons/atlas/bucket-list', data)).data?.item as unknown;
     if (account !== offlineDb.name) return item;
-    const kept = await keptAtlasPart('bucketList').catch(() => undefined);
-    if (account === offlineDb.name && kept && Array.isArray(kept.data) && item) {
-      await keepAtlasPart('bucketList', [item, ...kept.data]).catch(() => undefined);
+    try {
+      const kept = await keptAtlasPart('bucketList');
+      if (account === offlineDb.name && kept && Array.isArray(kept.data) && item) {
+        await keepAtlasPart('bucketList', [item, ...kept.data]);
+      }
+    } catch {
+      // The wish already exists on the server. An online refresh can restore its offline copy.
     }
     return item;
   },

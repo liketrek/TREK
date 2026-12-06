@@ -159,5 +159,6 @@ describe('settings without a connection', () => {
     await vi.waitFor(async () =>
       expect(await cachedAccountSettings()).toEqual({ map_provider: 'leaflet', distance_unit: 'imperial' })
     );
+    expect(useSettingsStore.getState().settings.map_provider).toBe('mapbox-gl');
   });
 });

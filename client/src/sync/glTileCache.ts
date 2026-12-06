@@ -42,7 +42,7 @@ export function isGlRasterTileRequest({ url, request }: { url: URL; request: Pic
 /** Whether prefetch and the service worker can keep readable GL tiles for this template. */
 export function hasGlRasterCache(template: string): boolean {
   try {
-    const url = new URL(template.replaceAll('{s}', 'a'));
+    const url = new URL(template.replace(/\{s\}/g, 'a'));
     return isGlRasterTileRequest({ url, request: { mode: 'cors' } });
   } catch {
     return false;

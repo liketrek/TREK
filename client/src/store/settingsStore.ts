@@ -13,7 +13,12 @@ import { SUPPORTED_LANGUAGE_CODES } from '../i18n/supportedLanguages'
 import { detectBrowserLanguage } from '../i18n/detectBrowserLanguage'
 import { normalizeTileUrl, stripTileApiKey } from '../utils/tileUrl'
 import { clearTileCache } from '../sync/tilePrefetcher'
-import { cacheAccountSettings, cacheAccountSettingsPatch, cachedAccountSettings } from '../db/cacheAccountSettings'
+import {
+  cacheAccountSettings,
+  cacheAccountSettingsPatch,
+  cachedAccountSettings,
+  refreshCachedAccountSettings,
+} from '../db/cacheAccountSettings'
 import { rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
 import { clearGlEngineFailure } from '../utils/webgl'
 
@@ -255,12 +260,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     rememberStartDestination(patch)
     try {
       const saved: SettingsBulkResponse | undefined = await settingsApi.setBulk(patch)
-      if (!saved) return
+      if (typeof saved?.updated !== 'number') return
       const managed = new Set(saved.managed_keys)
       const accepted = Object.entries(patch).filter(([key]) => !managed.has(key))
       // Some no-ops report only a count, so fetch what was actually saved.
       if (accepted.length === saved.updated) void cacheAccountSettingsPatch(Object.fromEntries(accepted))
-      else void get().loadSettings()
+      else void refreshCachedAccountSettings(async () => {
+        const data = await settingsApi.get()
+        return withNormalizedTileUrl({ ...data.settings } as Partial<Settings>)
+      })
     } catch (err: unknown) {
       console.error('Failed to save settings:', err)
       throw new Error(getApiErrorMessage(err, 'Error saving settings'))

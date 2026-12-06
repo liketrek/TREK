@@ -111,6 +111,18 @@ export async function cacheAccountSettings(settings: Partial<Settings>): Promise
   }
 }
 
+/** Refresh a partial write's result without changing the live settings. */
+export async function refreshCachedAccountSettings(load: () => Promise<Partial<Settings>>): Promise<void> {
+  if (!isAccountDb()) return;
+  const account = offlineDb.name;
+  try {
+    const settings = await load();
+    if (account === offlineDb.name) await cacheAccountSettings(settings);
+  } catch {
+    // Keep the last confirmed settings until the next successful read.
+  }
+}
+
 /**
  * Lays settings the server just accepted over the kept answer, so a change made
  * online is what the next start without a connection shows.

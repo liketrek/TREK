@@ -187,7 +187,7 @@ describe('online writes', () => {
     await atlasRepo.unmarkCountry('IS');
 
     expect(hits).toEqual(['region', 'country']);
-    expect((await keptAtlasPart('regions'))?.data).toEqual({ ES: [] });
+    expect((await keptAtlasPart('regions'))?.data).toEqual({});
     expect((await keptAtlasPart('stats'))?.data).toMatchObject({ countries: [], stats: { totalCountries: 0 } });
     expect(await offlineDb.userMutationQueue.count()).toBe(0);
   });
