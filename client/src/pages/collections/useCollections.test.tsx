@@ -286,13 +286,13 @@ describe('useCollections — active list and permissions', () => {
     expect(result.current.canShare).toBe(true)
   })
 
-  it('FE-PAGE-COLL-012: the All-saved union has no collection and stays permissive', async () => {
+  it('FE-PAGE-COLL-012: the empty All-saved union has no collection and nothing to delete', async () => {
     store.activeId = 'all'
     const { result } = await setup()
     expect(result.current.activeCollection).toBeNull()
     expect(result.current.isAllSaved).toBe(true)
     expect(result.current.canEdit).toBe(true)
-    expect(result.current.canDelete).toBe(true)
+    expect(result.current.canDelete).toBe(false)
     expect(result.current.canShare).toBe(false)
   })
 
@@ -547,12 +547,14 @@ describe('useCollections — list handlers', () => {
 
 describe('useCollections — place handlers', () => {
   it('FE-PAGE-COLL-039: status changes forward to the store', async () => {
+    store.activeId = 1
     const { result } = await setup()
     await act(async () => { await result.current.handleStatusChange(5, 'visited') })
     expect(store.setStatus).toHaveBeenCalledWith(5, 'visited')
   })
 
   it('FE-PAGE-COLL-040: a failing status change toasts the error', async () => {
+    store.activeId = 1
     store.setStatus.mockRejectedValueOnce(new Error('offline'))
     const { result } = await setup()
     await act(async () => { await result.current.handleStatusChange(5, 'visited') })
@@ -560,6 +562,7 @@ describe('useCollections — place handlers', () => {
   })
 
   it('FE-PAGE-COLL-041: deleting a place forwards, and failures toast', async () => {
+    store.activeId = 1
     const { result } = await setup()
     await act(async () => { await result.current.handleDeletePlace(5) })
     expect(store.deletePlace).toHaveBeenCalledWith(5)
@@ -586,6 +589,7 @@ describe('useCollections — place handlers', () => {
   })
 
   it('FE-PAGE-COLL-044: bulk delete forwards the selection and toasts failures', async () => {
+    store.activeId = 1
     store.selectedIds = [1, 2]
     const { result } = await setup()
     await act(async () => { await result.current.handleDeleteSelected() })
@@ -772,6 +776,7 @@ describe('useCollections — detail panel and copy to trip', () => {
   })
 
   it('FE-PAGE-COLL-062: the detail status button sets the status of the open place', async () => {
+    store.activeId = 1
     store.selectedPlaceId = 4
     const { result } = await setup()
     await act(async () => { result.current.handleDetailStatus('want') })
@@ -779,6 +784,7 @@ describe('useCollections — detail panel and copy to trip', () => {
   })
 
   it('FE-PAGE-COLL-063: removing from the detail deletes and closes it', async () => {
+    store.activeId = 1
     store.selectedPlaceId = 4
     const { result } = await setup()
     await act(async () => { await result.current.handleDetailRemove() })
@@ -1481,21 +1487,42 @@ describe('useCollections: All saved shows a place kept in several lists once', (
     expect(result.current.counts).toMatchObject({ all: 1, want: 1 })
   })
 
-  it('FE-PAGE-COLL-100: deleting or setting the status of the row reaches every copy', async () => {
+  it('FE-PAGE-COLL-100: names the lists before removing copies of one place', async () => {
     store.activeId = 'all'
+    store.collections = [collection({ id: 1, name: 'Portugal' }), collection({ id: 2, name: 'Wishlist' })]
     store.places = [belemA(), belemB(), senso()]
     store.selectedIds = [9]
     const { result } = await setup()
     await act(async () => { await result.current.handleDeletePlace(9) })
+    expect(store.deleteMany).not.toHaveBeenCalled()
+    expect(result.current.confirmRemove?.lists).toEqual(['Portugal (1)', 'Wishlist (1)'])
+    await act(async () => { await result.current.handleConfirmRemove() })
     expect(store.deleteMany).toHaveBeenLastCalledWith([9, 10])
     expect(store.deletePlace).not.toHaveBeenCalled()
     await act(async () => { await result.current.handleDeleteSelected() })
+    await act(async () => { await result.current.handleConfirmRemove() })
     expect(store.deleteMany).toHaveBeenLastCalledWith([9, 10])
     await act(async () => { await result.current.handleStatusChange(9, 'visited') })
     expect(store.setStatus).toHaveBeenCalledWith(9, 'visited')
     expect(store.setStatus).toHaveBeenCalledWith(10, 'visited')
     // A place kept once is deleted on its own.
     await act(async () => { await result.current.handleDeletePlace(2) })
+    await act(async () => { await result.current.handleConfirmRemove() })
     expect(store.deletePlace).toHaveBeenCalledWith(2)
+  })
+
+  it('excludes read-only copies from grouped deletion and status changes', async () => {
+    store.activeId = 'all'
+    store.collections = [collection({ id: 1, name: 'Portugal' }), collection({ id: 2, is_owner: false })]
+    store.places = [belemA(), belemB()]
+    store.selectedIds = [10]
+    const { result } = await setup()
+    await act(async () => { await result.current.handleStatusChange(10, 'visited') })
+    expect(store.setStatus).toHaveBeenCalledExactlyOnceWith(9, 'visited')
+    await act(async () => { await result.current.handleDeleteSelected() })
+    expect(result.current.confirmRemove?.lists).toEqual(['Portugal (1)'])
+    await act(async () => { await result.current.handleConfirmRemove() })
+    expect(store.deleteMany).toHaveBeenCalledExactlyOnceWith([9])
+    expect(store.deletePlace).not.toHaveBeenCalled()
   })
 })

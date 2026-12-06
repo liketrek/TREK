@@ -8,7 +8,7 @@ Collections is a personal, server-wide library of saved places that lives outsid
 
 ## What Collections is
 
-A place you save to a trip only exists inside that trip. Collections is the opposite: a place library that belongs to *you*, independent of any trip, so a spot you find while planning one trip is still there for the next one. Places are copied into and out of trips (never linked), so editing a saved place never changes a trip and vice versa.
+A place you save to a trip only exists inside that trip. Collections is the opposite: a place library that belongs to *you*, independent of any trip, so a spot you find while planning one trip is still there for the next one. All places groups matching copies from your saved lists and trips. Editing a place's shared facts can update other copies you may edit. Notes, tags and status stay with their own copy.
 
 ## Accessing Collections
 
@@ -61,7 +61,7 @@ Places can be assigned a **category** from the same admin-defined set used acros
 
 ## Place detail
 
-Clicking a saved place opens a detail sheet showing a cover photo (fetched automatically when the place has none of its own), its category, its [labels](#custom-labels), a live status control, a markdown description, and links. Editing the place also lets you assign its labels. From there you can **Edit** the place, **Copy to trip**, open it in a map app with **Navigation** (see [Opening a place in a map app](Places-and-Search#opening-a-place-in-a-map-app)), or **Remove from list**, which asks first. On the phone, the saved place's sheet has the same **Navigation** button.
+Clicking a saved place opens a detail sheet showing a cover photo (fetched automatically when the place has none of its own), its category, its [labels](#custom-labels), a live status control, a markdown description, and links. Editing the place also lets you assign its labels. From there you can **Edit** the place, **Copy to trip**, open it in a map app with **Navigation** (see [Opening a place in a map app](Places-and-Search#opening-a-place-in-a-map-app)), or remove the saved place. In **All saved**, removal asks you to confirm the affected lists and counts, and keeps copies in lists where you cannot remove them. On the phone, the saved place's sheet has the same **Navigation** button.
 
 To set your own cover instead of the auto-fetched one, use the camera button on the detail sheet's cover to upload an image (JPG, PNG, GIF or WebP, up to 20 MB); the remove button next to it clears the custom image and restores the automatic default.
 
@@ -71,7 +71,7 @@ Above the places sit compact filters: by **status**, by **category**, by average
 
 - **Select all** the currently filtered places.
 - **Assign label**: add one or more of the list's labels to every selected place at once.
-- **Copy to trip**: copies the selected places into any of your trips (carrying their name, description, category, notes, price, coordinates, photo and tags).
+- **Copy to trip**: copies the selected places into any of your trips with their name, description, category, price, coordinates and photo. Choose whether to bring notes and select the tags to copy.
 - **Move to list** or **Duplicate to list**: the selection goes into another of your lists. Moving takes the places out of the current list, so in a shared list it needs the same role as deleting them (Admin or owner).
 - **Delete** the selection.
 

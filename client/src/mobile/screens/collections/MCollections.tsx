@@ -403,6 +403,17 @@ export default function MCollections() {
         t={t}
       />
 
+      <MConfirmSheet
+        open={c.confirmRemove != null}
+        onClose={c.closeConfirmRemove}
+        onConfirm={c.handleConfirmRemove}
+        title={t('common.delete')}
+        message={c.confirmRemove?.lists.join(', ')}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        danger
+      />
+
       {/* Delete-list confirm */}
       <MConfirmSheet
         open={c.confirmDeleteList != null}

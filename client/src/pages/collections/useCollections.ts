@@ -82,6 +82,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
   // The list editor modal: null = closed, 'new' = create, a Collection = edit it.
   const [editorTarget, setEditorTarget] = useState<Collection | 'new' | null>(null)
   const [confirmDeleteList, setConfirmDeleteList] = useState<number | null>(null)
+  const [confirmRemove, setConfirmRemove] = useState<{ ids: number[]; lists: string[]; detailId: number | null; many: boolean } | null>(null)
   const [mobileRailOpen, setMobileRailOpen] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [showAddPlace, setShowAddPlace] = useState(false)
@@ -239,12 +240,24 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
   const isOwner = activeCollection?.is_owner ?? false
 
   // The current user's permission on the active list drives what the UI offers.
-  // "All saved" spans many lists (each enforced per-place on the server), so it
-  // stays permissive on the client; a viewer of a shared list loses add/edit/delete.
+  // All saved spans several lists; destructive actions use each copy's own role.
   const currentUserId = useAuthStore(s => s.user?.id)
   const myRole = useMemo(() => collectionRoleOf(isOwner, members, currentUserId), [isOwner, members, currentUserId])
   const canEdit = isAllSaved || myRole === 'owner' || myRole === 'admin' || myRole === 'editor'
-  const canDelete = isAllSaved || canRemoveFromCollection(myRole)
+  const placesById = useMemo(() => new Map(places.map(p => [p.id, p])), [places])
+  const listsById = useMemo(() => new Map(collections.map(list => [list.id, list])), [collections])
+  const canRemoveCopy = useCallback((id: number) => {
+    const place = placesById.get(id)
+    const list = place && listsById.get(place.collection_id)
+    return !!list && canRemoveFromCollection(
+      collectionRoleOf(list.is_owner === true, (list.members ?? []).filter(member => member.status === 'accepted'), currentUserId),
+    )
+  }, [placesById, listsById, currentUserId])
+  const removeTargets = selectedPlaceId === null ? selectedIds : [selectedPlaceId]
+  const canRemoveFromAll = removeTargets.length > 0
+    ? withCopies(removeTargets).some(canRemoveCopy)
+    : places.some(place => canRemoveCopy(place.id))
+  const canDelete = isAllSaved ? canRemoveFromAll : canRemoveFromCollection(myRole)
 
   // Sharing is offered on any real (non "All saved") list the user can see. The
   // badge counts everyone but the owner — accepted collaborators + pending invites.
@@ -418,20 +431,52 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
 
   const handleStatusChange = useCallback(async (placeId: number, status: CollectionStatus) => {
     try {
-      await Promise.all(withCopies([placeId]).map(id => setStatus(id, status)))
+      const ids = withCopies([placeId]).filter(id => {
+        if (!isAllSaved) return true
+        const place = placesById.get(id)
+        const list = place && listsById.get(place.collection_id)
+        return !!list && canAddToCollection(list, currentUserId)
+      })
+      await Promise.all(ids.map(id => setStatus(id, status)))
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
-  }, [setStatus, withCopies, toast, t])
+  }, [setStatus, withCopies, isAllSaved, placesById, listsById, currentUserId, toast, t])
 
-  const handleDeletePlace = useCallback(async (placeId: number) => {
+  const removePlaces = useCallback(async (ids: number[], detailId: number | null, many: boolean) => {
     try {
-      const ids = withCopies([placeId])
-      await (ids.length > 1 ? deleteMany(ids) : deletePlace(placeId))
+      if (many) await deleteMany(ids)
+      else if (ids[0] !== undefined) await deletePlace(ids[0])
+      if (detailId !== null && ids.includes(detailId)) setSelectedPlaceId(null)
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
-  }, [deletePlace, deleteMany, withCopies, toast, t])
+  }, [deletePlace, deleteMany, setSelectedPlaceId, toast, t])
+
+  const requestRemove = useCallback(async (ids: number[], detailId: number | null, many: boolean) => {
+    if (ids.length === 0) return
+    if (!isAllSaved) {
+      await removePlaces(ids, detailId, many)
+      return
+    }
+    const allowed = withCopies(ids).filter(canRemoveCopy)
+    const countByList = new Map<number, number>()
+    for (const id of allowed) {
+      const place = placesById.get(id)
+      if (place) countByList.set(place.collection_id, (countByList.get(place.collection_id) ?? 0) + 1)
+    }
+    const lists = [...countByList].map(([listId, count]) => `${listsById.get(listId)?.name} (${count})`)
+    if (allowed.length > 0) setConfirmRemove({ ids: allowed, lists, detailId, many: many || allowed.length > 1 })
+  }, [isAllSaved, withCopies, canRemoveCopy, placesById, listsById, removePlaces])
+
+  const closeConfirmRemove = useCallback(() => setConfirmRemove(null), [])
+  const handleConfirmRemove = useCallback(async () => {
+    if (!confirmRemove) return
+    closeConfirmRemove()
+    await removePlaces(confirmRemove.ids, confirmRemove.detailId, confirmRemove.many)
+  }, [confirmRemove, closeConfirmRemove, removePlaces])
+
+  const handleDeletePlace = useCallback((placeId: number) => requestRemove([placeId], null, false), [requestRemove])
 
   const handleRatePlace = useCallback(async (placeId: number, rating: number | null) => {
     try {
@@ -441,14 +486,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     }
   }, [ratePlace, toast, t])
 
-  const handleDeleteSelected = useCallback(async () => {
-    if (selectedIds.length === 0) return
-    try {
-      await deleteMany(withCopies(selectedIds))
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
-    }
-  }, [selectedIds, deleteMany, withCopies, toast, t])
+  const handleDeleteSelected = useCallback(() => requestRemove(selectedIds, null, true), [selectedIds, requestRemove])
 
   // Select-all toggles between every visible place and none.
   const allVisibleSelected = visiblePlaces.length > 0 && visiblePlaces.every(p => selectedIds.includes(p.id))
@@ -567,9 +605,8 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
 
   const handleDetailRemove = useCallback(async () => {
     if (selectedPlaceId == null) return
-    await handleDeletePlace(selectedPlaceId)
-    setSelectedPlaceId(null)
-  }, [selectedPlaceId, handleDeletePlace, setSelectedPlaceId])
+    await requestRemove([selectedPlaceId], selectedPlaceId, false)
+  }, [selectedPlaceId, requestRemove])
 
   // ── Copy to trip ────────────────────────────────────────────────────
   const openCopyForSelectedPlace = useCallback(() => {
@@ -628,6 +665,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     showImportFile, setShowImportFile, handleImportFile, handleImportFileInto, handleReadGpx, handleReadMap,
     writableLists,
     confirmDeleteList, setConfirmDeleteList,
+    confirmRemove, closeConfirmRemove, handleConfirmRemove,
     mobileRailOpen, setMobileRailOpen,
     showShare, setShowShare, handleAfterLeave,
     // detail panel + copy-to-trip
