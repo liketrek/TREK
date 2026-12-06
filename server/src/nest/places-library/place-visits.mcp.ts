@@ -22,12 +22,13 @@ const DERIVED =
   'Visits are read from the trips, never entered: a place counts as visited on a dated day up to today it is planned on, in a trip you own or are a member of, when the stop names no one or names you. Each place counts once per day.';
 
 const tripInput = { tripId: idSchema };
+const readsTripVisits = (ctx: McpContext) => librarySources(ctx.scopes).trips;
 
 /**
  * D7/PLC-10, PLC-19, PLC-20, PLC-23 over the same services and checks as
  * /api/place-visits, /api/trips/:tripId/place-visits and the media route of
- * All places. Read only, like the routes. The visits answer to the places
- * scope; the media of an entry of All places sits behind the Collections
+ * All places. The full visit histories include trip and day information and
+ * the roster, so they require trip and place read access. The media of an entry of All places sits behind the Collections
  * addon like the rest of the library.
  */
 @McpController()
@@ -49,10 +50,10 @@ export class PlaceVisitsMcp {
     description: `Your visits, newest day first, of one trip (trip_id) or of all, paged with limit and offset, each with its day, time, trip, trip place, day and who it counts for. ${DERIVED}`,
     inputSchema: placeVisitsListQuerySchema.shape,
     annotations: TOOL_ANNOTATIONS_READONLY,
-    access: { group: 'places', mode: 'read' },
+    access: readsTripVisits,
   })
   async listPlaceVisits(input: PlaceVisitsListQuery, ctx: McpContext) {
-    return ok(await this.visits.list(await this.user(ctx.userId), input));
+    return ok(await this.visits.list(await this.user(ctx.userId), input, librarySources(ctx.scopes)));
   }
 
   @Tool({
@@ -60,14 +61,11 @@ export class PlaceVisitsMcp {
     description: `Your visits at one place of All places, opened from a trip place (kind trip) or a saved place (kind list), newest first, plus visit_count and last_visit. A day counts once however many trips or lists hold the place. ${DERIVED}`,
     inputSchema: placeVisitsForPlaceQuerySchema.shape,
     annotations: TOOL_ANNOTATIONS_READONLY,
-    access: { group: 'places', mode: 'read' },
+    access: readsTripVisits,
   })
   async getPlaceVisitHistory(input: PlaceVisitsForPlaceQuery, ctx: McpContext) {
     return ok(
-      await this.visits.forPlace(await this.user(ctx.userId), input.kind, input.id, {
-        trips: true,
-        lists: canRead(ctx.scopes, 'collections'),
-      }),
+      await this.visits.forPlace(await this.user(ctx.userId), input.kind, input.id, librarySources(ctx.scopes)),
     );
   }
 

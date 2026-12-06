@@ -80,8 +80,8 @@ Requires `places:read` scope. Visits are never entered: they are read from your 
 
 | Tool | Description |
 |---|---|
-| `list_place_visits` | Your visits, newest day first, of one trip or of all, paged, each with its day, time, trip, trip place, day and who it counts for. |
-| `get_place_visit_history` | Your visits at one place of All places (from a trip place or a saved place), with `visit_count` and `last_visit`; a day counts once however many trips or lists hold the place. |
+| `list_place_visits` | Your visits, newest day first, of one trip or of all, paged, each with its day, time, trip, trip place, day and who it counts for. Requires Trips and Places read access. |
+| `get_place_visit_history` | Your visits at one place of All places (from a trip place or a saved place), with `visit_count` and `last_visit`; a day counts once however many trips or lists hold the place. Requires Trips and Places read access. Saved place sources also require Collections read access. |
 | `list_my_visited_trip_places` | The trip's places you visited, at the trip place or at the same place on your other trips. |
 
 ### Place activities

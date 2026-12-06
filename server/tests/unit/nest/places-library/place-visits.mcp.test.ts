@@ -47,7 +47,8 @@ afterAll(async () => {
   db.close();
 });
 
-const ctx = (userId: number) => ({ userId }) as McpContext;
+const visitScopes = ['places:read', 'trips:read', 'collections:read'];
+const ctx = (userId: number, scopes = visitScopes) => ({ userId, scopes }) as McpContext;
 
 function read(result: { content: Array<{ type: string; text: string }>; isError?: boolean }) {
   return JSON.parse(result.content[0]?.text ?? '');
@@ -111,10 +112,18 @@ describe('PlaceVisitsMcp', () => {
     expect(await options(PlaceVisitsMcp, 'getLibraryPlaceMedia').when?.(ctx(1), mcp)).toBe(false);
     enabled.mockResolvedValue(true);
     expect(await options(PlaceVisitsMcp, 'getLibraryPlaceMedia').when?.(ctx(1), mcp)).toBe(true);
-    for (const name of ['listPlaceVisits', 'getPlaceVisitHistory', 'listMyVisitedTripPlaces']) {
-      expect(options(PlaceVisitsMcp, name).access).toEqual({ group: 'places', mode: 'read' });
-      expect(options(PlaceVisitsMcp, name).annotations).toMatchObject({ readOnlyHint: true });
+    for (const name of ['listPlaceVisits', 'getPlaceVisitHistory']) {
+      const { access, annotations } = options(PlaceVisitsMcp, name);
+      expect(annotations).toMatchObject({ readOnlyHint: true });
+      if (typeof access !== 'function') throw new Error(`${name} must check both scopes`);
+      expect(access(ctx(1, ['trips:read', 'places:read']))).toBe(true);
+      expect(access(ctx(1, ['places:read']))).toBe(false);
+      expect(access(ctx(1, ['trips:read']))).toBe(false);
     }
+    expect(options(PlaceVisitsMcp, 'listMyVisitedTripPlaces')).toMatchObject({
+      access: { group: 'places', mode: 'read' },
+      annotations: { readOnlyHint: true },
+    });
     expect(options(PlaceVisitsMcp, 'getLibraryPlaceMedia').access).toEqual({ group: 'collections', mode: 'read' });
     const tools = Object.getOwnPropertyNames(PlaceVisitsMcp.prototype).filter(
       (name) => getEntry(PlaceVisitsMcp as unknown as ClassRef, name)?.kind === 'tool',

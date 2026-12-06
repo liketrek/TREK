@@ -63,8 +63,12 @@ export class PlaceVisitsService {
   }
 
   /** The reader's visits, newest day first, of one trip or of all, paged. */
-  async list(user: LibraryUser, query: PlaceVisitsListQuery): Promise<PlaceVisitsListResponse> {
-    const reach = await this.library.reach(user.id);
+  async list(
+    user: LibraryUser,
+    query: PlaceVisitsListQuery,
+    sources?: LibrarySources,
+  ): Promise<PlaceVisitsListResponse> {
+    const reach = await this.library.reach(user.id, sources);
     const tripIds = query.trip_id === undefined ? reach.tripIds : [query.trip_id];
     const entryOf = await this.entryKeys(reach);
     const visits = await this.reader.onTrips(
