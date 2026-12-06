@@ -22,6 +22,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   JOURNEY_FROM_PHOTOS_DEFAULT_DISTANCE_KM,
   JOURNEY_FROM_PHOTOS_DEFAULT_GAP_MINUTES,
+  JOURNEY_FROM_PHOTOS_GEOCODE_BUDGET_MS,
   type JourneyEntriesFromPhotosCluster,
   type JourneyEntriesFromPhotosCreateRequest,
   type JourneyEntriesFromPhotosCreateResponse,
@@ -31,9 +32,7 @@ import {
 
 /** The most groups one preview asks the geocoder to name; the rest are named by country or day. */
 export const FROM_PHOTOS_MAX_GEOCODED = 25;
-/** How long one preview spends naming places before it names the rest by country or day. */
-const FROM_PHOTOS_GEOCODE_BUDGET_MS = 20_000;
-/** The deadline of one place lookup, after the geocoder's own rate-limit wait. */
+/** The most time one place may use, including the geocoder's rate-limit wait. */
 const GEOCODE_TIMEOUT_MS = 8_000;
 /** The most place names kept between previews; the oldest goes first. */
 const PLACE_NAME_CACHE_MAX = 5_000;
@@ -132,6 +131,7 @@ export class JourneyEntriesFromPhotosService {
     journeyId: number,
     request: JourneyEntriesFromPhotosPreviewRequest,
   ): Promise<JourneyEntriesFromPhotosPreviewResponse> {
+    const deadline = performance.now() + JOURNEY_FROM_PHOTOS_GEOCODE_BUDGET_MS;
     await this.requireEditable(journeyId, userId);
     const thresholds = {
       maxGapMinutes: request.maxGapMinutes ?? JOURNEY_FROM_PHOTOS_DEFAULT_GAP_MINUTES,
@@ -142,7 +142,7 @@ export class JourneyEntriesFromPhotosService {
     // A capture time that does not read as one leaves the photo out of every group like a missing one.
     const withoutCaptureTime = withoutTime + captured.length - captures.length;
     const summaries = clusterCaptures(captures, thresholds).map(summarizeCluster);
-    const names = await this.placeNames(summaries, request.lang);
+    const names = await this.placeNames(summaries, request.lang, deadline);
     const clusters = summaries.map((summary, index): JourneyEntriesFromPhotosCluster => {
       const countryCode = countryOf(summary.lat, summary.lng);
       const placeName = names[index] ?? null;
@@ -169,13 +169,16 @@ export class JourneyEntriesFromPhotosService {
   /**
    * A place name for every group with a middle, from the geocoder, one point
    * asked once (and not again while it is in the cache). Best effort: at most {@link FROM_PHOTOS_MAX_GEOCODED} points
-   * and {@link FROM_PHOTOS_GEOCODE_BUDGET_MS} per preview, one after the other
+   * and {@link JOURNEY_FROM_PHOTOS_GEOCODE_BUDGET_MS} per preview, one after the other
    * so the geocoder's own rate limit is kept; a point it did not name (no
    * answer, an error, past the budget) gets null, and its group is named by
    * country or day instead.
    */
-  private async placeNames(summaries: readonly ClusterSummary[], lang: string | undefined): Promise<(string | null)[]> {
-    const started = Date.now();
+  private async placeNames(
+    summaries: readonly ClusterSummary[],
+    lang: string | undefined,
+    deadline: number,
+  ): Promise<(string | null)[]> {
     const byPoint = new Map<string, string | null>();
     const names: (string | null)[] = [];
     let asked = 0;
@@ -190,9 +193,10 @@ export class JourneyEntriesFromPhotosService {
       const cached = placeNameCache.get(cacheKey);
       if (!byPoint.has(key) && cached !== undefined) byPoint.set(key, cached);
       if (!byPoint.has(key)) {
-        const withinBudget = asked < FROM_PHOTOS_MAX_GEOCODED && Date.now() - started < FROM_PHOTOS_GEOCODE_BUDGET_MS;
+        const timeoutMs = Math.min(GEOCODE_TIMEOUT_MS, Math.ceil(deadline - performance.now()));
+        const withinBudget = asked < FROM_PHOTOS_MAX_GEOCODED && timeoutMs > 0;
         if (withinBudget) asked++;
-        const found = withinBudget ? await this.placeName(summary.lat, summary.lng, lang) : null;
+        const found = withinBudget ? await this.placeName(summary.lat, summary.lng, lang, timeoutMs) : null;
         if (found) rememberPlaceName(cacheKey, found);
         byPoint.set(key, found);
       }
@@ -201,18 +205,37 @@ export class JourneyEntriesFromPhotosService {
     return names;
   }
 
-  private async placeName(lat: number, lng: number, lang: string | undefined): Promise<string | null> {
+  private async placeName(
+    lat: number,
+    lng: number,
+    lang: string | undefined,
+    timeoutMs: number,
+  ): Promise<string | null> {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(null);
+        controller.abort();
+      }, timeoutMs);
+    });
     try {
-      const where = await this.maps.reverseGeocode(String(lat), String(lng), lang, {
+      const lookup = this.maps.reverseGeocode(String(lat), String(lng), lang, {
         lane: 'interactive',
-        timeoutMs: GEOCODE_TIMEOUT_MS,
+        timeoutMs,
         locality: true,
+        signal: controller.signal,
       });
-      const name = (where.name ?? '').trim();
+      const where = await Promise.race([lookup, expired]);
+      const name = where?.name?.trim();
       return name ? name.slice(0, 255) : null;
     } catch (err) {
-      this.logger.warn(`place name for photos failed: ${err instanceof Error ? err.message : String(err)}`);
+      if (!controller.signal.aborted) {
+        this.logger.warn(`place name for photos failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
 

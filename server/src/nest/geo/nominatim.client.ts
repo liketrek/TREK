@@ -55,10 +55,11 @@ export type GeoLane = 'interactive' | 'background';
 
 let interactiveWaiting = 0;
 
-async function throttle(lane: GeoLane): Promise<void> {
+async function throttle(lane: GeoLane, signal?: AbortSignal): Promise<void> {
   if (lane === 'interactive') interactiveWaiting++;
   try {
     for (;;) {
+      signal?.throwIfAborted();
       const elapsed = Date.now() - lastCall;
       const wait = minIntervalMs - elapsed;
       if (wait <= 0) break;
@@ -175,7 +176,7 @@ export async function nominatimFetch(
   params: URLSearchParams,
   opts: NominatimOptions = {},
 ): Promise<Response> {
-  await throttle(opts.lane ?? 'interactive');
+  await throttle(opts.lane ?? 'interactive', opts.signal);
   const signal = opts.signal ?? (opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined);
   return fetch(`${readEnv().integrations.nominatimUrl}/${path}?${params.toString()}`, {
     headers: { 'User-Agent': UA },

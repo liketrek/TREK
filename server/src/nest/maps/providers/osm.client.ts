@@ -25,7 +25,7 @@
  * (lint:boundaries holds that).
  */
 import { logWarn } from '../../audit/audit-log.logger';
-import { nominatimFetch, type GeoLane } from '../../geo/nominatim.client';
+import { nominatimFetch, type GeoLane, type NominatimOptions } from '../../geo/nominatim.client';
 import { markCommunityAsked, withCommunityValues } from '../community-overlay';
 import { OVERPASS_ALONG_QUERY_TIMEOUT_S, aroundPath, overpassAlongQuery } from '../maps-along.helpers';
 import { nearbyOverpassQuery, overpassNearbyRecords } from '../maps-nearby.helpers';
@@ -405,6 +405,8 @@ export class OverpassCoolingDown extends Error {
   }
 }
 
+export type OsmReverseOptions = NominatimOptions & { locality?: boolean };
+
 @Injectable()
 export class OsmClient {
   /** Until when the search along a line holds back after every endpoint failed it; 0 while it asks. */
@@ -669,12 +671,13 @@ export class OsmClient {
     lat: string,
     lng: string,
     lang?: string,
-    opts?: { lane?: GeoLane; timeoutMs?: number; locality?: boolean },
+    opts?: OsmReverseOptions,
   ): Promise<{ name: string | null; address: string | null }> {
     const data = this.photon.inUse()
       ? await photonReverse(this.photon, Number.parseFloat(lat), Number.parseFloat(lng), {
           lang,
           timeoutMs: opts?.timeoutMs,
+          signal: opts?.signal,
         })
       : await this.reverseNominatim(lat, lng, lang, opts);
     if (!data) return { name: null, address: null };
@@ -689,7 +692,7 @@ export class OsmClient {
     lat: string,
     lng: string,
     lang?: string,
-    opts?: { lane?: GeoLane; timeoutMs?: number; locality?: boolean },
+    opts?: OsmReverseOptions,
   ): Promise<NominatimReverse | null> {
     const params = new URLSearchParams({
       lat,

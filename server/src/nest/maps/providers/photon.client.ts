@@ -105,9 +105,9 @@ export class PhotonClient {
     lng: number,
     lang?: string,
     timeoutMs?: number,
-    opts: { limit?: number; radius?: number } = {},
+    opts: { limit?: number; radius?: number; signal?: AbortSignal } = {},
   ): Promise<PhotonFeature[] | null> {
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return Promise.resolve(null);
+    if (opts.signal?.aborted || !Number.isFinite(lat) || !Number.isFinite(lng)) return Promise.resolve(null);
     const params = new URLSearchParams({
       lat: String(lat),
       lon: String(lng),
@@ -116,7 +116,7 @@ export class PhotonClient {
     });
     if (opts.radius) params.set('radius', String(opts.radius));
     const deadline = timeoutMs ? Math.min(TIMEOUT_MS, timeoutMs / 2) : TIMEOUT_MS;
-    return this.ask('reverse', params, this.lookups, deadline);
+    return this.ask('reverse', params, this.lookups, deadline, opts.signal);
   }
 
   /**

@@ -205,11 +205,13 @@ export async function photonReverse(
   photon: PhotonClient,
   lat: number,
   lng: number,
-  { lang, timeoutMs }: { lang?: string; timeoutMs?: number } = {},
+  { lang, timeoutMs, signal }: { lang?: string; timeoutMs?: number; signal?: AbortSignal } = {},
 ): Promise<NominatimReverse | null> {
-  const near = await photon.reverse(lat, lng, lang, timeoutMs);
+  const near = await photon.reverse(lat, lng, lang, timeoutMs, { signal });
   const found =
-    near?.length === 0 ? await photon.reverse(lat, lng, lang, timeoutMs, { radius: WIDE_REVERSE_KM }) : near;
+    near?.length === 0 && !signal?.aborted
+      ? await photon.reverse(lat, lng, lang, timeoutMs, { radius: WIDE_REVERSE_KM, signal })
+      : near;
   return found?.[0] ? asNominatimReverse(found[0]) : null;
 }
 

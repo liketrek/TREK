@@ -330,7 +330,13 @@ export class AmapPlacesProvider implements PlacesProvider {
    * Through safeFetchFollow like every other outbound URL in the maps domain, so
    * a proxied base cannot be pointed at something internal.
    */
-  private async call<T extends AmapEnvelope>(path: string, params: Record<string, string>, label: string): Promise<T> {
+  private async call<T extends AmapEnvelope>(
+    path: string,
+    params: Record<string, string>,
+    label: string,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const deadline = AbortSignal.timeout(8000);
     const url = this.url(path, params);
     amapApiCallCount++;
     // The key rides in the query string, so the label is logged without the URL —
@@ -339,7 +345,7 @@ export class AmapPlacesProvider implements PlacesProvider {
 
     const response = await safeFetchFollow(
       url,
-      { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) },
+      { headers: { 'User-Agent': UA }, signal: signal ? AbortSignal.any([signal, deadline]) : deadline },
       { bypassInternalIpAllowed: true },
     );
 
@@ -563,6 +569,7 @@ export class AmapPlacesProvider implements PlacesProvider {
     lat: number,
     lng: number,
     lang?: string,
+    signal?: AbortSignal,
   ): Promise<{ name: string | null; address: string | null } | null> {
     const data = await this.call<
       AmapEnvelope & {
@@ -584,6 +591,7 @@ export class AmapPlacesProvider implements PlacesProvider {
         language: toAmapLang(lang),
       },
       'geocode/regeo',
+      signal,
     );
 
     const regeocode = data.regeocode;

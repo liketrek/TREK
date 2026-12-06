@@ -25,6 +25,8 @@ import { z } from 'zod';
 export const JOURNEY_FROM_PHOTOS_DEFAULT_GAP_MINUTES = 180;
 /** Two geotagged photos further apart than this start a new group, unless the request says otherwise. */
 export const JOURNEY_FROM_PHOTOS_DEFAULT_DISTANCE_KM = 20;
+/** Time available for place lookups before the preview falls back to country or date. */
+export const JOURNEY_FROM_PHOTOS_GEOCODE_BUDGET_MS = 20_000;
 /**
  * The most groups one create call takes. The client sends every group of a
  * preview it keeps in one call, and a long journey of single-photo days has

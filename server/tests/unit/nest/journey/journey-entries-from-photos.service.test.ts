@@ -168,6 +168,7 @@ describe('JourneyEntriesFromPhotosService.preview', () => {
       lane: 'interactive',
       timeoutMs: 8000,
       locality: true,
+      signal: expect.any(AbortSignal),
     });
     expect(await countRows(orm, JourneyEntries, { journey: journey.id })).toBe(1);
     expect(t.realtime.broadcastToUserMock).not.toHaveBeenCalled();
@@ -222,6 +223,41 @@ describe('JourneyEntriesFromPhotosService.preview', () => {
     expect(reverseGeocode).toHaveBeenCalledTimes(FROM_PHOTOS_MAX_GEOCODED);
     expect(preview.clusters.filter((c) => c.titleSource === 'place')).toHaveLength(FROM_PHOTOS_MAX_GEOCODED);
     expect(preview.clusters.slice(-2).map((c) => c.titleSource)).toEqual(['country', 'country']);
+  });
+
+  it('stops naming places at the preview deadline even when a lookup is still waiting', async () => {
+    const { owner, journey } = await fixture();
+    await galleryPhoto(journey.id, owner.id, '2026-05-14T07:00:00Z');
+    await galleryPhoto(journey.id, owner.id, '2026-05-15T07:00:00Z', VERONA);
+    await galleryPhoto(journey.id, owner.id, '2026-05-16T07:00:00Z', { lat: 45.4, lng: 11.6 });
+    await galleryPhoto(journey.id, owner.id, '2026-05-17T07:00:00Z', { lat: 45.4, lng: 11.0 });
+
+    const started = Promise.withResolvers<void>();
+    reverseGeocode.mockImplementationOnce(() => {
+      started.resolve();
+      return new Promise((resolve) => setTimeout(() => resolve({ name: 'Venezia', address: null }), 7_500));
+    });
+    reverseGeocode.mockImplementationOnce(
+      () => new Promise((resolve) => setTimeout(() => resolve({ name: 'Verona', address: null }), 7_500)),
+    );
+    reverseGeocode.mockImplementationOnce(() => new Promise(() => {}));
+
+    vi.useFakeTimers({ toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] });
+    try {
+      let preview: Awaited<ReturnType<JourneyEntriesFromPhotosService['preview']>> | undefined;
+      const done = svc.preview(owner.id, journey.id, {}).then((result) => {
+        preview = result;
+      });
+      await started.promise;
+      await vi.advanceTimersByTimeAsync(20_000);
+
+      expect(preview?.clusters.map((cluster) => cluster.titleSource)).toEqual(['place', 'place', 'country', 'country']);
+      expect(reverseGeocode).toHaveBeenCalledTimes(3);
+      expect(reverseGeocode.mock.calls[2]?.[3]).toMatchObject({ signal: { aborted: true } });
+      await done;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('JRNPHOTOS-SVC-004: only an editor may ask; a viewer is refused and a stranger does not learn the journey exists', async () => {

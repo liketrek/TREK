@@ -1,7 +1,6 @@
 import { readEnv } from '../../app-config';
 import { AppSettings } from '../../db/entities/AppSettings.entity';
 import type { AppSettingsRepository } from '../../db/repositories/AppSettings.repository';
-import type { GeoLane } from '../geo/nominatim.client';
 import { PlacePhotoCacheService } from '../place-photos/place-photo-cache.service';
 import type { ApiKeySource } from '../settings/instance-api-keys';
 import {
@@ -26,7 +25,7 @@ import { PlacesProviderSelector, type KeyedProvider } from './places-provider.se
 import { PoisAlongResolver, type PoisAlongResult } from './pois-along.resolver';
 import type { AmapPlacesProvider } from './providers/amap.provider';
 import { GooglePlacesClient } from './providers/google-places.provider';
-import { OsmClient, type PoiSearchResult } from './providers/osm.client';
+import { OsmClient, type OsmReverseOptions, type PoiSearchResult } from './providers/osm.client';
 import type { PlacesProviderChoice } from './providers/places-provider';
 import { WikimediaClient, type BrandLogo } from './providers/wikimedia.client';
 import {
@@ -658,8 +657,9 @@ export class MapsService {
     lat: string,
     lng: string,
     lang?: string,
-    opts?: { lane?: GeoLane; timeoutMs?: number; locality?: boolean },
+    opts?: OsmReverseOptions,
   ): Promise<{ name: string | null; address: string | null }> {
+    opts?.signal?.throwIfAborted();
     lng = onTheRealWorld(lng);
     // Amap answers first when it holds the keyed slot, and only for a point it
     // can possibly know: outside its box the call would cost a round trip to
@@ -670,14 +670,16 @@ export class MapsService {
     // read on somebody else's behalf (#1939). Nominatim stays the fallback, so
     // an Amap outage does not take a right-click down with it.
     const amap = await this.resolvePlacesProvider(0);
+    opts?.signal?.throwIfAborted();
     if (amap) {
       const latNum = Number.parseFloat(lat);
       const lngNum = Number.parseFloat(lng);
       if (Number.isFinite(latNum) && Number.isFinite(lngNum) && !isOutsideChina(latNum, lngNum)) {
         try {
-          const answer = await amap.reverse(latNum, lngNum, lang);
+          const answer = await amap.reverse(latNum, lngNum, lang, opts?.signal);
           if (answer) return answer;
         } catch (err) {
+          opts?.signal?.throwIfAborted();
           console.error('[Maps] amap reverse geocode failed, falling back to Nominatim:', (err as Error).message);
         }
       }
