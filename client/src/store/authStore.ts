@@ -6,7 +6,7 @@ import type { User } from '../types'
 import { getApiErrorMessage } from '../types'
 import { tripSyncManager } from '../sync/tripSyncManager'
 import { reopenForUser, deleteCurrentUserDb } from '../db/offlineDb'
-import { setAuthed } from '../sync/authGate'
+import { setAuthed, setSessionAccount } from '../sync/authGate'
 import { isEffectivelyOffline, setForcedOffline } from '../sync/networkMode'
 import { mutationQueue } from '../sync/mutationQueue'
 import { registerSyncTriggers, unregisterSyncTriggers } from '../sync/syncTriggers'
@@ -267,6 +267,7 @@ export const useAuthStore = create<AuthState>()(
       ])
     }
     // 1. Gate first so any in-flight flush/syncAll bails before we wipe the DB.
+    authSequence++
     setAuthed(false)
     // Flagged in the same update that drops the session: clearing isAuthenticated
     // re-renders ProtectedRoute for whatever page is still on screen, and without
@@ -351,6 +352,7 @@ export const useAuthStore = create<AuthState>()(
         : undefined
       if (status === 401) {
         // Invalid/expired token — clear auth so the guard redirects to login.
+        setAuthed(false)
         set({
           user: null,
           isAuthenticated: false,
@@ -509,3 +511,10 @@ export const useAuthStore = create<AuthState>()(
     }),
   }
 ))
+
+function sessionAccount(state: AuthState): number | null {
+  return state.isAuthenticated ? state.user?.id ?? null : null
+}
+
+setSessionAccount(sessionAccount(useAuthStore.getState()))
+useAuthStore.subscribe((state) => setSessionAccount(sessionAccount(state)))

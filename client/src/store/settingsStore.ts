@@ -13,13 +13,14 @@ import { SUPPORTED_LANGUAGE_CODES } from '../i18n/supportedLanguages'
 import { detectBrowserLanguage } from '../i18n/detectBrowserLanguage'
 import { normalizeTileUrl, stripTileApiKey } from '../utils/tileUrl'
 import { clearTileCache } from '../sync/tilePrefetcher'
+import { onSessionAccountChange, trackAccountRequest } from '../sync/authGate'
 import {
   cacheAccountSettings,
   cacheAccountSettingsPatch,
   cachedAccountSettings,
   refreshCachedAccountSettings,
 } from '../db/cacheAccountSettings'
-import { rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
+import { forgetStartDestination, rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
 import { clearGlEngineFailure } from '../utils/webgl'
 
 function retrySelectedEngine(previous: Settings['map_provider'], next: Settings[keyof Settings]) {
@@ -160,18 +161,20 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   loadSettings: async () => {
     if (_loadInFlight !== null) return _loadInFlight
+    const isCurrent = trackAccountRequest()
     _loadInFlight = (async () => {
       // Until the server answers, the settings it answered last time stand in, so
       // a start without a connection draws the user's own map and units instead
       // of the defaults (DEFAULT_SETTINGS means Leaflet). Laid only while nothing
       // newer arrived: once the server answered, its answer is the truth.
       void cachedAccountSettings().then((kept) => {
-        if (!kept || get().isLoaded) return
+        if (!isCurrent() || !kept || get().isLoaded) return
         _standInKeys = Object.keys(kept) as (keyof Settings)[]
         set((state) => ({ settings: { ...state.settings, ...kept } }))
       })
       try {
         const data = await settingsApi.get()
+        if (!isCurrent()) return
         // Rewritten here so the Map settings input already shows the host that
         // still resolves, and persists it on the next save.
         const incoming = withNormalizedTileUrl({ ...data.settings } as Partial<Settings>)
@@ -208,13 +211,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         // currency/units) for the whole session (#1618).
         console.error('Failed to load settings:', err)
       } finally {
-        _loadInFlight = null
+        if (isCurrent()) _loadInFlight = null
       }
     })()
     return _loadInFlight
   },
 
   updateSetting: async (key: keyof Settings, value: Settings[keyof Settings]) => {
+    const isCurrent = trackAccountRequest()
     const next =
       key === 'map_tile_url' && typeof value === 'string' ? cleanTileTemplate(value) : value
     if (key === 'carto_api_key' && next !== get().settings.carto_api_key) void clearTileCache()
@@ -226,6 +230,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     rememberStartDestination({ [key]: next } as Partial<Settings>)
     try {
       const saved: SettingUpsertResponse | undefined = await settingsApi.set(key, next)
+      if (!isCurrent()) return
       if (!saved?.managed && !saved?.unchanged) void cacheAccountSettingsPatch({ [key]: next } as Partial<Settings>)
     } catch (err: unknown) {
       console.error('Failed to save setting:', err)
@@ -247,6 +252,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateSettings: async (settingsObj: Partial<Settings>) => {
+    const isCurrent = trackAccountRequest()
     const patch = withNormalizedTileUrl(settingsObj)
     // Cached tiles are keyed by their full URL, so a new key leaves the whole
     // offline cache stranded behind the old one.
@@ -260,18 +266,33 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     rememberStartDestination(patch)
     try {
       const saved: SettingsBulkResponse | undefined = await settingsApi.setBulk(patch)
-      if (typeof saved?.updated !== 'number') return
+      if (!isCurrent() || typeof saved?.updated !== 'number') return
       const managed = new Set(saved.managed_keys)
       const accepted = Object.entries(patch).filter(([key]) => !managed.has(key))
       // Some no-ops report only a count, so fetch what was actually saved.
       if (accepted.length === saved.updated) void cacheAccountSettingsPatch(Object.fromEntries(accepted))
-      else void refreshCachedAccountSettings(async () => {
-        const data = await settingsApi.get()
-        return withNormalizedTileUrl({ ...data.settings } as Partial<Settings>)
-      })
+      else void refreshCachedAccountSettings(
+        async () => {
+          const data = await settingsApi.get()
+          return withNormalizedTileUrl({ ...data.settings } as Partial<Settings>)
+        },
+        isCurrent,
+      )
     } catch (err: unknown) {
       console.error('Failed to save settings:', err)
       throw new Error(getApiErrorMessage(err, 'Error saving settings'))
     }
   },
 }))
+
+onSessionAccountChange((previous) => {
+  _loadInFlight = null
+  _standInKeys = []
+  if (previous !== null) {
+    forgetServerLanguage()
+    forgetStartDestination()
+  }
+  const language = localStorage.getItem('app_language') ||
+    localStorage.getItem(SERVER_LANGUAGE_KEY) || detectBrowserLanguage() || 'en'
+  useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, language }, isLoaded: false })
+})

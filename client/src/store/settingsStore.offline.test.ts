@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settingsApi } from '../api/client';
 import { cacheAccountSettings, cachedAccountSettings } from '../db/cacheAccountSettings';
 import { deleteCurrentUserDb, offlineDb, reopenAnonymous, reopenForUser } from '../db/offlineDb';
+import { setSessionAccount } from '../sync/authGate';
 import { DEFAULT_SETTINGS, useSettingsStore } from './settingsStore';
 
 vi.mock('../api/client', () => ({
@@ -45,6 +46,28 @@ afterEach(async () => {
 });
 
 describe('settings without a connection', () => {
+  it('starts the next account with its own cached settings and no loaded status from the previous account', async () => {
+    setSessionAccount(801);
+    vi.mocked(settingsApi.get).mockResolvedValueOnce({ settings: { distance_unit: 'imperial' } });
+    await useSettingsStore.getState().loadSettings();
+
+    try {
+      setSessionAccount(802);
+      await reopenForUser(802);
+      await cacheAccountSettings({ map_provider: 'maplibre-gl' });
+      vi.mocked(settingsApi.get).mockRejectedValue(new Error('Network Error'));
+      await useSettingsStore.getState().loadSettings();
+
+      await vi.waitFor(() => expect(settings().map_provider).toBe('maplibre-gl'));
+      expect(settings().distance_unit).toBe(DEFAULT_SETTINGS.distance_unit);
+      expect(useSettingsStore.getState().isLoaded).toBe(false);
+    } finally {
+      await deleteCurrentUserDb();
+      await reopenForUser(801);
+      setSessionAccount(null);
+    }
+  });
+
   it('FE-STORE-SETTINGS-OFFLINE-001: the kept answer stands in when the server cannot be reached', async () => {
     await cacheAccountSettings({ map_provider: 'maplibre-gl', maplibre_style: BRIGHT, map_tile_url: OSM_DE });
     vi.mocked(settingsApi.get).mockRejectedValue(new Error('Network Error'));

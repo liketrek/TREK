@@ -9,6 +9,7 @@ import { create } from 'zustand';
 
 import { addListener, removeListener } from '../api/websocket';
 import { placeActivitiesRepo } from '../repo/placeActivitiesRepo';
+import { onSessionAccountChange, trackAccountRequest } from '../sync/authGate';
 import { useAuthStore } from './authStore';
 
 /**
@@ -74,7 +75,12 @@ function heldTargets(entries: Record<string, PlaceActivitiesEntry>): PlaceActivi
 }
 
 export const usePlaceActivitiesStore = create<PlaceActivitiesState>((set, get) => {
-  const put = (target: PlaceActivitiesTarget, entry: PlaceActivitiesEntry): PlaceActivitiesEntry => {
+  const put = (
+    target: PlaceActivitiesTarget,
+    entry: PlaceActivitiesEntry,
+    isCurrent: () => boolean
+  ): PlaceActivitiesEntry => {
+    if (!isCurrent()) return { activities: [], canLink: false, sources: [] };
     set((state) => ({ entries: { ...state.entries, [targetKey(target)]: entry } }));
     return entry;
   };
@@ -93,40 +99,49 @@ export const usePlaceActivitiesStore = create<PlaceActivitiesState>((set, get) =
     entries: {},
 
     load: async (target) => {
+      const isCurrent = trackAccountRequest();
       if (target.kind === 'trip') {
         const { activities, can_link } = await placeActivitiesRepo.tripPlace(target.tripId, target.placeId);
-        return put(target, { activities, canLink: can_link, sources: [] });
+        return put(target, { activities, canLink: can_link, sources: [] }, isCurrent);
       }
       if (target.kind === 'list') {
         const { activities, can_link } = await placeActivitiesRepo.savedPlace(target.collectionPlaceId);
-        return put(target, { activities, canLink: can_link, sources: [] });
+        return put(target, { activities, canLink: can_link, sources: [] }, isCurrent);
       }
       const { activities, sources } = await placeActivitiesRepo.libraryEntry(target.entryKind, target.id);
-      return put(target, { activities, canLink: sources.some((origin) => origin.can_link), sources });
+      return put(target, { activities, canLink: sources.some((origin) => origin.can_link), sources }, isCurrent);
     },
 
     linkTrip: async (tripId, placeId, body) => {
+      const isCurrent = trackAccountRequest();
       const { activities, can_link } = await placeActivitiesRepo.linkTrip(tripId, placeId, body);
+      if (!isCurrent()) return;
       const place = { kind: 'trip', tripId, placeId } as const;
-      put(place, { activities, canLink: can_link, sources: [] });
+      put(place, { activities, canLink: can_link, sources: [] }, isCurrent);
       await refreshAround(place);
     },
 
     linkSaved: async (collectionPlaceId, collectionTourId) => {
+      const isCurrent = trackAccountRequest();
       const { activities, can_link } = await placeActivitiesRepo.linkSaved(collectionPlaceId, collectionTourId);
+      if (!isCurrent()) return;
       const place = { kind: 'list', collectionPlaceId } as const;
-      put(place, { activities, canLink: can_link, sources: [] });
+      put(place, { activities, canLink: can_link, sources: [] }, isCurrent);
       await refreshAround(place);
     },
 
     unlink: async (activity) => {
+      const isCurrent = trackAccountRequest();
       const { activities, can_link } = await placeActivitiesRepo.unlink(activity);
+      if (!isCurrent()) return;
       const place = sourceTarget(activity.source);
-      put(place, { activities, canLink: can_link, sources: [] });
+      put(place, { activities, canLink: can_link, sources: [] }, isCurrent);
       await refreshAround(place);
     },
   };
 });
+
+onSessionAccountChange(() => usePlaceActivitiesStore.setState({ entries: {} }));
 
 /** Whether an origin of an entry is the trip place or saved place `place`. */
 function isPlace(source: PlaceActivitySource, place: PlaceActivitiesTarget): boolean {

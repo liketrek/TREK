@@ -407,6 +407,7 @@ export default function App() {
   }, [])
 
   const { settings } = useSettingsStore()
+  const accountId = useAuthStore((s) => s.user?.id)
 
   useEffect(() => {
     if (isAuthenticated) preloadTripMapRenderer(settings.map_provider, settings.mapbox_access_token)
@@ -422,7 +423,7 @@ export default function App() {
       loadAddons()
       loadPlugins()
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, accountId])
 
   useEffect(() => {
     registerSyncTriggers()

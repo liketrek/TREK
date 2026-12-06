@@ -8,6 +8,9 @@
  * (authStore → tripSyncManager → authStore).
  */
 let _authed = false
+let accountId: number | null = null
+let accountRevision = 0
+const accountListeners = new Set<(previous: number | null) => void>()
 
 export function setAuthed(value: boolean): void {
   _authed = value
@@ -15,4 +18,22 @@ export function setAuthed(value: boolean): void {
 
 export function isAuthed(): boolean {
   return _authed
+}
+
+export function setSessionAccount(userId: number | null): void {
+  if (accountId === userId) return
+  const previous = accountId
+  accountId = userId
+  accountRevision += 1
+  for (const listener of accountListeners) listener(previous)
+}
+
+/** Checks that work still belongs to the session that started it. */
+export function trackAccountRequest(): () => boolean {
+  const revision = accountRevision
+  return () => revision === accountRevision
+}
+
+export function onSessionAccountChange(listener: (previous: number | null) => void): void {
+  accountListeners.add(listener)
 }

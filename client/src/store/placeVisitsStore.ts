@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import { addListener, removeListener } from '../api/websocket';
 import { placeVisitsRepo } from '../repo/placeVisitsRepo';
+import { onSessionAccountChange, trackAccountRequest } from '../sync/authGate';
 import { useAuthStore } from './authStore';
 
 /**
@@ -38,7 +39,9 @@ export const usePlaceVisitsStore = create<PlaceVisitsState>((set) => ({
   revision: 0,
 
   loadTripVisited: async (tripId) => {
+    const isCurrent = trackAccountRequest();
     const { place_ids, places } = await placeVisitsRepo.tripVisited(tripId);
+    if (!isCurrent()) return { placeIds: [], places: [] };
     const entry = { placeIds: place_ids, places };
     set((state) => ({ visited: { ...state.visited, [keyOf(tripId)]: entry } }));
     return entry;
@@ -46,6 +49,8 @@ export const usePlaceVisitsStore = create<PlaceVisitsState>((set) => ({
 
   bump: () => set((state) => ({ revision: state.revision + 1 })),
 }));
+
+onSessionAccountChange(() => usePlaceVisitsStore.setState({ visited: {}, revision: 0 }));
 
 /** The trip's visited places for the signed-in account, if the store holds them. */
 export function tripVisitedEntry(
@@ -111,9 +116,10 @@ export function watchPlaceVisits(): () => void {
   const onEvent = (event: Record<string, unknown>) => {
     if (typeof event?.type !== 'string' || !VISIT_EVENTS.has(event.type)) return;
     if (timer !== null) clearTimeout(timer);
+    const isCurrent = trackAccountRequest();
     timer = setTimeout(() => {
       timer = null;
-      refreshTripVisited();
+      if (isCurrent()) refreshTripVisited();
     }, REFRESH_DELAY_MS);
   };
   addListener(onEvent);

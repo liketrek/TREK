@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import { addListener, removeListener } from '../api/websocket';
 import { tripCollectionsRepo } from '../repo/tripCollectionsRepo';
+import { onSessionAccountChange, trackAccountRequest } from '../sync/authGate';
 import { useAuthStore } from './authStore';
 
 /**
@@ -47,34 +48,41 @@ export const useTripCollectionsStore = create<TripCollectionsState>((set, get) =
   const refreshLayer = async (tripId: number) => {
     if (get().trips[keyOf(tripId)]?.layer) await get().loadLayer(tripId);
   };
+  const changeLink = async (
+    tripId: number,
+    collectionId: number,
+    change: typeof tripCollectionsRepo.link
+  ): Promise<void> => {
+    const isCurrent = trackAccountRequest();
+    const { links, can_link } = await change(tripId, collectionId);
+    if (!isCurrent()) return;
+    put(tripId, { links, canLink: can_link });
+    await refreshLayer(tripId);
+  };
 
   return {
     trips: {},
 
     load: async (tripId) => {
+      const isCurrent = trackAccountRequest();
       const { links, can_link } = await tripCollectionsRepo.list(tripId);
-      return put(tripId, { links, canLink: can_link });
+      return isCurrent() ? put(tripId, { links, canLink: can_link }) : EMPTY;
     },
 
     loadLayer: async (tripId) => {
+      const isCurrent = trackAccountRequest();
       const { places } = await tripCollectionsRepo.layer(tripId);
+      if (!isCurrent()) return [];
       put(tripId, { layer: places });
       return places;
     },
 
-    link: async (tripId, collectionId) => {
-      const { links, can_link } = await tripCollectionsRepo.link(tripId, collectionId);
-      put(tripId, { links, canLink: can_link });
-      await refreshLayer(tripId);
-    },
-
-    unlink: async (tripId, collectionId) => {
-      const { links, can_link } = await tripCollectionsRepo.unlink(tripId, collectionId);
-      put(tripId, { links, canLink: can_link });
-      await refreshLayer(tripId);
-    },
+    link: (tripId, collectionId) => changeLink(tripId, collectionId, tripCollectionsRepo.link),
+    unlink: (tripId, collectionId) => changeLink(tripId, collectionId, tripCollectionsRepo.unlink),
   };
 });
+
+onSessionAccountChange(() => useTripCollectionsStore.setState({ trips: {} }));
 
 /** The trip's entry for the signed-in account, if the store holds one. */
 export function tripCollectionsEntry(
@@ -97,9 +105,10 @@ export function watchTripCollections(): () => void {
     const entry = tripCollectionsEntry(useTripCollectionsStore.getState(), tripId);
     if (!entry) return;
     const store = useTripCollectionsStore.getState();
+    const isCurrent = trackAccountRequest();
     void store
       .load(tripId)
-      .then(() => (entry.layer ? store.loadLayer(tripId) : undefined))
+      .then(() => (isCurrent() && entry.layer ? store.loadLayer(tripId) : undefined))
       .catch(() => {
         // Offline or refused: the store keeps the last answer until the next read.
         return undefined;
