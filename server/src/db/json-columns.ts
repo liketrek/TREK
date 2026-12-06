@@ -121,6 +121,12 @@ export const USER_MFA_BACKUP_CODES: JsonColumn<unknown[]> = {
   fallback: () => [],
 };
 
+export const JOURNEY_PENDING_DIGEST_ENTRIES: JsonColumn<number[]> = {
+  column: 'journey_share_subscribers.pending_digest_entries',
+  schema: z.array(z.number().int().positive()),
+  fallback: () => [],
+};
+
 /** A journey entry's tags. */
 export const JOURNEY_ENTRY_TAGS: JsonColumn<string[]> = {
   column: 'journey_entries.tags',

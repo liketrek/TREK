@@ -836,21 +836,29 @@ export class JourneyEntriesRepository extends TrekRepository<JourneyEntries> {
 
   /** The entries of one journey that {@link listJourneysToAnnounce} found, in the journal's order. */
   async listToAnnounce(journeyId: number): Promise<JourneyEntryToAnnounce[]> {
-    return await this.kysely<JourneyEntriesDateSortKyselyDB>()
+    return await this.announceEntries(journeyId).where('announced', '=', 0).execute();
+  }
+
+  /** Entries are checked again before an email retry, since a draft or deletion takes them off the link. */
+  async listPendingDigestEntries(journeyId: number, ids: number[]): Promise<JourneyEntryToAnnounce[]> {
+    if (ids.length === 0) return [];
+    return await this.announceEntries(journeyId).where('id', 'in', ids).execute();
+  }
+
+  private announceEntries(journeyId: number) {
+    return this.kysely<JourneyEntriesDateSortKyselyDB>()
       .selectFrom('journey_entries')
       .select(['id', 'title', 'entry_date', 'location_name', 'author_id'])
       .where('journey_id', '=', journeyId)
-      .where('announced', '=', 0)
       .where('type', '!=', 'skeleton')
       .where('dismissed', '=', 0)
       .where('is_draft', '=', 0)
       .orderBy('entry_date', 'asc')
       .orderBy('sort_order', 'asc')
-      .orderBy('id', 'asc')
-      .execute();
+      .orderBy('id', 'asc');
   }
 
-  /** The digest spoke of these entries: never again, even if one goes back to a draft and returns. */
+  /** The entries were announced to the journey and added to the pending digests. */
   async markAnnounced(ids: number[]): Promise<void> {
     if (ids.length === 0) return;
     await this.kysely<JourneyEntriesDateSortKyselyDB>()

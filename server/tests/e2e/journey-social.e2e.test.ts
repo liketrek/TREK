@@ -409,7 +409,8 @@ describe('following a link by email', () => {
 });
 
 describe('the daily digest', () => {
-  const runDigest = () => withRequestContext(orm, () => app.get(JourneyDigestService, { strict: false }).run());
+  const runDigest = (now?: Date) =>
+    withRequestContext(orm, () => app.get(JourneyDigestService, { strict: false }).run(now));
   it('JSOCIAL-E2E-030: the people hear of new entries, followers get one mail, nothing is told twice', async () => {
     const send = mailWorks();
     const { owner, editor, viewer, journey } = await journeyWithPeople();
@@ -469,5 +470,47 @@ describe('the daily digest', () => {
     expect(mail.body).not.toContain('Behind the password');
     expect(mail.body).not.toContain('Furnas');
     expect(mail.cta.href).toContain(`/public/journey/${token}`);
+  });
+
+  it('JSOCIAL-E2E-032: retries waiting mail without repeating successful or in-app notifications', async () => {
+    const { owner, editor, viewer, journey } = await journeyWithPeople();
+    const send = mailWorks();
+    const token = await share(journey.id, owner.id, { allow_subscriptions: true });
+    const addresses = ['successful@example.com', 'retry@example.com'];
+    await forEachInOrder(addresses, async (email) => {
+      await request(server).post(`/api/public/journey/${token}/subscribe`).send({ email }).expect(200);
+      const follower = must(await findRow(orm, JourneyShareSubscribers, { email }));
+      await request(server)
+        .post('/api/public/journey-subscriptions/confirm')
+        .send({ token: follower.confirm_token })
+        .expect(200);
+    });
+    send.mockClear();
+    const config = vi.spyOn(mailer, 'isSmtpConfigured').mockResolvedValue(false);
+    const entry = await makeJourneyEntry(orm, journey.id, editor.id, { title: 'After the storm' });
+
+    expect(await runDigest(new Date('2030-01-01T19:00:00Z'))).toMatchObject({ journeys: 1, notified: 2, mailed: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect((await findRow(orm, JourneyEntries, { id: entry.id }))?.announced).toBe(1);
+
+    config.mockResolvedValue(true);
+    send.mockImplementation(async (to) => to === addresses[0]);
+    expect(await runDigest(new Date('2030-01-02T19:00:00Z'))).toMatchObject({ journeys: 0, notified: 0, mailed: 1 });
+    expect(send.mock.calls.map(([to]) => to)).toEqual(addresses);
+
+    send.mockClear().mockResolvedValue(true);
+    expect(await runDigest(new Date('2030-01-03T19:00:00Z'))).toMatchObject({ journeys: 0, notified: 0, mailed: 1 });
+    expect(send).toHaveBeenCalledTimes(1);
+    const [to, mail] = must(send.mock.calls[0]);
+    expect(to).toBe(addresses[1]);
+    expect(mail.body).toContain('After the storm');
+
+    send.mockClear();
+    expect(await runDigest(new Date('2030-01-04T19:00:00Z'))).toMatchObject({ journeys: 0, notified: 0, mailed: 0 });
+    expect(send).not.toHaveBeenCalled();
+    await notifications.settled();
+    expect(
+      await countRows(orm, Notifications, { recipient: viewer.id, title_key: 'notif.journey_entry_published.title' }),
+    ).toBe(1);
   });
 });

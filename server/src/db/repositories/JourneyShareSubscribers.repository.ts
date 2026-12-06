@@ -14,6 +14,7 @@ interface JourneyShareSubscriberRow {
   confirmed_at: string | null;
   unsubscribe_token: string;
   last_notified_at: string | null;
+  pending_digest_entries: string | null;
   created_at: string | null;
 }
 
@@ -108,16 +109,38 @@ export class JourneyShareSubscribersRepository extends TrekRepository<JourneySha
     return await this.nativeDelete({ id, shareToken: shareTokenId });
   }
 
-  /**
-   * The confirmed addresses of a link that got no digest since `cutoffAt`
-   * (canonical DATETIME text): at most one mail a day each.
-   */
+  /** Keeps the entry ids an address still has to hear about. */
+  async setPendingDigest(id: number, entryIds: string | null): Promise<void> {
+    await this.db()
+      .updateTable('journey_share_subscribers')
+      .set({ pending_digest_entries: entryIds })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  /** Journeys that have mail waiting for at least one recipient due a digest. */
+  async listDueJourneyIds(cutoffAt: string): Promise<number[]> {
+    const rows = await this.db()
+      .selectFrom('journey_share_subscribers as s')
+      .innerJoin('journey_share_tokens as t', 't.id', 's.share_token_id')
+      .select('t.journey_id')
+      .distinct()
+      .where('s.confirmed_at', 'is not', null)
+      .where('s.pending_digest_entries', 'is not', null)
+      .where((eb) => eb.or([eb('s.last_notified_at', 'is', null), eb('s.last_notified_at', '<', cutoffAt)]))
+      .orderBy('t.journey_id', 'asc')
+      .execute();
+    return rows.map((row) => row.journey_id);
+  }
+
+  /** Confirmed followers of a link who still have mail and are due a digest. */
   async listDue(shareTokenId: number, cutoffAt: string): Promise<JourneyShareSubscriberRow[]> {
     return await this.db()
       .selectFrom('journey_share_subscribers')
       .selectAll()
       .where('share_token_id', '=', shareTokenId)
       .where('confirmed_at', 'is not', null)
+      .where('pending_digest_entries', 'is not', null)
       .where((eb) => eb.or([eb('last_notified_at', 'is', null), eb('last_notified_at', '<', cutoffAt)]))
       .orderBy('id', 'asc')
       .execute();
@@ -128,7 +151,7 @@ export class JourneyShareSubscribersRepository extends TrekRepository<JourneySha
     if (ids.length === 0) return;
     await this.db()
       .updateTable('journey_share_subscribers')
-      .set({ last_notified_at: notifiedAt })
+      .set({ last_notified_at: notifiedAt, pending_digest_entries: null })
       .where('id', 'in', ids)
       .execute();
   }

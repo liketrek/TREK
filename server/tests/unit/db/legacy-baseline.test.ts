@@ -131,6 +131,7 @@ const UNNUMBERED = [
   'Migration20200101046630_a_journey_gathers_comments_and_followers',
   'Migration20200101046640_bahrain_flights_keep_bahrain_time',
   'Migration20200101046650_trips_can_carry_custom_tags',
+  'Migration20200101046660_a_journey_keeps_unsent_digests',
 ];
 // The last step the positional runner ever had; planLegacyBaseline refuses a
 // schema_version past it.

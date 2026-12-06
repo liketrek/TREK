@@ -15,6 +15,7 @@ export class JourneyShareSubscribers {
   unsubscribe_token!: string;
   last_notified_at?: string | null;
   created_at?: string | null;
+  pending_digest_entries?: string | null;
 }
 
 export const JourneyShareSubscribersSchema = defineEntity({
@@ -36,5 +37,6 @@ export const JourneyShareSubscribersSchema = defineEntity({
     unsubscribe_token: p.text(),
     last_notified_at: p.type(DbTimestampType).nullable(),
     created_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
+    pending_digest_entries: p.text().nullable(),
   },
 });

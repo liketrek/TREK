@@ -74,19 +74,26 @@ describe('JourneyShareSubscribersRepository', () => {
     expect(await subscribers.findByConfirmToken('nothing-like-it-0000')).toBeUndefined();
   });
 
-  it('JSUB-REPO-002: only confirmed addresses not mailed since the cutoff are due, and marking them stamps them', async () => {
-    const { link } = await linkOf();
-    await makeJourneySubscriber(t, link.id);
+  it('JSUB-REPO-002: only confirmed addresses with pending entries and no recent mail are due', async () => {
+    const { journey, link } = await linkOf();
+    await makeJourneySubscriber(t, link.id, { pending_digest_entries: '[11]' });
+    await makeJourneySubscriber(t, link.id, { confirmed_at: '2026-11-01 08:00:00' });
     const fresh = await makeJourneySubscriber(t, link.id, { confirmed_at: '2026-11-01 08:00:00' });
+    await subscribers.setPendingDigest(fresh.id, '[11]');
     const mailedLong = await makeJourneySubscriber(t, link.id, {
       confirmed_at: '2026-11-01 08:00:00',
       last_notified_at: '2026-11-28 08:00:00',
+      pending_digest_entries: '[11]',
     });
     await makeJourneySubscriber(t, link.id, {
       confirmed_at: '2026-11-01 08:00:00',
       last_notified_at: '2026-11-30 07:00:00',
+      pending_digest_entries: '[11]',
     });
+    const other = await linkOf();
+    await makeJourneySubscriber(t, other.link.id, { confirmed_at: '2026-11-01 08:00:00' });
 
+    expect(await subscribers.listDueJourneyIds('2026-11-29 12:00:00')).toEqual([journey.id]);
     const due = await subscribers.listDue(link.id, '2026-11-29 12:00:00');
     expect(due.map((s) => s.id)).toEqual([fresh.id, mailedLong.id]);
 
@@ -95,7 +102,9 @@ describe('JourneyShareSubscribersRepository', () => {
     t.clear();
     expect(await findRow(t, JourneyShareSubscribers, { id: fresh.id })).toMatchObject({
       last_notified_at: '2026-11-30 12:00:00',
+      pending_digest_entries: null,
     });
+    expect((await subscribers.listDue(link.id, '2026-12-02 12:00:00')).map((s) => s.id)).not.toContain(fresh.id);
   });
 
   it('JSUB-REPO-003: an unsubscribe link and the owner each remove one address, and only on its own link', async () => {
@@ -134,7 +143,7 @@ describe('JourneyEntriesRepository, the entries a digest speaks of', () => {
     const { user, journey } = await linkOf();
     const published = await makeJourneyEntry(t, journey.id, user.id, { title: 'Alfama', entry_date: '2026-11-02' });
     const earlier = await makeJourneyEntry(t, journey.id, user.id, { title: 'Belém', entry_date: '2026-11-01' });
-    await makeJourneyEntry(t, journey.id, user.id, { is_draft: 1 });
+    const draft = await makeJourneyEntry(t, journey.id, user.id, { is_draft: 1 });
     await makeJourneyEntry(t, journey.id, user.id, { type: 'skeleton' });
     await makeJourneyEntry(t, journey.id, user.id, { dismissed: 1 });
     await makeJourneyEntry(t, journey.id, user.id, { announced: 1 });
@@ -146,6 +155,16 @@ describe('JourneyEntriesRepository, the entries a digest speaks of', () => {
 
     await entries.markAnnounced(due.map((e) => e.id));
     await entries.markAnnounced([]);
+    const other = await linkOf();
+    const unrelated = await makeJourneyEntry(t, other.journey.id, other.user.id, { announced: 1 });
+    const pending = await entries.listPendingDigestEntries(journey.id, [
+      published.id,
+      draft.id,
+      earlier.id,
+      unrelated.id,
+    ]);
+    expect(pending.map((entry) => entry.id)).toEqual([earlier.id, published.id]);
+    expect(await entries.listPendingDigestEntries(journey.id, [])).toEqual([]);
     expect(await entries.listToAnnounce(journey.id)).toEqual([]);
     expect(await entries.listJourneysToAnnounce()).toEqual([]);
   });

@@ -12,4 +12,5 @@ export interface JourneyShareSubscribersTable {
   unsubscribe_token: string;
   last_notified_at: InsertOptional<string | null>;
   created_at: InsertOptional<string | null>;
+  pending_digest_entries: InsertOptional<string | null>;
 }
