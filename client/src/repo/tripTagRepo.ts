@@ -2,6 +2,7 @@ import type { Tag, TripTagCreateRequest, TripTagListResponse, TripTagUpdateReque
 
 import { tripTagsApi } from '../api/tripTags';
 import { cachedTripTags, cacheTripTags } from '../db/cacheTripTags';
+import { trackAccountRequest } from '../sync/authGate';
 import { withTripTag } from '../utils/placeTags';
 import { requireOnline } from './onlineOnly';
 import { onlineThenCache } from './withOfflineFallback';
@@ -15,10 +16,12 @@ import { onlineThenCache } from './withOfflineFallback';
  */
 export const tripTagRepo = {
   async list(tripId: number | string): Promise<TripTagListResponse> {
+    const isCurrent = trackAccountRequest();
     const id = Number(tripId);
     return onlineThenCache(
       async () => {
         const result = await tripTagsApi.list(id);
+        if (!isCurrent()) throw new Error('Account changed.');
         await cacheTripTags(id, result.tags);
         return result;
       },

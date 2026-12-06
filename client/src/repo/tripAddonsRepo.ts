@@ -2,6 +2,7 @@ import { tripAddonsResponseSchema, type TripAddon } from '@trek/shared';
 
 import { tripAddonsApi } from '../api/tripAddons';
 import { offlineDb } from '../db/offlineDb';
+import { trackAccountRequest } from '../sync/authGate';
 import { requireOnline } from './onlineOnly';
 import { onlineThenCache } from './withOfflineFallback';
 
@@ -29,10 +30,12 @@ async function keep(tripId: number, addons: TripAddon[], cacheName: string): Pro
  */
 export const tripAddonsRepo = {
   async list(tripId: number): Promise<TripAddon[]> {
+    const isCurrent = trackAccountRequest();
     const cacheName = offlineDb.name;
     return onlineThenCache(
       async () => {
         const { addons } = tripAddonsResponseSchema.parse(await tripAddonsApi.list(tripId));
+        if (!isCurrent()) throw new Error('Account changed.');
         await keep(tripId, addons, cacheName);
         return addons;
       },

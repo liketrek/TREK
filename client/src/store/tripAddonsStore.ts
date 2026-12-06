@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import { addListener, removeListener } from '../api/websocket';
 import { tripAddonsRepo } from '../repo/tripAddonsRepo';
+import { trackAccountRequest } from '../sync/authGate';
 import { tripAddonEnabled } from '../utils/tripAddons';
 import { instanceAddonOn, useAddonStore } from './addonStore';
 import { useAuthStore } from './authStore';
@@ -55,6 +56,7 @@ export const useTripAddonsStore = create<TripAddonsState>((set, get) => ({
     const key = keyOf(tripId);
     const before = get().trips[key];
     if (before?.status === 'loading') return reading.get(key) ?? Promise.resolve(before.addons);
+    const isCurrent = trackAccountRequest();
     const read = (async () => {
       const rev = (before?.rev ?? 0) + 1;
       set((state) => ({
@@ -70,7 +72,7 @@ export const useTripAddonsStore = create<TripAddonsState>((set, get) => ({
       // A push that landed meanwhile is newer than this answer and stays, in the
       // store and in the device's copy the answer was written over.
       if (current && current.rev !== rev) {
-        if (addons && current.addons)
+        if (isCurrent() && addons && current.addons)
           void tripAddonsRepo.remember(tripId, current.addons).catch(() => {
             // The device copy stays one answer behind until the next read of this trip writes it.
             return undefined;

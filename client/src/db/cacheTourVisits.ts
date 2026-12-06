@@ -10,9 +10,10 @@ function rowOf(tripId: number, visit: TourVisit): CachedTourStationVisit {
  * lists go, so a stop taken back on another device does not come back offline.
  */
 export async function replaceTripVisits(tripId: number, visits: readonly TourVisit[]): Promise<void> {
-  await offlineDb.transaction('rw', offlineDb.tourStationVisits, async () => {
-    await offlineDb.tourStationVisits.where('trip_id').equals(tripId).delete();
-    await offlineDb.tourStationVisits.bulkPut(visits.map((visit) => rowOf(tripId, visit)));
+  const visitsTable = offlineDb.tourStationVisits;
+  await offlineDb.transaction('rw', visitsTable, async () => {
+    await visitsTable.where('trip_id').equals(tripId).delete();
+    await visitsTable.bulkPut(visits.map((visit) => rowOf(tripId, visit)));
   });
 }
 

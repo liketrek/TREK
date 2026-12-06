@@ -11,8 +11,8 @@
  * trip's area actually changes. A trip to Rostock costs roughly a megabyte.
  */
 import { mapsApi } from '../api/client'
-import { isAuthed } from './authGate'
-import { offlineDb, type CachedAreaPlace } from '../db/offlineDb'
+import { trackSyncSession } from './authGate'
+import { offlineDb, type CachedAreaPlace, type SyncMeta } from '../db/offlineDb'
 import type { Place } from '../types'
 import { computeBbox } from './tilePrefetcher'
 
@@ -95,6 +95,38 @@ function toCached(tripId: number, r: AreaRecord, now: number): CachedAreaPlace |
   }
 }
 
+async function storeTripArea(
+  tripId: number,
+  key: string,
+  rows: CachedAreaPlace[],
+  meta: SyncMeta | undefined,
+  isCurrent: () => boolean,
+): Promise<number> {
+  // Replace rather than merge: the area moved, and rows from the old one are
+  // places the trip is no longer near. Keeping them would make an offline
+  // search answer with the last city.
+  const areaPlaces = offlineDb.areaPlaces
+  await offlineDb.transaction('rw', areaPlaces, async () => {
+    await areaPlaces.where('tripId').equals(tripId).delete()
+    if (rows.length) await areaPlaces.bulkPut(rows)
+  })
+
+  // Written whether or not a sync row exists yet. Skipping it when there is
+  // none left the fingerprint unwritten for a trip cached before its first
+  // sync, so the next run re-downloaded the same area for nothing.
+  if (!isCurrent()) return 0
+  await offlineDb.syncMeta.put({
+    tripId,
+    lastSyncedAt: meta?.lastSyncedAt ?? 0,
+    status: meta?.status ?? 'idle',
+    tilesBbox: meta?.tilesBbox ?? null,
+    filesCachedCount: meta?.filesCachedCount ?? 0,
+    ...meta,
+    areaPlacesKey: key,
+  })
+  return rows.length
+}
+
 /**
  * Cache the area around a trip. Safe to call on every sync.
  *
@@ -108,12 +140,15 @@ export async function prefetchPlacesForTrip(
   places: Place[],
   force = false,
 ): Promise<number> {
+  const isCurrent = trackSyncSession()
+  if (!isCurrent()) return 0
   const raw = computeBbox(places, AREA_PADDING)
   if (!raw) return 0
   const bbox = clampSpan(raw)
 
   const key = bboxKey(bbox)
   const meta = await offlineDb.syncMeta.get(tripId)
+  if (!isCurrent()) return 0
   const stored = meta?.areaPlacesKey
   if (!force && stored === key) return 0
 
@@ -121,44 +156,20 @@ export async function prefetchPlacesForTrip(
     const area = await mapsApi.area(bbox, AREA_PLACE_LIMIT)
     if (area.unavailable) return 0
 
-    // Checked after the await, not only before it: the area request has a long
-    // timeout, and a logout in the meantime deletes the user's database and
-    // repoints the handle at the anonymous one. Writing then would seed one
-    // person's trip area into the next person's offline search — the same
-    // reason cacheFilesForTrip and the tile prefetch re-check here.
-    if (!isAuthed()) return 0
+    if (!isCurrent()) return 0
 
     const now = Date.now()
     const rows = (area.results || [])
       .map((r) => toCached(tripId, r as AreaRecord, now))
       .filter((r): r is CachedAreaPlace => r !== null)
 
-    // Replace rather than merge: the area moved, and rows from the old one are
-    // places the trip is no longer near. Keeping them would make an offline
-    // search answer with the last city.
-    await offlineDb.transaction('rw', offlineDb.areaPlaces, async () => {
-      await offlineDb.areaPlaces.where('tripId').equals(tripId).delete()
-      if (rows.length) await offlineDb.areaPlaces.bulkPut(rows)
-    })
-
-    // Written whether or not a sync row exists yet. Skipping it when there is
-    // none left the fingerprint unwritten for a trip cached before its first
-    // sync, so the next run re-downloaded the same area for nothing.
-    await offlineDb.syncMeta.put({
-      tripId,
-      lastSyncedAt: meta?.lastSyncedAt ?? 0,
-      status: meta?.status ?? 'idle',
-      tilesBbox: meta?.tilesBbox ?? null,
-      filesCachedCount: meta?.filesCachedCount ?? 0,
-      ...meta,
-      areaPlacesKey: key,
-    })
-    if (rows.length) {
+    const storedCount = await storeTripArea(tripId, key, rows, meta, isCurrent)
+    if (storedCount) {
       console.info(
-        `[placePrefetch] trip ${tripId}: cached ${rows.length} places${area.truncated ? ' (area trimmed)' : ''}`,
+        `[placePrefetch] trip ${tripId}: cached ${storedCount} places${area.truncated ? ' (area trimmed)' : ''}`,
       )
     }
-    return rows.length
+    return storedCount
   } catch (err) {
     console.warn('[placePrefetch] skipped:', (err as Error).message)
     return 0

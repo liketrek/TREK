@@ -34,6 +34,12 @@ export function trackAccountRequest(): () => boolean {
   return () => revision === accountRevision
 }
 
+/** Checks both the active sync gate and the starting session. */
+export function trackSyncSession(): () => boolean {
+  const isCurrent = trackAccountRequest()
+  return () => isAuthed() && isCurrent()
+}
+
 export function onSessionAccountChange(listener: (previous: number | null) => void): void {
   accountListeners.add(listener)
 }

@@ -9,7 +9,8 @@ import { offlineDb, type CachedTour } from './offlineDb';
  * Safe inside a Dexie transaction that holds the tours table.
  */
 export async function cacheTourAnswer(tripId: number, answer: TourCreateResponse): Promise<CachedTour> {
-  const previous = await offlineDb.tours.get(answer.tour.place_id);
+  const tours = offlineDb.tours;
+  const previous = await tours.get(answer.tour.place_id);
   const provenance = answer.provenance ?? previous?.provenance;
   // Only a paddle tour has a checklist; a tour that stopped being one drops it.
   const check = answer.tour.tour_type === 'kayak' ? (answer.obstacle_check ?? previous?.obstacle_check) : undefined;
@@ -25,6 +26,6 @@ export async function cacheTourAnswer(tripId: number, answer: TourCreateResponse
     ...(activities ? { activities } : {}),
     ...(packingLink !== undefined ? { packing_link: packingLink } : {}),
   };
-  await offlineDb.tours.put(row);
+  await tours.put(row);
   return row;
 }

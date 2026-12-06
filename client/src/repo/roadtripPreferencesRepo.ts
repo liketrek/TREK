@@ -1,6 +1,7 @@
 import { roadtripPreferencesResponseSchema, roadtripPreferencesUpdateSchema, type RoadtripPreferences } from '@trek/shared'
 import { apiClient } from '../api/client'
 import { offlineDb } from '../db/offlineDb'
+import { trackAccountRequest } from '../sync/authGate'
 import { generateUUID, mutationQueue } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { onlineThenCache } from './withOfflineFallback'
@@ -19,10 +20,11 @@ const writes = new Map<number, Promise<RoadtripPreferences>>()
 
 export const roadtripPreferencesRepo = {
   async read(tripId: number): Promise<RoadtripPreferences> {
+    const isCurrent = trackAccountRequest()
     const cacheName = offlineDb.name
     return onlineThenCache(async () => {
       const fetched = await apiClient.get(`/trips/${tripId}/roadtrip/preferences`)
-      if (offlineDb.name !== cacheName) throw new Error('Account changed.')
+      if (!isCurrent() || offlineDb.name !== cacheName) throw new Error('Account changed.')
       const saved = roadtripPreferencesResponseSchema.parse(fetched.data)
       await offlineDb.roadtripPreferences.put(saved)
       return cachedRoadtripPreferences(tripId)

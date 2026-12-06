@@ -10,6 +10,7 @@ import { tourGpxExportApi } from '../api/tourGpxExport'
 import { tourObstacleReviewsApi } from '../api/tourObstacleReviews'
 import { cacheTourAnswer } from '../db/cacheTour'
 import { offlineDb, replaceTripTours, type CachedTour } from '../db/offlineDb'
+import { trackAccountRequest } from '../sync/authGate'
 import { mutationQueue, generateUUID, nextTempId } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { applyObstacleOps } from './obstacleCheckLocal'
@@ -180,9 +181,11 @@ export const tourRepo = {
   },
 
   async detail(tripId: number | string, placeId: number, signal?: AbortSignal): Promise<TourDetailResponse> {
+    const isCurrent = trackAccountRequest()
     return onlineThenCache(
       async () => {
         const result = await toursApi.detail(tripId, placeId, signal)
+        if (!isCurrent()) throw new Error('Account changed.')
         await cacheTourAnswer(Number(tripId), result)
         return result
       },

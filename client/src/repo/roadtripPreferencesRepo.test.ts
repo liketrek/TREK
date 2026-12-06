@@ -3,14 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { roadtripPreferencesRepo } from './roadtripPreferencesRepo'
 import { offlineDb, clearAll } from '../db/offlineDb'
 import { isEffectivelyOffline } from '../sync/networkMode'
+import { setAuthed } from '../sync/authGate'
 import { mutationQueue } from '../sync/mutationQueue'
 import { apiClient } from '../api/client'
 
 vi.mock('../sync/networkMode', () => ({ isEffectivelyOffline: vi.fn(() => true) }))
-vi.mock('../sync/authGate', () => ({ isAuthed: () => true }))
 vi.mock('../api/client', () => ({ apiClient: { get: vi.fn(), put: vi.fn(), request: vi.fn() } }))
 
 beforeEach(async () => {
+  setAuthed(true)
   await clearAll()
   vi.clearAllMocks()
   vi.mocked(isEffectivelyOffline).mockReturnValue(true)

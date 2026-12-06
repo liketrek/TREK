@@ -680,17 +680,16 @@ function keptActivities(previous: CachedTour | undefined, tour: TourListItem): P
  * must not open offline with the old ones.
  */
 export async function replaceTripTours(tripId: number, tours: TourListItem[]): Promise<void> {
-  await offlineDb.transaction('rw', offlineDb.tours, async () => {
-    const cached = new Map(
-      (await offlineDb.tours.where('trip_id').equals(tripId).toArray()).map((t) => [t.place_id, t])
-    );
+  const toursTable = offlineDb.tours;
+  await offlineDb.transaction('rw', toursTable, async () => {
+    const cached = new Map((await toursTable.where('trip_id').equals(tripId).toArray()).map((t) => [t.place_id, t]));
     const keep = new Set(tours.map((t) => t.place_id));
-    await offlineDb.tours
+    await toursTable
       .where('trip_id')
       .equals(tripId)
       .filter((t) => t.place_id > 0 && !keep.has(t.place_id))
       .delete();
-    await offlineDb.tours.bulkPut(
+    await toursTable.bulkPut(
       tours.map((tour) => {
         const previous = cached.get(tour.place_id);
         const sameRoute =
@@ -717,14 +716,15 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
 export async function upsertTripMembers(tripId: number, members: TripMember[]): Promise<void> {
   const rows: CachedTripMember[] = members.map((m) => ({ ...m, tripId }));
   const keep = new Set(rows.map((r) => r.id));
-  await offlineDb.transaction('rw', offlineDb.tripMembers, async () => {
+  const membersTable = offlineDb.tripMembers;
+  await offlineDb.transaction('rw', membersTable, async () => {
     // A member who left the trip leaves the cached list too.
-    await offlineDb.tripMembers
+    await membersTable
       .where('tripId')
       .equals(tripId)
       .filter((m) => !keep.has(m.id))
       .delete();
-    await offlineDb.tripMembers.bulkPut(rows);
+    await membersTable.bulkPut(rows);
   });
 }
 
@@ -817,7 +817,8 @@ export async function enforceBlobBudget(
   maxCount = BLOB_CACHE_MAX_ENTRIES,
   maxBytes = BLOB_CACHE_MAX_BYTES
 ): Promise<void> {
-  const entries = await offlineDb.blobCache.orderBy('cachedAt').toArray();
+  const blobCache = offlineDb.blobCache;
+  const entries = await blobCache.orderBy('cachedAt').toArray();
   let count = entries.length;
   let totalBytes = entries.reduce((sum, e) => sum + (e.bytes ?? 0), 0);
   if (count <= maxCount && totalBytes <= maxBytes) return;
@@ -829,7 +830,7 @@ export async function enforceBlobBudget(
     totalBytes -= e.bytes ?? 0;
     count -= 1;
   }
-  if (toDelete.length) await offlineDb.blobCache.bulkDelete(toDelete);
+  if (toDelete.length) await blobCache.bulkDelete(toDelete);
 }
 
 // ── Eviction / cleanup ────────────────────────────────────────────────────────
@@ -847,59 +848,60 @@ export async function enforceBlobBudget(
  * intentionally drops everything.
  */
 export async function clearTripData(tripId: number): Promise<void> {
-  await offlineDb.transaction(
+  const db = _db;
+  await db.transaction(
     'rw',
     [
-      offlineDb.days,
-      offlineDb.places,
-      offlineDb.packingItems,
-      offlineDb.todoItems,
-      offlineDb.budgetItems,
-      offlineDb.reservations,
-      offlineDb.tripFiles,
-      offlineDb.accommodations,
-      offlineDb.tripMembers,
-      offlineDb.syncMeta,
-      offlineDb.blobCache,
-      offlineDb.areaPlaces,
-      offlineDb.roadtripPreferences,
-      offlineDb.tours,
-      offlineDb.budgetSettlements,
-      offlineDb.ferrataTiles,
-      offlineDb.tourStationVisits,
-      offlineDb.tourDrafts,
-      offlineDb.tripTags,
-      offlineDb.tripAddons,
+      db.days,
+      db.places,
+      db.packingItems,
+      db.todoItems,
+      db.budgetItems,
+      db.reservations,
+      db.tripFiles,
+      db.accommodations,
+      db.tripMembers,
+      db.syncMeta,
+      db.blobCache,
+      db.areaPlaces,
+      db.roadtripPreferences,
+      db.tours,
+      db.budgetSettlements,
+      db.ferrataTiles,
+      db.tourStationVisits,
+      db.tourDrafts,
+      db.tripTags,
+      db.tripAddons,
     ],
     async () => {
-      await offlineDb.roadtripPreferences.delete(tripId);
-      await offlineDb.tourDrafts.delete(tripId);
-      await offlineDb.tripTags.delete(tripId);
-      await offlineDb.tripAddons.delete(tripId);
-      await offlineDb.budgetSettlements.delete(tripId);
-      await offlineDb.days.where('trip_id').equals(tripId).delete();
-      await offlineDb.places.where('trip_id').equals(tripId).delete();
-      await offlineDb.packingItems.where('trip_id').equals(tripId).delete();
-      await offlineDb.todoItems.where('trip_id').equals(tripId).delete();
-      await offlineDb.budgetItems.where('trip_id').equals(tripId).delete();
-      await offlineDb.reservations.where('trip_id').equals(tripId).delete();
-      await offlineDb.tripFiles.where('trip_id').equals(tripId).delete();
-      await offlineDb.accommodations.where('trip_id').equals(tripId).delete();
-      await offlineDb.tours.where('trip_id').equals(tripId).delete();
-      await offlineDb.tourStationVisits.where('trip_id').equals(tripId).delete();
-      await offlineDb.tripMembers.where('tripId').equals(tripId).delete();
-      await offlineDb.syncMeta.where('tripId').equals(tripId).delete();
-      await offlineDb.blobCache.where('tripId').equals(tripId).delete();
+      await db.roadtripPreferences.delete(tripId);
+      await db.tourDrafts.delete(tripId);
+      await db.tripTags.delete(tripId);
+      await db.tripAddons.delete(tripId);
+      await db.budgetSettlements.delete(tripId);
+      await db.days.where('trip_id').equals(tripId).delete();
+      await db.places.where('trip_id').equals(tripId).delete();
+      await db.packingItems.where('trip_id').equals(tripId).delete();
+      await db.todoItems.where('trip_id').equals(tripId).delete();
+      await db.budgetItems.where('trip_id').equals(tripId).delete();
+      await db.reservations.where('trip_id').equals(tripId).delete();
+      await db.tripFiles.where('trip_id').equals(tripId).delete();
+      await db.accommodations.where('trip_id').equals(tripId).delete();
+      await db.tours.where('trip_id').equals(tripId).delete();
+      await db.tourStationVisits.where('trip_id').equals(tripId).delete();
+      await db.tripMembers.where('tripId').equals(tripId).delete();
+      await db.syncMeta.where('tripId').equals(tripId).delete();
+      await db.blobCache.where('tripId').equals(tripId).delete();
       // The cached places around this trip's area go with it. They are searched
       // across every trip, so leaving them behind kept a switched-off trip
       // answering offline searches — and nothing else ever deleted them, so they
       // accumulated for the life of the install.
-      await offlineDb.areaPlaces.where('tripId').equals(tripId).delete();
-      await offlineDb.ferrataTiles.where('tripId').equals(tripId).delete();
+      await db.areaPlaces.where('tripId').equals(tripId).delete();
+      await db.ferrataTiles.where('tripId').equals(tripId).delete();
     }
   );
   // Remove the trip row itself outside the transaction since it's a separate table
-  await offlineDb.trips.delete(tripId);
+  await db.trips.delete(tripId);
 }
 
 /** Wipe the entire offline database (called on logout). */
