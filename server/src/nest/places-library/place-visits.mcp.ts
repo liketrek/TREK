@@ -1,10 +1,12 @@
 import { ADDON_IDS } from '../../addons';
+import { canRead } from '../../mcp/scopes';
 import { McpController, Tool, TOOL_ANNOTATIONS_READONLY, ok, type McpContext } from '../../nest-mcp';
 import { addonGate } from '../addons/addon-gate';
 import { AddonsService } from '../addons/addons.service';
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import { PlaceMediaService } from './place-media.service';
 import { PlaceVisitsService } from './place-visits.service';
+import { librarySources } from './places-library.mcp';
 import type { LibraryUser } from './places-library.service';
 import {
   idSchema,
@@ -61,7 +63,12 @@ export class PlaceVisitsMcp {
     access: { group: 'places', mode: 'read' },
   })
   async getPlaceVisitHistory(input: PlaceVisitsForPlaceQuery, ctx: McpContext) {
-    return ok(await this.visits.forPlace(await this.user(ctx.userId), input.kind, input.id));
+    return ok(
+      await this.visits.forPlace(await this.user(ctx.userId), input.kind, input.id, {
+        trips: true,
+        lists: canRead(ctx.scopes, 'collections'),
+      }),
+    );
   }
 
   @Tool({
@@ -85,6 +92,12 @@ export class PlaceVisitsMcp {
     access: { group: 'collections', mode: 'read' },
   })
   async getLibraryPlaceMedia(input: PlacesLibraryDetailRequest, ctx: McpContext) {
-    return ok(await this.media.media(await this.user(ctx.userId), input.kind, input.id));
+    return ok(
+      await this.media.media(await this.user(ctx.userId), input.kind, input.id, {
+        sources: librarySources(ctx.scopes),
+        journey: canRead(ctx.scopes, 'journey'),
+        files: canRead(ctx.scopes, 'files'),
+      }),
+    );
   }
 }

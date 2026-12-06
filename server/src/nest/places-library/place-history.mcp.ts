@@ -5,6 +5,7 @@ import { addonGate } from '../addons/addon-gate';
 import { AddonsService } from '../addons/addons.service';
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import { PlaceHistoryService } from './place-history.service';
+import { librarySources } from './places-library.mcp';
 import {
   PLACE_HISTORY_PAGE_DEFAULT,
   PLACE_HISTORY_PAGE_MAX,
@@ -39,10 +40,16 @@ export class PlaceHistoryMcp {
   async getLibraryPlaceHistory(input: PlaceHistoryRequest, ctx: McpContext) {
     const role = (await this.guards.isAdminUser(ctx.userId)) ? 'admin' : 'user';
     return ok(
-      await this.history.history({ id: ctx.userId, role }, input.kind, input.id, {
-        cursor: input.cursor,
-        limit: input.limit,
-      }),
+      await this.history.history(
+        { id: ctx.userId, role },
+        input.kind,
+        input.id,
+        {
+          cursor: input.cursor,
+          limit: input.limit,
+        },
+        librarySources(ctx.scopes),
+      ),
     );
   }
 }

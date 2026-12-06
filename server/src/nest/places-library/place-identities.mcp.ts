@@ -33,9 +33,10 @@ import {
 } from '@trek/shared';
 
 /** The own places group trips and lists, so a token reads trips and lists. */
-const readsTripsAndLists = (ctx: McpContext) => canRead(ctx.scopes, 'collections') && canReadTrips(ctx.scopes);
+const readsTripsAndLists = (ctx: McpContext) =>
+  canRead(ctx.scopes, 'collections') && canReadTrips(ctx.scopes) && canRead(ctx.scopes, 'places');
 /** Changing them writes only the user's own grouping, under the lists' write scope. */
-const writesOwnPlaces = (ctx: McpContext) => canWrite(ctx.scopes, 'collections') && canReadTrips(ctx.scopes);
+const writesOwnPlaces = (ctx: McpContext) => canWrite(ctx.scopes, 'collections') && readsTripsAndLists(ctx);
 
 const OWN_ONLY =
   'Only your own view of All places changes: no trip place and no saved place is renamed, moved or deleted, and no one else sees it.';

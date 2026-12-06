@@ -24,6 +24,10 @@ const PAGE_CHARS = 30_000;
 /** The list reads trips and lists alike, so a token needs to read both. */
 const readsTripsAndLists = (ctx: McpContext) => canRead(ctx.scopes, 'collections') && canReadTrips(ctx.scopes);
 
+export function librarySources(scopes: McpContext['scopes']) {
+  return { trips: canReadTrips(scopes) && canRead(scopes, 'places'), lists: canRead(scopes, 'collections') };
+}
+
 /**
  * PLC-07/PLC-08 "All places" over the same service and the same checks as
  * REST: the lists and trips the user can open, read anew for every call.
@@ -50,7 +54,12 @@ export class PlacesLibraryMcp {
     access: readsTripsAndLists,
   })
   async listAllPlaces(input: PlacesLibraryQuery, ctx: McpContext) {
-    return okCompact(await this.library.list(await this.user(ctx.userId), input, { maxChars: PAGE_CHARS }));
+    return okCompact(
+      await this.library.list(await this.user(ctx.userId), input, {
+        maxChars: PAGE_CHARS,
+        sources: librarySources(ctx.scopes),
+      }),
+    );
   }
 
   @Tool({
@@ -63,6 +72,11 @@ export class PlacesLibraryMcp {
     access: readsTripsAndLists,
   })
   async getLibraryPlace(input: PlacesLibraryDetailRequest, ctx: McpContext) {
-    return ok(await this.library.detail(await this.user(ctx.userId), input.kind, input.id));
+    return ok(
+      await this.library.detail(await this.user(ctx.userId), input.kind, input.id, {
+        sources: librarySources(ctx.scopes),
+        bookings: canRead(ctx.scopes, 'reservations'),
+      }),
+    );
   }
 }

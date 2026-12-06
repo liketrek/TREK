@@ -112,11 +112,11 @@ describe('PlaceIdentitiesMcp', () => {
       'mergeLibraryPlaces',
       'undoLibraryMerge',
     ]) {
-      expect(allowed(name, ['collections:write', 'trips:read'])).toBe(true);
+      expect(allowed(name, ['collections:write', 'trips:read', 'places:read'])).toBe(true);
       expect(allowed(name, ['collections:read', 'trips:read'])).toBe(false);
       expect(options(name).annotations?.readOnlyHint).not.toBe(true);
     }
-    expect(allowed('listLibraryDuplicates', ['collections:read', 'trips:read'])).toBe(true);
+    expect(allowed('listLibraryDuplicates', ['collections:read', 'trips:read', 'places:read'])).toBe(true);
     expect(allowed('listLibraryDuplicates', ['collections:read'])).toBe(false);
     expect(options('listLibraryDuplicates').annotations).toMatchObject({ readOnlyHint: true });
   });

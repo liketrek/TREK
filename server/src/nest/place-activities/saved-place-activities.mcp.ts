@@ -27,7 +27,10 @@ const readsList = (ctx: McpContext) => canRead(ctx.scopes, 'collections');
 const writesList = (ctx: McpContext) => canWrite(ctx.scopes, 'collections');
 /** An entry of All places spans trips (with their bookings) and lists. */
 const readsEntry = (ctx: McpContext) =>
-  canRead(ctx.scopes, 'collections') && canReadTrips(ctx.scopes) && canRead(ctx.scopes, 'reservations');
+  canRead(ctx.scopes, 'collections') &&
+  canReadTrips(ctx.scopes) &&
+  canRead(ctx.scopes, 'places') &&
+  canRead(ctx.scopes, 'reservations');
 
 const savedPlaceInput = { collection_place_id: idSchema };
 const savedLinkInput = { ...savedPlaceInput, ...savedPlaceActivityLinkRequestSchema.shape };

@@ -56,9 +56,15 @@ export interface LibraryReach {
   collectionIds: number[];
 }
 
+export interface LibrarySources {
+  trips: boolean;
+  lists: boolean;
+}
+
 interface LibraryListOptions {
   /** End a page early once its entries run this long as JSON (the assistant cuts long tool answers). */
   maxChars?: number;
+  sources?: LibrarySources;
 }
 
 export const placeNotFound = () => notFound('Place not found');
@@ -119,7 +125,7 @@ export class PlacesLibraryService {
     if (query.cursor !== undefined && after === null) {
       throw badRequest('Invalid cursor: pass the next_cursor of the page before');
     }
-    const reach = await this.reach(user.id);
+    const reach = await this.reach(user.id, options.sources);
     const arms = armsFor(reach, query);
     const match: LibraryMatch = {
       search: query.q ? query.q : null,
@@ -170,8 +176,13 @@ export class PlacesLibraryService {
   }
 
   /** One entry, opened from the trip place or the saved place `id`, with what each origin keeps. */
-  async detail(user: LibraryUser, kind: PlacesLibraryKind, id: number): Promise<PlacesLibraryDetailResponse> {
-    const reach = await this.reach(user.id);
+  async detail(
+    user: LibraryUser,
+    kind: PlacesLibraryKind,
+    id: number,
+    options: { sources?: LibrarySources; bookings?: boolean } = {},
+  ): Promise<PlacesLibraryDetailResponse> {
+    const reach = await this.reach(user.id, options.sources);
     const anchor = await this.repo.anchorOfUse(armsOfReach(reach), fromListOf(kind), id);
     if (anchor === null) throw placeNotFound();
     const rows = (await this.rows(reach, [anchor]))[0];
@@ -183,14 +194,14 @@ export class PlacesLibraryService {
     const [rating] = await this.ratingsOf(user.id, [rows]);
     return {
       entry: { ...entry, ...summary, tags: tags ?? [], rating },
-      details: await this.details(user.id, rows, access),
+      details: await this.details(user.id, rows, access, options.bookings ?? true),
     };
   }
 
   /** The trips and lists the user reaches right now. */
-  async reach(userId: number): Promise<LibraryReach> {
-    const tripIds = await this.membership.listAccessibleTripIds(userId);
-    const collectionIds = await this.collections.accessibleCollectionIds(userId);
+  async reach(userId: number, sources: LibrarySources = { trips: true, lists: true }): Promise<LibraryReach> {
+    const tripIds = sources.trips ? await this.membership.listAccessibleTripIds(userId) : [];
+    const collectionIds = sources.lists ? await this.collections.accessibleCollectionIds(userId) : [];
     return { userId, tripIds, collectionIds };
   }
 
@@ -323,14 +334,19 @@ export class PlacesLibraryService {
    * the origin: the trip's place_edit, a list role but viewer. A trip offers its
    * own tags plus any older personal tag the place still carries.
    */
-  private async details(userId: number, rows: EntryRows, access: OriginAccess): Promise<PlacesLibraryDetail[]> {
+  private async details(
+    userId: number,
+    rows: EntryRows,
+    access: OriginAccess,
+    bookings: boolean,
+  ): Promise<PlacesLibraryDetail[]> {
     const details: PlacesLibraryDetail[] = [];
     if (rows.trips.length > 0) {
       const placeIds = rows.trips.map((row) => row.id);
       const notes = new Map((await this.kept.tripPlaceNotes(placeIds)).map((row) => [row.id, row.notes]));
       const ratings = groupBy(await this.kept.tripPlaceRatings(placeIds), (row) => row.target_id);
       const days = groupBy(await this.kept.plannedDays(placeIds), (row) => row.place_id);
-      const booked = await this.kept.bookedPlaces(placeIds);
+      const booked = bookings ? await this.kept.bookedPlaces(placeIds) : { stays: [], bookings: [] };
       const tags = groupBy(await this.kept.tripPlaceTags(placeIds), (row) => row.place_id);
       const tripTags = tagsByOwner(await this.kept.tripTags([...new Set(rows.trips.map((row) => row.trip_id))]));
       for (const row of rows.trips) {

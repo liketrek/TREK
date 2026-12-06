@@ -4,7 +4,13 @@ import { TripAccessService } from '../trip-membership/trip-access.service';
 import { PlaceVisitsReaderService } from './place-visits-reader.service';
 import { collapseVisits, uniqueIds, visitsOfEntry } from './place-visits.helpers';
 import { entryKey, type EntryRows } from './places-library.helpers';
-import { PlacesLibraryService, placeNotFound, type LibraryReach, type LibraryUser } from './places-library.service';
+import {
+  PlacesLibraryService,
+  placeNotFound,
+  type LibraryReach,
+  type LibrarySources,
+  type LibraryUser,
+} from './places-library.service';
 import { Injectable } from '@nestjs/common';
 import {
   PLACE_VISITS_PAGE_DEFAULT,
@@ -37,8 +43,13 @@ export class PlaceVisitsService {
    * or a saved place: every day at one of the entry's trip places, newest
    * first, the same ones the entry counts.
    */
-  async forPlace(user: LibraryUser, kind: PlacesLibraryKind, id: number): Promise<PlaceVisitsForPlaceResponse> {
-    const reach = await this.library.reach(user.id);
+  async forPlace(
+    user: LibraryUser,
+    kind: PlacesLibraryKind,
+    id: number,
+    sources?: LibrarySources,
+  ): Promise<PlaceVisitsForPlaceResponse> {
+    const reach = await this.library.reach(user.id, sources);
     const anchor = await this.library.anchorOfUse(reach, kind, id);
     if (anchor === null) throw placeNotFound();
     const [rows] = await this.library.rows(reach, [anchor]);

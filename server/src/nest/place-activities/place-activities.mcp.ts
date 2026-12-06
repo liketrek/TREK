@@ -1,4 +1,4 @@
-import { canRead, canWrite } from '../../mcp/scopes';
+import { canRead, canReadTrips, canWrite } from '../../mcp/scopes';
 import {
   McpController,
   Tool,
@@ -8,10 +8,11 @@ import {
   ok,
   type McpContext,
 } from '../../nest-mcp';
+import { forbidden } from '../common/domain-error';
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import { tripActivityTargetOf } from './place-activities.helpers';
 import { PlaceActivitiesService } from './place-activities.service';
-import { idSchema, tripPlaceActivityLinkRequestSchema } from '@trek/shared';
+import { idSchema, tripPlaceActivityLinkRequestSchema, type PlaceActivityCandidate } from '@trek/shared';
 
 /** Reading a place's activities reads its places and its bookings. */
 const readsActivities = (ctx: McpContext) => canRead(ctx.scopes, 'places') && canRead(ctx.scopes, 'reservations');
@@ -23,6 +24,10 @@ const tripLinkInput = { ...tripPlaceInput, ...tripPlaceActivityLinkRequestSchema
 
 type TripPlaceInput = { tripId: number; placeId: number };
 type TripLinkInput = TripPlaceInput & { reservation_id?: number; tour_id?: number };
+
+function readableActivities<T extends PlaceActivityCandidate>(items: T[], ctx: McpContext): T[] {
+  return canReadTrips(ctx.scopes) ? items : items.filter((item) => item.type !== 'tour');
+}
 
 /** What every activity carries, shared with the list tools in saved-place-activities.mcp.ts. */
 export const ACTIVITY_FIELDS =
@@ -49,7 +54,8 @@ export class PlaceActivitiesMcp {
   })
   async listPlaceActivities({ tripId, placeId }: TripPlaceInput, ctx: McpContext) {
     const { role } = await this.guards.tripWriter(tripId, ctx.userId);
-    return ok(await this.activities.tripPlace(tripId, placeId, { id: ctx.userId, role }));
+    const res = await this.activities.tripPlace(tripId, placeId, { id: ctx.userId, role });
+    return ok({ ...res, activities: readableActivities(res.activities, ctx) });
   }
 
   @Tool({
@@ -62,7 +68,8 @@ export class PlaceActivitiesMcp {
   })
   async listPlaceActivityCandidates({ tripId, placeId }: TripPlaceInput, ctx: McpContext) {
     const { role } = await this.guards.tripWriter(tripId, ctx.userId);
-    return ok(await this.activities.tripCandidates(tripId, placeId, { id: ctx.userId, role }));
+    const res = await this.activities.tripCandidates(tripId, placeId, { id: ctx.userId, role });
+    return ok({ candidates: readableActivities(res.candidates, ctx) });
   }
 
   @Tool({
@@ -74,8 +81,10 @@ export class PlaceActivitiesMcp {
     access: linksActivities,
   })
   async linkPlaceActivity({ tripId, placeId, reservation_id, tour_id }: TripLinkInput, ctx: McpContext) {
+    if (tour_id !== undefined && !canReadTrips(ctx.scopes)) throw forbidden('Trip read access is required');
     const writer = await this.guards.tripWriter(tripId, ctx.userId);
-    return ok(await this.activities.linkTrip(tripId, placeId, { reservation_id, tour_id }, writer));
+    const res = await this.activities.linkTrip(tripId, placeId, { reservation_id, tour_id }, writer);
+    return ok({ ...res, activities: readableActivities(res.activities, ctx) });
   }
 
   @Tool({
@@ -87,8 +96,10 @@ export class PlaceActivitiesMcp {
     access: linksActivities,
   })
   async unlinkPlaceActivity({ tripId, placeId, reservation_id, tour_id }: TripLinkInput, ctx: McpContext) {
+    if (tour_id !== undefined && !canReadTrips(ctx.scopes)) throw forbidden('Trip read access is required');
     const writer = await this.guards.tripWriter(tripId, ctx.userId);
     const target = tripActivityTargetOf(reservation_id, tour_id);
-    return ok(await this.activities.unlinkTrip(tripId, placeId, target, writer));
+    const res = await this.activities.unlinkTrip(tripId, placeId, target, writer);
+    return ok({ ...res, activities: readableActivities(res.activities, ctx) });
   }
 }

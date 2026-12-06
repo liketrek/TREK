@@ -1,7 +1,7 @@
 import type { PlaceChangeRow } from '../../db/repositories/PlaceChangeLog.repository';
 import { avatarUrl } from '../common/avatarUrl';
 import { PlaceChangesService } from '../place-changes/place-changes.service';
-import { PlacesLibraryService, placeNotFound, type LibraryUser } from './places-library.service';
+import { PlacesLibraryService, placeNotFound, type LibrarySources, type LibraryUser } from './places-library.service';
 import { Injectable } from '@nestjs/common';
 import {
   PLACE_HISTORY_FIELDS,
@@ -39,8 +39,9 @@ export class PlaceHistoryService {
     kind: PlacesLibraryKind,
     id: number,
     query: PlaceHistoryQuery,
+    sources?: LibrarySources,
   ): Promise<PlaceHistoryPageResponse> {
-    const reach = await this.library.reach(user.id);
+    const reach = await this.library.reach(user.id, sources);
     const anchor = await this.library.anchorOfUse(reach, kind, id);
     if (anchor === null) throw placeNotFound();
     const [rows] = await this.library.rows(reach, [anchor]);

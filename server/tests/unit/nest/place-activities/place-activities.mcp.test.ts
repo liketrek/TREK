@@ -130,7 +130,9 @@ describe('PlaceActivitiesMcp and SavedPlaceActivitiesMcp', () => {
       expect(allowed(name, ['collections:read'])).toBe(true);
       expect(allowed(name, ['places:read'])).toBe(false);
     }
-    expect(allowed('getLibraryPlaceActivities', ['collections:read', 'trips:read', 'reservations:read'])).toBe(true);
+    expect(
+      allowed('getLibraryPlaceActivities', ['collections:read', 'trips:read', 'places:read', 'reservations:read']),
+    ).toBe(true);
     expect(allowed('getLibraryPlaceActivities', ['collections:read', 'trips:read'])).toBe(false);
   });
 

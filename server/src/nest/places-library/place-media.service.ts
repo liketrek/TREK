@@ -3,7 +3,7 @@ import { PlaceVisitContextRepository } from '../../db/repositories/PlaceVisitCon
 import { AddonsService } from '../addons/addons.service';
 import { JourneyDomainService } from '../journey/journey-domain.service';
 import { uniqueIds } from './place-visits.helpers';
-import { PlacesLibraryService, placeNotFound, type LibraryUser } from './places-library.service';
+import { PlacesLibraryService, placeNotFound, type LibrarySources, type LibraryUser } from './places-library.service';
 import { Injectable } from '@nestjs/common';
 import type {
   PlaceMediaFile,
@@ -42,8 +42,13 @@ export class PlaceMediaService {
     private readonly addons: AddonsService,
   ) {}
 
-  async media(user: LibraryUser, kind: PlacesLibraryKind, id: number): Promise<PlaceMediaResponse> {
-    const reach = await this.library.reach(user.id);
+  async media(
+    user: LibraryUser,
+    kind: PlacesLibraryKind,
+    id: number,
+    options: { sources?: LibrarySources; journey?: boolean; files?: boolean } = {},
+  ): Promise<PlaceMediaResponse> {
+    const reach = await this.library.reach(user.id, options.sources);
     const anchor = await this.library.anchorOfUse(reach, kind, id);
     if (anchor === null) throw placeNotFound();
     const [rows] = await this.library.rows(reach, [anchor]);
@@ -81,7 +86,8 @@ export class PlaceMediaService {
     const placeIds = rows.trips.map((row) => row.id);
     const tripTitles = new Map(rows.trips.map((row) => [row.trip_id, row.trip_title]));
 
-    const journeysOn = placeIds.length > 0 && (await this.addons.isAddonEnabled(ADDON_IDS.JOURNEY));
+    const journeysOn =
+      options.journey !== false && placeIds.length > 0 && (await this.addons.isAddonEnabled(ADDON_IDS.JOURNEY));
     const photos = journeysOn ? await this.context.journeyPhotosOfPlaces(placeIds) : [];
     const open = await this.openJourneyIds(
       user.id,
@@ -111,7 +117,8 @@ export class PlaceMediaService {
       ];
     });
 
-    const documentsOn = placeIds.length > 0 && (await this.addons.isAddonEnabled(ADDON_IDS.DOCUMENTS));
+    const documentsOn =
+      options.files !== false && placeIds.length > 0 && (await this.addons.isAddonEnabled(ADDON_IDS.DOCUMENTS));
     const fileRows = documentsOn ? await this.context.filesOfPlaces(placeIds) : [];
     const files = fileRows.flatMap((file): PlaceMediaFile[] => {
       const tripTitle = tripTitles.get(file.trip_id);

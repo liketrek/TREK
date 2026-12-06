@@ -8,6 +8,7 @@ import { TripMembers } from '../../../../src/db/entities/TripMembers.entity';
 import type { McpContext } from '../../../../src/nest-mcp';
 import { getEntry, type ClassRef } from '../../../../src/nest-mcp/metadata';
 import { AddonsService } from '../../../../src/nest/addons/addons.service';
+import { PlaceMediaService } from '../../../../src/nest/places-library/place-media.service';
 import { PlaceVisitsClock } from '../../../../src/nest/places-library/place-visits.clock';
 import { PlaceVisitsMcp } from '../../../../src/nest/places-library/place-visits.mcp';
 import { PlaceVisitsModule } from '../../../../src/nest/places-library/place-visits.module';
@@ -59,6 +60,19 @@ const options = (owner: unknown, name: string) => {
 };
 
 describe('PlaceVisitsMcp', () => {
+  it('passes the granted media sources to the library reader', async () => {
+    const media = vi
+      .spyOn(t.get(PlaceMediaService), 'media')
+      .mockResolvedValue({ images: [], files: [], journey_photos: [] });
+    const scopes = ['collections:read', 'trips:read', 'places:read', 'journey:read'];
+    await mcp.getLibraryPlaceMedia({ kind: 'trip', id: f.places.cafe.id }, { ...ctx(f.me.id), scopes });
+    expect(media).toHaveBeenCalledWith({ id: f.me.id, role: 'user' }, 'trip', f.places.cafe.id, {
+      sources: { trips: true, lists: true },
+      journey: true,
+      files: false,
+    });
+  });
+
   it('PV-MCP-001: lists the visits, the history of a place and the trip places visited, as REST does', async () => {
     const day = await makeDay(orm, f.rome.id, { date: '2026-06-01' });
     await makeDayAssignment(orm, day.id, f.places.forum.id);
