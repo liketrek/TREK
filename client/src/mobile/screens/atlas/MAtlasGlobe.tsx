@@ -58,6 +58,7 @@ export default function MAtlasGlobe(): React.ReactElement {
     <div className="atlas-globe m-bleed relative h-dvh overflow-hidden">
       <AtlasGlobe
         key={s.globeAttempt}
+        fetchBase={s.fetchBase}
         ref={globeRef}
         fetchJson={s.fetchJson}
         dark

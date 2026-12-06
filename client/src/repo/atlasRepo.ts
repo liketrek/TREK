@@ -1,4 +1,11 @@
+import type { Topology } from 'topojson-specification';
 import apiClient from '../api/client';
+import {
+  keepAtlasGeometry,
+  keptAtlasGeometry,
+  type AtlasMeshBase,
+  type AtlasMeshManifest,
+} from '../db/atlasGeometryCache';
 import { offlineDb, type AtlasSnapshotPart } from '../db/offlineDb';
 import {
   ATLAS_RESOURCE,
@@ -22,9 +29,8 @@ import { isNetworkError, onlineThenCache } from './withOfflineFallback';
  * lays the writes still waiting over its answer (sync/atlasSnapshot), so a
  * mark made offline shows at once and a fresh server answer cannot hide it.
  *
- * Online only, said on purpose: the people of the instance (a live directory),
- * a country's detail, adding a wish (the server refuses a duplicate), and the
- * globe geometry, which the browser and the service worker cache as hashed files.
+ * The people directory, country details and new wishes are online only.
+ * The coarse globe geometry is kept separately from the account's data.
  */
 
 export interface AtlasRegionRow {
@@ -75,6 +81,31 @@ interface AtlasDirectoryUser {
 
 /** Thrown by a read offline when this device never read it online. */
 export const ATLAS_NOT_CACHED = 'The Atlas has not been opened online on this device yet';
+const MESH_FILE = /^[A-Za-z0-9-]{2,24}\.[0-9a-f]{12}\.json$/;
+
+async function fetchMesh(path: string): Promise<unknown> {
+  const res = await apiClient.get(`/addons/atlas/mesh/${path}`, { timeout: 30000 });
+  return res.data;
+}
+
+async function fetchMeshBase(): Promise<AtlasMeshBase> {
+  const manifest = (await fetchMesh('manifest')) as AtlasMeshManifest | null;
+  const file = manifest?.world?.l0;
+  if (!manifest || !Array.isArray(manifest.countries) || typeof file !== 'string' || !MESH_FILE.test(file)) {
+    throw new Error('Invalid Atlas mesh manifest');
+  }
+  const topology = (await fetchMesh(`world/${file}`)) as Topology | null;
+  if (topology?.type !== 'Topology' || !Array.isArray(topology.arcs) || !topology.objects?.countries) {
+    throw new Error('Invalid Atlas world mesh');
+  }
+  const base = { manifest, topology };
+  try {
+    await keepAtlasGeometry(base);
+  } catch {
+    // The pair is usable online even when storage is denied or full.
+  }
+  return base;
+}
 
 /**
  * Network first, the kept answer when there is none, and the waiting writes
@@ -176,9 +207,15 @@ export const atlasRepo = {
   },
 
   /** A file below /api/addons/atlas/mesh/ (the manifest or a hashed topology). */
-  async mesh(path: string): Promise<unknown> {
-    const res = await apiClient.get(`/addons/atlas/mesh/${path}`, { timeout: 30000 });
-    return res.data;
+  mesh: fetchMesh,
+
+  /** Load the manifest and its coarse mesh as one revision, also from disk when offline. */
+  async meshBase(): Promise<AtlasMeshBase> {
+    return onlineThenCache(fetchMeshBase, async () => {
+      const base = await keptAtlasGeometry();
+      if (!base) throw new Error(ATLAS_NOT_CACHED);
+      return base;
+    });
   },
 
   async stats(): Promise<unknown> {

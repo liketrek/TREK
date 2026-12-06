@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { AtlasMeshBase } from '../../db/atlasGeometryCache';
 import { GlobeEngine, type AtlasMeshManifest, type GlobeHit } from './GlobeEngine';
 import { placeLabels, type GlobeLabel } from './globeLabels';
 import { globeTheme } from './globeTheme';
@@ -8,6 +9,7 @@ export interface AtlasGlobeHandle {
 }
 
 interface AtlasGlobeProps {
+  fetchBase: () => Promise<AtlasMeshBase>;
   fetchJson: (path: string) => Promise<unknown>;
   dark: boolean;
   /** Country name for a label, by ISO A2 (localised by the caller). */
@@ -56,6 +58,7 @@ const AtlasGlobe = forwardRef<AtlasGlobeHandle, AtlasGlobeProps>(function AtlasG
     try {
       engine = GlobeEngine.create({
         canvas,
+        fetchBase: () => propsRef.current.fetchBase(),
         fetchJson: (p) => propsRef.current.fetchJson(p),
         theme: globeTheme(propsRef.current.dark),
         onHover: (h, x, y) => propsRef.current.onHover?.(h, x, y),

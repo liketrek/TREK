@@ -658,6 +658,7 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
     globeAttempt: loadTry,
     setError: setGlobeError,
     retryLoad,
+    fetchBase: atlasRepo.meshBase,
     fetchJson,
     paint,
     paintKey,

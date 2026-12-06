@@ -72,6 +72,7 @@ const MANIFEST = {
 
 function baseProps(over: Partial<Props> = {}): Props {
   return {
+    fetchBase: vi.fn(),
     fetchJson: vi.fn(async (_path: string) => ({})),
     dark: true,
     labelFor: (a2: string) => a2,

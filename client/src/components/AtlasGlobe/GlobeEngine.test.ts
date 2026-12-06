@@ -1,3 +1,4 @@
+import type { Topology } from 'topojson-specification';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AtlasMeshManifest, GlobeEngine, GlobeEngineOptions, RegionIndex } from './GlobeEngine';
 import type { DrawState, GlobeTheme } from './GlobeRenderer';
@@ -80,6 +81,14 @@ class FakeResizeObserver {
 const layerOf = (m: MeshRequest): BuiltLayer =>
   ({ tag: `${m.object}:${m.idBase}:${m.maxEdge}` }) as unknown as BuiltLayer;
 const tagOf = (l: BuiltLayer | undefined): string => (l as unknown as { tag: string } | undefined)?.tag ?? '';
+
+function fetchBaseOf(fetchJson: GlobeEngineOptions['fetchJson']): GlobeEngineOptions['fetchBase'] {
+  return async () => {
+    const manifest = (await fetchJson('manifest')) as AtlasMeshManifest;
+    const topology = (await fetchJson(`world/${manifest.world.l0}`)) as Topology;
+    return { manifest, topology };
+  };
+}
 
 const LIGHT: GlobeTheme = {
   land: [1, 1, 1],
@@ -212,7 +221,14 @@ async function start(o: StartOptions = {}) {
     onSelect: vi.fn(),
     onFrame: vi.fn(),
   };
-  const engine = mod.GlobeEngine.create({ canvas, fetchJson, theme: o.theme ?? LIGHT, initial: o.initial, ...cb });
+  const engine = mod.GlobeEngine.create({
+    canvas,
+    fetchBase: fetchBaseOf(fetchJson),
+    fetchJson,
+    theme: o.theme ?? LIGHT,
+    initial: o.initial,
+    ...cb,
+  });
   engines.push(engine);
   return {
     mod,
@@ -305,17 +321,23 @@ describe('GlobeEngine boot', () => {
     expect(ctx.cb.onError).not.toHaveBeenCalled();
   });
 
-  it('FE-ATLAS2-ENGINE-002: a second visit in the same tab reuses the kept manifest and world without fetching', async () => {
+  it('FE-ATLAS2-ENGINE-002: a second visit reads the current manifest and reuses the built world', async () => {
     const first = await start();
     await boot(first);
     const firstLayer = first.renderer.worlds.get('l0');
-    const otherFetch = vi.fn(async (): Promise<unknown> => null);
+    const otherFetch = vi.fn(async (path: string): Promise<unknown> => first.files[path]);
     const canvas = document.createElement('canvas');
     const onReady = vi.fn();
-    const second = first.mod.GlobeEngine.create({ canvas, fetchJson: otherFetch, theme: LIGHT, onReady });
+    const second = first.mod.GlobeEngine.create({
+      canvas,
+      fetchBase: fetchBaseOf(otherFetch),
+      fetchJson: otherFetch,
+      theme: LIGHT,
+      onReady,
+    });
     engines.push(second);
     await flush();
-    expect(otherFetch).not.toHaveBeenCalled();
+    expect(otherFetch.mock.calls.map(([p]) => p)).toEqual(['manifest', 'world/w0.json']);
     expect(last(FakeWorker.instances).posted).toEqual([]);
     expect(last(fakes.FakeRenderer.instances).worlds.get('l0')).toBe(firstLayer);
     expect(onReady).toHaveBeenCalledTimes(1);
@@ -347,7 +369,13 @@ describe('GlobeEngine boot retries', () => {
     });
     const onError = vi.fn();
     engines.push(
-      mod.GlobeEngine.create({ canvas: document.createElement('canvas'), fetchJson: fail, theme: LIGHT, onError })
+      mod.GlobeEngine.create({
+        canvas: document.createElement('canvas'),
+        fetchBase: fetchBaseOf(fail),
+        fetchJson: fail,
+        theme: LIGHT,
+        onError,
+      })
     );
     const delays: number[] = [];
     for (let i = 0; i < 4; i++) {
@@ -366,7 +394,13 @@ describe('GlobeEngine boot retries', () => {
     const ok = vi.fn(async (p: string): Promise<unknown> => files[p]);
     const onReady = vi.fn();
     engines.push(
-      mod.GlobeEngine.create({ canvas: document.createElement('canvas'), fetchJson: ok, theme: LIGHT, onReady })
+      mod.GlobeEngine.create({
+        canvas: document.createElement('canvas'),
+        fetchBase: fetchBaseOf(ok),
+        fetchJson: ok,
+        theme: LIGHT,
+        onReady,
+      })
     );
     await flush();
     expect(ok).toHaveBeenCalledWith('manifest');
@@ -384,7 +418,13 @@ describe('GlobeEngine boot retries', () => {
     });
     const onReady = vi.fn();
     engines.push(
-      mod.GlobeEngine.create({ canvas: document.createElement('canvas'), fetchJson, theme: LIGHT, onReady })
+      mod.GlobeEngine.create({
+        canvas: document.createElement('canvas'),
+        fetchBase: fetchBaseOf(fetchJson),
+        fetchJson,
+        theme: LIGHT,
+        onReady,
+      })
     );
     await flush();
     expect(pending.map((t) => t.ms)).toEqual([1000]);

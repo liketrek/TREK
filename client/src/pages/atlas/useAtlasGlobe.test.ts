@@ -27,6 +27,7 @@ vi.mock('../../repo/atlasRepo', () => ({
     regions: vi.fn(),
     bucketList: vi.fn(),
     flights: vi.fn(),
+    meshBase: vi.fn(),
     mesh: vi.fn(),
     countryDetail: vi.fn(),
     markCountry: vi.fn(),

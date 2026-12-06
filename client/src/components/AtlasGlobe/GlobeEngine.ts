@@ -7,6 +7,7 @@
  * through the callbacks in GlobeEngineOptions.
  */
 import type { Topology } from 'topojson-specification';
+import type { AtlasMeshBase, AtlasMeshManifest } from '../../db/atlasGeometryCache';
 import { GlobeRenderer, MAX_FEATURES, type ArcLayer, type GlobeTheme } from './GlobeRenderer';
 import {
   frameParams,
@@ -25,24 +26,7 @@ import {
 import { buildOcean, type BuiltLayer, type LineMesh } from './globeMesh';
 import type { MeshRequest, MeshResponse } from './globeMesh.worker';
 
-export interface AtlasMeshManifest {
-  version: number;
-  lods: string[];
-  regionLods: string[];
-  world: Record<string, string>;
-  countries: Array<{
-    a2: string | null;
-    a3: string;
-    name: string;
-    anchor: [number, number] | null;
-    bbox: number[];
-    area: number;
-  }>;
-  regions: Record<string, { bbox: number[]; counted: number; total: number; index: string }>;
-  /** [a2, code, name, nameEn, lon, lat] per region */
-  regionSearch?: string;
-  attribution: string[];
-}
+export type { AtlasMeshManifest };
 
 export interface RegionIndex {
   bbox: number[];
@@ -59,6 +43,8 @@ export interface RegionIndex {
 
 export interface GlobeEngineOptions {
   canvas: HTMLCanvasElement;
+  /** A matching version of the manifest and coarse world, available offline once kept. */
+  fetchBase: () => Promise<AtlasMeshBase>;
   /** Fetches a JSON file below /api/addons/atlas/mesh/ (auth and API base are the caller's). */
   fetchJson: (path: string) => Promise<unknown>;
   theme: GlobeTheme;
@@ -95,13 +81,9 @@ const WORLD_LOD_ZOOM: Array<[string, number]> = [
 const MAX_EDGE: Record<string, number> = { l0: 8, l1: 4, l2: 2, r0: 3, r1: 1.5 };
 
 /**
- * What one visit to the Atlas loaded and built, kept for the next one in this
- * tab: the manifest and the built world meshes, by file name (the name carries
- * the content hash). Coming back then puts the globe up at once, instead of
- * reading and triangulating the world again behind a loading notice. A new
- * page load starts empty, so a deploy's new geometry is read as before.
+ * The triangulated meshes, keyed by their content-hashed file names so a
+ * later visit can use them again after resolving the current manifest.
  */
-let keptManifest: Promise<AtlasMeshManifest> | null = null;
 const keptWorlds = new Map<string, BuiltLayer>();
 const FIRST_REGION_ID = 512;
 
@@ -220,10 +202,10 @@ export class GlobeEngine {
    * restarting or a connection that drops for a moment must not leave the
    * globe empty for good.
    */
-  private async fetchRetrying(path: string): Promise<unknown> {
+  private async fetchRetrying<T>(load: () => Promise<T>): Promise<T> {
     for (let n = 0; ; n++) {
       try {
-        return await this.opts.fetchJson(path);
+        return await load();
       } catch (err) {
         if (n >= 4 || !this.alive) throw err;
         await new Promise((r) => window.setTimeout(r, 1000 * 2 ** n));
@@ -233,15 +215,11 @@ export class GlobeEngine {
 
   private async boot(): Promise<void> {
     try {
-      keptManifest ??= this.fetchRetrying('manifest') as Promise<AtlasMeshManifest>;
-      try {
-        this.manifest = await keptManifest;
-      } catch (err) {
-        // A failed read is not kept: the next visit asks again.
-        keptManifest = null;
-        throw err;
-      }
-      await this.loadWorld('l0');
+      const { manifest, topology } = await this.fetchRetrying(this.opts.fetchBase);
+      if (!this.alive) return;
+      this.manifest = manifest;
+      await this.loadWorld('l0', topology);
+      if (!this.alive) return;
       this.revealStart = this.now();
       this.opts.onReady?.();
       this.kick();
@@ -250,14 +228,14 @@ export class GlobeEngine {
     }
   }
 
-  private async loadWorld(lod: string): Promise<void> {
+  private async loadWorld(lod: string, topology?: Topology): Promise<void> {
     if (!this.manifest || this.renderer.hasWorld(lod) || this.worldLoading.has(lod)) return;
     this.worldLoading.add(lod);
     try {
       const file = this.manifest.world[lod];
       let layer = keptWorlds.get(file);
       if (!layer) {
-        const topo = (await this.fetchRetrying(`world/${file}`)) as Topology;
+        const topo = topology ?? ((await this.fetchRetrying(() => this.opts.fetchJson(`world/${file}`))) as Topology);
         layer = await this.build(topo, 'countries', MAX_EDGE[lod], 0);
         keptWorlds.set(file, layer);
       }

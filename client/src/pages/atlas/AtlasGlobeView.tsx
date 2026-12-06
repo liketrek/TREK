@@ -58,6 +58,7 @@ export default function AtlasGlobeView(): React.ReactElement {
       >
         <AtlasGlobe
           key={s.globeAttempt}
+          fetchBase={s.fetchBase}
           ref={globeRef}
           fetchJson={s.fetchJson}
           dark
