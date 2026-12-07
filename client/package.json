@@ -63,7 +63,7 @@
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.3",
     "@capacitor/keyboard": "^8.0.5",
-    "@capacitor/share": "^8.0.1",
+    "@capacitor/share": "^9.0.2",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.3",
     "@fontsource/abril-fatface": "^5.3.0",
