@@ -1,22 +1,35 @@
 import { Bookmark, Check, Luggage, Plus, Search, Tag, X } from 'lucide-react';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import type { TranslationFn } from '../../types';
 import { focusRevealedEditor } from '../shared/dialogFocus';
 import PlaceCard from './PlaceCard';
 import type { PlaceTagsState, TagGroup } from './usePlaceTags';
 
 /** The open group's picker: search, tick the list's or trip's tags, make a new one from the search. */
-function TagPicker({ tags, group, t }: { tags: PlaceTagsState; group: TagGroup; t: TranslationFn }) {
+function TagPicker({ id, tags, group, t, triggerRef }: {
+  id: string;
+  tags: PlaceTagsState;
+  group: TagGroup;
+  t: TranslationFn;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, []);
+
+  useEffect(() => {
     const onDown = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) tags.openPicker(null);
+      const target = e.target as Node;
+      if (ref.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      tags.openPicker(null);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         // The picker closes, the dialog behind it stays.
         e.preventDefault();
         tags.openPicker(null);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener('pointerdown', onDown);
@@ -25,16 +38,16 @@ function TagPicker({ tags, group, t }: { tags: PlaceTagsState; group: TagGroup; 
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey, true);
     };
-  }, [tags]);
+  }, [tags, triggerRef]);
   const assigned = new Set(group.assigned.map((x) => x.id));
   const name = tags.query.trim();
   return (
-    <div ref={ref} role="menu" aria-label={t('placeTags.title')} className="place-picker">
+    <div ref={ref} id={id} role="menu" aria-label={t('placeTags.title')} className="place-picker" aria-busy={tags.busy}>
       <form
         className="place-picker-search"
         onSubmit={(e) => {
           e.preventDefault();
-          if (tags.canCreate) void tags.createAndAdd();
+          if (tags.canCreate && !tags.busy) void tags.createAndAdd();
         }}
       >
         <Search size={14} aria-hidden="true" />
@@ -97,6 +110,8 @@ function TagPicker({ tags, group, t }: { tags: PlaceTagsState; group: TagGroup; 
  */
 function Group({ group, named, tags, t }: { group: TagGroup; named: boolean; tags: PlaceTagsState; t: TranslationFn }) {
   const open = tags.openKey === group.key;
+  const pickerId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   if (!group.canEdit && group.assigned.length === 0 && !named) {
     return <p className="col-origin-sub m-0">{t('placeTags.noneHere')}</p>;
   }
@@ -127,22 +142,22 @@ function Group({ group, named, tags, t }: { group: TagGroup; named: boolean; tag
           </span>
         ))}
         {group.canEdit && (
-          <span className="relative">
-            <button
-              type="button"
-              onClick={() => tags.openPicker(open ? null : group.key)}
-              aria-expanded={open}
-              className={open ? 'place-tag-add on' : 'place-tag-add'}
-            >
-              <Plus size={12} strokeWidth={2.6} /> {t('placeTags.add')}
-            </button>
-            {open && <TagPicker tags={tags} group={group} t={t} />}
-          </span>
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={() => tags.openPicker(open ? null : group.key)}
+            aria-expanded={open}
+            aria-controls={open ? pickerId : undefined}
+            className={open ? 'place-tag-add on' : 'place-tag-add'}
+          >
+            <Plus size={12} strokeWidth={2.6} /> {t('placeTags.add')}
+          </button>
         )}
         {!group.canEdit && group.assigned.length === 0 && (
           <span className="col-origin-sub">{t('placeTags.noneHere')}</span>
         )}
       </div>
+      {group.canEdit && open && <TagPicker id={pickerId} tags={tags} group={group} t={t} triggerRef={triggerRef} />}
     </div>
   );
 }

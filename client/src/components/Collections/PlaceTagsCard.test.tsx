@@ -1,4 +1,4 @@
-// FE-COMP-PLACETAGSCARD-001 to FE-COMP-PLACETAGSCARD-006: the tags of a place in the
+// FE-COMP-PLACETAGSCARD-001 to FE-COMP-PLACETAGSCARD-007: the tags of a place in the
 // desktop place view, one group per list and trip.
 import { placeTagsState } from '../../../tests/helpers/placesLibrary';
 import { fireEvent, render, screen, within } from '../../../tests/helpers/render';
@@ -66,6 +66,10 @@ describe('PlaceTagsCard', () => {
 
     const open = placeTagsState({ groups: [LIST], openKey: 'list:900', matches: [COFFEE, VIEW] });
     rerender(<PlaceTagsCard tags={open} t={t} />);
+    const picker = screen.getByRole('menu', { name: 'placeTags.title' });
+    expect(add).toHaveAttribute('aria-controls', picker.id);
+    fireEvent.pointerDown(add);
+    expect(open.openPicker).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /placeTags\.add/ }));
     expect(open.openPicker).toHaveBeenLastCalledWith(null);
   });
@@ -105,7 +109,19 @@ describe('PlaceTagsCard', () => {
     expect(tags.openPicker).toHaveBeenLastCalledWith(null);
     fireEvent.keyDown(document, { key: 'Enter' });
     expect(tags.openPicker).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(document, { key: 'Escape' });
+    const search = screen.getByRole('textbox', { name: 'placeTags.search' });
+    expect(search).toHaveFocus();
+    expect(fireEvent.keyDown(search, { key: 'Escape' })).toBe(false);
     expect(tags.openPicker).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'placeTags.add' })).toHaveFocus();
+  });
+
+  it('FE-COMP-PLACETAGSCARD-007: a pending change blocks another submit from the picker', () => {
+    const tags = placeTagsState({ groups: [LIST], openKey: 'list:900', query: 'Wine', busy: true, canCreate: true });
+    render(<PlaceTagsCard tags={tags} t={t} />);
+    const picker = screen.getByRole('menu', { busy: true });
+    expect(within(picker).getByRole('button', { name: 'placeTags.createPrefix Wine' })).toBeDisabled();
+    fireEvent.submit(formOf(within(picker).getByRole('textbox', { name: 'placeTags.search' })));
+    expect(tags.createAndAdd).not.toHaveBeenCalled();
   });
 });

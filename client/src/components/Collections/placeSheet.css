@@ -278,11 +278,7 @@
 /* The tag picker, shaped like the filter menus: a quiet search line, rows of one
    height and size, and "make a new tag" set apart below them. */
 .trek-dash .place-picker {
-  position: absolute;
-  inset-inline-end: 0;
-  top: calc(100% + 6px);
-  z-index: 30;
-  width: 260px;
+  inline-size: min(100%, 260px);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -322,6 +318,9 @@
   gap: 2px;
   max-height: 220px;
   overflow-y: auto;
+}
+.trek-dash .place-picker-list > .place-picker-opt {
+  flex-shrink: 0;
 }
 .trek-dash .place-picker-opt {
   display: flex;
@@ -430,12 +429,6 @@
   border-color: var(--ink-3);
   background: var(--surface-2);
 }
-.trek-dash .place-tag-add + .place-picker,
-.trek-dash .relative > .place-picker {
-  inset-inline-end: auto;
-  inset-inline-start: 0;
-}
-
 /* An empty pictures card: one wide dashed button to add the first picture or file. */
 .trek-dash .place-dropzone {
   display: flex;
