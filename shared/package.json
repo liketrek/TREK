@@ -111,9 +111,9 @@
     "eslint": "^10.11.0",
     "eslint-config-flat-gitignore": "^2.4.0",
     "eslint-config-prettier": "^10.1.9",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
