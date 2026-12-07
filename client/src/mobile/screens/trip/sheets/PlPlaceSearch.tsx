@@ -128,7 +128,7 @@ export default function PlPlaceSearch({ planner, locationBias, onPick, onSuggest
     <div onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setSuggestions([])
     }}>
-      <div className={`${AMOUNT_FIELD_CLS} pe-1.5 focus-within:ring-1 focus-within:ring-m-muted`}>
+      <div className={`${AMOUNT_FIELD_CLS} pe-1.5`}>
         <Search size={16} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
         <input
           type="text"

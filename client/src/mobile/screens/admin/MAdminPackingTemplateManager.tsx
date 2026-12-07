@@ -45,7 +45,7 @@ function PkIconBtn({
 // Compact inline field matching MAdminInput, used where a native ref is needed
 // (the add-item input focuses itself after each add).
 const inlineFieldCls =
-  'h-[38px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint focus:border-[color:var(--m-faint)]'
+  'h-[38px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint trek-field-focus'
 
 /**
  * Mobile-native re-skin of the admin Packing Template Manager: create/rename/

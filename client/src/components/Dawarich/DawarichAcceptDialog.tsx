@@ -208,7 +208,7 @@ export default function DawarichAcceptDialog({
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
-            className="w-full px-3 py-2.5 border rounded-lg text-body focus:outline-none focus:ring-2 ring-accent border-edge bg-surface-input text-content"
+            className="w-full px-3 py-2.5 border rounded-lg text-body focus:outline-none trek-field-focus border-edge bg-surface-input text-content"
           />
         </div>
 
@@ -324,7 +324,7 @@ export default function DawarichAcceptDialog({
               onChange={e => setNotes(e.target.value)}
               rows={target === 'journal' ? 5 : 3}
               placeholder={t('dawarich.accept.storyPlaceholder')}
-              className="w-full px-3 py-2.5 border rounded-lg text-body resize-none focus:outline-none focus:ring-2 ring-accent border-edge bg-surface-input text-content"
+              className="w-full px-3 py-2.5 border rounded-lg text-body resize-none focus:outline-none trek-field-focus border-edge bg-surface-input text-content"
             />
             {target === 'journal' && (
               <p className="mt-1 text-caption text-content-muted">{t('dawarich.accept.photosHint')}</p>

@@ -84,7 +84,7 @@ export default function BookingsHeader(p: BookingsHeaderProps) {
 
       {hasEntries && (
         <>
-          <label className="flex h-9 w-[200px] items-center gap-2 rounded-[10px] bg-surface-card px-3 text-content-faint focus-within:ring-2 focus-within:ring-[color:var(--text-primary)]">
+          <label className="flex h-9 w-[200px] items-center gap-2 rounded-[10px] bg-surface-card px-3 text-content-faint focus-within:ring-2 focus-within:ring-accent">
             <Search size={14} strokeWidth={2} className="flex-none" />
             <input
               ref={searchRef}

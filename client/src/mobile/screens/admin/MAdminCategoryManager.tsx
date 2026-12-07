@@ -22,7 +22,7 @@ export default function MAdminCategoryManager() {
         value={form.name}
         onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
         placeholder={t('categories.namePlaceholder')}
-        className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint focus:border-[color:var(--m-faint)]"
+        className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint trek-field-focus"
       />
 
       <div>

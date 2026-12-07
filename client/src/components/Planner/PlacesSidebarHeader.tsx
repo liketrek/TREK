@@ -109,7 +109,7 @@ export function PlacesHeader(S: SidebarState) {
 
 function SearchField({ t, search, setSearch, updateSearch }: SidebarState) {
   return (
-    <label className={`${CONTROL} flex min-w-0 flex-1 items-center gap-2 bg-surface-card ps-2.5 pe-1.5 text-content-faint focus-within:ring-2 focus-within:ring-[color:var(--text-primary)]`}>
+    <label className={`${CONTROL} flex min-w-0 flex-1 items-center gap-2 bg-surface-card ps-2.5 pe-1.5 text-content-faint focus-within:ring-2 focus-within:ring-accent`}>
       <Search size={13} strokeWidth={2} className="flex-none" />
       <input
         type="text"

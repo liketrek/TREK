@@ -416,7 +416,7 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
         <MCurrencyPicker value={base} options={baseOptions} onChange={setBase} />
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop px-3 focus-within:ring-1 focus-within:ring-m-act">
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop px-3 trek-field-focus">
           <Search size={16} className="shrink-0 text-m-muted" aria-hidden />
           <input type="search" value={search} onChange={event => setSearch(event.target.value)} enterKeyHint="search"
             placeholder={t('costs.searchPlaceholder')} aria-label={t('costs.searchPlaceholder')}

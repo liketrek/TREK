@@ -11,7 +11,7 @@ import { MAdminCard, MAdminCardHead } from './MAdminUi'
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Failed')
 
 const SELECT_CLASS =
-  'mb-2 h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none focus:border-[color:var(--m-faint)]'
+  'mb-2 h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none trek-field-focus'
 
 function Btn({
   id, label, sub, icon: Icon, color, sending, onClick,

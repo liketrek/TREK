@@ -221,7 +221,7 @@
   font-size: 13.5px; font-family: inherit; outline: none; transition: border-color .15s, box-shadow .15s;
 }
 .trek-dash .col-search input::placeholder { color: var(--ink-3); }
-.trek-dash .col-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 22%, transparent); }
+.trek-dash .col-search input:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* icon toggle button + segmented view switch reuse dashboard .seg for the group */
 .trek-dash .col-iconbtn {

@@ -29,7 +29,7 @@ export function EditableCatName({ name, onRename, renameLabel = 'Click to rename
         // Escape only drops the rename; the dialog around it stays open.
         if (e.key === 'Escape') { e.preventDefault(); setValue(name); setEditing(false) }
       }}
-      className="min-w-0 flex-1 rounded-[8px] border border-edge bg-surface-input px-2 py-0.5 font-semibold text-content outline-none focus:ring-2 focus:ring-[color:var(--text-primary)]"
+      className="min-w-0 flex-1 rounded-[8px] border border-edge bg-surface-input px-2 py-0.5 font-semibold text-content outline-none trek-field-focus"
       style={{ fontSize: 'calc(13px * var(--fs-scale-body, 1))' }} />
   }
 

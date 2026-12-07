@@ -195,7 +195,7 @@ export default function MFilesTab({ planner, shell }: MTabScreenProps) {
         ) : (
           <>
             <div className="flex items-center gap-2">
-              <div role="search" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop px-3 focus-within:ring-1 focus-within:ring-[color:var(--m-act)]">
+              <div role="search" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop px-3 trek-field-focus">
                 <Search size={16} className="flex-none text-m-muted" aria-hidden />
                 <input
                   type="search"

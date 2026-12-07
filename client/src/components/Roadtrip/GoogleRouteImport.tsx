@@ -48,7 +48,7 @@ export default function GoogleRouteImport({ tripId, dayId }: { tripId: number; d
       )}
     >
       {!preview ? <input type="url" value={url} disabled={busy} onChange={e => setUrl(e.target.value)} aria-label="Google Maps URL" placeholder="https://maps.app.goo.gl/…"
-        className="w-full rounded-[10px] border border-edge bg-surface-input px-3 py-2.5 text-content outline-none placeholder:text-content-faint focus:ring-2 focus:ring-[color:var(--text-primary)] disabled:opacity-50"
+        className="w-full rounded-[10px] border border-edge bg-surface-input px-3 py-2.5 text-content outline-none placeholder:text-content-faint trek-field-focus disabled:opacity-50"
         style={fs(13, 'body')} /> : <>
         <DialogSection icon={CalendarDays} label={t('roadtrip.import.day')}>
           <CustomSelect value={target} onChange={value => pickDay(String(value))}

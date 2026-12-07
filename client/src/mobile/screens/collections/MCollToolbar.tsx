@@ -46,7 +46,7 @@ export default function MCollToolbar({
           );
         })}
       </div>
-      <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-gbr bg-m-glass pe-1.5 ps-3 text-control font-medium text-m-ink focus-within:ring-1 focus-within:ring-m-act">
+      <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-gbr bg-m-glass pe-1.5 ps-3 text-control font-medium text-m-ink trek-field-focus">
         <Search size={16} className="flex-none text-m-muted" aria-hidden />
         <input
           ref={searchInput}

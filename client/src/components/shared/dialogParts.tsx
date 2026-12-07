@@ -12,8 +12,8 @@ import { usePopoverList } from './usePopoverList'
 // get them too; both scale with the user's text size the same way.
 
 /** A text input in the box look. Same height and inset as CustomSelect and CustomTimePicker, so they line up in a row. */
-export const INPUT = 'trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint focus:ring-2 focus:ring-[color:var(--text-primary)] disabled:cursor-default disabled:opacity-50'
-export const TEXTAREA = 'trek-form-control block w-full min-w-0 resize-none rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] leading-normal text-content outline-none placeholder:text-content-faint focus:ring-2 focus:ring-[color:var(--text-primary)] disabled:cursor-default disabled:opacity-50'
+export const INPUT = 'trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint trek-field-focus disabled:cursor-default disabled:opacity-50'
+export const TEXTAREA = 'trek-form-control block w-full min-w-0 resize-none rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] leading-normal text-content outline-none placeholder:text-content-faint trek-field-focus disabled:cursor-default disabled:opacity-50'
 /** A value shown in the box look that cannot be typed into, such as an airport's timezone. */
 export const READONLY_BOX = 'block w-full min-w-0 truncate rounded-[10px] border border-edge-faint bg-surface-tertiary px-3 py-2 text-[length:calc(12.5px*var(--fs-scale-body,1))] text-content-muted'
 /** The eyebrow over a field, as a class for components that take a labelClass. */

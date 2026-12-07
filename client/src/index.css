@@ -356,8 +356,15 @@ input, textarea, select {
   transform: translateX(-2px);
 }
 
-/* Global focus-visible ring, not on panels focused from code (tabindex="-1"). */
-:focus-visible:not([tabindex="-1"]) {
+/* Text fields have their own shape and may hand off focus styling to their wrapper. */
+:focus-visible:not(
+  [tabindex="-1"],
+  :where(
+    textarea,
+    input:not([type]),
+    input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"])
+  )
+) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
@@ -365,8 +372,22 @@ input, textarea, select {
 button:focus-visible, [role="button"]:focus-visible, a:focus-visible {
   outline-offset: 3px;
 }
-input:focus-visible, textarea:focus-visible, select:focus-visible {
-  outline: none;
+:where(
+  :is(
+    textarea,
+    input:not([type]),
+    input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"])
+  ):focus-visible:not([tabindex="-1"])
+) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@layer components {
+  .trek-field-focus:focus-within {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
 }
 
 /* Theme crossfade — beim Dark/Light switch, Hauptflächen + Text faden ihre Farben.
@@ -1306,13 +1327,13 @@ img[alt="TREK"] {
 .dark .bg-slate-100 { background-color: #27272a !important; }
 .dark .bg-slate-900 { background-color: #e4e4e7 !important; color: #09090b !important; }
 .dark .hover\:bg-slate-700:hover { background-color: #d4d4d8 !important; color: #09090b !important; }
-/* Not in the touch shell (.m-root), whose fields set their own fill; :where() keeps the desktop's weight. */
-.dark input:not(:where(.m-root *)), .dark textarea:not(:where(.m-root *)), .dark select:not(:where(.m-root *)) {
+/* Fallbacks for legacy desktop fields. Explicit field styles, including transparent fills, take precedence. */
+:where(.dark) :is(input, textarea, select):not(:where(.m-root *)) {
   background-color: #1c1c21;
   color: #f4f4f5;
   border-color: #27272a;
 }
-.dark input:not(:where(.m-root *))::placeholder, .dark textarea:not(:where(.m-root *))::placeholder { color: #71717a; }
+:where(.dark) :is(input, textarea):not(:where(.m-root *))::placeholder { color: #71717a; }
 .dark .bg-emerald-50 { background-color: rgba(16,185,129,0.15) !important; }
 .dark .bg-red-50 { background-color: rgba(239,68,68,0.15) !important; }
 

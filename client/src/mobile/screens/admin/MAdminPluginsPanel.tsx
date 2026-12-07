@@ -219,7 +219,7 @@ export default function MAdminPluginsPanel() {
             <input
               value={q} onChange={e => setQ(e.target.value)} type="search"
               enterKeyHint="search" placeholder={t('admin.plugins.searchPlaceholder')}
-              className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] ps-9 pe-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint focus:border-[color:var(--m-faint)]"
+              className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] ps-9 pe-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint trek-field-focus"
             />
           </div>
 
@@ -401,7 +401,7 @@ export default function MAdminPluginsPanel() {
                     value={egressDraft}
                     onChange={e => setEgressDraft(e.target.value)}
                     placeholder="gotify.example.com"
-                    className="h-[42px] min-w-0 flex-1 rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint focus:border-[color:var(--m-faint)]"
+                    className="h-[42px] min-w-0 flex-1 rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint trek-field-focus"
                   />
                   <MAdminButton
                     disabled={egressSaving || !egressDraft.trim()}
@@ -451,7 +451,7 @@ export default function MAdminPluginsPanel() {
                       placeholder={f.placeholder || ''}
                       autoComplete={f.secret ? 'new-password' : 'off'}
                       onChange={e => settings.setValue(f.key, e.target.value)}
-                      className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint focus:border-[color:var(--m-faint)]"
+                      className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint trek-field-focus"
                     />
                   )}
                   {f.hint && <span className="mt-1 block font-geist text-[0.625rem] text-m-faint">{f.hint}</span>}

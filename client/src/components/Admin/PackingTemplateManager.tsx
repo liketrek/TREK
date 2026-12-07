@@ -13,7 +13,7 @@ const COMPOSER_ROW = 'flex items-center gap-2 rounded-[10px] border border-edge 
 const COMPOSER_INPUT = 'min-w-0 flex-1 border-0 bg-transparent py-1 font-medium text-content outline-none placeholder:text-content-faint'
 const COMPOSER_CANCEL = 'grid h-7 w-7 flex-none place-items-center rounded-[8px] text-content-faint hover:bg-surface-secondary hover:text-content'
 /** A name being renamed in place, sized to the row it sits in. */
-const ROW_INPUT = 'block min-w-0 rounded-[8px] border border-edge bg-surface-input px-2 py-1 text-content outline-none focus:ring-2 focus:ring-[color:var(--text-primary)]'
+const ROW_INPUT = 'block min-w-0 rounded-[8px] border border-edge bg-surface-input px-2 py-1 text-content outline-none trek-field-focus'
 /** The quieter icon action of a category head or an item row, named by its tooltip. */
 const SMALL_ICON_BUTTON = 'grid h-7 w-7 flex-none place-items-center rounded-[8px] text-content-faint transition-colors hover:bg-surface-card hover:text-content'
 /** An item's actions show while the pointer or the focus is on its row. */

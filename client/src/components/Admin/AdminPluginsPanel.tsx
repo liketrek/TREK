@@ -199,7 +199,7 @@ export default function AdminPluginsPanel() {
                 <SegBtn active={view === 'discover'} onClick={openDiscover} label={t('admin.plugins.tabDiscover')} count={registry?.length} />
               </div>
 
-              <label className="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-[10px] border border-edge bg-surface-input px-3 text-content-faint focus-within:ring-2 focus-within:ring-[color:var(--text-primary)]">
+              <label className="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-[10px] border border-edge bg-surface-input px-3 text-content-faint trek-field-focus">
                 <Search size={14} strokeWidth={2} className="flex-none" />
                 <input
                   value={q} onChange={e => setQ(e.target.value)} type="search"

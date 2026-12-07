@@ -88,7 +88,7 @@ export default function DocSyncScopeModal({
               onChange={e => setNewName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') void createAndBind() }}
               placeholder={t('docsync.newFolderPlaceholder')}
-              className="min-w-0 flex-1 rounded-lg border border-edge bg-surface-input px-3 py-2 text-body text-content ring-accent focus:outline-none focus:ring-2"
+              className="min-w-0 flex-1 rounded-lg border border-edge bg-surface-input px-3 py-2 text-body text-content trek-field-focus outline-none"
             />
             <button
               type="button"
@@ -112,7 +112,7 @@ export default function DocSyncScopeModal({
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   placeholder={t('docsync.scope.search')}
-                  className="w-44 rounded-lg border border-edge bg-surface-input py-1.5 ps-8 pe-2.5 text-caption text-content ring-accent focus:outline-none focus:ring-2"
+                  className="w-44 rounded-lg border border-edge bg-surface-input py-1.5 ps-8 pe-2.5 text-caption text-content trek-field-focus outline-none"
                 />
               </span>
             )}

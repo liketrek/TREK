@@ -21,7 +21,7 @@ const NAME_BUTTON = 'inline-flex h-full min-w-0 items-center gap-1.5 rounded-e-f
 /** The tick of a picked tag, in a round white badge. */
 const TICK = 'me-2 grid h-5 w-5 flex-none place-items-center rounded-full';
 const NEW_TAG =
-  'trek-form-control relative inline-flex min-w-0 flex-1 items-center rounded-[10px] border border-edge bg-surface-input px-1.5 focus-within:ring-2 focus-within:ring-accent';
+  'trek-form-control relative inline-flex min-w-0 flex-1 items-center rounded-[10px] border border-edge bg-surface-input px-1.5 trek-field-focus';
 const NEW_TAG_INPUT = 'w-full min-w-0 bg-transparent px-1.5 text-content outline-none placeholder:text-content-faint';
 const ADD_BUTTON =
   'trek-form-control trek-form-square grid size-10 flex-none place-items-center rounded-[10px] border bg-accent text-accent-text transition-colors enabled:border-transparent enabled:hover:bg-accent-hover disabled:cursor-default disabled:border-edge disabled:bg-transparent disabled:text-content-muted disabled:opacity-50';

@@ -42,7 +42,7 @@ const PHONE = {
   head: 'flex flex-wrap items-baseline gap-x-2 gap-y-1',
   label: 'text-body font-medium text-content-secondary',
   reset: 'text-caption text-content-muted underline disabled:opacity-50',
-  input: 'min-h-11 w-full min-w-0 rounded-lg border border-edge bg-surface-input px-3 py-2 text-body text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50',
+  input: 'min-h-11 w-full min-w-0 rounded-lg border border-edge bg-surface-input px-3 py-2 text-body text-content focus-visible:outline-none trek-field-focus disabled:opacity-50',
 }
 
 // The desktop editors' look (shared/dialogParts): an eyebrow over a boxed field.

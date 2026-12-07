@@ -15,7 +15,7 @@ import { DETAIL_SECTION_TITLE } from './MTripSheetUi'
  */
 
 const FIELD_SURFACE = 'min-w-0 rounded-xl border border-m-rowbr bg-m-sheetop text-control font-medium text-m-ink'
-const FIELD_FOCUS = 'outline-none focus-visible:ring-1 focus-visible:ring-m-act'
+const FIELD_FOCUS = 'outline-none trek-field-focus'
 
 export const FORM_LABEL_CLS = 'm-form-label text-control font-medium text-m-ink'
 
@@ -28,7 +28,7 @@ export const FIELD_CLS =
  * stays clear (bg-transparent, no border), so only one box is painted.
  */
 export const AMOUNT_FIELD_CLS =
-  `${FIELD_SURFACE} flex min-h-11 w-full items-center gap-1.5 px-3 focus-within:ring-1 focus-within:ring-m-act`
+  `${FIELD_SURFACE} trek-field-focus flex min-h-11 w-full items-center gap-1.5 px-3`
 
 /**
  * Two fields side by side where the form is wide enough for both, one above
@@ -39,7 +39,7 @@ export const FORM_PAIR_CLS = 'grid grid-cols-1 gap-2 [@container(min-width:400px
 
 /** A button that opens a picker, drawn as the field it fills in. */
 export const SELECT_FIELD_CLS =
-  `${FIELD_SURFACE} ${FIELD_FOCUS} flex min-h-11 w-full items-center overflow-hidden px-3`
+  `${FIELD_SURFACE} flex min-h-11 w-full items-center overflow-hidden px-3 outline-none focus-visible:ring-1 focus-visible:ring-m-act`
 
 /**
  * A button that adds something (opening hours, a file, an expense), drawn as an

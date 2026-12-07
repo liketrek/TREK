@@ -469,6 +469,7 @@
 .trek-dash .dash-search { display: flex; align-items: center; gap: 7px; height: 38px; width: 190px; padding: 0 8px 0 11px; border-radius: 11px; background: var(--control-bg); color: var(--ink-3); transition: width .2s ease, background .12s, box-shadow .12s; }
 .trek-dash .dash-search:focus-within,
 .trek-dash .dash-search.on { width: 260px; background: var(--surface); box-shadow: var(--sh-xs), 0 0 0 1px var(--line); color: var(--ink-2); }
+.trek-dash .dash-search:focus-within { box-shadow: var(--sh-xs), 0 0 0 2px var(--accent); }
 .trek-dash .dash-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: 13px; color: var(--ink); }
 .trek-dash .dash-search input::placeholder { color: var(--ink-3); }
 .trek-dash .dash-search input::-webkit-search-cancel-button { display: none; }
