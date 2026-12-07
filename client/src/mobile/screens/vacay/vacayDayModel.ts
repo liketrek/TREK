@@ -31,6 +31,7 @@ export interface DayVisualContext {
   companyHalfSet?: Set<string>
   companyHolidaysEnabled: boolean
   holidays: HolidaysMap
+  blockWeekends: boolean
   weekendDays: number[]
   // Shared read-only calendars per date (#444/#667) — drawn as inset rings on
   // top of whatever the cell shows, never as fills.
@@ -88,7 +89,7 @@ export function hatchTint(color: string): string {
 
 /**
  * Day-cell color matrix, priority top-down: today ring > company holiday >
- * logged persons (pastel, split for several) > public holiday > weekend >
+ * logged persons (pastel, split for several) > public holiday > locked weekend >
  * plain. Logged and company cells keep hard dark inks — the pastels are
  * theme-independent surfaces.
  */
@@ -137,7 +138,7 @@ function baseDayVisual(dateStr: string, dayOfWeek: number, ctx: DayVisualContext
   if (schoolColors.length > 0) {
     return { background: schoolHolidayWash(schoolColors[0]), numColor: holidayInk(schoolColors[0]), school: schoolColors }
   }
-  if (ctx.weekendDays.includes(dayOfWeek)) {
+  if (ctx.blockWeekends && ctx.weekendDays.includes(dayOfWeek)) {
     return { background: 'var(--m-ic)', numColor: 'var(--m-faint)' }
   }
   return { background: 'transparent', numColor: 'var(--m-muted)' }

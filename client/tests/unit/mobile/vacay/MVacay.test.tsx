@@ -42,6 +42,7 @@ const dayCtx: DayVisualContext = {
   companyHolidaySet: new Set(),
   companyHolidaysEnabled: true,
   holidays: {},
+  blockWeekends: true,
   weekendDays: [0, 6],
 };
 

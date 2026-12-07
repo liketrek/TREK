@@ -10,6 +10,7 @@ function ctx(over: Partial<DayVisualContext> = {}): DayVisualContext {
     companyHolidaySet: new Set(),
     companyHolidaysEnabled: true,
     holidays: {},
+    blockWeekends: true,
     weekendDays: [0, 6],
     ...over,
   };

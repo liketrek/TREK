@@ -11,6 +11,7 @@ function ctx(overrides: Partial<DayVisualContext> = {}): DayVisualContext {
     companyHolidaySet: new Set(),
     companyHolidaysEnabled: true,
     holidays: {},
+    blockWeekends: true,
     weekendDays: [0, 6],
     ...overrides,
   };

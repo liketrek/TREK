@@ -135,6 +135,17 @@ describe('vacayStore', () => {
       // The MSW handler for PUT /addons/vacay/plan returns holidays_enabled: true
       expect(state.plan?.holidays_enabled).toBe(true);
     });
+
+    it('keeps the saved weekend lock when the plan update fails', async () => {
+      await useVacayStore.getState().loadAll();
+      const savedPlan = useVacayStore.getState().plan;
+      expect(savedPlan?.block_weekends).toBe(true);
+      server.use(http.put('/api/addons/vacay/plan', () =>
+        HttpResponse.json({ error: 'Could not save the plan' }, { status: 500 })));
+
+      await expect(useVacayStore.getState().updatePlan({ block_weekends: false })).rejects.toThrow();
+      expect(useVacayStore.getState().plan).toBe(savedPlan);
+    });
   });
 
   describe('FE-VACAY-004b: addYear()', () => {

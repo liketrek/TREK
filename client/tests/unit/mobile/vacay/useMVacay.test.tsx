@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../../../helpers/msw/server';
 import { resetAllStores } from '../../../helpers/store';
 import { useMVacay } from '../../../../src/mobile/screens/vacay/useMVacay';
+import { dayVisual } from '../../../../src/mobile/screens/vacay/vacayDayModel';
 import { useVacayStore } from '../../../../src/store/vacayStore';
 import { useAuthStore } from '../../../../src/store/authStore';
 import type { VacayEntry, VacayPlan, VacayStat, VacayUser } from '../../../../src/types';
@@ -168,6 +169,31 @@ describe('useMVacay', () => {
     expect(result.current.blockWeekends).toBe(false);
     expect(result.current.companyHolidaysEnabled).toBe(false);
     expect(result.current.holidaysEnabled).toBe(true);
+  });
+
+  it('FE-MOB-MVAC-006b: updates the weekend shading and logging together when the lock changes', async () => {
+    const friday = '2026-06-19';
+    const toggleEntry = vi.fn(async () => {});
+    useVacayStore.setState({ toggleEntry });
+    const lockedPlan = buildPlan({ weekend_days: '5,6' });
+    mocks.vacay = buildVacay({ plan: lockedPlan });
+    const { result, rerender } = await mount();
+
+    expect(dayVisual(friday, 5, result.current.dayCtx).background).toBe('var(--m-ic)');
+    await act(() => result.current.handleDayTap(friday));
+    expect(toggleEntry).not.toHaveBeenCalled();
+
+    mocks.vacay = buildVacay({ plan: { ...lockedPlan, block_weekends: false } });
+    rerender();
+
+    expect(dayVisual(friday, 5, result.current.dayCtx).background).toBe('transparent');
+    await act(() => result.current.handleDayTap(friday));
+    expect(toggleEntry).toHaveBeenCalledExactlyOnceWith(friday, 1, 1, 'vacation');
+
+    mocks.vacay = buildVacay({ plan: lockedPlan });
+    rerender();
+
+    expect(dayVisual(friday, 5, result.current.dayCtx).background).toBe('var(--m-ic)');
   });
 
   it('FE-MOB-MVAC-007: groups entries per date and indexes the company holidays', async () => {

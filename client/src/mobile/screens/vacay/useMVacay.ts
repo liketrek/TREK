@@ -69,8 +69,8 @@ export function useMVacay() {
   }, [])
 
   const dayCtx = useMemo<DayVisualContext>(() => ({
-    todayStr, entryMap, companyHolidaySet, companyHalfSet, companyHolidaysEnabled, holidays, weekendDays, sharedMap,
-  }), [todayStr, entryMap, companyHolidaySet, companyHalfSet, companyHolidaysEnabled, holidays, weekendDays, sharedMap])
+    todayStr, entryMap, companyHolidaySet, companyHalfSet, companyHolidaysEnabled, holidays, blockWeekends, weekendDays, sharedMap,
+  }), [todayStr, entryMap, companyHolidaySet, companyHalfSet, companyHolidaysEnabled, holidays, blockWeekends, weekendDays, sharedMap])
 
   // The twelve months the window spans, in display order — Jan–Dec for a calendar
   // year, Jul–Jun for a fiscal one starting in July (#737).
