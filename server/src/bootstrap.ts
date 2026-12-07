@@ -23,7 +23,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
-import { MAX_COLLECTION_FILE_BYTES, TOUR_WRITE_MAX_BYTES } from '@trek/shared';
+import { MAX_COLLECTION_FILE_BYTES, RESERVATION_WRITE_MAX_BYTES, TOUR_WRITE_MAX_BYTES } from '@trek/shared';
 
 import express from 'express';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
@@ -208,7 +208,6 @@ export async function buildApp(): Promise<INestApplication> {
    * The planner's unsaved draft carries the same points and fixed legs (its
    * contract caps it at TOUR_DRAFT_MAX_CHARS), so its write takes that ceiling
    * too.
-   *
    * Creating drafts from gallery photos sends the chosen groups together, with
    * every photo ID plus titles and place names. Give this one route space for
    * large galleries while keeping the tighter limit on ordinary writes.
@@ -217,6 +216,7 @@ export async function buildApp(): Promise<INestApplication> {
   const listFileBody = express.json({ limit: MAX_COLLECTION_FILE_BYTES * 2, verify: rawBodyKeeper });
   const tourBody = express.json({ limit: TOUR_WRITE_MAX_BYTES, verify: rawBodyKeeper });
   const photoDraftBody = express.json({ limit: '4mb', verify: rawBodyKeeper });
+  const reservationBody = express.json({ limit: RESERVATION_WRITE_MAX_BYTES, verify: rawBodyKeeper });
   const json = express.json({ limit: '100kb', verify: rawBodyKeeper });
   const urlencoded = express.urlencoded({ limit: '100kb', extended: true, verify: rawBodyKeeper });
   const isMcp = (req: Request) => req.path === '/mcp' || req.path === '/mcp/';
@@ -227,11 +227,15 @@ export async function buildApp(): Promise<INestApplication> {
     (req.method === 'POST' && /^\/api\/trips\/\d+\/tours$/.test(req.path)) ||
     (req.method === 'PUT' && /^\/api\/trips\/\d+\/tours\/\d+$/.test(req.path)) ||
     (req.method === 'PUT' && /^\/api\/trips\/\d+\/tour-draft$/.test(req.path));
+  const isReservationWrite = (req: Request) =>
+    (req.method === 'POST' && /^\/api\/trips\/\d+\/reservations$/.test(req.path)) ||
+    (req.method === 'PUT' && /^\/api\/trips\/\d+\/reservations\/\d+$/.test(req.path));
 
   instance.use(function jsonParser(req: Request, res: Response, next: NextFunction) {
     if (isBookWrite(req)) return bookBody(req, res, next);
     if (isListFile(req)) return listFileBody(req, res, next);
     if (isTourWrite(req)) return tourBody(req, res, next);
+    if (isReservationWrite(req)) return reservationBody(req, res, next);
     if (req.method === 'POST' && /^\/api\/journeys\/\d+\/entries\/from-photos\/?$/i.test(req.path)) {
       return photoDraftBody(req, res, next);
     }

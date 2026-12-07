@@ -19,6 +19,12 @@ import { z } from 'zod';
 const open = z.record(z.string(), z.unknown());
 
 /**
+ * The largest body a reservation create or edit may send, in bytes. A transit
+ * booking carries every leg's route line in its metadata.
+ */
+export const RESERVATION_WRITE_MAX_BYTES = 2 * 1024 * 1024;
+
+/**
  * A reservation's `type` as the API returns it: one of the catalog's types
  * (`RESERVATION_TYPES`), or whatever free text an older row or an import
  * stored, which is passed through as it is.
