@@ -56,7 +56,7 @@
     "@assistant-ui/react": "0.15.38",
     "@capacitor/action-sheet": "^8.1.1",
     "@capacitor/android": "^8.6.3",
-    "@capacitor/app": "^8.1.1",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^8.6.3",
     "@capacitor/dialog": "^8.0.1",
     "@capacitor/filesystem": "^8.1.6",
