@@ -57,7 +57,7 @@
     "@capacitor/action-sheet": "^8.1.1",
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.1",
-    "@capacitor/core": "^8.6.3",
+    "@capacitor/core": "^9.0.0",
     "@capacitor/dialog": "^8.0.1",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/haptics": "^8.0.2",
