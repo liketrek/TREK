@@ -1,4 +1,4 @@
-// FE-COMP-PLACEMEDIA-001 to FE-COMP-PLACEMEDIA-006: the pictures and files of a place of
+// FE-COMP-PLACEMEDIA-001 to FE-COMP-PLACEMEDIA-007: the pictures and files of a place of
 // All places (PLC-19, PLC-20), behind the desktop section and the phone section.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PlacesLibraryEntry } from '@trek/shared';
@@ -6,10 +6,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { journeyPhoto, mediaFile, mediaImage } from '../../../tests/helpers/placeExtras';
 import { libraryEntry, listOrigin } from '../../../tests/helpers/placesLibrary';
+import { placesLibraryRepo } from '../../repo/placesLibraryRepo';
 import { placeVisitsRepo } from '../../repo/placeVisitsRepo';
-import { photosOf, usePlaceMedia } from './usePlaceMedia';
+import { photosOf, usePlaceMedia, type MediaTarget } from './usePlaceMedia';
 
 vi.mock('../../repo/placeVisitsRepo', () => ({ placeVisitsRepo: { media: vi.fn() } }));
+vi.mock('../../repo/placesLibraryRepo', () => ({ placesLibraryRepo: { uploadMedia: vi.fn() } }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
+vi.mock('../shared/Toast', () => ({ useToast: () => toast }));
 
 const media = vi.mocked(placeVisitsRepo.media);
 
@@ -92,5 +96,27 @@ describe('usePlaceMedia', () => {
     expect(view.result.current.photos).toEqual([]);
     await waitFor(() => expect(media).toHaveBeenCalledTimes(2));
     expect(view.result.current.files).toEqual([]);
+  });
+
+  it('FE-COMP-PLACEMEDIA-007: an upload reads the media and the place again, also when a later file fails', async () => {
+    media.mockResolvedValue({ images: [], journey_photos: [], files: [] });
+    const upload = vi.mocked(placesLibraryRepo.uploadMedia);
+    upload.mockResolvedValueOnce(undefined as never).mockRejectedValueOnce(new Error('too big'));
+    const onChanged = vi.fn();
+    const { result } = renderHook(() => usePlaceMedia(libraryEntry(), undefined, onChanged));
+    await waitFor(() => expect(media).toHaveBeenCalledTimes(1));
+    const trip: MediaTarget = {
+      key: 'trip:42',
+      kind: 'trip',
+      source: 'Trip',
+      ref: { kind: 'trip', trip_id: 1, place_id: 42 },
+    };
+    const picture = new File(['x'], 'a.png', { type: 'image/png' });
+    await act(() => result.current.upload([trip], [picture, picture]));
+
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(media).toHaveBeenCalledTimes(2));
   });
 });

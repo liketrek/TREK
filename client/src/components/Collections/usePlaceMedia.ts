@@ -138,13 +138,21 @@ export function usePlaceMedia(entry: PlacesLibraryEntry | null, t?: TranslationF
     if (!jobs.length || uploading) return;
     setUploading(true);
     setChoosing(false);
+    let uploaded = 0;
     try {
-      for (const [target, file] of jobs) await placesLibraryRepo.uploadMedia(target.ref, file);
-      setSeq((n) => n + 1);
+      for (const [target, file] of jobs) {
+        await placesLibraryRepo.uploadMedia(target.ref, file);
+        uploaded++;
+      }
     } catch (err) {
       toast.error(getApiErrorMessage(err, t ? t('files.uploadError') : 'Upload failed'));
     } finally {
       setUploading(false);
+      // What did go up shows, even when a later file failed, and a list's new picture reaches the place.
+      if (uploaded > 0) {
+        setSeq((n) => n + 1);
+        onChanged?.();
+      }
     }
   };
 
