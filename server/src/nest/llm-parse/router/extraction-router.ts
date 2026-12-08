@@ -30,6 +30,7 @@ import {
   type FlatType,
   type FlatLike,
 } from './flat-schemas';
+import { legDepartureDates, type LegAnchor } from './leg-dates';
 import { extractEnforced } from './ollama-format.client';
 import { normalizeLocalDateTime, parseMeridiemClock, type LlmParseOutcome } from '@trek/shared';
 
@@ -226,6 +227,18 @@ export function detectFlightNumbers(text: string, requireDetails = false): strin
   return [...new Set(flightNumberMentions(text, requireDetails).map((mention) => mention.code))];
 }
 
+/** Where each leg's flight number is printed, matched by its digits, each mention used once. */
+function legAnchors(legs: FlatLike[], text: string): LegAnchor[] {
+  const mentions = flightNumberMentions(text, false);
+  const used = new Set<FlightNumberMention>();
+  return legs.map((leg) => {
+    const digits = /(\d{1,4})\s*$/.exec(String(leg.vehicle_number ?? ''))?.[1];
+    const mention = digits ? mentions.find((m) => m.digits === withoutLeadingZeros(digits) && !used.has(m)) : undefined;
+    if (mention) used.add(mention);
+    return mention;
+  });
+}
+
 /**
  * The booking/confirmation code, pulled once for the whole document. Covers the German
  * "Bestätigungs-Code" (Airbnb) and "Reservation No." (rental brokers) on top of the PNR /
@@ -366,7 +379,18 @@ async function extractFlights(text: string, ctx: RouterContext): Promise<FlatLik
   const legs = Array.isArray((out as { flights?: unknown })?.flights)
     ? (out as { flights: Record<string, unknown>[] }).flights
     : [];
-  return legs.map((leg) => fixArrivalDate(normalizeDates({ ...leg, type: 'flight' as FlatType })));
+  const flats = legs.map((leg): FlatLike => ({ ...leg, type: 'flight' }));
+  // The day comes from beside each leg's flight number in the document; the model's
+  // own day stays where the printed date can mean it (#3327).
+  const days = legDepartureDates(
+    text,
+    flats.map((flat) => flat.departure_time),
+    legAnchors(flats, text),
+  );
+  return flats.map((flat, i) => {
+    const departure = days[i];
+    return fixArrivalDate(normalizeDates(departure ? { ...flat, departure_time: departure } : flat));
+  });
 }
 
 /** The union schema with its type narrowed to the given candidates. */

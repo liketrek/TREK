@@ -120,6 +120,54 @@ describe('flight numbers printed without an airline code (#3327)', () => {
   });
 });
 
+describe('the date of each leg (#3327)', () => {
+  it('takes each leg its own printed date when the model gave both legs one', async () => {
+    extractEnforced.mockResolvedValue(ONE_DATE_FOR_BOTH);
+    await routeExtraction(ITINERARY, CTX);
+    expect(legs().map((leg) => [leg.departure_time, leg.arrival_time])).toEqual([
+      ['2026-05-04T06:05:00', '2026-05-04T07:40:00'],
+      ['2026-05-07T20:30:00', '2026-05-07T23:55:00'],
+    ]);
+  });
+
+  it('reads a numeric date the model copied from the page in the order the document uses', async () => {
+    extractEnforced.mockResolvedValue({
+      flights: [{ vehicle_number: '1234', departure_time: '5/04/2026 6:05 AM', arrival_time: '7:40 AM' }],
+    });
+    await routeExtraction(ITINERARY, CTX);
+    expect(legs()[0]).toMatchObject({ departure_time: '2026-05-04T06:05:00', arrival_time: '2026-05-04T07:40:00' });
+  });
+
+  it('gives a leg the model left without a date the printed one', async () => {
+    extractEnforced.mockResolvedValue({
+      flights: [
+        { vehicle_number: 'F9 1234', departure_time: '6:05 AM', arrival_time: '7:40 AM' },
+        { vehicle_number: '5678', departure_time: '', arrival_time: '' },
+      ],
+    });
+    await routeExtraction(ITINERARY, CTX);
+    expect(legs().map((leg) => leg.departure_time)).toEqual(['2026-05-04T06:05:00', '2026-05-07']);
+  });
+
+  it('keeps the model day when the printed date can mean it, either way round', async () => {
+    const british = 'Flight BA 2490\nDepart: 04/05/2026 10:00\nLondon (LGW) - Venice (VCE)';
+    extractEnforced.mockResolvedValue({ flights: [{ vehicle_number: 'BA2490', departure_time: '2026-04-05T10:00' }] });
+    await routeExtraction(british, CTX);
+    expect(legs()[0].departure_time).toBe('2026-04-05T10:00');
+  });
+
+  it('leaves the model date alone where the leg prints no date or no flight number', async () => {
+    extractEnforced.mockResolvedValue({
+      flights: [
+        { vehicle_number: 'LH400', departure_time: '2026-08-23T10:00:00' },
+        { vehicle_number: 'LH999', departure_time: '2026-08-30T18:00:00' },
+      ],
+    });
+    await routeExtraction('Lufthansa LH 400 FRA-JFK\nLH 401 JFK-FRA', CTX);
+    expect(legs().map((leg) => leg.departure_time)).toEqual(['2026-08-23T10:00:00', '2026-08-30T18:00:00']);
+  });
+});
+
 describe('a flight the keywords could not place (#3327)', () => {
   const NO_NUMBERS = 'Your trip\nDepart: 5/04/2026 6:05 AM Denver (DEN)\nArrive: 7:40 AM Las Vegas (LAS)';
 
