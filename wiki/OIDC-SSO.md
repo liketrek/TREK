@@ -113,7 +113,7 @@ When the account is linked to another subject of the same provider and you know 
 
 When the account set its address itself, confirm the address as admin: in **Admin → Users**, edit the user, change the email to any other address and save, then set it back to the real address and save again. Changing only upper and lower case does not count. If the account is not needed, deleting it lets the SSO login create a fresh one instead. The server log names the account a login was refused for (`[OIDC] Refused to link a sign-in to user <id> by email`) and the reason, and every email change a user makes in their own settings appears in the audit log as `user.email_change`.
 
-Accounts that existed before this check keep linking as they did, except those whose address provably changed since they registered without an admin editing it.
+For accounts that existed before this check, TREK reads the audit log: an address the account still holds from its own signup, or one it provably changed itself, counts as set by the account, unless an admin entered an address for it since. Accounts the log says nothing about keep linking as they did. A blocked account is confirmed as described above.
 
 ## Admin panel (runtime configuration)
 

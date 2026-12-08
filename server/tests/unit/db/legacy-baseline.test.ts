@@ -133,6 +133,7 @@ const UNNUMBERED = [
   'Migration20200101046650_trips_can_carry_custom_tags',
   'Migration20200101046660_a_journey_keeps_unsent_digests',
   'Migration20200101046670_south_dakota_keeps_its_own_country_code',
+  'Migration20200101046680_a_signup_address_is_one_the_account_typed_in',
 ];
 // The last step the positional runner ever had; planLegacyBaseline refuses a
 // schema_version past it.
