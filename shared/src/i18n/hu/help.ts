@@ -530,7 +530,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Minden kívánság a Teljesült részbe kerül a tartózkodás dátumával. A mellette lévő Visszavonás leveszi a pipát.',
   'help.guide.dawarich-wishes.tip.1':
-    'Az elhaladás nem számít: a hely közelében kell lenned, és ott is kell töltened egy kis időt. Ha több tartózkodás is megfelel, a leghosszabbat vesszük alapul. Koordináták nélküli kívánságot nem lehet ellenőrizni, ezért a helyeket a „Hely hozzáadása” keresőjével add hozzá, ne csak név alapján.',
+    'Az elhaladás nem számít: a hely közelében kell lenned, és ott is kell töltened egy kis időt. Ha több tartózkodás is megfelel, a leghosszabbat vesszük alapul. Koordináták nélküli kívánságot nem lehet ellenőrizni, ezért az „Új kívánság” ablakban a „Hová?” mezőben keresd meg a helyet, ne csak a nevét írd be.',
   'help.guide.dawarich-wishes.tip.2':
     'Egy ellenőrzés legfeljebb 50 bejegyzést vizsgál meg, a még ki nem pipáltakkal kezdve. Ha több van, a TREK jelzi. A már kipipált kívánság megtartja a saját dátumát.',
 

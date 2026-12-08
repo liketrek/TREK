@@ -624,7 +624,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Each wish moves to Came true with the date of the stay. Undo next to it takes the tick back.',
   'help.guide.dawarich-wishes.tip.1':
-    'Driving past does not count: you must be close to the place and stay there for some time. If several stays qualify, the longest one is used. A wish without coordinates cannot be checked, so add places through the search in Add place, not by name only.',
+    'Driving past does not count: you must be close to the place and stay there for some time. If several stays qualify, the longest one is used. A wish without coordinates cannot be checked, so search the place under Where to? in New wish instead of typing only a name.',
   'help.guide.dawarich-wishes.tip.2':
     'One check looks at up to 50 entries, starting with the ones that are not ticked off yet. If there are more, TREK tells you. A wish that was already ticked off keeps its own date.',
 

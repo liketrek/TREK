@@ -525,7 +525,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Každé prianie sa presunie do Splnené s dátumom pobytu. Vrátiť späť vedľa zruší zaškrtnutie.',
   'help.guide.dawarich-wishes.tip.1':
-    'Prejazd okolo sa nepočíta: musíte byť blízko miesta a istý čas tam zostať. Ak vyhovuje viac pobytov, použije sa ten najdlhší. Prianie bez súradníc sa skontrolovať nedá, preto pridávajte miesta cez vyhľadávanie v Pridať miesto, nie len podľa názvu.',
+    'Prejazd okolo sa nepočíta: musíte byť blízko miesta a istý čas tam zostať. Ak vyhovuje viac pobytov, použije sa ten najdlhší. Prianie bez súradníc sa skontrolovať nedá, preto miesto v Nové prianie vyhľadajte pod Kam?, namiesto toho, aby ste písali len názov.',
   'help.guide.dawarich-wishes.tip.2':
     'Jedna kontrola prejde najviac 50 položiek, najprv tie, ktoré ešte nie sú odškrtnuté. Ak ich je viac, TREK vám to oznámi. Prianie, ktoré už bolo odškrtnuté, si ponechá svoj dátum.',
   // ── Screen: collections ────────────────────────────────────────────────────

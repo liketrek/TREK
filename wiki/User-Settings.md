@@ -80,7 +80,7 @@ The Map tab requires an explicit **Save** action after making changes.
 
 Each GL provider keeps its own saved style, so switching between Mapbox GL and MapLibre GL never overwrites the other one's choice.
 
-> Atlas always uses Leaflet regardless of the provider setting.
+> The Atlas draws its own globe and does not use the provider setting.
 
 **Opening view**: there is no default map center or zoom setting. Every map frames itself on the places it is showing. See [Map-Settings](Map-Settings).
 

@@ -503,7 +503,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Mỗi điều ước chuyển sang Đã thành hiện thực với ngày lưu lại. Hoàn tác bên cạnh bỏ dấu.',
   'help.guide.dawarich-wishes.tip.1':
-    'Chỉ đi ngang qua thì không được tính: bạn phải ở gần địa điểm và ở lại đó một thời gian. Nếu có nhiều lần lưu lại đủ điều kiện, TREK dùng lần dài nhất. Điều ước không có tọa độ thì không kiểm tra được, nên hãy thêm địa điểm qua ô tìm kiếm trong “Thêm địa điểm” chứ đừng chỉ nhập tên.',
+    'Chỉ đi ngang qua thì không được tính: bạn phải ở gần địa điểm và ở lại đó một thời gian. Nếu có nhiều lần lưu lại đủ điều kiện, TREK dùng lần dài nhất. Điều ước không có tọa độ thì không kiểm tra được, nên hãy tìm địa điểm ở “Đi đâu?” trong “Điều ước mới” chứ đừng chỉ nhập tên.',
   'help.guide.dawarich-wishes.tip.2':
     'Mỗi lần kiểm tra xem tối đa 50 mục, bắt đầu từ những mục chưa đánh dấu hoàn thành. Nếu còn nhiều hơn, TREK sẽ báo cho bạn. Điều ước đã được đánh dấu hoàn thành từ trước vẫn giữ nguyên ngày của nó.',
 

@@ -532,7 +532,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Jeder Wunsch wandert mit dem Datum des Aufenthalts zu Erfüllt. Rückgängig daneben nimmt den Haken zurück.',
   'help.guide.dawarich-wishes.tip.1':
-    'Vorbeifahren zählt nicht: Du musst in der Nähe des Ortes gewesen und eine Weile geblieben sein. Kommen mehrere Aufenthalte infrage, zählt der längste. Ein Wunsch ohne Koordinaten lässt sich nicht prüfen. Leg Orte deshalb über die Suche in „Ort hinzufügen“ an, nicht nur mit dem Namen.',
+    'Vorbeifahren zählt nicht: Du musst in der Nähe des Ortes gewesen und eine Weile geblieben sein. Kommen mehrere Aufenthalte infrage, zählt der längste. Ein Wunsch ohne Koordinaten lässt sich nicht prüfen. Such den Ort deshalb bei „Neuer Wunsch“ unter „Wohin?“, statt nur den Namen einzutippen.',
   'help.guide.dawarich-wishes.tip.2':
     'Eine Prüfung sieht sich bis zu 50 Einträge an, zuerst die noch nicht abgehakten. Gibt es mehr, sagt TREK dir Bescheid. Ein bereits abgehakter Wunsch behält sein eigenes Datum.',
 

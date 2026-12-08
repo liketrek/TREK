@@ -507,7 +507,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Každé přání se přesune do Splněno s datem pobytu. Vrátit zpět vedle zruší zaškrtnutí.',
   'help.guide.dawarich-wishes.tip.1':
-    'Projet kolem nestačí: musíte být blízko místa a nějakou dobu tam zůstat. Pokud podmínku splňuje víc pobytů, použije se ten nejdelší. Přání bez souřadnic ověřit nejde, proto místa přidávejte přes vyhledávání v „Přidat místo“, ne jen jménem.',
+    'Projet kolem nestačí: musíte být blízko místa a nějakou dobu tam zůstat. Pokud podmínku splňuje víc pobytů, použije se ten nejdelší. Přání bez souřadnic ověřit nejde, proto místo v „Nové přání“ vyhledejte pod „Kam?“, místo abyste psali jen jméno.',
   'help.guide.dawarich-wishes.tip.2':
     'Jedna kontrola projde až 50 položek, nejdřív ty, které ještě nejsou odškrtnuté. Pokud jich je víc, TREK vás upozorní. Přání, které už bylo odškrtnuté, si ponechá své datum.',
 

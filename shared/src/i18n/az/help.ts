@@ -539,7 +539,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Hər arzu qalma tarixi ilə Həyata keçdi bölməsinə keçir. Yanındakı Geri qaytar işarəni götürür.',
   'help.guide.dawarich-wishes.tip.1':
-    'Yanından ötüb keçmək sayılmır: məkana yaxın olmalı və orada bir müddət qalmalısınız. Uyğun gələn bir neçə qalma varsa, ən uzunu götürülür. Koordinatı olmayan arzunu yoxlamaq mümkün deyil, ona görə məkanları sadəcə adla yox, «Məkan əlavə et» bölməsindəki axtarışla əlavə edin.',
+    'Yanından ötüb keçmək sayılmır: məkana yaxın olmalı və orada bir müddət qalmalısınız. Uyğun gələn bir neçə qalma varsa, ən uzunu götürülür. Koordinatı olmayan arzunu yoxlamaq mümkün deyil, ona görə məkanı sadəcə adını yazmaq əvəzinə «Yeni arzu» içində «Hara?» axtarışı ilə tapın.',
   'help.guide.dawarich-wishes.tip.2':
     'Bir yoxlama ən çox 50 qeydə baxır, hələ işarələnməmişlərdən başlayaraq. Daha çox qeyd varsa, TREK bunu sizə bildirir. Artıq işarələnmiş arzu öz tarixini saxlayır.',
   // ── Screen: collections ────────────────────────────────────────────────────

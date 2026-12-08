@@ -513,7 +513,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     "Her dilek kalış tarihiyle Gerçekleşti'ye geçer. Yanındaki Geri al işareti kaldırır.",
   'help.guide.dawarich-wishes.tip.1':
-    'Yanından geçmek sayılmaz: yere yakın olmanız ve orada bir süre kalmanız gerekir. Birden fazla kalış uygunsa en uzunu kullanılır. Koordinatı olmayan bir dilek kontrol edilemez, bu yüzden yerleri yalnızca adla değil, “Yer ekle” içindeki arama ile ekleyin.',
+    'Yanından geçmek sayılmaz: yere yakın olmanız ve orada bir süre kalmanız gerekir. Birden fazla kalış uygunsa en uzunu kullanılır. Koordinatı olmayan bir dilek kontrol edilemez, bu yüzden yalnızca ad yazmak yerine “Yeni dilek” içinde “Nereye?” alanından yeri arayın.',
   'help.guide.dawarich-wishes.tip.2':
     'Her kontrol en fazla 50 kayda bakar; henüz işaretlenmemiş olanlardan başlar. Daha fazlası varsa TREK bunu size söyler. Daha önce işaretlenmiş bir dilek kendi tarihini korur.',
 

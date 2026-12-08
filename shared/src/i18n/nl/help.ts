@@ -527,7 +527,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Elke wens gaat naar Vervuld met de datum van het verblijf. Ongedaan maken ernaast haalt het vinkje weg.',
   'help.guide.dawarich-wishes.tip.1':
-    "Voorbijrijden telt niet: je moet dicht bij de plek zijn en er een tijdje blijven. Komen meerdere verblijven in aanmerking, dan telt het langste. Een wens zonder coördinaten kan niet worden gecontroleerd, dus voeg plekken toe via de zoekfunctie in 'Plaats toevoegen', niet alleen met een naam.",
+    "Voorbijrijden telt niet: je moet dicht bij de plek zijn en er een tijdje blijven. Komen meerdere verblijven in aanmerking, dan telt het langste. Een wens zonder coördinaten kan niet worden gecontroleerd, dus zoek de plek bij 'Waarheen?' in 'Nieuwe wens' in plaats van alleen een naam te typen.",
   'help.guide.dawarich-wishes.tip.2':
     'Eén controle bekijkt maximaal 50 items, te beginnen met de items die nog niet zijn afgevinkt. Zijn er meer, dan laat TREK dat weten. Een wens die al was afgevinkt, houdt zijn eigen datum.',
 

@@ -530,7 +530,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Cada deseo pasa a Cumplidos con la fecha de la estancia. Deshacer, a su lado, quita la marca.',
   'help.guide.dawarich-wishes.tip.1':
-    'Pasar cerca no basta: tienes que estar junto al lugar y quedarte allí un tiempo. Si hay varias estancias que cumplen la condición, se toma la más larga. Un deseo sin coordenadas no se puede comprobar, así que añade los lugares con la búsqueda de «Añadir lugar» y no solo por el nombre.',
+    'Pasar cerca no basta: tienes que estar junto al lugar y quedarte allí un tiempo. Si hay varias estancias que cumplen la condición, se toma la más larga. Un deseo sin coordenadas no se puede comprobar, así que busca el lugar en «¿A dónde?» dentro de «Nuevo deseo» en vez de escribir solo el nombre.',
   'help.guide.dawarich-wishes.tip.2':
     'Cada comprobación revisa hasta 50 entradas, empezando por las que aún no están marcadas. Si hay más, TREK te lo indica. Un deseo que ya estaba marcado conserva su propia fecha.',
 

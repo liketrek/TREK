@@ -527,7 +527,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Cada desig passa a Complerts amb la data de l’estada. Desfés, al costat, treu la marca.',
   'help.guide.dawarich-wishes.tip.1':
-    'Passar-hi pel costat no compta: has d’estar a prop del lloc i quedar-t’hi una estona. Si hi ha diverses estades vàlides, es fa servir la més llarga. Un desig sense coordenades no es pot comprovar, així que afegeix els llocs amb la cerca d’«Afegeix un lloc» i no només amb el nom.',
+    'Passar-hi pel costat no compta: has d’estar a prop del lloc i quedar-t’hi una estona. Si hi ha diverses estades vàlides, es fa servir la més llarga. Un desig sense coordenades no es pot comprovar, així que cerca el lloc a «Cap a on?» dins de «Nou desig» en lloc d’escriure només el nom.',
   'help.guide.dawarich-wishes.tip.2':
     "Cada comprovació revisa fins a 50 entrades, començant per les que encara no estan marcades. Si n'hi ha més, TREK t'ho indica. Un desig que ja estava marcat conserva la seva data.",
 

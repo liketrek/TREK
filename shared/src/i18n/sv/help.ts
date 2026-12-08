@@ -514,7 +514,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Varje önskning flyttas till Uppfyllt med vistelsens datum. Ångra bredvid tar bort bocken.',
   'help.guide.dawarich-wishes.tip.1':
-    'Att köra förbi räknas inte: du måste vara nära platsen och stanna där en stund. Om flera vistelser uppfyller kravet används den längsta. En önskan utan koordinater kan inte kontrolleras, så lägg till platser via sökningen i ”Lägg till plats”, inte bara med namn.',
+    'Att köra förbi räknas inte: du måste vara nära platsen och stanna där en stund. Om flera vistelser uppfyller kravet används den längsta. En önskan utan koordinater kan inte kontrolleras, så sök platsen under ”Vart?” i ”Ny önskning” i stället för att bara skriva ett namn.',
   'help.guide.dawarich-wishes.tip.2':
     'En kontroll tittar på upp till 50 poster, och börjar med dem som inte är avbockade ännu. Om det finns fler meddelar TREK det. Ett önskemål som redan var avbockat behåller sitt eget datum.',
 

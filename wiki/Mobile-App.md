@@ -15,7 +15,7 @@ Outside a trip a floating bar sits at the bottom of every screen:
 - **My Trips** (the dashboard) always comes first.
 - Two more destinations next to it, taken from the global addons your instance runs: by default the first two of Vacay, Journey, Atlas and Collections that are switched on.
 - **More** lists the rest: the other addons, page plugins, and the [AI Assistant](AI-Assistant) at the top when it is set up for you.
-- The raised button in the middle does what fits the screen: on the dashboard it creates a trip, on the journey list it starts a journey, inside a journey it adds an entry (or uploads a photo while the gallery is open), on Collections it adds a place to the open list, and on the Atlas it searches for a country. On Settings and the Admin screens it is a plain logo, and Vacay uses it for its own year and edit switch.
+- The raised button in the middle does what fits the screen: on the dashboard it creates a trip, on the journey list it starts a journey, inside a journey it adds an entry (or uploads a photo while the gallery is open), on Collections it adds a place to the open list, and on the Atlas it focuses the search for countries and regions. On Settings and the Admin screens it is a plain logo, and Vacay uses it for its own year and edit switch.
 
 **Customising the bar.** On a phone, **Settings → Appearance** has a **Mobile** card with **Bottom navbar**: choose which items sit **In the bar** and which go **Under “More”**. **My Trips** stays first; two items fit next to it. The same card sets the **Dashboard order**. See [Appearance-Settings](Appearance-Settings#on-a-phone).
 
@@ -48,7 +48,7 @@ Swipe sideways to go from day to day, or tap a day chip. A button switches betwe
 | Screen | On a phone |
 |---|---|
 | [Journey](Journey-Journal) | Your latest journey on top and the others below; entries as a timeline, photos from the device or from your photo library |
-| [Atlas](Atlas) | The world map with **Visited** and **Planned**, and the middle button as the country search |
+| [Atlas](Atlas) | The globe with the hub as a sheet, **Layers** next to the search (planned countries are a switch there), and the middle button focusing the search |
 | [Vacay](Vacay) | The calendar month by month, with used and remaining days and **Edit calendar** in the middle button |
 | [Collections](Collections) | Your lists, with each place's status |
 | [Notifications](Notifications-Inbox) | The inbox as a full screen |

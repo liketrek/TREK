@@ -530,7 +530,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Ogni desiderio passa in Realizzati con la data della sosta. Annulla, accanto, toglie la spunta.',
   'help.guide.dawarich-wishes.tip.1':
-    "Passarci davanti non basta: devi essere vicino al luogo e restarci per un po'. Se ci sono più soste valide, viene usata la più lunga. Un desiderio senza coordinate non si può verificare, quindi aggiungi i luoghi con la ricerca in «Aggiungi luogo», non solo con il nome.",
+    "Passarci davanti non basta: devi essere vicino al luogo e restarci per un po'. Se ci sono più soste valide, viene usata la più lunga. Un desiderio senza coordinate non si può verificare, quindi cerca il luogo in «Dove?» dentro «Nuovo desiderio» invece di scrivere solo il nome.",
   'help.guide.dawarich-wishes.tip.2':
     'Ogni controllo esamina fino a 50 voci, partendo da quelle non ancora spuntate. Se ce ne sono di più, TREK te lo segnala. Un desiderio già spuntato mantiene la sua data.',
 

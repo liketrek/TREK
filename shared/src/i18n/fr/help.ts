@@ -534,7 +534,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Chaque envie passe dans Réalisées avec la date du séjour. Annuler à côté retire la coche.',
   'help.guide.dawarich-wishes.tip.1':
-    "Passer à proximité ne suffit pas : vous devez être près du lieu et y rester un certain temps. Si plusieurs séjours remplissent les conditions, c'est le plus long qui est retenu. Une envie sans coordonnées ne peut pas être vérifiée : ajoutez donc les lieux via la recherche dans « Ajouter un lieu », et pas seulement par leur nom.",
+    "Passer à proximité ne suffit pas : vous devez être près du lieu et y rester un certain temps. Si plusieurs séjours remplissent les conditions, c'est le plus long qui est retenu. Une envie sans coordonnées ne peut pas être vérifiée : cherchez donc le lieu sous « Où aller ? » dans « Nouvelle envie » au lieu de saisir seulement son nom.",
   'help.guide.dawarich-wishes.tip.2':
     'Une vérification examine jusqu’à 50 entrées, en commençant par celles qui ne sont pas encore cochées. S’il y en a davantage, TREK vous le signale. Une envie déjà cochée conserve sa propre date.',
 

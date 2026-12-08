@@ -521,7 +521,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Iga soov liigub jaotisse Täitunud koos viibimise kuupäevaga. Kõrval olev Võta tagasi eemaldab linnukese.',
   'help.guide.dawarich-wishes.tip.1':
-    'Möödasõit ei lähe arvesse: pead olema kohale lähedal ja viibima seal mõnda aega. Kui sobib mitu viibimist, kasutatakse pikimat. Koordinaatideta soovi ei saa kontrollida, seega lisa kohad „Lisa koht“ otsingu kaudu, mitte ainult nime järgi.',
+    'Möödasõit ei lähe arvesse: pead olema kohale lähedal ja viibima seal mõnda aega. Kui sobib mitu viibimist, kasutatakse pikimat. Koordinaatideta soovi ei saa kontrollida, seega otsi koht „Uus soov“ all väljal „Kuhu?“, selle asemel et kirjutada ainult nimi.',
   'help.guide.dawarich-wishes.tip.2':
     'Üks kontroll vaatab läbi kuni 50 kirjet, alustades nendest, mis pole veel täidetuks märgitud. Kui neid on rohkem, annab TREK sellest teada. Juba täidetuks märgitud soov säilitab oma kuupäeva.',
   // ── Screen: collections ────────────────────────────────────────────────────

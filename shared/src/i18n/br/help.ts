@@ -522,7 +522,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Cada desejo passa para Realizados com a data da estadia. Desfazer, ao lado, tira a marcação.',
   'help.guide.dawarich-wishes.tip.1':
-    'Só passar de carro não conta: você precisa ficar perto do lugar e permanecer lá por um tempo. Se várias estadias se qualificarem, vale a mais longa. Um desejo sem coordenadas não pode ser verificado, então adicione lugares pela busca em “Adicionar lugar”, e não só pelo nome.',
+    'Só passar de carro não conta: você precisa ficar perto do lugar e permanecer lá por um tempo. Se várias estadias se qualificarem, vale a mais longa. Um desejo sem coordenadas não pode ser verificado, então busque o lugar em “Para onde?” no “Novo desejo”, em vez de digitar só o nome.',
   'help.guide.dawarich-wishes.tip.2':
     'Cada verificação analisa até 50 entradas, começando pelas que ainda não foram marcadas. Se houver mais, o TREK avisa. Um desejo que já estava marcado mantém a própria data.',
 

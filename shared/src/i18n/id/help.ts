@@ -522,7 +522,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Setiap keinginan pindah ke Terwujud dengan tanggal kunjungannya. Batalkan di sebelahnya menghapus centang.',
   'help.guide.dawarich-wishes.tip.1':
-    'Sekadar lewat tidak dihitung: kamu harus berada dekat tempat itu dan tinggal di sana selama beberapa waktu. Kalau ada beberapa kunjungan yang memenuhi syarat, yang paling lama yang dipakai. Keinginan tanpa koordinat tidak bisa diperiksa, jadi tambahkan tempat lewat pencarian di “Tambah tempat”, bukan dengan nama saja.',
+    'Sekadar lewat tidak dihitung: kamu harus berada dekat tempat itu dan tinggal di sana selama beberapa waktu. Kalau ada beberapa kunjungan yang memenuhi syarat, yang paling lama yang dipakai. Keinginan tanpa koordinat tidak bisa diperiksa, jadi cari tempatnya di “Ke mana?” pada “Keinginan baru”, jangan hanya mengetik nama.',
   'help.guide.dawarich-wishes.tip.2':
     'Satu kali pemeriksaan melihat maksimal 50 entri, dimulai dari yang belum dicoret. Jika ada lebih banyak, TREK memberi tahu. Keinginan yang sudah dicoret sebelumnya tetap memakai tanggalnya sendiri.',
 

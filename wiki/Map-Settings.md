@@ -2,7 +2,7 @@
 
 The Map tab controls which map engine and tile source TREK uses in the Trip Planner and Journey maps.
 
-> **Note:** The Atlas view always uses Leaflet regardless of this setting.
+> **Note:** The Atlas draws its own globe and does not use this setting.
 
 ![Map Settings](assets/UsrSettingsMap.png)
 

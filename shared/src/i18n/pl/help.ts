@@ -522,7 +522,7 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.result':
     'Każde życzenie trafia do Spełnione z datą pobytu. Cofnij obok usuwa zaznaczenie.',
   'help.guide.dawarich-wishes.tip.1':
-    'Przejazd obok się nie liczy: musisz być blisko miejsca i zostać tam przez jakiś czas. Jeśli kwalifikuje się kilka pobytów, brany jest pod uwagę najdłuższy. Marzenia bez współrzędnych nie da się sprawdzić, dlatego dodawaj miejsca przez wyszukiwanie w „Dodaj miejsce”, a nie samą nazwą.',
+    'Przejazd obok się nie liczy: musisz być blisko miejsca i zostać tam przez jakiś czas. Jeśli kwalifikuje się kilka pobytów, brany jest pod uwagę najdłuższy. Marzenia bez współrzędnych nie da się sprawdzić, dlatego wyszukaj miejsce w polu „Dokąd?” w „Nowe życzenie”, zamiast wpisywać samą nazwę.',
   'help.guide.dawarich-wishes.tip.2':
     'Jedno sprawdzenie obejmuje do 50 pozycji, zaczynając od jeszcze nieodhaczonych. Jeśli jest ich więcej, TREK Cię o tym poinformuje. Marzenie, które było już odhaczone, zachowuje swoją datę.',
 
