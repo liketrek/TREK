@@ -1,4 +1,4 @@
-// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-024
+// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-025
 import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render'
 import type { Collection, CollectionDetailResponse, CollectionPlace } from '@trek/shared'
@@ -375,5 +375,19 @@ describe('CollectionPicker with All places', () => {
     expect(within(menu).getByRole('option', { name: /Rome/ })).toHaveTextContent('1')
     fireEvent.click(within(menu).getByRole('option', { name: /Rome/ }))
     expect(screen.getByText('Belem Tower')).toBeInTheDocument()
+  })
+
+  it('FE-COMP-COLPICKER-025: All lists finds a place by the status of any of its copies', async () => {
+    const wanted = place({ id: 20, collection_id: 1, name: 'Belem Tower', status: 'want', source_trip_id: 1, source_place_id: 1 })
+    const seen = place({ id: 21, collection_id: 2, name: 'Belem Tower', status: 'visited', source_trip_id: 1, source_place_id: 1 })
+    vi.mocked(collectionsApi.get).mockImplementation(async (id: number) =>
+      id === 1 ? detail(listA, [wanted]) : detail(listB, [seen]),
+    )
+    setup()
+    await screen.findByText('Belem Tower')
+    fireEvent.click(screen.getByRole('button', { name: /Status.*All/ }))
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Visited/ }))
+
+    expect(screen.getAllByText('Belem Tower')).toHaveLength(1)
   })
 })

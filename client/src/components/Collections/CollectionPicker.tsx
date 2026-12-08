@@ -189,14 +189,15 @@ export default function CollectionPicker({ bias, onSelect, t }: CollectionPicker
   const visible = useMemo(() => {
     const rows = listFilter === 'places'
       ? library.places.filter(p => statusFilter === 'all' || p.statuses.includes(statusFilter)).map(libraryRow)
-      : (listFilter === 'all' ? distinct : places)
-        .filter(p => (listFilter === 'all' || p.collection_id === listFilter) && (statusFilter === 'all' || p.status === statusFilter))
-        .map(savedRow)
+      : (listFilter === 'all'
+          ? distinctPlaces(places.filter(p => statusFilter === 'all' || p.status === statusFilter))
+          : places.filter(p => p.collection_id === listFilter && (statusFilter === 'all' || p.status === statusFilter))
+        ).map(savedRow)
     const list = rows.filter(r => textMatchesSearch([r.name, r.address], search))
     if (center) list.sort((a, b) => distanceTo(a, center) - distanceTo(b, center))
     else list.sort((a, b) => a.name.localeCompare(b.name))
     return list
-  }, [places, distinct, library.places, search, center, listFilter, statusFilter])
+  }, [places, library.places, search, center, listFilter, statusFilter])
 
   // Searching or filtering starts a new list; keeping the old offset would drop
   // the user somewhere in the middle of it.
