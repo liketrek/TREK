@@ -1,3 +1,4 @@
+import { getIntlLanguage } from '@trek/shared';
 import {
   Building2,
   CalendarDays,
@@ -110,7 +111,7 @@ export default function AtlasGlobeDawarich({ s }: { s: AtlasGlobeState }): React
                         </HubPill>
                         <HubPill>
                           <CalendarDays size={11} />{' '}
-                          {new Date(m.match.at).toLocaleDateString(s.language, {
+                          {new Date(m.match.at).toLocaleDateString(getIntlLanguage(s.language), {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',

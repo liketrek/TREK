@@ -1,3 +1,4 @@
+import { getIntlLanguage } from '@trek/shared';
 import { Check, Globe2, Info, Loader2, RefreshCw, Star } from 'lucide-react';
 import React from 'react';
 import { cityLine, countryLabel, formatDistance } from '../../../../components/Dawarich/dawarichAtlasModel';
@@ -23,7 +24,8 @@ export default function MHubDawarich({ s }: { s: AtlasGlobeState }): React.React
   React.useEffect(() => setTab(s.dawarichSub), [s.dawarichSub, setTab]);
   const t = s.t;
   const wishes = d.tab === 'wishes';
-  const day = (iso: string) => new Date(iso).toLocaleDateString(s.language, { day: 'numeric', month: 'short' });
+  const day = (iso: string) =>
+    new Date(iso).toLocaleDateString(getIntlLanguage(s.language), { day: 'numeric', month: 'short' });
 
   return (
     <div className="flex flex-col gap-4">

@@ -195,4 +195,11 @@ describe('MHubDawarich', () => {
     expect(d.confirm).toHaveBeenCalledOnce();
     expect(screen.getByText('dawarich.atlas.unresolved:Atlantis')).toBeInTheDocument();
   });
+
+  it('FE-ATLAS2-MOBILE-112: match dates follow the app language through its Intl locale (br reads as pt-BR)', () => {
+    dawarich({ loaded: true, anything: true, matches: [MATCHES[0]], openMatches: [MATCHES[0]] });
+    render(<MHubDawarich s={buildGlobeState({ language: 'br' })} />);
+    const day = new Date(AT).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+    expect(screen.getByRole('checkbox', { name: 'Kyoto' })).toHaveTextContent(day);
+  });
 });

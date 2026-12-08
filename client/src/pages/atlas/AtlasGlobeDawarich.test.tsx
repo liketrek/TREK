@@ -222,4 +222,11 @@ describe('AtlasGlobeDawarich', () => {
     render(<AtlasGlobeDawarich s={buildViewState()} />);
     expect(screen.getByRole('button', { name: 'dawarich.atlas.accept(count=1)' })).toBeDisabled();
   });
+
+  it('FE-ATLAS2-VIEWA-071: match dates follow the app language through its Intl locale (gr reads as el)', () => {
+    fakeDawarich({ loaded: true, anything: true, matches: [FOUND], openMatches: [FOUND] });
+    render(<AtlasGlobeDawarich s={buildViewState({ language: 'gr' })} />);
+    const day = new Date(FOUND.match.at).toLocaleDateString('el', { day: 'numeric', month: 'short', year: 'numeric' });
+    expect(screen.getByRole('checkbox', { name: 'Colosseum' })).toHaveTextContent(day);
+  });
 });
