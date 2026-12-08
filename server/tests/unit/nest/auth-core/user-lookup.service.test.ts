@@ -35,4 +35,13 @@ describe('UserLookupService', () => {
   it('USERLOOKUP-002: answers undefined for an unknown id', async () => {
     expect(await t.get(UserLookupService).usernameAndEmail(987654)).toBeUndefined();
   });
+
+  it('USERLOOKUP-003: lists the accounts that can sign in, without guest members', async () => {
+    const orm = t.get(MikroORM);
+    const { user } = await makeUser(orm, { username: 'account-holder' });
+    const { user: guest } = await makeUser(orm, { username: 'trip-guest', is_guest: 1 });
+    const ids = await t.get(UserLookupService).accountIds();
+    expect(ids.has(user.id)).toBe(true);
+    expect(ids.has(guest.id)).toBe(false);
+  });
 });

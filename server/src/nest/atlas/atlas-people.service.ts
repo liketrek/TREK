@@ -1,9 +1,7 @@
-import { Users } from '../../db/entities/Users.entity';
-import type { UsersRepository } from '../../db/repositories/Users.repository';
+import { UserLookupService } from '../auth-core/user-lookup.service';
 import { SettingsService } from '../settings/settings.service';
 import { AtlasFlightsService } from './atlas-flights.service';
 import { AtlasService } from './atlas.service';
-import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 import { computeBadges, continentForCountry, crossesDateline, type Badge } from '@trek/shared';
 
@@ -57,7 +55,7 @@ export class AtlasPeopleService {
     private readonly atlas: AtlasService,
     private readonly flights: AtlasFlightsService,
     private readonly settings: SettingsService,
-    @InjectRepository(Users) private readonly users: UsersRepository,
+    private readonly users: UserLookupService,
   ) {}
 
   async isHidden(userId: number): Promise<boolean> {
@@ -75,7 +73,7 @@ export class AtlasPeopleService {
     if (!(await this.compareEnabled())) return [];
     const wanted = [...new Set(ids)].slice(0, ATLAS_PEOPLE_MAX);
     // Guests never sign in, so they could never hide; only real accounts are compared.
-    const accounts = new Set((await this.users.listOthersNonGuest(0)).map((user) => user.id));
+    const accounts = await this.users.accountIds();
     const asked = wanted.filter((id) => accounts.has(id));
     // Each traveller is read on their own; the order of the answer is the order asked.
     const answers = await Promise.all(

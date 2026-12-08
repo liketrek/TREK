@@ -6,11 +6,11 @@ import { PlaceRegions } from '../../db/entities/PlaceRegions.entity';
 import { Places } from '../../db/entities/Places.entity';
 import { ReservationEndpoints } from '../../db/entities/ReservationEndpoints.entity';
 import { Trips } from '../../db/entities/Trips.entity';
-import { Users } from '../../db/entities/Users.entity';
 import { VisitedCountries } from '../../db/entities/VisitedCountries.entity';
 import { VisitedRegions } from '../../db/entities/VisitedRegions.entity';
 import { PluginGuardsModule } from '../../nest-rpc/plugin-guards.module';
 import { AddonsModule } from '../addons/addons.module';
+import { UserLookupModule } from '../auth-core/user-lookup.module';
 import { RateLimitModule } from '../common/rate-limit.module';
 import { ApiTokenGuard } from '../public-api/api-token.guard';
 import { RealtimeModule } from '../realtime/realtime.module';
@@ -56,8 +56,6 @@ import { Module } from '@nestjs/common';
  * `VisitedCountries`/`VisitedRegions`/`PlaceRegions`) plus the three it
  * reads additive methods on (`Trips`/`Places`/`ReservationEndpoints`).
  *
- * `Users` is there for AtlasPeopleService, which leaves guest members out of the comparison.
- *
  * PlaceRegionsRepairJob puts right, once, the place_regions rows cached before #2527;
  * `AppSettings` is in the feature list for the marker row it reads and writes.
  *
@@ -77,6 +75,7 @@ import { Module } from '@nestjs/common';
     RateLimitModule,
     SchedulingModule,
     RealtimeModule,
+    UserLookupModule,
     MikroOrmModule.forFeature([
       BucketList,
       HiddenCountries,
@@ -88,7 +87,6 @@ import { Module } from '@nestjs/common';
       Places,
       ReservationEndpoints,
       AppSettings,
-      Users,
     ]),
   ],
   controllers: [AtlasController, AtlasMeshController, TravelStatsController, PublicStatsController],

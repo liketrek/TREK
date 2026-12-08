@@ -17,4 +17,9 @@ export class UserLookupService {
   async usernameAndEmail(userId: number): Promise<{ username: string; email: string } | undefined> {
     return this.users.findUsernameEmail(userId);
   }
+
+  /** The ids of every account that can sign in; a trip's guest members are left out. */
+  async accountIds(): Promise<Set<number>> {
+    return new Set((await this.users.listOthersNonGuest(0)).map((user) => user.id));
+  }
 }
