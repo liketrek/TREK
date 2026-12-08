@@ -168,28 +168,41 @@ describe('AssistantWindow', () => {
     expect(screen.queryByRole('button', { name: 'go on in Lisbon' })).not.toBeInTheDocument();
   });
 
-  it('FE-AI-WIN-014: minimized outside a trip, the round button brings the home chat back', () => {
+  it('FE-AI-WIN-014: the Atlas launcher is placed beside the globe controls and brings the home chat back', () => {
     seed({ open: true, minimized: true });
     render(<AssistantWindow trip={null} />, { initialEntries: ['/atlas'] });
     expect(screen.getByText('chat 0 Your travels')).not.toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
+    const button = screen.getByRole('button', { name: 'Assistant' });
+    expect(button).toHaveAttribute('data-assistant-launcher-placement', 'atlas');
+    fireEvent.click(button);
     expect(useAssistantStore.getState().window.minimized).toBe(false);
   });
 
-  it('hides the minimized launcher on the dashboard', () => {
-    seed({ open: true, minimized: true });
-    render(<AssistantWindow trip={null} />);
-    expect(screen.queryByRole('button', { name: 'Assistant' })).not.toBeInTheDocument();
+  it('opens and minimizes by shortcut on the dashboard, with a launcher above New trip', () => {
+    seed({ open: false, minimized: false });
+    render(<AssistantWindow trip={null} />, { initialEntries: ['/dashboard'] });
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    const dialog = screen.getByRole('dialog', { name: 'Assistant' });
+    fireEvent.keyDown(dialog, { key: 'k', metaKey: true });
+    const button = screen.getByRole('button', { name: 'Assistant' });
+    expect(button).toHaveAttribute('data-assistant-launcher-placement', 'dashboard');
+    expect(button).toHaveFocus();
+    expect(dialog).not.toBeVisible();
+    fireEvent.click(button);
+    expect(dialog).toBeVisible();
+    expect(screen.getByLabelText('composer')).toHaveFocus();
+    expect(resume).toHaveBeenCalledTimes(1);
   });
 
-  it('FE-AI-WIN-005: closed while writing, the chat stays mounted and the round button breathes until it is opened', () => {
-    seed({ open: true, minimized: true }, true);
+  it('FE-AI-WIN-005: minimized by shortcut while writing, the chat stays mounted and the round button breathes', () => {
+    seed({ open: true, minimized: false }, true);
     render(<AssistantWindow trip={TRIP} />);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(screen.getByText('chat 4 Kyoto')).not.toBeVisible();
     const button = screen.getByRole('button', { name: 'Assistant' });
     expect(button).toHaveAttribute('aria-busy', 'true');
-    fireEvent.click(button);
-    expect(useAssistantStore.getState().window.minimized).toBe(false);
+    fireEvent.keyDown(button, { key: 'k', ctrlKey: true });
+    expect(screen.getByRole('dialog', { name: 'Assistant' })).toBeVisible();
     expect(cancel).not.toHaveBeenCalled();
   });
 

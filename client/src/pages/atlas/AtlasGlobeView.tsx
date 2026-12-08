@@ -98,7 +98,7 @@ export default function AtlasGlobeView(): React.ReactElement {
         {layersOpen && <GlobeLayersDialog s={s} onClose={() => setLayersOpen(false)} />}
 
         <div
-          className="ag-liquid pointer-events-auto absolute bottom-[22px] end-[22px] flex flex-col items-center rounded-[22px] p-1"
+          className="ag-liquid pointer-events-auto absolute bottom-[22px] end-[var(--atlas-control-inset)] flex w-[var(--atlas-zoom-width)] flex-col items-center rounded-[22px] p-1"
           style={{ gap: 2 }}
         >
           <button

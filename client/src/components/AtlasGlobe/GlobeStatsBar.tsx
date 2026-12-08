@@ -19,7 +19,7 @@ const CARD =
  */
 export default function GlobeStatsBar({
   stats,
-  className = 'bottom-[22px] start-[22px] max-w-[calc(100%-120px)]',
+  className = 'atlas-globe-stats bottom-[22px] start-[var(--atlas-control-inset)] max-w-[calc(100%-120px)]',
 }: {
   stats: GlobeStat[];
   className?: string;

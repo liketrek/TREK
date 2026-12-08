@@ -676,6 +676,12 @@ input[type="number"], input[type="time"], input[type="date"], input[type="dateti
   --safe-top: env(safe-area-inset-top, 0px);
   --nav-h: 0px;
   --bottom-nav-h: 0px;
+  --assistant-launcher-size: 48px;
+  --dashboard-new-trip-inset: 28px;
+  --dashboard-new-trip-height: 56px;
+  --atlas-control-inset: 22px;
+  --atlas-zoom-width: 46px;
+  --atlas-assistant-end: calc(var(--atlas-control-inset) + var(--atlas-zoom-width) + var(--sp-3));
 
   /* Layer scale. Anything fixed or sticky picks a step from here instead of
      inventing a number, so two overlays can no longer land in the wrong order

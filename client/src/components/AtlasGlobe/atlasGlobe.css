@@ -263,6 +263,13 @@ html:not(.dark) .ag-bar {
   background: color-mix(in oklch, var(--glass-card), var(--text-primary) 6%);
 }
 
+/* Keep the stats scrollable in the space beside the floating controls. */
+:root:has(button[data-assistant-launcher-placement='atlas']) .atlas-globe-stats {
+  max-width: calc(
+    100% - var(--atlas-control-inset) - var(--atlas-assistant-end) - var(--assistant-launcher-size) - var(--sp-3)
+  );
+}
+
 /* A wish with coordinates pinned on the globe: a small amber disc with a star. */
 .ag-pin {
   display: grid;

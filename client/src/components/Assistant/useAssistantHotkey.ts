@@ -9,7 +9,7 @@ export function isAssistantHotkey(e: KeyboardEvent): boolean {
 }
 
 /**
- * ⌘K / Ctrl+K opens or closes the assistant. A key press something else
+ * ⌘K / Ctrl+K opens or minimizes the assistant. A key press something else
  * already took is left alone, and so is one while a dialog is open: the
  * shortcut must not pull a window up behind a question being asked.
  */

@@ -9,7 +9,7 @@ import { HOME_CHAT_KEY, assistantScopeOf } from '../../store/assistantChatKey';
 import { useAssistantStore } from '../../store/assistantStore';
 import AssistantFrameEdges from './AssistantFrameEdges';
 import AssistantHeader from './AssistantHeader';
-import AssistantLauncher, { LAUNCHER_INSET, LAUNCHER_SIZE } from './AssistantLauncher';
+import AssistantLauncher, { type AssistantLauncherPlacement } from './AssistantLauncher';
 import AssistantSurfaceLazy from './AssistantSurfaceLazy';
 import { FRAME_CLASS, useAssistantFrame } from './assistantFrame';
 import { plannerSearchOf } from './assistantShowOnMap';
@@ -63,15 +63,19 @@ const WINDOW_STORAGE = 'trek.assistantWindow';
 
 /** Where the floating button's middle sits inside the window, so the window grows out of it. */
 function originFrom(rect: WindowRect, rtl: boolean): string {
-  const fromStart = window.innerWidth - LAUNCHER_INSET - LAUNCHER_SIZE / 2 - rect.x;
-  const x = rtl ? rect.width - fromStart : fromStart;
-  const y = window.innerHeight - LAUNCHER_INSET - LAUNCHER_SIZE / 2 - rect.y;
-  return `${Math.round(x)}px ${Math.round(y)}px`;
+  const fromStart = Math.round(window.innerWidth - rect.x);
+  const halfLauncher = 'var(--assistant-launcher-size) / 2';
+  const x = rtl
+    ? `calc(${rect.width - fromStart}px + var(--assistant-launcher-end) + ${halfLauncher})`
+    : `calc(${fromStart}px - var(--assistant-launcher-end) - ${halfLauncher})`;
+  const y = Math.round(window.innerHeight - rect.y);
+  return `${x} calc(${y}px - var(--assistant-launcher-bottom) - ${halfLauncher})`;
 }
 
 function ChatWindow({
   trip,
   hidden,
+  launcherPlacement,
   onOpen,
   onFocusDay,
   onRevealMap,
@@ -80,6 +84,7 @@ function ChatWindow({
 }: {
   trip: WindowTrip;
   hidden: boolean;
+  launcherPlacement?: AssistantLauncherPlacement;
   onOpen?: (target: EntityTarget) => void;
   onFocusDay?: (dayId: number) => void;
   onRevealMap?: () => void;
@@ -144,6 +149,7 @@ function ChatWindow({
       ref={sectionRef}
       role="dialog"
       aria-label={t('assistant.window.title')}
+      data-assistant-launcher-placement={launcherPlacement}
       // Hidden, not unmounted, while minimized: the answer being written keeps coming in.
       hidden={hidden}
       onKeyDown={onKeyDown}
@@ -200,17 +206,23 @@ function windowChat(
 
 export default function AssistantWindow({ trip, onOpen, onFocusDay, onRevealMap }: AssistantWindowProps) {
   const navigate = useNavigate();
-  const onDashboard = useMatch('/') !== null;
+  const onDashboard = useMatch('/dashboard') !== null;
+  const onAtlas = useMatch('/atlas') !== null;
+  const launcherPlacement = onDashboard ? 'dashboard' : onAtlas ? 'atlas' : undefined;
   const available = useAssistantStore((s) => s.status?.available === true);
   const open = useAssistantStore((s) => s.window.open);
   const minimized = useAssistantStore((s) => s.window.minimized);
-  const toggle = useAssistantStore((s) => s.toggle);
   const [picked, setPicked] = useState<WindowTrip | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   const home = useAssistantHome(setPicked);
 
   useAssistantStatus();
-  useAssistantHotkey(available, toggle);
+  const toggleFromHotkey = useCallback(() => {
+    const assistant = useAssistantStore.getState();
+    if (assistant.window.open && !assistant.window.minimized) assistant.setMinimized(true);
+    else assistant.open();
+  }, []);
+  useAssistantHotkey(available, toggleFromHotkey);
 
   // A trip picked outside the planner is only for this opening; the next one opens on the home chat again.
   if (open !== wasOpen) {
@@ -261,6 +273,7 @@ export default function AssistantWindow({ trip, onOpen, onFocusDay, onRevealMap 
       <ChatWindow
         trip={current}
         hidden={minimized}
+        launcherPlacement={launcherPlacement}
         onOpen={openTarget}
         // Only the planner on screen has days to select and a map to bring back.
         onFocusDay={inPlanner ? onFocusDay : undefined}
@@ -268,8 +281,8 @@ export default function AssistantWindow({ trip, onOpen, onFocusDay, onRevealMap 
         onOpenTripChat={atHome ? home.openTripChat : undefined}
         tripSwitch={tripSwitch}
       />
-      {minimized && (!onDashboard || !!routeChat) && (
-        <AssistantLauncher variant="floating" tripId={launcherTrip} focusOnMount />
+      {minimized && (
+        <AssistantLauncher variant="floating" tripId={launcherTrip} focusOnMount placement={launcherPlacement} />
       )}
     </>
   );

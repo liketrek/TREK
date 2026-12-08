@@ -8,9 +8,7 @@ import Tooltip from '../shared/Tooltip';
 import { useAssistantHints } from './useAssistantHints';
 import { useAssistantShortcutKeys } from './useAssistantHotkey';
 
-/** Where the floating button sits, from the window's end and bottom edges. The window grows out of it. */
-export const LAUNCHER_INSET = 24;
-export const LAUNCHER_SIZE = 48;
+export type AssistantLauncherPlacement = 'dashboard' | 'atlas';
 
 /**
  * The way into the assistant: a button in the navbar, and in the planner a
@@ -24,12 +22,14 @@ export default function AssistantLauncher({
   variant,
   tripId = null,
   focusOnMount = false,
+  placement,
 }: {
   variant: 'navbar' | 'floating';
   /** The trip the floating button stands in, for its hint dot. */
   tripId?: number | null;
   /** Takes the focus when it appears, as when the window it stands for was just closed. */
   focusOnMount?: boolean;
+  placement?: AssistantLauncherPlacement;
 }) {
   const { t } = useTranslation();
   const available = useAssistantStore((s) => s.status?.available === true);
@@ -82,12 +82,13 @@ export default function AssistantLauncher({
         onClick={openChat}
         aria-label={pointed}
         aria-busy={busy || undefined}
+        data-assistant-launcher-placement={placement}
         className="trek-assistant-pop fixed z-[var(--z-nav)] flex items-center justify-center rounded-full bg-accent text-accent-text shadow-elevated transition-transform hover:scale-105 active:scale-95"
         style={{
-          insetInlineEnd: LAUNCHER_INSET,
-          bottom: LAUNCHER_INSET,
-          width: LAUNCHER_SIZE,
-          height: LAUNCHER_SIZE,
+          insetInlineEnd: 'var(--assistant-launcher-end)',
+          bottom: 'var(--assistant-launcher-bottom)',
+          width: 'var(--assistant-launcher-size)',
+          height: 'var(--assistant-launcher-size)',
           transformOrigin: 'center',
         }}
       >

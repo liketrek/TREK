@@ -15,7 +15,21 @@
   }
 }
 .trek-assistant-pop {
+  --assistant-launcher-end: 24px;
+  --assistant-launcher-bottom: 24px;
   animation: trek-assistant-pop 240ms var(--ease-drawer);
+}
+
+@media (width > 768px) {
+  .trek-assistant-pop[data-assistant-launcher-placement='dashboard'] {
+    --assistant-launcher-end: var(--dashboard-new-trip-inset);
+    --assistant-launcher-bottom: calc(var(--dashboard-new-trip-inset) + var(--dashboard-new-trip-height) + var(--sp-3));
+  }
+}
+
+.trek-assistant-pop[data-assistant-launcher-placement='atlas'] {
+  --assistant-launcher-end: var(--atlas-assistant-end);
+  --assistant-launcher-bottom: 44px; /* Clear the attribution along the bottom of the globe. */
 }
 
 /* Settling after a drag: the window glides into a corner or its other size,
