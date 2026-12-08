@@ -1,4 +1,4 @@
-// FE-JRN-ENTRYFORM-001 to FE-JRN-ENTRYFORM-024: the journey entry form logic behind both
+// FE-JRN-ENTRYFORM-001 to FE-JRN-ENTRYFORM-029: the journey entry form logic behind both
 // the desktop editor dialog and the phone entry sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
@@ -512,6 +512,116 @@ describe('useJourneyEntryForm', () => {
     await act(() => result.current.handleSave());
     expect(props.onSave).toHaveBeenCalledWith(
       expect.objectContaining({ location_name: 'Rome', location_lat: 41.89, location_lng: 12.49 }),
+      4
+    );
+  });
+
+  it('FE-JRN-ENTRYFORM-025: a typed coordinate pair is the location itself, as in the planner (#3324)', async () => {
+    vi.useFakeTimers();
+    const suggest = vi.spyOn(mapsApi, 'autocomplete');
+    const search = vi.spyOn(mapsApi, 'search');
+    const { result, props } = setup({ dirtyOnCoordinates: true });
+    for (const [typed, lat, lng] of [
+      ['48.8584, 2.2945', 48.8584, 2.2945],
+      [' -33.86;151.2 ', -33.86, 151.2],
+      ['35.68 139.77', 35.68, 139.77],
+    ] as const) {
+      act(() => result.current.searchLocation(typed));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(400);
+      });
+      expect(result.current.locationQuery).toBe(typed);
+      expect(result.current.locationLat).toBe(lat);
+      expect(result.current.locationLng).toBe(lng);
+      expect(result.current.locationName).toBe(`${lat}, ${lng}`);
+      expect(result.current.showLocationResults).toBe(false);
+      expect(result.current.locationResults).toEqual([]);
+    }
+    expect(suggest).not.toHaveBeenCalled();
+    expect(search).not.toHaveBeenCalled();
+    expect(result.current.isDirty).toBe(true);
+
+    await act(() => result.current.handleSave());
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ location_name: '35.68, 139.77', location_lat: 35.68, location_lng: 139.77 }),
+      4
+    );
+  });
+
+  it('FE-JRN-ENTRYFORM-026: a pair outside the globe is searched as text and keeps the stored location', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(mapsApi, 'autocomplete').mockResolvedValue({ suggestions: [], source: 'none' } as never);
+    const search = vi.spyOn(mapsApi, 'search').mockResolvedValue({ places: [] } as never);
+    const { result } = setup();
+    act(() => result.current.searchLocation('95, 200'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(search).toHaveBeenCalledWith('95, 200', 'en');
+    expect(result.current.locationName).toBe('Rome');
+    expect(result.current.locationLat).toBe(41.89);
+    expect(result.current.locationLng).toBe(12.49);
+  });
+
+  it('FE-JRN-ENTRYFORM-027: a pair passed on the way to an address never becomes the place', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(mapsApi, 'autocomplete').mockResolvedValue({ suggestions: [], source: 'none' } as never);
+    vi.spyOn(mapsApi, 'search').mockResolvedValue({ places: [] } as never);
+    const { result, props } = setup();
+    // Typed in one go: "12 5" is a pair for a keystroke, then the address goes on.
+    for (const typed of ['1', '12', '12 ', '12 5', '12 5t', '12 5th Avenue']) {
+      act(() => result.current.searchLocation(typed));
+    }
+    // Paused on "12 5" first, then typed on: the earlier place comes back.
+    act(() => result.current.searchLocation('12 5'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(result.current.locationLat).toBe(12);
+    act(() => result.current.searchLocation('12 5th Avenue'));
+    expect(result.current.locationName).toBe('Rome');
+    expect(result.current.locationLat).toBe(41.89);
+    expect(result.current.locationLng).toBe(12.49);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+
+    await act(() => result.current.handleSave());
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ location_name: 'Rome', location_lat: 41.89, location_lng: 12.49 }),
+      4
+    );
+  });
+
+  it('FE-JRN-ENTRYFORM-028: the weather is asked for the finished pair only', async () => {
+    vi.useFakeTimers();
+    const get = vi.spyOn(weatherApi, 'get').mockResolvedValue({ main: 'Rain', description: 'light rain' } as never);
+    const { result } = setup({
+      entry: entry({ weather: '', location_lat: null, location_lng: null }),
+      autoFillWeather: true,
+    });
+    const typed = '-33.86;151.2';
+    for (let i = 1; i <= typed.length; i++) {
+      act(() => result.current.searchLocation(typed.slice(0, i)));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(50);
+      });
+    }
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith(-33.86, 151.2, '2026-05-01', 'en');
+    expect(result.current.weather).toBe('rainy');
+  });
+
+  it('FE-JRN-ENTRYFORM-029: a pair saved before typing pauses is saved as the place', async () => {
+    vi.useFakeTimers();
+    const { result, props } = setup();
+    act(() => result.current.searchLocation('48.8584, 2.2945'));
+    await act(() => result.current.handleSave());
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ location_name: '48.8584, 2.2945', location_lat: 48.8584, location_lng: 2.2945 }),
       4
     );
   });

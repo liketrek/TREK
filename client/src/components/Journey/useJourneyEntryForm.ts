@@ -13,6 +13,7 @@ import { normalizeJourneyPhotos } from '../../utils/convertHeic';
 import { localIsoDate } from '../../utils/localDate';
 import { PlacesSession } from '../../utils/placesSession';
 import type { ResilientResult, UploadProgress } from '../../utils/uploadQueue';
+import { parseCoordinatePair } from '../Planner/PlaceFormModal.helpers';
 import { useToast } from '../shared/Toast';
 import type { ProviderPhotoGroup } from './JourneyDetailPageProviderPicker';
 import { geoOnceErrorKey, isValidGeoPoint } from './journeyGeo';
@@ -63,6 +64,13 @@ export interface JourneyEntryFormOptions {
 /** Joined non blank rows, the way a verdict list is compared with the saved one. */
 const joinRows = (rows: string[]) => rows.filter((r) => r.trim()).join('\n');
 
+/** The point a typed "lat, lng" names, read as the planner reads it; null for text or a pair off the globe. */
+function typedPoint(query: string): { lat: number; lng: number } | null {
+  const pair = parseCoordinatePair(query);
+  const point = pair && { lat: Number(pair[0]), lng: Number(pair[1]) };
+  return point && isValidGeoPoint(point) ? point : null;
+}
+
 /**
  * The journey entry form behind both the desktop editor dialog and the phone entry
  * sheet, which render their own markup over it: every field, the photo queue (uploads,
@@ -109,6 +117,8 @@ export function useJourneyEntryForm({
   const locationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Counts location lookups, so an answer that comes back after the field moved on is dropped.
   const locationSearchSeqRef = useRef(0);
+  // The place the field held before a typed pair replaced it, put back once the text stops being a pair.
+  const locationBeforePairRef = useRef<{ name: string; lat: number | null; lng: number | null } | null>(null);
   // The planner's typed-ahead search (usePlaceSuggestions): names and their place in the
   // user's language as the provider has them, billed as one session per search (#3003).
   const { autocomplete } = usePlaceSuggestions();
@@ -341,6 +351,8 @@ export function useJourneyEntryForm({
 
   const handleSave = async () => {
     setSaving(true);
+    // A pair saved before typing paused is still the place the field shows.
+    const typed = typedPoint(locationQuery);
     try {
       const entryId = await onSave(
         {
@@ -348,9 +360,9 @@ export function useJourneyEntryForm({
           story: story || null,
           entry_date: entryDate,
           entry_time: entryTime || null,
-          location_name: locationName || null,
-          location_lat: locationLat,
-          location_lng: locationLng,
+          location_name: typed ? `${typed.lat}, ${typed.lng}` : locationName || null,
+          location_lat: typed ? typed.lat : locationLat,
+          location_lng: typed ? typed.lng : locationLng,
           stats_excluded: offersStatsToggle ? statsExcluded : undefined,
           is_draft: isDraft,
           mood: mood || null,
@@ -471,12 +483,43 @@ export function useJourneyEntryForm({
     const seq = ++locationSearchSeqRef.current;
     // An emptied field removes the place instead of falling back to the stored one (#2615).
     if (!query.trim()) {
+      locationBeforePairRef.current = null;
       setLocationName('');
       setLocationLat(null);
       setLocationLng(null);
       setLocationResults([]);
       setLocationSearching(false);
       setShowLocationResults(false);
+      return;
+    }
+    // A typed "lat, lng" is the point itself, as in the planner: no lookup, and the
+    // pair names the place, the way "use my location" names one before its reverse
+    // geocode. A pair outside the globe is searched like any other text. The point is
+    // only taken once typing pauses, so "12 5" on the way to "12 5th Avenue" or
+    // "-33.86;1" on the way to "-33.86;151.2" never becomes the place or asks for its
+    // weather, and text that stops being a pair puts the earlier place back.
+    const point = typedPoint(query);
+    if (!point && locationBeforePairRef.current) {
+      const before = locationBeforePairRef.current;
+      locationBeforePairRef.current = null;
+      setLocationName(before.name);
+      setLocationLat(before.lat);
+      setLocationLng(before.lng);
+    }
+    if (point) {
+      suggestAbortRef.current?.abort();
+      setLocationResults([]);
+      setLocationSearching(false);
+      setShowLocationResults(false);
+      const before = { name: locationName, lat: locationLat, lng: locationLng };
+      locationTimerRef.current = setTimeout(() => {
+        if (seq !== locationSearchSeqRef.current) return;
+        locationBeforePairRef.current ??= before;
+        placesSessionRef.current.end();
+        setLocationName(`${point.lat}, ${point.lng}`);
+        setLocationLat(point.lat);
+        setLocationLng(point.lng);
+      }, 400);
       return;
     }
     setShowLocationResults(true);
@@ -535,6 +578,7 @@ export function useJourneyEntryForm({
 
   const pickLocation = (r: LocationResult) => {
     const seq = ++locationSearchSeqRef.current;
+    locationBeforePairRef.current = null;
     setLocationSearching(false);
     setLocationName(r.name);
     setLocationLat(r.lat);
@@ -575,6 +619,7 @@ export function useJourneyEntryForm({
       const fallbackName = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
       if (locationTimerRef.current) clearTimeout(locationTimerRef.current);
       locationSearchSeqRef.current++;
+      locationBeforePairRef.current = null;
       setLocationSearching(false);
       setLocationLat(pos.lat);
       setLocationLng(pos.lng);
