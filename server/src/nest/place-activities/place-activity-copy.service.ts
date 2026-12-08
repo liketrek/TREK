@@ -1,29 +1,30 @@
 import { PlaceActivityLinks } from '../../db/entities/PlaceActivityLinks.entity';
 import type { PlaceActivityLinksRepository } from '../../db/repositories/PlaceActivityLinks.repository';
+import type { TripCopyFollower, TripCopyMaps } from '../common/trip-copy.port';
 import { UnitOfWork } from '../database/unit-of-work';
+import { TripsService } from '../trips/trips.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
 
-/** Old row id to the id of its copy. */
-type CopyMap = ReadonlyMap<number, number>;
-
-/** Carries a trip's place activity links onto a copy of the trip. */
+/** Carries a trip's place activity links onto a copy of the trip (trip-copy.port.ts). */
 @Injectable()
-export class PlaceActivityCopyService {
+export class PlaceActivityCopyService implements TripCopyFollower, OnModuleInit {
   constructor(
     @InjectRepository(PlaceActivityLinks) private readonly links: PlaceActivityLinksRepository,
     private readonly uow: UnitOfWork,
+    private readonly trips: TripsService,
   ) {}
+
+  onModuleInit(): void {
+    this.trips.copies.register(this);
+  }
 
   /**
    * Links each copied place to the copies of the bookings and tours its
    * original was linked to. A link whose booking or tour was not copied stays
    * behind.
    */
-  async copyTripLinks(
-    maps: { places: CopyMap; reservations: CopyMap; tours: CopyMap },
-    linkedBy: number,
-  ): Promise<void> {
+  async copyTripLinks(maps: TripCopyMaps, linkedBy: number): Promise<void> {
     await this.uow.transactional(async () => {
       const copies = (await this.links.tripLinks([...maps.places.keys()])).flatMap((row) => {
         const place_id = maps.places.get(row.place_id);

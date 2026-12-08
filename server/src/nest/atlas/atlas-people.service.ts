@@ -74,7 +74,8 @@ export class AtlasPeopleService {
   async people(ids: number[]): Promise<AtlasPerson[]> {
     if (!(await this.compareEnabled())) return [];
     const wanted = [...new Set(ids)].slice(0, ATLAS_PEOPLE_MAX);
-    const accounts = new Set(await this.users.filterNonGuestIds(wanted));
+    // Guests never sign in, so they could never hide; only real accounts are compared.
+    const accounts = new Set((await this.users.listOthersNonGuest(0)).map((user) => user.id));
     const asked = wanted.filter((id) => accounts.has(id));
     // Each traveller is read on their own; the order of the answer is the order asked.
     const answers = await Promise.all(

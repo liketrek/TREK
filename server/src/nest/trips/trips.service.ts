@@ -48,7 +48,7 @@ import { UnsplashService } from '../unsplash/unsplash.service';
 import { StorageReleaseService } from '../storage/storage-release.service';
 import { SettingsService } from '../settings/settings.service';
 import { TripAddonsService } from '../addons/trip-addons.service';
-import { PlaceActivityCopyService } from '../place-activities/place-activity-copy.service';
+import { TripCopySlot } from '../common/trip-copy.port';
 import { escapeLikePattern } from '../places/places.helpers';
 import { NotFoundError, ValidationError } from '../common/domain-errors';
 import { inOrder } from '../common/in-order';
@@ -117,8 +117,10 @@ export class TripsService {
     private readonly em: EntityManager,
     private readonly settings: SettingsService,
     private readonly tripAddons: TripAddonsService, // the owner's per-trip addon switches travel with a copy
-    private readonly placeActivities: PlaceActivityCopyService, // the links of a copy's places to its bookings and tours
   ) {}
+
+  /** What other domains keep on a trip's places follows a copy: they register here (trip-copy.port.ts). */
+  readonly copies = new TripCopySlot();
 
   // Plan 3c Task 7: the raw better-sqlite3 handle used to back `remove`'s
   // TP32/TP33 (journey_entries) — converted by Plan 3g Task 4 onto
@@ -836,8 +838,7 @@ export class TripsService {
         reservationMap.set(r.id, newReservationId);
       }
 
-      const copied = { places: placeMap, reservations: reservationMap, tours: copiedTours };
-      await this.placeActivities.copyTripLinks(copied, newOwnerId);
+      await this.copies.copy({ places: placeMap, reservations: reservationMap, tours: copiedTours }, newOwnerId);
 
       // TP62/TP64 — Plan 3e Task 2, converted. Read up front: which expenses
       // involve someone the copy will not have decides how each one is copied.

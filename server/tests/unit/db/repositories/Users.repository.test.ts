@@ -876,17 +876,6 @@ describe('UsersRepository', () => {
     });
   });
 
-  describe('filterNonGuestIds', () => {
-    it('USERSREPO-055b: keeps only the ids of existing non-guest accounts', async () => {
-      const { user: alpha } = createUser(testDb, { username: 'alpha' });
-      const { user: guest } = createUser(testDb, { username: 'guest' });
-      await updateRows(t, Users, { id: guest.id }, { is_guest: 1 });
-      const kept = await users.filterNonGuestIds([guest.id, alpha.id, 999999]);
-      expect(kept).toEqual([alpha.id]);
-      expect(await users.filterNonGuestIds([])).toEqual([]);
-    });
-  });
-
   it('USERSREPO-056: getRoleAndWeatherKey (UP15) reads role + openweather_api_key', async () => {
     const { user } = createAdmin(testDb);
     await updateRows(t, Users, { id: user.id }, { openweather_api_key: 'w' });

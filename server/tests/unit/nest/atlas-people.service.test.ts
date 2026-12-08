@@ -42,7 +42,9 @@ const atlas = {
   })),
   bucketList: vi.fn(async () => [{ id: 1, visited_at: '2020-01-01' }]),
 };
-const users = { filterNonGuestIds: vi.fn(async (ids: number[]) => ids.filter((id) => !guests.has(id))) };
+const accounts = (ids: number[]) => ids.map((id) => ({ id, username: `u${id}`, avatar: null }));
+const everyone = Array.from({ length: 500 }, (_, i) => i + 1);
+const users = { listOthersNonGuest: vi.fn(async () => accounts(everyone.filter((id) => !guests.has(id)))) };
 const flights = {
   flights: vi.fn(async () => ({
     routes: [],
@@ -98,7 +100,7 @@ describe('AtlasPeopleService', () => {
     guests.add(5);
     expect((await people.people([5, 4])).map((p) => p.id)).toEqual([4]);
     expect(atlas.stats).toHaveBeenCalledTimes(1);
-    expect(users.filterNonGuestIds).toHaveBeenCalledWith([5, 4]);
+    expect(users.listOthersNonGuest).toHaveBeenCalled();
   });
 
   it('ATPEOPLE-003: answers nobody while the admin switch is off, without reading anybody', async () => {

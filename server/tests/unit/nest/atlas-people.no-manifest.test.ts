@@ -42,7 +42,11 @@ const atlas = {
   })),
   bucketList: vi.fn(async () => []),
 };
-const users = { filterNonGuestIds: vi.fn(async (ids: number[]) => ids) };
+const users = {
+  listOthersNonGuest: vi.fn(async () =>
+    Array.from({ length: 2000 }, (_, i) => ({ id: i + 1, username: `u${i + 1}`, avatar: null })),
+  ),
+};
 const flights = {
   flights: vi.fn(async () => ({
     routes: [],

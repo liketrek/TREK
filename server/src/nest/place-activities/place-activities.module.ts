@@ -5,6 +5,7 @@ import { McpSharedModule } from '../mcp-shared/mcp-shared.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { PlacesLibraryModule } from '../places-library/places-library.module';
 import { RealtimeModule } from '../realtime/realtime.module';
+import { TripsModule } from '../trips/trips.module';
 import { TripMembershipModule } from '../trip-membership/trip-membership.module';
 import { PlaceActivitiesLibraryController } from './place-activities-library.controller';
 import { PlaceActivitiesLibraryService } from './place-activities-library.service';
@@ -31,6 +32,7 @@ import { Module } from '@nestjs/common';
     RealtimeModule,
     McpSharedModule,
     PlacesLibraryModule,
+    TripsModule,
     MikroOrmModule.forFeature([PlaceActivityLinks]),
   ],
   controllers: [PlaceActivitiesController, SavedPlaceActivitiesController, PlaceActivitiesLibraryController],
@@ -41,7 +43,5 @@ import { Module } from '@nestjs/common';
     PlaceActivitiesMcp,
     SavedPlaceActivitiesMcp,
   ],
-  // For TripsService: a trip copy carries the links of its places.
-  exports: [PlaceActivityCopyService],
 })
 export class PlaceActivitiesModule {}
