@@ -8,7 +8,7 @@ import Tooltip from '../shared/Tooltip';
 import { useAssistantHints } from './useAssistantHints';
 import { useAssistantShortcutKeys } from './useAssistantHotkey';
 
-export type AssistantLauncherPlacement = 'dashboard' | 'atlas';
+export type AssistantLauncherPlacement = 'atlas';
 
 /**
  * The way into the assistant: a button in the navbar, and in the planner a

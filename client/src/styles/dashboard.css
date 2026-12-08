@@ -838,9 +838,9 @@
 
 /* Floating action button — Neuer Trip */
 .trek-dash .fab-new-trip {
-  position: fixed; inset-inline-end: var(--dashboard-new-trip-inset); bottom: var(--dashboard-new-trip-inset); z-index: 150;
+  position: fixed; inset-inline-end: 28px; bottom: 28px; z-index: 150;
   display: inline-flex; align-items: center; gap: 9px;
-  height: var(--dashboard-new-trip-height); padding: 0 24px; border: none; border-radius: 999px;
+  height: 56px; padding: 0 24px; border: none; border-radius: 999px;
   cursor: pointer; background: var(--ink); color: var(--surface);
   font-size: 15px; font-weight: 600; font-family: inherit;
   box-shadow: 0 6px 16px oklch(0 0 0 / .22), 0 12px 30px oklch(0 0 0 / .18);

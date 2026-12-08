@@ -4,6 +4,12 @@
  * against the app surfaces. The scene is a night sky in both modes; the controls
  * on top (search, zoom, stats) follow the app's light or dark mode.
  */
+/* Where the floating controls sit; the assistant's button lines up beside the zoom. */
+:root {
+  --atlas-control-inset: 22px;
+  --atlas-zoom-width: 46px;
+  --atlas-assistant-end: calc(var(--atlas-control-inset) + var(--atlas-zoom-width) + var(--sp-3));
+}
 .atlas-globe {
   --ag-glass: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.04));
   --ag-glass-solid: rgb(22 22 24 / 0.9);

@@ -208,7 +208,7 @@ export default function AssistantWindow({ trip, onOpen, onFocusDay, onRevealMap 
   const navigate = useNavigate();
   const onDashboard = useMatch('/dashboard') !== null;
   const onAtlas = useMatch('/atlas') !== null;
-  const launcherPlacement = onDashboard ? 'dashboard' : onAtlas ? 'atlas' : undefined;
+  const launcherPlacement = onAtlas ? 'atlas' : undefined;
   const available = useAssistantStore((s) => s.status?.available === true);
   const open = useAssistantStore((s) => s.window.open);
   const minimized = useAssistantStore((s) => s.window.minimized);
@@ -281,7 +281,7 @@ export default function AssistantWindow({ trip, onOpen, onFocusDay, onRevealMap 
         onOpenTripChat={atHome ? home.openTripChat : undefined}
         tripSwitch={tripSwitch}
       />
-      {minimized && (
+      {minimized && (!onDashboard || !!routeChat) && (
         <AssistantLauncher variant="floating" tripId={launcherTrip} focusOnMount placement={launcherPlacement} />
       )}
     </>

@@ -178,19 +178,16 @@ describe('AssistantWindow', () => {
     expect(useAssistantStore.getState().window.minimized).toBe(false);
   });
 
-  it('opens and minimizes by shortcut on the dashboard, with a launcher above New trip', () => {
+  it('opens and minimizes by shortcut on the dashboard, where the navbar holds the way back in', () => {
     seed({ open: false, minimized: false });
     render(<AssistantWindow trip={null} />, { initialEntries: ['/dashboard'] });
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     const dialog = screen.getByRole('dialog', { name: 'Assistant' });
     fireEvent.keyDown(dialog, { key: 'k', metaKey: true });
-    const button = screen.getByRole('button', { name: 'Assistant' });
-    expect(button).toHaveAttribute('data-assistant-launcher-placement', 'dashboard');
-    expect(button).toHaveFocus();
     expect(dialog).not.toBeVisible();
-    fireEvent.click(button);
+    expect(screen.queryByRole('button', { name: 'Assistant' })).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
     expect(dialog).toBeVisible();
-    expect(screen.getByLabelText('composer')).toHaveFocus();
     expect(resume).toHaveBeenCalledTimes(1);
   });
 
