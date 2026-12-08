@@ -584,10 +584,20 @@ describe('scope gating', () => {
     for (const tool of [...FEED_TOOLS, ...INVITE_TOOLS]) expect(names).not.toContain(tool);
   });
 
-  it('trips:share carries the feed tools but not the membership-granting invite link', async () => {
-    const names = await toolNames(['trips:share']);
+  it('trips:share with reservations:read carries the feed tools but not the membership-granting invite link', async () => {
+    const names = await toolNames(['trips:share', 'reservations:read']);
     for (const tool of FEED_TOOLS) expect(names).toContain(tool);
     for (const tool of INVITE_TOOLS) expect(names).not.toContain(tool);
+  });
+
+  // A feed serves every booking with its confirmation number, which a session
+  // without reservations:read does not get from export_trip_ics either.
+  it('trips:share without reservations:read can switch a feed off but not hand its URL out', async () => {
+    const names = await toolNames(['trips:share']);
+    const HANDING_OUT = FEED_TOOLS.filter((tool) => !tool.startsWith('disable_'));
+    for (const tool of HANDING_OUT) expect(names).not.toContain(tool);
+    expect(names).toContain('disable_trip_calendar_feed');
+    expect(names).toContain('disable_all_trips_calendar_feed');
   });
 
   it('trips:write alone carries neither', async () => {

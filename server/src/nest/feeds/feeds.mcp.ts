@@ -1,6 +1,7 @@
 import { getAppUrl } from '../../app-config';
 import { Trips } from '../../db/entities/Trips.entity';
 import type { TripsRepository } from '../../db/repositories/Trips.repository';
+import { canRead, canShareTrips } from '../../mcp/scopes';
 import { noAccess, permissionDenied } from '../../mcp/tools/_shared';
 import {
   McpController,
@@ -44,7 +45,15 @@ const DAY_EVENTS_HINT =
  * JwtAuthGuard only), but minting it publishes every trip the user can open
  * behind one unauthenticated URL, so it takes the share scope rather than a
  * read one.
+ *
+ * The tools that hand a feed URL out (get, enable, rotate) also need
+ * `reservations:read`: a feed carries every booking with its confirmation
+ * number and notes, which export_trip_ics leaves out for a session without that
+ * scope, and a URL must not serve more than the session that took it may read.
+ * Switching a feed off hands nothing out and stays on `trips:share` alone.
  */
+const canHandOutFeed = (ctx: McpContext): boolean => canShareTrips(ctx.scopes) && canRead(ctx.scopes, 'reservations');
+
 @McpController()
 export class FeedsMcp {
   constructor(
@@ -86,7 +95,7 @@ export class FeedsMcp {
       tripId: idSchema,
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
-    access: { group: 'trips', mode: 'share' },
+    access: canHandOutFeed,
   })
   async getTripCalendarFeed({ tripId }: { tripId: number }, ctx: McpContext) {
     const denied = await this.denyTripFeed(tripId, ctx.userId);
@@ -103,7 +112,7 @@ export class FeedsMcp {
       tripId: idSchema,
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
-    access: { group: 'trips', mode: 'share' },
+    access: canHandOutFeed,
   })
   async enableTripCalendarFeed({ tripId }: { tripId: number }, ctx: McpContext) {
     const denied = await this.denyTripFeed(tripId, ctx.userId);
@@ -120,7 +129,7 @@ export class FeedsMcp {
       tripId: idSchema,
     },
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
-    access: { group: 'trips', mode: 'share' },
+    access: canHandOutFeed,
   })
   async rotateTripCalendarFeed({ tripId }: { tripId: number }, ctx: McpContext) {
     const denied = await this.denyTripFeed(tripId, ctx.userId);
@@ -157,7 +166,7 @@ export class FeedsMcp {
       DAY_EVENTS_HINT,
     inputSchema: {},
     annotations: TOOL_ANNOTATIONS_READONLY,
-    access: { group: 'trips', mode: 'share' },
+    access: canHandOutFeed,
   })
   async getAllTripsCalendarFeed(_input: Record<string, never>, ctx: McpContext) {
     return ok(await this.feeds.getUserToken(ctx.userId, this.base()));
@@ -170,7 +179,7 @@ export class FeedsMcp {
       DAY_EVENTS_HINT,
     inputSchema: {},
     annotations: TOOL_ANNOTATIONS_WRITE,
-    access: { group: 'trips', mode: 'share' },
+    access: canHandOutFeed,
   })
   async enableAllTripsCalendarFeed(_input: Record<string, never>, ctx: McpContext) {
     return ok(await this.feeds.generateUserToken(ctx.userId, this.base()));
@@ -183,7 +192,7 @@ export class FeedsMcp {
       DAY_EVENTS_HINT,
     inputSchema: {},
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
-    access: { group: 'trips', mode: 'share' },
+    access: canHandOutFeed,
   })
   async rotateAllTripsCalendarFeed(_input: Record<string, never>, ctx: McpContext) {
     return ok(await this.feeds.rotateUserToken(ctx.userId, this.base()));

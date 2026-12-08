@@ -267,7 +267,7 @@ Requires `settings:read` or `settings:write`.
 
 ### Calendar feeds
 
-Requires `trips:share`, the same scope that manages public share links.
+Requires `trips:share`, the same scope that manages public share links. A feed carries every booking with its confirmation number, so the tools that hand a feed URL out (`get_`, `enable_` and `rotate_`) also need `reservations:read`; switching a feed off needs `trips:share` alone.
 
 | Tool | Description |
 |---|---|
