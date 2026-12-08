@@ -31,6 +31,12 @@ const config: CapacitorConfig = {
     allowsLinkPreview: false,
   },
   plugins: {
+    SystemBars: {
+      // Android: the page reads the bar insets from the --safe-area-inset-*
+      // variables Capacitor writes (native-shell/shell.css, appLogin.css). Since
+      // Capacitor 9 the default is 'native', which no longer writes them.
+      insetsHandling: 'css',
+    },
     SplashScreen: {
       // Matches <meta name="theme-color"> in index.html, so the launch image,
       // the splash and the first painted frame are the same colour and there is
