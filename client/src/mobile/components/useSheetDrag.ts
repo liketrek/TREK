@@ -61,6 +61,14 @@ function nearestScroller(from: EventTarget | null, stop: HTMLElement): HTMLEleme
   return null;
 }
 
+/** Where the panel sits now, so a drag can catch it mid-move; 0 while its enter animation still runs. */
+function grabOffset(panel: HTMLElement | null): number {
+  const entering = panel
+    ?.getAnimations?.()
+    .some((animation) => 'animationName' in animation && animation.playState === 'running');
+  return entering ? 0 : currentTranslation(panel, 'y');
+}
+
 function offsetFor(dy: number): number {
   return dy >= 0 ? dy : -Math.min(STRETCH_MAX, -dy * STRETCH);
 }
@@ -141,7 +149,7 @@ export function useSheetDrag({ enabled, panelRef, scrimRef, onDismiss }: SheetDr
   const onStripPointerDown = useCallback(
     (e: ReactPointerEvent) => {
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-      const offset = currentTranslation(panelRef.current, 'y');
+      const offset = grabOffset(panelRef.current);
       drag.current = {
         y0: e.clientY - offset,
         x0: e.clientX,
@@ -243,7 +251,7 @@ function attachContentDrag({
       }
       d.claimed = true;
       // Measured from here, so the sheet does not jump by the classify slop.
-      d.y0 = y - currentTranslation(panel, 'y');
+      d.y0 = y - grabOffset(panel);
       d.samples = [{ position: y, time: t }];
     }
     sampleMotion(d.samples, y, t);

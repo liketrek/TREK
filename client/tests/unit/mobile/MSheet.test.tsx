@@ -228,6 +228,40 @@ describe('MSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('FE-MOB-SHEET-033: a tap on the strip while the sheet still rises leaves it open, a moving sheet is caught where it is', () => {
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    class Matrix {
+      m41 = 0;
+      m42: number;
+      constructor(transform: string) {
+        this.m42 = Number(/translateY\(([-\d.]+)px\)/.exec(transform)?.[1] ?? 0);
+      }
+    }
+    vi.stubGlobal('DOMMatrixReadOnly', Matrix);
+    const onClose = vi.fn();
+    render(
+      <MSheet open onClose={onClose} variant="bottom" ariaLabel="Bottom">
+        <span>Sheet content</span>
+      </MSheet>,
+    );
+    const dialog = screen.getByRole('dialog');
+    Object.defineProperty(dialog, 'offsetHeight', { configurable: true, value: 400 });
+    const strip = dialog.querySelector('.cursor-grab') as HTMLElement;
+    dialog.style.transform = 'translateY(300px)';
+    const animations = vi.fn(() => [{ animationName: 'm-sheet-up', playState: 'running' }]);
+    Object.defineProperty(dialog, 'getAnimations', { configurable: true, value: animations });
+
+    fireEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
+    fireEvent.pointerUp(strip, { pointerId: 1, clientY: 100 });
+    expect(onClose).not.toHaveBeenCalled();
+
+    dialog.style.transform = 'translateY(300px)';
+    animations.mockReturnValue([]);
+    fireEvent.pointerDown(strip, { pointerId: 1, clientY: 100 });
+    expect(dialog.style.transform).toBe('translateY(300px)');
+    vi.unstubAllGlobals();
+  });
+
   it('FE-MOB-SHEET-013: a short drag snaps back instead of closing', () => {
     HTMLElement.prototype.setPointerCapture = vi.fn();
     const onClose = vi.fn();
