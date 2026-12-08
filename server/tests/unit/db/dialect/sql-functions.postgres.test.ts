@@ -3,6 +3,7 @@ import {
   concatKysely,
   containsIgnoringCaseKysely,
   currentTimestampKysely,
+  inIdSetKysely,
   integerTextEqualsKysely,
   nowPlusSecondsKysely,
   startsWithIsoDateKysely,
@@ -316,5 +317,21 @@ describe('kysely-functions (postgres)', () => {
     );
     expect(() => nowPlusSecondsKysely(foreign, eb, 1)).toThrow(/no implementation for platform FakePlatform/);
     expect(() => currentTimestampKysely(foreign)).toThrow(/no implementation for platform FakePlatform/);
+  });
+
+  it('SQLFPG-027: inIdSetKysely binds the whole id set as one JSON parameter', () => {
+    const compiled = db
+      .selectFrom('users')
+      .select('id')
+      .where((eb) => inIdSetKysely(pg, eb.ref('id'), [3, 7, 9007199254740991]))
+      .compile();
+    expect(compiled.sql).toBe(
+      'select "id" from "users" where "id" in (select cast(value as bigint) from json_array_elements_text(cast($1 as json)))',
+    );
+    expect(compiled.parameters).toEqual(['[3,7,9007199254740991]']);
+    class FakePlatform extends Platform {}
+    expect(() => inIdSetKysely(new FakePlatform(), expressionBuilder<ProbeDB, 'users'>().ref('id'), [1])).toThrow(
+      /no implementation for platform FakePlatform/,
+    );
   });
 });
