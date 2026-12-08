@@ -14,6 +14,7 @@ import { placesLibraryRepo } from '../../repo/placesLibraryRepo';
 import { useSaveToCollectionStore } from '../../store/saveToCollectionStore';
 import type { TranslationFn } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { useToast } from '../shared/Toast';
 
 /** Which origins the overview shows: all, only trip places, only saved ones. */
 export type LibraryKindFilter = 'all' | PlacesLibraryKind;
@@ -389,15 +390,16 @@ export function usePlacesLibrary({
   // A place saved to a list from here or anywhere else adds an origin: read again then too.
   const savedVersion = useSaveToCollectionStore((st) => st.version);
   const reloadSeq = ownSeq + savedVersion;
-  const [detailError, setDetailError] = useState<{ error: string | null; offline: boolean } | null>(null);
+  const toast = useToast();
   const pages = useLibraryPages(active, reloadSeq, t, initialFilters);
-  const onDetailError = useCallback((err: unknown) => setDetailError(failureOf(err, t)), [t]);
+  // One place that cannot be read (gone, offline) says so and leaves the list as it is.
+  const onDetailError = useCallback(
+    (err: unknown) => toast.error(failureOf(err, t).error ?? t('collections.library.offline')),
+    [t, toast]
+  );
   const sel = useLibraryDetail(pages.page.entries, reloadSeq, onDetailError, initialKey);
   const cover = useLibraryCover(sel.detail);
-  const reload = useCallback(() => {
-    setDetailError(null);
-    setReloadSeq((n) => n + 1);
-  }, []);
+  const reload = useCallback(() => setReloadSeq((n) => n + 1), []);
   const { entries, total, counts, error, offline } = pages.page;
   const mappable = useMemo(() => entries.filter(entryHasPosition), [entries]);
   const tagOptions = useTagOptions(entries, pages.controls.tagNames);
@@ -413,8 +415,8 @@ export function usePlacesLibrary({
     loading: pages.loading,
     loadingMore: pages.loadingMore,
     loadMore: pages.loadMore,
-    error: error ?? detailError?.error ?? null,
-    offline: offline || (detailError?.offline ?? false),
+    error,
+    offline,
     reload,
     ...sel,
     cover,

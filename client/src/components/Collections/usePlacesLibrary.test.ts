@@ -22,6 +22,8 @@ import { entryHasPosition, firstOrigin, parseEntryKey, usePlacesLibrary, useTagO
 vi.mock('../../repo/placesLibraryRepo', () => ({
   placesLibraryRepo: { list: vi.fn(), detail: vi.fn(), coverPhoto: vi.fn() },
 }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() }));
+vi.mock('../shared/Toast', () => ({ useToast: () => toast }));
 
 const list = vi.mocked(placesLibraryRepo.list);
 const detail = vi.mocked(placesLibraryRepo.detail);
@@ -62,6 +64,7 @@ beforeEach(() => {
   detail.mockReset();
   coverPhoto.mockReset();
   coverPhoto.mockResolvedValue(null);
+  toast.error.mockReset();
   useSaveToCollectionStore.setState({ version: 0 });
 });
 
@@ -389,21 +392,24 @@ describe('usePlacesLibrary: the open entry', () => {
     expect(result.current.detail).toBeNull();
   });
 
-  it('FE-COMP-PLACESLIBHOOK-019: a failed detail closes the entry and shows the error', async () => {
+  it('FE-COMP-PLACESLIBHOOK-019: a failed detail closes the entry and toasts the error, the list stays', async () => {
     const { result } = await mountLoaded();
     detail.mockRejectedValueOnce(apiError('Place is gone'));
     act(() => result.current.open('trip:42'));
-    await waitFor(() => expect(result.current.error).toBe('Place is gone'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Place is gone'));
     expect(result.current.selectedKey).toBeNull();
     expect(result.current.detail).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(result.current.entries).toHaveLength(1);
   });
 
-  it('FE-COMP-PLACESLIBHOOK-020: a detail without a connection says offline', async () => {
+  it('FE-COMP-PLACESLIBHOOK-020: a detail without a connection says offline and keeps the list', async () => {
     const { result } = await mountLoaded();
     detail.mockRejectedValueOnce(new OnlineOnlyError());
     act(() => result.current.open('trip:42'));
-    await waitFor(() => expect(result.current.offline).toBe(true));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('collections.library.offline'));
     expect(result.current.selectedKey).toBeNull();
+    expect(result.current.offline).toBe(false);
   });
 
   it('FE-COMP-PLACESLIBHOOK-021: reload asks for the open entry again too', async () => {
