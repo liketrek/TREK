@@ -621,6 +621,20 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
 
   const closeCopy = useCallback(() => setCopyIds(null), [])
 
+  // What the open place's view needs from the list, the same on desktop and phone.
+  const placeDetailProps = {
+    canEdit, canDelete, categories, labels,
+    onClose: handleCloseDetail,
+    onSetStatus: handleDetailStatus,
+    onSave: (patch: Parameters<typeof updatePlace>[1]) =>
+      selectedPlaceId == null ? Promise.resolve() : updatePlace(selectedPlaceId, patch),
+    onUploadImage: (file: File) => (selectedPlaceId == null ? Promise.resolve() : uploadPlaceImage(selectedPlaceId, file)),
+    onCopyToTrip: openCopyForSelectedPlace,
+    onRemove: handleDetailRemove,
+    onRate: (rating: number | null) => (selectedPlaceId == null ? undefined : handleRatePlace(selectedPlaceId, rating)),
+    onPlaceChanged: handlePlaceChanged,
+  }
+
   // What the places about to be copied carry, so the picker can offer to take it along.
   const copyCarryOptions = useMemo<CopyCarryOptions>(() => {
     const picked = places.filter(p => (copyIds ?? []).includes(p.id))
@@ -673,7 +687,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     // detail panel + copy-to-trip
     selectedPlace, detailPlace, detailCategories, handleCloseDetail,
     handleDetailStatus, handleDetailRemove,
-    copyIds, openCopyForSelectedPlace, openCopyForSelection, closeCopy, handleCopyToTrip,
+    copyIds, openCopyForSelectedPlace, openCopyForSelection, closeCopy, handleCopyToTrip, placeDetailProps,
     // handlers
     handleSelectList, handleDeleteList,
     handleStatusChange, handleRatePlace, handleDeletePlace, handleDeleteSelected,

@@ -333,22 +333,7 @@ export default function MCollections() {
       </div>
 
       {/* Sheets */}
-      <MCollPlaceSheet
-        place={c.selectedPlace}
-        canEdit={c.canEdit}
-        canDelete={c.canDelete}
-        categories={c.categories}
-        labels={c.labels}
-        onClose={c.handleCloseDetail}
-        onSetStatus={c.handleDetailStatus}
-        onSave={patch => c.updatePlace(c.selectedPlace!.id, patch)}
-        onUploadImage={file => c.uploadPlaceImage(c.selectedPlace!.id, file)}
-        onCopyToTrip={c.openCopyForSelectedPlace}
-        onRemove={c.handleDetailRemove}
-        onRate={r => c.handleRatePlace(c.selectedPlace!.id, r)}
-        onPlaceChanged={c.handlePlaceChanged}
-        t={t}
-      />
+      <MCollPlaceSheet place={c.selectedPlace} {...c.placeDetailProps} t={t} />
 
       <MCollAddSheet
         open={c.showAddPlace}

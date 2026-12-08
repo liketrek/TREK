@@ -398,19 +398,8 @@ function CollectionsPageDesktop(): React.ReactElement {
         {c.selectedPlace && (c.view !== 'map' || c.hasMappable) && (
           <CollectionPlaceDetail
             place={c.selectedPlace}
-            canEdit={c.canEdit}
-            canDelete={c.canDelete}
-            categories={c.categories}
-            labels={c.labels}
             blocked={c.copyIds != null}
-            onClose={c.handleCloseDetail}
-            onSetStatus={c.handleDetailStatus}
-            onSave={patch => c.updatePlace(c.selectedPlace!.id, patch)}
-            onUploadImage={file => c.uploadPlaceImage(c.selectedPlace!.id, file)}
-            onCopyToTrip={c.openCopyForSelectedPlace}
-            onRemove={c.handleDetailRemove}
-            onRate={r => c.handleRatePlace(c.selectedPlace!.id, r)}
-            onPlaceChanged={c.handlePlaceChanged}
+            {...c.placeDetailProps}
             t={t}
           />
         )}
