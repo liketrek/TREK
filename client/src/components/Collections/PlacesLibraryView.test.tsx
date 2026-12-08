@@ -1,4 +1,4 @@
-// FE-COMP-PLACESLIBVIEW-001 to FE-COMP-PLACESLIBVIEW-021
+// FE-COMP-PLACESLIBVIEW-001 to FE-COMP-PLACESLIBVIEW-022
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -279,6 +279,21 @@ describe('PlacesLibraryView: search, filters and the map', () => {
     const { container } = setup({ entries: unplaced }, { isWide: true });
     expect(container.querySelector('.col-split')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Search all places' })).toBeInTheDocument();
+  });
+
+  it('FE-COMP-PLACESLIBVIEW-022: a search that finds nothing located keeps the map and its search field', () => {
+    const { container, props, rerender } = setup({ entries: threeEntries() }, { isWide: true });
+    const panel = screen.getByTestId('map-panel');
+    seen.lib = libraryState({ entries: [], filtered: true, search: 'zzz' });
+    rerender(<Harness {...props} />);
+    expect(screen.getByTestId('map-panel')).toBe(panel);
+    expect(panel).toHaveTextContent('markers:0');
+    expect(screen.queryByRole('textbox', { name: 'Search all places' })).not.toBeInTheDocument();
+
+    // Without a filter and nothing located any more, the plain list comes back.
+    seen.lib = libraryState({ entries: [] });
+    rerender(<Harness {...props} />);
+    expect(container.querySelector('.col-split')).toBeNull();
   });
 });
 

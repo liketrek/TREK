@@ -204,7 +204,11 @@ export default function PlacesLibraryView({
   const [copyId, setCopyId] = useState<number | null>(null);
   const map = useMemo(() => toMapPlaces(lib.entries), [lib.entries]);
   const selectedMapId = lib.selectedKey ? (map.idOf.get(lib.selectedKey) ?? null) : null;
-  const split = isWide && map.places.length > 0;
+  // Once the map is up it stays while a search or filter finds nothing located, so its search field keeps focus.
+  const [hadMap, setHadMap] = useState(false);
+  const located = map.places.length > 0;
+  if (located !== hadMap && (located || (!lib.filtered && !lib.loading))) setHadMap(located);
+  const split = isWide && (located || hadMap);
 
   const filterBar = (
     <LibraryFilterBar
