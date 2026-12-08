@@ -16,4 +16,12 @@ describe('sameMailbox', () => {
   ] as const)('compares %s with %s', (stored, claimed, expected) => {
     expect(sameMailbox(stored, claimed)).toBe(expected);
   });
+
+  it.each([
+    ['john.doe@example.test', 'John.Doe@EXAMPLE.test', true],
+    ['john.doe@example.test', 'john.doe@other.test', false],
+    ['john.doe@example.test', 'jane.doe@example.test', false],
+  ] as const)('ignoring the case of the local part compares %s with %s', (stored, claimed, expected) => {
+    expect(sameMailbox(stored, claimed, true)).toBe(expected);
+  });
 });
