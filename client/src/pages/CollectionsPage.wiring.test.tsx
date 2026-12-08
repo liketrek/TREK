@@ -298,9 +298,25 @@ function makeHook(overrides: Hook = {}): Hook {
   }
 }
 
+/** The place view's props as the hook builds them, from the fixture's own handlers. */
+function withPlaceDetailProps(hook: Hook): Hook {
+  const call = (key: string, ...args: unknown[]) => (hook[key] as (...a: unknown[]) => unknown)(...args)
+  const id = () => (hook.selectedPlace as { id: number } | null)?.id
+  hook.placeDetailProps = {
+    onClose: hook.handleCloseDetail,
+    onSetStatus: hook.handleDetailStatus,
+    onSave: (patch: unknown) => call('updatePlace', id(), patch),
+    onUploadImage: (file: unknown) => call('uploadPlaceImage', id(), file),
+    onCopyToTrip: hook.openCopyForSelectedPlace,
+    onRemove: hook.handleDetailRemove,
+    onRate: (rating: unknown) => call('handleRatePlace', id(), rating),
+  }
+  return hook
+}
+
 /** Render the page for a hook fixture and hand the fixture back for assertions. */
 function renderPage(overrides: Hook = {}): Hook {
-  const hook = makeHook(overrides)
+  const hook = withPlaceDetailProps(makeHook(overrides))
   mockUseCollections.mockReturnValue(hook)
   render(<CollectionsPage />)
   return hook

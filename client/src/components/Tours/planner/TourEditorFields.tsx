@@ -85,7 +85,7 @@ export function TourNameField({ planner, locked, inHeader = false }: TourFieldPr
             ski: t('tours.planner.namePlaceholder.ski'),
           }[planner.tourType]
         }
-        className={`${INPUT}${inHeader ? 'font-medium' : ''}`}
+        className={`${INPUT} ${inHeader ? 'font-medium' : ''}`}
       />
     </div>
   );

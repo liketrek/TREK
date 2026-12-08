@@ -143,7 +143,7 @@ const place = (id: number, name: string, over: Record<string, unknown> = {}) => 
 
 function makeHook(over: Record<string, unknown> = {}): Record<string, unknown> {
   const noop = vi.fn()
-  return {
+  const hook: Record<string, unknown> = {
     t: (key: string) => key,
     language: 'en',
     dark: false,
@@ -201,6 +201,16 @@ function makeHook(over: Record<string, unknown> = {}): Record<string, unknown> {
     listPickerMode: null, setListPickerMode: vi.fn(), handleMoveToList: vi.fn(), handleDuplicateToList: vi.fn(),
     ...over,
   }
+  const selectedId = () => (hook.selectedPlace as { id: number } | null)?.id
+  const fnOf = (key: string) => hook[key] as (...args: unknown[]) => unknown
+  hook.placeDetailProps = {
+    onClose: hook.handleCloseDetail, onSetStatus: hook.handleDetailStatus,
+    onSave: (patch: unknown) => fnOf('updatePlace')(selectedId(), patch),
+    onUploadImage: (file: unknown) => fnOf('uploadPlaceImage')(selectedId(), file),
+    onCopyToTrip: hook.openCopyForSelectedPlace, onRemove: hook.handleDetailRemove,
+    onRate: (rating: unknown) => fnOf('handleRatePlace')(selectedId(), rating),
+  }
+  return hook
 }
 
 const fn = (key: string) => mocks.coll[key] as ReturnType<typeof vi.fn>

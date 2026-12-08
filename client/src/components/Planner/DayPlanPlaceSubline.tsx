@@ -87,7 +87,7 @@ function SublineDescription({ text, isTourPlace, fade }: { text: string; isTourP
   return (
     <div
       data-testid={isTourPlace ? 'trip-plan-tour-description' : undefined}
-      className={`collab-note-md min-w-0 flex-1 text-content-faint${fade ? 'trek-fade-end' : ''}`}
+      className={`collab-note-md min-w-0 flex-1 text-content-faint ${fade ? 'trek-fade-end' : ''}`}
       style={{
         ...fs(10.5),
         overflow: 'hidden',

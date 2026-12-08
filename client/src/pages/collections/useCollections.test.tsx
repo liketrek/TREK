@@ -798,6 +798,24 @@ describe('useCollections — detail panel and copy to trip', () => {
     expect(store.setSelectedPlaceId).toHaveBeenCalledWith(null)
   })
 
+  it('FE-PAGE-COLL-064b: the place view props act on the open place and on nothing without one', async () => {
+    store.activeId = 1
+    const { result } = await setup()
+    await act(async () => { await result.current.placeDetailProps.onSave({ notes: 'x' }) })
+    expect(store.updatePlace).not.toHaveBeenCalled()
+
+    store.selectedPlaceId = 4
+    const { result: open } = await setup()
+    const file = new File(['x'], 'cover.png')
+    await act(async () => {
+      await open.current.placeDetailProps.onSave({ notes: 'x' })
+      await open.current.placeDetailProps.onUploadImage(file)
+    })
+    expect(store.updatePlace).toHaveBeenCalledWith(4, { notes: 'x' })
+    expect(store.uploadPlaceImage).toHaveBeenCalledWith(4, file)
+    expect(open.current.placeDetailProps.onClose).toBe(open.current.handleCloseDetail)
+  })
+
   it('FE-PAGE-COLL-064: removing without a selected place does nothing', async () => {
     const { result } = await setup()
     await act(async () => { await result.current.handleDetailRemove() })
