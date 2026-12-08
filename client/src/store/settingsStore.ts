@@ -23,8 +23,9 @@ import {
 import { forgetStartDestination, rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
 import { clearGlEngineFailure } from '../utils/webgl'
 
-function retrySelectedEngine(previous: Settings['map_provider'], next: Settings[keyof Settings]) {
-  if (previous !== next && (next === 'mapbox-gl' || next === 'maplibre-gl')) clearGlEngineFailure(next)
+// Saving a GL provider, the same one included, gives an engine that failed this session another try.
+function retrySelectedEngine(next: Settings[keyof Settings]) {
+  if (next === 'mapbox-gl' || next === 'maplibre-gl') clearGlEngineFailure(next)
 }
 
 interface SettingsState {
@@ -222,7 +223,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const next =
       key === 'map_tile_url' && typeof value === 'string' ? cleanTileTemplate(value) : value
     if (key === 'carto_api_key' && next !== get().settings.carto_api_key) void clearTileCache()
-    if (key === 'map_provider') retrySelectedEngine(get().settings.map_provider, next)
+    if (key === 'map_provider') retrySelectedEngine(next)
     set((state) => ({
       settings: { ...state.settings, [key]: next },
     }))
@@ -259,7 +260,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     if ('carto_api_key' in patch && patch.carto_api_key !== get().settings.carto_api_key) {
       void clearTileCache()
     }
-    retrySelectedEngine(get().settings.map_provider, patch.map_provider)
+    retrySelectedEngine(patch.map_provider)
     set((state) => ({
       settings: { ...state.settings, ...patch },
     }))

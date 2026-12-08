@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { DEFAULT_SETTINGS, forgetServerLanguage, useSettingsStore } from './settingsStore'
 import { settingsApi } from '../api/client'
 import { clearTileCache } from '../sync/tilePrefetcher'
+import { clearGlEngineFailure, hasGlEngineFailure, reportGlEngineFailure } from '../utils/webgl'
 
 vi.mock('../api/client', () => ({
   settingsApi: {
@@ -88,6 +89,22 @@ describe('settings tile template hygiene', () => {
     vi.mocked(clearTileCache).mockClear()
     await useSettingsStore.getState().updateSettings({ map_tile_url: '' })
     expect(clearTileCache).not.toHaveBeenCalled()
+  })
+})
+
+describe('GL engine retry', () => {
+  it('SETTINGS-GL-001: saving the GL provider that is already chosen gives a failed engine another try', async () => {
+    useSettingsStore.setState((state) => ({ settings: { ...state.settings, map_provider: 'mapbox-gl' } }))
+    reportGlEngineFailure('mapbox-gl')
+    await useSettingsStore.getState().updateSettings({ map_provider: 'mapbox-gl' })
+    expect(hasGlEngineFailure('mapbox-gl')).toBe(false)
+    reportGlEngineFailure('mapbox-gl')
+    await useSettingsStore.getState().updateSetting('map_provider', 'mapbox-gl')
+    expect(hasGlEngineFailure('mapbox-gl')).toBe(false)
+    reportGlEngineFailure('mapbox-gl')
+    await useSettingsStore.getState().updateSettings({ map_tile_url: '' })
+    expect(hasGlEngineFailure('mapbox-gl')).toBe(true)
+    clearGlEngineFailure('mapbox-gl')
   })
 })
 
