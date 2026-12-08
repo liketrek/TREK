@@ -16,14 +16,6 @@ import { idSchema } from '@trek/shared';
 import { z } from 'zod';
 
 /**
- * Share-link MCP surface — ported 1:1 from the three share tools that lived in
- * the legacy src/mcp/tools/trips.ts registrar (identical names, descriptions,
- * schemas, annotations and error/payload shapes). They stayed behind when the
- * share domain migrated because the `trips:share` scope gate has no
- * declarative `access: { group, mode }` equivalent — all three use the
- * predicate escape hatch instead, preserving the legacy `if (S)` gate exactly.
- */
-/**
  * The sections of a share link whose data sits behind a read scope of its own.
  * A link serves them to anyone holding it, so a session may only switch on, or
  * take the token of a link that serves, the sections it may read itself:
@@ -45,6 +37,14 @@ function unreadableSections(scopes: string[] | null, flags: SharePermissions): S
   );
 }
 
+/**
+ * Share-link MCP surface — ported 1:1 from the three share tools that lived in
+ * the legacy src/mcp/tools/trips.ts registrar (identical names, descriptions,
+ * schemas, annotations and error/payload shapes). They stayed behind when the
+ * share domain migrated because the `trips:share` scope gate has no
+ * declarative `access: { group, mode }` equivalent — all three use the
+ * predicate escape hatch instead, preserving the legacy `if (S)` gate exactly.
+ */
 @McpController()
 export class ShareMcp {
   constructor(

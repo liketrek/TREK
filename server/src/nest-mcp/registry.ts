@@ -276,7 +276,8 @@ export class McpRegistry {
         if (typeof tool?.handler !== 'function') throw new Error('handler is not a function');
         if (typeof name !== 'string' || !name) throw new Error('name is missing');
         // The type says required, but this is a trust boundary: an absent
-        // marker takes allowed()'s "always registered" branch.
+        // marker would fall to undeclaredAccess, or be registered for everyone
+        // without one.
         if (tool.options.access === undefined) throw new Error('access is required for a dynamic tool');
         if (reserved.has(name)) throw new Error('name is reserved by a registered entry');
         if (claimed.has(name)) throw new Error('duplicate name in this source');
