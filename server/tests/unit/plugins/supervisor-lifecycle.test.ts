@@ -5,6 +5,7 @@
  * crash-restart cycle doesn't leak the dead child's cron tasks.
  */
 import { RpcRateLimiter, TokenBucket } from '../../../src/nest/plugins/host/rate-limit';
+import { InvocationGate } from '../../../src/nest/plugins/supervisor/invocation-gate';
 import { PluginSupervisor } from '../../../src/nest/plugins/supervisor/plugin-supervisor';
 import { createTestOrm, type TestOrm } from '../../helpers/test-orm';
 
@@ -102,6 +103,7 @@ describe('supervisor shutdownAll is a clean stop, not a crash', () => {
       jobTasks: undefined,
       pending: new Map(),
       invocations: new Map(),
+      gate: new InvocationGate(),
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (s as any).running.set('p', sup);
@@ -131,6 +133,7 @@ describe('supervisor crash-restart does not leak cron tasks', () => {
       jobTasks: [{ stop }],
       pending: new Map(),
       invocations: new Map(),
+      gate: new InvocationGate(),
       crashes: [],
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

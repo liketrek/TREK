@@ -728,7 +728,7 @@ export class PluginRuntimeService implements OnApplicationBootstrap, OnModuleDes
     }
   }
 
-  /** Mark a (pre-validated) plugin enabled and spawn its child. */
+  /** Mark a (pre-validated) plugin enabled and spawn its child (`userState`: per-user settings or plugin calls). */
   private async spawnActivated(id: string): Promise<void> {
     const row = await this.plugins.findPermissionsAndConfig(id);
     if (!row) throw new Error(`plugin ${id} not found`);
@@ -739,15 +739,16 @@ export class PluginRuntimeService implements OnApplicationBootstrap, OnModuleDes
     // the same effective value the settings form shows (see settings-defaults.ts).
     const config = applySettingDefaults(decryptConfig(parseObject(row.config)), await settingDefaults(this.pluginSettingsFields, id, 'instance'));
     const manifestHosts = declared.filter((p) => p.startsWith(HTTP_OUTBOUND)).map((p) => p.slice(HTTP_OUTBOUND.length));
-    // Union in the hosts the ADMIN added post-install. A plugin that talks to a
-    // self-hosted service can't name the operator's hostname in its manifest, so without
-    // this a community plugin (a Gotify channel, an ntfy channel) serves nobody. Only a
-    // plugin that DECLARED operatorEgress can have hosts, so the install-time consent
-    // still bounds what is possible — and it is always the admin, never an end user,
-    // who widens it. The egress list is spawn-time only, which is why changing it
-    // re-spawns the plugin (see setOperatorEgressHosts).
+    // Union in the hosts the ADMIN added post-install. A plugin that talks to a self-hosted service
+    // can't name the operator's hostname in its manifest, so without this a community plugin (a Gotify
+    // channel, an ntfy channel) serves nobody. Only a plugin that DECLARED operatorEgress can have hosts,
+    // so the install-time consent still bounds what is possible — and it is always the admin, never an
+    // end user, who widens it. The egress list is spawn-time only, which is why changing it re-spawns
+    // the plugin (see setOperatorEgressHosts).
     const egress = [...new Set([...manifestHosts, ...(await this.operatorEgressHosts(id))])];
-    await this.supervisor.activate(id, new Set(declared), config, egress);
+    const calls = parseDependencies((await this.plugins.findDependenciesRow(id))?.dependencies).pluginDependencies;
+    const userState = calls.length > 0 || (await this.pluginSettingsFields.countForPluginScope(id, 'user')) > 0;
+    await this.supervisor.activate(id, new Set(declared), config, egress, userState);
   }
 
   /** Hosts an admin added for this plugin (empty unless it declared `operatorEgress`). */
@@ -1183,8 +1184,7 @@ export class PluginRuntimeService implements OnApplicationBootstrap, OnModuleDes
    * Route `caller`'s ctx.plugins.call to `target`'s export. Authorization is the
    * dependency edge — the caller must declare `target` as a version-satisfied
    * `pluginDependency` — plus the target must expose `fn` (declared in its manifest
-   * `capabilities.provides` AND implemented, as reported at load). The acting user
-   * is forwarded, so the target's export runs membership-checked as the caller's user.
+   * `capabilities.provides` AND implemented, as reported at load). The acting user and the caller are forwarded.
    */
   async callPlugin(callerId: string, targetId: string, fn: string, args: unknown, actingUserId: number | undefined): Promise<unknown> {
     if (!this.supervisor.isActive(targetId)) {
@@ -1196,7 +1196,7 @@ export class PluginRuntimeService implements OnApplicationBootstrap, OnModuleDes
     if (!(await this.capabilityList(targetId, 'provides')).includes(fn) || !this.supervisor.exportsOf(targetId).includes(fn)) {
       return Promise.reject(new ForbiddenResource(`plugin ${targetId} does not export "${fn}"`));
     }
-    return this.supervisor.invoke(targetId, 'invoke.export', { fn, args }, { actingUserId, timeoutMs: 5000 });
+    return this.supervisor.invoke(targetId, 'invoke.export', { fn, args }, { actingUserId, timeoutMs: 5000, callerId });
   }
 
   /**

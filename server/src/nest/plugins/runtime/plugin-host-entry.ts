@@ -336,7 +336,7 @@ process.on('message', (raw: unknown) => {
  * THIS process and shares the global `process`, so without this it could bypass
  * the SDK entirely and talk to the host directly:
  *  - `process.send(...)` — forge lifecycle/RPC envelopes (fake `loaded`/`heartbeat`,
- *    or a `req` carrying another invocation's `_inv` to act as that user).
+ *    or a `req` naming another invocation's `_inv`).
  *  - `process.on('message', ...)` — eavesdrop on every host→child `req`/`res`
  *    (other invocations' request bodies, user objects, DB results).
  *  - `process.removeAllListeners('message')` — kill the trusted handler and hijack.
@@ -354,6 +354,13 @@ process.on('message', (raw: unknown) => {
  * lock in installEgressGuard: same `Object.defineProperty(..., writable:false,
  * configurable:false)` idiom, same "already locked" swallow. This is a JS-level
  * defense-in-depth layer; in prod the OS `--permission` model is the real jail.
+ *
+ * It is not what keeps one invocation from acting as another's user. Plugin code
+ * shares this process with the SDK, so it can learn every invocation id the child
+ * holds (a kept ctx, a wrapped `process.emit`) and write a frame to the channel's
+ * file descriptor directly. The host answers that instead: a child that can act as a
+ * user runs the invocations of one identity at a time, and an id it no longer runs
+ * acts as no user (see InvocationGate in the supervisor).
  *
  * MUST run once, before the plugin module is required.
  */
@@ -377,9 +384,9 @@ function installIpcGuard(): void {
   // NOTE: we intentionally do NOT lock `process.channel`/`process._channel`.
   // Node's own outbound send (`realSend`, the bound original) reads the pipe
   // handle back off `process`, so overriding it to `undefined` breaks the
-  // legitimate transport (verified: child→host RPC hangs). Without a working
-  // `process.send`, framing raw IPC through the handle directly is impractical,
-  // so leaving it readable costs nothing.
+  // legitimate transport (verified: child→host RPC hangs). A plugin can still
+  // write a raw frame to the handle's file descriptor; the host treats such a
+  // frame like any other call from the plugin (see the header comment).
 
   // Inbound: the trusted 'message' listener is already installed. Forbid the
   // plugin adding/removing/replacing a 'message' listener so it can't eavesdrop

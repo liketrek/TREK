@@ -1,7 +1,7 @@
 {
   "src": {
     "@typescript-eslint/no-explicit-any": 81,
-    "@typescript-eslint/no-non-null-assertion": 257,
+    "@typescript-eslint/no-non-null-assertion": 256,
     "@typescript-eslint/no-require-imports": 18,
     "@typescript-eslint/no-unsafe-function-type": 1,
     "@typescript-eslint/no-unused-vars": 34,

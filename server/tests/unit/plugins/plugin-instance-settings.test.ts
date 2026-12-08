@@ -480,6 +480,22 @@ describe('defaults reach the child at spawn', () => {
     const config = activate.mock.calls[0][2] as Record<string, unknown>;
     expect(config).toEqual({ api_url: 'https://mine.example', retries: 3 }); // note: no default, no value → absent
   });
+
+  it('INS-013 — tells the supervisor whether a ctx call can act as a user through per-user settings', async () => {
+    const userStateOf = async (settings: Array<Record<string, unknown>>) => {
+      await deleteRows(orm, Plugins);
+      await deleteRows(orm, PluginSettingsFields);
+      await installFixturePlugin({ settings });
+      const rt = await createPluginRuntime(testDb);
+      const sup = (rt as unknown as { supervisor: { activate: (...a: unknown[]) => Promise<void> } }).supervisor;
+      const activate = vi.spyOn(sup, 'activate').mockResolvedValue(undefined);
+      await rt.activate('fixture-id');
+      return activate.mock.calls[0][4];
+    };
+
+    expect(await userStateOf([{ key: 'api_url' }])).toBe(false);
+    expect(await userStateOf([{ key: 'api_url' }, { key: 'token', scope: 'user' }])).toBe(true);
+  });
 });
 
 describe('plugin_actions.scope migration', () => {

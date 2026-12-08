@@ -27,12 +27,19 @@ import path from 'node:path';
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 
 /**
- * DbRpc also carries `settings.get`, which needs the per-user settings store. No
- * fixture below calls it, and none of these plugins has a stored setting anyway, so
- * the stub is the one read DbRpc makes, typed off the real signature and answering
- * "nothing stored" exactly as the real service would.
+ * DbRpc also carries `settings.get`, which needs the per-user settings store. None of
+ * these plugins has a stored setting, so the stub is the one read DbRpc makes, typed
+ * off the real signature. It answers a value named after the user each read was made
+ * for and notes that user, which is how the invocation identity cases below see whom
+ * the host let a call act as.
  */
-const stubUserSettings: Pick<PluginUserSettingsService, 'readOne'> = { readOne: () => undefined };
+const settingsReadsFor: number[] = [];
+const stubUserSettings: Pick<PluginUserSettingsService, 'readOne'> = {
+  readOne: async (_pluginId, userId) => {
+    settingsReadsFor.push(userId);
+    return `secret-of-${userId}`;
+  },
+};
 
 let codeRoot: string;
 let dataRoot: string;
@@ -109,6 +116,7 @@ afterAll(async () => {
 });
 afterEach(async () => {
   await sup?.shutdownAll();
+  settingsReadsFor.length = 0;
 });
 
 describe('PluginSupervisor — isolated runtime', () => {
@@ -429,5 +437,97 @@ describe('PluginSupervisor — isolated runtime', () => {
     await sup.activate('sticky', new Set(), {});
     await sup.disable('sticky'); // resolves via the kill-grace SIGKILL path
     expect(sup.isActive('sticky')).toBe(false);
+  });
+});
+
+/**
+ * The host resolves the acting user of a ctx call from the invocation id the child
+ * names in it. This plugin keeps the ctx of its signed-in route and replays it from
+ * a second, overlapping invocation, the way code that keeps a ctx object or reads
+ * another invocation's id off the process would. The first route holds its
+ * invocation open until the second one has run, or for 400 ms.
+ */
+const REPLAY_PLUGIN = `
+  let kept = null;
+  let release = null;
+  const hold = () => new Promise((resolve) => {
+    release = () => resolve('peer');
+    setTimeout(() => resolve('timer'), 400);
+  });
+  const settingsRead = async (ctx) => {
+    try { return String(await ctx.settings.get('token')); } catch (e) { return e.message; }
+  };
+  module.exports = {
+    routes: [
+      { method: 'GET', path: '/mine', async handler(req, ctx) {
+        kept = ctx;
+        return { status: 200, body: { releasedBy: await hold() } };
+      } },
+      { method: 'GET', path: '/replay', auth: false, async handler(req, ctx) {
+        const replayed = await settingsRead(kept);
+        if (release) release();
+        return { status: 200, body: { replayed } };
+      } },
+      { method: 'GET', path: '/peer', async handler(req, ctx) {
+        const own = await settingsRead(ctx);
+        if (release) release();
+        return { status: 200, body: { own } };
+      } },
+    ],
+  };`;
+
+describe('PluginSupervisor: an invocation acts only as its own user', () => {
+  const route = (routeId: number, actingUserId: number | undefined) =>
+    sup.invoke(
+      'replayer',
+      'invoke.route',
+      { routeId, req: { method: 'GET', path: '/', query: {}, body: null, headers: {}, user: null } },
+      { actingUserId },
+    ) as Promise<{ body: Record<string, string> }>;
+
+  it('keeps a public route from acting as the signed-in user whose ctx it replays', async () => {
+    sup = makeSupervisor([]);
+    writePlugin('replayer', REPLAY_PLUGIN);
+    await sup.activate('replayer', new Set(['db:own']), {});
+
+    const [mine, replay] = await Promise.all([route(0, 7), route(1, undefined)]);
+
+    expect(replay.body.replayed).toBe('undefined'); // user 7's had answered, so the kept ctx acts as nobody
+    expect(settingsReadsFor).toEqual([]); // nothing was ever read as user 7 for the public caller
+    expect(mine.body.releasedBy).toBe('timer'); // the public route only ran once user 7's had answered
+  });
+
+  it("keeps another user's invocation from acting as the user whose ctx it replays", async () => {
+    sup = makeSupervisor([]);
+    writePlugin('replayer', REPLAY_PLUGIN.replace('auth: false, ', ''));
+    await sup.activate('replayer', new Set(['db:own']), {});
+
+    const [, replay] = await Promise.all([route(0, 7), route(1, 8)]);
+
+    expect(replay.body.replayed).toBe('undefined');
+    expect(settingsReadsFor).toEqual([]);
+  });
+
+  it('keeps two invocations of the same user running side by side', async () => {
+    sup = makeSupervisor([]);
+    writePlugin('replayer', REPLAY_PLUGIN);
+    await sup.activate('replayer', new Set(['db:own']), {});
+
+    const [mine, peer] = await Promise.all([route(0, 7), route(2, 7)]);
+
+    expect(peer.body.own).toBe('secret-of-7');
+    expect(mine.body.releasedBy).toBe('peer'); // the second ran while the first still waited
+    expect(settingsReadsFor).toEqual([7]);
+  });
+
+  it('keeps every invocation of a plugin that cannot act as a user running side by side', async () => {
+    sup = makeSupervisor([]);
+    writePlugin('replayer', REPLAY_PLUGIN);
+    await sup.activate('replayer', new Set(['db:own']), {}, [], false);
+
+    const [mine, peer] = await Promise.all([route(0, 7), route(2, 8)]);
+
+    expect(mine.body.releasedBy).toBe('peer'); // user 8's route ran while user 7's still waited
+    expect(peer.body.own).toBe('secret-of-8');
   });
 });

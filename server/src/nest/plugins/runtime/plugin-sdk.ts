@@ -805,9 +805,9 @@ export interface ChildTransport {
 /**
  * Build the ctx the plugin's handlers receive — every method is an RPC call.
  * `invocationId` (the host's reqId for the route/job currently being handled) is
- * attached to trip reads as `_inv` so the host can bind the acting user to THIS
- * invocation. It is undefined for the load-time ctx (onLoad), where trip reads
- * have no user and are refused.
+ * attached to user-scoped calls as `_inv`; the host binds the acting user to THIS
+ * invocation while it runs (an id it has answered selects no user). Undefined for the
+ * load-time ctx (onLoad), where trip reads have no user and are refused.
  */
 export function createPluginContext(
   id: string,

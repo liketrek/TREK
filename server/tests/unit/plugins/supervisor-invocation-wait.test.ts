@@ -1,0 +1,145 @@
+/**
+ * How PluginSupervisor.invoke waits at the invocation gate with a stand-in child:
+ * an invocation for another identity is not sent until the process is free, its
+ * timeout still runs while it waits, a send that throws frees its slot, a child that
+ * exits fails whatever is still waiting, and two plugins calling each other's exports
+ * for different users fail at once instead of after both timeouts.
+ */
+import type { PluginRpcHost } from '../../../src/nest/plugins/host/rpc-host';
+import { InvocationGate } from '../../../src/nest/plugins/supervisor/invocation-gate';
+import { PluginSupervisor } from '../../../src/nest/plugins/supervisor/plugin-supervisor';
+
+import { describe, expect, it, vi } from 'vitest';
+
+interface Internals {
+  running: Map<string, unknown>;
+  onMessage(sup: unknown, msg: unknown): Promise<void>;
+  onExit(sup: unknown, code: number | null, signal: string | null): void;
+}
+
+function standUp(send: (msg: { id: string; params: { _inv: string } }) => void) {
+  const s = new PluginSupervisor(() => ({ dispose: vi.fn() }) as unknown as PluginRpcHost);
+  const internals = s as unknown as Internals;
+  const sup = {
+    id: 'p',
+    status: 'active',
+    child: { send },
+    crashes: [],
+    jobTasks: undefined,
+    pending: new Map(),
+    invocations: new Map(),
+    gate: new InvocationGate(),
+    rpcHost: { dispose: vi.fn() },
+  };
+  internals.running.set('p', sup);
+  const answer = (id: string) => internals.onMessage(sup, { k: 'res', id, ok: true, result: id });
+  return { s, sup, internals, answer };
+}
+
+describe('PluginSupervisor.invoke at the invocation gate', () => {
+  it('sends an invocation for another identity only once the one in flight has answered', async () => {
+    const sent: string[] = [];
+    const { s, answer } = standUp((msg) => sent.push(msg.id));
+    const first = s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    const second = s.invoke('p', 'invoke.route', {}, { actingUserId: undefined });
+    expect(sent).toHaveLength(1);
+
+    await answer(sent[0]);
+    await expect(first).resolves.toBe(sent[0]);
+    expect(sent).toHaveLength(2);
+    await answer(sent[1]);
+    await expect(second).resolves.toBe(sent[1]);
+  });
+
+  it('times a waiting invocation out without ever sending it', async () => {
+    const sent: string[] = [];
+    const { s, answer } = standUp((msg) => sent.push(msg.id));
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    await expect(s.invoke('p', 'invoke.job', {}, { timeoutMs: 10 })).rejects.toThrow('plugin invoke timed out');
+    await answer(sent[0]);
+    expect(sent).toHaveLength(1);
+
+    void s.invoke('p', 'invoke.job', {}, {});
+    expect(sent).toHaveLength(2); // the process is free again, so a job starts at once
+  });
+
+  it('frees the slot of an invocation that timed out while running', async () => {
+    const sent: string[] = [];
+    const { s } = standUp((msg) => sent.push(msg.id));
+    await expect(s.invoke('p', 'invoke.route', {}, { actingUserId: 7, timeoutMs: 10 })).rejects.toThrow(
+      'plugin invoke timed out',
+    );
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 8 });
+    expect(sent).toHaveLength(2);
+  });
+
+  it('fails an invocation whose send throws and lets the next one start', async () => {
+    const sent: string[] = [];
+    let broken = true;
+    const { s } = standUp((msg) => {
+      if (broken) throw new Error('channel closed');
+      sent.push(msg.id);
+    });
+    await expect(s.invoke('p', 'invoke.route', {}, { actingUserId: 7 })).rejects.toThrow('channel closed');
+    broken = false;
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 8 });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('lets an export join the running user past a waiter, since its caller waits on it', () => {
+    const sent: string[] = [];
+    const { s } = standUp((msg) => sent.push(msg.id));
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 8 }).catch(() => {});
+    void s.invoke('p', 'invoke.export', {}, { actingUserId: 7 });
+    expect(sent).toHaveLength(2);
+  });
+
+  it('fails the waiting invocations when the child exits', async () => {
+    const sent: string[] = [];
+    const { s, sup, internals } = standUp((msg) => sent.push(msg.id));
+    const running = s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    const waiting = s.invoke('p', 'invoke.route', {}, { actingUserId: 8 });
+    sup.status = 'stopped';
+    internals.onExit(sup, 0, null);
+    await expect(running).rejects.toThrow('plugin exited');
+    await expect(waiting).rejects.toThrow('plugin exited');
+  });
+
+  it('runs every invocation of a plugin that cannot act as a user side by side', () => {
+    const sent: string[] = [];
+    const { s, sup } = standUp((msg) => sent.push(msg.id));
+    sup.gate = new InvocationGate(false);
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: undefined });
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 8 });
+    expect(sent).toHaveLength(3);
+  });
+
+  it('fails at once an export that would wait on a plugin already waiting on its caller', async () => {
+    const sentA: string[] = [];
+    const sentB: string[] = [];
+    const { s, internals } = standUp((msg) => sentA.push(msg.id));
+    internals.running.set('b', {
+      id: 'b',
+      status: 'active',
+      child: { send: (msg: { id: string }) => sentB.push(msg.id) },
+      pending: new Map(),
+      invocations: new Map(),
+      gate: new InvocationGate(),
+    });
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 }).catch(() => {});
+    void s.invoke('b', 'invoke.route', {}, { actingUserId: 8 }).catch(() => {});
+    // b, serving user 8, calls p's export for user 8 and waits behind p's user 7.
+    const intoP = s.invoke('p', 'invoke.export', {}, { actingUserId: 8, callerId: 'b', timeoutMs: 50 });
+    // p, serving user 7, now calls b's export for user 7: that waits on b, which waits on p.
+    await expect(s.invoke('b', 'invoke.export', {}, { actingUserId: 7, callerId: 'p' })).rejects.toThrow(
+      'plugin b is waiting on plugin p',
+    );
+    expect(sentB).toHaveLength(1);
+    await expect(intoP).rejects.toThrow('plugin invoke timed out');
+    // Once b's export stopped waiting, p may call b again (it waits, it is not refused).
+    const again = s.invoke('b', 'invoke.export', {}, { actingUserId: 7, callerId: 'p', timeoutMs: 20 });
+    await expect(again).rejects.toThrow('plugin invoke timed out');
+  });
+});
