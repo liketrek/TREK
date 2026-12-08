@@ -17,8 +17,7 @@ const ICONS: Record<PlaceTextField, ReactNode> = {
 
 const DOT = 'h-1.5 w-1.5 flex-none rounded-full bg-current opacity-60';
 /** The field's frame, holding the text and, under it, the formatting bar, like a message composer. */
-const FIELD_BOX =
-  'overflow-hidden rounded-[10px] border border-edge bg-surface-input trek-field-focus';
+const FIELD_BOX = 'overflow-hidden rounded-[10px] border border-edge bg-surface-input trek-field-focus';
 const BARE_TEXTAREA =
   'block w-full min-w-0 resize-y border-0 bg-transparent px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] leading-normal text-content outline-none placeholder:text-content-faint';
 const FIELD_BAR = 'flex items-center justify-end border-t border-edge-faint px-1.5 py-0.5';

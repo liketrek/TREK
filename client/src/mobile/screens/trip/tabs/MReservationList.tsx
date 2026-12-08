@@ -62,7 +62,7 @@ export default function MReservationList({
           <div className="flex items-center gap-2 wide:max-w-[428px]">
             <div
               role="search"
-              className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop px-3 trek-field-focus"
+              className="trek-field-focus flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-m-rowbr bg-m-sheetop px-3"
             >
               <Search size={16} className="flex-none text-m-muted" aria-hidden />
               <input

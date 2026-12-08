@@ -71,7 +71,7 @@ export default function MDayPickerSheet({
           closeLabel={t('common.close')}
         />
         {days.length >= 8 && (
-          <label className="mt-3 flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-m-muted trek-field-focus">
+          <label className="trek-field-focus mt-3 flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-3 text-m-muted">
             <Search size={16} aria-hidden />
             <input
               type="search"
