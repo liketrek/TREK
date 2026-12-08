@@ -220,7 +220,7 @@ export default function MDaySheet({ planner, shell }: MTripSheetsProps) {
       onBlur={commitRename}
       onKeyDown={e => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setEditingTitle(false) }}
       placeholder={t('planner.dayN', { n: dayIndex + 1 })}
-      className={`w-full border-b-[1.5px] border-[color:var(--m-ink)] bg-transparent p-0 font-[inherit] outline-none ${lead ? 'text-[1.0625rem] font-bold' : ''}`}
+      className={`w-full border-b-[1.5px] border-[color:var(--m-ink)] bg-transparent p-0 font-[inherit] outline-none trek-field-outline ${lead ? 'text-[1.0625rem] font-bold' : ''}`}
     />
   )
   const renamePencil = canEditDays && day && (

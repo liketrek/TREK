@@ -58,3 +58,9 @@ a:focus-visible {
 .trek-field-focus-visible:focus-visible {
   outline: none;
 }
+/* A field with no frame of its own (a title renamed in place, an underlined line) keeps the app's
+   outline. A class and a pseudo-class outweigh its outline-none. */
+.trek-field-outline:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

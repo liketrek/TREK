@@ -154,7 +154,7 @@ export default function DayDetailPanel({ day, days, places, categories = [], tri
       onBlur={commitRename}
       onKeyDown={e => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setEditingTitle(false) }}
       placeholder={t('planner.dayN', { n: (days.indexOf(day) + 1) || '?' })}
-      className={`w-full border-0 border-b-[1.5px] border-content bg-transparent p-0 text-content outline-none placeholder:text-content-faint ${lead ? 'font-bold' : 'font-geist'}`}
+      className={`w-full border-0 border-b-[1.5px] border-content bg-transparent p-0 text-content outline-none trek-field-outline placeholder:text-content-faint ${lead ? 'font-bold' : 'font-geist'}`}
       style={lead ? fs(17, 'subtitle') : fs(12.5)}
     />
   )

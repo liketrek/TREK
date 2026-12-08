@@ -139,7 +139,7 @@ export function InspectorHead({
               onBlur={commitNameEdit}
               onKeyDown={handleNameKeyDown}
               aria-label={t('places.formName')}
-              className="-mx-1.5 block w-[calc(100%+12px)] rounded-[8px] border-0 bg-surface-card px-1.5 py-0.5 font-bold tracking-[-0.01em] text-content shadow-sm outline-none"
+              className="trek-field-outline -mx-1.5 block w-[calc(100%+12px)] rounded-[8px] border-0 bg-surface-card px-1.5 py-0.5 font-bold tracking-[-0.01em] text-content shadow-sm outline-none"
               style={fs(17, 'subtitle')}
             />
           ) : (

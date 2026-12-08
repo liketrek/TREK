@@ -219,7 +219,7 @@ function BagChoice({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void create();
               }}
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-caption text-content outline-none placeholder:text-content-faint"
+              className="trek-field-outline min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-caption text-content outline-none placeholder:text-content-faint"
             />
             <button
               type="button"
@@ -390,7 +390,7 @@ function DetailHead({
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.currentTarget.blur();
           }}
-          className="min-w-0 flex-1 border-0 bg-transparent py-0.5 font-[inherit] text-body font-bold text-content outline-none"
+          className="trek-field-outline min-w-0 flex-1 border-0 bg-transparent py-0.5 font-[inherit] text-body font-bold text-content outline-none"
         />
       ) : (
         <span className="min-w-0 flex-1 truncate text-body font-bold">{item.name}</span>

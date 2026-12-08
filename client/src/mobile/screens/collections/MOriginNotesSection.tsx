@@ -103,7 +103,7 @@ function MNoteEditor({ n, t }: { n: Notes; t: TranslationFn }) {
             onChange={(e) => n.setDraft(e.target.value)}
             placeholder={t('placeNotes.placeholder')}
             aria-label={current ? t('placeNotes.fieldLabel', { source: current.source }) : t('collections.notes')}
-            className="min-h-[120px] w-full resize-none rounded-[12px] border border-m-rowbr bg-m-sheet px-3 py-[10px] text-body leading-[1.55] text-m-ink outline-none placeholder:text-m-faint"
+            className="trek-field-focus min-h-[120px] w-full resize-none rounded-[12px] border border-m-rowbr bg-m-sheet px-3 py-[10px] text-body leading-[1.55] text-m-ink outline-none placeholder:text-m-faint"
           />
         )}
         <span className="text-caption text-m-faint">{t('placeNotes.markdownHint')}</span>

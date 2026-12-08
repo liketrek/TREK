@@ -58,7 +58,7 @@ export default function AtlasGlobeSearch({
 
   return (
     <div className={`absolute z-30 ${className}`}>
-      <div className="ag-liquid flex h-11 items-center gap-2.5 rounded-full px-4">
+      <div className="ag-liquid ag-search flex h-11 items-center gap-2.5 rounded-full px-4">
         <Search size={16} className="shrink-0 text-content-muted" />
         <input
           ref={inputRef}

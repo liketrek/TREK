@@ -189,7 +189,7 @@ export default function MAdminPluginsPanel() {
           </div>
           <input value={linkPath} onChange={(e) => setLinkPath(e.target.value)} spellCheck={false}
             placeholder={t('admin.plugins.devLinkPathPlaceholder')}
-            className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-3 text-[0.84375rem] text-m-ink outline-none placeholder:text-m-faint" />
+            className="h-[42px] w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-3 text-[0.84375rem] text-m-ink outline-none trek-field-focus placeholder:text-m-faint" />
           <MAdminButton onClick={() => void linkLocal()} disabled={!linkPath.trim() || busy === '__link'} className="self-start">
             <Link2 size={13} /> {t('admin.plugins.devLinkButton')}
           </MAdminButton>

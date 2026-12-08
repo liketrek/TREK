@@ -69,7 +69,7 @@ function PlaceholderField({ item, tripId, onFilled }: Readonly<{ item: PackingIt
     <input type="text" value={name} placeholder="..." onChange={e => setName(e.target.value)}
       onBlur={() => void save(false)}
       onKeyDown={e => { if (e.key === 'Enter') void save(true); if (e.key === 'Escape') setName('') }}
-      className="min-w-0 flex-1 rounded-md border border-edge bg-transparent px-2 py-0.5 font-[inherit] text-content outline-none"
+      className="min-w-0 flex-1 rounded-md border border-edge bg-transparent px-2 py-0.5 font-[inherit] text-content outline-none trek-field-focus"
       style={{ fontSize: 'calc(13.5px * var(--fs-scale-body, 1))' }} />
   )
 }

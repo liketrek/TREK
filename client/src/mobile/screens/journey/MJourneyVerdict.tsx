@@ -59,7 +59,7 @@ export default function MJourneyVerdict({ value, editor }: { value: Verdict; edi
                 {value[key].map((row, i) => (
                   <div
                     key={i}
-                    className="flex min-h-11 items-center gap-1 rounded-xl border border-m-rowbr bg-m-sheetop ps-3"
+                    className="trek-field-focus flex min-h-11 items-center gap-1 rounded-xl border border-m-rowbr bg-m-sheetop ps-3"
                   >
                     <input
                       dir="auto"

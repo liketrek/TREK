@@ -25,7 +25,7 @@ export default function MLinkField({
   shareLabel: string;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] py-1 pe-1 ps-[14px]">
+    <div className="trek-field-focus flex items-center gap-2 rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] py-1 pe-1 ps-[14px]">
       <input
         readOnly
         value={url}

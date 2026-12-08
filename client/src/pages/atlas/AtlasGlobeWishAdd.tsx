@@ -62,7 +62,7 @@ export default function AtlasGlobeWishAdd({ s }: { s: AtlasGlobeState }): React.
                 value={b.bucketForm.name}
                 onChange={(e) => b.setBucketForm({ ...b.bucketForm, name: e.target.value })}
                 aria-label={s.t('atlas.bucketNamePlaceholder')}
-                className="w-full bg-transparent font-semibold text-content outline-none"
+                className="trek-field-outline w-full bg-transparent font-semibold text-content outline-none"
                 style={fs(14, 'body')}
               />
               <span className="block truncate text-content-muted" style={fs(11.5, 'caption')}>

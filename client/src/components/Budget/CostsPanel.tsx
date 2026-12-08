@@ -1013,7 +1013,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
   const GROUP = 'rounded-[16px] bg-surface-secondary p-4'
   const PERSON_LIST = 'divide-y divide-edge-faint overflow-hidden rounded-[12px] border border-edge-faint bg-surface-card'
   const PERSON_ROW = 'grid min-h-[48px] grid-cols-[minmax(0,1fr)_130px] items-center gap-2.5 px-3 py-1.5'
-  const AMOUNT_BOX = 'flex items-center gap-1 rounded-[8px] border border-edge bg-surface-input px-2.5'
+  const AMOUNT_BOX = 'flex items-center gap-1 rounded-[8px] border border-edge bg-surface-input px-2.5 trek-field-focus'
   const AMOUNT_INPUT = 'w-full border-0 bg-transparent py-2 text-end font-semibold text-content outline-none dark:bg-transparent placeholder:font-normal placeholder:text-content-faint'
 
   // Who is in, shown as a real box to tick instead of a row that only fades.

@@ -101,7 +101,7 @@ function ListFilters({ library }: { library: TourLibrary }) {
   ];
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 rounded-[10px] border border-edge bg-surface-input px-2.5 py-2">
+      <div className="trek-field-focus flex items-center gap-2 rounded-[10px] border border-edge bg-surface-input px-2.5 py-2">
         {library.listStatus === 'loading' ? (
           <Loader2
             size={13}

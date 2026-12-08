@@ -460,7 +460,7 @@ function TourNameHeading({
             }
           }}
           aria-label={t('places.formName')}
-          className="-ms-1.5 block min-w-0 flex-1 rounded-[8px] border-0 bg-surface-card px-1.5 py-0.5 font-bold tracking-[-0.01em] text-content shadow-sm outline-none"
+          className="trek-field-outline -ms-1.5 block min-w-0 flex-1 rounded-[8px] border-0 bg-surface-card px-1.5 py-0.5 font-bold tracking-[-0.01em] text-content shadow-sm outline-none"
           style={fs(17, 'subtitle')}
         />
         <Tooltip label={t('common.save')}>

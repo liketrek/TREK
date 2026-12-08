@@ -173,7 +173,7 @@ function BagRow({ planner, bag, itemCount, weight, pct, tripMembers, canEdit, on
             onChange={e => setNameVal(e.target.value)}
             onBlur={saveName}
             onKeyDown={e => { if (e.key === 'Enter') saveName(); if (e.key === 'Escape') cancelName() }}
-            className="min-w-0 flex-1 border-b border-[color:var(--m-rowbr)] bg-transparent text-[0.8125rem] font-semibold text-m-ink outline-none"
+            className="min-w-0 flex-1 border-b border-[color:var(--m-rowbr)] bg-transparent text-[0.8125rem] font-semibold text-m-ink outline-none trek-field-outline"
           />
         ) : (
           <button type="button" onClick={() => canEdit && setEditingName(true)} className="min-w-0 flex-1 truncate text-start text-[0.8125rem] font-semibold text-m-ink">
@@ -194,7 +194,7 @@ function BagRow({ planner, bag, itemCount, weight, pct, tripMembers, canEdit, on
                 onChange={e => setLimitVal(e.target.value)}
                 onBlur={saveLimit}
                 onKeyDown={e => { if (e.key === 'Enter') saveLimit(); if (e.key === 'Escape') cancelLimit() }}
-                className="w-9 border-b border-[color:var(--m-rowbr)] bg-transparent text-end text-m-ink outline-none"
+                className="w-9 border-b border-[color:var(--m-rowbr)] bg-transparent text-end text-m-ink outline-none trek-field-outline"
               />
               <span>kg</span>
             </>

@@ -218,7 +218,7 @@ function AddWishSheet({ s }: { s: AtlasGlobeState }): React.ReactElement {
                   value={b.bucketForm.name}
                   onChange={(e) => b.setBucketForm({ ...b.bucketForm, name: e.target.value })}
                   aria-label={s.t('atlas.bucketNamePlaceholder')}
-                  className="w-full bg-transparent text-body font-bold text-m-ink outline-none"
+                  className="trek-field-outline w-full bg-transparent text-body font-bold text-m-ink outline-none"
                 />
                 <span className="block truncate text-caption text-m-muted">
                   {b.bucketForm.address ||

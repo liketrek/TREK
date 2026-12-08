@@ -132,7 +132,7 @@ export function TripPlacePicker({ picker, onClose }: { picker: TripPlaceWaypoint
       data-testid="trip-place-picker"
       className="mt-1.5 overflow-hidden rounded-[12px] bg-surface-card shadow-sm ring-1 ring-inset ring-edge-faint"
     >
-      <div className="flex items-center gap-2 border-b border-edge-faint px-2.5 py-2">
+      <div className="trek-field-focus flex items-center gap-2 border-b border-edge-faint px-2.5 py-2">
         <Search size={13} strokeWidth={2.2} className="flex-none text-content-faint" />
         <label htmlFor={searchId} className="sr-only">
           {t('tours.placePicker.search')}

@@ -259,6 +259,14 @@ html:not(.dark) .ag-bar {
   -webkit-backdrop-filter: var(--glass-blur);
 }
 
+/* The search pill carries its field's focus, as .trek-field-focus does, past the glass shadow. */
+.atlas-globe .ag-search:focus-within {
+  border-color: var(--accent);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 0 0 1px var(--accent);
+}
+
 .atlas-globe .ag-liquid-card {
   background: var(--glass-card);
   border: 1px solid var(--glass-border);

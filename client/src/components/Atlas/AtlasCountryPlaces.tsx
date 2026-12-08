@@ -29,7 +29,7 @@ export default function AtlasCountryPlaces({ detail, onOpenTrip, variant = 'desk
   return (
     <div className="flex min-h-0 flex-col gap-3">
       {detail.places.length > 6 && (
-        <div className={`flex h-9 flex-none items-center gap-2 rounded-[10px] px-3 ${mobile ? 'bg-[color:var(--m-ic)]' : 'border border-edge bg-surface-input'} ${faint}`}>
+        <div className={`trek-field-focus flex h-9 flex-none items-center gap-2 rounded-[10px] px-3 ${mobile ? 'bg-[color:var(--m-ic)]' : 'border border-edge bg-surface-input'} ${faint}`}>
           <Search size={14} strokeWidth={2} className="flex-none" />
           <input
             value={query}

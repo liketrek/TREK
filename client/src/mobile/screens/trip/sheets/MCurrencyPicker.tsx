@@ -49,7 +49,7 @@ export default function MCurrencyPicker({
       </button>
       <MSheet open={open} onClose={() => setOpen(false)} variant="bottom" wideWidth="compact" ariaLabel={heading}>
         <FormSheetHeader icon={Coins} title={heading} onClose={() => setOpen(false)} closeLabel={t('common.close')} />
-        <label className="mx-4 my-2 flex min-h-11 flex-none items-center gap-2 rounded-xl bg-[color:var(--m-ic)] px-3 text-m-muted">
+        <label className="trek-field-focus mx-4 my-2 flex min-h-11 flex-none items-center gap-2 rounded-xl bg-[color:var(--m-ic)] px-3 text-m-muted">
           <Search size={16} aria-hidden />
           <input
             type="search"

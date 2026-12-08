@@ -1293,7 +1293,7 @@ img[alt="TREK"] {
 .dark .bg-slate-100 { background-color: #27272a !important; }
 .dark .bg-slate-900 { background-color: #e4e4e7 !important; color: #09090b !important; }
 .dark .hover\:bg-slate-700:hover { background-color: #d4d4d8 !important; color: #09090b !important; }
-/* Desktop field fallback, not in the touch shell (.m-root). Zero weight: a field's own fill and colours win. */
+/* Desktop field fallback, not in the touch shell (.m-root). Type-selector weight: any field class wins. */
 :where(.dark) :is(input, textarea, select):not(:where(.m-root *)) {
   background-color: #1c1c21;
   color: #f4f4f5;

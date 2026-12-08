@@ -16,7 +16,7 @@ function MTagPicker({ tags, group, t }: { tags: PlaceTagsState; group: TagGroup;
   return (
     <div className="flex flex-col gap-[2px] rounded-[14px] border border-m-inbr bg-m-inner p-[6px]">
       <form
-        className="mb-1 flex h-[38px] items-center gap-2 rounded-[10px] bg-m-ic px-3 text-m-faint"
+        className="trek-field-focus mb-1 flex h-[38px] items-center gap-2 rounded-[10px] bg-m-ic px-3 text-m-faint"
         onSubmit={(e) => {
           e.preventDefault();
           if (tags.canCreate) void tags.createAndAdd();

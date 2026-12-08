@@ -560,7 +560,7 @@ function EditHeader({ tl, planner }: {
             if (e.key === 'Escape') setRenaming(false)
           }}
           placeholder={t('mobileTrip.dayTitlePlaceholder')}
-          className={`min-w-0 flex-1 px-[11px] py-1 text-[0.75rem] font-semibold text-m-ink outline-none placeholder:text-m-faint ${GLASS_PILL}`}
+          className={`min-w-0 flex-1 px-[11px] py-1 text-[0.75rem] font-semibold text-m-ink outline-none trek-field-focus placeholder:text-m-faint ${GLASS_PILL}`}
         />
       ) : (
         <>

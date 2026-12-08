@@ -9,7 +9,7 @@ import { SettingRows, SettingsCard, SettingsHint, StatusPill, SETTINGS_BUTTON_PR
 import { type TemplateItem, usePackingTemplateAdmin } from './usePackingTemplateAdmin'
 
 /** The planner's composer (#2541): a framed field on the card with its confirm and cancel beside it. */
-const COMPOSER_ROW = 'flex items-center gap-2 rounded-[10px] border border-edge bg-surface-card py-1 ps-3 pe-1'
+const COMPOSER_ROW = 'flex items-center gap-2 rounded-[10px] border border-edge bg-surface-card py-1 ps-3 pe-1 trek-field-focus'
 const COMPOSER_INPUT = 'min-w-0 flex-1 border-0 bg-transparent py-1 font-medium text-content outline-none placeholder:text-content-faint'
 const COMPOSER_CANCEL = 'grid h-7 w-7 flex-none place-items-center rounded-[8px] text-content-faint hover:bg-surface-secondary hover:text-content'
 /** A name being renamed in place, sized to the row it sits in. */

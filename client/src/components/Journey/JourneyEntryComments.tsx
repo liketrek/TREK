@@ -41,7 +41,7 @@ const COMMENT_APPEARANCE = {
       'flex min-h-11 w-full items-center gap-2 rounded-xl bg-m-sheetop px-3 text-start text-control font-medium text-m-ink',
     controls: 'flex flex-none items-center gap-0.5',
     controlSize: 'size-11',
-    field: 'min-h-11 border-m-rowbr bg-m-sheetop text-m-ink placeholder:text-m-muted',
+    field: 'trek-field-focus min-h-11 border-m-rowbr bg-m-sheetop text-m-ink placeholder:text-m-muted',
     submit: 'size-11 bg-m-act text-m-actfg',
     hint: 'font-normal text-m-muted',
   },

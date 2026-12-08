@@ -291,7 +291,7 @@ function StopPicker({ label, value, onPick, quickPicks, near, placeholder, mobil
       <label htmlFor={fieldId} className={mobile ? 'mb-1.5 block text-control font-medium text-m-ink' : 'mb-[5px] block text-[11px] font-semibold uppercase tracking-[0.03em] text-content-faint'}>{label}</label>
       <div ref={fieldRef} className={mobile
         ? 'flex min-h-11 items-center gap-2 rounded-xl border border-m-rowbr bg-m-sheetop px-3 focus-within:ring-1 focus-within:ring-m-act'
-        : 'flex h-[38px] items-center gap-[7px] rounded-[10px] border border-edge bg-surface-input px-2.5'}>
+        : 'flex h-[38px] items-center gap-[7px] rounded-[10px] border border-edge bg-surface-input px-2.5 trek-field-focus'}>
         <MapPin size={16} className={mobile ? 'shrink-0 text-m-muted' : 'shrink-0 text-content-faint'} aria-hidden />
         <input
           id={fieldId}

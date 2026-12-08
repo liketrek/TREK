@@ -212,7 +212,7 @@ export default function MPackItemSheet({
         )}
         {bagTrackingEnabled && (
           <Line label={t('packing.totalWeight')}>
-            <div className={`${PILL} px-3`}>
+            <div className={`${PILL} px-3 trek-field-focus`}>
               <input
                 type="text"
                 inputMode="numeric"
@@ -244,7 +244,7 @@ export default function MPackItemSheet({
                   <ChoiceRow key={b.id} lead={<Dot color={b.color} />} label={b.name} on={item.bag_id === b.id}
                     onClick={() => { setOpenChoice(null); if (item.bag_id !== b.id) void save({ bag_id: b.id }) }} />
                 ))}
-                <div className="flex items-center gap-[10px] px-3 py-[7px]">
+                <div className="flex items-center gap-[10px] px-3 py-[7px] trek-field-focus">
                   <span aria-hidden className="flex w-5 flex-none justify-center text-m-faint"><Plus size={14} /></span>
                   <input value={newBag} onChange={e => setNewBag(e.target.value)} placeholder={t('packing.addBag')} aria-label={t('packing.bagName')}
                     onKeyDown={e => { if (e.key === 'Enter') void createBag() }}

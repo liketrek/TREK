@@ -552,7 +552,7 @@ function PackingCategoryCard({
               if (e.key === 'Escape') { setRenameDraft(null); onRenamed() }
             }}
             aria-label={t('packing.menuRename')}
-            className="min-w-0 flex-1 border-b border-m-rowbr bg-transparent text-body font-bold text-m-ink outline-none"
+            className="min-w-0 flex-1 border-b border-m-rowbr bg-transparent text-body font-bold text-m-ink outline-none trek-field-outline"
           />
         ) : (
           <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-[8px] text-start">
@@ -599,7 +599,7 @@ function PackingCategoryCard({
 
           {/* Like the desktop: the add row turns into the field in place, no frame. */}
           {canEdit && (addingItem ? (
-            <div className="mt-[6px] flex items-center gap-[10px] rounded-[12px] bg-m-ic py-[5px] pe-[6px] ps-[11px]">
+            <div className="mt-[6px] flex items-center gap-[10px] rounded-[12px] bg-m-ic py-[5px] pe-[6px] ps-[11px] trek-field-focus">
               <span aria-hidden className="h-[22px] w-[22px] flex-none rounded-[7px] border-[1.5px] border-[color:var(--m-checkbr)]" />
               <input
                 type="text"

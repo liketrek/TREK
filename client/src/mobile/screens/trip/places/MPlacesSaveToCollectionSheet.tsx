@@ -41,7 +41,7 @@ export default function MPlacesSaveToCollectionSheet({ open, tripId, placeIds, o
             value={search}
             onChange={e => setSearch(e.target.value)}
             enterKeyHint="search" placeholder={t('common.search')}
-            className="mt-2 box-border w-full rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[13px] py-[10px] text-[0.8125rem] font-medium text-m-ink outline-none placeholder:text-m-faint"
+            className="mt-2 box-border w-full rounded-full border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] px-[13px] py-[10px] text-[0.8125rem] font-medium text-m-ink outline-none trek-field-focus placeholder:text-m-faint"
           />
         )}
         {loading ? (

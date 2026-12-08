@@ -458,7 +458,7 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
                     things either side of it stay where they were. */}
                 {view === 'timeline' && !isMobile && (
                   <div
-                    className="inline-flex h-9 min-w-[150px] max-w-[420px] flex-1 items-center gap-1.5 rounded-full px-3.5"
+                    className="inline-flex h-9 min-w-[150px] max-w-[420px] flex-1 items-center gap-1.5 rounded-full px-3.5 trek-field-focus"
                     style={{ background: 'var(--vg-surf2)', border: '1px solid var(--vg-line)' }}
                   >
                     <Search size={14} style={{ color: 'var(--vg-ink3)' }} className="flex-shrink-0" />

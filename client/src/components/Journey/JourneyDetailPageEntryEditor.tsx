@@ -89,7 +89,7 @@ function VerdictColumn({ list, label, placeholder, removeLabel, addLabel, items,
       </div>
       <div className="flex flex-col gap-1.5">
         {items.map((value, i) => (
-          <div key={i} className="flex h-9 items-center gap-2 rounded-[10px] border border-edge bg-surface-input px-3">
+          <div key={i} className="flex h-9 items-center gap-2 rounded-[10px] border border-edge bg-surface-input px-3 trek-field-focus">
             <span className={`h-[5px] w-[5px] flex-none rounded-full ${tone.dot}`} />
             <input
               ref={rowRef(`${list}-${i}`)}
@@ -449,7 +449,7 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
 
             {/* Tags: the same field the phone sheet has, and what the journal search filters by */}
             <DialogSection icon={Tags} label={t('journey.editor.tags')}>
-              <div className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-edge bg-surface-input px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-edge bg-surface-input px-3 py-2 trek-field-focus">
                 {tags.map(tag => (
                   <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-surface-tertiary px-2.5 py-1 font-semibold text-content" style={fs(12, 'caption')}>
                     {tag}

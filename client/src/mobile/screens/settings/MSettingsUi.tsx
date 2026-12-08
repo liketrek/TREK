@@ -154,7 +154,7 @@ export function MSetInput({ mono = false, className = '', ...rest }: MSetInputPr
   return (
     <input
       {...rest}
-      className={`w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-[13px] py-[11px] text-[0.8125rem] font-semibold text-m-ink outline-none placeholder:font-medium placeholder:text-m-faint ${
+      className={`w-full rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-[13px] py-[11px] text-[0.8125rem] font-semibold text-m-ink outline-none trek-field-focus placeholder:font-medium placeholder:text-m-faint ${
         mono ? 'font-mono' : ''
       } ${className}`}
     />
@@ -166,7 +166,7 @@ export function MSetTextarea({ className = '', ...rest }: React.TextareaHTMLAttr
   return (
     <textarea
       {...rest}
-      className={`w-full resize-none rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-[13px] py-[11px] text-[0.8125rem] font-semibold text-m-ink outline-none placeholder:font-medium placeholder:text-m-faint ${className}`}
+      className={`w-full resize-none rounded-xl border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheet)] px-[13px] py-[11px] text-[0.8125rem] font-semibold text-m-ink outline-none trek-field-focus placeholder:font-medium placeholder:text-m-faint ${className}`}
     />
   )
 }

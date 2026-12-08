@@ -37,7 +37,7 @@ export interface MCostSheetProps {
 // --m-ic, the amount box drops back to the solid sheet fill so it reads as a
 // distinct input in both themes.
 const ROW_CLS = 'flex min-h-11 items-center gap-2 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2'
-const MINI_INPUT_WRAP = 'flex items-center gap-1 rounded-[9px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-[10px]'
+const MINI_INPUT_WRAP = 'flex items-center gap-1 rounded-[9px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-[10px] trek-field-focus'
 
 const SPLIT_MODES = [
   { id: 'equally', labelKey: 'costs.splitEqually' },
@@ -367,7 +367,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                         placeholder={t('costs.whatFor')}
                         value={item.name}
                         onChange={e => handleUpdateItemName(item.id, e.target.value)}
-                        className="min-w-0 flex-[2] rounded-[9px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-[10px] py-[7px] text-[0.8125rem] font-medium text-m-ink outline-none placeholder:text-m-faint"
+                        className="min-w-0 flex-[2] rounded-[9px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-sheetop)] px-[10px] py-[7px] text-[0.8125rem] font-medium text-m-ink outline-none trek-field-focus placeholder:text-m-faint"
                       />
                       <div className={`${MINI_INPUT_WRAP} min-w-0 flex-1`}>
                         <span className="text-[0.75rem] text-m-faint">{sym(currency)}</span>

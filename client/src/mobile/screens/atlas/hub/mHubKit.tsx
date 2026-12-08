@@ -12,7 +12,7 @@ import { fs } from '../../../../components/shared/DialogShell';
 export const M_CARD = 'rounded-[22px] border border-[color:var(--m-cbr)] bg-[color:var(--m-card)]';
 export const M_INNER = 'rounded-[16px] border border-[color:var(--m-inbr)] bg-[color:var(--m-inner)]';
 export const M_FIELD =
-  'w-full rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-inner)] px-3.5 py-3 text-body text-m-ink outline-none placeholder:text-m-faint';
+  'w-full rounded-[14px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-inner)] px-3.5 py-3 text-body text-m-ink outline-none trek-field-focus placeholder:text-m-faint';
 
 export function MHubHero({
   value,
