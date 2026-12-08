@@ -81,6 +81,8 @@ interface AtlasDirectoryUser {
 
 /** Thrown by a read offline when this device never read it online. */
 export const ATLAS_NOT_CACHED = 'The Atlas has not been opened online on this device yet';
+/** The server answers for at most this many ids per request (ATLAS_PEOPLE_MAX). */
+const PEOPLE_PER_REQUEST = 200;
 const MESH_FILE = /^[A-Za-z0-9-]{2,24}\.[0-9a-f]{12}\.json$/;
 
 async function fetchMesh(path: string): Promise<unknown> {
@@ -191,9 +193,15 @@ export const atlasRepo = {
   async people(): Promise<Array<AtlasPerson & { username: string; avatar_url: string | null }>> {
     const dir = ((await apiClient.get('/auth/users')).data?.users ?? []) as AtlasDirectoryUser[];
     if (!dir.length) return [];
-    const ids = dir.map((u) => u.id).join(',');
-    const people = ((await apiClient.get('/addons/atlas/people', { params: { ids } })).data?.people ??
-      []) as AtlasPerson[];
+    const people: AtlasPerson[] = [];
+    for (let i = 0; i < dir.length; i += PEOPLE_PER_REQUEST) {
+      const ids = dir
+        .slice(i, i + PEOPLE_PER_REQUEST)
+        .map((u) => u.id)
+        .join(',');
+      const answer = (await apiClient.get('/addons/atlas/people', { params: { ids } })).data?.people;
+      people.push(...((answer ?? []) as AtlasPerson[]));
+    }
     const byId = new Map(dir.map((u) => [u.id, u]));
     return people.map((p) => ({
       ...p,

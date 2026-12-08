@@ -82,6 +82,33 @@ describe('people', () => {
     );
     expect(await atlasRepo.people()).toEqual([]);
   });
+
+  it('FE-ATLAS2-DATA-092b: a directory past the server cap of 200 is asked for in batches, nobody left out', async () => {
+    const users = Array.from({ length: 450 }, (_, i) => ({ id: i + 1, username: `u${i + 1}` }));
+    const batches: number[] = [];
+    server.use(
+      http.get('/api/auth/users', () => HttpResponse.json({ users })),
+      http.get('/api/addons/atlas/people', ({ request }) => {
+        const ids = (new URL(request.url).searchParams.get('ids') ?? '').split(',').map(Number);
+        batches.push(ids.length);
+        return HttpResponse.json({
+          people: ids.slice(0, 200).map((id) => ({
+            id,
+            countries: 0,
+            continents: 0,
+            regions: 0,
+            flightKm: 0,
+            codes: [],
+            badges: [],
+          })),
+        });
+      })
+    );
+    const people = await atlasRepo.people();
+    expect(batches).toEqual([200, 200, 50]);
+    expect(people).toHaveLength(450);
+    expect(people[449]).toMatchObject({ id: 450, username: 'u450' });
+  });
 });
 
 describe('online-only reads', () => {
