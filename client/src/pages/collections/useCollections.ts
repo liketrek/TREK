@@ -323,7 +323,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
 
   const handlePlaceAdded = useCallback(() => { refreshActive() }, [refreshActive])
   // The place sheet writes tags, notes and pictures past the store, and this tab hears no echo of it.
-  const handlePlaceChanged = useCallback(() => { refreshActive() }, [refreshActive])
+  const handlePlaceChanged = useCallback(() => { void refreshActive() }, [refreshActive])
 
   /**
    * Download the active list as a file, in the format picked from the menu.

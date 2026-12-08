@@ -97,7 +97,8 @@ export default function JourneyDayRecordingButton({
         fileInput={fileInput}
         pickFile={pickFile}
         dawarichDay={day}
-        onOpenDawarich={day && canEdit ? onOpen : undefined}
+        onOpenDawarich={onOpen}
+        canOpenDawarich={canEdit}
       />
     );
   }
@@ -205,6 +206,7 @@ function GpxRecordingPill({
   pickFile,
   dawarichDay,
   onOpenDawarich,
+  canOpenDawarich,
 }: {
   gpx: DayGpx;
   detail: { distance: string; label: string };
@@ -213,6 +215,7 @@ function GpxRecordingPill({
   pickFile: () => void;
   dawarichDay?: JourneyRecordedDay;
   onOpenDawarich?: () => void;
+  canOpenDawarich?: boolean;
 }) {
   const { t, locale } = useTranslation();
   const menu = useContextMenu();
@@ -225,7 +228,7 @@ function GpxRecordingPill({
           { label: t('journey.recording.remove'), icon: Trash2, onClick: gpx.onRemove, danger: true },
         ]
       : []),
-    ...(onOpenDawarich && dawarichDay
+    ...(canOpenDawarich && onOpenDawarich && dawarichDay
       ? [
           {
             label: t('journey.recording.takeOverDay', {

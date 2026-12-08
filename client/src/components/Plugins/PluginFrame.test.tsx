@@ -1011,13 +1011,14 @@ describe('PluginFrame visibility and mobile suspend', () => {
   });
 
   it('FE-PLUGINS-FRAME-063: a lazy frame without a window at mount still gets its requests answered', async () => {
-    const real = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!;
+    const realGet = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')?.get;
+    if (!realGet) throw new Error('jsdom has no contentWindow getter');
     const early = vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockReturnValue(null);
     const { container } = render(<PluginFrame pluginId="demo" />);
     early.mockImplementation(function (this: HTMLIFrameElement) {
-      return real.get!.call(this) as Window | null;
+      return realGet.call(this) as Window | null;
     });
-    const iframe = container.querySelector('iframe')!;
+    const iframe = container.querySelector('iframe') as HTMLIFrameElement;
     const posted: unknown[] = [];
     (iframe.contentWindow as unknown as { postMessage: (m: unknown) => void }).postMessage = (m: unknown) => posted.push(m);
     fromFrame(iframe, { type: 'trek:invoke', requestId: 'r63', sub: '/status', method: 'GET' });
