@@ -6,7 +6,13 @@ import PlaceCard from './PlaceCard';
 import type { PlaceTagsState, TagGroup } from './usePlaceTags';
 
 /** The open group's picker: search, tick the list's or trip's tags, make a new one from the search. */
-function TagPicker({ id, tags, group, t, triggerRef }: {
+function TagPicker({
+  id,
+  tags,
+  group,
+  t,
+  triggerRef,
+}: {
   id: string;
   tags: PlaceTagsState;
   group: TagGroup;
