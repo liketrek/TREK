@@ -40,7 +40,7 @@ vi.mock('./imageFade', () => ({ fadeInImages: vi.fn() }));
 vi.mock('./keyboardFields', () => ({ prepareKeyboardFields: vi.fn() }));
 
 function backButtonHandler(): (event: { canGoBack: boolean }) => void {
-  const call = vi.mocked(App.addListener).mock.calls.find(([name]) => name === 'backButton');
+  const call = vi.mocked(App.addListener).mock.calls.find(([name]) => (name as string) === 'backButton');
   if (!call) throw new Error('no backButton listener');
   return call[1] as unknown as (event: { canGoBack: boolean }) => void;
 }
