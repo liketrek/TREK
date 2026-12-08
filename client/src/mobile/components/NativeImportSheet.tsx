@@ -310,7 +310,7 @@ export default function NativeImportSheet(): React.ReactElement | null {
   );
 
   return (
-    <MSheet open={open} onClose={back ?? close} variant="bottom" ariaLabel={title} form>
+    <MSheet open={open} onClose={close} variant="bottom" ariaLabel={title} form>
       {renderImportHeader()}
       {renderImportStep()}
     </MSheet>

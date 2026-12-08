@@ -112,6 +112,17 @@ describe('NativeImportSheet', () => {
     expect(useSharedImportStore.getState().file).toBe(source);
   });
 
+  it('closes from the scrim after a choice, so no hidden sheet is left over the screen', async () => {
+    render(<NativeImportSheet />);
+    act(() => useSharedImportStore.getState().setFile(page(), link()));
+
+    fireEvent.click(await screen.findByRole('button', { name: /Read a booking from it/ }));
+    const root = screen.getByRole('dialog').closest('[role="presentation"]');
+    if (!root) throw new Error('sheet root missing');
+    fireEvent.click(root);
+    expect(useSharedImportStore.getState().file).toBeNull();
+  });
+
   it('keeps a second shared document if the previous link finishes saving', async () => {
     let finish = () => {};
     vi.mocked(saveSharedLink).mockImplementation(
