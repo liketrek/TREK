@@ -225,8 +225,11 @@ export class BookingImportService {
         }
       }
 
-      // Stage 1b: LLM fallback.
-      const runLlm = aiAvailable && (mode === 'force-ai' || (mode === 'fallback-on-empty' && kiItems.length === 0));
+      // Stage 1b: LLM fallback. A kitinerary reading none of whose items can be mapped
+      // (a FlightReservation without reservationFor) is no reading either; it used to
+      // keep the AI from ever seeing the file (#3327).
+      const kitineraryEmpty = kiItems.length === 0 || mapReservations(kiItems, file.originalname).items.length === 0;
+      const runLlm = aiAvailable && (mode === 'force-ai' || (mode === 'fallback-on-empty' && kitineraryEmpty));
       if (runLlm) {
         aiUsed = true;
         const llm = await this.llmParse.parse({ buffer: file.buffer, originalName: file.originalname }, userId);

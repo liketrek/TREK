@@ -193,6 +193,30 @@ describe('BookingImportService.preview', () => {
     expect(res.files![0].aiUsed).toBe(false);
   });
 
+  it('fallback-on-empty: runs the LLM when no kitinerary item can be mapped (#3327)', async () => {
+    const { svc, llmParse } = make({
+      kit: true,
+      ai: true,
+      extract: async () => [{ '@type': 'FlightReservation', reservationNumber: 'QX7K2M' }],
+      parse: async () => ({ kiItems: [HOTEL_KI], warnings: [] }),
+    });
+    const res = await svc.preview([file()], 'fallback-on-empty', 1);
+    expect(llmParse.parse).toHaveBeenCalledOnce();
+    expect(res.items).toHaveLength(1);
+    expect(res.warnings).toEqual([]);
+    expect(res.files?.[0]?.aiUsed).toBe(true);
+  });
+
+  it('fallback-on-empty: still names an unmappable kitinerary item when no AI is set up', async () => {
+    const { svc } = make({
+      kit: true,
+      ai: false,
+      extract: async () => [{ '@type': 'FlightReservation', reservationNumber: 'QX7K2M' }],
+    });
+    const res = await svc.preview([file()], 'fallback-on-empty', 1);
+    expect(res.warnings).toEqual(['Incomplete FlightReservation in a.pdf[0] (no reservationFor), skipped']);
+  });
+
   it('fallback-on-empty: a photo goes straight to the LLM, kitinerary is not asked', async () => {
     const { svc, extractor, llmParse } = make({
       kit: true,
