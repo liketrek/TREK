@@ -541,8 +541,6 @@ export async function createPluginRpcHostParts(
     new SettingsService(await createTestUnitOfWork(db), appSettings, await createTestSettingsRepo(db), membership),
     // TripAddonsService: a copy's per-trip addon switches have their own suites; nothing is copied here.
     { copyOverrides: async () => {} } as never,
-    // PlaceActivityCopyService: the links a copy carries have their own suites; nothing is copied here.
-    { copyTripLinks: async () => {} } as never,
   );
   // Plan 4 Task 4: UserCleanupService's UC1 now goes through a directly-injected
   // EntityManager (MaintenanceRepository.deletePluginUserData), not DatabaseService.
