@@ -18,6 +18,7 @@ import { applyPlatformUploads, applyPlatformStatic } from './nest/platform/platf
 import { TrekWsAdapter } from './nest/realtime/trek-ws.adapter';
 import { SettingsService } from './nest/settings/settings.service';
 import { StorageService } from './nest/storage/storage.service';
+import { TripAccessService } from './nest/trip-membership/trip-access.service';
 import { MikroORM } from '@mikro-orm/core';
 import type { INestApplication } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
@@ -147,8 +148,9 @@ export async function buildApp(): Promise<INestApplication> {
   // Same pre-init consumption bridge as httpConfig above: the StorageService
   // instance is resolvable before init, and the handlers only *register* here —
   // per-request resolution runs after app.init() completed the registry load.
-  // PublicMediaService hands anonymous viewers the location-free copies.
-  applyPlatformUploads(instance, app.get(StorageService), orm, app.get(PublicMediaService));
+  // PublicMediaService hands anonymous viewers the location-free copies, and
+  // TripAccessService decides which trips' photos a session may read.
+  applyPlatformUploads(instance, app.get(StorageService), orm, app.get(PublicMediaService), app.get(TripAccessService));
   // The SDK discovery router (+ its addon gate). Container-built so its deps
   // are injected (same pre-init consumption bridge as httpConfig above), but
   // applied here as a PATHLESS app.use: the SDK router matches absolute

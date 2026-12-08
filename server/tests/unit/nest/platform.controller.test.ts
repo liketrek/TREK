@@ -12,6 +12,7 @@ import {
 import { SpaFallbackFilter } from '../../../src/nest/platform/spa-fallback.filter';
 import type { StorageService } from '../../../src/nest/storage/storage.service';
 import { StorageNotFoundError, StorageInvalidKeyError } from '../../../src/nest/storage/storage.types';
+import type { TripAccessService } from '../../../src/nest/trip-membership/trip-access.service';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
 import { createUser, createTrip } from '../../helpers/factories';
 import { deleteRows, insertRow } from '../../helpers/factories/rows';
@@ -27,6 +28,7 @@ const h = vi.hoisted(() => ({
   dbPrepare: vi.fn(),
   exists: vi.fn(),
   sendToResponse: vi.fn(),
+  findAccessible: vi.fn(),
 }));
 
 vi.mock('../../../src/nest/auth-core/jwt-verify', () => ({ verifyJwtAndLoadUser: h.verifyJwtAndLoadUser }));
@@ -40,6 +42,8 @@ const storage = { exists: h.exists, sendToResponse: h.sendToResponse } as unknow
 const renditionFor = vi.fn();
 const servesFromJourneyMount = vi.fn();
 const publicMedia = { renditionFor, servesFromJourneyMount } as unknown as PublicMediaService;
+// Who may see which trip: each case says what the access read answers.
+const tripAccess = { findAccessible: h.findAccessible } as unknown as TripAccessService;
 
 // Tagged sentinel for express.static — we only need to know it was registered on
 // the right path, not run it.
@@ -160,12 +164,28 @@ describe('applyPlatformUploads', () => {
   });
 
   describe('GET /uploads/photos/:filename', () => {
-    function photoHandler(media: PublicMediaService | null = publicMedia) {
+    function photoHandler(
+      media: PublicMediaService | null = publicMedia,
+      access: TripAccessService | null = tripAccess,
+    ) {
       const { app, calls } = fakeApp();
-      applyPlatformUploads(app, storage, uploadsOrm.orm, media ?? undefined);
+      applyPlatformUploads(app, storage, uploadsOrm.orm, media ?? undefined, access ?? undefined);
       return calls.find((c) => c.method === 'get' && c.path === '/uploads/photos/:filename')!.handlers[0];
     }
     const next = vi.fn();
+    // 'a.jpg' is a photo of this trip; the session cases below belong to it
+    // unless a case says otherwise.
+    let photoTripId: number;
+
+    beforeAll(async () => {
+      const { user } = createUser(uploadsTestDb);
+      photoTripId = createTrip(uploadsTestDb, user.id).id;
+      await insertRow(uploadsOrm, Photos, { trip: photoTripId, filename: 'a.jpg', original_name: 'a.jpg' });
+    });
+
+    beforeEach(() => {
+      h.findAccessible.mockResolvedValue({ id: photoTripId, user_id: 1, currency: null });
+    });
 
     it('403 when the basename is a bare traversal segment', async () => {
       // Parity pin: the old resolve()+startsWith guard could only fire after
@@ -219,7 +239,51 @@ describe('applyPlatformUploads', () => {
         // the session gate's lookup (UserSessionsRepository)
         expect.objectContaining({ findActive: expect.any(Function), touchLastSeen: expect.any(Function) }),
       );
+      expect(h.findAccessible).toHaveBeenCalledWith(photoTripId, 1);
       expect(h.sendToResponse).toHaveBeenCalledWith('photos', 'a.jpg', res);
+    });
+
+    it('404 for a valid session of a user who may not see the photo trip', async () => {
+      h.exists.mockResolvedValue(true);
+      h.verifyJwtAndLoadUser.mockReturnValue({ id: 2 });
+      h.findAccessible.mockResolvedValue(undefined);
+      const res = makeRes();
+      await photoHandler()(
+        { params: { filename: 'a.jpg' }, headers: { authorization: 'Bearer jwt123' }, query: {} },
+        res,
+        next,
+      );
+      expect(h.findAccessible).toHaveBeenCalledWith(photoTripId, 2);
+      expect(res.statusCode).toBe(404);
+      expect(res.body).toBe('Not found');
+      expect(h.sendToResponse).not.toHaveBeenCalled();
+    });
+
+    it('404 for a valid session when the stored photo has no row, without asking for trip access', async () => {
+      h.exists.mockResolvedValue(true);
+      h.verifyJwtAndLoadUser.mockReturnValue({ id: 1 });
+      const res = makeRes();
+      await photoHandler()(
+        { params: { filename: 'rowless.jpg' }, headers: { authorization: 'Bearer jwt123' }, query: {} },
+        res,
+        next,
+      );
+      expect(h.findAccessible).not.toHaveBeenCalled();
+      expect(res.statusCode).toBe(404);
+      expect(h.sendToResponse).not.toHaveBeenCalled();
+    });
+
+    it('404 for a valid session when no trip access read is wired (fail closed)', async () => {
+      h.exists.mockResolvedValue(true);
+      h.verifyJwtAndLoadUser.mockReturnValue({ id: 1 });
+      const res = makeRes();
+      await photoHandler(publicMedia, null)(
+        { params: { filename: 'a.jpg' }, headers: { authorization: 'Bearer jwt123' }, query: {} },
+        res,
+        next,
+      );
+      expect(res.statusCode).toBe(404);
+      expect(h.sendToResponse).not.toHaveBeenCalled();
     });
 
     it('reads the token from the query string when there is no Bearer header', async () => {
@@ -242,7 +306,11 @@ describe('applyPlatformUploads', () => {
       h.verifyJwtAndLoadUser.mockReturnValue(null);
       h.dbPrepare.mockReturnValue({ get: vi.fn().mockReturnValue(undefined) });
       const res = makeRes();
-      await photoHandler()({ params: { filename: 'a.jpg' }, headers: {}, query: { token: 'share1' } }, res, next);
+      await photoHandler()(
+        { params: { filename: 'missing-row.jpg' }, headers: {}, query: { token: 'share1' } },
+        res,
+        next,
+      );
       expect(res.statusCode).toBe(401);
     });
 

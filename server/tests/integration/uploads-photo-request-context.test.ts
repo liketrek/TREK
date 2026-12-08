@@ -80,8 +80,15 @@ beforeEach(async () => {
 });
 
 describe('GET /uploads/photos/:filename — request context (Plan 3b Task 0, D6)', () => {
+  /** The fixture photo as a photo of a trip the user owns: a session only reads its own trips' photos. */
+  async function ownPhoto(userId: number): Promise<void> {
+    const trip = await makeTrip(orm, userId);
+    await insertRow(orm, Photos, { trip: trip.id, filename: photoName, original_name: photoName });
+  }
+
   it('PHOTOCTX-001: a valid JWT session still serves the photo — the wrap changes nothing observable', async () => {
     const { user } = await makeUser(orm);
+    await ownPhoto(user.id);
     const res = await request(app)
       .get(`/uploads/photos/${photoName}`)
       .set('Authorization', `Bearer ${generateToken(user.id)}`);
@@ -91,6 +98,7 @@ describe('GET /uploads/photos/:filename — request context (Plan 3b Task 0, D6)
 
   it('PHOTOCTX-002: a repository read forced inside the handler succeeds under the wrap (load-bearing positive proof)', async () => {
     const { user } = await makeUser(orm);
+    await ownPhoto(user.id);
     const storage = nestApp.get(StorageService);
     let caught: unknown;
     let found: unknown;

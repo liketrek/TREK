@@ -18,7 +18,7 @@ import { jpegWithExif } from '../helpers/exif-jpeg';
 import { makeJourney } from '../helpers/factories/journeys';
 import { findRow, insertRow, upsertRow } from '../helpers/factories/rows';
 import { setAppSetting } from '../helpers/factories/settings';
-import { makeShareToken, makeTrip } from '../helpers/factories/trips';
+import { addTripMember, makeShareToken, makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
 import { resetDatabase } from '../helpers/reset-database';
 import { resetRateLimits } from '../helpers/test-db';
@@ -244,5 +244,72 @@ describe('/uploads/photos with a trip share token', () => {
     );
     expect(owned.status).toBe(200);
     expect(await gpsOf(owned.body as Buffer)).toBeCloseTo(GPS.lat, 5);
+  });
+
+  /** A trip photo on disk with its row, plus a share link for the same trip. */
+  async function tripPhoto(name: string): Promise<{ ownerId: number; tripId: number }> {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    fs.mkdirSync(path.join(uploadsDir, 'photos'), { recursive: true });
+    fs.writeFileSync(path.join(uploadsDir, 'photos', name), phonePhoto());
+    track('photos', name);
+    await insertRow(orm, Photos, { trip: trip.id, filename: name, original_name: name });
+    return { ownerId: user.id, tripId: trip.id };
+  }
+
+  const asUser = (name: string, userId: number) =>
+    bytes(
+      request(app)
+        .get(`/uploads/photos/${name}`)
+        .set('Authorization', `Bearer ${generateToken(userId)}`),
+    );
+
+  it('PUBMEDIA-021: a session of someone outside the trip gets a 404, never the stored photo', async () => {
+    const name = 'pubmedia-outsider.integration.jpg';
+    await tripPhoto(name);
+    const { user: outsider } = await makeUser(orm);
+
+    const header = await asUser(name, outsider.id);
+    expect(header.status).toBe(404);
+    expect((header.body as Buffer).toString()).toBe('Not found');
+    expect(await gpsOf(header.body as Buffer)).toBeUndefined();
+
+    const query = await bytes(request(app).get(`/uploads/photos/${name}?token=${generateToken(outsider.id)}`));
+    expect(query.status).toBe(404);
+  });
+
+  it('PUBMEDIA-022: a member of the trip gets the stored photo with its location', async () => {
+    const name = 'pubmedia-member.integration.jpg';
+    const { ownerId, tripId } = await tripPhoto(name);
+    const { user: member } = await makeUser(orm);
+    await addTripMember(orm, tripId, member.id, ownerId);
+
+    const res = await asUser(name, member.id);
+    expect(res.status).toBe(200);
+    expect(await gpsOf(res.body as Buffer)).toBeCloseTo(GPS.lat, 5);
+  });
+
+  it('PUBMEDIA-023: the trip share token still gets the GPS-free copy, another trip token none', async () => {
+    const name = 'pubmedia-share-control.integration.jpg';
+    const { ownerId, tripId } = await tripPhoto(name);
+    await makeShareToken(orm, tripId, ownerId, { token: 'pubmedia-share-control' });
+    const otherTrip = await makeTrip(orm, ownerId);
+    await makeShareToken(orm, otherTrip.id, ownerId, { token: 'pubmedia-share-other' });
+
+    const shared = await bytes(request(app).get(`/uploads/photos/${name}?token=pubmedia-share-control`));
+    expect(shared.status).toBe(200);
+    expect(await gpsOf(shared.body as Buffer)).toBeUndefined();
+
+    expect((await request(app).get(`/uploads/photos/${name}?token=pubmedia-share-other`)).status).toBe(401);
+  });
+
+  it('PUBMEDIA-024: a stored photo without a row is served to no session', async () => {
+    const { user } = await makeUser(orm);
+    const name = 'pubmedia-rowless.integration.jpg';
+    fs.mkdirSync(path.join(uploadsDir, 'photos'), { recursive: true });
+    fs.writeFileSync(path.join(uploadsDir, 'photos', name), phonePhoto());
+    track('photos', name);
+
+    expect((await asUser(name, user.id)).status).toBe(404);
   });
 });

@@ -18,6 +18,7 @@ import {
 } from '../memories/public-media.service';
 import { StorageService } from '../storage/storage.service';
 import { StorageInvalidKeyError, StorageNotFoundError, type StorageCategory } from '../storage/storage.types';
+import type { TripAccessService } from '../trip-membership/trip-access.service';
 import { precompressedStatic } from './precompressed-static';
 import type { EntityManager } from '@mikro-orm/core';
 
@@ -162,6 +163,7 @@ async function servePhoto(
   photos: PhotosRepository,
   sessions: UserSessionsRepository,
   publicMedia: PublicMediaService | undefined,
+  tripAccess: TripAccessService | undefined,
 ): Promise<void> {
   const safeName = path.basename(req.params.filename);
   // Parity: after basename(), the old resolve()+startsWith guard could only
@@ -193,13 +195,26 @@ async function servePhoto(
     return;
   }
 
-  // JWT session path (with pv check).
+  // Every answer below is about the trip the photo belongs to. A stored
+  // object without a photo row belongs to no trip, so nobody gets it.
+  const photo = await photos.findTripIdByFilename(safeName);
+
+  // JWT session path (with pv check): a session proves who is asking, the
+  // trip decides whether they may see it. The owner and the members get the
+  // stored photo; any other session gets the same 404 as a photo that is not
+  // there. Requests without a session still see the 404-vs-401 order above.
   const user = await verifyJwtAndLoadUser(rawToken, users, sessions);
-  if (user) return sendPhoto();
+  if (user) {
+    const allowed = photo && tripAccess ? await tripAccess.findAccessible(photo.trip_id, user.id) : undefined;
+    if (!allowed) {
+      res.status(404).send('Not found');
+      return;
+    }
+    return sendPhoto();
+  }
 
   // Share-token path: require the token to cover the exact trip the
   // photo belongs to. Expired tokens fall through to 401.
-  const photo = await photos.findTripIdByFilename(safeName);
   if (!photo) {
     res.status(401).send('Authentication required');
     return;
@@ -271,6 +286,7 @@ export function applyPlatformUploads(
   storage: StorageService,
   orm?: { em: EntityManager },
   publicMedia?: PublicMediaService,
+  tripAccess?: TripAccessService,
 ): void {
   // Static: avatars, covers, journey covers and place images.
   //
@@ -294,8 +310,9 @@ export function applyPlatformUploads(
   //
   // The `/uploads/photos/...` route below is DIFFERENT: photo URLs are
   // not embedded in unauthenticated UI contexts, so that endpoint IS
-  // gated (session JWT with pv, or a share token scoped to the photo's
-  // trip, which gets the location-free copy too).
+  // gated (a session JWT with pv whose user owns or is a member of the
+  // photo's trip, or a share token scoped to that trip, which gets the
+  // location-free copy). Without TripAccessService no session gets a photo.
   const serving = (category: StorageCategory, allows?: PublicServing['allows']): PublicServing => ({
     allows,
     rendition: (name) => (publicMedia ? publicMedia.renditionFor(category, name) : Promise.resolve(null)),
@@ -310,10 +327,10 @@ export function applyPlatformUploads(
   app.use('/uploads/places', storageStaticHandler(storage, 'places', serving('places')));
 
   // Photos require either a valid logged-in session (via JWT with the
-  // password_version gate) OR a share token that covers the SPECIFIC
-  // photo's trip. Previously any share token for any trip could request
-  // any photo filename by UUID — fine in practice because UUIDs are
-  // unguessable, but the auth model was wrong.
+  // password_version gate) of a user who may see the photo's trip OR a
+  // share token that covers the SPECIFIC photo's trip. Previously any
+  // session and any share token for any trip could request any photo
+  // filename; the file name is no secret once a page has shown it.
   app.get('/uploads/photos/:filename', (req: Request<{ filename: string }>, res: Response, next: NextFunction) => {
     if (!orm) {
       next(new Error('applyPlatformUploads: no MikroORM available to build a request context for /uploads/photos/*'));
@@ -329,6 +346,7 @@ export function applyPlatformUploads(
         orm.em.getRepository(Photos),
         orm.em.getRepository(UserSessions),
         publicMedia,
+        tripAccess,
       ),
     ).catch(next);
   });
