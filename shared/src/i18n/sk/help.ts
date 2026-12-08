@@ -529,11 +529,11 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.tip.2':
     'Jedna kontrola prejde najviac 50 položiek, najprv tie, ktoré ešte nie sú odškrtnuté. Ak ich je viac, TREK vám to oznámi. Prianie, ktoré už bolo odškrtnuté, si ponechá svoj dátum.',
   // ── Screen: collections ────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Zbierky',
+  'help.ctx.collections.title': 'Moje miesta',
   'help.ctx.collections.summary':
-    'Zbierky sú vaša knižnica mimo akejkoľvek cesty: pomenované zoznamy miest, ktoré ste našli a chcete si ich ponechať, každé miesto so stavom Nápad, Chcem navštíviť, Navštívené alebo Chcem sa vrátiť, a ak je zapnuté Túry, aj celé túry, ktoré ste si uložili z cesty. Miesta a túry sa do ciest a z nich kopírujú, nikdy nie prepájajú, takže zoznam a cesta sa navzájom nikdy nemenia.',
+    'Moje miesta sú vaša knižnica mimo akejkoľvek cesty: Všetky miesta ukazujú každé miesto z vašich ciest a zoznamov a vaše zoznamy uchovávajú miesta, ktoré si chcete pamätať, každé so stavom, a s Túrami aj celé túry. Kopírovať do cesty vytvorí kópiu v ceste. Cesta môže aj prepojiť zoznam: jeho miesta sa potom ukážu na mape cesty a do cesty sa dostanú, až keď ich pridáte.',
   'help.ctx.collections.bullet.1':
-    'Stĺpec zoznamov vľavo ukazuje vaše vlastné zoznamy, zoznamy zdieľané s vami, pozvánky, na ktoré ste ešte neodpovedali, a Všetko uložené, ktoré spája všetko zo zoznamov, ktoré vlastníte. Navrchu je Nový zoznam a import zo súboru.',
+    'Stĺpec vľavo: Všetky miesta, Všetko uložené s miestami vašich zoznamov, vaše zoznamy, zoznamy zdieľané s vami a nevybavené pozvánky. Nový zoznam a import súboru sú hore. Vo Všetkých miestach tlačidlo duplikátov spojí dve kópie toho istého miesta.',
   'help.ctx.collections.bullet.2':
     'Hlavička otvoreného zoznamu ukazuje jeho farbu, titulný obrázok, popis a odkazy, členov a vpravo „Upraviť“ (iba vlastník), „Exportovať“ a „Zdieľať“. Pri zozname, ktorý s vami niekto zdieľa, je na tlačidle „Zdieľať“ nápis „Zdieľané“.',
   'help.ctx.collections.bullet.3':
@@ -543,7 +543,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Mapa vpravo: špendlík pre každé miesto so súradnicami. Jej horná lišta obsahuje Zväčšiť mapu (Zobraziť zoznam, keď je mapa na celú plochu), filter štítkov s tlačidlom na správu štítkov a pole Hľadať miesta. Kliknutím na špendlík otvoríte dané miesto. Zámok vľavo dole, nad tlačidlom štýlu mapy, drží mapu na mieste, kým prechádzate miesta.',
   'help.ctx.collections.bullet.6':
-    'Detail: kliknutím na riadok zobrazíte titulnú fotku, kategóriu, stav, hodnotenie hviezdičkami, štítky, popis a odkazy. Fotoaparátom na titulnej fotke fotku zmeníte. Dole sú tlačidlá „Upraviť“, „Kopírovať do cesty“, navigácia a „Odobrať zo zoznamu“.',
+    'Kliknite na riadok a miesto sa otvorí s obálkou, stavom, hodnotením a štítkami a kartami Prehľad, Poznámky, Rezervácie, Súbory a Zmeny. Prehľad menuje jeho cesty, zoznamy a vaše návštevy. Dole sú Upraviť, Navigácia, Kopírovať do cesty a Odobrať zo zoznamu.',
   // create-list
   'help.guide.create-list.title': 'Vytvorenie zoznamu',
   'help.guide.create-list.goal': 'Založte nový pomenovaný zoznam s farbou a titulným obrázkom, pripravený na miesta.',
@@ -606,9 +606,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Pozrite si všetko o mieste a čo s ním môžete robiť: upraviť ho, skopírovať do cesty, nájsť k nemu cestu, odstrániť ho.',
   'help.guide.place-detail.step.1':
-    'Kliknite na riadok miesta. Vedľa zoznamu sa otvorí panel s podrobnosťami a mapa sa presunie na miesto.',
+    'Kliknite na riadok. Miesto sa otvorí s podrobnosťami a kartami a mapa sa k nemu presunie.',
   'help.guide.place-detail.step.2':
-    'Dole sú tlačidlá „Upraviť“, „Kopírovať do cesty“, navigácia, ktorá otvorí miesto v mapovej aplikácii, a „Odobrať zo zoznamu“. Fotoaparátom na titulnej fotke nahradíte automatickú fotku vlastnou.',
+    'Dole sú Upraviť, tlačidlo navigácie, ktoré otvorí miesto v mapovej aplikácii, Kopírovať do cesty a Odobrať zo zoznamu. Fotoaparát na obálke nastaví vlastnú fotku.',
   'help.guide.place-detail.result':
     'Cez Upraviť môžete názov, kategóriu, štítky, adresu, súradnice, popis a odkazy meniť priamo v paneli.',
   'help.guide.place-detail.tip.1':

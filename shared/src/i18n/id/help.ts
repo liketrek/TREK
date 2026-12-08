@@ -527,11 +527,11 @@ const help: TranslationStrings = {
     'Satu kali pemeriksaan melihat maksimal 50 entri, dimulai dari yang belum dicoret. Jika ada lebih banyak, TREK memberi tahu. Keinginan yang sudah dicoret sebelumnya tetap memakai tanggalnya sendiri.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Koleksi',
+  'help.ctx.collections.title': 'Tempatku',
   'help.ctx.collections.summary':
-    '“Koleksi” adalah perpustakaanmu di luar perjalanan mana pun: daftar bernama berisi tempat yang kamu temukan dan ingin disimpan, masing-masing dengan status “Ide”, “Ingin ke sana”, “Dikunjungi”, atau “Ingin kembali”, dan, jika Tur aktif, tur-tur utuh yang kamu simpan dari perjalanan. Tempat dan tur disalin masuk dan keluar dari perjalanan, tidak pernah ditautkan, jadi daftar dan perjalanan tidak pernah saling mengubah.',
+    'Tempatku adalah perpustakaanmu di luar perjalanan mana pun: Semua tempat menampilkan setiap tempat dari perjalanan dan daftarmu, dan daftarmu menyimpan tempat yang ingin kamu ingat, masing-masing dengan status, serta tur utuh bila Tur aktif. Salin ke perjalanan membuat salinan di perjalanan. Sebuah perjalanan juga bisa menautkan daftar: tempatnya tampil di peta perjalanan dan baru masuk ke perjalanan saat kamu menambahkannya.',
   'help.ctx.collections.bullet.1':
-    'Kolom daftar di kiri menampilkan daftar milikmu, daftar yang dibagikan kepadamu, undangan yang belum kamu jawab, dan “Semua tersimpan”, yang menggabungkan isi semua daftar milikmu. “Daftar baru” dan impor file ada di bagian atas.',
+    'Kolom kiri: Semua tempat, Semua tersimpan dengan tempat dari daftarmu sendiri, daftarmu, daftar yang dibagikan kepadamu, dan undangan yang belum dijawab. Daftar baru dan impor file ada di atas. Di Semua tempat, tombol duplikat menggabungkan dua salinan dari tempat yang sama.',
   'help.ctx.collections.bullet.2':
     'Bagian atas daftar yang terbuka menampilkan warna, sampul, deskripsi, dan tautannya, para anggota, serta “Edit” (khusus pemilik), “Ekspor”, dan “Bagikan” di sebelah kanan. Pada daftar yang dibagikan kepadamu, tombol “Bagikan” bertuliskan “Dibagikan”.',
   'help.ctx.collections.bullet.3':
@@ -541,7 +541,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Peta di sebelah kanan: satu pin untuk setiap tempat yang punya koordinat. Bar atasnya berisi “Perbesar peta” (“Tampilkan daftar” begitu peta tampil penuh), filter label dengan tombol untuk mengelola label, dan kotak “Cari tempat”. Klik pin untuk membuka tempat itu. Gembok di kiri bawah, di atas tombol gaya peta, menjaga peta tetap di tempatnya saat kamu mengklik tempat satu per satu.',
   'help.ctx.collections.bullet.6':
-    'Lembar detail: klik baris untuk melihat sampul, kategori, status, rating bintang, label, deskripsi, dan tautan. Ikon kamera di sampul untuk mengganti foto. Di bagian bawah ada “Edit”, “Salin ke perjalanan”, tombol navigasi, dan “Hapus dari daftar”.',
+    'Klik sebuah baris dan tempat terbuka dengan sampul, status, rating, dan label, serta tab Ringkasan, Catatan, Pemesanan, File, dan Perubahan. Ringkasan menyebut perjalanan, daftar, dan kunjunganmu. Di bawah ada Sunting, Navigasi, Salin ke perjalanan, dan Hapus dari daftar.',
   // create-list
   'help.guide.create-list.title': 'Buat daftar',
   'help.guide.create-list.goal': 'Buat daftar baru dengan nama, warna, dan sampul, siap diisi tempat.',
@@ -605,9 +605,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Lihat semua informasi tentang sebuah tempat dan apa saja yang bisa kamu lakukan dengannya: edit, salin ke perjalanan, cari rute, hapus.',
   'help.guide.place-detail.step.1':
-    'Klik baris tempat. Lembar detailnya terbuka di samping daftar, dan peta berpindah ke tempat itu.',
+    'Klik sebuah baris. Tempat terbuka dengan detail dan tab-nya, dan peta bergerak ke sana.',
   'help.guide.place-detail.step.2':
-    'Di bagian bawah ada “Edit”, “Salin ke perjalanan”, tombol navigasi yang membuka tempat itu di aplikasi peta, dan “Hapus dari daftar”. Ikon kamera di sampul mengganti foto otomatis dengan fotomu sendiri.',
+    'Di bawah ada Sunting, tombol navigasi yang membuka tempat di aplikasi peta, Salin ke perjalanan, dan Hapus dari daftar. Kamera di sampul memasang fotomu sendiri.',
   'help.guide.place-detail.result':
     'Dengan “Edit”, kamu bisa mengubah nama, kategori, label, alamat, koordinat, deskripsi, dan tautan langsung di panel itu.',
   'help.guide.place-detail.tip.1':

@@ -519,11 +519,11 @@ const help: TranslationStrings = {
     'En kontroll tittar på upp till 50 poster, och börjar med dem som inte är avbockade ännu. Om det finns fler meddelar TREK det. Ett önskemål som redan var avbockat behåller sitt eget datum.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Samlingar',
+  'help.ctx.collections.title': 'Mina platser',
   'help.ctx.collections.summary':
-    'Samlingar är ditt bibliotek utanför alla resor: namngivna listor med platser som du hittat och vill spara, där varje plats har statusen Idé, Vill besöka, Besökt eller Vill tillbaka, och, när Turer är på, hela turer som du sparat från en resa. Platser och turer kopieras in i och ut ur resor, de länkas aldrig, så en lista och en resa påverkar aldrig varandra.',
+    'Mina platser är ditt bibliotek utanför varje resa: Alla platser visar varje plats från dina resor och listor, och dina listor sparar platserna du vill minnas, var och en med en status, och med Turer även hela turer. Kopiera till resa skapar en kopia i resan. En resa kan också länka en lista: dess platser syns på resans karta och kommer in i resan först när du lägger till dem.',
   'help.ctx.collections.bullet.1':
-    'Listkolumnen till vänster visar dina egna listor, listor som delas med dig, inbjudningar som du inte har svarat på ännu och Alla sparade, som samlar allt i listorna du äger. Ny lista och filimporten finns överst.',
+    'Kolumnen till vänster: Alla platser, Alla sparade med platserna i dina egna listor, dina listor, listor som delats med dig och obesvarade inbjudningar. Ny lista och filimporten finns överst. I Alla platser slår dubblettknappen ihop två kopior av samma plats.',
   'help.ctx.collections.bullet.2':
     'Huvudet på den öppna listan visar färg, omslag, beskrivning och länkar, medlemmarna samt Redigera (bara för ägaren), Exportera och Dela till höger. På en lista som har delats med dig står det Delad på knappen Dela.',
   'help.ctx.collections.bullet.3':
@@ -533,7 +533,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Kartan till höger: en nål för varje plats med koordinater. Det övre fältet har Förstora karta (Visa lista när kartan är förstorad), etikettfiltret med knappen för att hantera etiketter och rutan Sök platser. Klicka på en nål för att öppna platsen. Hänglåset längst ned till vänster, ovanför knappen för kartstil, håller kartan där den är medan du klickar dig igenom platser.',
   'help.ctx.collections.bullet.6':
-    'Detaljvy: klicka på en rad för omslag, kategori, status, stjärnbetyg, etiketter, beskrivning och länkar. Kameran på omslaget byter foto. Längst ned finns Redigera, Kopiera till resa, navigeringsknappen och Ta bort från lista.',
+    'Klicka på en rad så öppnas platsen med omslag, status, betyg och etiketter och flikarna Översikt, Anteckningar, Bokningar, Filer och Ändringar. Översikt nämner dess resor och listor och dina besök. Längst ner finns Redigera, Navigering, Kopiera till resa och Ta bort från lista.',
   // create-list
   'help.guide.create-list.title': 'Skapa en lista',
   'help.guide.create-list.goal': 'Skapa en ny, namngiven lista med färg och omslag, redo för platser.',
@@ -597,9 +597,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Se allt om en plats och vad du kan göra med den: redigera, kopiera till en resa, hitta dit, ta bort.',
   'help.guide.place-detail.step.1':
-    'Klicka på en platsrad. Detaljpanelen öppnas bredvid listan och kartan flyttas till platsen.',
+    'Klicka på en rad. Platsen öppnas med detaljer och flikar, och kartan flyttar sig dit.',
   'help.guide.place-detail.step.2':
-    'Längst ned finns Redigera, Kopiera till resa, navigeringsknappen som öppnar platsen i en kartapp och Ta bort från lista. Kameran på omslaget ersätter det automatiska fotot med ett eget.',
+    'Längst ner finns Redigera, navigeringsknappen som öppnar platsen i en kartapp, Kopiera till resa och Ta bort från lista. Kameran på omslaget sätter ett eget foto.',
   'help.guide.place-detail.result':
     'Med Redigera kan du ändra namn, kategori, etiketter, adress, koordinater, beskrivning och länkar direkt i panelen.',
   'help.guide.place-detail.tip.1':

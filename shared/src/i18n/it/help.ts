@@ -535,11 +535,11 @@ const help: TranslationStrings = {
     'Ogni controllo esamina fino a 50 voci, partendo da quelle non ancora spuntate. Se ce ne sono di più, TREK te lo segnala. Un desiderio già spuntato mantiene la sua data.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Raccolte',
+  'help.ctx.collections.title': 'I miei luoghi',
   'help.ctx.collections.summary':
-    '«Raccolte» è la tua libreria indipendente dai viaggi: liste con un nome dei luoghi che hai trovato e vuoi conservare, ciascuno con lo stato «Idea», «Da visitare», «Visitato» o «Da rivisitare» e, con Escursioni attivo, intere escursioni salvate da un viaggio. Luoghi ed escursioni vengono copiati da e verso i viaggi, mai collegati, quindi una lista e un viaggio non si modificano mai a vicenda.',
+    'I miei luoghi è la tua biblioteca fuori da ogni viaggio: Tutti i luoghi mostra ogni luogo dei tuoi viaggi e delle tue liste, e le tue liste conservano i luoghi da ricordare, ognuno con uno stato, e con Escursioni anche escursioni intere. Copia nel viaggio crea una copia nel viaggio. Un viaggio può anche collegare una lista: i suoi luoghi compaiono sulla mappa del viaggio ed entrano nel viaggio solo quando li aggiungi.',
   'help.ctx.collections.bullet.1':
-    "La colonna delle liste a sinistra mostra le tue liste, quelle condivise con te, gli inviti a cui non hai ancora risposto e «Tutti i salvati», che riunisce tutto il contenuto delle liste di cui sei proprietario. In cima ci sono «Nuova lista» e l'importazione da file.",
+    'La colonna a sinistra: Tutti i luoghi, Tutti i salvati con i luoghi delle tue liste, le tue liste, quelle condivise con te e gli inviti in sospeso. Nuova lista e l’importazione di file sono in alto. In Tutti i luoghi, il pulsante dei duplicati raggruppa due copie dello stesso luogo.',
   'help.ctx.collections.bullet.2':
     "L'intestazione della lista aperta mostra colore, copertina, descrizione e link, i membri e, a destra, «Modifica» (solo per il proprietario), «Esporta» e «Condividi». Su una lista condivisa con te, il pulsante «Condividi» mostra «Condivisa».",
   'help.ctx.collections.bullet.3':
@@ -549,7 +549,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'La mappa a destra: un segnaposto per ogni luogo con coordinate. La barra in alto contiene «Espandi mappa» («Mostra elenco» quando la mappa è a tutto schermo), il filtro per etichette con il pulsante per gestirle e la casella «Cerca luoghi». Clicca su un segnaposto per aprire quel luogo. Il lucchetto in basso a sinistra, sopra il pulsante dello stile della mappa, tiene la mappa ferma mentre scorri i luoghi.',
   'help.ctx.collections.bullet.6':
-    'La scheda di dettaglio: clicca su una riga per vedere copertina, categoria, stato, valutazione in stelle, etichette, descrizione e link. La fotocamera sulla copertina cambia la foto. In fondo ci sono «Modifica», «Copia nel viaggio», il pulsante di navigazione e «Rimuovi dalla lista».',
+    'Clicca una riga e il luogo si apre con copertina, stato, valutazione ed etichette, e le schede Panoramica, Note, Prenotazioni, File e Modifiche. Panoramica nomina i suoi viaggi e liste e le tue visite. In basso ci sono Modifica, Navigazione, Copia nel viaggio e Rimuovi dalla lista.',
   // create-list
   'help.guide.create-list.title': 'Creare una lista',
   'help.guide.create-list.goal': 'Crea una nuova lista con nome, colore e copertina, pronta per i tuoi luoghi.',
@@ -614,9 +614,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Vedi tutto ciò che riguarda un luogo e cosa puoi farne: modificarlo, copiarlo in un viaggio, trovare la strada, rimuoverlo.',
   'help.guide.place-detail.step.1':
-    'Clicca sulla riga di un luogo. La scheda di dettaglio si apre accanto alla lista e la mappa si sposta sul luogo.',
+    'Clicca una riga. Il luogo si apre con dettagli e schede, e la mappa si sposta su di esso.',
   'help.guide.place-detail.step.2':
-    "In fondo ci sono «Modifica», «Copia nel viaggio», il pulsante di navigazione che apre il luogo in un'app di mappe, e «Rimuovi dalla lista». La fotocamera sulla copertina sostituisce la foto automatica con una tua.",
+    'In basso ci sono Modifica, il pulsante di navigazione che apre il luogo in un’app di mappe, Copia nel viaggio e Rimuovi dalla lista. La fotocamera sulla copertina imposta una tua foto.',
   'help.guide.place-detail.result':
     'Con «Modifica» puoi cambiare nome, categoria, etichette, indirizzo, coordinate, descrizione e link direttamente nella scheda.',
   'help.guide.place-detail.tip.1':

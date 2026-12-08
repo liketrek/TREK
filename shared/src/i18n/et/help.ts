@@ -525,11 +525,11 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.tip.2':
     'Üks kontroll vaatab läbi kuni 50 kirjet, alustades nendest, mis pole veel täidetuks märgitud. Kui neid on rohkem, annab TREK sellest teada. Juba täidetuks märgitud soov säilitab oma kuupäeva.',
   // ── Screen: collections ────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Kogumikud',
+  'help.ctx.collections.title': 'Minu kohad',
   'help.ctx.collections.summary':
-    '„Kogumikud“ on sinu teek väljaspool reise: nimega nimekirjad kohtadest, mille oled leidnud ja tahad alles hoida, igal kohal olek „Idee“, „Tahan minna“, „Külastatud“ või „Tahan tagasi minna“, ning kui „Retked“ on sees, ka terved retked, mille oled reisist salvestanud. Kohad ja retked kopeeritakse reisidesse ja reisidest, neid ei seota kunagi, nii et nimekiri ja reis ei muuda teineteist.',
+    'Minu kohad on sinu raamatukogu väljaspool reise: Kõik kohad näitab iga kohta sinu reisidest ja nimekirjadest ning nimekirjad hoiavad kohti, mida tahad meeles pidada, igaüks olekuga, ja Retkedega ka terveid retki. Kopeeri reisile teeb reisile koopia. Reis saab ka nimekirja siduda: selle kohad on siis reisi kaardil näha ja jõuavad reisi alles siis, kui need lisad.',
   'help.ctx.collections.bullet.1':
-    'Vasakpoolses nimekirjade veerus on sinu enda nimekirjad, sinuga jagatud nimekirjad, kutsed, millele sa pole veel vastanud, ja „Kõik salvestatud“, mis koondab kõik sulle kuuluvate nimekirjade sisu. Üleval on „Uus nimekiri“ ja failist importimine.',
+    'Vasak veerg: Kõik kohad, Kõik salvestatud sinu oma nimekirjade kohtadega, sinu nimekirjad, sinuga jagatud nimekirjad ja vastamata kutsed. Uus nimekiri ja failiimport on üleval. Kõigis kohtades ühendab duplikaatide nupp sama koha kaks koopiat.',
   'help.ctx.collections.bullet.2':
     'Avatud nimekirja päises on selle värv, kaanepilt, kirjeldus ja lingid, liikmed ning paremal „Muuda“ (ainult omanikule), „Ekspordi“ ja „Jaga“. Sinuga jagatud nimekirjas on nupul „Jaga“ kirjas „Jagatud“.',
   'help.ctx.collections.bullet.3':
@@ -539,7 +539,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Paremal olev kaart: iga koordinaatidega koha kohta nööpnõel. Selle ülaribal on „Laienda kaarti“ („Näita nimekirja“, kui kaart on täisekraanil), siltide filter koos siltide haldamise nupuga ja väli „Otsi kohti“. Klõpsa nööpnõelal, et koht avada. Kaardi vasakus allnurgas kaardistiili nupu kohal olev lukk hoiab kaardi paigal, kui klõpsad kohti läbi.',
   'help.ctx.collections.bullet.6':
-    'Üksikasjade leht: klõpsa real, et näha kaanepilti, kategooriat, olekut, tärnhinnangut, silte, kirjeldust ja linke. Kaanepildil olev kaamera vahetab fotot. All on „Muuda“, „Kopeeri reisile“, navigeerimisnupp ja „Eemalda nimekirjast“.',
+    'Klõpsa real ja koht avaneb kaane, oleku, hinnangu ja siltidega ning vahekaartidega Ülevaade, Märkmed, Broneeringud, Failid ja Muudatused. Ülevaade nimetab selle reise, nimekirju ja sinu külastusi. All on Muuda, Navigeerimine, Kopeeri reisile ja Eemalda nimekirjast.',
   // create-list
   'help.guide.create-list.title': 'Loo nimekiri',
   'help.guide.create-list.goal': 'Loo uus nimega nimekiri koos värvi ja kaanepildiga, et sinna kohti lisada.',
@@ -600,9 +600,10 @@ const help: TranslationStrings = {
   'help.guide.place-detail.title': 'Ava salvestatud koht',
   'help.guide.place-detail.goal':
     'Vaata kõike koha kohta ja seda, mida sellega teha saad: muuta, kopeerida reisile, leida tee, eemaldada.',
-  'help.guide.place-detail.step.1': 'Klõpsa koha real. Nimekirja kõrval avaneb koha infoleht ja kaart liigub kohani.',
+  'help.guide.place-detail.step.1':
+    'Klõpsa real. Koht avaneb üksikasjade ja vahekaartidega ning kaart liigub selle juurde.',
   'help.guide.place-detail.step.2':
-    'All on „Muuda“, „Kopeeri reisile“, navigeerimisnupp, mis avab koha kaardirakenduses, ja „Eemalda nimekirjast“. Kaanepildil olev kaamera asendab automaatse foto sinu enda fotoga.',
+    'All on Muuda, navigeerimisnupp, mis avab koha kaardirakenduses, Kopeeri reisile ja Eemalda nimekirjast. Kaane kaamera seab oma foto.',
   'help.guide.place-detail.result':
     'Nupuga „Muuda“ saad otse infolehel muuta nime, kategooriat, silte, aadressi, koordinaate, kirjeldust ja linke.',
   'help.guide.place-detail.tip.1':

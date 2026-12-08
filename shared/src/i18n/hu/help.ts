@@ -535,11 +535,11 @@ const help: TranslationStrings = {
     'Egy ellenőrzés legfeljebb 50 bejegyzést vizsgál meg, a még ki nem pipáltakkal kezdve. Ha több van, a TREK jelzi. A már kipipált kívánság megtartja a saját dátumát.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Gyűjtemények',
+  'help.ctx.collections.title': 'Helyeim',
   'help.ctx.collections.summary':
-    'A Gyűjtemények az utazásoktól független könyvtárad: elnevezett listák azokról a helyekről, amelyeket találtál, és meg szeretnél tartani, mindegyik „Ötlet”, „Szeretnék odamenni”, „Meglátogatva” vagy „Szeretnék visszamenni” állapottal, a Túrák bővítménnyel pedig az utazásokból mentett teljes túrák is. A helyek és a túrák másolatként kerülnek az utazásokba és onnan ki, soha nem kapcsolódnak össze, így egy lista és egy utazás sosem módosítja egymást.',
+    'A Helyeim a könyvtárad minden utazáson kívül: a Minden hely minden helyet mutat az utazásaidból és listáidból, a listáid pedig megőrzik a megjegyzendő helyeket, mindegyiket állapottal, a Túrákkal egész túrákat is. A Másolás utazásba másolatot készít az utazásban. Egy utazás listát is összekapcsolhat: a helyei ekkor megjelennek az utazás térképén, de csak akkor kerülnek az utazásba, ha hozzáadod őket.',
   'help.ctx.collections.bullet.1':
-    'A bal oldali listaoszlopban a saját listáid, a veled megosztott listák, a még meg nem válaszolt meghívások és az „Összes mentett” látszik, amely a saját listáid teljes tartalmát egyesíti. Felül található az „Új lista” és a fájlimportálás.',
+    'A bal oldali oszlop: Minden hely, Összes mentett a saját listáid helyeivel, a listáid, a veled megosztott listák és a megválaszolatlan meghívók. Az Új lista és a fájlimportálás fent van. A Minden helyben a duplikátumok gombja egyesíti ugyanannak a helynek két másolatát.',
   'help.ctx.collections.bullet.2':
     'A megnyitott lista fejlécében látod a színét, a borítóját, a leírását és a linkjeit, a tagokat, jobbra pedig a „Szerkesztés” (csak a tulajdonosnak), az „Exportálás” és a „Megosztás” gombot. A veled megosztott listán a „Megosztás” gombon „Megosztott” felirat áll.',
   'help.ctx.collections.bullet.3':
@@ -549,7 +549,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Jobb oldalon a térkép: minden koordinátával rendelkező helynek saját gombostűje van. A felső sávban található a „Térkép nagyítása” (teljes méretű térképnél „Lista megjelenítése”), a címkeszűrő a címkék kezelésére szolgáló gombbal, és a „Helyek keresése” mező. Egy gombostűre kattintva megnyílik az adott hely. A bal alsó sarokban, a térképstílus gomb fölött lévő lakat egy helyen tartja a térképet, miközben végigkattintod a helyeket.',
   'help.ctx.collections.bullet.6':
-    'Részletlap: egy sorra kattintva megjelenik a borító, a kategória, az állapot, a csillagos értékelés, a címkék, a leírás és a linkek. A borítón lévő kamerával lecserélheted a fotót. Alul található a „Szerkesztés”, a „Másolás utazásba”, a navigációs gomb és az „Eltávolítás a listából”.',
+    'Kattints egy sorra, és a hely megnyílik borítóval, állapottal, értékeléssel és címkékkel, valamint az Áttekintés, Jegyzetek, Foglalások, Fájlok és Változások lapokkal. Az Áttekintés megnevezi az utazásait, listáit és a látogatásaidat. Alul a Szerkesztés, a Navigáció, a Másolás utazásba és az Eltávolítás a listából van.',
   // create-list
   'help.guide.create-list.title': 'Lista létrehozása',
   'help.guide.create-list.goal':
@@ -615,9 +615,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Lásd egy hely összes adatát és azt, mit tehetsz vele: szerkesztés, utazásba másolás, útvonaltervezés, eltávolítás.',
   'help.guide.place-detail.step.1':
-    'Kattints egy hely sorára. A lista mellett megnyílik a részletes adatlap, a térkép pedig a helyre ugrik.',
+    'Kattints egy sorra. A hely megnyílik a részleteivel és lapjaival, a térkép pedig odamegy.',
   'help.guide.place-detail.step.2':
-    'Alul található a „Szerkesztés”, a „Másolás utazásba”, a navigációs gomb, amely térképalkalmazásban nyitja meg a helyet, és az „Eltávolítás a listából”. A borítón lévő kamerával az automatikus fotót saját fotóra cserélheted.',
+    'Alul a Szerkesztés, a navigációs gomb, amely térképalkalmazásban nyitja meg a helyet, a Másolás utazásba és az Eltávolítás a listából van. A borítón lévő kamera saját fotót állít be.',
   'help.guide.place-detail.result':
     'A „Szerkesztés” gombbal közvetlenül az adatlapon módosíthatod a nevet, a kategóriát, a címkéket, a címet, a koordinátákat, a leírást és a linkeket.',
   'help.guide.place-detail.tip.1':

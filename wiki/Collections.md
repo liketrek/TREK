@@ -1,6 +1,6 @@
 # Collections
 
-Collections is a personal, server-wide library of saved places that lives outside of any single trip. Keep multiple named lists of places you have discovered (a "Norway road trip" wishlist, "Best coffee in Lisbon", "Someday"), each place carrying an idea, want-to-go, visited or want-to-revisit status, and share a list with other users.
+Collections, called **Places** in the app, is a personal, server-wide library of places that lives outside of any single trip. Keep multiple named lists of places you have discovered (a "Norway road trip" wishlist, "Best coffee in Lisbon", "Someday"), each place carrying an idea, want-to-go, visited or want-to-revisit status, and share a list with other users.
 
 > **Admin:** enable Collections in [Admin-Addons](Admin-Addons).
 
@@ -12,7 +12,7 @@ A place you save to a trip only exists inside that trip. Collections is the oppo
 
 ## Accessing Collections
 
-When the admin has enabled the addon, a **Collections** entry appears in the main navigation (and a bottom-tab on mobile). Opening it shows your lists on the left, the active list's places in the middle, and a map on the right. **Expand map** above the map gives it the whole width, and **Show list** brings the places back. In a window too narrow for the three columns, a **List** / **Map** switch in the toolbar changes between the places and the map (it appears once at least one saved place has coordinates).
+When the admin has enabled the addon, a **Places** entry appears in the main navigation (and a bottom-tab on mobile); old `/collections` links still open it. Opening it shows **All places**, **All saved** and your lists on the left, the active list's places in the middle, and a map on the right. **Expand map** above the map gives it the whole width, and **Show list** brings the places back. In a window too narrow for the three columns, a **List** / **Map** switch in the toolbar changes between the places and the map (it appears once at least one saved place has coordinates).
 
 With the AI assistant on, it can also read and manage your lists for you, for example saving a place to a list or accepting and declining list invites.
 
@@ -22,9 +22,26 @@ The dashboard also gains a **Collections widget** that surfaces your lists as co
 
 - **Create a list** from the "New list" action in the rail. A list has a name, a colour, an optional cover image (upload your own or search Unsplash), a description and a set of links.
 - **Edit or delete a list** from the **Edit** button in the list's hero (owner only). Deleting a list removes its saved places.
+- **All places** shows every place from your trips and your lists in one view (see [All places](#all-places)).
 - **All saved** is a built-in view that unions the places from every list you own or co-own, so you can search and act across your whole library at once.
 
 ![A single collection, "Viewpoints worth the climb", with its cover photo in the hero, Edit, Export and Share actions, the lists rail on the left and eight saved places with their labels, category and Idea, Want to go or Visited status, next to the map with the label filter](assets/CollectionDetail.png)
+
+## All places
+
+**All places** is the first entry of the lists rail: every place of the trips you can open and of your lists, one row per place even when several trips and lists hold a copy of it. Each row names where the place comes from, and a filter row narrows the view by **All**, **Trips** or **Lists**, by status, category, rating and tag, with **Search all places** and a sort by name, **Last changed** or **Best rated**. It needs a connection.
+
+Opening a place shows the same place view as a list (see [Place detail](#place-detail)), with **Open in the trip** and **Open in the list** for each copy, **Save to Collection** for a place only a trip holds and **Copy to trip** for a place of a list.
+
+TREK groups copies that are clearly the same place. When two places only look alike, the **duplicates** button in the filter row lists them as **Possible duplicates**: **Keep this one** groups both as one place of yours, **Not the same place** keeps them apart, and **Separate** undoes a grouping. Your trips and lists stay as they are; only the grouping changes.
+
+## Lists linked to a trip
+
+A trip can link your lists, so their places are at hand while you plan without being copied in. On the trip map, the lists control opens **Lists for this trip**: **Link a list** adds one of your lists, and each linked list can be shown on the map or hidden, opened in Places or unlinked from the trip.
+
+The places of a shown list appear on the trip map but are not part of the trip. Clicking one asks **Add to the trip?**, and only then is the place copied into the trip; your notes on it stay in your list. Unlinking a list takes its places off the trip map; places you already added stay in the trip.
+
+Linking and unlinking need the right to change the trip's places. A link gives nobody access to a list: each member of the trip sees a linked list only while that list is their own or shared with them.
 
 ## Place status
 
@@ -61,7 +78,7 @@ Places can be assigned a **category** from the same admin-defined set used acros
 
 ## Place detail
 
-Clicking a saved place opens a detail sheet showing a cover photo (fetched automatically when the place has none of its own), its category, its [labels](#custom-labels), a live status control, a markdown description, and links. Editing the place also lets you assign its labels. From there you can **Edit** the place, **Copy to trip**, open it in a map app with **Navigation** (see [Opening a place in a map app](Places-and-Search#opening-a-place-in-a-map-app)), or remove the saved place. In **All saved**, removal asks you to confirm the affected lists and counts, and keeps copies in lists where you cannot remove them. On the phone, the saved place's sheet has the same **Navigation** button.
+Clicking a saved place opens the place view: the place on one side, with a cover photo (fetched automatically when the place has none of its own), its category, its [labels](#custom-labels), a live status control, a markdown description, and links. Beside it are the tabs **Overview** (every trip and list that holds the place, the tags they give it, and your visits with how often and when you were there), **Notes**, **Bookings** (tours and bookings at the place), **Files** (pictures and files from your trips) and **Changes**. Editing the place also lets you assign its labels. From there you can **Edit** the place, **Copy to trip**, open it in a map app with **Navigation** (see [Opening a place in a map app](Places-and-Search#opening-a-place-in-a-map-app)), or remove the saved place. In **All saved**, removal asks you to confirm the affected lists and counts, and keeps copies in lists where you cannot remove them. On the phone, the saved place's sheet has the same **Navigation** button.
 
 To set your own cover instead of the auto-fetched one, use the camera button on the detail sheet's cover to upload an image (JPG, PNG, GIF or WebP, up to 20 MB); the remove button next to it clears the custom image and restores the automatic default.
 

@@ -629,11 +629,11 @@ const help: TranslationStrings = {
     'One check looks at up to 50 entries, starting with the ones that are not ticked off yet. If there are more, TREK tells you. A wish that was already ticked off keeps its own date.',
 
   // ── Screen: collections ─────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Collections',
+  'help.ctx.collections.title': 'Places',
   'help.ctx.collections.summary':
-    'Collections is your library outside of any trip: named lists of places you found and want to keep, each place with a status of Idea, Want to go, Visited or Want to revisit, and, with Tours on, whole tours you kept from a trip. Places and tours are copied into and out of trips, never linked, so a list and a trip never change each other.',
+    'Places is your library outside of any trip: All places shows every place from your trips and lists, and your lists keep the places you want to remember, each with a status, and whole tours with Tours on. Copy to trip makes a copy in the trip. A trip can also link a list: its places show on the trip map and join the trip only when you add them.',
   'help.ctx.collections.bullet.1':
-    'The lists column on the left shows your own lists, the lists shared with you, invites you have not answered yet, and All saved, which combines everything in the lists you own. New list and the file import are at the top.',
+    'The column on the left: All places, All saved with the places of your own lists, your lists, the lists shared with you and open invites. New list and the file import are at the top. In All places, the duplicates button groups two copies of the same place.',
   'help.ctx.collections.bullet.2':
     'The header of the open list shows its colour, cover, description and links, the members, and Edit (owner only), Export and Share on the right. On a list shared with you, the Share button shows Shared.',
   'help.ctx.collections.bullet.3':
@@ -643,7 +643,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Map on the right: a pin for each place with coordinates. Its top bar has Expand map (Show list once the map is full), the label filter with the button that manages labels, and the Search places box. Click a pin to open that place. The padlock at the bottom left, above the map style button, keeps the map where it is while you click through places.',
   'help.ctx.collections.bullet.6':
-    'Detail sheet: click a row for the cover, category, status, star rating, labels, description and links. The camera on the cover changes the photo. At the bottom are Edit, Copy to trip, the navigation button and Remove from list.',
+    'Click a row and the place opens with its cover, status, rating and labels and the tabs Overview, Notes, Bookings, Files and Changes. Overview names its trips and lists and your visits. At the bottom are Edit, navigation, Copy to trip and Remove from list.',
   'help.ctx.collections.bullet.7':
     'Kept tours: tours you kept from a trip are the first rows of a list, with their grade, type, the trip they came from and their measures. Add to a trip makes a new tour from one, and the bin icon removes it from the list.',
   'help.guide.create-list.title': 'Create a list',
@@ -703,9 +703,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'See everything about a place and what you can do with it: edit, copy to a trip, find the way, remove.',
   'help.guide.place-detail.step.1':
-    'Click a place row. The detail sheet opens next to the list and the map moves to the place.',
+    'Click a place row. The place opens with its details and its tabs, and the map moves to it.',
   'help.guide.place-detail.step.2':
-    'At the bottom are Edit, Copy to trip, the navigation button that opens the place in a map app, and Remove from list. The camera on the cover replaces the automatic photo with a photo of your own.',
+    'At the bottom are Edit, the navigation button that opens the place in a map app, Copy to trip and Remove from list. The camera on the cover sets a photo of your own.',
   'help.guide.place-detail.tip.1':
     'The cover is fetched automatically when the place has no picture of its own. Your own upload can be JPG, PNG, GIF, WebP or HEIC up to 20 MB. The bin icon next to the camera restores the automatic photo.',
   'help.guide.place-detail.tip.2':

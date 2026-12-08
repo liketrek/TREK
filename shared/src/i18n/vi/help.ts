@@ -508,11 +508,11 @@ const help: TranslationStrings = {
     'Mỗi lần kiểm tra xem tối đa 50 mục, bắt đầu từ những mục chưa đánh dấu hoàn thành. Nếu còn nhiều hơn, TREK sẽ báo cho bạn. Điều ước đã được đánh dấu hoàn thành từ trước vẫn giữ nguyên ngày của nó.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Bộ sưu tập',
+  'help.ctx.collections.title': 'Địa điểm của tôi',
   'help.ctx.collections.summary':
-    '“Bộ sưu tập” là thư viện của bạn nằm ngoài mọi chuyến đi: các danh sách có tên gồm những địa điểm bạn tìm được và muốn giữ, mỗi địa điểm có trạng thái “Ý tưởng”, “Muốn đến”, “Đã đến” hoặc “Muốn quay lại”, và khi bật Chuyến tham quan thì có cả những chuyến tham quan nguyên vẹn bạn đã giữ từ một chuyến đi. Địa điểm và chuyến tham quan được sao chép vào và ra khỏi chuyến đi chứ không liên kết, nên danh sách và chuyến đi không bao giờ làm thay đổi nhau.',
+    'Địa điểm của tôi là thư viện của bạn bên ngoài mọi chuyến đi: Tất cả địa điểm hiện mọi địa điểm từ chuyến đi và danh sách của bạn, còn các danh sách giữ những nơi bạn muốn nhớ, mỗi nơi có một trạng thái, và cả chuyến tham quan trọn vẹn khi bật Chuyến tham quan. Sao chép vào chuyến đi tạo một bản sao trong chuyến đi. Một chuyến đi cũng có thể liên kết danh sách: các địa điểm của nó hiện trên bản đồ chuyến đi và chỉ vào chuyến đi khi bạn thêm.',
   'help.ctx.collections.bullet.1':
-    'Cột danh sách bên trái hiện danh sách của riêng bạn, danh sách được chia sẻ với bạn, lời mời bạn chưa trả lời, và “Tất cả đã lưu”, gộp mọi thứ trong các danh sách bạn sở hữu. “Danh sách mới” và nhập từ tệp nằm ở trên cùng.',
+    'Cột bên trái: Tất cả địa điểm, Tất cả đã lưu với địa điểm từ danh sách của bạn, các danh sách của bạn, danh sách được chia sẻ với bạn và lời mời chưa trả lời. Danh sách mới và nhập tệp ở trên cùng. Trong Tất cả địa điểm, nút trùng lặp gộp hai bản sao của cùng một nơi.',
   'help.ctx.collections.bullet.2':
     'Phần đầu của danh sách đang mở hiện màu, ảnh bìa, mô tả và liên kết, các thành viên, cùng “Chỉnh sửa” (chỉ chủ sở hữu), “Xuất” và “Chia sẻ” ở bên phải. Với danh sách được chia sẻ cho bạn, nút “Chia sẻ” hiện là “Được chia sẻ”.',
   'help.ctx.collections.bullet.3':
@@ -522,7 +522,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Bản đồ ở bên phải: mỗi địa điểm có tọa độ là một ghim. Thanh trên của nó có “Mở rộng bản đồ” (“Hiện danh sách” khi bản đồ đã phóng to), bộ lọc nhãn cùng nút quản lý nhãn, và ô “Tìm địa điểm”. Nhấp vào một ghim để mở địa điểm đó. Ổ khóa ở góc dưới bên trái, phía trên nút kiểu bản đồ, giữ bản đồ đứng yên trong khi bạn bấm xem các địa điểm.',
   'help.ctx.collections.bullet.6':
-    'Bảng chi tiết: bấm vào một hàng để xem ảnh bìa, danh mục, trạng thái, đánh giá sao, nhãn, mô tả và liên kết. Biểu tượng máy ảnh trên ảnh bìa dùng để đổi ảnh. Ở dưới cùng có “Chỉnh sửa”, “Sao chép vào chuyến đi”, nút điều hướng và “Xóa khỏi danh sách”.',
+    'Nhấp một hàng và địa điểm mở ra với ảnh bìa, trạng thái, đánh giá và nhãn cùng các thẻ Tổng quan, Ghi chú, Đặt chỗ, Tập tin và Thay đổi. Tổng quan nêu các chuyến đi, danh sách và lần ghé của bạn. Phía dưới có Chỉnh sửa, Điều hướng, Sao chép vào chuyến đi và Xóa khỏi danh sách.',
   // create-list
   'help.guide.create-list.title': 'Tạo danh sách',
   'help.guide.create-list.goal': 'Tạo một danh sách mới có tên, có màu và ảnh bìa, sẵn sàng để thêm địa điểm.',
@@ -585,10 +585,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.title': 'Mở một địa điểm đã lưu',
   'help.guide.place-detail.goal':
     'Xem mọi thứ về một địa điểm và những gì bạn làm được với nó: chỉnh sửa, chép vào chuyến đi, tìm đường, xóa.',
-  'help.guide.place-detail.step.1':
-    'Nhấn vào một hàng địa điểm. Bảng chi tiết mở ra cạnh danh sách và bản đồ chuyển tới địa điểm đó.',
+  'help.guide.place-detail.step.1': 'Nhấp một hàng. Địa điểm mở ra với chi tiết và các thẻ, bản đồ di chuyển tới đó.',
   'help.guide.place-detail.step.2':
-    'Ở dưới cùng có “Chỉnh sửa”, “Sao chép vào chuyến đi”, nút điều hướng để mở địa điểm trong ứng dụng bản đồ, và “Xóa khỏi danh sách”. Biểu tượng máy ảnh trên ảnh bìa thay ảnh tự động bằng ảnh của riêng bạn.',
+    'Phía dưới có Chỉnh sửa, nút điều hướng mở địa điểm trong ứng dụng bản đồ, Sao chép vào chuyến đi và Xóa khỏi danh sách. Biểu tượng máy ảnh trên ảnh bìa đặt ảnh của riêng bạn.',
   'help.guide.place-detail.result':
     'Với “Chỉnh sửa”, bạn đổi được tên, danh mục, nhãn, địa chỉ, tọa độ, mô tả và liên kết ngay trong bảng.',
   'help.guide.place-detail.tip.1':

@@ -73,12 +73,13 @@ Paddle tours inside a region show its obstacles on the planner map, each with a 
 Global addons add features that are not tied to a single trip. The default global addons are **Vacay**, **Atlas**, **Collections**, and **Journey**.
 
 - **Vacay**: personal vacation day planner with calendar view. Enabled by default.
-- **Atlas**: world map of visited countries with travel stats. Enabled by default.
-- **Collections**: personal place library that saves places across trips into named lists, copies them into any trip, and shares them. **Disabled by default.** See [Collections](Collections).
+- **Atlas**: globe of visited countries with travel stats, badges and a bucket list. Enabled by default. See [Atlas](Atlas).
+- **Collections** (shown as **Places**): personal place library with every place of your trips and lists in one view, named lists that copy places into a trip or link to one, and sharing. **Disabled by default.** See [Collections](Collections).
 - **Journey**: trip tracking and travel journal (check-ins, photos, daily stories). **Disabled by default.** See [Journey-Journal](Journey-Journal).
 
 **Sub-items on global addons:**
 
+- The **Atlas** addon shows **Ranking and profiles** underneath it: on, travellers on this instance see the Atlas ranking and each other's badges, and each user can still hide themselves; off, the Travellers tab disappears for everyone.
 - The **Journey** addon shows photo provider toggles underneath it. Each photo provider (e.g., Immich, Synology Photos) can be enabled or disabled independently.
 
 ### Integration addons

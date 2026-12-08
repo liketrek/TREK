@@ -537,11 +537,11 @@ const help: TranslationStrings = {
     'Eine Prüfung sieht sich bis zu 50 Einträge an, zuerst die noch nicht abgehakten. Gibt es mehr, sagt TREK dir Bescheid. Ein bereits abgehakter Wunsch behält sein eigenes Datum.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Sammlungen',
+  'help.ctx.collections.title': 'Meine Orte',
   'help.ctx.collections.summary':
-    'Sammlungen ist deine Bibliothek außerhalb aller Reisen: benannte Listen mit Orten, die du gefunden hast und behalten willst, jeder mit dem Status „Idee“, „Will hin“, „Besucht“ oder „Wieder hin“, und, wenn Touren eingeschaltet ist, ganze Touren, die du aus einer Reise übernommen hast. Orte und Touren werden in Reisen hinein- und aus ihnen herauskopiert, nie verknüpft: Eine Liste und eine Reise ändern sich also nie gegenseitig.',
+    'Meine Orte ist deine Bibliothek außerhalb jeder Reise: Alle Orte zeigt jeden Ort aus deinen Reisen und Listen, und deine Listen halten die Orte fest, die du dir merken willst, jeder mit einem Status, mit Touren auch ganze Touren. In Reise kopieren legt eine Kopie in der Reise an. Eine Reise kann auch eine Liste verknüpfen: Ihre Orte erscheinen dann auf der Reisekarte und kommen erst in die Reise, wenn du sie hinzufügst.',
   'help.ctx.collections.bullet.1':
-    'Die Listenspalte links zeigt deine eigenen Listen, die mit dir geteilten, noch nicht beantwortete Einladungen und „Alle gespeicherten“, wo alles aus deinen eigenen Listen zusammenkommt. Ganz oben findest du „Neue Liste“ und den Dateiimport.',
+    'Die Spalte links: Alle Orte, Alle gespeicherten mit den Orten deiner eigenen Listen, deine Listen, die mit dir geteilten Listen und offene Einladungen. Neue Liste und der Dateiimport stehen oben. In Alle Orte fasst die Schaltfläche für Duplikate zwei Kopien desselben Orts zusammen.',
   'help.ctx.collections.bullet.2':
     'Kopfbereich der geöffneten Liste: Farbe, Cover, Beschreibung und Links, die Mitglieder und rechts „Bearbeiten“ (nur für den Besitzer), „Exportieren“ und „Teilen“. Bei einer Liste, die mit dir geteilt wurde, steht statt „Teilen“ dort „Geteilt“.',
   'help.ctx.collections.bullet.3':
@@ -551,7 +551,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Karte rechts: ein Pin pro Ort mit Koordinaten. In ihrer oberen Leiste findest du „Karte vergrößern“ (bzw. „Liste zeigen“, sobald die Karte den ganzen Platz einnimmt), den Label-Filter mit dem Button zum Verwalten der Labels und das Feld „Orte suchen“. Ein Klick auf einen Pin öffnet den Ort. Das Vorhängeschloss unten links, über dem Button für den Kartenstil, hält die Karte an ihrer Stelle, während du dich durch die Orte klickst.',
   'help.ctx.collections.bullet.6':
-    'Detailblatt: Klick auf eine Zeile, um Cover, Kategorie, Status, Sternebewertung, Labels, Beschreibung und Links zu sehen. Mit der Kamera auf dem Cover änderst du das Foto; unten findest du „Bearbeiten“, „In Reise kopieren“, den Navigations-Button und „Aus Liste entfernen“.',
+    'Klicke eine Zeile an, und der Ort öffnet sich mit Titelbild, Status, Bewertung und Labels und den Tabs Überblick, Notizen, Buchungen, Dateien und Änderungen. Der Überblick nennt seine Reisen und Listen und deine Besuche. Unten stehen Bearbeiten, Navigation, In Reise kopieren und Aus Liste entfernen.',
   // create-list
   'help.guide.create-list.title': 'Liste erstellen',
   'help.guide.create-list.goal': 'Leg eine neue Liste mit Namen, Farbe und Titelbild an, bereit für deine Orte.',
@@ -615,9 +615,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Alles über einen Ort sehen und direkt damit arbeiten: bearbeiten, in eine Reise kopieren, den Weg finden, entfernen.',
   'help.guide.place-detail.step.1':
-    'Klick auf die Zeile eines Ortes. Die Detailansicht öffnet sich neben der Liste, und die Karte springt zum Ort.',
+    'Klicke eine Ortszeile an. Der Ort öffnet sich mit seinen Details und Tabs, und die Karte fährt zu ihm.',
   'help.guide.place-detail.step.2':
-    'Unten findest du „Bearbeiten“, „In Reise kopieren“, den Navigations-Button, der den Ort in einer Karten-App öffnet, und „Aus Liste entfernen“. Mit der Kamera auf dem Cover ersetzt du das automatische Foto durch ein eigenes.',
+    'Unten stehen Bearbeiten, die Navigationsschaltfläche, die den Ort in einer Karten-App öffnet, In Reise kopieren und Aus Liste entfernen. Die Kamera auf dem Titelbild setzt ein eigenes Foto.',
   'help.guide.place-detail.result':
     'Mit „Bearbeiten“ kannst du Name, Kategorie, Labels, Adresse, Koordinaten, Beschreibung und Links direkt in der Detailansicht ändern.',
   'help.guide.place-detail.tip.1':

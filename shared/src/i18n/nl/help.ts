@@ -532,11 +532,11 @@ const help: TranslationStrings = {
     'Eén controle bekijkt maximaal 50 items, te beginnen met de items die nog niet zijn afgevinkt. Zijn er meer, dan laat TREK dat weten. Een wens die al was afgevinkt, houdt zijn eigen datum.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Collecties',
+  'help.ctx.collections.title': 'Mijn plekken',
   'help.ctx.collections.summary':
-    'Collecties is je bibliotheek buiten je reizen: lijsten met een eigen naam met plaatsen die je hebt gevonden en wilt bewaren, elk met de status Idee, Wil heen, Bezocht of Wil terug, en, als Tochten aan staat, complete tochten die je uit een reis hebt bewaard. Plaatsen en tochten worden naar en uit reizen gekopieerd, nooit gekoppeld, dus een lijst en een reis beïnvloeden elkaar nooit.',
+    'Mijn plekken is je bibliotheek buiten elke reis: Alle plekken toont elke plek uit je reizen en lijsten, en je lijsten bewaren de plekken die je wilt onthouden, elk met een status, en met Tochten ook hele tochten. Naar reis kopiëren maakt een kopie in de reis. Een reis kan ook een lijst koppelen: de plekken ervan staan dan op de reiskaart en komen pas in de reis als je ze toevoegt.',
   'help.ctx.collections.bullet.1':
-    'De lijstenkolom links toont je eigen lijsten, de lijsten die met je gedeeld zijn, uitnodigingen waarop je nog niet hebt gereageerd en ‘Alle opgeslagen’, waarin alles uit je eigen lijsten samenkomt. ‘Nieuwe lijst’ en het importeren van een bestand staan bovenaan.',
+    'De kolom links: Alle plekken, Alle opgeslagen met de plekken van je eigen lijsten, je lijsten, de met jou gedeelde lijsten en openstaande uitnodigingen. Nieuwe lijst en de bestandsimport staan bovenaan. In Alle plekken voegt de knop voor duplicaten twee kopieën van dezelfde plek samen.',
   'help.ctx.collections.bullet.2':
     'De kop van de geopende lijst toont de kleur, omslagfoto, beschrijving en links, de leden, en rechts ‘Bewerken’ (alleen voor de eigenaar), ‘Exporteren’ en ‘Delen’. Bij een lijst die met jou is gedeeld, staat op de knop Delen ‘Gedeeld’.',
   'help.ctx.collections.bullet.3':
@@ -546,7 +546,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Kaart rechts: een speld voor elke plaats met coördinaten. In de balk bovenaan staan ‘Kaart vergroten’ (‘Lijst tonen’ zodra de kaart het hele scherm vult), het labelfilter met de knop om labels te beheren, en het zoekvak ‘Plaatsen zoeken’. Klik op een speld om die plaats te openen. Het hangslot linksonder, boven de knop voor de kaartstijl, houdt de kaart op zijn plek terwijl je door plaatsen klikt.',
   'help.ctx.collections.bullet.6':
-    'Detailweergave: klik op een rij voor de omslag, categorie, status, sterren, labels, beschrijving en links. Met de camera op de omslag wissel je de foto. Onderaan staan ‘Bewerken’, ‘Naar reis kopiëren’, de navigatieknop en ‘Uit lijst verwijderen’.',
+    'Klik op een rij en de plek opent met omslag, status, beoordeling en labels, en de tabbladen Overzicht, Notities, Boekingen, Bestanden en Wijzigingen. Overzicht noemt zijn reizen en lijsten en je bezoeken. Onderaan staan Bewerken, Navigatie, Naar reis kopiëren en Uit lijst verwijderen.',
   // create-list
   'help.guide.create-list.title': 'Een lijst aanmaken',
   'help.guide.create-list.goal':
@@ -612,9 +612,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Bekijk alles over een plaats en wat je ermee kunt: bewerken, naar een reis kopiëren, de weg vinden, verwijderen.',
   'help.guide.place-detail.step.1':
-    'Klik op de rij van een plek. Het detailvenster opent naast de lijst en de kaart gaat naar de plek.',
+    'Klik op een rij. De plek opent met zijn details en tabbladen, en de kaart gaat ernaartoe.',
   'help.guide.place-detail.step.2':
-    'Onderaan staan ‘Bewerken’, ‘Naar reis kopiëren’, de navigatieknop die de plaats in een kaart-app opent, en ‘Uit lijst verwijderen’. Met de camera op de omslag vervang je de automatische foto door een eigen foto.',
+    'Onderaan staan Bewerken, de navigatieknop die de plek in een kaarten-app opent, Naar reis kopiëren en Uit lijst verwijderen. De camera op de omslag zet een eigen foto.',
   'help.guide.place-detail.result':
     'Met Bewerken wijzig je naam, categorie, labels, adres, coördinaten, beschrijving en links direct in het detailvenster.',
   'help.guide.place-detail.tip.1':

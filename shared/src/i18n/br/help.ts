@@ -527,11 +527,11 @@ const help: TranslationStrings = {
     'Cada verificação analisa até 50 entradas, começando pelas que ainda não foram marcadas. Se houver mais, o TREK avisa. Um desejo que já estava marcado mantém a própria data.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Coleções',
+  'help.ctx.collections.title': 'Meus lugares',
   'help.ctx.collections.summary':
-    'Coleções é a sua biblioteca fora de qualquer viagem: listas com nome dos lugares que você encontrou e quer guardar, cada um com o status Ideia, “Quero ir”, Visitado ou “Quero voltar” e, com Passeios ativado, passeios inteiros que você guardou de uma viagem. Lugares e passeios são copiados para as viagens e a partir delas, nunca vinculados, então uma lista e uma viagem nunca alteram uma à outra.',
+    'Meus lugares é sua biblioteca fora de qualquer viagem: Todos os lugares mostra cada lugar das suas viagens e listas, e suas listas guardam os lugares que você quer lembrar, cada um com um status, e com Passeios também passeios inteiros. Copiar para viagem cria uma cópia na viagem. Uma viagem também pode vincular uma lista: os lugares dela aparecem no mapa da viagem e só entram nela quando você os adiciona.',
   'help.ctx.collections.bullet.1':
-    'A coluna de listas, à esquerda, mostra as suas listas, as compartilhadas com você, os convites ainda sem resposta e “Todos os salvos”, que reúne tudo o que está nas listas de que você é dono. “Nova lista” e a importação de arquivo ficam no topo.',
+    'A coluna da esquerda: Todos os lugares, Todos os salvos com os lugares das suas listas, suas listas, as listas compartilhadas com você e convites pendentes. Nova lista e a importação de arquivo ficam no topo. Em Todos os lugares, o botão de duplicados agrupa duas cópias do mesmo lugar.',
   'help.ctx.collections.bullet.2':
     'O cabeçalho da lista aberta mostra cor, capa, descrição e links, os membros e, à direita, Editar (só para o proprietário), Exportar e Compartilhar. Em uma lista compartilhada com você, o botão Compartilhar aparece como Compartilhada.',
   'help.ctx.collections.bullet.3':
@@ -541,7 +541,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Mapa à direita: um alfinete para cada lugar com coordenadas. A barra superior tem “Ampliar mapa” (“Mostrar lista” quando o mapa ocupa tudo), o filtro de rótulos com o botão para gerenciá-los e a caixa “Buscar lugares”. Clique em um alfinete para abrir o lugar. O cadeado no canto inferior esquerdo, acima do botão de estilo do mapa, mantém o mapa onde está enquanto você passa pelos lugares.',
   'help.ctx.collections.bullet.6':
-    'Ficha de detalhes: clique em uma linha para ver capa, categoria, status, avaliação em estrelas, rótulos, descrição e links. A câmera na capa troca a foto. Embaixo ficam Editar, “Copiar para viagem”, o botão de navegação e “Remover da lista”.',
+    'Clique numa linha e o lugar abre com capa, status, nota e etiquetas, e as abas Visão geral, Notas, Reservas, Arquivos e Alterações. Visão geral cita as viagens e listas dele e suas visitas. Embaixo ficam Editar, Navegação, Copiar para viagem e Remover da lista.',
   // create-list
   'help.guide.create-list.title': 'Criar uma lista',
   'help.guide.create-list.goal': 'Crie uma nova lista com nome, cor e capa, pronta para receber lugares.',
@@ -605,9 +605,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Veja tudo sobre um lugar e o que dá para fazer com ele: editar, copiar para uma viagem, ver o caminho, remover.',
   'help.guide.place-detail.step.1':
-    'Clique na linha de um lugar. A ficha de detalhes abre ao lado da lista, e o mapa vai até o lugar.',
+    'Clique numa linha de lugar. O lugar abre com seus detalhes e abas, e o mapa vai até ele.',
   'help.guide.place-detail.step.2':
-    'Embaixo ficam Editar, “Copiar para viagem”, o botão de navegação, que abre o lugar em um app de mapas, e “Remover da lista”. A câmera na capa troca a foto automática por uma foto sua.',
+    'Embaixo ficam Editar, o botão de navegação que abre o lugar num app de mapas, Copiar para viagem e Remover da lista. A câmera na capa define uma foto sua.',
   'help.guide.place-detail.result':
     'Em “Editar”, você muda o nome, a categoria, os rótulos, o endereço, as coordenadas, a descrição e os links direto na ficha.',
   'help.guide.place-detail.tip.1':

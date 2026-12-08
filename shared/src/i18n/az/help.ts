@@ -543,11 +543,11 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.tip.2':
     'Bir yoxlama ən çox 50 qeydə baxır, hələ işarələnməmişlərdən başlayaraq. Daha çox qeyd varsa, TREK bunu sizə bildirir. Artıq işarələnmiş arzu öz tarixini saxlayır.',
   // ── Screen: collections ────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Kolleksiyalar',
+  'help.ctx.collections.title': 'Məkanlarım',
   'help.ctx.collections.summary':
-    '«Kolleksiyalar» hər hansı səyahətdən kənar kitabxananızdır: tapdığınız və saxlamaq istədiyiniz yerlərin adlı siyahıları, hər yer «İdeya», «Getmək istəyirəm», «Ziyarət edilib» və ya «Yenidən getmək istəyirəm» vəziyyəti ilə, Turlar aktivdirsə, səyahətdən saxladığınız bütöv turlar da. Yerlər və turlar səyahətlərə və səyahətlərdən kopyalanır, heç vaxt bağlanmır, ona görə siyahı və səyahət bir-birini heç vaxt dəyişmir.',
+    'Məkanlarım hər hansı səfərdən kənar kitabxananızdır: Bütün məkanlar səfərlərinizdəki və siyahılarınızdakı hər məkanı göstərir, siyahılarınız isə yadda saxlamaq istədiyiniz məkanları hər biri statusla, Turlar açıq olduqda isə bütöv turları saxlayır. Səyahətə kopyala səfərdə surət yaradır. Səfər həm də siyahını bağlaya bilər: onun məkanları səfər xəritəsində görünür və yalnız siz əlavə etdikdə səfərə daxil olur.',
   'help.ctx.collections.bullet.1':
-    'Soldakı siyahılar sütununda öz siyahılarınız, sizinlə paylaşılan siyahılar, hələ cavab vermədiyiniz dəvətlər və sizə məxsus siyahılardakı hər şeyi birləşdirən «Bütün saxlanılanlar» var. «Yeni siyahı» və fayldan idxal yuxarıdadır.',
+    'Sol sütun: Bütün məkanlar, öz siyahılarınızın məkanları ilə Bütün saxlanılanlar, siyahılarınız, sizinlə paylaşılan siyahılar və cavablanmamış dəvətlər. Yeni siyahı və fayl idxalı yuxarıdadır. Bütün məkanlar-da dublikatlar düyməsi eyni məkanın iki surətini birləşdirir.',
   'help.ctx.collections.bullet.2':
     'Açıq siyahının başlığında onun rəngi, üz şəkli, təsviri və linkləri, üzvləri, sağda isə «Redaktə et» (yalnız sahib üçün), «İxrac et» və «Paylaş» düymələri var. Sizinlə paylaşılan siyahıda «Paylaş» düyməsində «Paylaşılan» yazılır.',
   'help.ctx.collections.bullet.3':
@@ -557,7 +557,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Sağdakı xəritə: koordinatları olan hər məkan üçün sancaq. Yuxarı panelində «Xəritəni genişləndir» (xəritə tam ekran olduqda «Siyahını göstər»), etiketləri idarə etmək düyməsi ilə etiket filtri və «Məkanları axtar» sahəsi var. Həmin məkanı açmaq üçün sancağa klikləyin. Sol aşağıdakı, xəritə üslubu düyməsinin üstündəki asma qıfıl məkanlara klikləyərkən xəritəni olduğu yerdə saxlayır.',
   'help.ctx.collections.bullet.6':
-    'Məlumat vərəqi: üz şəkli, kateqoriya, vəziyyət, ulduz reytinqi, etiketlər, təsvir və linklər üçün sətrə klikləyin. Üz şəklindəki kamera fotonu dəyişir. Aşağıda «Redaktə et», «Səyahətə kopyala», naviqasiya düyməsi və «Siyahıdan sil» var.',
+    'Sətrə klikləyin və məkan üz qabığı, status, reytinq və etiketlərlə, həmçinin Ümumi baxış, Qeydlər, Rezervasiyalar, Fayllar və Dəyişikliklər tablarıyla açılır. Ümumi baxış onun səfərlərini, siyahılarını və ziyarətlərinizi göstərir. Aşağıda Redaktə et, Naviqasiya, Səyahətə kopyala və Siyahıdan sil var.',
   // create-list
   'help.guide.create-list.title': 'Siyahı yaradın',
   'help.guide.create-list.goal': 'Adı, rəngi və üz qabığı olan yeni siyahı yaradın və məkanlarla doldurmağa başlayın.',
@@ -622,9 +622,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Məkan haqqında hər şeyi və onunla nə edə biləcəyinizi görün: redaktə etmək, səyahətə köçürmək, yol tapmaq, silmək.',
   'help.guide.place-detail.step.1':
-    'Məkan sətrinə klikləyin. Ətraflı panel siyahının yanında açılır, xəritə isə məkana keçir.',
+    'Sətrə klikləyin. Məkan təfərrüatları və tabları ilə açılır, xəritə ona tərəf gedir.',
   'help.guide.place-detail.step.2':
-    'Aşağıda «Redaktə et», «Səyahətə kopyala», məkanı xəritə tətbiqində açan naviqasiya düyməsi və «Siyahıdan sil» var. Üz şəklindəki kamera avtomatik fotonu öz fotonuzla əvəz edir.',
+    'Aşağıda Redaktə et, məkanı xəritə tətbiqində açan naviqasiya düyməsi, Səyahətə kopyala və Siyahıdan sil var. Üz qabığındakı kamera öz fotonuzu qoyur.',
   'help.guide.place-detail.result':
     '«Redaktə et» ilə adı, kateqoriyanı, etiketləri, ünvanı, koordinatları, təsviri və linkləri birbaşa paneldə dəyişə bilərsiniz.',
   'help.guide.place-detail.tip.1':

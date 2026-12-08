@@ -539,11 +539,11 @@ const help: TranslationStrings = {
     'Une vérification examine jusqu’à 50 entrées, en commençant par celles qui ne sont pas encore cochées. S’il y en a davantage, TREK vous le signale. Une envie déjà cochée conserve sa propre date.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Collections', // same-as-en
+  'help.ctx.collections.title': 'Mes lieux', // same-as-en
   'help.ctx.collections.summary':
-    'Collections est votre bibliothèque en dehors de tout voyage : des listes nommées de lieux que vous avez repérés et voulez garder, chacun avec un statut « Idée », « À visiter », « Visité » ou « À revisiter » et, si Sorties est activé, des sorties entières conservées depuis un voyage. Lieux et sorties sont copiés vers et depuis les voyages, jamais liés : une liste et un voyage ne se modifient donc jamais l’un l’autre.',
+    'Mes lieux est votre bibliothèque hors de tout voyage : Tous les lieux montre chaque lieu de vos voyages et listes, et vos listes gardent les lieux à retenir, chacun avec un statut, et avec Sorties des sorties entières. Copier vers un voyage crée une copie dans le voyage. Un voyage peut aussi lier une liste : ses lieux s’affichent sur la carte du voyage et n’y entrent que lorsque vous les ajoutez.',
   'help.ctx.collections.bullet.1':
-    'La colonne des listes, à gauche, affiche vos propres listes, celles partagées avec vous, les invitations en attente de réponse et « Tous les enregistrés », qui réunit le contenu de toutes les listes qui vous appartiennent. « Nouvelle liste » et l’import de fichier se trouvent en haut.',
+    'La colonne de gauche : Tous les lieux, Tous les enregistrés avec les lieux de vos propres listes, vos listes, les listes partagées avec vous et les invitations en attente. Nouvelle liste et l’import de fichier sont en haut. Dans Tous les lieux, le bouton des doublons regroupe deux copies du même lieu.',
   'help.ctx.collections.bullet.2':
     'L’en-tête de la liste ouverte affiche sa couleur, sa couverture, sa description et ses liens, les membres et, à droite, « Modifier » (propriétaire uniquement), « Exporter » et « Partager ». Sur une liste partagée avec vous, le bouton « Partager » affiche « Partagée ».',
   'help.ctx.collections.bullet.3':
@@ -553,7 +553,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'La carte à droite : une épingle pour chaque lieu doté de coordonnées. Sa barre supérieure contient « Agrandir la carte » (« Afficher la liste » une fois la carte en plein écran), le filtre par libellé avec le bouton de gestion des libellés, et le champ « Rechercher des lieux ». Cliquez sur une épingle pour ouvrir le lieu. Le cadenas en bas à gauche, au-dessus du bouton de style de carte, garde la carte en place pendant que vous parcourez les lieux.',
   'help.ctx.collections.bullet.6':
-    'La fiche détaillée : cliquez sur une ligne pour afficher la couverture, la catégorie, le statut, la note en étoiles, les libellés, la description et les liens. L’appareil photo sur la couverture permet de changer la photo. En bas se trouvent « Modifier », « Copier vers un voyage », le bouton de navigation et « Retirer de la liste ».',
+    'Cliquez sur une ligne et le lieu s’ouvre avec sa couverture, son statut, sa note et ses étiquettes, et les onglets Aperçu, Notes, Réservations, Fichiers et Modifications. Aperçu cite ses voyages, ses listes et vos visites. En bas se trouvent Modifier, Navigation, Copier vers un voyage et Retirer de la liste.',
   // create-list
   'help.guide.create-list.title': 'Créer une liste',
   'help.guide.create-list.goal':
@@ -620,9 +620,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Tout savoir sur un lieu et voir ce que vous pouvez en faire : le modifier, le copier vers un voyage, trouver l’itinéraire, le retirer.',
   'help.guide.place-detail.step.1':
-    'Cliquez sur la ligne d’un lieu. Sa fiche s’ouvre à côté de la liste et la carte se centre sur le lieu.',
+    'Cliquez sur une ligne de lieu. Le lieu s’ouvre avec ses détails et ses onglets, et la carte se déplace vers lui.',
   'help.guide.place-detail.step.2':
-    'En bas se trouvent « Modifier », « Copier vers un voyage », le bouton de navigation qui ouvre le lieu dans une application de cartographie, et « Retirer de la liste ». L’appareil photo sur la couverture remplace la photo automatique par l’une des vôtres.',
+    'En bas se trouvent Modifier, le bouton de navigation qui ouvre le lieu dans une app de cartes, Copier vers un voyage et Retirer de la liste. L’appareil photo sur la couverture définit votre propre photo.',
   'help.guide.place-detail.result':
     "Avec « Modifier », vous pouvez changer le nom, la catégorie, les libellés, l'adresse, les coordonnées, la description et les liens directement dans la fiche.",
   'help.guide.place-detail.tip.1':

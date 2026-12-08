@@ -518,11 +518,11 @@ const help: TranslationStrings = {
     'Her kontrol en fazla 50 kayda bakar; henüz işaretlenmemiş olanlardan başlar. Daha fazlası varsa TREK bunu size söyler. Daha önce işaretlenmiş bir dilek kendi tarihini korur.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Koleksiyonlar',
+  'help.ctx.collections.title': 'Yerlerim',
   'help.ctx.collections.summary':
-    'Koleksiyonlar, herhangi bir seyahatten bağımsız kütüphanendir: bulduğun ve saklamak istediğin yerlerin adlandırılmış listeleri; her yerin durumu “Fikir”, “Gitmek istiyorum”, “Ziyaret edildi” veya “Tekrar gitmek istiyorum” olabilir. “Turlar” açıksa bir seyahatten sakladığın turların tamamı da burada yer alır. Yerler ve turlar seyahatlere ve seyahatlerden kopyalanır, hiçbir zaman bağlanmaz; bu yüzden bir liste ile bir seyahat birbirini asla değiştirmez.',
+    'Yerlerim, herhangi bir gezinin dışındaki kütüphanendir: Tüm yerler gezilerindeki ve listelerindeki her yeri gösterir, listelerin de hatırlamak istediğin yerleri her biri bir durumla, Turlar açıkken bütün turlarla saklar. Geziye kopyala gezide bir kopya oluşturur. Bir gezi bir listeyi de bağlayabilir: listenin yerleri gezi haritasında görünür ve ancak sen eklediğinde geziye girer.',
   'help.ctx.collections.bullet.1':
-    'Soldaki liste sütununda kendi listeleriniz, sizinle paylaşılan listeler, henüz yanıtlamadığınız davetler ve sahibi olduğunuz tüm listelerin içeriğini birleştiren “Tüm kayıtlılar” yer alır. “Yeni liste” ve dosyadan içe aktarma en üsttedir.',
+    "Soldaki sütun: Tüm yerler, kendi listelerinin yerleriyle Tüm kayıtlılar, listelerin, seninle paylaşılan listeler ve yanıtlanmamış davetler. Yeni liste ve dosya içe aktarma üsttedir. Tüm yerler'de yinelenenler düğmesi aynı yerin iki kopyasını birleştirir.",
   'help.ctx.collections.bullet.2':
     'Açık listenin başlığında listenin rengi, kapağı, açıklaması ve bağlantıları, üyeler, sağda da Düzenle (yalnızca sahibi için), Dışa aktar ve Paylaş görünür. Sizinle paylaşılan bir listede Paylaş düğmesi Paylaşılan yazar.',
   'help.ctx.collections.bullet.3':
@@ -532,7 +532,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Sağdaki harita: koordinatı olan her yer için bir iğne. Üst çubukta Haritayı genişlet (harita tam ekrandayken Listeyi göster), etiketleri yöneten düğmeyle birlikte etiket filtresi ve Yer ara kutusu bulunur. Bir iğneye tıklarsanız o yer açılır. Sol alttaki, harita stili düğmesinin üstündeki asma kilit, siz yerler arasında gezinirken haritayı olduğu yerde tutar.',
   'help.ctx.collections.bullet.6':
-    'Ayrıntı sayfası: kapağı, kategoriyi, durumu, yıldız puanını, etiketleri, açıklamayı ve bağlantıları görmek için bir satıra tıkla. Kapaktaki kamera fotoğrafı değiştirir. En altta “Düzenle”, “Geziye kopyala”, navigasyon düğmesi ve “Listeden kaldır” yer alır.',
+    'Bir satıra tıkla; yer kapak, durum, puan ve etiketlerle ve Genel bakış, Notlar, Rezervasyonlar, Dosyalar ve Değişiklikler sekmeleriyle açılır. Genel bakış gezilerini, listelerini ve ziyaretlerini sayar. Altta Düzenle, Navigasyon, Geziye kopyala ve Listeden kaldır vardır.',
   // create-list
   'help.guide.create-list.title': 'Liste oluşturun',
   'help.guide.create-list.goal':
@@ -596,10 +596,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.title': 'Kayıtlı bir yeri açın',
   'help.guide.place-detail.goal':
     'Bir yer hakkındaki her şeyi görün ve yerle neler yapabileceğinize bakın: düzenleyin, bir geziye kopyalayın, yolu bulun, kaldırın.',
-  'help.guide.place-detail.step.1':
-    'Bir yer satırına tıklayın. Ayrıntı paneli listenin yanında açılır ve harita yere kayar.',
+  'help.guide.place-detail.step.1': 'Bir satıra tıkla. Yer ayrıntıları ve sekmeleriyle açılır, harita ona gider.',
   'help.guide.place-detail.step.2':
-    'En altta “Düzenle”, “Geziye kopyala”, yeri bir harita uygulamasında açan navigasyon düğmesi ve “Listeden kaldır” bulunur. Kapaktaki kamera, otomatik fotoğrafı kendi fotoğrafınla değiştirir.',
+    'Altta Düzenle, yeri bir harita uygulamasında açan navigasyon düğmesi, Geziye kopyala ve Listeden kaldır vardır. Kapaktaki kamera kendi fotoğrafını koyar.',
   'help.guide.place-detail.result':
     '“Düzenle” ile ad, kategori, etiketler, adres, koordinatlar, açıklama ve bağlantıları doğrudan panelde değiştirebilirsiniz.',
   'help.guide.place-detail.tip.1':

@@ -512,11 +512,11 @@ const help: TranslationStrings = {
     'Jedna kontrola projde až 50 položek, nejdřív ty, které ještě nejsou odškrtnuté. Pokud jich je víc, TREK vás upozorní. Přání, které už bylo odškrtnuté, si ponechá své datum.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Sbírky',
+  'help.ctx.collections.title': 'Moje místa',
   'help.ctx.collections.summary':
-    'Sbírky jsou vaše knihovna mimo jednotlivé cesty: pojmenované seznamy míst, která jste našli a chcete si schovat, každé se stavem „Nápad“, „Chci navštívit“, „Navštíveno“ nebo „Chci se vrátit“, a při zapnutých Výletech i celé výlety uložené z cesty. Místa a výlety se do cest a z nich kopírují, nikdy se nepropojují, takže seznam a cesta se navzájem nikdy neovlivňují.',
+    'Moje místa jsou vaše knihovna mimo jakoukoli cestu: Všechna místa ukazují každé místo z vašich cest a seznamů a vaše seznamy uchovávají místa, která si chcete pamatovat, každé se stavem, a s Výlety i celé výlety. Kopírovat do výletu vytvoří kopii v cestě. Cesta může také propojit seznam: jeho místa se pak ukážou na mapě cesty a do cesty se dostanou, až když je přidáte.',
   'help.ctx.collections.bullet.1':
-    'Ve sloupci seznamů vlevo najdete své vlastní seznamy, seznamy sdílené s vámi, pozvánky, na které jste ještě neodpověděli, a „Vše uložené“, které spojuje obsah všech vašich seznamů. Nahoře je „Nový seznam“ a import ze souboru.',
+    'Sloupec vlevo: Všechna místa, Vše uložené s místy vašich seznamů, vaše seznamy, seznamy sdílené s vámi a nevyřízené pozvánky. Nový seznam a import souboru jsou nahoře. Ve Všech místech tlačítko duplicit spojí dvě kopie téhož místa.',
   'help.ctx.collections.bullet.2':
     'Záhlaví otevřeného seznamu ukazuje jeho barvu, obálku, popis a odkazy, členy a vpravo „Upravit“ (jen pro vlastníka), „Exportovat“ a „Sdílet“. U seznamu, který s vámi někdo sdílí, je na tlačítku „Sdílet“ nápis „Sdílené“.',
   'help.ctx.collections.bullet.3':
@@ -526,7 +526,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Mapa vpravo: špendlík pro každé místo se souřadnicemi. Na její horní liště je „Zvětšit mapu“ („Zobrazit seznam“, když je mapa přes celou plochu), filtr štítků s tlačítkem pro správu štítků a pole „Hledat místa“. Kliknutím na špendlík místo otevřete. Zámek vlevo dole, nad tlačítkem stylu mapy, drží mapu na místě, zatímco proklikáváte místa.',
   'help.ctx.collections.bullet.6':
-    'Panel podrobností: kliknutím na řádek zobrazíte obálku, kategorii, stav, hodnocení hvězdičkami, štítky, popis a odkazy. Fotoaparátem na obálce změníte fotku. Dole jsou „Upravit“, „Kopírovat do výletu“, tlačítko navigace a „Odebrat ze seznamu“.',
+    'Klikněte na řádek a místo se otevře s obálkou, stavem, hodnocením a štítky a kartami Přehled, Poznámky, Rezervace, Soubory a Změny. Přehled jmenuje jeho cesty, seznamy a vaše návštěvy. Dole jsou Upravit, Navigace, Kopírovat do výletu a Odebrat ze seznamu.',
   // create-list
   'help.guide.create-list.title': 'Vytvořit seznam',
   'help.guide.create-list.goal': 'Vytvořte nový pojmenovaný seznam s barvou a obálkou, připravený na místa.',
@@ -589,9 +589,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Zobrazte si vše o místě a co s ním můžete dělat: upravit ho, zkopírovat do cesty, najít cestu k němu nebo ho odebrat.',
   'help.guide.place-detail.step.1':
-    'Klikněte na řádek místa. Vedle seznamu se otevře panel s detailem a mapa se na místo přesune.',
+    'Klikněte na řádek. Místo se otevře s podrobnostmi a kartami a mapa se k němu přesune.',
   'help.guide.place-detail.step.2':
-    'Dole jsou „Upravit“, „Kopírovat do výletu“, tlačítko navigace, které otevře místo v mapové aplikaci, a „Odebrat ze seznamu“. Fotoaparátem na obálce nahradíte automatickou fotku vlastní.',
+    'Dole jsou Upravit, tlačítko navigace, které otevře místo v mapové aplikaci, Kopírovat do výletu a Odebrat ze seznamu. Fotoaparát na obálce nastaví vlastní fotku.',
   'help.guide.place-detail.result':
     'Přes „Upravit“ změníte název, kategorii, štítky, adresu, souřadnice, popis a odkazy přímo v panelu.',
   'help.guide.place-detail.tip.1':

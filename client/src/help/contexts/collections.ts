@@ -1,7 +1,7 @@
 import { defineScreen } from '../defineScreen'
 
 /**
- * Help for the Collections addon (`/collections`): the place library outside
+ * Help for the Collections addon (`/places`): the place library outside
  * of any trip, and with Tours on the whole tours a list keeps. The step
  * actions that produce the pictures live in `e2e/help/collections.guide.ts`,
  * keyed by the same ids.

@@ -527,11 +527,11 @@ const help: TranslationStrings = {
     'Jedno sprawdzenie obejmuje do 50 pozycji, zaczynając od jeszcze nieodhaczonych. Jeśli jest ich więcej, TREK Cię o tym poinformuje. Marzenie, które było już odhaczone, zachowuje swoją datę.',
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Kolekcje',
+  'help.ctx.collections.title': 'Moje miejsca',
   'help.ctx.collections.summary':
-    'Kolekcje to Twoja biblioteka poza podróżami: nazwane listy miejsc, które znalazłeś i chcesz zachować, każde ze statusem Pomysł, Chcę odwiedzić, Odwiedzone lub Chcę wrócić. Przy włączonych Wycieczkach trzymasz tu też całe wycieczki zachowane z podróży. Miejsca i wycieczki są kopiowane do podróży i z nich, a nie powiązane, więc lista i podróż nigdy nie zmieniają się nawzajem.',
+    'Moje miejsca to twoja biblioteka poza każdą podróżą: Wszystkie miejsca pokazuje każde miejsce z twoich podróży i list, a twoje listy przechowują miejsca do zapamiętania, każde ze statusem, a z Wycieczkami także całe wycieczki. Kopiuj do podróży tworzy kopię w podróży. Podróż może też połączyć listę: jej miejsca widać wtedy na mapie podróży, a do podróży trafiają dopiero, gdy je dodasz.',
   'help.ctx.collections.bullet.1':
-    'Kolumna list po lewej pokazuje Twoje listy, listy udostępnione Ci, zaproszenia, na które jeszcze nie odpowiedziałeś, oraz „Wszystkie zapisane”, czyli wszystko z Twoich list w jednym miejscu. Na górze są „Nowa lista” i import z pliku.',
+    'Kolumna po lewej: Wszystkie miejsca, Wszystkie zapisane z miejscami twoich list, twoje listy, listy udostępnione tobie i oczekujące zaproszenia. Nowa lista i import pliku są u góry. We Wszystkich miejscach przycisk duplikatów łączy dwie kopie tego samego miejsca.',
   'help.ctx.collections.bullet.2':
     'W nagłówku otwartej listy widać jej kolor, okładkę, opis i linki, członków, a po prawej „Edytuj” (tylko dla właściciela), „Eksportuj” i „Udostępnij”. Na liście udostępnionej tobie przycisk „Udostępnij” ma napis „Udostępniona”.',
   'help.ctx.collections.bullet.3':
@@ -541,7 +541,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     'Mapa po prawej: pinezka dla każdego miejsca ze współrzędnymi. Na górnym pasku jest „Powiększ mapę” („Pokaż listę”, gdy mapa zajmuje cały widok), filtr etykiet z przyciskiem do zarządzania etykietami i pole „Szukaj miejsc”. Kliknij pinezkę, żeby otworzyć miejsce. Kłódka w lewym dolnym rogu, nad przyciskiem stylu mapy, zostawia mapę w miejscu, gdy przeglądasz miejsca.',
   'help.ctx.collections.bullet.6':
-    'Karta szczegółów: kliknij wiersz, aby zobaczyć okładkę, kategorię, status, ocenę w gwiazdkach, etykiety, opis i linki. Ikoną aparatu na okładce zmienisz zdjęcie. Na dole są „Edytuj”, „Kopiuj do podróży”, przycisk nawigacji i „Usuń z listy”.',
+    'Kliknij wiersz, a miejsce otworzy się z okładką, statusem, oceną i etykietami oraz kartami Przegląd, Notatki, Rezerwacje, Pliki i Zmiany. Przegląd wymienia jego podróże, listy i twoje wizyty. Na dole są Edytuj, Nawigacja, Kopiuj do podróży i Usuń z listy.',
   // create-list
   'help.guide.create-list.title': 'Utwórz listę',
   'help.guide.create-list.goal': 'Utwórz nową listę z nazwą, kolorem i okładką, gotową na miejsca.',
@@ -605,9 +605,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     'Zobacz wszystkie informacje o miejscu i to, co możesz z nim zrobić: edytować, skopiować do podróży, wyznaczyć dojazd, usunąć.',
   'help.guide.place-detail.step.1':
-    'Kliknij wiersz miejsca. Obok listy otworzy się panel szczegółów, a mapa przesunie się do tego miejsca.',
+    'Kliknij wiersz. Miejsce otwiera się ze szczegółami i kartami, a mapa przesuwa się do niego.',
   'help.guide.place-detail.step.2':
-    'Na dole są „Edytuj”, „Kopiuj do podróży”, przycisk nawigacji, który otwiera miejsce w aplikacji z mapami, oraz „Usuń z listy”. Ikoną aparatu na okładce zastąpisz automatyczne zdjęcie własnym.',
+    'Na dole są Edytuj, przycisk nawigacji otwierający miejsce w aplikacji map, Kopiuj do podróży i Usuń z listy. Aparat na okładce ustawia własne zdjęcie.',
   'help.guide.place-detail.result':
     'Dzięki Edytuj możesz zmieniać nazwę, kategorię, etykiety, adres, współrzędne, opis i linki bezpośrednio w panelu.',
   'help.guide.place-detail.tip.1':

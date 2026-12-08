@@ -532,11 +532,11 @@ const help: TranslationStrings = {
     "Cada comprovació revisa fins a 50 entrades, començant per les que encara no estan marcades. Si n'hi ha més, TREK t'ho indica. Un desig que ja estava marcat conserva la seva data.",
 
   // ── Screen: collections ───────────────────────────────────────────────────────────────
-  'help.ctx.collections.title': 'Col·leccions',
+  'help.ctx.collections.title': 'Els meus llocs',
   'help.ctx.collections.summary':
-    "«Col·leccions» és la teva biblioteca fora dels viatges: llistes amb nom dels llocs que has trobat i vols conservar, cadascun amb l'estat «Idea», «Hi vull anar», «Visitat» o «Hi vull tornar» i, amb «Excursions» activat, excursions senceres que has desat d'un viatge. Els llocs i les excursions es copien als viatges i des dels viatges, però no es vinculen mai, de manera que una llista i un viatge no s'afecten mútuament.",
+    'Els meus llocs és la teva biblioteca fora de qualsevol viatge: Tots els llocs mostra cada lloc dels teus viatges i llistes, i les teves llistes guarden els llocs que vols recordar, cadascun amb un estat, i amb Excursions també excursions senceres. Copiar al viatge en crea una còpia al viatge. Un viatge també pot enllaçar una llista: els seus llocs surten al mapa del viatge i només hi entren quan els afegeixes.',
   'help.ctx.collections.bullet.1':
-    'La columna de llistes de l’esquerra mostra les teves llistes, les que han compartit amb tu, les invitacions que encara no has respost i «Tot el desat», que reuneix tot el contingut de les llistes que són teves. A dalt hi ha «Nova llista» i la importació de fitxers.',
+    'La columna de l’esquerra: Tots els llocs, Tot el desat amb els llocs de les teves llistes, les teves llistes, les compartides amb tu i les invitacions pendents. Nova llista i la importació de fitxers són a dalt. A Tots els llocs, el botó de duplicats agrupa dues còpies del mateix lloc.',
   'help.ctx.collections.bullet.2':
     'La capçalera de la llista oberta mostra el color, la portada, la descripció i els enllaços, els membres i, a la dreta, «Edita» (només per al propietari), «Exporta» i «Compartir». En una llista que han compartit amb tu, el botó «Compartir» diu «Compartit».',
   'help.ctx.collections.bullet.3':
@@ -546,7 +546,7 @@ const help: TranslationStrings = {
   'help.ctx.collections.bullet.5':
     "Mapa a la dreta: una xinxeta per a cada lloc amb coordenades. La barra de dalt té «Ampliar el mapa» («Mostra la llista» quan el mapa ocupa tota la pantalla), el filtre d'etiquetes amb el botó per gestionar-les i el quadre «Cerca llocs». Fes clic a una xinxeta per obrir aquell lloc. El cadenat de baix a l'esquerra, sobre el botó de l'estil del mapa, manté el mapa on és mentre vas obrint llocs.",
   'help.ctx.collections.bullet.6':
-    "Fitxa de detall: fes clic a una fila per veure'n la portada, la categoria, l'estat, la valoració amb estrelles, les etiquetes, la descripció i els enllaços. La càmera de la portada canvia la foto. A baix hi ha «Edita», «Copiar al viatge», el botó de navegació i «Eliminar de la llista».",
+    'Fes clic en una fila i el lloc s’obre amb la portada, l’estat, la valoració i les etiquetes, i les pestanyes Resum, Notes, Reserves, Fitxers i Canvis. Resum anomena els seus viatges i llistes i les teves visites. A baix hi ha Editar, Navegació, Copiar al viatge i Eliminar de la llista.',
   // create-list
   'help.guide.create-list.title': 'Crear una llista',
   'help.guide.create-list.goal': 'Crea una llista nova amb nom, color i portada, a punt per afegir-hi llocs.',
@@ -610,9 +610,9 @@ const help: TranslationStrings = {
   'help.guide.place-detail.goal':
     "Consulta tota la informació d'un lloc i què en pots fer: editar-lo, copiar-lo a un viatge, trobar-hi el camí o eliminar-lo.",
   'help.guide.place-detail.step.1':
-    'Fes clic a la fila d’un lloc. La fitxa de detall s’obre al costat de la llista i el mapa es desplaça fins al lloc.',
+    'Fes clic en una fila. El lloc s’obre amb els detalls i les pestanyes, i el mapa s’hi mou.',
   'help.guide.place-detail.step.2':
-    'A baix hi ha «Edita», «Copiar al viatge», el botó de navegació, que obre el lloc en una aplicació de mapes, i «Eliminar de la llista». La càmera de la portada substitueix la foto automàtica per una de teva.',
+    'A baix hi ha Editar, el botó de navegació que obre el lloc en una app de mapes, Copiar al viatge i Eliminar de la llista. La càmera de la portada posa una foto teva.',
   'help.guide.place-detail.result':
     "Amb «Edita» pots canviar el nom, la categoria, les etiquetes, l'adreça, les coordenades, la descripció i els enllaços directament a la fitxa.",
   'help.guide.place-detail.tip.1':
