@@ -265,7 +265,19 @@ export function applyGlobalMiddleware(
       next();
     }
   });
-  app.use(cors(corsOptions));
+  // A plugin frame is sandboxed without allow-same-origin, so the <link> and
+  // <script> loads of its own files (./style.css, ./app.js) arrive with
+  // Origin: null, which the allowlist above refuses with a JSON 403 the browser
+  // then blocks (#3341). These files are the plugin's public client code, served
+  // by a @Public controller under its own CSP and sandbox, so a read of them
+  // gets the open, uncredentialed policy instead. Only GET and HEAD: no cookie
+  // is ever allowed back, and nothing else under the path skips the allowlist.
+  const frameAssetCors = cors({ origin: '*', credentials: false, methods: ['GET', 'HEAD'] });
+  const credentialedCors = cors(corsOptions);
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const frameAssetRead = (req.method === 'GET' || req.method === 'HEAD') && req.path.startsWith('/plugin-frame/');
+    (frameAssetRead ? frameAssetCors : credentialedCors)(req, res, next);
+  });
   app.use(
     helmet({
       contentSecurityPolicy: {

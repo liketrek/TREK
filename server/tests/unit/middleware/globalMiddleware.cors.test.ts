@@ -23,6 +23,8 @@ function appWithAllowlist(corsOrigins: string[] | null) {
     else process.env.ALLOWED_ORIGINS = before;
   }
   app.post('/api/auth/login', (_req, res) => res.json({ ok: true }));
+  app.get('/api/auth/me', (_req, res) => res.json({ ok: true }));
+  app.all('/plugin-frame/:pluginId/*path', (_req, res) => res.type('text/css').send('body{}'));
   app.use((err: { statusCode?: number; message?: string }, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.statusCode || 500;
     res.status(status).json({ error: status < 500 ? err.message : 'Internal server error' });
@@ -71,6 +73,46 @@ describe('CORS with ALLOWED_ORIGINS set (#2543)', () => {
 
   it('refuses Origin: null', async () => {
     const res = await request(app).post('/api/auth/login').set('Origin', 'null').send({});
+    expect(res.status).toBe(403);
+    const read = await request(app).get('/api/auth/me').set('Origin', 'null');
+    expect(read.status).toBe(403);
+  });
+});
+
+describe('CORS for the sandboxed plugin frame with ALLOWED_ORIGINS set (#3341)', () => {
+  const app = appWithAllowlist(['https://trek.example.com']);
+
+  it("serves the frame's own files to its opaque origin, without credentials", async () => {
+    // The frame is sandboxed without allow-same-origin, so its <link>/<script>
+    // loads of ./style.css and ./app.js arrive with Origin: null.
+    const files = await Promise.all(
+      ['style.css', 'app.js', 'assets/index.js'].map((file) =>
+        request(app).get(`/plugin-frame/visa-manager/${file}`).set('Origin', 'null'),
+      ),
+    );
+    for (const res of files) {
+      expect(res.status).toBe(200);
+      expect(res.headers['access-control-allow-origin']).toBe('*');
+      expect(res.headers['access-control-allow-credentials']).toBeUndefined();
+    }
+    const head = await request(app).head('/plugin-frame/visa-manager/style.css').set('Origin', 'null');
+    expect(head.status).toBe(200);
+  });
+
+  it('never echoes a credentialed origin on a frame file', async () => {
+    const res = await request(app).get('/plugin-frame/visa-manager/style.css').set('Origin', 'https://evil.example');
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+    expect(res.headers['access-control-allow-credentials']).toBeUndefined();
+  });
+
+  it('keeps refusing anything but a read of the frame files', async () => {
+    const res = await request(app).post('/plugin-frame/visa-manager/style.css').set('Origin', 'null').send({});
+    expect(res.status).toBe(403);
+  });
+
+  it('does not open a path that only starts like the frame route', async () => {
+    const res = await request(app).get('/plugin-frame-x/visa-manager/style.css').set('Origin', 'null');
     expect(res.status).toBe(403);
   });
 });
