@@ -51,6 +51,24 @@ export interface PlaceCopyFacts {
   phone: string | null;
 }
 
+/** The facts that follow from one copy to the others, in the order the port names them. */
+export const PLACE_COPY_FACT_KEYS = [
+  'name',
+  'description',
+  'address',
+  'lat',
+  'lng',
+  'category_id',
+  'image_url',
+  'website',
+  'phone',
+] as const satisfies readonly (keyof PlaceCopyFacts)[];
+
+/** Whether an edit sets a fact the other copies follow; one that sets none leaves them as they are. */
+export function setsCopyFacts(body: object): boolean {
+  return PLACE_COPY_FACT_KEYS.some((key) => (body as Partial<Record<string, unknown>>)[key] !== undefined);
+}
+
 /** The facts an edit changed, to write on a copy. */
 export type PlaceCopyChanges = Partial<PlaceCopyFacts>;
 

@@ -70,7 +70,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PlaceChangesService, savedPlaceTarget } from '../place-changes/place-changes.service';
 import { PlaceImportService, type ExportedCollectionFile } from '../place-import/place-import.service';
 import { UnitOfWork } from '../database/unit-of-work';
-import { PlaceCopiesSlot, type FollowCopies, type PlaceCopyChanges } from '../common/place-copies.port';
+import { PlaceCopiesSlot, setsCopyFacts, type FollowCopies, type PlaceCopyChanges } from '../common/place-copies.port';
 import {
   collectionFileOf, filePlaceOf, groupByPid, hydratedPlaceOf, parseLinks, placeWriteOf, placeOrderOf, serializeLinks, tagKeyOf, tripDedupSet,
   tagsToCarry, tripPlaceFields, tripTagIdsOf,
@@ -837,7 +837,7 @@ export class CollectionsService {
 
     // Field update + tag rewrite + label rewrite (+ the copies that follow) are one logical write, so one transaction.
     const followed = await this.uow.transactional(async () => {
-      const follows = await this.copies.plan(follow, { kind: 'list', id: placeId }); // before the write, see the port
+      const follows = setsCopyFacts(body) ? await this.copies.plan(follow, { kind: 'list', id: placeId }) : null;
       if (movedTo) write.sort_order = await this.nextPlaceOrder(movedTo); // a moved place joins the end of its new list
       await this.changes.track(savedPlaceTarget(placeId), userId, () => this.collectionPlaces.updateFields(placeId, write));
 

@@ -15,6 +15,7 @@ import { Places } from '../../src/db/entities/Places.entity';
 import type { McpContext } from '../../src/nest-mcp';
 import { CollectionsMcp } from '../../src/nest/collections/collections.mcp';
 import { withRequestContext } from '../../src/nest/database/request-context';
+import { PlaceCopiesService } from '../../src/nest/places-library/place-copies.service';
 import { PlacesMcp } from '../../src/nest/places/places.mcp';
 import { addCollectionMember, makeCollection, makeCollectionPlace } from '../helpers/factories/collections';
 import { makePlace } from '../helpers/factories/places';
@@ -30,7 +31,7 @@ import type { INestApplication } from '@nestjs/common';
 
 import type { Server } from 'http';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let app: INestApplication;
 let server: Server;
@@ -159,6 +160,30 @@ describe('an edit on one copy is made on the other copies the editor may edit', 
     // The trip place differs in its notes from the start; renaming the saved copy leaves them.
     await request(server).patch(`${COLLECTIONS}/places/${s.saved.id}`).set(as(s.me.id)).send({ name: 'Central' });
     expect(await tripPlace(s.cafe.id)).toMatchObject({ name: 'Central', notes: 'trip note', phone: '+43 1 533' });
+  });
+
+  it('an edit of no shared fact does not look for the other copies', async () => {
+    const s = await seed();
+    const plan = vi.spyOn(app.get(PlaceCopiesService), 'plan');
+    try {
+      await request(server)
+        .put(`/api/trips/${s.alps.id}/places/${s.cafe.id}`)
+        .set(as(s.me.id))
+        .send({ notes: 'only the trip', place_time: '10:00' })
+        .expect(200);
+      await request(server)
+        .patch(`${COLLECTIONS}/places/${s.saved.id}`)
+        .set(as(s.me.id))
+        .send({ notes: 'x' })
+        .expect(200);
+      expect(plan).not.toHaveBeenCalled();
+
+      await request(server).put(`/api/trips/${s.alps.id}/places/${s.cafe.id}`).set(as(s.me.id)).send({ phone: '1' });
+      expect(plan).toHaveBeenCalledTimes(1);
+      expect((await savedPlace(s.saved.id))?.phone).toBe('1');
+    } finally {
+      plan.mockRestore();
+    }
   });
 
   it('a bulk category change of trip places reaches their saved copies', async () => {

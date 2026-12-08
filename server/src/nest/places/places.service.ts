@@ -28,7 +28,7 @@ import { StorageService } from '../storage/storage.service';
 import { StorageReleaseService } from '../storage/storage-release.service';
 import { AccommodationsService } from '../accommodations/accommodations.service';
 import { AUTOMATIC_CHANGE, PlaceChangesService, tripPlaceTarget, type ChangeEditor } from '../place-changes/place-changes.service';
-import { NO_FOLLOWED_COPIES, PlaceCopiesSlot, mergeFollowed, type FollowCopies, type FollowedCopies, type PlaceCopyChanges } from '../common/place-copies.port';
+import { NO_FOLLOWED_COPIES, PlaceCopiesSlot, mergeFollowed, setsCopyFacts, type FollowCopies, type FollowedCopies, type PlaceCopyChanges } from '../common/place-copies.port';
 import { Places } from '../../db/entities/Places.entity';
 import { Tags } from '../../db/entities/Tags.entity';
 import { PlaceRatings } from '../../db/entities/PlaceRatings.entity';
@@ -473,7 +473,7 @@ export class PlacesService {
       return { result: { conflict: true, server: await this.placesRepo.findWithTagsAndRatings(id) } };
     }
 
-    const follows = await this.copies.plan(follow, { kind: 'trip', id }); // the other copies, read before the write
+    const follows = setsCopyFacts(body) ? await this.copies.plan(follow, { kind: 'trip', id }) : null;
 
     const { image_url, tags } = body;
     await this.changes.track(tripPlaceTarget(id), editor, () => this.placesRepo.updatePlace(id, placeWriteOf(body, existingPlace)));

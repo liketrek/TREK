@@ -1,19 +1,11 @@
 import type { LibraryCollectionPlaceRow, LibraryTripPlaceRow } from '../../db/repositories/PlacesLibrary.repository';
-import type { CopyTarget, PlaceCopyChanges, PlaceCopyFacts } from '../common/place-copies.port';
+import {
+  PLACE_COPY_FACT_KEYS,
+  type CopyTarget,
+  type PlaceCopyChanges,
+  type PlaceCopyFacts,
+} from '../common/place-copies.port';
 import type { EntryRows } from './places-library.helpers';
-
-/** The facts that follow from one copy to the others, in the order the port names them. */
-const FACT_KEYS = [
-  'name',
-  'description',
-  'address',
-  'lat',
-  'lng',
-  'category_id',
-  'image_url',
-  'website',
-  'phone',
-] as const satisfies readonly (keyof PlaceCopyFacts)[];
 
 /** The general facts of a trip place or a saved place. */
 export function factsOf(row: LibraryTripPlaceRow | LibraryCollectionPlaceRow): PlaceCopyFacts {
@@ -33,7 +25,7 @@ export function factsOf(row: LibraryTripPlaceRow | LibraryCollectionPlaceRow): P
 /** The facts that differ between `before` and `after`, with their value after. */
 export function changesOf(before: PlaceCopyFacts, after: PlaceCopyFacts): PlaceCopyChanges {
   const changes: Record<string, unknown> = {};
-  for (const key of FACT_KEYS) {
+  for (const key of PLACE_COPY_FACT_KEYS) {
     if (before[key] !== after[key]) changes[key] = after[key];
   }
   return changes as PlaceCopyChanges;
@@ -42,7 +34,7 @@ export function changesOf(before: PlaceCopyFacts, after: PlaceCopyFacts): PlaceC
 /** Of `changes`, the ones a copy does not hold already; an existing difference elsewhere stays as it is. */
 export function ownChangesOf(changes: PlaceCopyChanges, facts: PlaceCopyFacts): PlaceCopyChanges {
   const own: Record<string, unknown> = {};
-  for (const key of FACT_KEYS) {
+  for (const key of PLACE_COPY_FACT_KEYS) {
     if (key in changes && changes[key] !== facts[key]) own[key] = changes[key];
   }
   return own as PlaceCopyChanges;
