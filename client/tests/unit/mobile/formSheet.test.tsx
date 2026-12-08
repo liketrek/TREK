@@ -187,8 +187,13 @@ describe('form sheet stylesheet', () => {
   });
 
   it("FE-MOB-FORMSHEET-013: the desktop's dark field paint stays out of the touch shell", () => {
-    expect(indexCss).toContain('.dark input:not(:where(.m-root *))');
-    expect(indexCss).toContain('.dark textarea:not(:where(.m-root *))');
+    expect(indexCss).toContain(':where(.dark) :is(input, textarea, select):not(:where(.m-root *)) {');
+    expect(indexCss).toContain(':where(.dark) :is(input, textarea):not(:where(.m-root *))::placeholder');
+    // No dark rule paints a field without leaving the touch shell out.
+    const darkFieldRules =
+      indexCss.match(/^(?::where\(\.dark\)|\.dark)\s+(?::is\()?(?:input|textarea|select)\b[^{]*\{/gm) ?? [];
+    expect(darkFieldRules.length).toBeGreaterThan(0);
+    for (const rule of darkFieldRules) expect(rule).toContain(':not(:where(.m-root *))');
     expect(indexCss).not.toMatch(/^\.dark input, \.dark textarea, \.dark select \{/m);
   });
 });
