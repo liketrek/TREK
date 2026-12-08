@@ -63,5 +63,5 @@ export const DEFAULT_LIST_ICON = 'Bookmark';
 
 /** The symbol of a list; one this build does not know falls back to the bookmark. */
 export function listIcon(name: string | null | undefined): LucideIcon {
-  return (name && LIST_ICONS[name]) || Bookmark;
+  return (name && Object.prototype.hasOwnProperty.call(LIST_ICONS, name) && LIST_ICONS[name]) || Bookmark;
 }
