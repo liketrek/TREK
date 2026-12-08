@@ -62,6 +62,28 @@ describe('owner access settings', () => {
     expect(write).toHaveBeenLastCalledWith({ expires_at: null });
   });
 
+  it('saves only an expiry day still ahead, one write after the other', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T12:00:00'));
+    try {
+      const done: Array<() => void> = [];
+      const write = vi.fn(() => new Promise<boolean>((resolve) => done.push(() => resolve(true))));
+      const { result } = renderHook(() => useJourneyShareAccess(7, LINK, write));
+      await act(async () => {
+        for (const day of ['0002-12-24', '0020-12-24', '0202-12-24', '2026-12-07', '2026-12-24', '2027-01-02']) {
+          result.current.setExpiry(day);
+        }
+      });
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(write).toHaveBeenLastCalledWith({ expires_at: expiryIso('2026-12-24') });
+      await act(async () => done.shift()?.());
+      expect(write).toHaveBeenCalledTimes(2);
+      expect(write).toHaveBeenLastCalledWith({ expires_at: expiryIso('2027-01-02') });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('explains a failed removal of a subscriber', async () => {
     mocks.remove.mockResolvedValue(false);
     const { result } = renderHook(() => useJourneyShareAccess(7, null, vi.fn()));

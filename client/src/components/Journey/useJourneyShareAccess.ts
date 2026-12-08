@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { useToast } from '../shared/Toast';
 import type { JourneyShareLink } from './useJourneyShareLink';
@@ -39,6 +39,7 @@ export function useJourneyShareAccess(journeyId: number, link: JourneyShareLink 
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [followersOpen, setFollowersOpen] = useState(false);
   const followers = useJourneySubscribers(journeyId, !!link?.allow_subscriptions);
+  const expiryWrites = useRef<Promise<unknown>>(Promise.resolve());
 
   const savePassword = async (password: string) => {
     const ok = await setProtection({ password });
@@ -53,7 +54,12 @@ export function useJourneyShareAccess(journeyId: number, link: JourneyShareLink 
     if (await setProtection({ password: null })) toast.success(t('journey.share.passwordRemoved'));
   };
 
-  const setExpiry = (day: string) => void setProtection({ expires_at: expiryIso(day) });
+  // A typed year passes through past ones (0002, 0020, 0202), and the last day typed is the one kept.
+  const setExpiry = (day: string) => {
+    if (day && day < todayDay()) return;
+    const change = { expires_at: expiryIso(day) };
+    expiryWrites.current = expiryWrites.current.then(() => setProtection(change));
+  };
 
   const removeFollower = async (id: number) => {
     if (!(await followers.remove(id))) toast.error(t('journey.share.followerRemoveFailed'));
