@@ -458,14 +458,14 @@ export class PackingService {
     return this.uow.transactional(async () => {
       const item = await this.itemsRepo.findVisibleInTrip(itemId, tripId, actingUserId);
       if (!item || item.is_private !== 0) return null;
-      const held = new Set([item.owner_id, ...(await this.contributorsRepo.listForItems([itemId])).map((c) => c.user_id)]);
+      const bringers = await this.contributorsRepo.listForItems([itemId]);
+      const held = new Set([item.owner_id, ...bringers.map((c) => c.user_id)]);
       const roster = await this.tripRosterIds(tripId);
       if (userIds.some((id) => !held.has(id) && !roster.has(id))) {
         throw new DomainError(400, 'Every bringer must be a trip member');
       }
 
-      // The Common item's owner is its first bringer in the UI. When omitted,
-      // release them the same way as the single-person removal on REST.
+      // The owner is the Common item's first bringer in the UI; left out, they are released as on REST.
       const selected = new Set(userIds);
       const contributors = [...selected].filter((id) => id !== item.owner_id);
       if (item.owner_id != null && !selected.has(item.owner_id)) await this.itemsRepo.clearOwner(itemId);
