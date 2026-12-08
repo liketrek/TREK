@@ -1,4 +1,4 @@
-// FE-COMP-TRIPLISTS-001 to FE-COMP-TRIPLISTS-014: the lists a trip draws on (PLC-15) and
+// FE-COMP-TRIPLISTS-001 to FE-COMP-TRIPLISTS-015: the lists a trip draws on (PLC-15) and
 // their saved places as pins on the trip map (PLC-16), behind the desktop stage and the phone map.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Collection, TripCollectionLayerPlace, TripCollectionLink } from '@trek/shared';
@@ -177,14 +177,32 @@ describe('useTripLists', () => {
     expect(JSON.parse(localStorage.getItem(`trek:tripListsShown:${TRIP}`) ?? 'null')).toEqual([10]);
   });
 
-  it('FE-COMP-TRIPLISTS-006: the remembered choice comes back, without what is no longer linked or not a number', () => {
+  it('FE-COMP-TRIPLISTS-006: the remembered choice comes back, without what is no longer linked or not a number', async () => {
     localStorage.setItem(`trek:tripListsShown:${TRIP}`, JSON.stringify([9, 11, 'x', 1.5]));
     seedEntry({ links: [link(9)], layer: [layerPlace(1, 9)] });
     const { result } = setup();
     expect(result.current.visible).toEqual([9]);
+    // The layer held from before shows at once and is read again behind it.
     expect(result.current.pois.map((p) => p.osm_id)).toEqual(['saved:1']);
-    // The layer was there already, so it is not read again.
-    expect(loadLayer).not.toHaveBeenCalled();
+    await waitFor(() => expect(loadLayer).toHaveBeenCalledTimes(1));
+  });
+
+  it('FE-COMP-TRIPLISTS-015: the layer is read again when a trip place comes, goes or moves', async () => {
+    localStorage.setItem(`trek:tripListsShown:${TRIP}`, JSON.stringify([9]));
+    seedEntry({ links: [link(9)], layer: [layerPlace(1, 9)] });
+    const harbour = { id: 30, trip_id: TRIP, name: 'Harbour', lat: 1, lng: 2 };
+    useTripStore.setState({ places: [harbour] } as never);
+    setup();
+    await waitFor(() => expect(loadLayer).toHaveBeenCalledTimes(1));
+
+    act(() => useTripStore.setState({ places: [harbour, { ...harbour, id: 31, name: 'Place 1' }] } as never));
+    await waitFor(() => expect(loadLayer).toHaveBeenCalledTimes(2));
+    act(() => useTripStore.setState({ places: [{ ...harbour, lat: 3 }] } as never));
+    await waitFor(() => expect(loadLayer).toHaveBeenCalledTimes(3));
+    // Anything the match does not read leaves the layer alone.
+    act(() => useTripStore.setState({ places: [{ ...harbour, lat: 3, notes: 'Bring cash' }] } as never));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(loadLayer).toHaveBeenCalledTimes(3);
   });
 
   it('FE-COMP-TRIPLISTS-007: broken or non-list storage shows nothing', () => {

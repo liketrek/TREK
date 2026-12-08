@@ -1,4 +1,4 @@
-import type { TripCollectionLayerPlace } from '@trek/shared';
+import type { Place, TripCollectionLayerPlace } from '@trek/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useCollectionStore } from '../../store/collectionStore';
@@ -11,6 +11,12 @@ import { useToast } from '../shared/Toast';
 
 const SAVED_PREFIX = 'saved:';
 const NO_POIS: Poi[] = [];
+const LAYER_SETTLE_MS = 250;
+
+/** What the server matches a saved place against a trip place by. */
+function placeMatchKey(p: Place): string {
+  return [p.id, p.name, p.lat, p.lng, p.google_place_id, p.google_ftid, p.osm_id].join('|');
+}
 
 /** The lists shown on a trip's map, remembered per trip on this device; the layer starts off. */
 function shownKey(tripId: number): string {
@@ -102,10 +108,18 @@ export function useTripLists({ tripId, canEdit, t }: { tripId: number; canEdit: 
   const visible = useMemo(() => shown.filter((id) => links.some((l) => l.collection_id === id)), [shown, links]);
   const layer = entry?.layer ?? null;
 
+  // The server decides which saved places the trip has already, so the layer is read
+  // again on mount and whenever a trip place comes, goes or moves.
+  const tripPlaces = useTripStore((s) => s.places);
+  const placesKey = useMemo(() => tripPlaces.map(placeMatchKey).join(';'), [tripPlaces]);
+  const showsLayer = visible.length > 0;
   useEffect(() => {
-    if (visible.length === 0 || layer !== null) return;
-    loadLayer(tripId).catch((err: unknown) => toast.error(getApiErrorMessage(err, t('common.error'))));
-  }, [visible.length, layer, tripId, loadLayer, toast, t]);
+    if (!showsLayer) return;
+    const timer = setTimeout(() => {
+      loadLayer(tripId).catch((err: unknown) => toast.error(getApiErrorMessage(err, t('common.error'))));
+    }, LAYER_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [showsLayer, placesKey, tripId, loadLayer, toast, t]);
 
   const lookOf = useMemo(() => new Map(lists.map((c) => [c.id, { color: c.color, icon: c.icon }])), [lists]);
   const pois = useMemo(() => {

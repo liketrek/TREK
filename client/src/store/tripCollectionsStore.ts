@@ -31,8 +31,12 @@ interface TripCollectionsState {
   unlink: (tripId: number, collectionId: number) => Promise<void>;
 }
 
+function accountPrefix(): string {
+  return `${useAuthStore.getState().user?.id ?? 'anon'}:`;
+}
+
 function keyOf(tripId: number): string {
-  return `${useAuthStore.getState().user?.id ?? 'anon'}:${tripId}`;
+  return `${accountPrefix()}${tripId}`;
 }
 
 const EMPTY: TripCollectionsEntry = { links: [], canLink: false, layer: null };
@@ -92,6 +96,21 @@ export function tripCollectionsEntry(
   return tripId == null ? undefined : state.trips[keyOf(tripId)];
 }
 
+/** A linked list's places changed: the map layer of every held trip it is linked to is read again. */
+function readLayersOfList(collectionId: number): void {
+  if (!Number.isSafeInteger(collectionId) || collectionId < 1) return;
+  const prefix = accountPrefix();
+  const store = useTripCollectionsStore.getState();
+  for (const [key, entry] of Object.entries(store.trips)) {
+    if (!key.startsWith(prefix) || !entry.layer) continue;
+    if (!entry.links.some((l) => l.collection_id === collectionId)) continue;
+    store.loadLayer(Number(key.slice(prefix.length))).catch(() => {
+      // Offline or refused: the store keeps the last answer until the next read.
+      return undefined;
+    });
+  }
+}
+
 /**
  * Applies `tripCollections:changed`: reads again the links (and the map layer,
  * when it was read) of a trip the store holds. The push carries nothing, since
@@ -99,6 +118,10 @@ export function tripCollectionsEntry(
  */
 export function watchTripCollections(): () => void {
   const onEvent = (event: Record<string, unknown>) => {
+    if (event?.type === 'collections:updated') {
+      readLayersOfList(Number(event.collectionId));
+      return;
+    }
     if (event?.type !== 'tripCollections:changed') return;
     const tripId = Number(event.tripId);
     if (!Number.isSafeInteger(tripId) || tripId < 1) return;

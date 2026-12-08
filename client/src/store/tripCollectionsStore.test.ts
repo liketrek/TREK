@@ -1,4 +1,4 @@
-// FE-STORE-TRIPCOLLECTIONS-001 to FE-STORE-TRIPCOLLECTIONS-003: the lists a trip draws on,
+// FE-STORE-TRIPCOLLECTIONS-001 to FE-STORE-TRIPCOLLECTIONS-004: the lists a trip draws on,
 // read per account, linked and unlinked, and read again on a push.
 import { waitFor } from '@testing-library/react';
 import type { TripCollectionLayerPlace, TripCollectionLink } from '@trek/shared';
@@ -79,6 +79,28 @@ describe('tripCollectionsStore', () => {
     listener({ type: 'tripCollections:changed', tripId: 4 });
     await waitFor(() => expect(entry(4)).toEqual({ links: [], canLink: false, layer: [place] }));
     expect(list).toHaveBeenCalledWith(4);
+    stop();
+  });
+
+  it('FE-STORE-TRIPCOLLECTIONS-004: a change to a linked list reads the map layer of the trips it is linked to', async () => {
+    const layer = vi.spyOn(tripCollectionsRepo, 'layer').mockResolvedValue({ places: [place] });
+    useTripCollectionsStore.setState({
+      trips: {
+        '1:4': { links: [link], canLink: true, layer: [] },
+        '1:5': { links: [link], canLink: true, layer: null },
+        '1:6': { links: [], canLink: true, layer: [] },
+        '2:7': { links: [link], canLink: true, layer: [] },
+      },
+    });
+    const stop = watchTripCollections();
+    const listener = vi.mocked(addListener).mock.calls[0][0] as (event: Record<string, unknown>) => void;
+    listener({ type: 'collections:updated', collectionId: 'x' });
+    listener({ type: 'collections:updated', collectionId: 8 });
+    expect(layer).not.toHaveBeenCalled();
+    listener({ type: 'collections:updated', collectionId: link.collection_id });
+    await waitFor(() => expect(entry(4)?.layer).toEqual([place]));
+    expect(layer).toHaveBeenCalledTimes(1);
+    expect(layer).toHaveBeenCalledWith(4);
     stop();
   });
 });
