@@ -290,6 +290,24 @@ export function canRead(scopes: string[] | null, group: ScopeGroup): boolean {
   return scopes.some((s) => s === `${group}:read` || s === `${group}:write`);
 }
 
+/** The booking fields a stay row carries next to its place, days and times. */
+interface StayBookingFields {
+  confirmation?: string | null;
+  notes?: string | null;
+  reservation_title?: string | null;
+}
+
+/**
+ * Stays as a session may read them. A hotel booking keeps its reference and its
+ * notes on the stay as well, so without reservations read those come back null,
+ * with the title of the linked booking; the place, the days and the check-in and
+ * check-out stay as they are.
+ */
+export function staysForScopes<T extends StayBookingFields>(stays: T[], scopes: string[] | null): T[] {
+  if (canRead(scopes, 'reservations')) return stays;
+  return stays.map((stay) => ({ ...stay, confirmation: null, notes: null, reservation_title: null }));
+}
+
 /** trips:delete is a separate scope from trips:write */
 export function canDeleteTrips(scopes: string[] | null): boolean {
   if (!scopes) return true;

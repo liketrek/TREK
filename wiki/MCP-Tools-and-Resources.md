@@ -12,7 +12,7 @@ For addon-gated tools (Packing, To-Dos, Atlas, Collab, Collections, Vacay, Journ
 
 | Tool | Description |
 |---|---|
-| `get_trip_summary` | Full denormalized snapshot of a trip — metadata, members, days with assignments and notes, accommodations, budget, packing, reservations, collab notes, and to-dos in one call. Use this as your context loader before making changes. |
+| `get_trip_summary` | Full denormalized snapshot of a trip — metadata, members, days with assignments and notes, accommodations, budget, packing, reservations, collab notes, and to-dos in one call. Use this as your context loader before making changes. A stay's booking reference and notes need `reservations:read`, like the reservations themselves. |
 
 ### Compound tools
 
@@ -138,7 +138,7 @@ Requires `trips:read` or `trips:write` scope.
 | `create_accommodation` | Add an accommodation (hotel, Airbnb, etc.) linked to a place and a check-in/check-out date range. |
 | `update_accommodation` | Update fields on an existing accommodation including dates, times, confirmation, and notes. |
 | `delete_accommodation` | Delete an accommodation record from a trip. |
-| `list_accommodations` | Where the trip sleeps, stay by stay: the place with its address and position, the check-in and check-out days and times, and the booking linked to it. Requires `trips:read`. |
+| `list_accommodations` | Where the trip sleeps, stay by stay: the place with its address and position, the check-in and check-out days and times, and the booking linked to it. Requires `trips:read`. The booking reference, the notes and the linked booking's title come back as `null` without `reservations:read`. |
 
 ### Transport
 
@@ -359,7 +359,7 @@ Resources provide read-only access via `trek://` URIs. Read them to understand c
 | `trek://trips/{tripId}/places` | `places:read` | All places in a trip. Supports `?assignment=all\|unassigned\|assigned` |
 | `trek://trips/{tripId}/reservations` | `reservations:read` | Flights, hotels, restaurants, and other reservations |
 | `trek://trips/{tripId}/days/{dayId}/notes` | `trips:read` | Notes for a specific day |
-| `trek://trips/{tripId}/accommodations` | `trips:read` | Hotels and rentals with check-in/out details |
+| `trek://trips/{tripId}/accommodations` | `trips:read` | Hotels and rentals with check-in/out details; the booking reference and notes need `reservations:read` |
 | `trek://trips/{tripId}/members` | `trips:*` | Owner and collaborators |
 | `trek://categories` | (any) | Available place categories (id, name, icon, color) |
 | `trek://notifications/in-app` | `notifications:read` | Your in-app notifications (most recent 50, newest first) |

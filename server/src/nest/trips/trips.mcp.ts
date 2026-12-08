@@ -1,5 +1,5 @@
 import { ADDON_IDS } from '../../addons';
-import { canRead, canReadTrips, canDeleteTrips } from '../../mcp/scopes';
+import { canRead, canReadTrips, canDeleteTrips, staysForScopes } from '../../mcp/scopes';
 import { noAccess, permissionDenied } from '../../mcp/tools/_shared';
 import {
   ANY_SESSION,
@@ -506,8 +506,9 @@ export class TripsMcp {
       days: R ? summary.days : undefined,
       // Accommodations are "accommodation details" under reservations:read too
       // (see SCOPE_INFO) and pair with reservations in the share payload, so a
-      // reservations-scoped token keeps them — gate on either read scope.
-      accommodations: R || canReadRes ? summary.accommodations : undefined,
+      // reservations-scoped token keeps them — gate on either read scope. The
+      // booking reference and notes of a stay need reservations read.
+      accommodations: R || canReadRes ? staysForScopes(summary.accommodations, ctx.scopes) : undefined,
       reservations: canReadRes ? summary.reservations : undefined,
       packing: canReadPacking ? summary.packing : undefined,
       budget: canReadBudget ? summary.budget : undefined,

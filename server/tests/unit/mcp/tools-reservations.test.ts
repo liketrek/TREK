@@ -8,6 +8,7 @@ import { ReservationDayPositions } from '../../../src/db/entities/ReservationDay
 import { ReservationTravelers } from '../../../src/db/entities/ReservationTravelers.entity';
 import { Reservations } from '../../../src/db/entities/Reservations.entity';
 import { Trips } from '../../../src/db/entities/Trips.entity';
+import { legacyBoundIntegerText } from '../../../src/nest/common/row-id';
 import { ReservationsService } from '../../../src/nest/reservations/reservations.service';
 import { makeBudgetItem } from '../../helpers/factories/budget';
 import { makeDayAccommodation, makeDayAssignment } from '../../helpers/factories/itinerary';
@@ -1355,5 +1356,56 @@ describe('Tool: list_accommodations', () => {
       },
       ['places:read'],
     );
+  });
+
+  it('RESREAD-MCP-012: gives the booking reference and notes of a stay only to a token with reservations:read', async () => {
+    const { user } = await makeUser(orm);
+    const { trip, day1, day2 } = await seedTrip(user.id);
+    const hotel = await makePlace(orm, trip.id, { name: 'Mercure', lat: 52.53, lng: 13.38 });
+    const stay = await makeDayAccommodation(orm, trip.id, hotel.id, day1.id, day2.id, {
+      check_in: '15:00',
+      confirmation: 'H-4711',
+      notes: 'Door code 2580',
+    });
+    await makeReservation(orm, trip.id, {
+      title: 'Mercure booking',
+      type: 'hotel',
+      confirmation_number: 'H-4711',
+      accommodation_id: legacyBoundIntegerText(stay.id),
+    });
+
+    /** The stays as list_accommodations, the trip-accommodations resource and get_trip_summary give them. */
+    async function staysSeenWith(scopes: string[]): Promise<Array<Record<string, unknown>>[]> {
+      const h = await createMcpHarness({ realtime, userId: user.id, withResources: true, scopes });
+      try {
+        const tool = parseToolResult(
+          await h.client.callTool({ name: 'list_accommodations', arguments: { tripId: trip.id } }),
+        ) as { accommodations: Array<Record<string, unknown>> };
+        const resource = parseResourceResult(
+          await h.client.readResource({ uri: `trek://trips/${trip.id}/accommodations` }),
+        ) as Array<Record<string, unknown>>;
+        const summary = parseToolResult(
+          await h.client.callTool({ name: 'get_trip_summary', arguments: { tripId: trip.id } }),
+        ) as { accommodations: Array<Record<string, unknown>> };
+        return [tool.accommodations, resource, summary.accommodations];
+      } finally {
+        await h.cleanup();
+      }
+    }
+
+    for (const stays of await staysSeenWith(['trips:read'])) {
+      expect(stays).toHaveLength(1);
+      expect(stays[0]).toMatchObject({ place_name: 'Mercure', start_day_id: day1.id, check_in: '15:00' });
+      expect(stays[0]).toMatchObject({ confirmation: null, notes: null, reservation_title: null });
+      expect(JSON.stringify(stays)).not.toContain('H-4711');
+      expect(JSON.stringify(stays)).not.toContain('Door code');
+    }
+    for (const stays of await staysSeenWith(['trips:read', 'reservations:read'])) {
+      expect(stays[0]).toMatchObject({
+        confirmation: 'H-4711',
+        notes: 'Door code 2580',
+        reservation_title: 'Mercure booking',
+      });
+    }
   });
 });
