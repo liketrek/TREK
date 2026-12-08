@@ -45,6 +45,7 @@ export class TripPromptsMcp {
       tripId: tripIdPromptArg.describe('Trip ID'),
     },
     when: budgetAddonOn,
+    access: { group: 'budget', mode: 'read' },
   })
   async budgetOverviewPrompt({ tripId }: { tripId: number }, ctx: McpContext) {
     if (!(await this.trips.canAccessTrip(tripId, ctx.userId))) {
@@ -104,6 +105,7 @@ export class TripPromptsMcp {
       tripId: tripIdPromptArg.describe('Trip ID'),
     },
     when: packingAddonOn,
+    access: { group: 'packing', mode: 'read' },
   })
   async packingListPrompt({ tripId }: { tripId: number }, ctx: McpContext) {
     if (!(await this.packing.verifyTripAccess(tripId, ctx.userId))) {

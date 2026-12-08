@@ -13,6 +13,8 @@ TREK includes built-in MCP prompts — pre-built context loaders that tell your 
 
 `packing-list` and `budget-overview` are only registered when the corresponding addon is enabled on your TREK instance.
 
+An OAuth client sees a prompt only with the scope its data sits behind: `trip-summary` needs `trips:read`, `packing-list` needs `packing:read` and `budget-overview` needs `budget:read` (a `:write` scope of the same group counts as well). `trip-summary` leaves out the packing, budget, reservation and collab note lines the client may not read, as `get_trip_summary` does.
+
 `token_auth_notice` is only registered when the current session was authenticated with a legacy static API token — it does not appear in OAuth sessions.
 
 ## How to use prompts

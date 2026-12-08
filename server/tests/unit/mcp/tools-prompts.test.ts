@@ -234,14 +234,17 @@ afterEach(async () => {
 });
 
 /** A connected client over a fresh McpServer with the prompts registered for the given userId. */
-async function buildServer(userId: number, opts: { isStaticToken?: boolean } = {}): Promise<Client> {
+async function buildServer(
+  userId: number,
+  opts: { isStaticToken?: boolean; scopes?: string[] | null } = {},
+): Promise<Client> {
   const server = new McpServer({ name: 'trek-test', version: '1.0.0' });
   // Every prompt is DI-discovered now; attach them the way registerTools does in
   // production, including the isStaticToken flag the notice's `when` gate reads.
   await createTestRegistry([tripsMcp, tripPromptsMcp, packingMcp, budgetMcp, authMcp], {
     accessPolicy: trekMcpAccessPolicy,
     validateAccess: trekMcpValidateAccess,
-  }).attach(server, { userId, scopes: null, isStaticToken: opts.isStaticToken ?? false });
+  }).attach(server, { userId, scopes: opts.scopes ?? null, isStaticToken: opts.isStaticToken ?? false });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test-client', version: '1.0.0' });
   await server.connect(serverTransport);
@@ -649,5 +652,77 @@ describe('Prompt: budget-overview', () => {
     const client = await buildServer(user.id);
     const text = await invokePromptText(client, 'budget-overview', { tripId: trip.id });
     expect(text).toContain('No expenses recorded.');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OAuth scopes
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Prompt scopes', () => {
+  const TRIP_PROMPTS = ['trip-summary', 'packing-list', 'budget-overview'];
+
+  // Each token keeps one other prompt, so the session still serves prompts at all.
+  it.each([
+    ['trip-summary', 'budget:read'],
+    ['packing-list', 'budget:read'],
+    ['budget-overview', 'packing:read'],
+  ])('%s is neither listed nor served for a token holding only %s', async (name, scope) => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id, { title: 'Scoped Trip' });
+    createBudgetItem(testDb, trip.id, { name: 'Dinner', category: 'Food', total_price: 100 });
+    createPackingItem(testDb, trip.id, { name: 'Passport', category: 'Documents' });
+
+    const client = await buildServer(user.id, { scopes: [scope] });
+    const names = await listRegisteredPrompts(client);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).not.toContain(name);
+    await expect(client.getPrompt({ name, arguments: { tripId: String(trip.id) } })).rejects.toThrow(name);
+  });
+
+  it('a token with an unrelated scope is served no prompt at all', async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id, { title: 'Scoped Trip' });
+
+    const client = await buildServer(user.id, { scopes: ['weather:read'] });
+    for (const name of TRIP_PROMPTS) {
+      await expect(client.getPrompt({ name, arguments: { tripId: String(trip.id) } })).rejects.toThrow();
+    }
+  });
+
+  it.each([
+    ['budget-overview', 'budget:read'],
+    ['packing-list', 'packing:read'],
+    ['trip-summary', 'trips:read'],
+  ])('%s is served with %s', async (name, scope) => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id, { title: 'Scoped Trip' });
+    createPackingItem(testDb, trip.id, { name: 'Passport', category: 'Documents' });
+
+    const client = await buildServer(user.id, { scopes: [scope] });
+    expect(await listRegisteredPrompts(client)).toContain(name);
+    const result = await client.getPrompt({ name, arguments: { tripId: String(trip.id) } });
+    expect(result.description).toContain('Scoped Trip');
+  });
+
+  it('trip-summary leaves out every section the token may not read, as get_trip_summary does', async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id, { title: 'Scoped Trip' });
+    const SECTIONS = ['Packing:', 'Budget:', 'Reservations:', 'Collab Notes:'];
+
+    const narrow = await invokePrompt(await buildServer(user.id, { scopes: ['trips:read'] }), 'trip-summary', {
+      tripId: trip.id,
+    });
+    expect(narrow).toContain('Trip: Scoped Trip');
+    for (const section of SECTIONS) expect(narrow).not.toContain(section);
+
+    const wide = await invokePrompt(
+      await buildServer(user.id, {
+        scopes: ['trips:read', 'packing:read', 'budget:read', 'reservations:read', 'collab:read'],
+      }),
+      'trip-summary',
+      { tripId: trip.id },
+    );
+    for (const section of SECTIONS) expect(wide).toContain(section);
   });
 });

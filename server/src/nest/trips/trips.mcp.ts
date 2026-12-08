@@ -803,6 +803,7 @@ export class TripsMcp {
     argsSchema: {
       tripId: tripIdPromptArg.describe('Trip ID to summarize'),
     },
+    access: (ctx) => canReadTrips(ctx.scopes),
   })
   async tripSummaryPrompt({ tripId }: { tripId: number }, ctx: McpContext) {
     if (!(await this.trips.canAccessTrip(tripId, ctx.userId))) {
@@ -818,21 +819,25 @@ export class TripsMcp {
     }
     const { trip, days, members, budget, packing, reservations, collab_notes } = summary as any;
     const memberList = [members?.owner, ...(members?.collaborators || [])].filter(Boolean);
-    // A section whose addon is off for this trip is left out, as get_trip_summary leaves it out.
+    // A section whose addon is off for this trip, or whose read scope the session
+    // lacks, is left out, as get_trip_summary leaves it out.
     const [packingOn, budgetOn, collabOn] = await Promise.all(
       [ADDON_IDS.PACKING, ADDON_IDS.BUDGET, ADDON_IDS.COLLAB].map((id) => this.addons.isEnabledForTrip(tripId, id)),
     );
+    const showPacking = packingOn && canRead(ctx.scopes, 'packing');
+    const showBudget = budgetOn && canRead(ctx.scopes, 'budget');
+    const showNotes = collabOn && canRead(ctx.scopes, 'collab');
     const sections = [
-      packingOn ? `Packing: ${packing?.checked || 0}/${packing?.total || 0} items packed\n` : '',
-      budgetOn ? `Budget: ${budget?.total || 0} ${trip?.currency || 'EUR'} total\n` : '',
+      showPacking ? `Packing: ${packing?.checked || 0}/${packing?.total || 0} items packed\n` : '',
+      showBudget ? `Budget: ${budget?.total || 0} ${trip?.currency || 'EUR'} total\n` : '',
+      canRead(ctx.scopes, 'reservations') ? `Reservations: ${reservations?.length || 0}\n` : '',
     ].join('');
-    const notes = collabOn ? `Collab Notes: ${collab_notes?.length || 0}\n` : '';
+    const notes = showNotes ? `Collab Notes: ${collab_notes?.length || 0}\n` : '';
     const text = `Trip: ${trip?.title || 'Untitled'}${trip?.description ? `\n${trip.description}` : ''}
 Dates: ${trip?.start_date || '?'} to ${trip?.end_date || '?'}
 Members: ${memberList.length} (${memberList.map((m: any) => m.name || m.email).join(', ') || 'none'})
 Days: ${days?.length || 0}
-${sections}Reservations: ${reservations?.length || 0}
-${notes}${days?.map((d: any, i: number) => `Day ${i + 1} (${d.date}): ${d.assignments?.length || 0} places${d.title ? ` - ${d.title}` : ''}`).join('\n') || 'No days yet'}`;
+${sections}${notes}${days?.map((d: any, i: number) => `Day ${i + 1} (${d.date}): ${d.assignments?.length || 0} places${d.title ? ` - ${d.title}` : ''}`).join('\n') || 'No days yet'}`;
     return {
       description: `Summary of trip "${trip?.title || tripId}"`,
       messages: [{ role: 'user' as const, content: { type: 'text' as const, text } }],
