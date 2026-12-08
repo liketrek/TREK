@@ -144,6 +144,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Ocultar del calendario',
   'vacay.sharedEmpty': 'Enséñense sus calendarios sin fusionarlos.',
   'vacay.sharedLegend': 'Compartido (solo lectura)',
+  'vacay.legendCompanyHalf': 'Medio festivo de empresa',
+  'vacay.legendTrip': 'Viaje',
   'vacay.addCalendar': 'Añadir calendario',
   'vacay.calendarColor': 'Color del calendario',
   'vacay.calendarLabel': 'Etiqueta',

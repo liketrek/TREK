@@ -148,5 +148,7 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Peida kalendrist',
   'vacay.sharedEmpty': 'Näidake teineteisele oma kalendreid neid ühendamata.',
   'vacay.sharedLegend': 'Jagatud (ainult vaatamiseks)',
+  'vacay.legendCompanyHalf': 'Ettevõtte poolik puhkepäev',
+  'vacay.legendTrip': 'Reis',
 };
 export default vacay;

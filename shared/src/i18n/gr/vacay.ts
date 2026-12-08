@@ -148,6 +148,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Απόκρυψη από το ημερολόγιο',
   'vacay.sharedEmpty': 'Δείξτε ο ένας στον άλλο τα ημερολόγιά σας χωρίς να τα συγχωνεύσετε.',
   'vacay.sharedLegend': 'Κοινόχρηστο (μόνο προβολή)',
+  'vacay.legendCompanyHalf': 'Μισή αργία εταιρείας',
+  'vacay.legendTrip': 'Ταξίδι',
   'vacay.publicHolidaysHint': 'Επισήμανση των επίσημων αργιών στο ημερολόγιο',
   'vacay.noCalendars': 'Δεν έχουν προστεθεί ημερολόγια αργιών ακόμη',
 };

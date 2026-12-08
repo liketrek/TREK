@@ -147,6 +147,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'הסתרה מלוח השנה',
   'vacay.sharedEmpty': 'הראו זה לזה את לוחות השנה בלי לאחד אותם.',
   'vacay.sharedLegend': 'משותף (צפייה בלבד)',
+  'vacay.legendCompanyHalf': 'חצי יום חופשת חברה',
+  'vacay.legendTrip': 'טיול',
 };
 
 export default vacay;

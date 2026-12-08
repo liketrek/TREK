@@ -1,10 +1,11 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useVacayStore } from '../../store/vacayStore'
 import { addListener, removeListener } from '../../api/websocket'
 import { useToast } from '../../components/shared/Toast'
 import { useTranslation } from '../../i18n'
 import { getApiErrorMessage } from '../../utils/apiError'
+import { vacayLegendMarks } from '../../components/Vacay/vacayLegend'
 
 /** How long vacay events are collected before the page reads once. */
 const WS_RELOAD_SETTLE_MS = 400
@@ -42,6 +43,9 @@ const VACAY_RELOADS: Record<string, readonly VacayReload[]> = {
  */
 export function useVacay() {
   const { years, selectedYear, setSelectedYear, addYear, removeYear, loadAll, loadPlan, loadEntries, loadStats, loadHolidays, loadShares, loadSharedCalendars, loading, incomingInvites, acceptInvite, declineInvite, plan, sharedCalendars } = useVacayStore()
+  const entries = useVacayStore(s => s.entries)
+  const companyHolidays = useVacayStore(s => s.companyHolidays)
+  const tripDates = useVacayStore(s => s.tripDates)
   const [showSettings, setShowSettings] = useState<boolean>(false)
   const [deleteYear, setDeleteYear] = useState<number | null>(null)
   const [showMobileSidebar, setShowMobileSidebar] = useState<boolean>(false)
@@ -124,7 +128,15 @@ export function useVacay() {
     addYear(prevYear)
   }
 
+  // The markings beside the colours that the legend explains, on the desktop
+  // sidebar and the phone sheet alike (#3354).
+  const legendMarks = useMemo(
+    () => vacayLegendMarks({ plan, entries, companyHolidays, sharedCalendars, tripDates }),
+    [plan, entries, companyHolidays, sharedCalendars, tripDates],
+  )
+
   return {
+    legendMarks,
     years, selectedYear, setSelectedYear, removeYear: removeYearReported, loading,
     incomingInvites, acceptInvite, declineInvite, plan, sharedCalendars,
     showSettings, setShowSettings, deleteYear, setDeleteYear,

@@ -95,6 +95,7 @@ function buildV(over: Record<string, unknown> = {}): Record<string, unknown> {
     setMonthSlot: vi.fn((_slot: number) => undefined),
     tripDates: new Set<string>(),
     tripDotColor: '#3b82f6',
+    legendMarks: [],
     blockWeekends: true,
     companyHolidaysEnabled: true,
     holidaysEnabled: false,
@@ -297,6 +298,17 @@ describe('MVacay', () => {
     expect(within(sheet).getByText('Company days')).toBeInTheDocument();
     expect(within(sheet).getByText('Germany')).toBeInTheDocument();
     expect(within(sheet).getByText('NL')).toBeInTheDocument();
+  });
+
+  it('FE-MOB-MVACSCR-012b: the legend sheet explains half days, comp days, half company holidays and trips (#3354)', async () => {
+    mocks.v = buildV({ companyHolidaysEnabled: false, legendMarks: ['companyHalf', 'weekend', 'shared', 'half', 'comp', 'trip'], sheet: 'legend' });
+    render(<MVacay />);
+    const sheet = await screen.findByRole('dialog', { name: 'Legend' });
+    for (const label of ['Half company holiday', 'Weekend', 'Shared (view only)', 'Half day', 'Comp / Flex', 'Trip']) {
+      expect(within(sheet).getByText(label)).toBeInTheDocument();
+    }
+    // The pill is there even with nothing but markings to explain.
+    expect(screen.getByRole('button', { name: /Legend/ })).toBeInTheDocument();
   });
 
   it('FE-MOB-MVACSCR-013: opens the month directly and reports day taps', () => {

@@ -140,6 +140,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': '從日曆中隱藏',
   'vacay.sharedEmpty': '在不合併的情況下互相查看彼此的日曆。',
   'vacay.sharedLegend': '共享（僅供檢視）',
+  'vacay.legendCompanyHalf': '公司半天假日',
+  'vacay.legendTrip': '旅行',
   'vacay.addCalendar': '新增日曆',
   'vacay.calendarColor': '顏色',
   'vacay.calendarLabel': '標籤',

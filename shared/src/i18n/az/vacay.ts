@@ -151,6 +151,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Təqvimdə gizlət',
   'vacay.sharedEmpty': 'Təqvimləri birləşdirmədən bir-birinizə göstərin.',
   'vacay.sharedLegend': 'Paylaşılan (yalnız baxış)',
+  'vacay.legendCompanyHalf': 'Yarım şirkət tətili',
+  'vacay.legendTrip': 'Səfər',
 };
 
 export default vacay;

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { Building2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Minus, Pencil, Plus, Settings2, Share2, ShieldCheck, Trash2, Unlink, UserPlus, Users, Palette } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import MSheet from '../../components/MSheet'
 import MIconBtn from '../../components/MIconBtn'
 import MProgress from '../../components/MProgress'
@@ -13,7 +14,8 @@ import MVacayMonth from './MVacayMonth'
 import MVacayInviteSheet from './MVacayInviteSheet'
 import MVacaySettingsSheet from './MVacaySettingsSheet'
 import MVacayShareSheet from './MVacayShareSheet'
-import { FALLBACK_PERSON_COLOR } from './vacayDayModel'
+import { FALLBACK_PERSON_COLOR, hatchTint } from './vacayDayModel'
+import { VACAY_LEGEND_MARK_TEXT, type VacayLegendMark } from '../../../components/Vacay/vacayLegend'
 import { fmtDays } from '../../../components/Vacay/vacayFormat'
 import { TileHeader } from '../trip/sheets/MTripSheetUi'
 import { useIsWide } from '../../../hooks/sizeClass'
@@ -21,6 +23,18 @@ import { useScreenRailAction } from '../../components/railAction'
 
 /** The company-holiday tint the calendar cells use (vacayDayModel). */
 const COMPANY_COLOR = 'var(--m-vacay-company)'
+
+// Each marking drawn as the phone grid draws it (vacayDayModel, MVacayMonth). The
+// person colour of a comp day and a shared ring stands in as neutral ink.
+const MARK_SWATCH: Record<VacayLegendMark, CSSProperties> = {
+  companyHalf: { background: `linear-gradient(135deg, ${COMPANY_COLOR} 50%, transparent 50%)` },
+  weekend: { background: 'var(--m-ic)' },
+  shared: { boxShadow: 'inset 0 0 0 1.5px var(--m-muted)' },
+  half: { background: 'var(--m-ic)' },
+  comp: { background: hatchTint('var(--m-muted)') },
+  trip: { background: 'var(--m-ic)' },
+}
+
 const GLASS_PILL_BUTTON = 'inline-flex h-8 min-w-0 flex-1 basis-0 items-center justify-center gap-2 rounded-full border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-3 text-[length:calc(12px*var(--fs-scale-body,1))] font-bold text-m-ink backdrop-blur-[24px] backdrop-saturate-[1.7] transition-transform active:scale-[.97]'
 const SHEET_ROW = 'flex items-center gap-3 rounded-[16px] border border-[color:var(--m-gbr)] bg-[color:var(--m-glass)] px-4 py-3 text-start text-[length:calc(14px*var(--fs-scale-body,1))] font-bold transition-transform active:scale-[.98]'
 
@@ -55,9 +69,10 @@ export default function MVacay() {
   const weekdayKeys = v.weekStart === 0 ? WEEKDAY_KEYS_SUNDAY : WEEKDAY_KEYS_MONDAY
   // People to pick between: fused members, or shared calendars to show or hide.
   const peopleChoosable = v.users.length > 1 || v.incomingShares.length > 0
-  const legendItems = [
-    ...(v.companyHolidaysEnabled ? [{ key: 'company', color: COMPANY_COLOR, label: t('mobileVacay.companyLegend') }] : []),
-    ...(v.holidaysEnabled ? (v.plan?.holiday_calendars ?? []).map(cal => ({ key: `cal-${cal.id}`, color: cal.color, label: cal.label || cal.region })) : []),
+  const legendItems: { key: string; swatch: CSSProperties; label: string; mark?: VacayLegendMark }[] = [
+    ...(v.companyHolidaysEnabled ? [{ key: 'company', swatch: { background: COMPANY_COLOR }, label: t('mobileVacay.companyLegend') }] : []),
+    ...(v.holidaysEnabled ? (v.plan?.holiday_calendars ?? []).map(cal => ({ key: `cal-${cal.id}`, swatch: { background: cal.color }, label: cal.label || cal.region })) : []),
+    ...v.legendMarks.map(mark => ({ key: mark, swatch: MARK_SWATCH[mark], label: t(VACAY_LEGEND_MARK_TEXT[mark].labelKey), mark })),
   ]
   const monthPages = v.months.map((_, slot) => ({ id: slot }))
 
@@ -169,7 +184,7 @@ export default function MVacay() {
               >
                 <span className="flex gap-[3px]">
                   {legendItems.slice(0, 3).map(item => (
-                    <span key={item.key} className="h-[9px] w-[9px] rounded-[3px]" style={{ background: item.color }} />
+                    <span key={item.key} className="h-[9px] w-[9px] rounded-[3px]" style={item.swatch} />
                   ))}
                 </span>
                 {t('mobileVacay.legend')}
@@ -368,7 +383,10 @@ export default function MVacay() {
           <div className="flex flex-col gap-1">
             {legendItems.map(item => (
               <div key={item.key} className="flex items-center gap-3 px-1 py-2 text-[length:calc(14px*var(--fs-scale-body,1))] font-semibold">
-                <span className="h-[14px] w-[14px] flex-none rounded-[4px]" style={{ background: item.color }} />
+                <span className="relative h-[14px] w-[14px] flex-none rounded-[4px]" style={item.swatch} aria-hidden>
+                  {item.mark === 'half' && <span className="absolute bottom-[2px] end-[2px] h-[4px] w-[4px] rounded-full bg-[color:var(--m-st-pending)]" />}
+                  {item.mark === 'trip' && <span className="absolute end-[2px] top-[2px] h-[4px] w-[4px] rounded-full" style={{ background: v.tripDotColor }} />}
+                </span>
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
               </div>
             ))}

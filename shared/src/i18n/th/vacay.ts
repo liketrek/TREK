@@ -124,6 +124,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'ซ่อนจากปฏิทิน',
   'vacay.sharedEmpty': 'แสดงปฏิทินของคุณให้กันและกันโดยไม่ต้องรวมเข้าด้วยกัน',
   'vacay.sharedLegend': 'แชร์ (ดูอย่างเดียว)',
+  'vacay.legendCompanyHalf': 'วันหยุดบริษัทครึ่งวัน',
+  'vacay.legendTrip': 'ทริป',
   'schoolCatalog.refreshError': 'บันทึกการเปลี่ยนแปลงแล้ว แต่ไม่สามารถรีเฟรชรายการได้ ลองโหลดอีกครั้ง',
   'schoolCatalog.title': 'วันหยุดโรงเรียน',
   'schoolCatalog.hint': 'จัดการภูมิภาควันหยุดโรงเรียนที่ใช้ร่วมกัน ทุกคนเลือกได้ในการตั้งค่าวันหยุด',

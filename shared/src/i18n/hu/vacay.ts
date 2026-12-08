@@ -145,6 +145,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Elrejtés a naptárból',
   'vacay.sharedEmpty': 'Mutassátok meg egymásnak a naptáraitokat összevonás nélkül.',
   'vacay.sharedLegend': 'Megosztott (csak megtekintés)',
+  'vacay.legendCompanyHalf': 'Fél céges szabadnap',
+  'vacay.legendTrip': 'Utazás',
   'vacay.publicHolidaysHint': 'Munkaszüneti napok jelölése a naptárban',
   'vacay.noCalendars': 'Még nincs hozzáadott ünnepnaptár',
 };

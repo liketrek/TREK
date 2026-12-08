@@ -148,6 +148,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Ocultar do calendário',
   'vacay.sharedEmpty': 'Mostrem seus calendários um ao outro sem fundi-los.',
   'vacay.sharedLegend': 'Compartilhado (somente visualização)',
+  'vacay.legendCompanyHalf': 'Meio feriado da empresa',
+  'vacay.legendTrip': 'Viagem',
   'vacay.publicHolidaysHint': 'Marcar os feriados no calendário',
   'vacay.noCalendars': 'Nenhum calendário de feriados adicionado ainda',
 };

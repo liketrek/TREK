@@ -149,6 +149,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Ukryj w kalendarzu',
   'vacay.sharedEmpty': 'Pokażcie sobie nawzajem swoje kalendarze bez ich łączenia.',
   'vacay.sharedLegend': 'Udostępnione (tylko podgląd)',
+  'vacay.legendCompanyHalf': 'Pół dnia urlopu firmowego',
+  'vacay.legendTrip': 'Podróż',
   'vacay.publicHolidaysHint': 'Oznacz święta państwowe w kalendarzu',
   'vacay.noCalendars': 'Nie dodano jeszcze kalendarzy świąt',
 };

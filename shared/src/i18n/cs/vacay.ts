@@ -146,6 +146,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Skrýt z kalendáře',
   'vacay.sharedEmpty': 'Ukažte si navzájem své kalendáře, aniž byste je propojili.',
   'vacay.sharedLegend': 'Sdílené (pouze pro čtení)',
+  'vacay.legendCompanyHalf': 'Poloviční firemní volno',
+  'vacay.legendTrip': 'Cesta',
   'vacay.publicHolidaysHint': 'Označit státní svátky v kalendáři',
   'vacay.noCalendars': 'Zatím nebyly přidány žádné kalendáře svátků',
 };

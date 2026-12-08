@@ -145,6 +145,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Ẩn khỏi lịch',
   'vacay.sharedEmpty': 'Cho nhau xem lịch của mình mà không cần hợp nhất chúng.',
   'vacay.sharedLegend': 'Được chia sẻ (chỉ xem)',
+  'vacay.legendCompanyHalf': 'Nửa ngày nghỉ của công ty',
+  'vacay.legendTrip': 'Chuyến đi',
   'vacay.publicHolidaysHint': 'Đánh dấu các ngày lễ trên lịch',
   'vacay.noCalendars': 'Chưa thêm lịch ngày lễ nào',
 };

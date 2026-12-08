@@ -149,5 +149,7 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Skryť z kalendára',
   'vacay.sharedEmpty': 'Ukážte si navzájom svoje kalendáre bez toho, aby ste ich prepojili.',
   'vacay.sharedLegend': 'Zdieľané (iba na čítanie)',
+  'vacay.legendCompanyHalf': 'Polovičné firemné voľno',
+  'vacay.legendTrip': 'Cesta',
 };
 export default vacay;

@@ -144,6 +144,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Sembunyikan dari kalender',
   'vacay.sharedEmpty': 'Saling tunjukkan kalender kalian tanpa menggabungkannya.',
   'vacay.sharedLegend': 'Dibagikan (hanya lihat)',
+  'vacay.legendCompanyHalf': 'Setengah hari libur perusahaan',
+  'vacay.legendTrip': 'Perjalanan',
   'vacay.publicHolidaysHint': 'Tandai hari libur nasional di kalender',
   'vacay.noCalendars': 'Belum ada kalender hari libur',
 };

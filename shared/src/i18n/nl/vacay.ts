@@ -143,6 +143,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Verbergen in kalender',
   'vacay.sharedEmpty': 'Laat elkaar jullie kalenders zien zonder ze te fuseren.',
   'vacay.sharedLegend': 'Gedeeld (alleen bekijken)',
+  'vacay.legendCompanyHalf': 'Halve bedrijfsvakantiedag',
+  'vacay.legendTrip': 'Reis',
   'vacay.addCalendar': 'Kalender toevoegen',
   'vacay.calendarColor': 'Kleur',
   'vacay.calendarLabel': 'Label',

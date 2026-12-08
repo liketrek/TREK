@@ -148,5 +148,7 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Im Kalender ausblenden',
   'vacay.sharedEmpty': 'Zeigt euch gegenseitig eure Kalender, ohne sie zu fusionieren.',
   'vacay.sharedLegend': 'Geteilt (nur ansehen)',
+  'vacay.legendCompanyHalf': 'Halber Betriebsferientag',
+  'vacay.legendTrip': 'Reise',
 };
 export default vacay;

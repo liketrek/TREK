@@ -25,3 +25,9 @@ export function schoolHolidayBand(colors: string[]): string {
 export function schoolHolidayWash(color: string): string {
   return `color-mix(in srgb, ${color} 15%, transparent)`
 }
+
+/** A whole company holiday on the desktop card, and its legend swatch. */
+export const COMPANY_HOLIDAY_TINT = 'color-mix(in srgb, var(--warning) 22%, transparent)'
+
+/** A half company holiday (#2439) fills half the desktop cell, and its legend swatch. */
+export const COMPANY_HALF_TINT = 'linear-gradient(135deg, color-mix(in srgb, var(--warning) 30%, transparent) 50%, transparent 50%)'

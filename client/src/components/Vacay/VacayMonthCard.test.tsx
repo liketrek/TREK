@@ -108,7 +108,7 @@ describe('VacayMonthCard', () => {
     const daySpan = screen.getByText('10')
     const cell = daySpan.closest('div') as HTMLElement
     // Amber fill is applied to the cell background itself (glass facelift).
-    expect(cell.style.background).toMatch(/245,\s*158,\s*11/)
+    expect(cell.style.background).toContain('var(--warning)')
   })
 
   it('FE-COMP-VACAYMONTHCARD-008: Single vacation entry fills the cell with the person colour', () => {

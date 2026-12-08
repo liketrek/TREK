@@ -144,6 +144,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': '캘린더에서 숨기기',
   'vacay.sharedEmpty': '캘린더를 합치지 않고 서로에게 보여주세요.',
   'vacay.sharedLegend': '공유됨 (보기 전용)',
+  'vacay.legendCompanyHalf': '회사 반일 휴일',
+  'vacay.legendTrip': '여행',
   'vacay.publicHolidaysHint': '공휴일을 캘린더에 표시합니다',
   'vacay.noCalendars': '추가된 공휴일 캘린더가 아직 없습니다',
 };

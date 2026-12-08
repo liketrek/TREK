@@ -148,6 +148,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'إخفاء من التقويم',
   'vacay.sharedEmpty': 'اعرضا تقويميكما لبعضكما البعض دون دمجهما.',
   'vacay.sharedLegend': 'مشترك (عرض فقط)',
+  'vacay.legendCompanyHalf': 'نصف عطلة شركة',
+  'vacay.legendTrip': 'رحلة',
   'vacay.publicHolidaysHint': 'تمييز العطل الرسمية في التقويم',
   'vacay.noCalendars': 'لم تتم إضافة تقاويم عطل بعد',
 };

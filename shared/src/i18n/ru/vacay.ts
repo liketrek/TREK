@@ -145,6 +145,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Скрыть из календаря',
   'vacay.sharedEmpty': 'Показывайте друг другу свои календари, не объединяя их.',
   'vacay.sharedLegend': 'Общий (только просмотр)',
+  'vacay.legendCompanyHalf': 'Корпоративный выходной на полдня',
+  'vacay.legendTrip': 'Поездка',
   'vacay.addCalendar': 'Добавить календарь',
   'vacay.calendarColor': 'Цвет',
   'vacay.calendarLabel': 'Название',

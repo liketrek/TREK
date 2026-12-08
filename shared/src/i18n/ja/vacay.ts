@@ -144,6 +144,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'カレンダーから非表示',
   'vacay.sharedEmpty': '統合せずにお互いのカレンダーを見せ合えます。',
   'vacay.sharedLegend': '共有（閲覧のみ）',
+  'vacay.legendCompanyHalf': '会社半休',
+  'vacay.legendTrip': '旅行',
   'vacay.publicHolidaysHint': '祝日をカレンダーに表示します',
   'vacay.noCalendars': '休日カレンダーはまだ追加されていません',
 };

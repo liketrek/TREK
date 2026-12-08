@@ -145,6 +145,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Masquer du calendrier',
   'vacay.sharedEmpty': 'Montrez-vous mutuellement vos calendriers sans les fusionner.',
   'vacay.sharedLegend': 'Partagé (lecture seule)',
+  'vacay.legendCompanyHalf': "Demi-journée fériée d'entreprise",
+  'vacay.legendTrip': 'Voyage',
   'vacay.addCalendar': 'Ajouter un calendrier',
   'vacay.calendarColor': 'Couleur',
   'vacay.calendarLabel': 'Libellé',

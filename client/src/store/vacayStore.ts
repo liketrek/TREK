@@ -206,9 +206,13 @@ interface VacayState {
   // The viewer's leave-year configuration (#737). Everything the grid renders and
   // filters runs through this, so it loads before the first year is picked.
   yearSettings: VacayYearSettings
+  // Days of the viewer's trips inside the grid window. The calendar loads them for
+  // its dots and the legend reads them to explain the dot (#3354).
+  tripDates: Set<string>
 
   setSelectedYear: (year: number) => void
   setSelectedUserId: (id: number | null) => void
+  setTripDates: (dates: Set<string>) => void
   loadPlan: () => Promise<void>
   updatePlan: (updates: Partial<VacayPlan>) => Promise<void>
   updateColor: (color: string, targetUserId?: number) => Promise<void>
@@ -260,9 +264,11 @@ export const useVacayStore = create<VacayState>((set, get) => ({
   incomingShares: [],
   sharedCalendars: [],
   yearSettings: DEFAULT_YEAR_SETTINGS,
+  tripDates: new Set(),
 
   setSelectedYear: (year: number) => set({ selectedYear: year }),
   setSelectedUserId: (id: number | null) => set({ selectedUserId: id }),
+  setTripDates: (dates: Set<string>) => set({ tripDates: dates }),
 
   loadPlan: async () => {
     const data = await api.getPlan()

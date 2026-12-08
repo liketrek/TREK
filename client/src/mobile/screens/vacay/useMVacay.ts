@@ -30,7 +30,7 @@ export function useMVacay() {
   const navigate = useNavigate()
   const {
     years, selectedYear, setSelectedYear, loading,
-    incomingInvites, acceptInvite, declineInvite, plan,
+    incomingInvites, acceptInvite, declineInvite, plan, legendMarks,
     handleAddNextYear, handleAddPrevYear,
   } = useVacay()
   const {
@@ -168,7 +168,7 @@ export function useMVacay() {
     incomingShares, toggleShareHidden,
     months, monthSlot, activeMonth, isShiftedYear: yearSettings.year_type !== 'calendar',
     mode, halfDay, setHalfDay, compDay, setCompDay, sheet, setSheet, setMode, setMonthSlot,
-    tripDates, tripDotColor,
+    tripDates, tripDotColor, legendMarks,
     blockWeekends, companyHolidaysEnabled, holidaysEnabled, weekStart, weekendDays,
     dayCtx, monthNamesShort, monthNameLong,
     selectedUser, selectedColor, selectedStat, selectedUserId, selectPerson,

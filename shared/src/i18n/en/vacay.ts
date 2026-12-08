@@ -146,5 +146,7 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Hide from calendar',
   'vacay.sharedEmpty': 'Show each other your calendars without merging them.',
   'vacay.sharedLegend': 'Shared (view only)',
+  'vacay.legendCompanyHalf': 'Half company holiday',
+  'vacay.legendTrip': 'Trip',
 };
 export default vacay;

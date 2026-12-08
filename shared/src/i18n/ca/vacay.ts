@@ -143,6 +143,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Amaga del calendari',
   'vacay.sharedEmpty': "Mostreu-vos els calendaris l'un a l'altre sense fusionar-los.",
   'vacay.sharedLegend': 'Compartit (només lectura)',
+  'vacay.legendCompanyHalf': "Mig festiu de l'empresa",
+  'vacay.legendTrip': 'Viatge',
   'vacay.addCalendar': 'Afegeix un calendari',
   'vacay.calendarColor': 'Color del calendari',
   'vacay.calendarLabel': 'Etiqueta',

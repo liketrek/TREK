@@ -145,6 +145,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Dölj från kalendern',
   'vacay.sharedEmpty': 'Visa varandra era kalendrar utan att slå samman dem.',
   'vacay.sharedLegend': 'Delad (endast visning)',
+  'vacay.legendCompanyHalf': 'Halv företagshelg',
+  'vacay.legendTrip': 'Resa',
   'vacay.publicHolidaysHint': 'Markera helgdagar i kalendern',
   'vacay.noCalendars': 'Inga helgdagskalendrar har lagts till än',
 };

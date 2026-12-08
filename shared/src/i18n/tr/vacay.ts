@@ -146,6 +146,8 @@ const vacay: TranslationStrings = {
   'vacay.hideFromCalendar': 'Takvimden gizle',
   'vacay.sharedEmpty': 'Takvimlerinizi birleştirmeden birbirinize gösterin.',
   'vacay.sharedLegend': 'Paylaşılan (yalnızca görüntüleme)',
+  'vacay.legendCompanyHalf': 'Yarım şirket tatili',
+  'vacay.legendTrip': 'Seyahat',
   'vacay.publicHolidaysHint': 'Resmi tatil günlerini takvimde işaretleyin',
   'vacay.noCalendars': 'Henüz tatil takvimi eklenmedi',
 };

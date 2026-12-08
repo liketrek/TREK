@@ -12,6 +12,8 @@ import ConfirmDialog from '../components/shared/ConfirmDialog'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../components/shared/DialogShell'
 import HelpAnchor from '../components/Help/HelpAnchor'
 import { useVacay } from './vacay/useVacay'
+import { VACAY_LEGEND_MARK_TEXT, type VacayLegendMark } from '../components/Vacay/vacayLegend'
+import { COMPANY_HALF_TINT, COMPANY_HOLIDAY_TINT } from '../components/Vacay/holidayVisual'
 
 export default function VacayPage(): React.ReactElement {
   // ViewportRoute in App.tsx picks the branch now, so the phone screen is a
@@ -29,13 +31,11 @@ function VacayPageDesktop(): React.ReactElement {
   // Page = wiring container: vacay store, live sync + UI state live in the hook.
   const {
     years, selectedYear, setSelectedYear, removeYear, loading,
-    incomingInvites, acceptInvite, declineInvite, plan, sharedCalendars,
+    incomingInvites, acceptInvite, declineInvite, plan, legendMarks,
     showSettings, setShowSettings, deleteYear, setDeleteYear,
     showMobileSidebar, setShowMobileSidebar,
     handleAddNextYear, handleAddPrevYear,
   } = useVacay()
-
-  const hasVisibleShared = sharedCalendars.some(c => !c.hidden)
 
   if (loading) {
     return (
@@ -102,7 +102,7 @@ function VacayPageDesktop(): React.ReactElement {
       <VacaySharedCalendars />
 
       {/* Legend */}
-      {(plan?.holidays_enabled || plan?.school_holidays_enabled || plan?.company_holidays_enabled || plan?.block_weekends || hasVisibleShared) && (
+      {(plan?.holidays_enabled || plan?.school_holidays_enabled || plan?.company_holidays_enabled || legendMarks.length > 0) && (
         <div className="vg-card rounded-[22px]" style={{ padding: '14px 18px' }}>
           <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'var(--vg-ink3)' }}>{t('vacay.legend')}</span>
           <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-2.5">
@@ -115,9 +115,8 @@ function VacayPageDesktop(): React.ReactElement {
             {plan?.school_holidays_enabled && (plan?.holiday_calendars ?? []).filter(cal => cal.type === 'school_holiday').map(cal => (
               <LegendItem key={cal.id} color={cal.color} label={cal.label || cal.region} />
             ))}
-            {plan?.company_holidays_enabled && <LegendItem color="#fde68a" label={t('vacay.companyHoliday')} />}
-            {plan?.block_weekends && <LegendItem color="#e5e7eb" label={t('vacay.weekend')} />}
-            {hasVisibleShared && <LegendItem ring label={t('vacay.sharedLegend')} />}
+            {plan?.company_holidays_enabled && <LegendItem color={COMPANY_HOLIDAY_TINT} label={t('vacay.companyHoliday')} />}
+            {legendMarks.map(mark => <LegendMarkItem key={mark} mark={mark} label={t(VACAY_LEGEND_MARK_TEXT[mark].labelKey)} />)}
           </div>
         </div>
       )}
@@ -311,14 +310,38 @@ function InfoItem({ icon: Icon, text }: { icon: React.ComponentType<{ size?: num
   )
 }
 
-function LegendItem({ color, label, ring }: { color?: string; label: string; ring?: boolean }): React.ReactElement {
+function LegendItem({ color, label, swatch, children }: {
+  color?: string
+  label: string
+  swatch?: React.CSSProperties
+  children?: React.ReactNode
+}): React.ReactElement {
   return (
     <span className="inline-flex items-center gap-[7px]">
-      {/* Shared calendars render as rings in the grid, so the legend swatch does too. */}
-      {ring
-        ? <span style={{ width: 18, height: 12, borderRadius: 4, flex: 'none', border: '2px solid var(--vg-ink2)' }} />
-        : <span style={{ width: 18, height: 12, borderRadius: 4, flex: 'none', background: color }} />}
+      <span className="relative" style={{ width: 18, height: 12, borderRadius: 4, flex: 'none', background: color, ...swatch }} aria-hidden>
+        {children}
+      </span>
       <span style={{ fontSize: 12, color: 'var(--vg-ink2)' }}>{label}</span>
     </span>
+  )
+}
+
+// Each marking drawn as VacayMonthCard draws it. The person colour of a comp day
+// and a shared ring stands in as neutral ink, since it differs per person.
+const MARK_SWATCH: Record<VacayLegendMark, React.CSSProperties> = {
+  companyHalf: { background: COMPANY_HALF_TINT },
+  weekend: { background: 'color-mix(in srgb, var(--vg-ink3) 7%, transparent)' },
+  shared: { border: '2px solid var(--vg-ink2)' },
+  half: { background: 'var(--vg-surf2)' },
+  comp: { background: 'repeating-linear-gradient(45deg, color-mix(in srgb, var(--vg-ink2) 78%, transparent) 0 3px, transparent 3px 6px)' },
+  trip: { background: 'var(--vg-surf2)' },
+}
+
+function LegendMarkItem({ mark, label }: { mark: VacayLegendMark; label: string }): React.ReactElement {
+  return (
+    <LegendItem swatch={MARK_SWATCH[mark]} label={label}>
+      {mark === 'half' && <span className="absolute bottom-0.5 end-0.5 h-[5px] w-[5px] rounded-full bg-warning" style={{ boxShadow: '0 0 0 1.5px var(--vg-surf)' }} />}
+      {mark === 'trip' && <span className="absolute top-0.5 end-0.5 h-[5px] w-[5px] rounded-full bg-info" style={{ boxShadow: '0 0 0 1.5px var(--vg-surf)' }} />}
+    </LegendItem>
   )
 }

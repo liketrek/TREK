@@ -53,7 +53,10 @@ export function useVacayCalendarLogic({ selectedYear, plan }: VacayCalendarLogic
   // Comp/Flex day is a second per-person modifier (#1074), orthogonal to half-day:
   // with it on, clicking a day logs it as kind='comp' (does not cost the entitlement).
   const [compDay, setCompDay] = useState(false);
-  const [tripDates, setTripDates] = useState<Set<string>>(new Set());
+  // The trip days live in the store, so the legend beside the grid can tell
+  // whether the calendar draws a trip dot at all (#3354).
+  const tripDates = useVacayStore((s) => s.tripDates);
+  const setTripDates = useVacayStore((s) => s.setTripDates);
 
   // The trip dots reload only when the leave-year window changes shape: loadAll()
   // hands back a deep-equal settings object on every refresh, and that must not
@@ -85,7 +88,7 @@ export function useVacayCalendarLogic({ selectedYear, plan }: VacayCalendarLogic
     return () => {
       cancelled = true;
     };
-  }, [selectedYear, tripsKey]);
+  }, [selectedYear, tripsKey, setTripDates]);
 
   // Whole company holidays close a day to leave, half ones leave half of it (#2439).
   const { full: companyHolidaySet, half: companyHalfSet } = useMemo(

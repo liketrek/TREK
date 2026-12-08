@@ -103,7 +103,7 @@
   "components/Trips/TripFormModal.tsx": 6,
   "components/Vacay/VacayBadge.tsx": 3,
   "components/Vacay/VacayCalendar.tsx": 20,
-  "components/Vacay/VacayMonthCard.tsx": 5,
+  "components/Vacay/VacayMonthCard.tsx": 3,
   "components/Vacay/VacayPersons.tsx": 4,
   "components/Vacay/VacaySettings.tsx": 27,
   "components/Vacay/VacaySharedCalendars.tsx": 6,
