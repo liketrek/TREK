@@ -6,7 +6,7 @@
  */
 
 /** Old row id to the id of its copy. */
-export type CopyMap = ReadonlyMap<number, number>;
+type CopyMap = ReadonlyMap<number, number>;
 
 /** What a trip copy made of the source trip's rows. */
 export interface TripCopyMaps {
