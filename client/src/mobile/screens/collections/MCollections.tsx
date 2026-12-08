@@ -338,6 +338,7 @@ export default function MCollections() {
         onCopyToTrip={c.openCopyForSelectedPlace}
         onRemove={c.handleDetailRemove}
         onRate={r => c.handleRatePlace(c.selectedPlace!.id, r)}
+        onPlaceChanged={c.handlePlaceChanged}
         t={t}
       />
 

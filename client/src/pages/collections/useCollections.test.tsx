@@ -1,4 +1,4 @@
-// FE-PAGE-COLL-001 to FE-PAGE-COLL-100
+// FE-PAGE-COLL-001 to FE-PAGE-COLL-101
 // The Collections page hook. The collection store is replaced by a fixture so
 // every handler/branch can be driven directly; the categories request goes
 // through MSW, and the websocket module is already mocked in tests/setup.ts.
@@ -505,6 +505,12 @@ describe('useCollections — list handlers', () => {
   it('FE-PAGE-COLL-034: adding a place refreshes the active list', async () => {
     const { result } = await setup()
     act(() => result.current.handlePlaceAdded())
+    expect(store.refreshActive).toHaveBeenCalledTimes(1)
+  })
+
+  it('FE-PAGE-COLL-101: a tag, note or picture written from the place sheet refreshes the active list', async () => {
+    const { result } = await setup()
+    act(() => result.current.handlePlaceChanged())
     expect(store.refreshActive).toHaveBeenCalledTimes(1)
   })
 

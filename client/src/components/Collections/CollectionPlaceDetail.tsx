@@ -84,6 +84,8 @@ interface CollectionPlaceDetailProps {
   onRemove: () => void;
   /** Cast/clear the current user's star vote (#1435); every member may vote. */
   onRate?: (rating: number | null) => Promise<void> | void;
+  /** A tag, note or picture written from the sheet's own tabs, which the list shows too. */
+  onPlaceChanged?: () => void;
   t: TranslationFn;
 }
 
@@ -431,6 +433,7 @@ export default function CollectionPlaceDetail({
   onCopyToTrip,
   onRemove,
   onRate,
+  onPlaceChanged,
   t,
 }: CollectionPlaceDetailProps): React.ReactElement {
   const labelId = useId();
@@ -452,8 +455,12 @@ export default function CollectionPlaceDetail({
     normalizeLinkUrl,
     withCoordinates: true,
   });
-  const sheet = usePlaceSheet({ data: library.data, onChanged: reload, t });
-  const tags = usePlaceTags({ data: library.data, onChanged: reload, t });
+  const changed = () => {
+    reload();
+    onPlaceChanged?.();
+  };
+  const sheet = usePlaceSheet({ data: library.data, onChanged: changed, t });
+  const tags = usePlaceTags({ data: library.data, onChanged: changed, t });
   const { trips, lists } = originPairs(library.data);
   const entry = library.data?.entry ?? null;
 

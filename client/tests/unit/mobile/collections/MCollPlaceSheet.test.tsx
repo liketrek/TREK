@@ -8,7 +8,7 @@ import type { Category } from '../../../../src/types'
 import { resetAllStores } from '../../../helpers/store'
 import { useTranslation } from '../../../../src/i18n'
 
-// FE-MOB-CPLSH-001 to FE-MOB-CPLSH-046
+// FE-MOB-CPLSH-001 to FE-MOB-CPLSH-047
 
 // react-markdown ships ESM-only chunks jsdom chokes on; the sheet only needs
 // the raw description text to reach the renderer.
@@ -26,6 +26,28 @@ vi.mock('../../../../src/components/Collections/useLibraryPlace', () => ({
     return { data: null, reload: library.reload }
   },
 }))
+// The tabs' own writes report through onChanged; which callback they get is what the list relies on.
+const tabs = vi.hoisted(() => ({ changed: [] as Array<(() => void) | undefined> }))
+vi.mock('../../../../src/components/Collections/usePlaceTags', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../src/components/Collections/usePlaceTags')>()
+  return {
+    ...actual,
+    usePlaceTags: (args: Parameters<typeof actual.usePlaceTags>[0]) => {
+      tabs.changed.push(args.onChanged)
+      return actual.usePlaceTags(args)
+    },
+  }
+})
+vi.mock('../../../../src/components/Collections/usePlaceSheet', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../src/components/Collections/usePlaceSheet')>()
+  return {
+    ...actual,
+    usePlaceSheet: (args: Parameters<typeof actual.usePlaceSheet>[0]) => {
+      tabs.changed.push(args.onChanged)
+      return actual.usePlaceSheet(args)
+    },
+  }
+})
 
 type Props = ComponentProps<typeof MCollPlaceSheet>
 
@@ -520,5 +542,16 @@ describe('MCollPlaceSheet navigation (#2091)', () => {
     library.calls = []
     setup({ place: null })
     expect(library.calls[library.calls.length - 1]).toEqual(['list', null, null])
+  })
+
+  it('FE-MOB-CPLSH-047: a tag, note or picture written from the tabs reads the place and the list again', () => {
+    tabs.changed = []
+    library.reload.mockClear()
+    const onPlaceChanged = vi.fn()
+    setup({ onPlaceChanged })
+    expect(tabs.changed.length).toBeGreaterThanOrEqual(2)
+    for (const changed of tabs.changed.slice(-2)) changed?.()
+    expect(library.reload).toHaveBeenCalledTimes(2)
+    expect(onPlaceChanged).toHaveBeenCalledTimes(2)
   })
 })

@@ -322,6 +322,8 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
   }, [navigate])
 
   const handlePlaceAdded = useCallback(() => { refreshActive() }, [refreshActive])
+  // The place sheet writes tags, notes and pictures past the store, and this tab hears no echo of it.
+  const handlePlaceChanged = useCallback(() => { refreshActive() }, [refreshActive])
 
   /**
    * Download the active list as a file, in the format picked from the menu.
@@ -659,7 +661,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     handleCreateLabel, handleUpdateLabel, handleDeleteLabel, handleBulkAssignLabels, handleAssignPlaceLabels,
     // local UI state
     editorTarget, setEditorTarget, handleEditorCreated,
-    showAddPlace, setShowAddPlace, handlePlaceAdded,
+    showAddPlace, setShowAddPlace, handlePlaceAdded, handlePlaceChanged,
     showImport, setShowImport,
     exporting, handleExportList,
     showImportFile, setShowImportFile, handleImportFile, handleImportFileInto, handleReadGpx, handleReadMap,

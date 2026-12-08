@@ -1,4 +1,4 @@
-// FE-COMP-COLDETAIL-001 to FE-COMP-COLDETAIL-050
+// FE-COMP-COLDETAIL-001 to FE-COMP-COLDETAIL-051
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
@@ -20,6 +20,28 @@ vi.mock('./useLibraryPlace', () => ({
     return { data: null, reload: library.reload };
   },
 }));
+// The tabs' own writes report through onChanged; which callback they get is what the list relies on.
+const tabs = vi.hoisted(() => ({ changed: [] as Array<(() => void) | undefined> }));
+vi.mock('./usePlaceTags', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./usePlaceTags')>();
+  return {
+    ...actual,
+    usePlaceTags: (args: Parameters<typeof actual.usePlaceTags>[0]) => {
+      tabs.changed.push(args.onChanged);
+      return actual.usePlaceTags(args);
+    },
+  };
+});
+vi.mock('./usePlaceSheet', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./usePlaceSheet')>();
+  return {
+    ...actual,
+    usePlaceSheet: (args: Parameters<typeof actual.usePlaceSheet>[0]) => {
+      tabs.changed.push(args.onChanged);
+      return actual.usePlaceSheet(args);
+    },
+  };
+});
 
 // The component takes `t` as a PROP (not from context), so wrap it in a tiny
 // consumer that feeds it the real English `t` from the TranslationProvider the
@@ -712,5 +734,16 @@ describe('CollectionPlaceDetail: the place view', () => {
     await user.click(screen.getByRole('button', { name: /Save/ }));
     await waitFor(() => expect(props.onSave).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(library.reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('FE-COMP-COLDETAIL-051: a tag, note or picture written from the tabs reads the place and the list again', () => {
+    tabs.changed = [];
+    library.reload.mockClear();
+    const onPlaceChanged = vi.fn();
+    renderDetail({ onPlaceChanged });
+    expect(tabs.changed.length).toBeGreaterThanOrEqual(2);
+    for (const changed of tabs.changed.slice(-2)) changed?.();
+    expect(library.reload).toHaveBeenCalledTimes(2);
+    expect(onPlaceChanged).toHaveBeenCalledTimes(2);
   });
 });
