@@ -4,7 +4,6 @@ import { reportGlEngineFailure } from '../../utils/webgl';
 import type { GlMapProvider } from './glProviders';
 
 const RESTORE_GRACE_MS = 3000;
-const REPEATED_LOSS_MS = 60_000;
 
 interface WatchedGlMap {
   getCanvas(): HTMLCanvasElement;
@@ -61,23 +60,35 @@ export function watchGlEngine(map: unknown, provider: GlMapProvider, style: unkn
   if (!canvas) return;
 
   let lossTimer: ReturnType<typeof setTimeout> | undefined;
-  let lastLoss: number | undefined;
+  let lost = false;
   const report = () => reportGlEngineFailure(provider);
   const visible = () => {
     const container = map.getContainer();
     return container.clientWidth > 0 && container.clientHeight > 0;
   };
-  const onRestore = () => clearTimeout(lossTimer);
+  // A context the engine gets back is no failure, however often that happens. A
+  // hidden page often gets it back only once it is shown again, so the grace starts then.
+  const armGrace = () => {
+    clearTimeout(lossTimer);
+    lossTimer = setTimeout(() => {
+      if (lost && !document.hidden) report();
+    }, RESTORE_GRACE_MS);
+  };
+  const onRestore = () => {
+    lost = false;
+    clearTimeout(lossTimer);
+  };
   const onLoss = () => {
-    const now = Date.now();
-    onRestore();
-    if (lastLoss !== undefined && now - lastLoss < REPEATED_LOSS_MS) report();
-    else lossTimer = setTimeout(report, RESTORE_GRACE_MS);
-    lastLoss = now;
+    lost = true;
+    armGrace();
+  };
+  const onVisibility = () => {
+    if (lost && !document.hidden) armGrace();
   };
 
   canvas.addEventListener('webglcontextlost', onLoss);
   canvas.addEventListener('webglcontextrestored', onRestore);
+  document.addEventListener('visibilitychange', onVisibility);
   map.once('load', () => {
     if (visible() && (canvas.width === 0 || canvas.height === 0)) report();
   });
@@ -95,5 +106,6 @@ export function watchGlEngine(map: unknown, provider: GlMapProvider, style: unkn
     onRestore();
     canvas.removeEventListener('webglcontextlost', onLoss);
     canvas.removeEventListener('webglcontextrestored', onRestore);
+    document.removeEventListener('visibilitychange', onVisibility);
   });
 }
