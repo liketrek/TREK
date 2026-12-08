@@ -94,7 +94,9 @@ export const HANDLED_OUTSIDE_TRIP_STORE = [
   // no state to apply, which is the point: the totals are summed server-side across
   // members whose items this client may not see.
   'packing:bag-totals',
-  // Collections — pages/collections/useCollections ('collections:' prefix listener)
+  // Collections — pages/collections/useCollections ('collections:' prefix listener); on
+  // collections:updated store/tripCollectionsStore (watchTripCollections) also reads the map
+  // layer of every held trip the list is linked to again.
   'collections:updated',
   'collections:accepted',
   'collections:declined',

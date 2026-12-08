@@ -12,6 +12,8 @@ import { useAuthStore } from './authStore';
  * account and trip, because who sees which linked list is per person. A
  * `tripCollections:changed` push reads again whatever the store holds for that
  * trip, so a list linked or unlinked by another member shows up or goes away.
+ * A `collections:updated` push for a linked list reads the map layer of every
+ * held trip it is linked to again, so its places move on the trip map too.
  */
 
 interface TripCollectionsEntry {
@@ -114,7 +116,8 @@ function readLayersOfList(collectionId: number): void {
 /**
  * Applies `tripCollections:changed`: reads again the links (and the map layer,
  * when it was read) of a trip the store holds. The push carries nothing, since
- * the answer differs per member. Returns the function that stops listening.
+ * the answer differs per member. `collections:updated` reads the layer of the
+ * held trips the list is linked to again. Returns the function that stops listening.
  */
 export function watchTripCollections(): () => void {
   const onEvent = (event: Record<string, unknown>) => {
