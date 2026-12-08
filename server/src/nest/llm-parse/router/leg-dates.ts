@@ -1,11 +1,16 @@
 /**
- * The date of each flight leg, read from the document beside the leg's own flight number.
+ * The date of each flight leg, read from the document beside the leg itself.
  *
  * A small local model reads clock times, airports and flight numbers well, but it often
  * gives every leg of a round trip one date (#3327: both legs of a 5/04 to 5/07 trip came
  * back as May 7), and a numeric date like 5/04/2026 is May 4 in one country and April 5 in
- * another. The document prints the date next to each leg, so the router reads it there and
- * keeps the model's date only when it is one the document can mean.
+ * another. The document prints the date next to each leg, so the router reads it there.
+ *
+ * The model's answer stays unless it fails. Mail headers, booking dates and itinerary
+ * summaries print dates and flight numbers too, so a printed date only replaces the
+ * model's day when the evidence is strong (the line that prints the leg's own departure
+ * clock) or when the model's day cannot be right: missing, a numeric date it copied
+ * unread, a day the document never prints, or one day shared with another leg.
  */
 import { parseMeridiemClock } from '@trek/shared';
 
@@ -15,6 +20,18 @@ interface PrintedDate {
   end: number;
   /** One ISO day, or two for a numeric date whose day and month could swap. */
   readings: string[];
+}
+
+/** A stretch of the text, such as a printed flight number. */
+interface Span {
+  index: number;
+  end: number;
+}
+
+/** What the router knows of one leg: the departure the model wrote and where its number is printed. */
+export interface LegInText {
+  departure: unknown;
+  mentions: Span[];
 }
 
 const MONTHS: [RegExp, number][] = [
@@ -34,10 +51,23 @@ const MONTHS: [RegExp, number][] = [
 
 const MONTH_WORD = String.raw`(?:jan|feb|m(?:ar|är|aer)|apr|ma[iy]|jun|jul|aug|sep|o[ck]t|nov|de[cz])[a-zä]*\.?`;
 const ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
-const NUMERIC_DATE = /\b(\d{1,2})([./-])(\d{1,2})\2(\d{4})\b/g;
+/** 5/04/2026, 04.05.2026, and the two-digit year forms 5/04/26 and 04.05.26. */
+const NUMERIC_DATE = /\b(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})\b/g;
 const MONTH_FIRST = new RegExp(String.raw`\b(${MONTH_WORD})[ \t]+(\d{1,2})(?:st|nd|rd|th)?,?[ \t]+(\d{4})\b`, 'gi');
 const DAY_FIRST = new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\.?[ \t]+(${MONTH_WORD}),?[ \t]+(\d{4})\b`, 'gi');
+/** "Mon, May 4 6:05 AM": a month name and a day with no year after them. */
+const MONTH_FIRST_NO_YEAR = new RegExp(
+  String.raw`\b(${MONTH_WORD})(?![a-zä])[ \t]+(\d{1,2})(?:st|nd|rd|th)?(?![\d:a-z])(?!,?[ \t]+\d{4})`,
+  'gi',
+);
+/** "Mo., 4. Mai 06:05": a day and a month name with no year after them. */
+const DAY_FIRST_NO_YEAR = new RegExp(
+  String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\.?[ \t]+(${MONTH_WORD})(?![a-zä])(?![ \t,]*\d{4})`,
+  'gi',
+);
 const TWELVE_HOUR_CLOCK = /\b\d{1,2}:\d{2}[ \t]?[ap]\.?m\b/i;
+/** A printed clock, 24-hour or with its meridiem. */
+const PRINTED_CLOCK = /(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])(?:[ \t]?([ap])\.?m\b)?/gi;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -51,6 +81,12 @@ function isoDay(year: number, month: number, day: number): string | undefined {
 function monthNumber(word: string): number {
   return MONTHS.find(([re]) => re.test(word))?.[1] ?? 0;
 }
+
+/** A booking's two-digit year is this century's. */
+const fullYear = (year: string) => (year.length === 2 ? 2000 + Number(year) : Number(year));
+
+/** A month name standing alone in prose ("you may 2 ...") is lower case; a printed date's is not. */
+const capitalised = (word: string) => word[0] !== word[0].toLowerCase();
 
 /**
  * Which way the document writes a numeric date with slashes or dashes. A date whose
@@ -70,8 +106,11 @@ function monthFirst(text: string): boolean {
   return TWELVE_HOUR_CLOCK.test(text);
 }
 
-/** Every full date the document prints (day, month and year), in document order. */
-function printedDates(text: string): PrintedDate[] {
+/**
+ * Every date the document prints, in document order. A date without a year takes the
+ * given one (the year of the model's answer, else of the first full date printed).
+ */
+function printedDates(text: string, yearHint: number | undefined): PrintedDate[] {
   const out: PrintedDate[] = [];
   // An ambiguous numeric date lists the document's own order first.
   const add = (index: number, length: number, readings: (string | undefined)[]) => {
@@ -81,7 +120,7 @@ function printedDates(text: string): PrintedDate[] {
   for (const m of text.matchAll(ISO_DATE)) add(m.index, m[0].length, [isoDay(+m[1], +m[2], +m[3])]);
   const usOrder = monthFirst(text);
   for (const m of text.matchAll(NUMERIC_DATE)) {
-    const [a, sep, b, year] = [+m[1], m[2], +m[3], +m[4]];
+    const [a, sep, b, year] = [+m[1], m[2], +m[3], fullYear(m[4])];
     if (sep === '.') add(m.index, m[0].length, [isoDay(year, b, a)]);
     else {
       const dayFirst = isoDay(year, b, a);
@@ -91,49 +130,18 @@ function printedDates(text: string): PrintedDate[] {
   }
   for (const m of text.matchAll(MONTH_FIRST)) add(m.index, m[0].length, [isoDay(+m[3], monthNumber(m[1]), +m[2])]);
   for (const m of text.matchAll(DAY_FIRST)) add(m.index, m[0].length, [isoDay(+m[3], monthNumber(m[2]), +m[1])]);
-  return out.sort((x, y) => x.index - y.index);
-}
-
-type Span = { index: number; end: number };
-
-/** A printed date and how far it stands from the flight number. */
-interface Nearby {
-  date: PrintedDate;
-  distance: number;
-}
-
-/** The printed dates right before and right after a flight number, inside the stretch of its leg. */
-function datesAround(dates: PrintedDate[], anchor: Span, lo: number, hi: number) {
-  let before: Nearby | undefined;
-  let after: Nearby | undefined;
-  for (const date of dates) {
-    if (date.index >= lo && date.end <= anchor.index) before = { date, distance: anchor.index - date.end };
-    if (!after && date.index >= anchor.end && date.end <= hi) after = { date, distance: date.index - anchor.end };
+  const year = yearHint ?? (out.length ? Number(out.sort((x, y) => x.index - y.index)[0].readings[0].slice(0, 4)) : 0);
+  if (year) {
+    for (const m of text.matchAll(MONTH_FIRST_NO_YEAR)) {
+      if (capitalised(m[1])) add(m.index, m[0].length, [isoDay(year, monthNumber(m[1]), +m[2])]);
+    }
+    for (const m of text.matchAll(DAY_FIRST_NO_YEAR)) {
+      if (capitalised(m[2])) add(m.index, m[0].length, [isoDay(year, monthNumber(m[2]), +m[1])]);
+    }
   }
-  return { before, after };
-}
-
-type Around = { before?: Nearby; after?: Nearby };
-
-/**
- * Which side of its flight number a leg's date stands on, decided once for the document:
- * an itinerary prints its legs alike, either under a date heading or with the date in the
- * lines that follow the number. Reading each leg's nearest date instead could take the
- * date of the leg above. Between two legs, the date that follows the first number and the
- * date that precedes the second say which: the nearer of the two belongs to its number.
- * Without a pair of legs to compare, or when the gaps disagree evenly, each leg takes its
- * nearest date.
- */
-function pickSide(around: Around[]): (side: Around) => Nearby | undefined {
-  let votes = 0;
-  for (let k = 0; k + 1 < around.length; k++) {
-    const after = around[k].after;
-    const before = around[k + 1].before;
-    if (after && before) votes += after.distance <= before.distance ? 1 : -1;
-  }
-  if (votes > 0) return (side) => side.after;
-  if (votes < 0) return (side) => side.before;
-  return ({ before, after }) => (before && (!after || before.distance < after.distance) ? before : after);
+  // Two patterns can read one stretch; the first and longest reading of it stands.
+  const sorted = out.sort((x, y) => x.index - y.index || y.end - x.end);
+  return sorted.filter((date, i) => i === 0 || date.index >= sorted[i - 1].end);
 }
 
 /**
@@ -162,39 +170,147 @@ function modelClock(raw: string): string | undefined {
   return bare && Number(bare[1]) < 24 ? `${pad(Number(bare[1]))}:${bare[2]}` : undefined;
 }
 
-/** Where each leg's flight number stands in the text, or undefined when it is not printed. */
-export type LegAnchor = Span | undefined;
+/** The line index of every line start, for finding the line a position stands on. */
+function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (const m of text.matchAll(/\n/g)) starts.push(m.index + 1);
+  return starts;
+}
+
+function lineAt(starts: number[], index: number): number {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= index) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/** The document read line by line: which dates stand on which line. */
+class Lines {
+  private readonly starts: number[];
+  private readonly byLine = new Map<number, PrintedDate[]>();
+
+  constructor(text: string, dates: PrintedDate[]) {
+    this.starts = lineStarts(text);
+    for (const date of dates) {
+      const line = this.at(date.index);
+      this.byLine.set(line, [...(this.byLine.get(line) ?? []), date]);
+    }
+  }
+
+  at(index: number): number {
+    return lineAt(this.starts, index);
+  }
+
+  count(): number {
+    return this.starts.length;
+  }
+
+  dates(line: number): PrintedDate[] {
+    return this.byLine.get(line) ?? [];
+  }
+
+  /** The date on the line nearest before a position, else the first after it. */
+  dateBeside(index: number): PrintedDate | undefined {
+    const dates = this.dates(this.at(index));
+    return dates.filter((d) => d.end <= index).at(-1) ?? dates.find((d) => d.index >= index);
+  }
+}
 
 /**
- * Give every leg the date printed beside its flight number, keeping the model's own date
- * when the printed one can mean it. Returns the departure values to write, one per leg,
- * undefined where the leg keeps what the model wrote.
+ * Strong evidence: the date on the line that prints the leg's own departure clock. Only
+ * when every such line agrees, so a clock repeated beside another day proves nothing.
  */
-export function legDepartureDates(text: string, departures: unknown[], anchors: LegAnchor[]): (string | undefined)[] {
-  const dates = printedDates(text);
-  const placed = anchors
-    .map((anchor, leg) => ({ anchor, leg }))
-    .filter((a): a is { anchor: Span; leg: number } => !!a.anchor)
-    .sort((x, y) => x.anchor.index - y.anchor.index);
-  const around = placed.map(({ anchor }, k) =>
-    datesAround(
-      dates,
-      anchor,
-      k > 0 ? placed[k - 1].anchor.end : 0,
-      k + 1 < placed.length ? placed[k + 1].anchor.index : text.length,
-    ),
-  );
-  const side = pickSide(around);
-  const out: (string | undefined)[] = departures.map(() => undefined);
-  placed.forEach(({ leg }, k) => {
-    const printed = side(around[k])?.date;
-    if (!printed) return;
-    const value = departures[leg];
-    const raw = typeof value === 'string' ? value.trim() : '';
-    const day = modelDay(raw);
-    if (day && printed.readings.includes(day)) return;
-    const clock = raw ? modelClock(raw) : undefined;
-    out[leg] = clock ? `${printed.readings[0]}T${clock}:00` : printed.readings[0];
+function dateBesideClock(text: string, lines: Lines, clock: string | undefined): PrintedDate | undefined {
+  if (!clock) return undefined;
+  const found = new Map<string, PrintedDate>();
+  for (const m of text.matchAll(PRINTED_CLOCK)) {
+    let hour = Number(m[1]);
+    if (m[3]) hour = (hour % 12) + (m[3].toLowerCase() === 'p' ? 12 : 0);
+    if (`${pad(hour)}:${m[2]}` !== clock) continue;
+    const date = lines.dateBeside(m.index);
+    if (date) found.set(date.readings[0], date);
+  }
+  return found.size === 1 ? [...found.values()][0] : undefined;
+}
+
+/** A leg's printed dates around its flight number: on its own line, the line above and the line below. */
+interface Around {
+  own?: PrintedDate;
+  above?: PrintedDate;
+  below?: PrintedDate;
+}
+
+/**
+ * The dates around each leg's flight number. A line that also prints another leg's
+ * number (an itinerary summary, a table row of the next leg) says nothing about this
+ * leg, so a mention on such a line is skipped, and so is such a line next to it.
+ */
+function datesAroundLegs(lines: Lines, legs: LegInText[]): Around[] {
+  const legLines = legs.map((leg) => leg.mentions.map((m) => lines.at(m.index)));
+  const othersOn = (leg: number, line: number) => legLines.some((own, j) => j !== leg && own.includes(line));
+  const usable = (leg: number, line: number) => line >= 0 && line < lines.count() && !othersOn(leg, line);
+  return legs.map((leg, i) => {
+    for (const mention of leg.mentions) {
+      const line = lines.at(mention.index);
+      if (othersOn(i, line)) continue;
+      const around: Around = {
+        own: lines.dateBeside(mention.index),
+        above: usable(i, line - 1) ? lines.dates(line - 1).at(-1) : undefined,
+        below: usable(i, line + 1) ? lines.dates(line + 1)[0] : undefined,
+      };
+      if (around.own ?? around.above ?? around.below) return around;
+    }
+    return {};
   });
-  return out;
+}
+
+/**
+ * Weak evidence: the date on the flight number's own line, else the one on the line
+ * above or below it. Which of the two is decided once for the document, since an
+ * itinerary prints its legs alike: under a date heading, or with the date in the line
+ * that follows the number. A leg with a date on one side only votes for that side.
+ */
+function weakDates(around: Around[]): (PrintedDate | undefined)[] {
+  let votes = 0;
+  for (const { own, above, below } of around) {
+    if (!own && above && !below) votes++;
+    if (!own && below && !above) votes--;
+  }
+  return around.map(({ own, above, below }) => {
+    if (own) return own;
+    if (votes > 0) return above;
+    if (votes < 0) return below;
+    return above && below ? undefined : (above ?? below);
+  });
+}
+
+/**
+ * The departure values to write, one per leg, undefined where the leg keeps what the
+ * model wrote; see the module comment for when a printed date wins.
+ */
+export function legDepartureDates(text: string, legs: LegInText[]): (string | undefined)[] {
+  const raws = legs.map(({ departure }) => (typeof departure === 'string' ? departure.trim() : ''));
+  const modelDays = raws.map(modelDay);
+  const yearHint = modelDays.find((day) => !!day)?.slice(0, 4);
+  const dates = printedDates(text, yearHint ? Number(yearHint) : undefined);
+  if (!dates.length) return legs.map(() => undefined);
+  const lines = new Lines(text, dates);
+  const printedDays = new Set(dates.flatMap((date) => date.readings));
+  const clocks = raws.map((raw) => (raw ? modelClock(raw) : undefined));
+  const weak = weakDates(datesAroundLegs(lines, legs));
+  return legs.map((_, i) => {
+    const strong = dateBesideClock(text, lines, clocks[i]);
+    const printed = strong ?? weak[i];
+    if (!printed) return undefined;
+    const day = modelDays[i];
+    if (day && printed.readings.includes(day)) return undefined;
+    const modelFailed = !day || !printedDays.has(day) || modelDays.some((other, j) => j !== i && other === day);
+    if (!strong && !modelFailed) return undefined;
+    const clock = clocks[i];
+    return clock ? `${printed.readings[0]}T${clock}:00` : printed.readings[0];
+  });
 }

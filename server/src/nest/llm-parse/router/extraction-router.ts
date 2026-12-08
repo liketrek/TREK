@@ -30,7 +30,7 @@ import {
   type FlatType,
   type FlatLike,
 } from './flat-schemas';
-import { legDepartureDates, type LegAnchor } from './leg-dates';
+import { legDepartureDates, type LegInText } from './leg-dates';
 import { extractEnforced } from './ollama-format.client';
 import { normalizeLocalDateTime, parseMeridiemClock, type LlmParseOutcome } from '@trek/shared';
 
@@ -119,6 +119,15 @@ const BOOKING_REFERENCE_LABEL =
 const AIRPORT_PAIR = /\b([A-Z]{3})[ \t]*(?:->|[–—/→-])[ \t]*([A-Z]{3})\b/g;
 /** An airport printed as "Denver, CO (DEN)". */
 const AIRPORT_IN_PARENS = /\(([A-Z]{3})\)/g;
+/** An airport code opening its line: "DEN Denver 6:05 AM". */
+const AIRPORT_AT_LINE_START = /^[ \t]*([A-Z]{3})\b/gm;
+/**
+ * An airline's name between the label and the digits ("Flight: Frontier 1234") or in
+ * place of the label ("Frontier Airlines 1234"). Case-sensitive on purpose: the name is
+ * capitalised, so prose ("flight time 1234") does not read as one.
+ */
+const AIRLINE_NAME_LABEL =
+  /(?:\b(?:[Ff]light|FLIGHT|[Ff]lt)[ \t]*[:#]?[ \t]*[A-Z][a-z]+(?:[ \t]+Air(?:lines?|ways))?|\b[A-Z][a-z]+[ \t]+Air(?:lines?|ways))[ \t]*$/;
 const FLIGHT_CONTEXT = 64;
 /** How far an itinerary block reaches around its flight number for the airports. */
 const LEG_CONTEXT = 200;
@@ -143,9 +152,12 @@ function hasNearbyAirports(text: string, start: number, end: number): boolean {
   if (hasNearbyAirportPair(before.slice(-FLIGHT_CONTEXT), text.slice(start, end), after.slice(0, FLIGHT_CONTEXT))) {
     return true;
   }
+  const around = `${before}\n${after}`;
   const codes = new Set<string>();
-  for (const [, code] of `${before}\n${after}`.matchAll(AIRPORT_IN_PARENS)) {
-    if (code && airportByCode(code)) codes.add(code);
+  for (const pattern of [AIRPORT_IN_PARENS, AIRPORT_AT_LINE_START]) {
+    for (const [, code] of around.matchAll(pattern)) {
+      if (code && airportByCode(code)) codes.add(code);
+    }
   }
   return codes.size >= 2;
 }
@@ -166,11 +178,20 @@ interface TypeReading {
 /** Read the reservation type off the document's own words; see TYPE_KEYWORDS. */
 function readType(text: string): TypeReading {
   const named = TYPE_KEYWORDS.filter(([, re]) => re.test(text)).map(([type]) => type);
-  // The flight path forces type 'flight' on everything it returns, so it must not
-  // claim another transport booking (#2076). A code alone cannot override a
-  // named non-transport type either: it may be that booking's reference (#3271).
-  if (!named.some((type) => TRANSPORT_FLAT_TYPES.has(type)) && detectFlightNumbers(text, named.length > 0).length > 0) {
-    return { type: 'flight', candidates: [] };
+  const mentions = flightNumberMentions(text, named.length > 0);
+  if (mentions.length > 0) {
+    // The flight path forces type 'flight' on everything it returns, so it must not
+    // claim another transport booking (#2076). A code alone cannot override a
+    // named non-transport type either: it may be that booking's reference (#3271),
+    // and a hotel prints the guest's arrival flight. One number without an airline
+    // code is that; a flight itinerary prints a number per leg. Where the document
+    // stays unclear, the model picks between the named types and a flight, and a
+    // flight it picks is read again leg by leg (#3327: a rental car upsell in an
+    // airline mail).
+    const transport = named.some((type) => TRANSPORT_FLAT_TYPES.has(type));
+    const legs = new Set(mentions.map((mention) => mention.code)).size;
+    const certain = named.length === 0 || (!transport && (mentions.some((m) => m.airlineCode) || legs >= 2));
+    return certain ? { type: 'flight', candidates: [] } : { type: null, candidates: [...named, 'flight'] };
   }
   if (named.length > 1) return { type: null, candidates: named };
   if (named.length === 1) return { type: named[0], candidates: [] };
@@ -183,6 +204,8 @@ interface FlightNumberMention {
   digits: string;
   index: number;
   end: number;
+  /** Printed with a two-letter airline code ("LH 400"), the form that has always counted. */
+  airlineCode: boolean;
 }
 
 const withoutLeadingZeros = (digits: string) => digits.replace(/^0+(?=\d)/, '');
@@ -203,7 +226,7 @@ function flightNumberMentions(text: string, requireDetails: boolean): FlightNumb
     const end = start + match[0].length;
     const before = text.slice(Math.max(0, start - FLIGHT_CONTEXT), start);
     if (BOOKING_REFERENCE_LABEL.test(before)) return;
-    const labelled = FLIGHT_NUMBER_LABEL.test(before);
+    const labelled = FLIGHT_NUMBER_LABEL.test(before) || AIRLINE_NAME_LABEL.test(before);
     const after = text.slice(end, end + FLIGHT_CONTEXT);
     // A numeric segment joined by a hyphen usually belongs to a compound reference.
     // An explicit flight label still allows a number followed by a date.
@@ -213,9 +236,17 @@ function flightNumberMentions(text: string, requireDetails: boolean): FlightNumb
     } else if (designator) {
       if (!labelled && !hasNearbyAirports(text, start, end)) return;
     } else if (!labelled || !hasNearbyAirports(text, start, end)) return;
-    out.push({ code: `${designator}${digits}`, digits: withoutLeadingZeros(digits), index: start, end });
+    out.push({
+      code: `${designator}${digits}`,
+      digits: withoutLeadingZeros(digits),
+      index: start,
+      end,
+      airlineCode: lettersOnly,
+    });
   };
-  for (const match of text.matchAll(/\b([A-Z]{2})\s?(\d{2,4})\b/g)) accept(match, match[1], match[2], true);
+  // The space between code and digits stays on the line: "7:40 AM\n5678" is a clock and
+  // a flight number, not flight AM5678.
+  for (const match of text.matchAll(/\b([A-Z]{2})[ \t]?(\d{2,4})\b/g)) accept(match, match[1], match[2], true);
   for (const match of text.matchAll(/\b(?:([A-Z]\d|\d[A-Z])[ \t]?)?(\d{1,4})\b/g)) {
     accept(match, match[1] ?? '', match[2], false);
   }
@@ -227,15 +258,13 @@ export function detectFlightNumbers(text: string, requireDetails = false): strin
   return [...new Set(flightNumberMentions(text, requireDetails).map((mention) => mention.code))];
 }
 
-/** Where each leg's flight number is printed, matched by its digits, each mention used once. */
-function legAnchors(legs: FlatLike[], text: string): LegAnchor[] {
+/** Each leg's departure and every place its flight number is printed, matched by its digits. */
+function legsInText(legs: FlatLike[], text: string): LegInText[] {
   const mentions = flightNumberMentions(text, false);
-  const used = new Set<FlightNumberMention>();
   return legs.map((leg) => {
     const digits = /(\d{1,4})\s*$/.exec(String(leg.vehicle_number ?? ''))?.[1];
-    const mention = digits ? mentions.find((m) => m.digits === withoutLeadingZeros(digits) && !used.has(m)) : undefined;
-    if (mention) used.add(mention);
-    return mention;
+    const own = digits ? withoutLeadingZeros(digits) : undefined;
+    return { departure: leg.departure_time, mentions: mentions.filter((m) => m.digits === own) };
   });
 }
 
@@ -380,13 +409,8 @@ async function extractFlights(text: string, ctx: RouterContext): Promise<FlatLik
     ? (out as { flights: Record<string, unknown>[] }).flights
     : [];
   const flats = legs.map((leg): FlatLike => ({ ...leg, type: 'flight' }));
-  // The day comes from beside each leg's flight number in the document; the model's
-  // own day stays where the printed date can mean it (#3327).
-  const days = legDepartureDates(
-    text,
-    flats.map((flat) => flat.departure_time),
-    legAnchors(flats, text),
-  );
+  // A leg whose model day fails takes the day the document prints beside it (#3327).
+  const days = legDepartureDates(text, legsInText(flats, text));
   return flats.map((flat, i) => {
     const departure = days[i];
     return fixArrivalDate(normalizeDates(departure ? { ...flat, departure_time: departure } : flat));

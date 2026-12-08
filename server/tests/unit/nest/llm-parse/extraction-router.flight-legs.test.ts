@@ -86,6 +86,9 @@ describe('flight numbers printed without an airline code (#3327)', () => {
     ['Vol 6210\nParis (CDG) 07:10\nNice (NCE) 08:35', ['6210']],
     ['Vuelo 3178\nMadrid (MAD)\nLisboa (LIS)', ['3178']],
     ['U2 8412 LGW-GVA', ['U28412']],
+    ['Frontier Airlines 1234\nDenver, CO (DEN) to Las Vegas, NV (LAS)', ['1234']],
+    ['Flight: Frontier 1234\nDenver, CO (DEN) to Las Vegas, NV (LAS)', ['1234']],
+    ['Flight 1234\nDEN Denver 6:05 AM\nLAS Las Vegas 7:40 AM', ['1234']],
   ])('finds the number in %j', (text, expected) => {
     expect(detectFlightNumbers(text)).toEqual(expected);
   });
@@ -97,6 +100,7 @@ describe('flight numbers printed without an airline code (#3327)', () => {
     ['one airport only', 'Flight 1234\nDenver (DEN)'],
     ['the same airport twice', 'Flight 1234\nDenver (DEN)\nDenver (DEN)'],
     ['codes that are no airport', 'Flight 1234\nPrice (USD) (XQZ)'],
+    ['a clock and a number on the next line', 'Arrive 7:40 AM\n5678 points earned'],
   ])('does not read %s as a flight number', (_case, text) => {
     expect(detectFlightNumbers(text)).toEqual([]);
   });
@@ -108,6 +112,33 @@ describe('flight numbers printed without an airline code (#3327)', () => {
     expect(legs().map((leg) => [leg.type, leg.vehicle_number, leg.seat])).toEqual([
       ['flight', '1234', '12A'],
       ['flight', '5678', '14C'],
+    ]);
+  });
+
+  it("lets the model choose when a hotel prints the guest's arrival flight (#3271)", async () => {
+    extractEnforced.mockResolvedValue({ type: 'hotel', name: 'Hotel Rio' });
+    await routeExtraction(
+      'Hotel Rio\nConfirmation: 88231\nArrival flight 1234 from Denver (DEN) into Las Vegas (LAS)',
+      CTX,
+    );
+    expect(extractEnforced).toHaveBeenCalledOnce();
+    const { schema } = extractEnforced.mock.calls[0][0];
+    expect(schema).not.toBe(FLIGHTS_ARRAY_SCHEMA);
+    expect(schema.properties.type.enum).toEqual(['hotel', 'flight']);
+    expect(legs()).toEqual([expect.objectContaining({ type: 'hotel', name: 'Hotel Rio' })]);
+  });
+
+  it('offers the flight to the model beside a rental car upsell and reads its legs', async () => {
+    const upsell = `${ITINERARY}\nNeed a rental car? Book with Hertz.`;
+    extractEnforced
+      .mockResolvedValueOnce({ type: 'flight', vehicle_number: '1234' })
+      .mockResolvedValueOnce(ONE_DATE_FOR_BOTH);
+    await routeExtraction(upsell, CTX);
+    expect(extractEnforced.mock.calls[0][0].schema.properties.type.enum).toEqual(['car', 'hotel', 'flight']);
+    expect(extractEnforced.mock.calls[1][0].schema).toBe(FLIGHTS_ARRAY_SCHEMA);
+    expect(legs().map((leg) => [leg.vehicle_number, leg.departure_time])).toEqual([
+      ['1234', '2026-05-04T06:05:00'],
+      ['5678', '2026-05-07T20:30:00'],
     ]);
   });
 
@@ -192,5 +223,74 @@ describe('a flight the keywords could not place (#3327)', () => {
     extractEnforced.mockResolvedValue({ type: 'event', name: 'Concert' });
     await routeExtraction('A document with no obvious type keywords', CTX);
     expect(extractEnforced).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** The legs the model read right: the outbound on May 4, the return on May 7. */
+const RIGHT_DAYS = {
+  flights: ONE_DATE_FOR_BOTH.flights.map((leg, i) =>
+    i === 0 ? { ...leg, departure_time: '2026-05-04T06:05:00', arrival_time: '2026-05-04T07:40:00' } : leg,
+  ),
+};
+
+describe('layouts that print more than the legs (#3327)', () => {
+  const departures = () => legs().map((leg) => leg.departure_time);
+
+  /** The flight number below its Depart and Arrive lines. */
+  const NUMBER_LAST = (outbound: string, inbound: string) =>
+    [
+      'Thu, Apr 9, 2026 at 3:12 PM',
+      'Departing',
+      'Depart: 5/04/2026 6:05 AM Denver, CO (DEN)',
+      'Arrive: 5/04/2026 7:40 AM Las Vegas, NV (LAS)',
+      outbound,
+      '',
+      'Returning',
+      'Depart: 5/07/2026 8:30 PM Las Vegas, NV (LAS)',
+      'Arrive: 5/07/2026 11:55 PM Denver, CO (DEN)',
+      inbound,
+    ].join('\n');
+
+  const SUMMARY_FIRST = ITINERARY.replace(
+    'Passenger: JANE DOE',
+    'Your flights: Flight 1234 DEN-LAS, Flight 5678 LAS-DEN',
+  );
+
+  it.each([
+    ['the number below its dates', NUMBER_LAST('Flight 1234', 'Flight 5678')],
+    ['an airline code below its dates', NUMBER_LAST('Flight UA 1234', 'Flight UA 5678')],
+    ['a summary line above the legs', SUMMARY_FIRST],
+  ])('keeps the right days of the model with %s', async (_case, text) => {
+    extractEnforced.mockResolvedValue(RIGHT_DAYS);
+    await routeExtraction(text, CTX);
+    expect(departures()).toEqual(['2026-05-04T06:05:00', '2026-05-07T20:30:00']);
+  });
+
+  it.each([
+    ['the number below its dates', NUMBER_LAST('Flight 1234', 'Flight 5678')],
+    ['a summary line above the legs', SUMMARY_FIRST],
+    ['dates without a year', ITINERARY.replaceAll(/(\d)\/0(\d)\/2026/g, 'Mon, May $2')],
+    ['a two-digit year', ITINERARY.replaceAll('/2026', '/26')],
+  ])('dates each leg apart with %s when the model gave both one day', async (_case, text) => {
+    extractEnforced.mockResolvedValue(ONE_DATE_FOR_BOTH);
+    await routeExtraction(text, CTX);
+    expect(departures()).toEqual(['2026-05-04T06:05:00', '2026-05-07T20:30:00']);
+  });
+
+  it('keeps right model days for letter-coded legs under a summary and a booking date', async () => {
+    const text = [
+      'Booking date: 12 March 2026',
+      'Your itinerary: LH 400 FRA-JFK, LH 401 JFK-FRA',
+      'Outbound LH 400 Departure 23 August 2026 10:00 Frankfurt (FRA)',
+      'Return LH 401 Departure 30 August 2026 18:00 New York (JFK)',
+    ].join('\n');
+    extractEnforced.mockResolvedValue({
+      flights: [
+        { vehicle_number: 'LH400', from_code: 'FRA', to_code: 'JFK', departure_time: '2026-08-23T10:00' },
+        { vehicle_number: 'LH401', from_code: 'JFK', to_code: 'FRA', departure_time: '2026-08-30T18:00' },
+      ],
+    });
+    await routeExtraction(text, CTX);
+    expect(departures()).toEqual(['2026-08-23T10:00', '2026-08-30T18:00']);
   });
 });
