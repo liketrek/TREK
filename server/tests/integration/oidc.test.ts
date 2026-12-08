@@ -428,6 +428,33 @@ describe('GET /api/auth/oidc/callback onto an email the account set itself', () 
     expect(res.headers.location).toContain('/login?oidc_code=');
     expect((await readUser(orm(), member.body.user.id)).oidc_sub).toBe('sub-member');
   });
+
+  it('OIDC-033: a verified address that differs from an admin managed account only in local part case is refused until the admin enters it', async () => {
+    const owner = await register('owner', 'owner@example.com');
+    const created = await request(app)
+      .post('/api/admin/users')
+      .set('Cookie', authCookie(owner.body.user.id))
+      .send({ username: 'alice', email: 'alice@example.com', password: 'Secure123!x' });
+    expect(created.status).toBe(201);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      const res = await ssoSignIn('sub-other-alice', 'Alice@example.com');
+      expect(res.headers.location).toContain('/login?oidc_error=email_link_blocked');
+      expect((await readUser(orm(), created.body.user.id)).oidc_sub).toBeNull();
+    } finally {
+      warn.mockRestore();
+    }
+
+    const edited = await request(app)
+      .put(`/api/admin/users/${created.body.user.id}`)
+      .set('Cookie', authCookie(owner.body.user.id))
+      .send({ email: 'Alice@example.com' });
+    expect(edited.status).toBe(200);
+    const relinked = await ssoSignIn('sub-other-alice', 'Alice@example.com');
+    expect(relinked.headers.location).toContain('/login?oidc_code=');
+    expect((await readUser(orm(), created.body.user.id)).oidc_sub).toBe('sub-other-alice');
+  });
 });
 
 // ── /exchange ─────────────────────────────────────────────────────────────────

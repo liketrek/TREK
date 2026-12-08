@@ -714,7 +714,7 @@ export class OidcService implements OnModuleDestroy {
       if (!emailVerified) {
         return { error: 'email_not_verified' };
       }
-      if (!(await this.mailboxMatches(user, userInfo.email?.trim() ?? ''))) {
+      if (!sameMailbox(user.email, userInfo.email?.trim() ?? '')) {
         logWarn(
           `[OIDC] Refused to link a sign-in to user ${user.id} by email: the claimed mailbox does not match the stored mailbox.`,
         );
@@ -785,16 +785,6 @@ export class OidcService implements OnModuleDestroy {
       user = { ...user, avatar: picture };
     }
     return { user: toClientUser(user), roleChange };
-  }
-
-  /**
-   * The local part must match exactly, unless the folded address names this
-   * account alone: addresses stored before mailbox checks were lowercased, and
-   * providers differ in the case they send.
-   */
-  private async mailboxMatches(user: UserRow, claimed: string): Promise<boolean> {
-    if (sameMailbox(user.email, claimed)) return true;
-    return sameMailbox(user.email, claimed, true) && (await this.usersRepo.findIdByEmailCI(claimed, user.id)) === null;
   }
 
   /** @txIndependent An existing-account refresh returns before registration. A lookup with no account writes nothing. */
