@@ -1027,6 +1027,22 @@ describe('Tool: set_packing_item_bringers', () => {
     expect(broadcastMock).not.toHaveBeenCalled();
   });
 
+  it('keeps a bringer who left the trip when the selection names them again', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: leaver } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const { user: outsider } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id, owner.id);
+    const item = await makePackingItem(orm, trip.id, { owner: leaver.id, name: 'Stove' });
+
+    await withHarness(owner.id, async (h) => {
+      const kept = parseToolResult(await setBringers(h, trip.id, item.id, [leaver.id, member.id]));
+      expect(kept).toMatchObject({ item: { owner_id: leaver.id, contributors: [{ user_id: member.id }] } });
+      expect((await setBringers(h, trip.id, item.id, [leaver.id, outsider.id])).isError).toBe(true);
+    });
+  });
+
   it('refuses private items and items on a different trip', async () => {
     const { user } = await makeUser(orm);
     const trip = await makeTrip(orm, user.id);

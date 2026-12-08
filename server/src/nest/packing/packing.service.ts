@@ -458,8 +458,12 @@ export class PackingService {
     return this.uow.transactional(async () => {
       const item = await this.itemsRepo.findVisibleInTrip(itemId, tripId, actingUserId);
       if (!item || item.is_private !== 0) return null;
+      // Someone who left the trip keeps the item they bring until they are taken off it,
+      // so only people newly put down as bringers have to be on the trip.
+      const current = new Set((await this.contributorsRepo.listForItems([itemId])).map((c) => c.user_id));
+      if (item.owner_id != null) current.add(item.owner_id);
       const roster = await this.tripRosterIds(tripId);
-      if (userIds.some((id) => !roster.has(id))) {
+      if (userIds.some((id) => !current.has(id) && !roster.has(id))) {
         throw new DomainError(400, 'Every bringer must be a trip member');
       }
 
