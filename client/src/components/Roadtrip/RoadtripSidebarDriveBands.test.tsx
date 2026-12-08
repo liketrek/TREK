@@ -36,7 +36,7 @@ describe('DriveBand', () => {
     const cases: [string, string][] = [
       ['driving', 'lucide-car-front'],
       ['walking', 'lucide-footprints'],
-      ['cycling', 'lucide-bike'],
+      ['cycling', 'lucide-person-cycling'],
       ['plugin:ev-router', 'lucide-zap'],
       ['hovercraft', 'lucide-car-front'],
     ]
