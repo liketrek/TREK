@@ -22,6 +22,7 @@ import { markCountryVisited } from '../helpers/factories/atlas';
 import { makePlace } from '../helpers/factories/places';
 import { makeReservation, makeReservationEndpoint } from '../helpers/factories/reservations';
 import { countRows, deleteRows, findRow, upsertRow } from '../helpers/factories/rows';
+import { setAddonEnabled } from '../helpers/factories/settings';
 import { makeMcpToken } from '../helpers/factories/tokens';
 import { createTestMikroOrmModule, createTestOrm, type TestOrm } from '../helpers/test-orm';
 import { TestUnitOfWorkModule } from '../helpers/test-uow';
@@ -82,6 +83,26 @@ describe('Atlas e2e (real auth guard + real service + temp SQLite)', () => {
   it('401 without a session cookie', async () => {
     const res = await request(server).get('/api/addons/atlas/stats');
     expect(res.status).toBe(401);
+  });
+
+  it('404 on /people and /flights while the Atlas addon is off, like their MCP twins', async () => {
+    const people = () =>
+      request(server).get(`/api/addons/atlas/people?ids=${userId}`).set('Cookie', sessionCookie(userId));
+    const flights = () => request(server).get('/api/addons/atlas/flights').set('Cookie', sessionCookie(userId));
+    expect((await people()).status).toBe(200);
+    expect((await flights()).status).toBe(200);
+    await setAddonEnabled(orm, 'atlas', false);
+    try {
+      const off = await people();
+      expect(off.status).toBe(404);
+      expect(off.body).toEqual({ error: 'Atlas addon is not enabled' });
+      expect((await flights()).status).toBe(404);
+      expect((await request(server).get('/api/addons/atlas/stats').set('Cookie', sessionCookie(userId))).status).toBe(
+        200,
+      );
+    } finally {
+      await setAddonEnabled(orm, 'atlas', true);
+    }
   });
 
   it('200 countries/geo serves the bundled gzipped admin-0 that the client decompresses to a FeatureCollection', async () => {

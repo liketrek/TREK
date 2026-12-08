@@ -1,4 +1,7 @@
+import { ADDON_IDS } from '../../addons';
 import type { User } from '../../types';
+import { AddonGuard } from '../addons/addon.guard';
+import { RequireAddon } from '../addons/require-addon.decorator';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
 import { ResponseContract } from '../common/response-contract';
@@ -43,8 +46,9 @@ import path from 'node:path';
  * missing/invalid field 400s in the ZodValidationPipe envelope (the former
  * hand-rolled 'name and country_code are required' — the todo/places trade);
  * the whitespace-only bucket name keeps its legacy 'Name is required' 400.
- * No addon gate — the legacy route has none, so adding one would break
- * clients when the addon is off. The one status the legacy route never sent is
+ * No addon gate on the legacy routes, so clients keep working when the addon
+ * is off; /people and /flights came with the globe and follow the addon like
+ * their MCP twins. The one status the legacy route never sent is
  * the bucket-list 409: adding the same wish twice used to append a second row
  * (#1898). The writes go through AtlasWritesService, which tells the user's
  * other tabs (`atlas:changed`); X-Socket-Id leaves out the tab that asked.
@@ -65,6 +69,8 @@ export class AtlasController {
    * nobody while the admin has switched the comparison off (`atlas_compare_enabled`).
    */
   @Get('people')
+  @UseGuards(AddonGuard)
+  @RequireAddon(ADDON_IDS.ATLAS, 'Atlas')
   @ResponseContract(atlasPeopleResponseSchema)
   async people(@Query('ids') ids: string | undefined) {
     const list = String(ids ?? '')
@@ -77,6 +83,8 @@ export class AtlasController {
 
   /** The flight map: the user's flown routes folded by airport pair (#2642). */
   @Get('flights')
+  @UseGuards(AddonGuard)
+  @RequireAddon(ADDON_IDS.ATLAS, 'Atlas')
   @ResponseContract(atlasFlightsResponseSchema)
   async flights(@CurrentUser() user: User) {
     return this.flightMap.flights(user.id);
