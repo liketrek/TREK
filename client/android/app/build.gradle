@@ -1,5 +1,4 @@
 apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
@@ -34,7 +33,9 @@ android {
             }
         }
     }
-    // java.time in the widgets and the travel-day notification, back to Android 7.
+    // With minSdk 26 java.time is part of the platform and our code uses no newer
+    // java.* API, so desugaring is no longer needed for it. It stays on until a
+    // build without it has been checked against the dependencies.
     compileOptions {
         coreLibraryDesugaringEnabled true
     }
@@ -62,12 +63,6 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
-    }
-}
-
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }
 
@@ -104,7 +99,6 @@ dependencies {
     testImplementation "org.json:json:20250517"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'

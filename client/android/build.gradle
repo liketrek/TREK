@@ -7,9 +7,11 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath 'com.android.tools.build:gradle:9.4.1'
         // Kotlin and the Compose compiler, for the native surfaces written in
-        // Compose: the Glance home-screen widgets and the share sheet.
+        // Compose: the Glance home-screen widgets and the share sheet. AGP 9
+        // compiles Kotlin itself; the plugin on the classpath only picks the
+        // Kotlin version, which the Compose compiler plugin has to match.
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
         classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:$kotlin_version"
 
