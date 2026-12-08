@@ -848,7 +848,7 @@ html:has(.m-shell) ::-webkit-scrollbar {
 
 /* ── Sheets ─────────────────────────────────────────────────────────────────
    A sheet takes the focus itself when it opens (modalFocus.ts), so a screen
-   reader starts inside it. The app-wide focus ring (index.css) is meant for
+   reader starts inside it. The app-wide focus ring (styles/focus.css) is meant for
    controls: on the sheet it drew a 2px frame round the whole dialog and
    squared its corners off to 4px. */
 .m-root [data-m-sheet]:focus-visible {

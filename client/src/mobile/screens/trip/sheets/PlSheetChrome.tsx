@@ -39,7 +39,7 @@ export const FORM_PAIR_CLS = 'grid grid-cols-1 gap-2 [@container(min-width:400px
 
 /** A button that opens a picker, drawn as the field it fills in. */
 export const SELECT_FIELD_CLS =
-  `${FIELD_SURFACE} flex min-h-11 w-full items-center overflow-hidden px-3 outline-none focus-visible:ring-1 focus-visible:ring-m-act`
+  `${FIELD_SURFACE} trek-field-focus-visible flex min-h-11 w-full items-center overflow-hidden px-3`
 
 /**
  * A button that adds something (opening hours, a file, an expense), drawn as an

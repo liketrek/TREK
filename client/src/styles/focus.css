@@ -1,9 +1,11 @@
 /* Keyboard focus for the whole app, loaded right after index.css. Not on panels focused from code
-   (tabindex="-1"). Text fields have their own shape and may hand off focus styling to their wrapper. */
+   (tabindex="-1"). Text fields and selects have their own shape and may hand off focus styling to
+   their wrapper. */
 :focus-visible:not(
   [tabindex='-1'],
   :where(
     textarea,
+    select,
     input:not([type]),
     input:is(
       [type='text'],
@@ -28,6 +30,7 @@ a:focus-visible {
 :where(
   :is(
       textarea,
+      select,
       input:not([type]),
       input:is(
         [type='text'],
@@ -46,7 +49,12 @@ a:focus-visible {
 
 /* One focus border for a field, drawn by the field or by the wrapper that holds a bare input.
    A class and a pseudo-class outweigh the plain border utilities the fields carry. */
-.trek-field-focus:focus-within {
+.trek-field-focus:focus-within,
+.trek-field-focus-visible:focus-visible {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* A button drawn as a field (a picker trigger) shows that border on keyboard focus only, not the ring. */
+.trek-field-focus-visible:focus-visible {
+  outline: none;
 }
