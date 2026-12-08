@@ -106,7 +106,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Czas trwania',
   'transit.transfersLabel': 'Przesiadki',
   'transit.walkLabel': 'Pieszo',
-  'transit.searchHint': 'Wyszukaj prawdziwe połączenia i dodaj je od razu do dnia — dane z Transitous.',
+  'transit.searchHint': 'Wyszukaj prawdziwe połączenia i dodaj je od razu do dnia.',
   'trip.confirm.deletePlaceNight': 'Zostanie też usunięty nocleg zarezerwowany w „{name}”.',
   'trip.confirm.deletePlaceBooked':
     'Zostaną też usunięte nocleg zarezerwowany w „{name}”, rezerwacja „{booking}” i powiązane wydatki.',

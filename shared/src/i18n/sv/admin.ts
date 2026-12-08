@@ -298,7 +298,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'GTFS-flöden från communityn. Gratis och utan nyckel, med bäst täckning i Europa.',
   'admin.transitProvider.googleHint':
-    'Använder Google-nyckeln ovan, för regioner som Transitous saknar data för. Debiteras per sökning; så länge ingen nyckel är angiven används Transitous.',
+    'Besvarar kollektivtrafiksökningen med Google-nyckeln ovan, debiteras per sökning. Där Google inte hittar någon rutt svarar Transitous i stället, precis som så länge ingen nyckel är angiven.',
   'admin.transitProvider.noKeyWarning':
     'Google är valt, men ingen Google-nyckel är konfigurerad; kollektivtrafiksökningen använder fortfarande Transitous. Lägg till en nyckel under API-nycklar ovan.',
   'admin.transitProvider.personalKeyWarning':

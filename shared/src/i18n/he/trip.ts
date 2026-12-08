@@ -100,7 +100,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'משך',
   'transit.transfersLabel': 'החלפות',
   'transit.walkLabel': 'הליכה',
-  'transit.searchHint': 'חפשו חיבורים אמיתיים והוסיפו אותם ישירות ליום — נתונים מ-Transitous.',
+  'transit.searchHint': 'חפשו חיבורים אמיתיים והוסיפו אותם ישירות ליום.',
   'trip.confirm.deletePlaceNight': 'פעולה זו תמחק גם את הלינה שהוזמנה ב“{name}”.',
   'trip.confirm.deletePlaceBooked':
     'פעולה זו תמחק גם את הלינה שהוזמנה ב“{name}”, את ההזמנה “{booking}” וכל הוצאה המקושרת אליה.',

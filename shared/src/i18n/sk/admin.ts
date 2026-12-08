@@ -296,7 +296,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': 'Komunitné GTFS zdroje. Zdarma a bez kľúča, s najlepším pokrytím v Európe.',
   'admin.transitProvider.googleHint':
-    'Používa kľúč Google uvedený vyššie, pre regióny, pre ktoré Transitous nemá dáta. Účtuje sa za každé vyhľadávanie; kým nie je nastavený kľúč, používa sa Transitous.',
+    'Odpovedá na vyhľadávanie verejnej dopravy pomocou kľúča Google uvedeného vyššie, účtuje sa za každé vyhľadávanie. Kde Google nenájde trasu, odpovie namiesto neho Transitous, rovnako ako kým nie je nastavený kľúč.',
   'admin.transitProvider.noKeyWarning':
     'Je vybraný Google, ale nie je nastavený žiadny kľúč Google; vyhľadávanie dopravy stále používa Transitous. Pridajte kľúč v sekcii API kľúče vyššie.',
   'admin.transitProvider.personalKeyWarning':

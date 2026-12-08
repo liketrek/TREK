@@ -248,7 +248,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Flux GTFS communautaires. Gratuit et sans clé, avec la meilleure couverture en Europe.',
   'admin.transitProvider.googleHint':
-    "Utilise la clé Google ci-dessus, pour les régions sans données Transitous. Facturé à la recherche ; tant qu'aucune clé n'est définie, Transitous est utilisé.",
+    "Répond à la recherche de transports en commun avec la clé Google ci-dessus, facturée à la recherche. Là où Google ne trouve aucun itinéraire, Transitous répond à sa place, comme tant qu'aucune clé n'est définie.",
   'admin.transitProvider.noKeyWarning':
     "Google est sélectionné, mais aucune clé Google n'est configurée ; la recherche de transports utilise toujours Transitous. Ajoutez une clé dans Clés d'API ci-dessus.",
   'admin.transitProvider.personalKeyWarning':

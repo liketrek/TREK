@@ -96,7 +96,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Kestus',
   'transit.transfersLabel': 'Ümberistumised',
   'transit.walkLabel': 'Kõndimine',
-  'transit.searchHint': 'Otsi tegelikke ühendusi ja lisa need otse päevale — andmed Transitousilt.',
+  'transit.searchHint': 'Otsi tegelikke ühendusi ja lisa need otse päevale.',
   'trip.confirm.deletePlaceNight': 'Kohas „{name}“ broneeritud ööbimine liigub kohaga kaasa.',
   'trip.confirm.deletePlaceBooked':
     'Kohas „{name}“ broneeritud ööbimine liigub kohaga kaasa koos broneeringuga „{booking}“ ja sellega seotud kuludega.',

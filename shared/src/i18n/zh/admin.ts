@@ -226,7 +226,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': '社区 GTFS 数据源。免费且无需密钥，在欧洲覆盖最好。',
   'admin.transitProvider.googleHint':
-    '使用上方的 Google 密钥，覆盖 Transitous 没有数据的地区。按每次搜索计费；未设置密钥时仍使用 Transitous。',
+    '使用上方的 Google 密钥回应公共交通搜索，按每次搜索计费。Google 找不到路线时改由 Transitous 回应，未设置密钥时亦同。',
   'admin.transitProvider.noKeyWarning':
     '已选择 Google，但未配置 Google 密钥；公共交通搜索仍在使用 Transitous。请在上方的 API 密钥中添加密钥。',
   'admin.transitProvider.personalKeyWarning':

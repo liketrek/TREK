@@ -245,7 +245,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Közösségi GTFS adatforrások. Ingyenes és kulcs nélküli, Európában a legjobb lefedettséggel.',
   'admin.transitProvider.googleHint':
-    'A fenti Google-kulcsot használja azokhoz a régiókhoz, amelyekhez a Transitousnak nincs adata. Keresésenként számlázódik; amíg nincs kulcs, a Transitous fut.',
+    'A tömegközlekedési keresésre a fenti Google-kulccsal válaszol, keresésenként számlázva. Ahol a Google nem talál útvonalat, ott a Transitous válaszol helyette, ahogy akkor is, amíg nincs kulcs.',
   'admin.transitProvider.noKeyWarning':
     'A Google van kiválasztva, de nincs beállítva Google-kulcs; a közlekedési keresés továbbra is a Transitous-t használja. Adj hozzá kulcsot a fenti API-kulcsoknál.',
   'admin.transitProvider.personalKeyWarning':

@@ -302,7 +302,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'İcma GTFS lentləri. Pulsuz və açarsızdır, ən yaxşı əhatə dairəsi Avropadadır.',
   'admin.transitProvider.googleHint':
-    'Transitous-un məlumatı olmayan regionlar üçün yuxarıdakı Google API açarından istifadə edir. Hər axtarış üçün ödəniş tutulur; açar təyin edilmədikdə Transitous istifadə olunur.',
+    'İctimai nəqliyyat axtarışına yuxarıdakı Google API açarı ilə cavab verir, hər axtarış üçün ödəniş tutulur. Google marşrut tapmadıqda, açar təyin edilmədikdə olduğu kimi, Transitous cavab verir.',
   'admin.transitProvider.noKeyWarning':
     'Google seçilib, lakin Google API açarı konfiqurasiya edilməyib; ictimai nəqliyyat axtarışı hələ də Transitous istifadə edir. Yuxarıdakı API açarları bölməsində açar əlavə edin.',
   'admin.transitProvider.personalKeyWarning':

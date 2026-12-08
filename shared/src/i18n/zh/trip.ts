@@ -90,7 +90,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': '时长',
   'transit.transfersLabel': '换乘',
   'transit.walkLabel': '步行',
-  'transit.searchHint': '搜索真实班次并直接添加到当天行程 — 数据来自 Transitous。',
+  'transit.searchHint': '搜索真实班次并直接添加到当天行程。',
   'trip.confirm.deletePlaceNight': '在“{name}”预订的住宿也会一并删除。',
   'trip.confirm.deletePlaceBooked': '在“{name}”预订的住宿、预订“{booking}”及其关联的费用也会一并删除。',
   'trip.confirm.deletePlaceBookedSame': '在“{name}”预订的住宿及其预订和关联的费用也会一并删除。',

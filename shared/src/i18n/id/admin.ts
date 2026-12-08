@@ -293,7 +293,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Umpan GTFS komunitas. Gratis dan tanpa kunci, dengan cakupan terbaik di Eropa.',
   'admin.transitProvider.googleHint':
-    'Menggunakan kunci Google di atas, untuk wilayah yang tidak memiliki data Transitous. Ditagih per pencarian; selama belum ada kunci, Transitous yang dipakai.',
+    'Menjawab pencarian transportasi umum dengan kunci Google di atas, ditagih per pencarian. Jika Google tidak menemukan rute, Transitous yang menjawab, sama seperti selama belum ada kunci.',
   'admin.transitProvider.noKeyWarning':
     'Google dipilih, tetapi belum ada kunci Google yang dikonfigurasi; pencarian transportasi masih memakai Transitous. Tambahkan kunci di Kunci API di atas.',
   'admin.transitProvider.personalKeyWarning':

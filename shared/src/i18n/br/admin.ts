@@ -243,7 +243,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Feeds GTFS da comunidade. Gratuito e sem chave, com a melhor cobertura na Europa.',
   'admin.transitProvider.googleHint':
-    'Usa a chave do Google acima, para regiões sem dados no Transitous. Cobrado por busca; o Transitous é usado enquanto nenhuma chave estiver configurada.',
+    'Responde à busca de transporte público com a chave do Google acima, cobrada por busca. Onde o Google não encontra rota, o Transitous responde no lugar, como acontece enquanto nenhuma chave estiver configurada.',
   'admin.transitProvider.noKeyWarning':
     'O Google está selecionado, mas nenhuma chave do Google está configurada; a busca de transporte ainda usa o Transitous. Adicione uma chave em Chaves de API acima.',
   'admin.transitProvider.personalKeyWarning':

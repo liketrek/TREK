@@ -88,7 +88,7 @@ export class TransitMcp {
   @Tool({
     name: 'search_transit_stops',
     description:
-      'Search real public-transit stops and stations via Transitous. Use the returned coordinates with search_transit_routes.',
+      'Search real public-transit stops and stations via the backend the instance is configured for (Transitous or Google), named in `provider`. Use the returned coordinates with search_transit_routes.',
     inputSchema: {
       query: z.string().min(2).max(200),
       language: z.string().min(2).max(5).optional(),

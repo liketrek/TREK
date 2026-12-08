@@ -296,7 +296,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': 'Kogukonna GTFS-andmevood. Tasuta ja võtmeta, parima katvusega Euroopas.',
   'admin.transitProvider.googleHint':
-    "Kasutab ülalolevat Google'i API-võtit piirkondades, mille kohta Transitousel andmed puuduvad. Tasuline iga otsingu eest; kuni võti pole määratud, kasutatakse Transitoust.",
+    "Vastab ühistranspordi otsingule ülaloleva Google'i API-võtmega, tasuline iga otsingu eest. Kui Google marsruuti ei leia, vastab selle asemel Transitous, nagu ka siis, kui võti pole määratud.",
   'admin.transitProvider.noKeyWarning':
     "Valitud on Google, kuid Google'i API-võti pole seadistatud; ühistranspordi otsing kasutab endiselt Transitoust. Lisa võti ülal jaotises „API-võtmed”.",
   'admin.transitProvider.personalKeyWarning':

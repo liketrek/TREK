@@ -288,7 +288,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': 'פידי GTFS קהילתיים. חינם ובלי מפתח, עם הכיסוי הטוב ביותר באירופה.',
   'admin.transitProvider.googleHint':
-    'משתמש במפתח Google API שלמעלה, לאזורים שאין ל-Transitous נתונים עליהם. מחויב לפי חיפוש; Transitous משמש כל עוד לא הוגדר מפתח.',
+    'עונה על חיפוש תחבורה ציבורית עם מפתח Google API שלמעלה, בחיוב לפי חיפוש. היכן ש-Google לא מוצא מסלול, Transitous עונה במקומו, כפי שהוא עושה כל עוד לא הוגדר מפתח.',
   'admin.transitProvider.noKeyWarning':
     'Google נבחר, אבל לא הוגדר מפתח Google API; חיפוש התחבורה הציבורית עדיין משתמש ב-Transitous. הוסיפו מפתח תחת מפתחות API למעלה.',
   'admin.transitProvider.personalKeyWarning':

@@ -1686,6 +1686,13 @@ describe('TransportModal', () => {
     expect(screen.queryByText('Title *')).not.toBeInTheDocument();
   });
 
+  it('FE-PLANNER-TRANSMODAL-086: the search head band names no transit provider, only the results credit the one that answered (#3351)', async () => {
+    render(<TransportModal {...defaultProps} places={[]} accommodations={[]} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Automated' }));
+    expect(screen.getByText(/Search real connections and add them straight to the day/)).toBeInTheDocument();
+    expect(screen.queryByText(/Transitous/)).not.toBeInTheDocument();
+  });
+
   it('FE-PLANNER-TRANSMODAL-081: a car stop moves up and keeps the time given to it', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<TransportModal {...defaultProps} days={routeDays} selectedDayId={10} onSave={onSave} />);

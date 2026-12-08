@@ -105,8 +105,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Müddət',
   'transit.transfersLabel': 'Dəyişmələr',
   'transit.walkLabel': 'Piyada',
-  'transit.searchHint':
-    'Real bağlantıları axtarın və birbaşa günə əlavə edin — məlumatlar Transitous tərəfindən təmin edilir.',
+  'transit.searchHint': 'Real bağlantıları axtarın və birbaşa günə əlavə edin.',
 
   'trip.confirm.deletePlaceNight': 'Bu, həmçinin “{name}” məkanında rezervasiya edilmiş qalmanı silir.',
   'trip.confirm.deletePlaceBooked':

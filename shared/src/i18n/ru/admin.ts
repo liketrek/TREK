@@ -252,7 +252,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': 'GTFS-фиды сообщества. Бесплатно и без ключа, с лучшим покрытием в Европе.',
   'admin.transitProvider.googleHint':
-    'Использует указанный выше ключ Google для регионов, по которым у Transitous нет данных. Оплачивается за каждый поиск; пока ключ не задан, используется Transitous.',
+    'Отвечает на поиск общественного транспорта с указанным выше ключом Google, оплата за каждый поиск. Если Google не находит маршрут, вместо него отвечает Transitous, как и пока ключ не задан.',
   'admin.transitProvider.noKeyWarning':
     'Выбран Google, но ключ Google не настроен; поиск транспорта по-прежнему использует Transitous. Добавьте ключ в разделе «Ключи API» выше.',
   'admin.transitProvider.personalKeyWarning':

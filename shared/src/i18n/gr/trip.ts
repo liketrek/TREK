@@ -97,8 +97,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Διάρκεια',
   'transit.transfersLabel': 'Μετεπιβιβάσεις',
   'transit.walkLabel': 'Περπάτημα',
-  'transit.searchHint':
-    'Αναζητήστε πραγματικές συνδέσεις και προσθέστε τις απευθείας στην ημέρα — δεδομένα μέσω Transitous.',
+  'transit.searchHint': 'Αναζητήστε πραγματικές συνδέσεις και προσθέστε τις απευθείας στην ημέρα.',
   'trip.confirm.deletePlaceNight': 'Θα διαγραφεί επίσης η διαμονή που κρατήθηκε στο «{name}».',
   'trip.confirm.deletePlaceBooked':
     'Θα διαγραφούν επίσης η διαμονή που κρατήθηκε στο «{name}», η κράτηση «{booking}» και κάθε συνδεδεμένο έξοδο.',

@@ -243,7 +243,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Społecznościowe źródła GTFS. Bezpłatne i bez klucza, z najlepszym zasięgiem w Europie.',
   'admin.transitProvider.googleHint':
-    'Używa powyższego klucza Google w regionach, dla których Transitous nie ma danych. Rozliczane za wyszukiwanie; dopóki nie ustawiono klucza, działa Transitous.',
+    'Odpowiada na wyszukiwanie transportu publicznego za pomocą powyższego klucza Google, rozliczane za wyszukiwanie. Gdy Google nie znajdzie trasy, odpowiada Transitous, tak jak dopóki nie ustawiono klucza.',
   'admin.transitProvider.noKeyWarning':
     'Wybrano Google, ale nie skonfigurowano klucza Google; wyszukiwanie transportu nadal korzysta z Transitous. Dodaj klucz w sekcji Klucze API powyżej.',
   'admin.transitProvider.personalKeyWarning':

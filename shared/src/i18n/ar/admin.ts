@@ -278,7 +278,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': 'تغذيات GTFS مجتمعية. مجانية وبدون مفتاح، وأفضل تغطية في أوروبا.',
   'admin.transitProvider.googleHint':
-    'يستخدم مفتاح Google أعلاه للمناطق التي لا تتوفر لها بيانات في Transitous. يُحاسب على كل بحث؛ ويُستخدم Transitous ما دام لا يوجد مفتاح.',
+    'يجيب عن بحث النقل العام بمفتاح Google أعلاه، ويُحاسب على كل بحث. حيث لا يجد Google مسارًا، يجيب Transitous بدلًا منه، كما يفعل ما دام لا يوجد مفتاح.',
   'admin.transitProvider.noKeyWarning':
     'تم اختيار Google، لكن لا يوجد مفتاح Google مُهيأ؛ لا يزال بحث النقل يستخدم Transitous. أضف مفتاحًا ضمن مفاتيح API أعلاه.',
   'admin.transitProvider.personalKeyWarning':

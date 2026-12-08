@@ -91,7 +91,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': '所要時間',
   'transit.transfersLabel': '乗り換え',
   'transit.walkLabel': '徒歩',
-  'transit.searchHint': '実際の経路を検索して、そのまま日程に追加できます — データは Transitous 提供。',
+  'transit.searchHint': '実際の経路を検索して、そのまま日程に追加できます。',
   'trip.confirm.deletePlaceNight': '「{name}」で予約した宿泊も削除されます。',
   'trip.confirm.deletePlaceBooked': '「{name}」で予約した宿泊、予約「{booking}」、関連する支出も削除されます。',
   'trip.confirm.deletePlaceBookedSame': '「{name}」で予約した宿泊とその予約、関連する支出も削除されます。',

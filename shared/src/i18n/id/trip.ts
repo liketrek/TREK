@@ -92,7 +92,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Durasi',
   'transit.transfersLabel': 'Transit',
   'transit.walkLabel': 'Jalan kaki',
-  'transit.searchHint': 'Cari koneksi nyata dan tambahkan langsung ke hari itu — data melalui Transitous.',
+  'transit.searchHint': 'Cari koneksi nyata dan tambahkan langsung ke hari itu.',
   'trip.confirm.deletePlaceNight': 'Ini juga menghapus penginapan yang dipesan di “{name}”.',
   'trip.confirm.deletePlaceBooked':
     'Ini juga menghapus penginapan yang dipesan di “{name}”, pemesanan “{booking}”, dan pengeluaran yang terkait.',

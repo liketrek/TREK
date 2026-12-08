@@ -245,7 +245,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'GTFS-feeds van de community. Gratis en zonder sleutel, met de beste dekking in Europa.',
   'admin.transitProvider.googleHint':
-    "Gebruikt de Google-sleutel hierboven, voor regio's zonder Transitous-data. Wordt per zoekopdracht afgerekend; zolang er geen sleutel is, wordt Transitous gebruikt.",
+    'Beantwoordt de ov-zoekopdracht met de Google-sleutel hierboven, afgerekend per zoekopdracht. Waar Google geen route vindt, antwoordt Transitous, net als zolang er geen sleutel is.',
   'admin.transitProvider.noKeyWarning':
     'Google is geselecteerd, maar er is geen Google-sleutel ingesteld; het ov-zoeken gebruikt nog steeds Transitous. Voeg hierboven een sleutel toe bij API-sleutels.',
   'admin.transitProvider.personalKeyWarning':

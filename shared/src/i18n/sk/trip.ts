@@ -101,7 +101,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Dĺžka trvania',
   'transit.transfersLabel': 'Prestupy',
   'transit.walkLabel': 'Chôdza',
-  'transit.searchHint': 'Vyhľadajte reálne spojenia a pridajte ich rovno do dňa — údaje cez Transitous.',
+  'transit.searchHint': 'Vyhľadajte reálne spojenia a pridajte ich rovno do dňa.',
   'trip.confirm.deletePlaceNight': 'Noc rezervovaná v „{name}“ zmizne spolu s miestom.',
   'trip.confirm.deletePlaceBooked':
     'Noc rezervovaná v „{name}“ zmizne spolu s miestom, vrátane rezervácie „{booking}“ a všetkých naviazaných výdavkov.',

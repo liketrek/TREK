@@ -96,7 +96,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Restid',
   'transit.transfersLabel': 'Byten',
   'transit.walkLabel': 'Gång',
-  'transit.searchHint': 'Sök verkliga förbindelser och lägg till dem direkt i dagen – data via Transitous.',
+  'transit.searchHint': 'Sök verkliga förbindelser och lägg till dem direkt i dagen.',
   'trip.confirm.deletePlaceNight': 'Då raderas även vistelsen som är bokad på ”{name}”.',
   'trip.confirm.deletePlaceBooked':
     'Då raderas även vistelsen som är bokad på ”{name}”, bokningen ”{booking}” och alla utgifter som hör till den.',

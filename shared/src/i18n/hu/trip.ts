@@ -98,8 +98,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Időtartam',
   'transit.transfersLabel': 'Átszállások',
   'transit.walkLabel': 'Gyaloglás',
-  'transit.searchHint':
-    'Keress valós összeköttetéseket, és add hozzá őket közvetlenül a naphoz – adatok a Transitous révén.',
+  'transit.searchHint': 'Keress valós összeköttetéseket, és add hozzá őket közvetlenül a naphoz.',
   'trip.confirm.deletePlaceNight': 'Ezzel a(z) „{name}” helyen foglalt szállás is törlődik.',
   'trip.confirm.deletePlaceBooked':
     'Ezzel a(z) „{name}” helyen foglalt szállás, a(z) „{booking}” foglalás és a hozzá kapcsolt kiadások is törlődnek.',

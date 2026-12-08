@@ -97,7 +97,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Durée',
   'transit.transfersLabel': 'Correspondances',
   'transit.walkLabel': 'Marche',
-  'transit.searchHint': 'Recherchez de vraies liaisons et ajoutez-les directement au jour — données via Transitous.',
+  'transit.searchHint': 'Recherchez de vraies liaisons et ajoutez-les directement au jour.',
   'trip.confirm.deletePlaceNight': 'Le séjour réservé à « {name} » sera également supprimé.',
   'trip.confirm.deletePlaceBooked':
     'Le séjour réservé à « {name} », la réservation « {booking} » et toute dépense liée seront également supprimés.',

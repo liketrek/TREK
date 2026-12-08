@@ -91,7 +91,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': '소요 시간',
   'transit.transfersLabel': '환승',
   'transit.walkLabel': '도보',
-  'transit.searchHint': '실제 연결편을 검색하고 바로 일정에 추가하세요 — 데이터 제공: Transitous.',
+  'transit.searchHint': '실제 연결편을 검색하고 바로 일정에 추가하세요.',
   'trip.confirm.deletePlaceNight': '“{name}”에 예약된 숙박도 함께 삭제됩니다.',
   'trip.confirm.deletePlaceBooked': '“{name}”에 예약된 숙박, 예약 “{booking}” 및 연결된 지출도 함께 삭제됩니다.',
   'trip.confirm.deletePlaceBookedSame': '“{name}”에 예약된 숙박과 그 예약, 연결된 지출도 함께 삭제됩니다.',

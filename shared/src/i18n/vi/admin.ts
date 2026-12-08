@@ -293,7 +293,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Nguồn GTFS cộng đồng. Miễn phí và không cần khóa, phủ sóng tốt nhất ở châu Âu.',
   'admin.transitProvider.googleHint':
-    'Dùng khóa Google ở trên, cho những khu vực Transitous không có dữ liệu. Tính phí theo mỗi lượt tìm kiếm; khi chưa đặt khóa thì vẫn dùng Transitous.',
+    'Trả lời tìm kiếm giao thông công cộng bằng khóa Google ở trên, tính phí theo mỗi lượt tìm kiếm. Khi Google không tìm thấy tuyến, Transitous sẽ trả lời thay, giống như khi chưa đặt khóa.',
   'admin.transitProvider.noKeyWarning':
     'Đã chọn Google, nhưng chưa cấu hình khóa Google; tìm kiếm giao thông vẫn dùng Transitous. Thêm khóa ở mục Khóa API phía trên.',
   'admin.transitProvider.personalKeyWarning':

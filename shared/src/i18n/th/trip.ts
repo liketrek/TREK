@@ -87,7 +87,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'ระยะเวลา',
   'transit.transfersLabel': 'การเปลี่ยนขบวน',
   'transit.walkLabel': 'เดิน',
-  'transit.searchHint': 'ค้นหาการเชื่อมต่อจริงและเพิ่มโดยตรงไปยังวัน — ข้อมูลผ่าน Transitous',
+  'transit.searchHint': 'ค้นหาการเชื่อมต่อจริงและเพิ่มโดยตรงไปยังวัน',
   'trip.confirm.deletePlaceNight': 'การดำเนินการนี้จะลบการพักที่จองไว้ที่ “{name}” ด้วย',
   'trip.confirm.deletePlaceBooked': 'การดำเนินการนี้จะลบการพักที่จองไว้ที่ “{name}” การจอง “{booking}” และค่าใช้จ่ายที่ผูกไว้ด้วย',
   'trip.confirm.deletePlaceBookedSame': 'การดำเนินการนี้จะลบการพักที่จองไว้ที่ “{name}” รวมถึงการจองและค่าใช้จ่ายที่ผูกไว้ด้วย',

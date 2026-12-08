@@ -274,7 +274,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': '社群 GTFS 資料來源。免費且免金鑰，在歐洲的涵蓋率最佳。',
   'admin.transitProvider.googleHint':
-    '使用上方的 Google 金鑰，涵蓋 Transitous 沒有資料的地區。依每次搜尋計費；未設定金鑰時仍使用 Transitous。',
+    '使用上方的 Google 金鑰回應大眾運輸搜尋，依每次搜尋計費。Google 找不到路線時改由 Transitous 回應，未設定金鑰時亦同。',
   'admin.transitProvider.noKeyWarning':
     '已選擇 Google，但尚未設定 Google 金鑰；大眾運輸搜尋仍在使用 Transitous。請在上方的 API 金鑰中新增金鑰。',
   'admin.transitProvider.personalKeyWarning':

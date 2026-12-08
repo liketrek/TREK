@@ -280,7 +280,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'コミュニティの GTFS フィード。無料でキー不要、ヨーロッパのカバー率が最も高い。',
   'admin.transitProvider.googleHint':
-    '上記の Google キーを使用し、Transitous にデータがない地域に対応します。検索ごとに課金されます。キーが未設定の間は Transitous を使用します。',
+    '公共交通の検索に上記の Google キーで応答し、検索ごとに課金されます。Google で経路が見つからない場合は、キーが未設定のときと同じく Transitous が代わりに応答します。',
   'admin.transitProvider.noKeyWarning':
     'Google が選択されていますが、Google キーが設定されていません。公共交通の検索は引き続き Transitous を使用します。上の「API キー」でキーを追加してください。',
   'admin.transitProvider.personalKeyWarning':

@@ -302,7 +302,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Κοινοτικές ροές GTFS. Δωρεάν και χωρίς κλειδί, με την καλύτερη κάλυψη στην Ευρώπη.',
   'admin.transitProvider.googleHint':
-    'Χρησιμοποιεί το παραπάνω κλειδί Google, για περιοχές χωρίς δεδομένα στο Transitous. Χρεώνεται ανά αναζήτηση, όσο δεν υπάρχει κλειδί, χρησιμοποιείται το Transitous.',
+    'Απαντά στην αναζήτηση συγκοινωνιών με το παραπάνω κλειδί Google, με χρέωση ανά αναζήτηση. Όπου το Google δεν βρίσκει διαδρομή, απαντά το Transitous, όπως και όσο δεν υπάρχει κλειδί.',
   'admin.transitProvider.noKeyWarning':
     'Έχει επιλεγεί το Google, αλλά δεν έχει ρυθμιστεί κλειδί Google, η αναζήτηση μέσων μεταφοράς εξακολουθεί να χρησιμοποιεί το Transitous. Προσθέστε κλειδί στα Κλειδιά API παραπάνω.',
   'admin.transitProvider.personalKeyWarning':

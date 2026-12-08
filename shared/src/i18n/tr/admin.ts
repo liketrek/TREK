@@ -298,7 +298,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': "Topluluk GTFS akışları. Ücretsiz ve anahtarsız, Avrupa'da en iyi kapsama.",
   'admin.transitProvider.googleHint':
-    "Transitous'un verisi olmayan bölgeler için yukarıdaki Google anahtarını kullanır. Arama başına ücretlendirilir; anahtar ayarlanmadığı sürece Transitous kullanılır.",
+    'Toplu taşıma aramasını yukarıdaki Google anahtarıyla yanıtlar, arama başına ücretlendirilir. Google rota bulamadığında, anahtar ayarlanmadığı sürece olduğu gibi Transitous yanıtlar.',
   'admin.transitProvider.noKeyWarning':
     'Google seçili, ancak yapılandırılmış bir Google anahtarı yok; toplu taşıma araması hâlâ Transitous kullanıyor. Yukarıdaki API Anahtarları bölümünden bir anahtar ekleyin.',
   'admin.transitProvider.personalKeyWarning':

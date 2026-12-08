@@ -92,7 +92,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Durada',
   'transit.transfersLabel': 'Transbords',
   'transit.walkLabel': 'A peu',
-  'transit.searchHint': 'Cerca connexions reals i afegeix-les directament al dia — dades via Transitous.',
+  'transit.searchHint': 'Cerca connexions reals i afegeix-les directament al dia.',
   'trip.loadingSteps.pack': 'Fent les maletes...',
   'trip.loadingSteps.road': 'Sortint de camí...',
   'trip.loadingSteps.arrive': 'Gairebé hi som...',

@@ -247,7 +247,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Community-GTFS-Feeds. Kostenlos und ohne Schlüssel, mit der besten Abdeckung in Europa.',
   'admin.transitProvider.googleHint':
-    'Nutzt den obigen Google-Schlüssel, für Regionen ohne Transitous-Daten. Wird pro Suche abgerechnet; solange kein Schlüssel gesetzt ist, wird Transitous verwendet.',
+    'Beantwortet die ÖPNV-Suche mit dem obigen Google-Schlüssel, abgerechnet pro Suche. Findet Google keine Verbindung, antwortet stattdessen Transitous, so wie solange kein Schlüssel gesetzt ist.',
   'admin.transitProvider.noKeyWarning':
     'Google ist ausgewählt, aber es ist kein Google-Schlüssel hinterlegt; die ÖPNV-Suche nutzt weiterhin Transitous. Trage oben unter API-Schlüssel einen Schlüssel ein.',
   'admin.transitProvider.personalKeyWarning':

@@ -232,7 +232,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.transitousHint':
     'Fluxos GTFS de la comunitat. Gratuït i sense clau, amb la millor cobertura a Europa.',
   'admin.transitProvider.googleHint':
-    "Utilitza la clau de Google anterior, per a regions sense dades a Transitous. Es factura per cerca: mentre no hi hagi clau s'utilitza Transitous.",
+    'Respon la cerca de transport públic amb la clau de Google anterior, facturada per cerca. On Google no troba cap ruta, respon Transitous, igual que mentre no hi hagi clau.',
   'admin.transitProvider.noKeyWarning':
     "Google està seleccionat, però no hi ha cap clau de Google configurada: la cerca de transport encara utilitza Transitous. Afegeix una clau a Claus d'API a dalt.",
   'admin.transitProvider.personalKeyWarning':

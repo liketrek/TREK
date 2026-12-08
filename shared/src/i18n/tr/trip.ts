@@ -97,7 +97,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Süre',
   'transit.transfersLabel': 'Aktarma',
   'transit.walkLabel': 'Yürüyüş',
-  'transit.searchHint': 'Gerçek bağlantıları ara ve doğrudan güne ekle — veriler Transitous üzerinden.',
+  'transit.searchHint': 'Gerçek bağlantıları ara ve doğrudan güne ekle.',
   'trip.confirm.deletePlaceNight': '“{name}” için ayrılan konaklama da silinir.',
   'trip.confirm.deletePlaceBooked':
     '“{name}” için ayrılan konaklama, “{booking}” rezervasyonu ve ona bağlı tüm harcamalar da silinir.',

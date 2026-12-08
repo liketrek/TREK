@@ -293,7 +293,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': 'Community GTFS feeds. Free and keyless, with the best coverage in Europe.',
   'admin.transitProvider.googleHint':
-    'Uses the Google API key above, for regions Transitous has no data for. Billed per search; Transitous is used while no key is set.',
+    'Answers transit search with the Google API key above, billed per search. Where Google finds no route, Transitous answers instead, as it does while no key is set.',
   'admin.transitProvider.noKeyWarning':
     'Google is selected, but no Google API key is configured; transit search is still using Transitous. Add a key under API Keys above.',
   'admin.transitProvider.personalKeyWarning':

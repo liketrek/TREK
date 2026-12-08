@@ -835,7 +835,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': 'ฟีด GTFS จากชุมชน ฟรีและไม่ต้องใช้คีย์ โดยครอบคลุมยุโรปได้ดีที่สุด',
   'admin.transitProvider.googleHint':
-    'ใช้คีย์ Google API ด้านบนสำหรับภูมิภาคที่ Transitous ไม่มีข้อมูล คิดค่าบริการต่อการค้นหา; จะใช้ Transitous เมื่อยังไม่ได้ตั้งค่าคีย์',
+    'ตอบการค้นหาขนส่งสาธารณะด้วยคีย์ Google API ด้านบน คิดค่าบริการต่อการค้นหา หาก Google ไม่พบเส้นทาง Transitous จะตอบแทน เช่นเดียวกับเมื่อยังไม่ได้ตั้งค่าคีย์',
   'admin.transitProvider.noKeyWarning':
     'เลือก Google แล้ว แต่ยังไม่ได้ตั้งค่าคีย์ Google API; การค้นหาการขนส่งยังใช้ Transitous อยู่ เพิ่มคีย์ในส่วนคีย์ API ด้านบน',
   'admin.transitProvider.personalKeyWarning':

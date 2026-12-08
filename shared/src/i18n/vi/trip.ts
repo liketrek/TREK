@@ -91,7 +91,7 @@ const trip: TranslationStrings = {
   'transit.durationLabel': 'Thời lượng',
   'transit.transfersLabel': 'Chuyển tuyến',
   'transit.walkLabel': 'Đi bộ',
-  'transit.searchHint': 'Tìm các kết nối thực tế và thêm thẳng vào ngày — dữ liệu qua Transitous.',
+  'transit.searchHint': 'Tìm các kết nối thực tế và thêm thẳng vào ngày.',
   'trip.confirm.deletePlaceNight': 'Thao tác này cũng xóa chỗ lưu trú đã đặt tại “{name}”.',
   'trip.confirm.deletePlaceBooked':
     'Thao tác này cũng xóa chỗ lưu trú đã đặt tại “{name}”, đặt chỗ “{booking}” và mọi chi phí liên quan.',

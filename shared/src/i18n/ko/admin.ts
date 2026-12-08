@@ -283,7 +283,7 @@ const admin: TranslationStrings = {
   'admin.transitProvider.google': 'Google',
   'admin.transitProvider.transitousHint': '커뮤니티 GTFS 피드. 무료이며 키가 필요 없고 유럽 커버리지가 가장 좋습니다.',
   'admin.transitProvider.googleHint':
-    '위의 Google 키를 사용하여 Transitous에 데이터가 없는 지역을 처리합니다. 검색당 과금되며, 키가 없으면 Transitous를 사용합니다.',
+    '위의 Google 키로 대중교통 검색에 응답하며, 검색당 과금됩니다. Google이 경로를 찾지 못하면 키가 없을 때처럼 Transitous가 대신 응답합니다.',
   'admin.transitProvider.noKeyWarning':
     'Google이 선택되었지만 Google 키가 설정되지 않았습니다; 대중교통 검색은 여전히 Transitous를 사용합니다. 위의 API 키에서 키를 추가하세요.',
   'admin.transitProvider.personalKeyWarning':
