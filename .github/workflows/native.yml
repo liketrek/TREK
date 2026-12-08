@@ -129,7 +129,7 @@ jobs:
         working-directory: client
         run: npm run cap:sync -- ios
 
-      # Capacitor's xcframeworks come from GitHub release downloads, which answer
+      # Swift packages and binary artifacts come from GitHub downloads, which answer
       # 504 now and then; SwiftPM then reports the half-written file as "already
       # exists in file system". Resolve on a clean artifact cache, a few times
       # with growing pauses, before the build needs the packages.
@@ -215,12 +215,22 @@ jobs:
       - name: Install
         run: npm ci --workspace=shared --workspace=client
 
+      # Since Capacitor 9 the plugins resolve Capacitor through the link the
+      # sync writes into CapApp-SPM, and their manifests only point at it once
+      # the sync has run.
+      - name: Build shared
+        run: npm run build --workspace=shared
+
+      - name: Sync the Capacitor packages into the shell
+        working-directory: client
+        run: npm run cap:sync -- ios
+
       - name: Make sure a watchOS simulator runtime is there
         run: |
           xcrun simctl list runtimes | grep -q watchOS || xcodebuild -downloadPlatform watchOS
           xcrun simctl list runtimes
 
-      # Capacitor's xcframeworks come from GitHub release downloads, which answer
+      # Swift packages and binary artifacts come from GitHub downloads, which answer
       # 504 now and then; SwiftPM then reports the half-written file as "already
       # exists in file system". Resolve on a clean artifact cache, a few times
       # with growing pauses, before the build needs the packages.
