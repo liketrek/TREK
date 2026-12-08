@@ -284,6 +284,27 @@ describe('paintGlobe: regions', () => {
     expect(at(303)).toEqual({ i: 303, color: CLEAR });
   });
 
+  it('FE-ATLAS2-PAINT-013b: the time scrubber hides the visited regions of a country not yet visited that year', () => {
+    const regions = { US: [region('US-CA', 'California', 'visited')] };
+    const options = {
+      countries: [US],
+      regionIndex: { US: [feat({ code: 'US-CA', name: 'California' })] },
+      regionBase: { US: 40 },
+      loadedRegions: ['US:r0'],
+    };
+    const rows = data([country('US', { firstVisit: '2022-05-01' })]);
+
+    const before = fakeEngine(options);
+    paintGlobe(before.engine, input({ year: 2018, regions, regionView: true, data: rows }));
+    expect(before.at(40)?.color).toEqual(CLEAR);
+    expect(before.at(0)).toEqual({ i: 0, color: CLEAR, fx: [0, 0, 255, 0] });
+
+    const after = fakeEngine(options);
+    paintGlobe(after.engine, input({ year: 2022, regions, regionView: true, data: rows }));
+    expect(after.at(40)?.color).toEqual([...lighten(countryColor('USA'), 0.18), 245]);
+    expect(after.at(0)?.fx?.[3]).toBe(255);
+  });
+
   it('FE-ATLAS2-PAINT-014: planned regions show with the switch on and hatch as a wish otherwise', () => {
     const features = [feat({ code: 'US-TX', name: 'Texas' }), feat({ code: 'US-WA', name: 'Washington' })];
     const regions = { US: [region('US-TX', 'Texas', 'planned')] };

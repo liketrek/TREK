@@ -149,6 +149,11 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
   // regions stand out (the spare fx channel tells the shader); in the regions view, also zoomed out.
   const withVisitedRegions = new Set(regionViewCountries(input.regions));
   const byRegions = input.regionView ? withVisitedRegions : new Set<string>();
+  const visitYear = (a2: string | null | undefined): number | null => {
+    const first = a2 ? byCode.get(a2)?.firstVisit : null;
+    return first ? Number(first.slice(0, 4)) : null;
+  };
+  const visitedBy = (year: number | null) => input.year === null || (year !== null && year <= input.year);
 
   m.countries.forEach((c, i) => {
     const a2 = c.a2;
@@ -156,9 +161,9 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
     const reveal = a2 ? Math.round((Math.max(0, order.indexOf(a2)) / Math.max(1, order.length)) * 255) : 0;
     const row = a2 ? byCode.get(a2) : undefined;
     const status = row ? countryStatus(row) : null;
-    const year = row?.firstVisit ? Number(row.firstVisit.slice(0, 4)) : null;
-    const inYear = input.year === null || (year !== null && year <= input.year);
-    const marked = !!a2 && withVisitedRegions.has(a2);
+    const year = visitYear(a2);
+    const inYear = visitedBy(year);
+    const marked = !!a2 && withVisitedRegions.has(a2) && inYear;
     const fx: [number, number, number, number] = [0, reveal, hasRegions ? 255 : 0, marked ? 255 : 0];
     if (status === 'visited' && inYear) {
       const hex =
@@ -187,6 +192,7 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
     const rows = input.regions[a2] ?? [];
     const country = m.countries.find((c) => c.a2 === a2);
     const countryHex = country ? countryColor(country.a3) : STATUS_VISITED;
+    const inYear = visitedBy(visitYear(a2));
     const codes = new Map<string, AtlasRegionRow>();
     const names = new Map<string, AtlasRegionRow>();
     for (const row of rows) {
@@ -198,8 +204,9 @@ export function paintGlobe(engine: GlobeEngine, input: GlobePaintInput): void {
         (f.code ? codes.get(f.code) : undefined) ??
         names.get(normalizeRegionName(f.name ?? '')) ??
         (f.nameEn ? names.get(normalizeRegionName(f.nameEn)) : undefined);
-      const visited = row && (row.status ?? 'visited') === 'visited';
-      const planned = row && !visited && input.showPlanned;
+      const visitedRow = row && (row.status ?? 'visited') === 'visited';
+      const visited = visitedRow && inYear;
+      const planned = row && !visitedRow && input.showPlanned;
       if (visited) r.setStatus(base + j, [...lighten(countryHex, 0.18), 245]);
       else if (planned) r.setStatus(base + j, [...rgbToBytes(hexToRgb(PLANNED)), 110]);
       else if (f.code && wishRegions.has(f.code))
