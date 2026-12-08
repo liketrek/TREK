@@ -1,4 +1,4 @@
-// FE-JRN-DAY-RECORDING-BTN-001 to FE-JRN-DAY-RECORDING-BTN-005
+// FE-JRN-DAY-RECORDING-BTN-001 to FE-JRN-DAY-RECORDING-BTN-006
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { buildRecordedDay } from '../../../tests/helpers/journeyRecording';
@@ -57,5 +57,29 @@ describe('JourneyDayRecordingButton', () => {
   it('FE-JRN-DAY-RECORDING-BTN-005: nothing kept and nothing to offer draws nothing', () => {
     renderButton();
     expect(screen.queryByTestId('journey-day-recording')).toBeNull();
+  });
+  it('FE-JRN-DAY-RECORDING-BTN-006: a day kept from Dawarich and from a GPX file shows the file route the map draws', async () => {
+    const onRemove = vi.fn();
+    const onOpen = renderButton({
+      day: buildRecordedDay({ provisional: true }),
+      gpx: {
+        day: buildRecordedDay({ id: 4, source: 'gpx', stats: { ...buildRecordedDay().stats, distanceMeters: 4200 } }),
+        canImport: true,
+        busy: false,
+        onImport: vi.fn(),
+        onRemove,
+      },
+    });
+    const button = screen.getByTestId('journey-day-recording');
+    expect(button).toHaveTextContent('4.2 km');
+    expect(button.getAttribute('aria-label')).toMatch(/GPX$/);
+    expect(button.querySelector('.bg-warning')).not.toBeNull();
+    await userEvent.click(button);
+    await userEvent.click(screen.getByText('Remove route'));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    await userEvent.click(button);
+    expect(screen.queryByText('Take over recording')).toBeNull();
+    await userEvent.click(screen.getByText('Recording of May 14'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });

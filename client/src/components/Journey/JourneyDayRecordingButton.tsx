@@ -86,6 +86,21 @@ export default function JourneyDayRecordingButton({
     return { distance, label: kept.provisional ? `${text} ${t('journey.recording.keptRunning')}` : text };
   };
 
+  // The map draws the file's route when a day keeps both (oneRecordingPerDay), so the header follows it.
+  if (gpx?.day) {
+    return (
+      <GpxRecordingPill
+        gpx={gpx}
+        detail={keptLabel(gpx.day)}
+        canImport={canImportGpx}
+        fileInput={fileInput}
+        pickFile={pickFile}
+        dawarichDay={day}
+        onOpenDawarich={day && canEdit ? onOpen : undefined}
+      />
+    );
+  }
+
   if (day) {
     const { distance, label } = keptLabel(day);
     return (
@@ -104,18 +119,6 @@ export default function JourneyDayRecordingButton({
           {day.provisional && <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />}
         </button>
       </Tooltip>
-    );
-  }
-
-  if (gpx?.day) {
-    return (
-      <GpxRecordingPill
-        gpx={gpx}
-        detail={keptLabel(gpx.day)}
-        canImport={canImportGpx}
-        fileInput={fileInput}
-        pickFile={pickFile}
-      />
     );
   }
 
@@ -199,17 +202,44 @@ function GpxRecordingPill({
   canImport,
   fileInput,
   pickFile,
+  dawarichDay,
+  onOpenDawarich,
 }: {
   gpx: DayGpx;
   detail: { distance: string; label: string };
   canImport: boolean;
   fileInput: React.ReactNode;
   pickFile: () => void;
+  dawarichDay?: JourneyRecordedDay;
+  onOpenDawarich?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const menu = useContextMenu();
   const { distance, label } = detail;
-  const actionable = canImport && !gpx.busy;
+  const fileActions = canImport && !gpx.busy;
+  const items = [
+    ...(fileActions
+      ? [
+          { label: t('journey.recording.replace'), icon: RefreshCw, onClick: pickFile },
+          { label: t('journey.recording.remove'), icon: Trash2, onClick: gpx.onRemove, danger: true },
+        ]
+      : []),
+    ...(onOpenDawarich && dawarichDay
+      ? [
+          {
+            label: t('journey.recording.takeOverDay', {
+              date: new Date(`${dawarichDay.date}T00:00:00`).toLocaleDateString(locale, {
+                day: 'numeric',
+                month: 'long',
+              }),
+            }),
+            icon: Route,
+            onClick: onOpenDawarich,
+          },
+        ]
+      : []),
+  ];
+  const actionable = items.length > 0;
   const full = `${label} ${t('journey.recording.gpx.source')}`;
   return (
     <>
@@ -217,19 +247,7 @@ function GpxRecordingPill({
       <Tooltip label={full} placement="top" disabled={!!menu.menu}>
         <button
           type="button"
-          onClick={
-            actionable
-              ? (e) =>
-                  menu.open(
-                    e,
-                    [
-                      { label: t('journey.recording.replace'), icon: RefreshCw, onClick: pickFile },
-                      { label: t('journey.recording.remove'), icon: Trash2, onClick: gpx.onRemove, danger: true },
-                    ],
-                    true
-                  )
-              : undefined
-          }
+          onClick={actionable ? (e) => menu.open(e, items, true) : undefined}
           aria-disabled={!actionable}
           aria-label={full}
           aria-haspopup={actionable ? 'menu' : undefined}
@@ -239,6 +257,7 @@ function GpxRecordingPill({
         >
           <FileUp size={12} strokeWidth={2.4} aria-hidden="true" />
           {distance}
+          {dawarichDay?.provisional && <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />}
         </button>
       </Tooltip>
       <ContextMenu menu={menu.menu} onClose={menu.close} />
