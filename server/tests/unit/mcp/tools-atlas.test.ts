@@ -160,6 +160,19 @@ describe('Tool: create_bucket_list_item', () => {
     });
   });
 
+  it('stores a region whose bundled code is longer than an ISO one (#3323)', async () => {
+    const { user } = await makeUser(orm);
+    await withHarness(user.id, async (h) => {
+      const result = parseToolResult(
+        await h.client.callTool({
+          name: 'create_bucket_list_item',
+          arguments: { name: 'Nakhchivan', country_code: 'AZ', region_code: 'az-nakhchivanautonomousrepublic' },
+        }),
+      ) as { item: { region_code: string | null } };
+      expect(result.item.region_code).toBe('AZ-NAKHCHIVANAUTONOMOUSREPUBLIC');
+    });
+  });
+
   it('creates a bucket list item with all fields', async () => {
     const { user } = await makeUser(orm);
     await withHarness(user.id, async (h) => {

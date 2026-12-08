@@ -555,9 +555,14 @@ function normalizeAdm1(geo, a3, countryName) {
       // stable, unique-per-country id from the region name so each region is independently
       // markable.
       const raw = f.properties?.shapeISO || '';
+      // Now and then the country part of a real code is wrong (South Dakota came as
+      // "SU-SD"), and a region whose code does not start with its country's cannot be
+      // wished for (#3323), so the subdivision part goes under the region's own country.
+      const iso = /^[A-Za-z]{2}-([A-Za-z0-9]+)$/.exec(raw);
+      const own = iso && a2 ? `${a2}-${iso[1]}` : raw;
       let code;
-      if (/^[A-Za-z]{2}-[A-Za-z0-9]+$/.test(raw) && !used.has(raw)) {
-        code = raw;
+      if (iso && !used.has(own)) {
+        code = own;
         used.add(code);
       } else if (a2) {
         code = uniq(`${a2}-${name.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'RGN'}`);

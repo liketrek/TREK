@@ -3,16 +3,21 @@
  * Covers ATLAS-001 to ATLAS-008.
  */
 import { buildApp } from '../../src/bootstrap';
+import { HiddenRegions } from '../../src/db/entities/HiddenRegions.entity';
 import { PlaceRegions } from '../../src/db/entities/PlaceRegions.entity';
+import { VisitedRegions } from '../../src/db/entities/VisitedRegions.entity';
+import { Migration20200101046670_south_dakota_keeps_its_own_country_code } from '../../src/db/migrations/Migration20200101046670_south_dakota_keeps_its_own_country_code';
 import { authCookie } from '../helpers/auth';
+import { markRegionVisited } from '../helpers/factories/atlas';
 import type { FactoryOrm } from '../helpers/factories/context';
 import { makePlace } from '../helpers/factories/places';
-import { findRow } from '../helpers/factories/rows';
+import { findRow, findRows, insertRow } from '../helpers/factories/rows';
 import { makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
 import { resetDatabase } from '../helpers/reset-database';
 import { resetRateLimits } from '../helpers/test-db';
 import { MikroORM } from '@mikro-orm/core';
+import { AbstractSqlDriver } from '@mikro-orm/sql';
 import type { INestApplication } from '@nestjs/common';
 
 import type { Application } from 'express';
@@ -621,5 +626,67 @@ describe('A place that moves takes its Atlas country with it (#2527)', () => {
     expect(put.status).toBe(200);
 
     expect(await readRegion(place.id)).toEqual(cached);
+  });
+});
+
+describe('Every region the map shows can be wished for (#3323)', () => {
+  it('ATLAS-REGION-001: POST /bucket-list takes a region code derived from its name', async () => {
+    const { user } = await makeUser(orm());
+
+    const codes = [
+      ['GB', 'GB-COUNTYDURHAM'],
+      ['AZ', 'AZ-NAKHCHIVANAUTONOMOUSREPUBLIC'],
+      ['SC', 'SC-GRANDANSE-2'],
+      ['US', 'US-SD'],
+    ];
+    const answers = await Promise.all(
+      codes.map(([country_code, region_code]) =>
+        request(app)
+          .post('/api/addons/atlas/bucket-list')
+          .set('Cookie', authCookie(user.id))
+          .send({ name: region_code, country_code, region_code }),
+      ),
+    );
+    answers.forEach((res, i) => {
+      expect(res.status, codes[i][1]).toBe(201);
+      expect(res.body.item.region_code).toBe(codes[i][1]);
+    });
+  });
+
+  it('ATLAS-REGION-002: South Dakota moves from SU-SD to US-SD without duplicating a row', async () => {
+    const { user: alone } = await makeUser(orm());
+    const { user: both } = await makeUser(orm());
+    const southDakota = { region_name: 'South Dakota', country_code: 'US' };
+    await markRegionVisited(orm(), alone.id, { ...southDakota, region_code: 'SU-SD' });
+    await markRegionVisited(orm(), both.id, { ...southDakota, region_code: 'SU-SD' });
+    await markRegionVisited(orm(), both.id, { ...southDakota, region_code: 'US-SD' });
+    await insertRow(orm(), HiddenRegions, { user: alone.id, region_code: 'SU-SD', country_code: 'US' });
+    await insertRow(orm(), HiddenRegions, { user: both.id, region_code: 'SU-SD', country_code: 'US' });
+    await insertRow(orm(), HiddenRegions, { user: both.id, region_code: 'US-SD', country_code: 'US' });
+    const trip = await makeTrip(orm(), alone.id);
+    const place = await makePlace(orm(), trip.id, { name: 'Mount Rushmore', lat: 43.88, lng: -103.46 });
+    await insertRow(orm(), PlaceRegions, { place: place.id, ...southDakota, region_code: 'SU-SD' });
+
+    const driver = nestApp.get(MikroORM).em.getDriver();
+    if (!(driver instanceof AbstractSqlDriver)) throw new Error('Expected a SQL driver');
+    const migration = new Migration20200101046670_south_dakota_keeps_its_own_country_code(
+      driver,
+      nestApp.get(MikroORM).config,
+    );
+    // up() only queues its statements; the migrator runs them, so this does too.
+    migration.up();
+    await migration
+      .getQueries()
+      .reduce<Promise<unknown>>((done, query) => done.then(() => migration.execute(query)), Promise.resolve());
+
+    const visited = async (userId: number) =>
+      (await findRows(orm(), VisitedRegions, { user: userId })).map((r) => r.region_code);
+    const hidden = async (userId: number) =>
+      (await findRows(orm(), HiddenRegions, { user: userId })).map((r) => r.region_code);
+    expect(await visited(alone.id)).toEqual(['US-SD']);
+    expect(await visited(both.id)).toEqual(['US-SD']);
+    expect(await hidden(alone.id)).toEqual(['US-SD']);
+    expect(await hidden(both.id)).toEqual(['US-SD']);
+    expect((await findRow(orm(), PlaceRegions, { place: place.id }))?.region_code).toBe('US-SD');
   });
 });

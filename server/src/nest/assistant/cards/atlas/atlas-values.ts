@@ -1,4 +1,5 @@
 import { blockText, clipped, finite, recordOf } from '../card-values';
+import { isAtlasRegionCode } from '@trek/shared';
 import type { AtlasBucketEntry, VisitStatus } from '@trek/shared';
 
 /**
@@ -10,7 +11,6 @@ import type { AtlasBucketEntry, VisitStatus } from '@trek/shared';
  */
 
 const COUNTRY = /^[A-Z]{2}$/;
-const REGION = /^[A-Z]{2}-[A-Z0-9]{1,8}$/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
 const TARGET = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 const MAX_COUNT = 1_000_000;
@@ -21,10 +21,10 @@ export function countryCodeOf(value: unknown): string | null {
   return COUNTRY.test(code) ? code : null;
 }
 
-/** A region code as a card holds it: ISO 3166-2 in upper case, else null. */
+/** A region code as a card holds it: as the atlas stores it, in upper case, else null. */
 export function regionCodeOf(value: unknown): string | null {
   const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
-  return REGION.test(code) ? code : null;
+  return isAtlasRegionCode(code) ? code : null;
 }
 
 /** The day of a date or a timestamp as `YYYY-MM-DD`, else null. */

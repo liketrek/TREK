@@ -16,7 +16,7 @@ import { AddonsService } from '../addons/addons.service';
 import { readAfterWrite, regionsVisitedOf, standingOf } from './atlas-standing.helpers';
 import { AtlasWritesService } from './atlas-writes.service';
 import { AtlasService, BucketItemExistsError } from './atlas.service';
-import { idSchema } from '@trek/shared';
+import { atlasRegionCodeInputSchema, idSchema } from '@trek/shared';
 
 import { z } from 'zod';
 
@@ -111,9 +111,7 @@ export class AtlasMcp {
       // "same place, different date" case the report calls for was unreachable.
       // update_bucket_list_item has had the field all along.
       target_date: z.string().nullable().optional().describe('When you plan to go, e.g. "2027-05"'),
-      region_code: z
-        .string()
-        .regex(/^[A-Za-z]{2}-[A-Za-z0-9]{1,8}$/)
+      region_code: atlasRegionCodeInputSchema
         .optional()
         .describe(
           'ISO 3166-2 code of a state or province on the wish list, e.g. "US-CA"; needs country_code and has to belong to it. Hatches that region on the Atlas map',

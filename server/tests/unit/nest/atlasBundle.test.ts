@@ -1,3 +1,7 @@
+import { regionCodeOf } from '../../../src/nest/assistant/cards/atlas/atlas-values';
+import { bucketRegionCode } from '../../../src/nest/atlas/atlas.service';
+import { atlasRegionCodeInputSchema, atlasRegionCodeSchema, createBucketItemRequestSchema } from '@trek/shared';
+
 import fs from 'fs';
 import path from 'path';
 import { describe, it, expect } from 'vitest';
@@ -181,5 +185,83 @@ describe('Atlas admin1 region bundle (#1217)', () => {
     expect(names).not.toContain('Guangzhou Province');
     expect(cn.some((f) => f.properties.iso_3166_2 === 'CN-GUANGDONGPROVINCE')).toBe(true);
     expect(cn.some((f) => f.properties.iso_3166_2 === 'CN-GUANGZHOUPROVINCE')).toBe(false);
+  });
+
+  /*
+   * Where a region has no ISO 3166-2 code the builder derives one from its name, so the
+   * bundle holds codes like GB-COUNTYDURHAM, AZ-NAKHCHIVANAUTONOMOUSREPUBLIC and, for a
+   * repeated name, SC-GRANDANSE-2. Every check of a region code held them to a suffix of
+   * at most eight characters, so the map offered regions the bucket list then refused
+   * with a 400 (#3323). Each check has to take every code the map can show.
+   */
+  it('ATLAS-BUNDLE-012: every bundled region code passes every region code check (#3323)', () => {
+    const refused = (check: (code: string, country: string) => boolean) =>
+      features
+        .filter((f) => f.properties.iso_a2)
+        .map((f) => f.properties)
+        .filter((p) => !check(p.iso_3166_2, p.iso_a2 as string))
+        .map((p) => p.iso_3166_2);
+
+    expect(features.length).toBeGreaterThan(3000);
+    expect(
+      refused(
+        (code, country) =>
+          createBucketItemRequestSchema.safeParse({ name: 'Wish', country_code: country, region_code: code }).success,
+      ),
+      'bucket list request',
+    ).toEqual([]);
+    expect(
+      refused(
+        (code, country) =>
+          createBucketItemRequestSchema.safeParse({
+            name: 'Wish',
+            country_code: country.toLowerCase(),
+            region_code: code.toLowerCase(),
+          }).success,
+      ),
+      'bucket list request in lower case',
+    ).toEqual([]);
+    expect(
+      refused((code) => atlasRegionCodeInputSchema.safeParse(code).success),
+      'MCP create_bucket_list_item',
+    ).toEqual([]);
+    expect(
+      refused((code) => atlasRegionCodeSchema.safeParse(code).success),
+      'assistant atlas cards',
+    ).toEqual([]);
+    expect(
+      refused((code, country) => bucketRegionCode(code, country) === code),
+      'stored bucket region',
+    ).toEqual([]);
+    expect(
+      refused((code) => regionCodeOf(code) === code),
+      'assistant card reader',
+    ).toEqual([]);
+  });
+
+  it('ATLAS-BUNDLE-013: the region code checks still refuse what is no region code (#3323)', () => {
+    const junk = [
+      'DE',
+      'DE-',
+      '-BY',
+      'DE BY',
+      'DE-BY;DROP',
+      'DE--BY',
+      'DE-BY-',
+      'D1-BY',
+      'DE-BAYERN!',
+      `DE-${'X'.repeat(62)}`,
+    ];
+    for (const code of junk) {
+      expect(
+        createBucketItemRequestSchema.safeParse({ name: 'Wish', country_code: 'DE', region_code: code }).success,
+        code,
+      ).toBe(false);
+      expect(atlasRegionCodeInputSchema.safeParse(code).success, code).toBe(false);
+      expect(atlasRegionCodeSchema.safeParse(code).success, code).toBe(false);
+      expect(bucketRegionCode(code, 'DE'), code).toBeNull();
+      expect(regionCodeOf(code), code).toBeNull();
+    }
+    expect(bucketRegionCode(`DE-${'X'.repeat(61)}`, 'DE')).toBe(`DE-${'X'.repeat(61)}`);
   });
 });

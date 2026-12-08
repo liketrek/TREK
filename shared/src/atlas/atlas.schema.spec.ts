@@ -1,6 +1,7 @@
 import {
   markRegionRequestSchema,
   createBucketItemRequestSchema,
+  isAtlasRegionCode,
   regionGeoSchema,
   regionGeoParamsSchema,
   visitStatusSchema,
@@ -47,6 +48,23 @@ describe('createBucketItemRequestSchema', () => {
     expect(createBucketItemRequestSchema.safeParse({ name: 'Berlin', region_code: 'DE-BE' }).success).toBe(false);
     expect(
       createBucketItemRequestSchema.safeParse({ name: 'X', country_code: 'DE', region_code: 'not a code' }).success,
+    ).toBe(false);
+  });
+
+  it('accepts the long and numbered codes the bundled regions carry (#3323)', () => {
+    for (const code of ['GB-COUNTYDURHAM', 'AZ-NAKHCHIVANAUTONOMOUSREPUBLIC', 'SC-GRANDANSE-2']) {
+      const country = code.slice(0, 2);
+      expect(
+        createBucketItemRequestSchema.safeParse({ name: 'X', country_code: country, region_code: code }).success,
+        code,
+      ).toBe(true);
+      expect(isAtlasRegionCode(code), code).toBe(true);
+    }
+    expect(isAtlasRegionCode('gb-countydurham')).toBe(false);
+    expect(isAtlasRegionCode(`GB-${'X'.repeat(62)}`)).toBe(false);
+    expect(
+      createBucketItemRequestSchema.safeParse({ name: 'X', country_code: 'GB', region_code: `GB-${'X'.repeat(62)}` })
+        .success,
     ).toBe(false);
   });
 

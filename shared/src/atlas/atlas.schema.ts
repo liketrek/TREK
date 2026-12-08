@@ -15,6 +15,28 @@ import { z } from 'zod';
 
 const open = z.record(z.string(), z.unknown());
 
+/**
+ * A region code as the atlas stores it: the country's ISO 3166-1 alpha-2 code, a dash and
+ * the region's own part, upper case ("DE-BY", "US-CA"). Where a region has no ISO 3166-2
+ * code, the bundled boundaries derive one from its name, so that part can be long
+ * ("GB-COUNTYDURHAM", "AZ-NAKHCHIVANAUTONOMOUSREPUBLIC") and a repeated name ends in a
+ * number ("SC-GRANDANSE-2"). Every check of a region code goes through these, so each one
+ * takes every code the map can show (#3323).
+ */
+export const ATLAS_REGION_CODE_MAX_LENGTH = 64;
+export const ATLAS_REGION_CODE_PATTERN = /^[A-Z]{2}-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+
+/** Whether `code` is a region code as the atlas stores it, upper case included. */
+export function isAtlasRegionCode(code: string): boolean {
+  return code.length <= ATLAS_REGION_CODE_MAX_LENGTH && ATLAS_REGION_CODE_PATTERN.test(code);
+}
+
+/** A region code as a request may send it, in any case. */
+export const atlasRegionCodeInputSchema = z
+  .string()
+  .max(ATLAS_REGION_CODE_MAX_LENGTH)
+  .regex(new RegExp(ATLAS_REGION_CODE_PATTERN.source, 'i'));
+
 export const markRegionRequestSchema = z.object({
   name: z.string().min(1),
   country_code: z.string().min(1),
@@ -31,12 +53,7 @@ export const createBucketItemRequestSchema = z
     target_date: z.string().nullable().optional(),
     // A state or province wished for (#1901), ISO 3166-2 like "DE-BY". It belongs to
     // the item's country, so it comes with one and starts with it.
-    region_code: z
-      .string()
-      .max(12)
-      .regex(/^[A-Za-z]{2}-[A-Za-z0-9]{1,8}$/)
-      .nullable()
-      .optional(),
+    region_code: atlasRegionCodeInputSchema.nullable().optional(),
   })
   .refine(
     (b) =>

@@ -1,4 +1,4 @@
-import { visitStatusSchema } from '../../atlas/atlas.schema';
+import { ATLAS_REGION_CODE_MAX_LENGTH, ATLAS_REGION_CODE_PATTERN, visitStatusSchema } from '../../atlas/atlas.schema';
 import { idSchema } from '../../common/primitives.schema';
 import { cardCountSchema, cardDateSchema, cardText } from './card-parts';
 
@@ -7,8 +7,8 @@ import { z } from 'zod';
 /** ISO 3166-1 alpha-2 in upper case: the only code a flag and a country name are drawn from. */
 export const atlasCountryCodeSchema = z.string().regex(/^[A-Z]{2}$/);
 
-/** ISO 3166-2 as the atlas stores a region ("DE-BY", "US-CA"). */
-export const atlasRegionCodeSchema = z.string().regex(/^[A-Z]{2}-[A-Z0-9]{1,8}$/);
+/** A region code as the atlas stores it ("DE-BY", "US-CA", "GB-COUNTYDURHAM"). */
+export const atlasRegionCodeSchema = z.string().max(ATLAS_REGION_CODE_MAX_LENGTH).regex(ATLAS_REGION_CODE_PATTERN);
 
 /** A counter a change moves. `after` is null when the user's trips decide it, known once the change is applied. */
 export const atlasTallySchema = z.object({ before: cardCountSchema, after: cardCountSchema.nullable() });

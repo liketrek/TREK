@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { MikroORM } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { CONTINENT_MAP, strongerVisitStatus, todayUtc, tripVisitStatus, VisitStatus } from '@trek/shared';
-import type { AtlasLocateResponse } from '@trek/shared';
+import { isAtlasRegionCode, type AtlasLocateResponse } from '@trek/shared';
 import { UnitOfWork } from '../database/unit-of-work';
 import { withRequestContext } from '../database/request-context';
 import { BucketList } from '../../db/entities/BucketList.entity';
@@ -125,7 +125,7 @@ function blankToNull(value: string | null | undefined): string | null {
  */
 export function bucketRegionCode(region: string | null | undefined, country: string | null): string | null {
   const code = blankToNull(region)?.toUpperCase() ?? null;
-  if (!code || !country || !/^[A-Z]{2}-[A-Z0-9]{1,8}$/.test(code)) return null;
+  if (!code || !country || !isAtlasRegionCode(code)) return null;
   return code.startsWith(`${country.toUpperCase()}-`) ? code : null;
 }
 
