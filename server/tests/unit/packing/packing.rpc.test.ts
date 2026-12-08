@@ -11,6 +11,7 @@ import type { UsersRepository } from '../../../src/db/repositories/Users.reposit
 import { PluginGuards } from '../../../src/nest-rpc/plugin-guards.service';
 import { createTestPluginRegistry } from '../../../src/nest-rpc/rpc-kit/testing';
 import type { AddonsService } from '../../../src/nest/addons/addons.service';
+import { DomainError } from '../../../src/nest/common/domain-error';
 import { PackingModule } from '../../../src/nest/packing/packing.module';
 import { PackingRpc } from '../../../src/nest/packing/packing.rpc';
 import { PackingService } from '../../../src/nest/packing/packing.service';
@@ -352,6 +353,45 @@ describe('PackingRpc keeps private items off the room (#858)', () => {
       ['packing:created', undefined],
       ['packing:updated', undefined],
     ]);
+  });
+
+  it('PACKING-RPC-013b a private item handed to another owner leaves the old one, then reaches its viewers (#3321)', async () => {
+    const f = build({
+      before: { id: 70, is_private: 1, owner_id: 42 },
+      updated: { id: 70, is_private: 1, owner_id: 7, recipients: [{ user_id: 9 }] },
+    });
+    await f
+      .host('db:write:packing')
+      .dispatch(req('packing.update', { tripId: 1, itemId: 70, input: { owner_id: 7 } }), 42);
+    expect(fanout(f.realtime)).toEqual([
+      ['packing:deleted', undefined],
+      ['packing:created', 7],
+      ['packing:created', 9],
+    ]);
+  });
+
+  it('PACKING-RPC-013c an owner off the trip is BAD_PARAMS and nothing goes out (#3321)', async () => {
+    const f = build();
+    f.data.createItem.mockImplementation(() => {
+      throw new DomainError(400, 'The owner must be a trip member');
+    });
+    const res = (await f
+      .host('db:write:packing')
+      .dispatch(req('packing.create', { tripId: 1, input: { name: 'Tent', owner_id: 99 } }), 42)) as RpcError;
+    expect(res.error).toEqual({ code: 'BAD_PARAMS', message: 'The owner must be a trip member' });
+    expect(f.realtime.broadcast).not.toHaveBeenCalled();
+  });
+
+  it("PACKING-RPC-013d handing over somebody else's private item is RESOURCE_FORBIDDEN (#3321)", async () => {
+    const f = build({ before: { id: 70, is_private: 1, owner_id: 7 } });
+    f.data.updateItem.mockImplementation(() => {
+      throw new DomainError(403, 'Only the owner can hand over a private item');
+    });
+    const res = (await f
+      .host('db:write:packing')
+      .dispatch(req('packing.update', { tripId: 1, itemId: 70, input: { owner_id: 42 } }), 42)) as RpcError;
+    expect(res.error).toEqual({ code: 'RESOURCE_FORBIDDEN', message: 'Only the owner can hand over a private item' });
+    expect(f.realtime.broadcast).not.toHaveBeenCalled();
   });
 
   it('PACKING-RPC-014 public stays public: one plain update to everyone', async () => {

@@ -238,4 +238,22 @@ describe('PackingListCard', () => {
     expect(screen.queryByRole('img', { name: 'Unassigned' })).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Carry-on' })).not.toBeInTheDocument();
   });
+
+  it('FE-AI-PACK-010: a row names who brings it, and a handover reads from the old bringer to the new one (#3321)', () => {
+    const card = (item: PackingCardItem): PackingListCard => ({
+      ...ANSWER,
+      progress: null,
+      groups: [{ ...ANSWER.groups[0], assignees: [], items: [item], count: 1 }],
+      moreGroups: 0,
+    });
+    const added = card(row(null, 'Tent', { change: 'add', owner: ANA }));
+    const { unmount } = inView(<PackingListBlock cards={entries(added)} />);
+    expect(screen.getByRole('img', { name: 'Ana' })).toBeInTheDocument();
+    unmount();
+    const handover = [{ field: 'owner' as const, before: 'Maya' }];
+    const handed = card(row(15, 'Sun hat', { change: 'update', tier: 'personal', owner: ANA, changed: handover }));
+    inView(<PackingChangeFacts card={handed} item={changeItem(handed)} />);
+    expect(screen.getByText('Maya')).toHaveClass('line-through');
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
 });

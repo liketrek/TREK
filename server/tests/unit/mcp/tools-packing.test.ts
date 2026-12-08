@@ -1080,6 +1080,176 @@ describe('Tool: set_packing_item_bringers', () => {
 });
 
 // ---------------------------------------------------------------------------
+// owner_id: who brings an item (#3321)
+//
+// An item made through MCP always named the token holder as its bringer, so a
+// list built for a group trip showed one person bringing everything.
+// ---------------------------------------------------------------------------
+
+describe('Packing tools — owner_id (#3321)', () => {
+  async function groupTrip() {
+    const { user: owner } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const { user: outsider } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id, owner.id);
+    return { owner, member, outsider, trip };
+  }
+
+  it('create_packing_item puts a trip member down as the bringer', async () => {
+    const { owner, member, trip } = await groupTrip();
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'create_packing_item',
+        arguments: { tripId: trip.id, name: 'Tent', owner_id: member.id },
+      });
+      expect(parseToolResult(result)).toMatchObject({
+        item: { owner_id: member.id, owner_username: member.username, is_private: 0 },
+      });
+      expect((await itemRow(createdItemId(result))).owner_id).toBe(member.id);
+    });
+  });
+
+  it('create_packing_item refuses an owner who is not on the trip and writes nothing', async () => {
+    const { owner, outsider, trip } = await groupTrip();
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'create_packing_item',
+        arguments: { tripId: trip.id, name: 'Tent', owner_id: outsider.id },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toContain('The owner must be a trip member');
+    });
+    expect(await countRows(orm, PackingItems, { trip: trip.id })).toBe(0);
+    expect(broadcastMock).not.toHaveBeenCalled();
+  });
+
+  it('create_packing_item keeps a shared item off its new owner as a recipient', async () => {
+    const { owner, member, trip } = await groupTrip();
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'create_packing_item',
+        arguments: {
+          tripId: trip.id,
+          name: 'Sunscreen',
+          owner_id: member.id,
+          visibility: 'shared',
+          recipient_ids: [owner.id, member.id],
+        },
+      });
+      const itemId = createdItemId(result);
+      expect((await itemRow(itemId)).owner_id).toBe(member.id);
+      expect(await recipientIds(itemId)).toEqual([owner.id]);
+    });
+  });
+
+  it('bulk_import_packing sets the bringer per item and defaults to the caller', async () => {
+    const { owner, member, trip } = await groupTrip();
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'bulk_import_packing',
+        arguments: {
+          tripId: trip.id,
+          items: [{ name: 'Stove', bag: "Member's bag", owner_id: member.id }, { name: 'Map' }],
+        },
+      });
+      const data = parseToolResult(result) as { items: { name: string; owner_id: number }[] };
+      expect(data.items.map((i) => [i.name, i.owner_id])).toEqual([
+        ['Stove', member.id],
+        ['Map', owner.id],
+      ]);
+    });
+  });
+
+  it('bulk_import_packing refuses an owner off the trip before importing anything', async () => {
+    const { owner, outsider, trip } = await groupTrip();
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'bulk_import_packing',
+        arguments: { tripId: trip.id, items: [{ name: 'Map' }, { name: 'Stove', owner_id: outsider.id }] },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toContain('The owner must be a trip member');
+    });
+    expect(await countRows(orm, PackingItems, { trip: trip.id })).toBe(0);
+  });
+
+  it('update_packing_item hands a Common item to another member, who stops being a co-bringer', async () => {
+    const { owner, member, trip } = await groupTrip();
+    const item = await makePackingItem(orm, trip.id, { owner: owner.id, name: 'Tent' });
+    await withHarness(owner.id, async (h) => {
+      await h.client.callTool({
+        name: 'set_packing_item_bringers',
+        arguments: { tripId: trip.id, itemId: item.id, user_ids: [owner.id, member.id] },
+      });
+      const result = await h.client.callTool({
+        name: 'update_packing_item',
+        arguments: { tripId: trip.id, itemId: item.id, owner_id: member.id },
+      });
+      expect(parseToolResult(result)).toMatchObject({
+        item: { name: 'Tent', is_private: 0, owner_id: member.id, contributors: [] },
+      });
+      expect(broadcastMock).toHaveBeenLastCalledWith(
+        trip.id,
+        'packing:updated',
+        expect.objectContaining({ item: expect.objectContaining({ owner_id: member.id }) }),
+      );
+    });
+  });
+
+  it('update_packing_item refuses an owner off the trip and leaves the item alone', async () => {
+    const { owner, outsider, trip } = await groupTrip();
+    const item = await makePackingItem(orm, trip.id, { owner: owner.id, name: 'Tent' });
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'update_packing_item',
+        arguments: { tripId: trip.id, itemId: item.id, name: 'Big tent', owner_id: outsider.id },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toContain('The owner must be a trip member');
+    });
+    const row = await itemRow(item.id);
+    expect(row.owner_id).toBe(owner.id);
+    expect(row.name).toBe('Tent');
+    expect(broadcastMock).not.toHaveBeenCalled();
+  });
+
+  it('update_packing_item hands a personal item over: it leaves the old owner and reaches the new one', async () => {
+    const { owner, member, trip } = await groupTrip();
+    const item = await makePackingItem(orm, trip.id, { owner: owner.id, is_private: 1, name: 'Charger' });
+    await addPackingItemRecipients(orm, item.id, [member.id]);
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'update_packing_item',
+        arguments: { tripId: trip.id, itemId: item.id, owner_id: member.id },
+      });
+      expect(parseToolResult(result)).toMatchObject({ item: { is_private: 1, owner_id: member.id, recipients: [] } });
+    });
+    // Off every screen first, then back for the one person who may see it now.
+    expect(broadcastMock.mock.calls.map((c) => [c[1], c[4]])).toEqual([
+      ['packing:deleted', undefined],
+      ['packing:created', member.id],
+    ]);
+  });
+
+  it('update_packing_item lets only its owner hand over a restricted item', async () => {
+    const { owner, member, trip } = await groupTrip();
+    const item = await makePackingItem(orm, trip.id, { owner: owner.id, is_private: 1, name: 'Charger' });
+    await addPackingItemRecipients(orm, item.id, [member.id]);
+    await withHarness(member.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'update_packing_item',
+        arguments: { tripId: trip.id, itemId: item.id, owner_id: member.id },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toContain('Only the owner can hand over a private item');
+    });
+    expect((await itemRow(item.id)).owner_id).toBe(owner.id);
+    expect(broadcastMock).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Scope gating (packing read/write, registration-time)
 // ---------------------------------------------------------------------------
 

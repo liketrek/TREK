@@ -26,7 +26,16 @@ export const checklistColorSlotSchema = z.number().int().min(0).max(999);
 export const checklistBeforeSchema = z.string().max(120).nullable();
 
 export const PACKING_ROW_CHANGES = ['none', 'add', 'update', 'check', 'uncheck', 'remove', 'share'] as const;
-export const PACKING_ITEM_FIELDS = ['name', 'category', 'quantity', 'packed', 'weight', 'bag', 'tier'] as const;
+export const PACKING_ITEM_FIELDS = [
+  'name',
+  'category',
+  'quantity',
+  'packed',
+  'weight',
+  'bag',
+  'tier',
+  'owner',
+] as const;
 export const PACKING_BAG_FIELDS = ['name', 'color', 'limit', 'owner'] as const;
 export const PACKING_TIERS = ['common', 'personal', 'shared'] as const;
 
@@ -66,8 +75,10 @@ export const packingCardItemSchema = z.object({
   bagKey: packingBagKeySchema.nullable(),
   tier: z.enum(PACKING_TIERS),
   sharedWith: z.array(cardPersonSchema).max(4),
+  /** Who brings it, where a change names the bringer (#3321). */
+  owner: cardPersonSchema.optional(),
   change: z.enum(PACKING_ROW_CHANGES),
-  changed: z.array(z.object({ field: z.enum(PACKING_ITEM_FIELDS), before: checklistBeforeSchema })).max(7),
+  changed: z.array(z.object({ field: z.enum(PACKING_ITEM_FIELDS), before: checklistBeforeSchema })).max(8),
 });
 export type PackingCardItem = z.infer<typeof packingCardItemSchema>;
 

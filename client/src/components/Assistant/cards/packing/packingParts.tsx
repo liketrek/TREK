@@ -88,6 +88,7 @@ export function PackingRowAside({ row, bag }: { row: PackingCardItem; bag: Packi
         </Tooltip>
       )}
       {row.tier === 'shared' && <PeopleStack people={row.sharedWith} max={2} />}
+      {row.owner && !row.changed.some((entry) => entry.field === 'owner') && <PersonFace person={row.owner} />}
       {bag && <BagSwatch bag={bag} />}
     </>
   );
@@ -123,6 +124,10 @@ export function PackingRowFacts({
     if (field === 'packed') return { field, icon: PackageCheck, before, after: String(row.packed) };
     if (field === 'weight') return { field, icon: Scale, before: grams(before), after: grams(row.weightGrams) };
     if (field === 'bag') return { field, icon: Luggage, before: bagName(null, before), after: bagName(row.bagKey) };
+    if (field === 'owner') {
+      const unassigned = t('todo.unassigned');
+      return { field, icon: Users, before: before ?? unassigned, after: row.owner?.name ?? unassigned };
+    }
     const icon = row.tier === 'common' ? Users : Lock;
     return { field, icon, before: before ? tierLabel(before) : null, after: tierLabel(row.tier, row.sharedWith) };
   });

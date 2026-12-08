@@ -118,6 +118,7 @@ export class PackingController {
         is_private: body.is_private,
         visibility: body.visibility,
         recipient_ids: body.recipient_ids,
+        owner_id: body.owner_id,
       },
       this.writes.restWriter(tripId, user, socketId),
     );
@@ -156,7 +157,7 @@ export class PackingController {
     if (itemId === null) {
       throw new HttpException({ error: 'Item not found' }, 404);
     }
-    const { name, checked, category, weight_grams, bag_id, quantity, packed_quantity, is_private } = body;
+    const { name, checked, category, weight_grams, bag_id, quantity, packed_quantity, is_private, owner_id } = body;
     // bodyKeys carries which keys the request actually provided (the presence-
     // sentinel protocol); the parsed body only ever holds known schema keys.
     // checked arrives as boolean or legacy 0/1 — normalize to the 0/1 the SQL binds.
@@ -173,6 +174,7 @@ export class PackingController {
         quantity,
         packed_quantity,
         is_private,
+        owner_id,
       },
       Object.keys(body),
       this.writes.restWriter(tripId, user, socketId),

@@ -59,6 +59,7 @@ interface ImportItem {
   bag?: string;
   quantity?: number;
   is_private?: boolean;
+  owner_id?: number;
 }
 
 const BAG_COLORS = ['#6366f1', '#ec4899', '#f97316', '#10b981', '#06b6d4', '#8b5cf6', '#ef4444', '#f59e0b', '#3b82f6', '#84cc16', '#d946ef', '#14b8a6', '#f43f5e', '#a855f7', '#eab308', '#64748b'];
@@ -274,16 +275,18 @@ export class PackingService {
 
   async createItem(
     tripId: string | number,
-    data: { name: string; category?: string; checked?: boolean; quantity?: number; weight_grams?: number | null; bag_id?: number | null; is_private?: boolean; visibility?: PackingVisibility; recipient_ids?: number[] },
-    ownerId?: number,
+    data: { name: string; category?: string; checked?: boolean; quantity?: number; weight_grams?: number | null; bag_id?: number | null; is_private?: boolean; visibility?: PackingVisibility; recipient_ids?: number[]; owner_id?: number },
+    actingUserId?: number,
   ) {
     if (data.bag_id != null && !(await this.bagInTrip(tripId, data.bag_id))) return { invalidBag: true } as const;
     const qty = Math.max(1, Math.min(999, Number(data.quantity) || 1));
     const isPrivate = this.visibilityToPrivate(data.visibility, data.is_private);
+    const ownerId = data.owner_id ?? actingUserId;
 
     // The MAX read and the insert share the transaction, so two items added at
     // once cannot take the same position.
     const itemId = await this.uow.transactional(async () => {
+      if (data.owner_id != null && data.owner_id !== actingUserId) await this.requireTripMember(tripId, data.owner_id);
       const sortOrder = ((await this.itemsRepo.maxSortOrder(tripId)) ?? -1) + 1;
       const id = await this.itemsRepo.insertItem({
         trip_id: tripId,
@@ -313,7 +316,7 @@ export class PackingService {
   async updateItem(
     tripId: string | number,
     id: number,
-    data: { name?: string; checked?: number; category?: string; weight_grams?: number | null; bag_id?: number | null; quantity?: number; packed_quantity?: number | null; is_private?: boolean },
+    data: { name?: string; checked?: number; category?: string; weight_grams?: number | null; bag_id?: number | null; quantity?: number; packed_quantity?: number | null; is_private?: boolean; owner_id?: number },
     bodyKeys: string[],
     ifMatch?: string,
     actingUserId?: number,
@@ -337,9 +340,16 @@ export class PackingService {
         return { invalidBag: true } as const;
       }
 
+      // Handing the item to another member (#3321): who sees a restricted item is its owner's call.
+      const newOwner = bodyKeys.includes('owner_id') && data.owner_id != null && data.owner_id !== item.owner_id ? data.owner_id : null;
+      if (newOwner != null && item.is_private && item.owner_id != null && item.owner_id !== actingUserId) {
+        throw new DomainError(403, 'Only the owner can hand over a private item');
+      }
+      if (newOwner != null) await this.requireTripMember(tripId, newOwner);
+
       // Privatizing an unowned (legacy) item stamps the acting user as its owner so
       // the visibility filter still has someone to match (#858).
-      const claimOwner = bodyKeys.includes('is_private') && !!data.is_private && item.owner_id == null && actingUserId != null;
+      const claimOwner = newOwner == null && bodyKeys.includes('is_private') && !!data.is_private && item.owner_id == null && actingUserId != null;
 
       // The box and the packed count (#2296) are settled together, so a count
       // that reaches the quantity ticks the item and a tick clears the count.
@@ -358,8 +368,14 @@ export class PackingService {
         bag_id: [bodyKeys.includes('bag_id'), data.bag_id ?? null],
         quantity: [true, quantity],
         is_private: [bodyKeys.includes('is_private'), data.is_private ? 1 : 0],
-        owner_id: [claimOwner, actingUserId ?? null],
+        owner_id: newOwner != null ? [true, newOwner] : [claimOwner, actingUserId ?? null],
       });
+
+      if (newOwner != null) {
+        // The new bringer is no longer someone it is brought for, nor a second bringer.
+        await this.itemsRepo.deleteRecipient(id, newOwner);
+        await this.contributorsRepo.deleteOne(id, newOwner);
+      }
 
       if (item.is_private === 0 && bodyKeys.includes('is_private') && data.is_private) {
         await this.contributorsRepo.deleteForItem(id);
@@ -527,10 +543,12 @@ export class PackingService {
 
   // ── Bulk Import ────────────────────────────────────────────────────────────
 
-  async bulkImport(tripId: string | number, items: ImportItem[], ownerId?: number) {
+  async bulkImport(tripId: string | number, items: ImportItem[], actingUserId?: number) {
     const created: any[] = [];
 
     await this.uow.transactional(async () => {
+      const owners = items.flatMap((i) => (i.owner_id != null && i.owner_id !== actingUserId ? [i.owner_id] : []));
+      await Promise.all([...new Set(owners)].map((ownerId) => this.requireTripMember(tripId, ownerId)));
       // Read inside the transaction, like createItem.
       let sortOrder = ((await this.itemsRepo.maxSortOrder(tripId)) ?? -1) + 1;
       for (const item of items) {
@@ -551,7 +569,7 @@ export class PackingService {
           weight_grams: weight,
           bag_id: bagId,
           is_private: item.is_private ? 1 : 0,
-          owner_id: ownerId ?? null,
+          owner_id: item.owner_id ?? actingUserId ?? null,
         });
         created.push(await this.itemsRepo.findById(newId));
       }
@@ -634,6 +652,13 @@ export class PackingService {
     // Plan 4 Task 3/4: `DatabaseService.rosterUserIds` inlined onto
     // `TripMembersRepository.rosterUserIds`.
     return await this.tripMembersRepo.rosterUserIds(tripId);
+  }
+
+  /** The bringer a request names has to be on the trip, as its owner or a member (#3321). */
+  private async requireTripMember(tripId: string | number, userId: number): Promise<void> {
+    if (!(await this.tripRosterIds(tripId)).has(userId)) {
+      throw new DomainError(400, 'The owner must be a trip member');
+    }
   }
 
   /** `bagId: number` (Plan 4 Task 8b, U6 — the program's gate-level id parsing carry: `PackingController.setBagMembers` parses `:bagId` once via `toRowId`; `packing.mcp.ts`'s Zod-typed `bagId`/`packing.rpc.ts`'s `rowIdParam()`-derived `bagId` were already numbers). */

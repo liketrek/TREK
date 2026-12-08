@@ -418,6 +418,15 @@ export class PackingItemsRepository extends TrekRepository<PackingItems> {
     await this.db().deleteFrom('packing_item_recipients').where('item_id', '=', item_id).execute();
   }
 
+  /** `updateItem` handing an item to one of its recipients (#3321): they bring it now, it is not brought for them. */
+  async deleteRecipient(item_id: number, user_id: number): Promise<void> {
+    await this.db()
+      .deleteFrom('packing_item_recipients')
+      .where('item_id', '=', item_id)
+      .where('user_id', '=', user_id)
+      .execute();
+  }
+
   /** PK27 (`deleteItem`) — `DELETE FROM packing_items WHERE id = ?`. `id: number`, same Plan 4 Task 8b narrowing as {@link findById}. */
   async delete(id: number): Promise<void> {
     await this.nativeDelete({ id });

@@ -5,7 +5,9 @@ import { PluginController, PluginMethod } from '../../nest-rpc/rpc-kit/decorator
 import type { PluginRpcContext } from '../../nest-rpc/rpc-kit/types';
 import { asPayload, rowIdParam, schemaMessage } from '../../nest-rpc/rpc-params';
 import { isUpdateConflict } from '../common/conflictResult';
+import { DomainError } from '../common/domain-error';
 import { RealtimeService } from '../realtime/realtime.service';
+import { handedOver } from './packing-handover';
 import { PackingService, isInvalidBagRef } from './packing.service';
 import { packingCreateItemRequestSchema, packingUpdateItemRequestSchema } from '@trek/shared';
 
@@ -16,6 +18,22 @@ type PrivacyItem = { is_private?: number; owner_id?: number | null; recipients?:
 
 /** Every read and write here belongs to the packing addon and follows it per trip. */
 const PACKING_ADDON: RpcAddon = { addonId: ADDON_IDS.PACKING, noun: 'packing' };
+
+/**
+ * The service's refusals of a named bringer (#3321), as the plugin's own error
+ * codes: an owner off the trip is a bad parameter, a private item handed over
+ * by anyone but its owner a forbidden resource. Anything else stays a
+ * host error.
+ */
+async function refusalsAsRpc<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (e) {
+    if (e instanceof DomainError && e.getStatus() === 400) throw new BadParams(e.publicMessage);
+    if (e instanceof DomainError && e.getStatus() === 403) throw new ForbiddenResource(e.publicMessage);
+    throw e;
+  }
+}
 
 /**
  * The packing surface a plugin may reach (#plugins).
@@ -56,7 +74,9 @@ export class PackingRpc {
     const parsed = packingCreateItemRequestSchema.safeParse(params.input);
     if (!parsed.success) throw new BadParams(`invalid packing item: ${schemaMessage(parsed.error)}`);
     await this.guards.requireTripEdit(tripId, actor, PACKING_EDIT_ACTION, PACKING_ADDON);
-    const item = (await this.packing.createItem(String(tripId), parsed.data as never, actor)) as PrivacyItem;
+    const item = (await refusalsAsRpc(() =>
+      this.packing.createItem(String(tripId), parsed.data as never, actor),
+    )) as PrivacyItem;
     // A referenced bag must exist on this trip (#2154), as on the REST route.
     if (isInvalidBagRef(item)) throw new BadParams(`no packing bag ${parsed.data.bag_id} on trip ${tripId}`);
     this.packing.emitToViewers(String(tripId), 'packing:created', { item }, item, undefined);
@@ -77,19 +97,19 @@ export class PackingRpc {
     const input = parsed.data as Record<string, unknown>;
     // Plan 4 Task 8b (U6) — itemId is already a real row id (rowIdParam() above);
     // PackingService.updateItem's id param no longer needs the String() wrapper.
-    const updated = await this.packing.updateItem(
-      String(tripId),
-      itemId,
-      input as never,
-      Object.keys(input),
-      undefined,
-      actor,
+    const updated = await refusalsAsRpc(() =>
+      this.packing.updateItem(String(tripId), itemId, input as never, Object.keys(input), undefined, actor),
     );
     if (!updated) throw new ForbiddenResource(`no packing item ${itemId} on trip ${tripId}`);
     if (isUpdateConflict(updated)) throw new BadParams('packing item was modified concurrently');
     // A referenced bag must exist on this trip (#2154), as on the REST route.
     if (isInvalidBagRef(updated)) throw new BadParams(`no packing bag ${parsed.data.bag_id} on trip ${tripId}`);
-    this.packing.broadcastUpdate(String(tripId), itemId, updated as PrivacyItem, !!before?.is_private, undefined);
+    const item = updated as PrivacyItem;
+    if (handedOver(before, item)) {
+      // A restricted item handed to someone else (#3321) leaves the old owner's screen.
+      this.packing.broadcast(String(tripId), 'packing:deleted', { itemId }, undefined);
+      this.packing.emitToViewers(String(tripId), 'packing:created', { item }, item, undefined);
+    } else this.packing.broadcastUpdate(String(tripId), itemId, item, !!before?.is_private, undefined);
     if (['weight_grams', 'quantity', 'bag_id'].some((k) => Object.keys(input).includes(k))) {
       this.packing.broadcastBagTotals(String(tripId));
     }

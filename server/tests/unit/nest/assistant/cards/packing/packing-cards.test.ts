@@ -325,6 +325,47 @@ describe('the packing change cards', () => {
     );
     expect(applied.groups[0]?.items[0]?.id).toBe(90);
   });
+
+  it('ASTPACK-016b: a bringer the call names shows on the row, and the people it is shared with leave them out (#3321)', () => {
+    const args = { name: 'Tent', visibility: 'shared', owner_id: 3, recipient_ids: [1, 3] };
+    const created = packing(change('create_packing_item', args));
+    // The server keeps Maya as a recipient and drops Ben, who brings it.
+    expect(created.groups[0]?.items[0]).toMatchObject({ tier: 'shared', sharedWith: [MAYA], owner: BEN });
+    expect(packing(change('create_packing_item', { name: 'Hat', owner_id: 1 })).groups[0]?.items[0]).not.toHaveProperty(
+      'owner',
+    );
+    const imported = packing(
+      change('bulk_import_packing', { items: [{ name: 'Stove', owner_id: 2 }, { name: 'Map' }] }),
+    );
+    expect(imported.groups[0]?.items.map((item) => item.owner ?? null)).toEqual([ANA, null]);
+  });
+
+  it('ASTPACK-016c: handing an item over reads as a change of bringer, never as an update of nothing (#3321)', () => {
+    const own = packing(change('update_packing_item', { itemId: 15, owner_id: 3 }));
+    expect(own.groups[0]?.items[0]).toMatchObject({
+      change: 'update',
+      tier: 'personal',
+      owner: BEN,
+      changed: [{ field: 'owner', before: 'Maya' }],
+    });
+    // Ana stops being someone the sunscreen is brought for once she brings it.
+    const shared = packing(change('update_packing_item', { itemId: 14, owner_id: 2 }));
+    expect(shared.groups[0]?.items[0]).toMatchObject({
+      tier: 'personal',
+      sharedWith: [],
+      owner: ANA,
+      changed: [
+        { field: 'tier', before: 'shared' },
+        { field: 'owner', before: 'Maya' },
+      ],
+    });
+    // A common item nobody brought yet goes to the user by name.
+    const claimed = packing(change('update_packing_item', { itemId: 11, owner_id: 1 }));
+    expect(claimed.groups[0]?.items[0]).toMatchObject({ owner: MAYA, changed: [{ field: 'owner', before: null }] });
+    const same = packing(change('update_packing_item', { itemId: 15, owner_id: 1 }));
+    expect(same.groups[0]?.items[0]?.changed).toEqual([]);
+    expect(same.groups[0]?.items[0]).not.toHaveProperty('owner');
+  });
 });
 
 /** The way back from a tick, with the change card the tick showed. */

@@ -13,8 +13,6 @@ import { z } from 'zod';
  * Mutations broadcast over WebSocket using the forwarded X-Socket-Id.
  */
 
-const open = z.record(z.string(), z.unknown());
-
 /**
  * Packing item entity as returned by the packing endpoints
  * (server/src/services/packingService.ts -> SELECT * FROM packing_items).
@@ -111,6 +109,8 @@ export const packingCreateItemRequestSchema = z.object({
   // the people it covers ("taken care of by you").
   visibility: packingVisibilitySchema.optional(),
   recipient_ids: z.array(z.number().int()).optional(),
+  // Who brings the item (#3321): a member of the trip. Defaults to the creator.
+  owner_id: idSchema.optional(),
 });
 export type PackingCreateItemRequest = z.infer<typeof packingCreateItemRequestSchema>;
 
@@ -145,11 +145,16 @@ export const packingUpdateItemRequestSchema = z.object({
   packed_quantity: z.number().int().min(0).max(999).nullable().optional(),
   // Toggle the item's privacy (#858).
   is_private: z.boolean().optional(),
+  // Hand the item to another trip member as its bringer (#3321). A restricted
+  // item can only be handed over by its owner.
+  owner_id: idSchema.optional(),
 });
 export type PackingUpdateItemRequest = z.infer<typeof packingUpdateItemRequestSchema>;
 
 export const packingImportRequestSchema = z.object({
-  items: z.array(open),
+  // Each row stays open, as the legacy import read it; only the bringer (#3321)
+  // is checked here, so it is a real id before the service looks it up.
+  items: z.array(z.looseObject({ owner_id: idSchema.optional() })),
 });
 export type PackingImportRequest = z.infer<typeof packingImportRequestSchema>;
 

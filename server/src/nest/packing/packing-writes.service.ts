@@ -4,6 +4,7 @@ import { DomainError } from '../common/domain-error';
 import { requireTripWrite, type TripWriter } from '../common/trip-writer';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PermissionsService } from '../permissions/permissions.service';
+import { handedOver } from './packing-handover';
 import { PackingService, isInvalidBagRef, type PackingVisibility } from './packing.service';
 import { Injectable } from '@nestjs/common';
 import type { TrekWsPayload } from '@trek/shared';
@@ -116,14 +117,20 @@ export class PackingWritesService {
   ) {
     await this.gate(tripId, writer);
     // Read before the write: getting it wrong leaks a freshly privatized item.
-    const wasPrivate = !!(await this.packing.getItemPrivacy(tripId, itemId))?.is_private;
+    const before = await this.packing.getItemPrivacy(tripId, itemId);
+    const wasPrivate = !!before?.is_private;
     const updated = await this.packing.updateItem(tripId, itemId, input, bodyKeys, ifMatch, writer.userId);
     if (!updated) throw itemNotFound();
     // A stale offline overwrite: the client resolves it against the server row (#1135).
     if (isUpdateConflict(updated)) throw new DomainError(409, 'conflict', { details: { server: updated.server } });
     if (isInvalidBagRef(updated)) throw bagNotFound();
     const item = updated as PrivacyItem;
-    if (writer.surface === 'rest')
+    if (handedOver(before, item)) {
+      // A restricted item handed to someone else (#3321): off the old owner's screen,
+      // then to whoever may see it now, the way a sharing change goes out.
+      writer.events.emit('packing:deleted', { itemId });
+      writer.events.emit('packing:created', { item } as TrekWsPayload<'packing:created'>, this.packing.viewersOf(item));
+    } else if (writer.surface === 'rest')
       this.packing.broadcastUpdate(String(tripId), itemId, item, wasPrivate, writer.socketId);
     else this.announceUpdateToViewers(itemId, item, wasPrivate, writer);
     // Checking an item off is the most frequent packing write there is, and every

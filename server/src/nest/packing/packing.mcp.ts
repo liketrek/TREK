@@ -93,6 +93,9 @@ export class PackingMcp {
       recipient_ids: packingCreateItemRequestSchema.shape.recipient_ids.describe(
         "For visibility 'shared': the trip members the item is brought for. Ignored otherwise, and ids outside the trip roster are dropped",
       ),
+      owner_id: packingCreateItemRequestSchema.shape.owner_id.describe(
+        'User ID of the trip member who brings the item (ids come from list_trip_members); defaults to you',
+      ),
     },
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
     when: packingAddonOn,
@@ -110,6 +113,7 @@ export class PackingMcp {
       is_private,
       visibility,
       recipient_ids,
+      owner_id,
     }: {
       tripId: number;
       name: string;
@@ -121,6 +125,7 @@ export class PackingMcp {
       is_private?: boolean;
       visibility?: PackingVisibility;
       recipient_ids?: number[];
+      owner_id?: number;
     },
     ctx: McpContext,
   ) {
@@ -137,6 +142,7 @@ export class PackingMcp {
         is_private,
         visibility,
         recipient_ids,
+        owner_id,
       },
       await this.guards.tripWriter(tripId, ctx.userId),
     );
@@ -192,7 +198,7 @@ export class PackingMcp {
   @Tool({
     name: 'update_packing_item',
     description:
-      'Change a packing item: rename it, recategorise it, move it into a bag, set how many are needed, count how many are already packed, record its weight, or flip it between the common list and your own. Ticking it off is toggle_packing_item; choosing who a private item is shared with is set_packing_item_sharing.',
+      'Change a packing item: rename it, recategorise it, move it into a bag, set how many are needed, count how many are already packed, record its weight, hand it to another trip member to bring, or flip it between the common list and your own. Ticking it off is toggle_packing_item; choosing who a private item is shared with is set_packing_item_sharing.',
     inputSchema: {
       tripId: idSchema,
       itemId: idSchema,
@@ -211,6 +217,9 @@ export class PackingMcp {
       is_private: packingUpdateItemRequestSchema.shape.is_private.describe(
         "true takes the item off the common list and onto the caller's own",
       ),
+      owner_id: packingUpdateItemRequestSchema.shape.owner_id.describe(
+        "User ID of the trip member who brings the item from now on (ids come from list_trip_members). Only a private item's owner may hand it over, and it then leaves the caller's list",
+      ),
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     when: packingAddonOn,
@@ -227,6 +236,7 @@ export class PackingMcp {
       packed_quantity,
       weight_grams,
       is_private,
+      owner_id,
     }: {
       tripId: number;
       itemId: number;
@@ -237,10 +247,11 @@ export class PackingMcp {
       packed_quantity?: number | null;
       weight_grams?: number | null;
       is_private?: boolean;
+      owner_id?: number;
     },
     ctx: McpContext,
   ) {
-    const fields = { name, category, bag_id, quantity, packed_quantity, weight_grams, is_private };
+    const fields = { name, category, bag_id, quantity, packed_quantity, weight_grams, is_private, owner_id };
     // The service reads presence from bodyKeys, so a field has to be named there
     // for an explicit null to clear it rather than read as "leave it alone".
     const bodyKeys = Object.keys(fields).filter((k) => fields[k as keyof typeof fields] !== undefined);
@@ -673,7 +684,7 @@ export class PackingMcp {
   @Tool({
     name: 'bulk_import_packing',
     description:
-      'Import multiple packing items at once from a list. Optionally assign each to a bag (by name — created if missing), set its weight, or pre-check it.',
+      'Import multiple packing items at once from a list. Optionally assign each to a bag (by name, created if missing), set its weight, pre-check it, or name the trip member who brings it.',
     inputSchema: {
       tripId: idSchema,
       items: z
@@ -689,6 +700,9 @@ export class PackingMcp {
               .describe('Bag name to assign the item to; created if it does not exist'),
             weight_grams: z.number().int().nonnegative().optional(),
             checked: z.boolean().optional(),
+            owner_id: packingCreateItemRequestSchema.shape.owner_id.describe(
+              'User ID of the trip member who brings the item (ids come from list_trip_members); defaults to you',
+            ),
           }),
         )
         .min(1),
@@ -710,6 +724,7 @@ export class PackingMcp {
         bag?: string;
         weight_grams?: number;
         checked?: boolean;
+        owner_id?: number;
       }[];
     },
     ctx: McpContext,

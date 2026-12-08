@@ -13,14 +13,14 @@ Requires `packing:read` or `packing:write` scope. The Packing addon is listed as
 | Tool | Description |
 |---|---|
 | `list_packing_items` | List the packing items the user may see (another member's personal items stay hidden), with the trip's bags and who looks after each category. Narrow it with `category`, `bag_id` (`null` for the items in no bag) or `status` (`open`, `packed`); `group_by` (`category` or `bag`) only says how the list is meant to be shown. |
-| `create_packing_item` | Add an item to the packing checklist with optional category. |
-| `update_packing_item` | Rename an item, change its category, or count how many of it are already packed. |
+| `create_packing_item` | Add an item to the packing checklist with optional category. `owner_id` names the trip member who brings it (you by default); a user who is not on the trip is refused. |
+| `update_packing_item` | Rename an item, change its category, count how many of it are already packed, or hand it to another trip member to bring with `owner_id`. Only a private item's owner may hand it over, and it then leaves their list. |
 | `set_packing_item_sharing` | Move an item between the three sharing tiers: `common` puts it in the pool the whole trip packs from, `personal` keeps it to its owner, `shared` covers the trip members in `recipient_ids`. Only the item's owner may change this. |
 | `set_packing_item_bringers` | Replace who brings a Common packing item with `user_ids`, including the original bringer in that list if they should stay. An empty list clears all bringers. Read the item's `owner_id` and `contributors` with `list_packing_items` for its current bringers. Sharing and recipients stay as they are. |
 | `toggle_packing_item` | Check or uncheck a packing item. |
 | `delete_packing_item` | Remove a packing item. |
 | `reorder_packing_items` | Set the display order of packing items within a trip. |
-| `bulk_import_packing` | Import multiple packing items at once from a list (with optional quantity). |
+| `bulk_import_packing` | Import multiple packing items at once from a list (with optional quantity). Each item may name the trip member who brings it in `owner_id`; one user off the trip refuses the whole import. |
 | `list_packing_templates` | List the reusable packing templates (id, name, item count) so one can be applied. |
 | `apply_packing_template` | Apply a saved packing template to a trip. |
 | `save_packing_template` | Save the current packing list as a reusable template. Templates are global, so this is admin only — a non-admin gets `Admin access required`. |

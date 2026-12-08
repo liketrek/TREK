@@ -1,6 +1,6 @@
 import type { TripCard } from '../../assistant-context';
 import type { CardReader, PreviewContext, ToolArgs } from '../card-types';
-import { argId, clipped, hexOrNull, recordOf, type Row } from '../card-values';
+import { argId, clipped, hexOrNull, personOf, recordOf, type Row } from '../card-values';
 import {
   argText,
   bagOf,
@@ -83,8 +83,19 @@ function visibilityOf(args: ToolArgs): PackingTier {
 }
 
 /** The people a shared item covers: trip members, never its owner (the server drops both). */
-function recipientsOf(card: TripCard, value: unknown): number[] {
-  return idsOf(value).filter((id) => id !== card.viewerId && card.members.has(id));
+function recipientsOf(card: TripCard, value: unknown, ownerId: number): number[] {
+  return idsOf(value).filter((id) => id !== ownerId && card.members.has(id));
+}
+
+/** Who brings a new item: the member the call names (#3321), the user without one. */
+function ownerOf(card: TripCard, value: unknown): number {
+  return positiveId(value) ?? card.viewerId;
+}
+
+/** A row that names its bringer when that is someone other than the user (#3321). */
+function withOwner(card: TripCard, row: PackingCardItem, ownerId: number | null): PackingCardItem {
+  const owner = ownerId === null || ownerId === card.viewerId ? null : personOf(card, ownerId);
+  return owner ? { ...row, owner } : row;
 }
 
 /**
@@ -110,6 +121,7 @@ export function createItemCard(ctx: PreviewContext, args: ToolArgs, loaded: unkn
   const tier = visibilityOf(args);
   const bags = bagsOf(ctx.card, loaded);
   const bagId = positiveId(args.bag_id);
+  const ownerId = ownerOf(ctx.card, args.owner_id);
   const item: ListItem = {
     id: 0,
     name,
@@ -121,11 +133,11 @@ export function createItemCard(ctx: PreviewContext, args: ToolArgs, loaded: unkn
     unitGrams: gramsOf(args.weight_grams),
     bagId: bags.some((bag) => bag.id === bagId) ? bagId : null,
     isPrivate: tier !== 'common',
-    ownerId: ctx.card.viewerId,
-    recipientIds: tier === 'shared' ? recipientsOf(ctx.card, args.recipient_ids) : [],
+    ownerId,
+    recipientIds: tier === 'shared' ? recipientsOf(ctx.card, args.recipient_ids, ownerId) : [],
     placeholder: false,
   };
-  return oneItemCard(ctx.card, item, itemRow(ctx.card, item, 'add'), bags, false);
+  return oneItemCard(ctx.card, item, withOwner(ctx.card, itemRow(ctx.card, item, 'add'), ownerId), bags, false);
 }
 
 /** An imported weight as the server keeps it: whole grams cut (`parseInt`), none for 0. */
@@ -172,7 +184,7 @@ export function bulkImportCard(ctx: PreviewContext, args: ToolArgs, loaded: unkn
         unitGrams: importGrams(raw.weight_grams),
         bagId: null,
         isPrivate: false,
-        ownerId: ctx.card.viewerId,
+        ownerId: ownerOf(ctx.card, raw.owner_id),
         recipientIds: [],
         placeholder: false,
       },
@@ -183,7 +195,10 @@ export function bulkImportCard(ctx: PreviewContext, args: ToolArgs, loaded: unkn
     groupBy: 'category',
     bagIds: [],
     categoryName: (category) => argText(category, 100),
-    rowOf: (item) => ({ ...itemRow(ctx.card, item, 'add'), bagKey: keys.get(item.id) ?? null }),
+    rowOf: (item) => ({
+      ...withOwner(ctx.card, itemRow(ctx.card, item, 'add'), item.ownerId),
+      bagKey: keys.get(item.id) ?? null,
+    }),
     maxRows: MAX_PACKING_ROWS,
     fillSingleGroup: true,
   });
@@ -266,6 +281,9 @@ export function updateItemCard(ctx: PreviewContext, args: ToolArgs, loaded: unkn
     { checked: before.checked ? 1 : 0, packed_quantity: before.packedQuantity },
     { bodyKeys, packed_quantity: typeof args.packed_quantity === 'number' ? args.packed_quantity : null, quantity },
   );
+  // Handing it to another member (#3321) also drops them from the people it is brought for.
+  const newOwner = positiveId(args.owner_id);
+  const handover = newOwner !== null && newOwner !== before.ownerId;
   // A name sent again as it is stays the one shown, masked as the trip read it.
   const named = argText(args.name, 200);
   const after: ListItem = {
@@ -279,6 +297,8 @@ export function updateItemCard(ctx: PreviewContext, args: ToolArgs, loaded: unkn
     unitGrams: args.weight_grams === undefined ? before.unitGrams : gramsOf(args.weight_grams),
     bagId: args.bag_id === undefined ? before.bagId : positiveId(args.bag_id),
     isPrivate: typeof args.is_private === 'boolean' ? args.is_private : before.isPrivate,
+    ownerId: handover ? newOwner : before.ownerId,
+    recipientIds: handover ? before.recipientIds.filter((id) => id !== newOwner) : before.recipientIds,
   };
   const changed: Changed = [];
   const note = (field: Changed[number]['field'], old: string | null, now: string | null) => {
@@ -295,8 +315,15 @@ export function updateItemCard(ctx: PreviewContext, args: ToolArgs, loaded: unkn
   }
   note('bag', bagName(bags, before.bagId), bagName(bags, after.bagId));
   note('tier', tierOf(before), tierOf(after));
+  if (handover) {
+    const was = before.ownerId === null ? null : (personOf(ctx.card, before.ownerId)?.name ?? null);
+    changed.push({ field: 'owner', before: was });
+  }
+  const row = itemRow(ctx.card, after, 'update', changed);
+  // The new bringer is named even when it is the user, so the change reads from one name to the other.
+  const owner = handover ? personOf(ctx.card, newOwner) : null;
   // A bag the lookup does not know stays unnamed: the row shows no swatch rather than a wrong one.
-  return oneItemCard(ctx.card, after, itemRow(ctx.card, after, 'update', changed), bags, args.category === undefined);
+  return oneItemCard(ctx.card, after, owner ? { ...row, owner } : row, bags, args.category === undefined);
 }
 
 /** `set_packing_item_sharing`: the row in the tier it moves to, with the people it covers. */
@@ -307,7 +334,7 @@ export function sharingCard(ctx: PreviewContext, args: ToolArgs): PackingListCar
   const after: ListItem = {
     ...before,
     isPrivate: tier !== 'common',
-    recipientIds: tier === 'shared' ? recipientsOf(ctx.card, args.recipient_ids) : [],
+    recipientIds: tier === 'shared' ? recipientsOf(ctx.card, args.recipient_ids, ctx.card.viewerId) : [],
   };
   const row = itemRow(ctx.card, after, 'share', [{ field: 'tier', before: tierOf(before) }]);
   return oneItemCard(ctx.card, after, row, []);

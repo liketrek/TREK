@@ -36,6 +36,13 @@ describe('packingCreateItemRequestSchema', () => {
     expect(packingCreateItemRequestSchema.safeParse({ name: 'Tent', bag_id: 'carry-on' }).success).toBe(false);
   });
 
+  it('takes the bringer as a user id (#3321)', () => {
+    const parsed = packingCreateItemRequestSchema.safeParse({ name: 'Tent', owner_id: 2 });
+    expect(parsed.success && parsed.data).toEqual({ name: 'Tent', owner_id: 2 });
+    expect(packingCreateItemRequestSchema.safeParse({ name: 'Tent', owner_id: '2' }).success).toBe(false);
+    expect(packingCreateItemRequestSchema.safeParse({ name: 'Tent', owner_id: null }).success).toBe(false);
+  });
+
   it('still strips unknown keys — camelCase was never part of the contract', () => {
     const parsed = packingCreateItemRequestSchema.safeParse({ name: 'Tent', weightGrams: 300, bagId: 19 });
     expect(parsed.success).toBe(true);
@@ -50,6 +57,13 @@ describe('packingImportRequestSchema', () => {
         items: [{ name: 'a' }, { name: 'b', anything: 1 }],
       }).success,
     ).toBe(true);
+  });
+
+  it('keeps the other fields open but takes owner_id only as a user id (#3321)', () => {
+    const parsed = packingImportRequestSchema.safeParse({ items: [{ name: 'a', owner_id: 2, anything: 1 }] });
+    expect(parsed.success && parsed.data).toEqual({ items: [{ name: 'a', owner_id: 2, anything: 1 }] });
+    expect(packingImportRequestSchema.safeParse({ items: [{ name: 'a', owner_id: 'bob' }] }).success).toBe(false);
+    expect(packingImportRequestSchema.safeParse({ items: [{ name: 'a', owner_id: 0 }] }).success).toBe(false);
   });
 });
 
