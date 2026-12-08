@@ -496,7 +496,7 @@ export class PlacesLibraryRepository {
       .select(['id', 'name'])
       .where((eb) => inIdSetKysely(platform, eb.ref('collection_id'), reach.collectionIds))
       .execute();
-    const wanted = new Set(names.map(tripTagKey));
+    const wanted = new Set(names.map((name) => tripTagKey(name)));
     const matches = (rows: { id: number; name: string }[]) =>
       rows.filter(({ name }) => wanted.has(tripTagKey(String(name)))).map(({ id }) => id);
     return { tagIds: matches(tags), labelIds: matches(labels), reach };
