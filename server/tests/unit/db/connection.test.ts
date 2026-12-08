@@ -163,6 +163,7 @@ async function deleteTripAndWatchTempFiles(db: Database.Database): Promise<{
       t.em,
       none,
       none,
+      none,
     );
     await trips.remove(trip.id, user.id, 'user');
     return {

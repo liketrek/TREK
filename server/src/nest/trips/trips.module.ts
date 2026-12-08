@@ -11,6 +11,7 @@ import { FilesModule } from '../files/files.module';
 import { McpSharedModule } from '../mcp-shared/mcp-shared.module';
 import { PackingModule } from '../packing/packing.module';
 import { PermissionsModule } from '../permissions/permissions.module';
+import { PlaceActivitiesModule } from '../place-activities/place-activities.module';
 import { PlacesModule } from '../places/places.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { ReservationsModule } from '../reservations/reservations.module';
@@ -62,6 +63,7 @@ import { MulterModule } from '@nestjs/platform-express';
     CollabModule,
     VacayModule,
     PlacesModule,
+    PlaceActivitiesModule,
     AppConfigModule,
     UnsplashModule,
     RealtimeModule,

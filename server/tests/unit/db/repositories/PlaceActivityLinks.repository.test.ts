@@ -180,4 +180,18 @@ describe('PlaceActivityLinksRepository', () => {
     const back = await repo.linkedKeptTours([saved.savedCafe.id]);
     expect(back.map((row) => [row.title, row.collection_id])).toEqual([['Kept ridge', lists.food.id]]);
   });
+
+  it('PAL-REPO-008: lists the booking and tour links of the given trip places only', async () => {
+    const { places, saved, bookings, kept } = f;
+    await linkPlaceActivity(t, { place: places.cafe.id, reservation: bookings.guided.id });
+    await linkPlaceActivity(t, { place: places.cafe.id, tourPlace: places.ridge.id });
+    await linkPlaceActivity(t, { place: places.museum.id, reservation: bookings.guided.id });
+    await linkPlaceActivity(t, { collectionPlace: saved.savedCafe.id, collectionTour: kept.keptRidge.id });
+
+    expect(await repo.tripLinks([places.cafe.id])).toEqual([
+      { place_id: places.cafe.id, reservation_id: bookings.guided.id, tour_place_id: null },
+      { place_id: places.cafe.id, reservation_id: null, tour_place_id: places.ridge.id },
+    ]);
+    expect(await repo.tripLinks([])).toEqual([]);
+  });
 });

@@ -187,6 +187,23 @@ export class PlaceActivityLinksRepository extends TrekRepository<PlaceActivityLi
     return row !== undefined;
   }
 
+  /** The links of the trip places `placeIds` to bookings and tours, for a trip copy. */
+  async tripLinks(
+    placeIds: readonly number[],
+  ): Promise<{ place_id: number; reservation_id: number | null; tour_place_id: number | null }[]> {
+    const rows = await this.db()
+      .selectFrom('place_activity_links')
+      .select(['place_id', 'reservation_id', 'tour_place_id'])
+      .where('place_id', 'in', idsOrNone(placeIds))
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({
+      place_id: Number(row.place_id),
+      reservation_id: num(row.reservation_id),
+      tour_place_id: num(row.tour_place_id),
+    }));
+  }
+
   /** Takes the link of the trip place to a booking or a tour off; answers whether there was one. */
   async unlinkTrip(placeId: number, target: { reservation_id: number } | { tour_place_id: number }): Promise<boolean> {
     let query = this.db().deleteFrom('place_activity_links').where('place_id', '=', placeId);

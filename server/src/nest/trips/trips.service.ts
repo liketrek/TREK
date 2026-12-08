@@ -48,6 +48,7 @@ import { UnsplashService } from '../unsplash/unsplash.service';
 import { StorageReleaseService } from '../storage/storage-release.service';
 import { SettingsService } from '../settings/settings.service';
 import { TripAddonsService } from '../addons/trip-addons.service';
+import { PlaceActivityCopyService } from '../place-activities/place-activity-copy.service';
 import { escapeLikePattern } from '../places/places.helpers';
 import { NotFoundError, ValidationError } from '../common/domain-errors';
 import { inOrder } from '../common/in-order';
@@ -116,6 +117,7 @@ export class TripsService {
     private readonly em: EntityManager,
     private readonly settings: SettingsService,
     private readonly tripAddons: TripAddonsService, // the owner's per-trip addon switches travel with a copy
+    private readonly placeActivities: PlaceActivityCopyService, // the links of a copy's places to its bookings and tours
   ) {}
 
   // Plan 3c Task 7: the raw better-sqlite3 handle used to back `remove`'s
@@ -833,6 +835,9 @@ export class TripsService {
         }); // TP59
         reservationMap.set(r.id, newReservationId);
       }
+
+      const copied = { places: placeMap, reservations: reservationMap, tours: copiedTours };
+      await this.placeActivities.copyTripLinks(copied, newOwnerId);
 
       // TP62/TP64 — Plan 3e Task 2, converted. Read up front: which expenses
       // involve someone the copy will not have decides how each one is copied.

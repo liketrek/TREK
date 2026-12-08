@@ -11,6 +11,7 @@ import { DayAssignments } from '../../src/db/entities/DayAssignments.entity';
 import { DayNotes } from '../../src/db/entities/DayNotes.entity';
 import { Days } from '../../src/db/entities/Days.entity';
 import { PackingItems } from '../../src/db/entities/PackingItems.entity';
+import { PlaceActivityLinks } from '../../src/db/entities/PlaceActivityLinks.entity';
 import { Places } from '../../src/db/entities/Places.entity';
 import { Reservations } from '../../src/db/entities/Reservations.entity';
 import { StorageReleaseQueue } from '../../src/db/entities/StorageReleaseQueue.entity';
@@ -26,10 +27,12 @@ import { makeBudgetItem } from '../helpers/factories/budget';
 import type { FactoryOrm } from '../helpers/factories/context';
 import { makeDayAccommodation, makeDayAssignment, makeDayNote } from '../helpers/factories/itinerary';
 import { makePackingItem } from '../helpers/factories/packing';
+import { linkPlaceActivity } from '../helpers/factories/place-activities';
 import { makePlace, makeTag, tagPlace } from '../helpers/factories/places';
 import { makeReservation } from '../helpers/factories/reservations';
 import { countRows, findRow, findRows, insertRow, insertRows, updateRows } from '../helpers/factories/rows';
 import { setAppSetting } from '../helpers/factories/settings';
+import { makeTour } from '../helpers/factories/tours';
 import { addTripMember, makeTrip, readTripDays } from '../helpers/factories/trips';
 import { makeAdmin, makeUser, readUser } from '../helpers/factories/users';
 import { resetDatabase } from '../helpers/reset-database';
@@ -1114,6 +1117,31 @@ describe('Copy trip with data', () => {
     const newNotes = await findRows(orm, DayNotes, { trip: newId });
     expect(newNotes).toHaveLength(1);
     expect(newNotes[0].text).toBe('Pack early!');
+  });
+
+  it('TRIP-028 — copy links each copied place to the copies of its linked booking and tour', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id, { title: 'Linked Trip' });
+    const museum = await makePlace(orm, trip.id, { name: 'Louvre' });
+    const walk = await makePlace(orm, trip.id, { name: 'Paris walk' });
+    await makeTour(orm, walk.id);
+    const tickets = await makeReservation(orm, trip.id, { title: 'Museum tickets', type: 'tour' });
+    await linkPlaceActivity(orm, { place: museum.id, reservation: tickets.id });
+    await linkPlaceActivity(orm, { place: museum.id, tourPlace: walk.id });
+
+    const res = await request(app).post(`/api/trips/${trip.id}/copy`).set('Cookie', authCookie(user.id)).send({});
+
+    expect(res.status).toBe(201);
+    const newId = res.body.trip.id as number;
+    const copiedMuseum = await findRow(orm, Places, { trip: newId, name: 'Louvre' });
+    const copiedWalk = await findRow(orm, Places, { trip: newId, name: 'Paris walk' });
+    const copiedTickets = await findRow(orm, Reservations, { trip: newId, title: 'Museum tickets' });
+    const links = await findRows(orm, PlaceActivityLinks, { place: copiedMuseum!.id }, { id: 'asc' });
+    expect(links.map((l) => [l.reservation_id ?? null, l.tour_place_id ?? null, l.linked_by])).toEqual([
+      [copiedTickets!.id, null, user.id],
+      [null, copiedWalk!.id, user.id],
+    ]);
+    expect(await countRows(orm, PlaceActivityLinks, { place: museum.id })).toBe(2);
   });
 
   it('TRIP-027 — copy preserves todos (unchecked, unassigned) and budget category order', async () => {

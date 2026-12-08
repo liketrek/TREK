@@ -11,6 +11,7 @@ import { PlaceActivitiesLibraryService } from './place-activities-library.servic
 import { PlaceActivitiesController } from './place-activities.controller';
 import { PlaceActivitiesMcp } from './place-activities.mcp';
 import { PlaceActivitiesService } from './place-activities.service';
+import { PlaceActivityCopyService } from './place-activity-copy.service';
 import { SavedPlaceActivitiesController } from './saved-place-activities.controller';
 import { SavedPlaceActivitiesMcp } from './saved-place-activities.mcp';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
@@ -33,6 +34,14 @@ import { Module } from '@nestjs/common';
     MikroOrmModule.forFeature([PlaceActivityLinks]),
   ],
   controllers: [PlaceActivitiesController, SavedPlaceActivitiesController, PlaceActivitiesLibraryController],
-  providers: [PlaceActivitiesService, PlaceActivitiesLibraryService, PlaceActivitiesMcp, SavedPlaceActivitiesMcp],
+  providers: [
+    PlaceActivitiesService,
+    PlaceActivitiesLibraryService,
+    PlaceActivityCopyService,
+    PlaceActivitiesMcp,
+    SavedPlaceActivitiesMcp,
+  ],
+  // For TripsService: a trip copy carries the links of its places.
+  exports: [PlaceActivityCopyService],
 })
 export class PlaceActivitiesModule {}
