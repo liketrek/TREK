@@ -41,6 +41,8 @@ const OUT = path.join(HERE, '..', 'public', 'country-detail');
 
 /** Rings below this projected area (square degrees, about 5 km² at the equator) are specks at any map size. */
 const MIN_RING_AREA = 0.0004;
+/** The coarse set keeps islands down to this share of the mainland; these never keep fewer. */
+const ISLAND_CUTOFF = 0.012;
 /** Never more than this many rings for one country. */
 const MAX_RINGS = 240;
 /** Point budget per country, across every ring it keeps. */
@@ -138,9 +140,10 @@ function build(feature) {
     .sort((a, b) => b.area - a.area);
   if (!rings.length) return null;
   const biggest = rings[0].area;
-  // The mainland always, however small the country; every other ring above the speck size.
+  // The mainland always, however small the country; every other ring above the speck size, and
+  // for an atoll state, whose mainland is itself a speck, every island the coarse set keeps.
   const kept = rings
-    .filter((r, i) => i === 0 || r.area >= Math.min(MIN_RING_AREA, biggest))
+    .filter((r, i) => i === 0 || r.area >= Math.min(MIN_RING_AREA, biggest * ISLAND_CUTOFF))
     .slice(0, MAX_RINGS)
     .map((r) => r.ring);
 
