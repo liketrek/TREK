@@ -18,6 +18,7 @@ import {
   COLLECTION_KMZ_EXTENSION,
 } from './collectionFile'
 import MapImportPreview from './MapImportPreview'
+import { documentPickerAccept } from '../../native/platform'
 
 interface ImportCollectionModalProps {
   onImport: (file: CollectionFile, name?: string) => Promise<void>
@@ -315,7 +316,7 @@ export default function ImportCollectionModal({
       <input
         ref={inputRef}
         type="file"
-        accept={onReadMap ? ".json,application/json,.gpx,application/gpx+xml,.kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" : ".json,application/json,.gpx,application/gpx+xml"}
+        accept={documentPickerAccept(onReadMap ? ".json,application/json,.gpx,application/gpx+xml,.kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" : ".json,application/json,.gpx,application/gpx+xml")}
         className="hidden"
         onChange={e => { void take(e.target.files?.[0]); e.target.value = '' }}
       />

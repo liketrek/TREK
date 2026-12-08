@@ -3,6 +3,7 @@ import { FileUp, RefreshCw, Route, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { useRef } from 'react';
 import { useTranslation } from '../../i18n';
+import { documentPickerAccept } from '../../native/platform';
 import { useSettingsStore } from '../../store/settingsStore';
 import { formatDistance } from '../../utils/units';
 import { ContextMenu, useContextMenu } from '../shared/ContextMenu';
@@ -67,7 +68,7 @@ export default function JourneyDayRecordingButton({
     <input
       ref={fileRef}
       type="file"
-      accept={GPX_TYPES}
+      accept={documentPickerAccept(GPX_TYPES)}
       className="hidden"
       onChange={(e) => {
         const file = e.target.files?.[0];

@@ -10,6 +10,7 @@ import {
 } from '../shared/DialogShell'
 import { EditorField } from '../shared/dialogParts'
 import { usePlacesFileImport } from './usePlacesFileImport'
+import { documentPickerAccept } from '../../native/platform'
 
 interface FileImportModalProps {
   isOpen: boolean
@@ -92,7 +93,7 @@ export default function FileImportModal({ isOpen, onClose, tripId, pushUndo, ini
       <input
         ref={fileInputRef}
         type="file"
-        accept=".gpx,.kml,.kmz"
+        accept={documentPickerAccept('.gpx,.kml,.kmz')}
         multiple
         className="hidden"
         onChange={handleInputChange}

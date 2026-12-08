@@ -39,6 +39,7 @@ import MJourneyRecordingSheet from './MJourneyRecordingSheet'
 import { createPortal } from 'react-dom'
 import { useTabHeadSlot } from '../trip/tabHeadSlot'
 import MSkeleton from '../../components/MSkeleton'
+import { documentPickerAccept } from '../../../native/platform'
 
 /**
  * Journey detail — integrated map with the horizontal 280px card timeline
@@ -750,7 +751,7 @@ export default function MJourneyDetail({ journeyId, embedded = false }: JourneyD
       <input
         ref={gpxFileRef}
         type="file"
-        accept=".gpx,application/gpx+xml"
+        accept={documentPickerAccept('.gpx,application/gpx+xml')}
         className="hidden"
         onChange={e => {
           const file = e.target.files?.[0]

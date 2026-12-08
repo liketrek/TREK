@@ -1,9 +1,15 @@
-// FE-JRN-DAY-RECORDING-BTN-001 to FE-JRN-DAY-RECORDING-BTN-006
+// FE-JRN-DAY-RECORDING-BTN-001 to FE-JRN-DAY-RECORDING-BTN-007
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { buildRecordedDay } from '../../../tests/helpers/journeyRecording';
 import { render, screen } from '../../../tests/helpers/render';
 import JourneyDayRecordingButton from './JourneyDayRecordingButton';
+
+const platform = vi.hoisted(() => ({ android: false }));
+vi.mock('../../native/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../native/platform')>()),
+  documentPickerAccept: (accept: string) => (platform.android ? '*/*' : accept),
+}));
 
 function renderButton(props: Partial<Parameters<typeof JourneyDayRecordingButton>[0]> = {}) {
   const onOpen = vi.fn();
@@ -81,5 +87,16 @@ describe('JourneyDayRecordingButton', () => {
     expect(screen.queryByText('Take over recording')).toBeNull();
     await userEvent.click(screen.getByText('Recording of May 14'));
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('FE-JRN-DAY-RECORDING-BTN-007: the GPX picker lets the Android app pick a file its provider calls binary', () => {
+    const gpx = { day: undefined, canImport: true, busy: false, onImport: vi.fn(), onRemove: vi.fn() };
+    platform.android = true;
+    try {
+      renderButton({ gpx });
+      expect(document.querySelector('input[type="file"]')).toHaveAttribute('accept', '*/*');
+    } finally {
+      platform.android = false;
+    }
   });
 });
