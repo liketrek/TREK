@@ -50,7 +50,7 @@ Swipe sideways to go from day to day, or tap a day chip. A button switches betwe
 | [Journey](Journey-Journal) | Your latest journey on top and the others below; entries as a timeline, photos from the device or from your photo library |
 | [Atlas](Atlas) | The globe with the hub as a sheet, **Layers** next to the search (planned countries are a switch there), and the middle button focusing the search |
 | [Vacay](Vacay) | The calendar month by month, with used and remaining days and **Edit calendar** in the middle button |
-| [Collections](Collections) | Your lists, with each place's status |
+| [Places](Collections) | **All places**, **All saved** and your lists, with each place's status |
 | [Notifications](Notifications-Inbox) | The inbox as a full screen |
 | [Settings](User-Settings) | The same tabs as screens of their own |
 | [Admin](Admin-Panel-Overview) | One screen with the counters on top and a picker for the sections |
