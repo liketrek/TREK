@@ -7,6 +7,7 @@ import type { JourneysRepository } from '../../db/repositories/Journeys.reposito
 import { dbNow, utcSuffix } from '../../db/types';
 import { logWarn } from '../audit/audit-log.logger';
 import { DomainError } from '../common/domain-error';
+import { RateLimitService } from '../common/rate-limit.service';
 import { UnitOfWork } from '../database/unit-of-work';
 import { MailerService } from '../notifications/mailer/mailer.service';
 import { JourneyDomainService } from './journey-domain.service';
@@ -27,6 +28,11 @@ function mailToken(): string {
   return crypto.randomBytes(24).toString('base64url');
 }
 
+/** Confirmation mails one address may get for one link a day: the first and two more for a reader who asks again. */
+const CONFIRM_MAILS_MAX = 3;
+const CONFIRM_MAILS_WINDOW_MS = 24 * 60 * 60 * 1000;
+const CONFIRM_MAILS_BUCKET = 'journey_follow_mail';
+
 /** The language of a follower's mails: one the app ships, else English. */
 export function subscriberLocale(locale: string | undefined): string {
   return locale && SUPPORTED_LANGUAGE_CODES.includes(locale) ? locale : 'en';
@@ -38,10 +44,11 @@ export function subscriberLocale(locale: string | undefined): string {
  * A reader leaves an address on the shared page while its owner allows it
  * (`allow_subscriptions`) and the instance can send mail. The address gets one
  * mail asking to confirm it, and nothing else until it is confirmed (double
- * opt-in); asking again for an address that waits sends that mail again, and
- * for one that already follows does nothing, so the answer never tells a
- * stranger whether an address follows a link. Every mail carries the link
- * that removes the address, and the owner sees and removes the addresses too.
+ * opt-in); asking again for an address that waits sends that mail again, a
+ * few times a day at most, and for one that already follows does nothing, so
+ * the answer never tells a stranger whether an address follows a link. Every
+ * mail carries the link that removes the address, and the owner sees and
+ * removes the addresses too.
  * The daily digest (`JourneyDigestJob`) is what writes to the confirmed ones.
  *
  * The addresses are the reader's data on this instance only: they go with the
@@ -54,6 +61,7 @@ export class JourneySubscriptionsService {
     private readonly share: JourneyShareService,
     private readonly mailer: MailerService,
     private readonly uow: UnitOfWork,
+    private readonly rl: RateLimitService,
     @InjectRepository(JourneyShareSubscribers) private readonly subscribersRepo: JourneyShareSubscribersRepository,
     @InjectRepository(JourneyShareTokens) private readonly linksRepo: JourneyShareTokensRepository,
     @InjectRepository(Journeys) private readonly journeysRepo: JourneysRepository,
@@ -89,6 +97,15 @@ export class JourneySubscriptionsService {
       return created;
     });
     if (!pending) return;
+    const now = Date.now();
+    const mayMail = await this.rl.check(
+      CONFIRM_MAILS_BUCKET,
+      `${link.id}|${address}`,
+      CONFIRM_MAILS_MAX,
+      CONFIRM_MAILS_WINDOW_MS,
+      now,
+    );
+    if (!mayMail) return;
     const journey = await this.journeysRepo.findById(link.journey_id);
     const sent = await this.mailer.sendStandaloneEmail(
       address,

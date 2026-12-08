@@ -406,6 +406,20 @@ describe('following a link by email', () => {
       .send({ email: 'r6@example.com' });
     expect(sixth.status).toBe(429);
   });
+
+  it('JSOCIAL-E2E-024: an address that keeps waiting gets its confirmation three times a day at most', async () => {
+    const send = mailWorks();
+    const { owner, journey } = await journeyWithPeople();
+    const token = await share(journey.id, owner.id, { allow_subscriptions: true });
+    await forEachInOrder([1, 2, 3, 4, 5], async () => {
+      const res = await request(server)
+        .post(`/api/public/journey/${token}/subscribe`)
+        .send({ email: 'victim@example.com' });
+      expect(res.status).toBe(200);
+    });
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(await countRows(orm, JourneyShareSubscribers, { email: 'victim@example.com' })).toBe(1);
+  });
 });
 
 describe('the daily digest', () => {
