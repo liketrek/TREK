@@ -1,5 +1,6 @@
 import { adminRequired } from '../../mcp/tools/_shared';
 import {
+  ANY_SESSION,
   McpController,
   Tool,
   Resource,
@@ -21,9 +22,9 @@ import { idSchema, createCategoryRequestSchema, updateCategoryRequestSchema } fr
  * list_categories tool from src/mcp/tools/places.ts (identical name,
  * description, annotations and places-read gating via the declarative access
  * marker + trekMcpAccessPolicy) and the trek://categories resource from
- * src/mcp/resources.ts (first production @Resource; intentionally ungated —
- * the legacy registration was unconditional, safe for any authenticated
- * session — and the payload reproduces the legacy jsonContent shape verbatim).
+ * src/mcp/resources.ts (first production @Resource; open to every session,
+ * `ANY_SESSION`, because the instance palette is safe for any authenticated
+ * session; the payload reproduces the legacy jsonContent shape verbatim).
  *
  * The three write tools mirror POST/PUT/DELETE /api/categories, which sit
  * behind JwtAuthGuard + AdminGuard: the palette is instance-wide, not
@@ -118,6 +119,7 @@ export class CategoriesMcp {
     uri: 'trek://categories',
     description: 'All available place categories (id, name, color, icon) for use when creating places',
     mimeType: 'application/json',
+    access: ANY_SESSION,
   })
   async categoriesResource(uri: URL, _ctx: McpContext) {
     const categories = await this.categories.list();

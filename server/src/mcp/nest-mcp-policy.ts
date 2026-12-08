@@ -5,6 +5,7 @@ import {
   type McpAccessGroup,
   type McpAccessMode,
   type McpAccessPolicy,
+  type McpAccessPredicate,
   type McpAccessValidator,
   type McpErrorMapper,
   type McpInputMapper,
@@ -44,6 +45,15 @@ export const trekMcpAccessPolicy: McpAccessPolicy = ({ group, mode }, ctx) => {
   if (mode === 'write') return canWrite(ctx.scopes, group);
   return ctx.scopes === null || ctx.scopes.includes(`${group}:${mode}`);
 };
+
+/**
+ * An entry that declares no access is denied to every scoped session (an
+ * OAuth token, the in-app assistant) and kept for the sessions without scopes
+ * (a static token, a web session), which hold full access anyway. Forgetting
+ * the marker then hides the entry from a narrow token instead of handing it
+ * over; an entry meant for every session says so with `ANY_SESSION`.
+ */
+export const trekMcpUndeclaredAccess: McpAccessPredicate = (ctx) => ctx.scopes === null;
 
 const VALID_GROUP_MODES: ReadonlySet<string> = new Set(ALL_SCOPES);
 

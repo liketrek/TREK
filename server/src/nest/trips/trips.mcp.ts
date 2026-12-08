@@ -2,6 +2,7 @@ import { ADDON_IDS } from '../../addons';
 import { canRead, canReadTrips, canDeleteTrips } from '../../mcp/scopes';
 import { noAccess, permissionDenied } from '../../mcp/tools/_shared';
 import {
+  ANY_SESSION,
   McpController,
   Tool,
   Resource,
@@ -423,8 +424,9 @@ export class TripsMcp {
     return ok({ success: true, tripId });
   }
 
-  // list_trips and get_trip_summary are always registered regardless of OAuth scopes —
+  // list_trips and get_trip_summary are open to every session whatever its OAuth scopes:
   // they are navigation tools that any MCP client needs to discover trip IDs.
+  // get_trip_summary gates each of its sections on the matching read scope.
   @Tool({
     name: 'list_trips',
     description:
@@ -434,6 +436,7 @@ export class TripsMcp {
       tag: tripTagNameSchema.optional().describe('Only include trips with this custom tag, matched case-insensitively'),
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
+    access: ANY_SESSION,
   })
   async listTrips({ include_archived, tag }: { include_archived?: boolean; tag?: string }, ctx: McpContext) {
     const notice = ctx.getDeprecationNotice ? ctx.getDeprecationNotice() : null;
@@ -463,6 +466,7 @@ export class TripsMcp {
       tripId: idSchema,
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
+    access: ANY_SESSION,
   })
   async getTripSummary({ tripId }: { tripId: number }, ctx: McpContext) {
     if (!(await this.trips.canAccessTrip(tripId, ctx.userId))) return noAccess();

@@ -20,6 +20,7 @@ export class McpRegistryService extends McpRegistry implements OnModuleInit {
     super({
       accessPolicy: options.accessPolicy,
       validateAccess: options.validateAccess,
+      undeclaredAccess: options.undeclaredAccess,
       toolGate: toolGate ?? undefined,
       errorMapper: options.errorMapper,
       inputMapper: options.inputMapper,

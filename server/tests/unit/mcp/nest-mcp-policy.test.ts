@@ -10,6 +10,7 @@
 import {
   MCP_ACCESS_GROUPS_MATCH_SCOPE_GROUPS,
   trekMcpAccessPolicy,
+  trekMcpUndeclaredAccess,
   trekMcpValidateAccess,
 } from '../../../src/mcp/nest-mcp-policy';
 import { ALL_SCOPES, type ScopeGroup } from '../../../src/mcp/scopes';
@@ -76,5 +77,17 @@ describe('trekMcpAccessPolicy', () => {
     expect(trekMcpAccessPolicy({ group: 'budget', mode: 'write' }, ctx)).toBe(true);
     expect(trekMcpAccessPolicy({ group: 'budget', mode: 'read' }, ctx)).toBe(true);
     expect(trekMcpAccessPolicy({ group: 'trips', mode: 'read' }, ctx)).toBe(false);
+  });
+});
+
+describe('trekMcpUndeclaredAccess', () => {
+  it('keeps an entry without access for a session without scopes, which holds full access anyway', () => {
+    expect(trekMcpUndeclaredAccess({ userId: 1, scopes: null, isStaticToken: true })).toBe(true);
+    expect(trekMcpUndeclaredAccess({ userId: 1, scopes: null, isStaticToken: false })).toBe(true);
+  });
+
+  it('denies it to every scoped session, however wide its scopes', () => {
+    expect(trekMcpUndeclaredAccess({ userId: 1, scopes: ['weather:read'], isStaticToken: false })).toBe(false);
+    expect(trekMcpUndeclaredAccess({ userId: 1, scopes: [...ALL_SCOPES], isStaticToken: false })).toBe(false);
   });
 });

@@ -3,7 +3,7 @@
  * App-agnostic on purpose — host-specific canned errors (permission wording,
  * RBAC lookups, broadcasts) belong in the host, built on `errorResult`.
  */
-import type { McpToolGate } from './types';
+import type { McpAccessPredicate, McpToolGate } from './types';
 
 /** The text-content result shape MCP tool handlers return. */
 export interface McpTextResult {
@@ -25,6 +25,14 @@ export function okCompact(data: unknown): McpTextResult {
 export function errorResult(text: string): McpTextResult {
   return { content: [{ type: 'text' as const, text }], isError: true };
 }
+
+/**
+ * The access of an entry every session may see, whatever its scopes: product
+ * documentation, instance settings, navigation. Spelled out rather than left
+ * undeclared, because a host's `undeclaredAccess` may deny an entry that says
+ * nothing.
+ */
+export const ANY_SESSION: McpAccessPredicate = () => true;
 
 /** Canned refusal for write tools when the acting user is a demo account. */
 export function demoDenied(): McpTextResult {

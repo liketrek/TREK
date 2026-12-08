@@ -7,6 +7,7 @@ import {
   trekMcpAccessPolicy,
   trekMcpErrorMapper,
   trekMcpInputMapper,
+  trekMcpUndeclaredAccess,
   trekMcpValidateAccess,
 } from '../mcp/nest-mcp-policy';
 import mikroOrmConfig from '../mikro-orm.config';
@@ -143,6 +144,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     McpModule.forRoot({
       accessPolicy: trekMcpAccessPolicy,
       validateAccess: trekMcpValidateAccess,
+      undeclaredAccess: trekMcpUndeclaredAccess,
       // The demo write block first, then whether the addon of a tool applies
       // to the trip the call names (trekTripAddonToolGate).
       toolGate: {

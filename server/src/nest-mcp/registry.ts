@@ -1,6 +1,7 @@
 import { getEntry, isMcpController, type ClassRef } from './metadata';
 import type {
   McpAccessPolicy,
+  McpAccessPredicate,
   McpAccessValidator,
   McpAttachOptions,
   McpContext,
@@ -79,6 +80,11 @@ function mapValidated(
 export interface McpRegistryOptions {
   accessPolicy?: McpAccessPolicy;
   validateAccess?: McpAccessValidator;
+  /**
+   * Decides an entry that declares no `access` at all, per session. Omitted,
+   * such an entry is registered for every session (subject to `when`).
+   */
+  undeclaredAccess?: McpAccessPredicate;
   /** Runs before every registered tool handler; see `McpToolGate`. */
   toolGate?: McpToolGate;
   /** Turns an error a registered tool handler threw into its result; see `McpErrorMapper`. */
@@ -154,6 +160,7 @@ export class McpRegistry {
   private readonly bound: BoundEntry[] = [];
   private readonly accessPolicy?: McpAccessPolicy;
   private readonly validateAccess?: McpAccessValidator;
+  private readonly undeclaredAccess?: McpAccessPredicate;
   private readonly toolGate?: McpToolGate;
   private readonly errorMapper?: McpErrorMapper;
   private readonly inputMapper: McpInputMapper;
@@ -163,6 +170,7 @@ export class McpRegistry {
   constructor(options: McpRegistryOptions = {}) {
     this.accessPolicy = options.accessPolicy;
     this.validateAccess = options.validateAccess;
+    this.undeclaredAccess = options.undeclaredAccess;
     this.toolGate = options.toolGate;
     this.errorMapper = options.errorMapper;
     this.inputMapper = options.inputMapper ?? ((input) => input);
@@ -355,7 +363,7 @@ export class McpRegistry {
     // container exists.
     if (entry.options.when && !(await entry.options.when(ctx, instance))) return false;
     const access = entry.options.access;
-    if (access === undefined) return true;
+    if (access === undefined) return this.undeclaredAccess ? this.undeclaredAccess(ctx) : true;
     if (typeof access === 'function') return access(ctx);
     if (!this.accessPolicy) {
       // Fail loud: silently registering would leak a gated entry, silently

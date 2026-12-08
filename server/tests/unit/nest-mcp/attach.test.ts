@@ -1,4 +1,5 @@
 import {
+  ANY_SESSION,
   createTestRegistry,
   McpController,
   McpRegistry,
@@ -360,6 +361,41 @@ describe('McpRegistry.attach', () => {
     harness = await createAttachHarness(registry, { userId: 7, canRead: false, allow: true });
     const tools = (await harness.client.listTools()).tools.map((t) => t.name).sort();
     expect(tools).toEqual(['probe_tool', 'when_only_tool']);
+  });
+
+  it('hands an entry without access to the undeclaredAccess predicate, leaving declared ones alone', async () => {
+    const registry = createTestRegistry([new FixtureMcp(new Greeter())], {
+      accessPolicy: policy,
+      undeclaredAccess: (ctx) => (ctx as TestCtx).allow === true,
+    });
+    harness = await createAttachHarness(registry, { userId: 7, canRead: true });
+    expect((await harness.client.listTools()).tools.map((t) => t.name)).toEqual(['read_tool']);
+    expect((await harness.client.listResourceTemplates()).resourceTemplates).toEqual([]);
+    await harness.cleanup();
+
+    harness = await createAttachHarness(registry, { userId: 7, canRead: true, allow: true });
+    const tools = (await harness.client.listTools()).tools.map((t) => t.name).sort();
+    expect(tools).toEqual(['loose_tool', 'open_tool', 'predicate_tool', 'read_tool']);
+    const prompts = (await harness.client.listPrompts()).prompts.map((p) => p.name).sort();
+    expect(prompts).toEqual(['fixture_bare', 'fixture_count', 'fixture_prompt']);
+  });
+
+  it('keeps an entry marked ANY_SESSION for a session the undeclaredAccess predicate denies', async () => {
+    @McpController()
+    class OpenMcp {
+      @Tool({ name: 'any_session_tool', access: ANY_SESSION })
+      async anySession() {
+        return { content: [{ type: 'text', text: 'open' }] };
+      }
+
+      @Tool({ name: 'undeclared_tool' })
+      async undeclared() {
+        return { content: [{ type: 'text', text: 'hidden' }] };
+      }
+    }
+    const registry = createTestRegistry([new OpenMcp()], { undeclaredAccess: () => false });
+    harness = await createAttachHarness(registry, { userId: 7 });
+    expect((await harness.client.listTools()).tools.map((t) => t.name)).toEqual(['any_session_tool']);
   });
 
   it('createTestRegistry fails fast on declarative access without an accessPolicy', () => {

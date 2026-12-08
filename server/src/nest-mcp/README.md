@@ -49,7 +49,8 @@ Every decorator accepts `access` and `when`:
 - **Declarative** — `access: { group: 'things', mode: 'read' | 'write' }`, resolved by the `accessPolicy` given once at `McpModule.forRoot(...)`. `group` and `mode` are typed against the scope-derived unions in `types.ts`, so a typo'd group is a compile error in `.mcp.ts` files.
 - **Predicate** — `access: (ctx) => boolean`, bypasses the policy.
 - **Availability gate** — `when: (ctx, self) => boolean`, evaluated *before* `access` (both must pass). Use it for feature/addon toggles so scope markers stay declarative: `when: (_ctx, self: PackingMcp) => self.addons.isAddonEnabled(...)`, `access: { group: 'packing', mode: 'read' }`. `self` is the `@McpController()` instance, handed in at attach time — the options object is built when the class is defined, so without it a gate can only reach a module-level singleton, and hosts end up constructing a second copy of a service outside their own container to answer a toggle.
-- **Omitted `access`** — the entry is always registered (subject to `when`).
+- **Omitted `access`**: the host's `undeclaredAccess` predicate (`McpModule.forRoot({ undeclaredAccess })`) decides, subject to `when`; without one the entry is registered for every session. TREK's (`trekMcpUndeclaredAccess`) keeps such an entry only for the sessions without scopes, so a forgotten marker hides an entry from OAuth tokens instead of handing it over.
+- **Every session**: `access: ANY_SESSION` states that an entry is meant for every session whatever its scopes (documentation, instance settings, navigation).
 
 ### Result helpers & annotation presets
 

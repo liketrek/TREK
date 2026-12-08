@@ -9,7 +9,7 @@ import { McpController, Prompt, type McpContext } from '../../nest-mcp';
  * it injects nothing, since the message is static.
  *
  * The registrar gated it with an `if (isStaticToken)` around the registration
- * call. `when` receives the session context, so that becomes a declarative gate
+ * call. `access` receives the session context, so that becomes a predicate
  * with the same effect: OAuth 2.1 sessions never see the prompt listed at all.
  */
 @McpController()
@@ -19,7 +19,7 @@ export class AuthMcp {
     title: 'Static Token Auth Notice',
     description: 'Notification that this session uses a static API token which will be deprecated',
     argsSchema: {},
-    when: (ctx: McpContext) => ctx.isStaticToken,
+    access: (ctx: McpContext) => ctx.isStaticToken,
   })
   async tokenAuthNotice() {
     return {

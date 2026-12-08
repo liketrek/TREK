@@ -1,4 +1,12 @@
-import { McpController, Tool, TOOL_ANNOTATIONS_READONLY, errorResult, ok, type McpContext } from '../../nest-mcp';
+import {
+  ANY_SESSION,
+  McpController,
+  Tool,
+  TOOL_ANNOTATIONS_READONLY,
+  errorResult,
+  ok,
+  type McpContext,
+} from '../../nest-mcp';
 import { getWikiIndex, getWikiPage, searchWiki, WikiNotFound, type WikiPage } from './wiki';
 
 import { z } from 'zod';
@@ -8,8 +16,8 @@ import { z } from 'zod';
  * HelpController does (GET /api/help/index, GET /api/help/search, GET
  * /api/help/page/:slug).
  *
- * Neither tool declares an `access` marker, so both stay registered for every
- * session. Both routes are @Public and serve versioned product documentation
+ * Every tool here is open to every session (`ANY_SESSION`), whatever its
+ * scopes. Both routes are @Public and serve versioned product documentation
  * with no user data in it, so there is no permission to mirror; borrowing some
  * other domain's read scope would hide the manual from tokens that were never
  * meant to be denied it, and protect nothing. list_trips and get_trip_summary
@@ -38,6 +46,7 @@ export class HelpMcp {
       "List the table of contents of the TREK user manual bundled with this instance: sections, page titles, and the slugs get_help_page takes. Start here when the user asks how something in TREK works or how to do something in the app, then read the matching page. This is documentation about the product, never the user's own data: for that use list_trips or get_trip_summary.",
     inputSchema: {},
     annotations: TOOL_ANNOTATIONS_READONLY,
+    access: ANY_SESSION,
   })
   async listHelpTopics(_args: Record<string, never>, _ctx: McpContext) {
     try {
@@ -65,6 +74,7 @@ export class HelpMcp {
         .describe('Character offset to resume from after a truncated result. Defaults to 0, the start of the page.'),
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
+    access: ANY_SESSION,
   })
   async getHelpPage({ slug, offset }: { slug: string; offset?: number }, _ctx: McpContext) {
     const from = offset ?? 0;
@@ -104,6 +114,7 @@ export class HelpMcp {
       limit: z.number().int().min(1).max(20).optional().describe('Maximum number of hits, default 8'),
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
+    access: ANY_SESSION,
   })
   async searchHelp({ query, limit }: { query: string; limit?: number }, _ctx: McpContext) {
     try {

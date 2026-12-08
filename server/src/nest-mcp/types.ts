@@ -111,7 +111,11 @@ interface McpEntryOptionsBase {
    * here. The registry always passes the instance that declared the entry.
    */
   when?(ctx: McpContext, self: object): boolean | Promise<boolean>;
-  /** Omitted ⇒ the entry is always registered (subject to `when`). */
+  /**
+   * Omitted ⇒ the host's `undeclaredAccess` decides; a registry without one
+   * registers the entry for every session (subject to `when`). An entry meant
+   * for every session says so with `ANY_SESSION`.
+   */
   access?: McpAccess;
 }
 
@@ -322,6 +326,8 @@ interface McpToolGateProvider {
 export interface McpModuleOptions {
   accessPolicy?: McpAccessPolicy;
   validateAccess?: McpAccessValidator;
+  /** See `McpRegistryOptions.undeclaredAccess`. Static: it reads only the session. */
+  undeclaredAccess?: McpAccessPredicate;
   toolGate?: McpToolGateProvider;
   /** See `McpErrorMapper`. Static: it needs nothing from the container. */
   errorMapper?: McpErrorMapper;
