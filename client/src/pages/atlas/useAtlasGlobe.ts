@@ -541,7 +541,9 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
         selectCountry(info.country_code, false);
         return;
       }
-      const visited = (regions[info.country_code] ?? []).some((r) => r.code === info.region_code);
+      const visited = (regions[info.country_code] ?? []).some(
+        (r) => r.code === info.region_code && (r.status ?? 'visited') === 'visited'
+      );
       setConfirmAction({
         type: visited ? 'unmark-region' : 'choose-region',
         code: info.country_code,

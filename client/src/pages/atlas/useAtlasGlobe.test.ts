@@ -1219,6 +1219,23 @@ describe('useAtlasGlobe: search', () => {
     expect(view.result.current.confirmAction).toMatchObject({ type: 'choose-region', code: 'JP', regionCode: 'JP-26' });
   });
 
+  it('FE-ATLAS2-HOOK-073b: picking a place in a region that is only planned asks to mark it, not to unmark it', async () => {
+    vi.mocked(atlasBucketRepo.locate).mockResolvedValue({
+      country_code: 'FR',
+      region_code: 'FR-BRE',
+      region_name: 'Bretagne',
+    });
+    const view = await mountReady();
+    await act(async () => {
+      await view.result.current.pickPlace({ name: 'Rennes', address: null, lat: 48.1, lng: -1.68 });
+    });
+    expect(view.result.current.confirmAction).toMatchObject({
+      type: 'choose-region',
+      code: 'FR',
+      regionCode: 'FR-BRE',
+    });
+  });
+
   it('FE-ATLAS2-HOOK-074: a place without region coverage selects its country', async () => {
     vi.mocked(atlasBucketRepo.locate).mockResolvedValue({ country_code: 'VA', region_code: null, region_name: null });
     const view = await mountReady();
