@@ -142,7 +142,7 @@ export function ratingOf(rows: readonly LibraryRatingRow[], userId: number): Pla
  * in a later row (only a tiebreak that keeps the answer stable: two votes
  * changed in one second carry the same stars when one vote wrote both).
  */
-export function castAfter(
+function castAfter(
   a: { changed_at?: string | null; id?: number },
   b: { changed_at?: string | null; id?: number },
 ): boolean {
