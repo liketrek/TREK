@@ -374,6 +374,25 @@ describe('MCollabPolls', () => {
     })))
   })
 
+  it('FE-MOB-POLLS-031: keeps Create off while the deadline time cannot be read', async () => {
+    const createPoll = vi.spyOn(collabApi, 'createPoll').mockResolvedValue({ poll: poll({ id: 7 }) })
+    setup([])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'collab.polls.new' }))
+    fireEvent.change(await screen.findByPlaceholderText('collab.polls.questionPlaceholder'), { target: { value: 'Q' } })
+    fireEvent.change(screen.getByPlaceholderText('collab.polls.optionPlaceholder:1'), { target: { value: 'A' } })
+    fireEvent.change(screen.getByPlaceholderText('collab.polls.optionPlaceholder:2'), { target: { value: 'B' } })
+    setDeadline('2030-08-01')
+    const submit = screen.getByRole('button', { name: 'collab.polls.create' })
+    fireEvent.change(screen.getByPlaceholderText('00:00'), { target: { value: 'abc' } })
+    expect(submit).toBeDisabled()
+    fireEvent.click(submit)
+    expect(createPoll).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByPlaceholderText('00:00'), { target: { value: '18:30' } })
+    expect(submit).toBeEnabled()
+  })
+
   it('FE-MOB-POLLS-023: gates the submit button on a question plus two non-blank options', async () => {
     setup([])
 

@@ -307,10 +307,10 @@ const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/
  * hands back the day alone, and `new Date('2030-08-01')` reads that as UTC midnight,
  * hours off the reader's own day; a day without a time runs to its end on their clock.
  */
-function deadlineInstant(value: string): string {
+function deadlineInstant(value: string): string | null {
   const day = BARE_DAY.exec(value)
   const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]), 23, 59) : new Date(value)
-  return date.toISOString()
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
 function PollFormSheet({ open, onClose, onSubmit, t }: {
@@ -334,7 +334,9 @@ function PollFormSheet({ open, onClose, onSubmit, t }: {
   }, [open])
 
   const trimmedOptions = options.map(o => o.trim()).filter(Boolean)
-  const canSubmit = question.trim().length > 0 && trimmedOptions.length >= 2 && !submitting
+  // A time the picker could not read yet keeps Create off instead of failing without a word.
+  const deadlineAt = deadline ? deadlineInstant(deadline) : null
+  const canSubmit = question.trim().length > 0 && trimmedOptions.length >= 2 && !submitting && (!deadline || deadlineAt != null)
   const [deadlineDate = '', deadlineTime = ''] = deadline.split('T')
 
   const handleSubmit = async () => {
@@ -345,7 +347,7 @@ function PollFormSheet({ open, onClose, onSubmit, t }: {
         question: question.trim(),
         options: trimmedOptions,
         multipleChoice,
-        deadline: deadline ? deadlineInstant(deadline) : null,
+        deadline: deadlineAt,
       })
       onClose()
     } catch {
