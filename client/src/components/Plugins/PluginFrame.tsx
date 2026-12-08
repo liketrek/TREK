@@ -404,20 +404,28 @@ export default function PluginFrame({ pluginId, tripId = null, placeId = null, d
 
   useEffect(() => {
     const frame = frameRef.current
-    const recipient = frame?.contentWindow
-    if (!frame || !recipient) return
+    if (!frame) return
+    // A lazy frame may get its window only once it starts loading; the first one it has is the one we answer.
+    let recipient = frame.contentWindow
+    const bound = () => {
+      if (!recipient) recipient = frame.contentWindow
+      return recipient
+    }
 
     // Keep responses tied to the document that owns this bridge, including
     // responses that arrive after a different iframe is already mounted.
-    const isCurrentFrame = () => frameRef.current === frame && frame.contentWindow === recipient && loadsRef.current <= 1
+    const isCurrentFrame = () => {
+      const win = bound()
+      return win != null && frameRef.current === frame && frame.contentWindow === win && loadsRef.current <= 1
+    }
     const post = (message: unknown) => {
-      if (isCurrentFrame()) postFrame(message, recipient)
+      if (isCurrentFrame() && recipient) postFrame(message, recipient)
     }
     const hasGeoGrant = () => usePluginStore.getState().getById(pluginId)?.geolocation === true
     const context = buildContext
 
     const onMessage = async (ev: MessageEvent) => {
-      if (ev.source !== recipient || !isCurrentFrame()) return
+      if (ev.source == null || ev.source !== bound() || !isCurrentFrame()) return
       const msg = ev.data as Inbound
       if (!msg || typeof msg !== 'object') return
 

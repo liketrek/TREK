@@ -1,4 +1,4 @@
-// FE-PLUGINS-FRAME-001 to 062
+// FE-PLUGINS-FRAME-001 to 063
 import { render, cleanup, waitFor, fireEvent, screen, act } from '@testing-library/react';
 import PluginFrame from './PluginFrame';
 import { usePluginStore } from '../../store/pluginStore';
@@ -1008,5 +1008,20 @@ describe('PluginFrame visibility and mobile suspend', () => {
     expect(container.querySelector('iframe')).toBeNull();
     fire(true);
     expect(container.querySelector('iframe')).toBeTruthy();
+  });
+
+  it('FE-PLUGINS-FRAME-063: a lazy frame without a window at mount still gets its requests answered', async () => {
+    const real = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!;
+    const early = vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockReturnValue(null);
+    const { container } = render(<PluginFrame pluginId="demo" />);
+    early.mockImplementation(function (this: HTMLIFrameElement) {
+      return real.get!.call(this) as Window | null;
+    });
+    const iframe = container.querySelector('iframe')!;
+    const posted: unknown[] = [];
+    (iframe.contentWindow as unknown as { postMessage: (m: unknown) => void }).postMessage = (m: unknown) => posted.push(m);
+    fromFrame(iframe, { type: 'trek:invoke', requestId: 'r63', sub: '/status', method: 'GET' });
+    await waitFor(() => expect(posted.some((m) => (m as { requestId?: string }).requestId === 'r63')).toBe(true));
+    early.mockRestore();
   });
 });
