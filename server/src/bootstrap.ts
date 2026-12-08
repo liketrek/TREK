@@ -208,9 +208,15 @@ export async function buildApp(): Promise<INestApplication> {
    * The planner's unsaved draft carries the same points and fixed legs (its
    * contract caps it at TOUR_DRAFT_MAX_CHARS), so its write takes that ceiling
    * too.
+   *
    * Creating drafts from gallery photos sends the chosen groups together, with
    * every photo ID plus titles and place names. Give this one route space for
    * large galleries while keeping the tighter limit on ordinary writes.
+   *
+   * A transit booking keeps every leg's route line in its metadata. An overnight
+   * train journey with a few changes is past a hundred kilobytes, so creating
+   * and editing a reservation are measured against RESERVATION_WRITE_MAX_BYTES.
+   * Its other routes (positions, travelers) keep the ordinary limit.
    */
   const bookBody = express.json({ limit: '8mb', verify: rawBodyKeeper });
   const listFileBody = express.json({ limit: MAX_COLLECTION_FILE_BYTES * 2, verify: rawBodyKeeper });
