@@ -25,6 +25,7 @@ import '@fontsource/geist-sans/600.css'
 // several .leaflet-* styles.
 import 'leaflet/dist/leaflet.css'
 import './index.css'
+import './styles/focus.css'
 import './styles/desktop-controls.css'
 import './styles/leafletCanvas.css'
 import './native/nativeApp.css'

@@ -1,0 +1,52 @@
+/* Keyboard focus for the whole app, loaded right after index.css. Not on panels focused from code
+   (tabindex="-1"). Text fields have their own shape and may hand off focus styling to their wrapper. */
+:focus-visible:not(
+  [tabindex='-1'],
+  :where(
+    textarea,
+    input:not([type]),
+    input:is(
+      [type='text'],
+      [type='search'],
+      [type='email'],
+      [type='password'],
+      [type='number'],
+      [type='tel'],
+      [type='url']
+    )
+  )
+) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+button:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible {
+  outline-offset: 3px;
+}
+:where(
+  :is(
+      textarea,
+      input:not([type]),
+      input:is(
+        [type='text'],
+        [type='search'],
+        [type='email'],
+        [type='password'],
+        [type='number'],
+        [type='tel'],
+        [type='url']
+      )
+    ):focus-visible:not([tabindex='-1'])
+) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* One focus border for a field, drawn by the field or by the wrapper that holds a bare input.
+   A class and a pseudo-class outweigh the plain border utilities the fields carry. */
+.trek-field-focus:focus-within {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
