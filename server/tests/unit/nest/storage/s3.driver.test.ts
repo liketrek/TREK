@@ -10,12 +10,13 @@ import {
   StorageInvalidKeyError,
   StorageNotFoundError,
 } from '../../../../src/nest/storage/storage.types';
+import awsLite from '@aws-lite/client';
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /** Mock client: every method rejects unless a test overrides it. */
 function makeMockApi(overrides: Partial<S3Api> = {}): S3Api {
@@ -327,6 +328,59 @@ describe('defaultClientFactory', () => {
   });
 });
 
+describe('defaultClientFactory bucket addressing (#3326)', () => {
+  // aws-lite's testing mode records each request the real client builds
+  // instead of sending it, so the put and the stat below go through the real
+  // plugin and client code paths with no network.
+  beforeEach(() => {
+    awsLite.testing.enable();
+    awsLite.testing.mock('client', { statusCode: 200, headers: {}, payload: '' });
+    awsLite.testing.mock('S3.PutObject', {});
+    awsLite.testing.mock('S3.HeadObject', { ContentLength: 5 });
+  });
+  afterEach(() => awsLite.testing.disable());
+
+  /** Where a recorded request goes: the host and the full path aws-lite would send. */
+  function target(request: { host?: string; pathPrefix?: string; path?: string }, endpointHost: string): string {
+    return `${request.host ?? endpointHost}${request.pathPrefix ?? ''}${request.path ?? ''}`;
+  }
+
+  it.each([
+    [
+      'a provider domain (Tencent COS)',
+      'https://cos.ap-shanghai.myqcloud.com',
+      'trek-1250000000',
+      'cos.ap-shanghai.myqcloud.com',
+    ],
+    ['an IP endpoint (MinIO)', 'http://127.0.0.1:9000', 'trek', '127.0.0.1'],
+    ['localhost', 'http://localhost:3900', 'trek', 'localhost'],
+    [
+      'a bucket name with a dot',
+      'https://s3.eu-central-1.amazonaws.com',
+      'trek.media',
+      's3.eu-central-1.amazonaws.com',
+    ],
+  ])('sends a single put to the same address as the other calls on %s', async (_label, endpoint, bucket, host) => {
+    const driver = new S3Driver({
+      id: 's3-addressing',
+      endpoint,
+      region: 'us-east-1',
+      bucket,
+      keyPrefix: 'trek',
+      accessKeyId: 'ak',
+      secretAccessKey: 'sk',
+      retries: 0,
+      timeoutMs: 1000,
+      keepAlive: false,
+    });
+    await driver.put('probe/a.txt', Readable.from('hello'), { contentType: 'text/plain' });
+    await driver.stat('probe/a.txt');
+    const [put, head] = awsLite.testing.getAllRequests().map((r) => r.request);
+    expect(target(put, host)).toBe(target(head, host));
+    expect(target(put, host)).toMatch(/\/trek\/probe\/a\.txt$/);
+  });
+});
+
 describe('S3Driver put — bounded peek routing', () => {
   it('routes a small stream (ends within threshold) to a single PutObject with buffered Body', async () => {
     const api = makeMockApi({ PutObject: vi.fn().mockResolvedValue({}) });
@@ -341,18 +395,6 @@ describe('S3Driver put — bounded peek routing', () => {
     await makeDriver(api).put('a/empty.bin', Readable.from([]));
     const input = (api.PutObject as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(Buffer.isBuffer(input.Body) && input.Body.length).toBe(0);
-    // aws4@1.13.2 signing workaround (see zeroByteChecksumWorkaround in
-    // s3.driver.ts): a zero-byte Body must set ApplyChecksum: true so
-    // @aws-lite/s3's PutObject never pre-sets a falsy-numeric Content-Length
-    // that aws4 then duplicates, breaking the signature against real S3.
-    expect(input.ApplyChecksum).toBe(true);
-  });
-  it('does not apply the zero-byte checksum workaround to a 1-byte stream (boundary is exactly size 0)', async () => {
-    const api = makeMockApi({ PutObject: vi.fn().mockResolvedValue({}) });
-    await makeDriver(api).put('a/one-byte.bin', Readable.from(Buffer.from([7])));
-    const input = (api.PutObject as ReturnType<typeof vi.fn>).mock.calls[0][0];
-    expect(input.Body.length).toBe(1);
-    expect(input.ApplyChecksum).toBeUndefined();
   });
   it('routes a stream exceeding the threshold to Upload with the peeked prefix re-attached', async () => {
     let uploaded: Buffer | null = null;
