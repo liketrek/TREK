@@ -5,10 +5,10 @@
  * once per process, so this file is the one that sees it missing;
  * atlas-people.manifest.test.ts sees it built.
  */
-import { UserLookupService } from '../../../src/nest/auth-core/user-lookup.service';
 import { AtlasFlightsService } from '../../../src/nest/atlas/atlas-flights.service';
 import { AtlasPeopleService } from '../../../src/nest/atlas/atlas-people.service';
 import { AtlasService } from '../../../src/nest/atlas/atlas.service';
+import { UserLookupService } from '../../../src/nest/auth-core/user-lookup.service';
 import { SettingsService } from '../../../src/nest/settings/settings.service';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
 import { createTestModule, type TestModule } from '../../helpers/test-module';
