@@ -110,11 +110,15 @@ const fromBeforeScopes = (el: BookMapElement) =>
  * it carries only `tripId`, and a country map (book-travel-looks.ts) or the
  * small map an entry page opens with (`placeMap`) carries `tripId` null like a
  * map of the whole journey. For those it is read off what the map holds, on
- * the narrow side, since widening a map is the one answer that ruins a page:
+ * the narrow side, since widening a map is the one answer that ruins a page,
+ * but only for a map made the way those two were made, since the journey's own
+ * map of a journey still in one place holds the same:
  *
- * - one stop while the journey has more is a map of that stop;
- * - one country and no recorded track (a country map never carries one),
- *   while the journey reaches other countries, is a map of that country.
+ * - one stop without a route (the entry page's map draws none), while the
+ *   journey has more, is a map of that stop;
+ * - one country and no recorded track (a country map never carries one), cut
+ *   to the country or in its plain numbered box, while the journey reaches
+ *   other countries, is a map of that country.
  *
  * `inferred` says the answer was read rather than stored, so a refresh writes
  * it down and the map says it from then on.
@@ -131,12 +135,13 @@ export function bookMapScopeOf(
   };
   if (!fromBeforeScopes(el) || stored.tripId != null || !stats) return { ...stored, inferred: false };
   const only = el.points.length === 1 ? el.points[0] : undefined;
-  if (only && stats.points.length > 1) {
+  if (only && !el.showRoute && stats.points.length > 1) {
     return { ...stored, stop: { entryId: null, lat: only.lat, lng: only.lng }, inferred: true };
   }
   const code = el.countries.length === 1 ? el.countries[0]?.toUpperCase() : undefined;
   const elsewhere = !!code && stats.countries.some((c) => c.code.toUpperCase() !== code);
-  if (code && elsewhere && el.points.length > 0 && el.path.length === 0) {
+  const countryLook = el.clip === 'country' || (el.pinStyle === 'numbered' && el.style === 'minimal');
+  if (code && elsewhere && countryLook && el.points.length > 0 && el.path.length === 0) {
     return { ...stored, country: code, inferred: true };
   }
   return { ...stored, inferred: false };

@@ -273,9 +273,23 @@ describe('the scope of a map', () => {
     })),
   };
   /** A country map as book-travel-looks placed one before revision 12: tripId null, its own stops, no track. */
-  const oldCountryMap = asMap({ countries: ['IS'], points: [point(reykjavik), point(akureyri)] });
+  const oldCountryMap = asMap({
+    countries: ['IS'],
+    points: [point(reykjavik), point(akureyri)],
+    style: 'dark',
+    clip: 'country',
+    pinStyle: 'numbered',
+  });
   /** The small map of an entry page as the auto layout placed one before revision 12. */
-  const oldPlaceMap = asMap({ countries: ['IS'], points: [{ ...point(akureyri), label: 'Akureyri', photoId: null }] });
+  const oldPlaceMap = asMap({
+    countries: ['IS'],
+    points: [{ ...point(akureyri), label: 'Akureyri', photoId: null }],
+    showRoute: false,
+    pinStyle: 'dot',
+  });
+  /** The auto layout's map of the whole journey before revision 12, placed while the journey was still in Iceland. */
+  const oldJourneyMap = (points: ReturnType<typeof point>[]) =>
+    asMap({ countries: ['IS'], points, path: [], style: 'minimal', pinStyle: 'photo', clip: 'rect', showRoute: true });
 
   it('BOOKTRV-011: narrows a route to a country, a day or a stop, and to nothing rather than to everything', () => {
     expect(routeFor(stats, { country: 'is' }).map((p) => p.label)).toEqual(['Reykjavík', 'Akureyri']);
@@ -416,6 +430,22 @@ describe('the scope of a map', () => {
     // Two stops in one country on a one-country journey could be the country's map or the journey's: not settled.
     const oneCountry = { ...stats, countries: stats.countries.slice(0, 1) };
     expect(refreshPatch(oldCountryMap, oneCountry)).not.toHaveProperty('country');
+  });
+
+  it('BOOKTRV-021: keeps an old map of the whole journey the journey once it grows past one stop or one country', () => {
+    for (const held of [[point(reykjavik)], [point(reykjavik), point(akureyri)]]) {
+      const old = oldJourneyMap(held);
+      expect(bookMapScopeOf(old, stats)).toMatchObject({ country: null, stop: null, inferred: false });
+      expect(isStale(old, stats)).toBe(true);
+      const patch = refreshPatch(old, stats) as { countries: string[]; points: unknown[] };
+      expect(patch).not.toHaveProperty('stop');
+      expect(patch).not.toHaveProperty('country');
+      expect(patch.countries).toEqual(['IS', 'PT']);
+      expect(patch.points).toHaveLength(3);
+    }
+    // A country map in its box still reads as its country.
+    const box = asMap({ countries: ['IS'], points: [point(reykjavik)], pinStyle: 'numbered', style: 'minimal' });
+    expect(bookMapScopeOf(box, stats)).toMatchObject({ country: 'IS', inferred: true });
   });
 
   it('BOOKTRV-018: finds the stop of an entry on the route, else where the entry says, else none', () => {
