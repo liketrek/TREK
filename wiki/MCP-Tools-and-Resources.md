@@ -48,8 +48,8 @@ Requires `trips:read` or `trips:write` scope.
 | `set_trip_addon` | Switch one trip addon on or off for this trip only, or pass `enabled: null` to follow the instance again. Owner only. Data of an addon switched off is kept. See [Trip-Settings](Trip-Settings#addons). |
 | `copy_trip` | Duplicate a trip (days, places, itinerary, packing, budget, reservations). Packing items reset to unchecked. |
 | `export_trip_ics` | Export the trip itinerary and reservations as iCalendar (`.ics`) text. `dayEvents: false` leaves out the all-day summary per day. Without `reservations:read` the file holds the itinerary only, with no bookings, confirmation numbers or booking notes. |
-| `get_share_link` | Get the current public share link for a trip and its permission flags. Requires `trips:share`. |
-| `create_share_link` | Create or update the public share link with configurable visibility flags, including the travel-only and without-photos options. Requires `trips:share`. |
+| `get_share_link` | Get the current public share link for a trip and its permission flags. Requires `trips:share`. When the link shares bookings, packing, budget or collab messages the client may not read, the token comes back as `null` and `withheld` names those sections. |
+| `create_share_link` | Create or update the public share link with configurable visibility flags, including the travel-only and without-photos options. Requires `trips:share`. A section the client may not read (bookings need `reservations:read`, packing `packing:read`, budget `budget:read`, collab `collab:read`) stays off and is named in `withheld`. |
 | `delete_share_link` | Revoke the public share link for a trip. Requires `trips:share`. |
 
 ### Places

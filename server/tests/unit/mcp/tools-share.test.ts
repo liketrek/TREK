@@ -149,3 +149,60 @@ describe('Tool: delete_share_link', () => {
     });
   });
 });
+
+describe('Share links and read scopes', () => {
+  async function withScopes(userId: number, scopes: string[], fn: (h: McpHarness) => Promise<void>) {
+    const h = await createMcpHarness({ userId, withResources: false, scopes });
+    try {
+      await fn(h);
+    } finally {
+      await h.cleanup();
+    }
+  }
+
+  it('create_share_link leaves off the sections a trips:share token may not read and names them', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    await withScopes(user.id, ['trips:share', 'packing:read'], async (h) => {
+      const result = parseToolResult(
+        await h.client.callTool({
+          name: 'create_share_link',
+          arguments: { tripId: trip.id, share_packing: true, share_budget: true, share_collab: true },
+        }),
+      ) as { token: string; withheld: string[] };
+      expect(result.token).toEqual(expect.any(String));
+      expect(result.withheld).toEqual(['share_bookings', 'share_budget', 'share_collab']);
+    });
+    expect(await findRow(orm, ShareTokens, { trip: trip.id })).toMatchObject({
+      share_map: 1,
+      share_bookings: 0,
+      share_packing: 1,
+      share_budget: 0,
+      share_collab: 0,
+    });
+  });
+
+  it('get_share_link withholds the token of a link that shares what the token may not read', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    await withHarness(user.id, async (h) => {
+      await h.client.callTool({ name: 'create_share_link', arguments: { tripId: trip.id, share_budget: true } });
+    });
+    const read = async (scopes: string[]) => {
+      let link: { link: { token: string | null; share_bookings: boolean }; withheld?: string[] } | undefined;
+      await withScopes(user.id, scopes, async (h) => {
+        link = parseToolResult(
+          await h.client.callTool({ name: 'get_share_link', arguments: { tripId: trip.id } }),
+        ) as typeof link;
+      });
+      return link;
+    };
+    const narrow = await read(['trips:share']);
+    expect(narrow?.link.token).toBeNull();
+    expect(narrow?.link.share_bookings).toBe(true);
+    expect(narrow?.withheld).toEqual(['share_bookings', 'share_budget']);
+    const wide = await read(['trips:share', 'reservations:read', 'budget:read']);
+    expect(wide?.link.token).toEqual(expect.any(String));
+    expect(wide?.withheld).toBeUndefined();
+  });
+});

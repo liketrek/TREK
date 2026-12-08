@@ -1,4 +1,4 @@
-import { canShareTrips } from '../../mcp/scopes';
+import { canRead, canShareTrips, type ScopeGroup } from '../../mcp/scopes';
 import { noAccess, permissionDenied } from '../../mcp/tools/_shared';
 import {
   McpController,
@@ -10,7 +10,7 @@ import {
   ok,
 } from '../../nest-mcp';
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
-import { ShareService } from './share.service';
+import { ShareService, type SharePermissions } from './share.service';
 import { idSchema } from '@trek/shared';
 
 import { z } from 'zod';
@@ -23,6 +23,28 @@ import { z } from 'zod';
  * declarative `access: { group, mode }` equivalent — all three use the
  * predicate escape hatch instead, preserving the legacy `if (S)` gate exactly.
  */
+/**
+ * The sections of a share link whose data sits behind a read scope of its own.
+ * A link serves them to anyone holding it, so a session may only switch on, or
+ * take the token of a link that serves, the sections it may read itself:
+ * trips:share publishes the trip, not its bookings, packing, budget or chat.
+ */
+const SECTION_READ_SCOPES = {
+  share_bookings: 'reservations',
+  share_packing: 'packing',
+  share_budget: 'budget',
+  share_collab: 'collab',
+} as const satisfies Partial<Record<keyof SharePermissions, ScopeGroup>>;
+
+type ScopedSection = keyof typeof SECTION_READ_SCOPES;
+
+/** The sections `flags` switches on that the session may not read. */
+function unreadableSections(scopes: string[] | null, flags: SharePermissions): ScopedSection[] {
+  return (Object.keys(SECTION_READ_SCOPES) as ScopedSection[]).filter(
+    (section) => flags[section] === true && !canRead(scopes, SECTION_READ_SCOPES[section]),
+  );
+}
+
 @McpController()
 export class ShareMcp {
   constructor(
@@ -33,7 +55,7 @@ export class ShareMcp {
   @Tool({
     name: 'get_share_link',
     description:
-      'Get the current public share link for a trip, including its permission flags. Returns null if no share link exists.',
+      'Get the current public share link for a trip, including its permission flags. Returns null if no share link exists. The token is null, and `withheld` names the sections, when the link shares something this session may not read.',
     inputSchema: {
       tripId: idSchema,
     },
@@ -48,13 +70,15 @@ export class ShareMcp {
     if (!(await this.share.verifyTripAccess(String(tripId), ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('share_manage', tripId, ctx.userId))) return permissionDenied();
     const link = await this.share.get(String(tripId));
+    const withheld = link ? unreadableSections(ctx.scopes, link) : [];
+    if (link && withheld.length > 0) return ok({ link: { ...link, token: null }, withheld });
     return ok({ link });
   }
 
   @Tool({
     name: 'create_share_link',
     description:
-      'Create or update the public share link for a trip. Set permission flags to control what is visible to guests.',
+      'Create or update the public share link for a trip. Set permission flags to control what is visible to guests. A section this session may not read stays off and is named in `withheld`.',
     inputSchema: {
       tripId: idSchema,
       share_map: z.boolean().optional().default(true).describe('Share the map and places'),
@@ -104,6 +128,9 @@ export class ShareMcp {
     if (!(await this.guards.hasTripPermission('share_manage', tripId, ctx.userId))) return permissionDenied();
     // The zod .default()s above fill omitted flags, and ShareService applies
     // the same defaults again for undefined — no re-defaulting needed here.
+    const requested: SharePermissions = { share_bookings, share_packing, share_budget, share_collab };
+    const withheld = unreadableSections(ctx.scopes, requested);
+    const off = Object.fromEntries(withheld.map((section) => [section, false]));
     const { token, created } = await this.share.createOrUpdate(String(tripId), ctx.userId, {
       share_map,
       share_bookings,
@@ -112,8 +139,9 @@ export class ShareMcp {
       share_collab,
       share_travel_only,
       share_hide_images,
+      ...off,
     });
-    return ok({ token, created });
+    return ok(withheld.length > 0 ? { token, created, withheld } : { token, created });
   }
 
   @Tool({
