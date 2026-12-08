@@ -15,6 +15,7 @@ import { NotificationsService } from '../../../src/nest/notifications/notificati
 import { invalidatePermissionsCache } from '../../../src/nest/permissions/permissions-cache';
 import { addBudgetItemMember, addBudgetItemPayer, makeBudgetItem } from '../../helpers/factories/budget';
 import { makeDayNote } from '../../helpers/factories/itinerary';
+import { makeReservation } from '../../helpers/factories/reservations';
 import { countRows, findRow, findRows, updateRows } from '../../helpers/factories/rows';
 import { setAppSetting } from '../../helpers/factories/settings';
 import { addTripMember, makeShareToken, makeTrip } from '../../helpers/factories/trips';
@@ -513,6 +514,37 @@ describe('Tool: export_trip_ics', () => {
       expect(lean).not.toContain('SUMMARY:Day 1');
       expect(lean).toContain('SUMMARY:Paris Trip');
     });
+  });
+
+  it('leaves the bookings out for a session without reservations:read', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id, {
+      title: 'Paris Trip',
+      start_date: '2025-06-01',
+      end_date: '2025-06-05',
+    });
+    await makeReservation(orm, trip.id, {
+      title: 'Bistro Dinner',
+      type: 'restaurant',
+      reservation_time: '2025-06-02T19:00',
+      confirmation_number: 'CONF-4711',
+      notes: 'Window table',
+    });
+    const exportWith = async (scopes: string[]) => {
+      const h = await createMcpHarness({ realtime, userId: user.id, withResources: false, scopes });
+      try {
+        const result = await h.client.callTool({ name: 'export_trip_ics', arguments: { tripId: trip.id } });
+        return (parseToolResult(result) as { ics: string }).ics;
+      } finally {
+        await h.cleanup();
+      }
+    };
+    const itineraryOnly = await exportWith(['trips:read']);
+    expect(itineraryOnly).toContain('SUMMARY:Paris Trip');
+    for (const leak of ['CONF-4711', 'Bistro Dinner', 'Window table']) expect(itineraryOnly).not.toContain(leak);
+    const withBookings = await exportWith(['trips:read', 'reservations:read']);
+    expect(withBookings).toContain('Confirmation: CONF-4711');
+    expect(withBookings).toContain('SUMMARY:Bistro Dinner');
   });
 
   it('returns access denied for non-member', async () => {

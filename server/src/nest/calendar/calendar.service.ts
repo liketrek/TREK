@@ -41,6 +41,13 @@ export interface TripCalendar {
 export interface TripCalendarOptions {
   /** The all-day summary per day with untimed stops or notes ("Day 1", ...). On unless set to false (#2602). */
   dayEvents?: boolean;
+  /**
+   * The bookings, with their confirmation numbers and notes. On unless set to
+   * false, for a reader who may see the itinerary but not the reservations: the
+   * stops a booking stood in for come back as stops, and a stay keeps its
+   * check-in and check-out markers without anything its booking says.
+   */
+  includeReservations?: boolean;
 }
 
 /** The options a calendar request asks for: `days=0` leaves out the per-day summaries. */
@@ -150,7 +157,8 @@ export class CalendarService {
     // booking form writes reservation_time = NULL for type 'hotel' and lets
     // day_accommodations carry start day, end day and the check-in/out clock.
     // Joining them here is what lets a stay span its whole range (#1586).
-    const reservations = await this.reservationsRepo.listForCalendar(trip.id);
+    const includeReservations = options.includeReservations !== false;
+    const reservations = includeReservations ? await this.reservationsRepo.listForCalendar(trip.id) : [];
 
     const esc = (s: string) =>
       s
@@ -755,7 +763,7 @@ export class CalendarService {
     const stays = await this.reservationsRepo.listPublicStaysForCalendar(trip.id);
 
     for (const stay of stays) {
-      const name = stay.reservation_title || stay.place_name || 'Accommodation';
+      const name = (includeReservations ? stay.reservation_title : null) || stay.place_name || 'Accommodation';
       const zone = resolveTimeZone(stay.place_lat, stay.place_lng);
       // No end day (the day row was removed) → check out on the arrival day.
       const checkOutDate = isDate(stay.end_date) ? stay.end_date : stay.start_date;

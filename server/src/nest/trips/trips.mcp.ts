@@ -728,7 +728,7 @@ export class TripsMcp {
   @Tool({
     name: 'export_trip_ics',
     description:
-      "Export a trip's itinerary and reservations as iCalendar (.ics) format text. Useful for importing into calendar apps.",
+      "Export a trip's itinerary and reservations as iCalendar (.ics) format text. Useful for importing into calendar apps. The reservations are left out unless the session may read them (reservations:read).",
     inputSchema: {
       tripId: idSchema,
       dayEvents: tripCalendarDayEventsSchema
@@ -743,7 +743,8 @@ export class TripsMcp {
   async exportTripIcs({ tripId, dayEvents }: { tripId: number; dayEvents?: boolean }, ctx: McpContext) {
     if (!(await this.trips.canAccessTrip(tripId, ctx.userId))) return noAccess();
     try {
-      const { ics, filename } = await this.calendar.exportICS(tripId, { dayEvents });
+      const includeReservations = canRead(ctx.scopes, 'reservations');
+      const { ics, filename } = await this.calendar.exportICS(tripId, { dayEvents, includeReservations });
       return ok({ ics, filename });
     } catch {
       return { content: [{ type: 'text' as const, text: 'Trip not found.' }], isError: true };
