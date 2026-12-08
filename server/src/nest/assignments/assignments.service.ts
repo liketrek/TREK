@@ -37,6 +37,14 @@ import { isEmptyReanchoring, reanchorByStopOrder } from '@trek/shared/roadtrip';
 
 type Trip = TripAccess;
 
+interface NewAssignment {
+  accommodationId?: number;
+  orderIndex?: number;
+  tourStageKey?: string;
+  startTime?: string;
+  endTime?: string;
+}
+
 /**
  * What saving a time changed besides the stop itself, so each caller can tell the
  * trip. `reordered` carries the day's whole order and `vias` the day's re-pinned
@@ -272,53 +280,77 @@ export class AssignmentsService {
    * @param opts.tourStageKey MDT-02: one stage of a multi-day tour instead of
    * the whole tour, by the key of the stop it starts at.
    */
-  async createAssignment(
-    dayId: string | number,
-    placeId: unknown,
-    notes?: string | null,
-    opts: {
-      accommodationId?: number;
-      orderIndex?: number;
-      tourStageKey?: string;
-      startTime?: string;
-      endTime?: string;
-    } = {},
-  ) {
+  async createAssignment(dayId: string | number, placeId: unknown, notes?: string | null, opts: NewAssignment = {}) {
     // Downstream of the caller's own dayExists/placeExists gate in the same
     // request (every real call site), so the non-null assertion is
     // dead-code-safe — the class docstring's affinity-seam note.
     const dayIdNum = toRowId(dayId)!;
     const placeIdNum = toRowId(placeId)!;
 
-    const insertedId = await this.uow.transactional(async () => {
-      await this.assertTourFreeOnDay(dayIdNum, placeIdNum);
-      if (opts.tourStageKey !== undefined) await this.assertTourStageFree(placeIdNum, opts.tourStageKey);
-      // AS6 — the explicit null check (not `||`) is load-bearing: a stored 0
-      // order_index must survive, which `maxOrder || -1` would not.
-      const maxOrder = await this.dayAssignmentsRepo.maxOrderIndex(dayIdNum);
-      const end = (maxOrder !== null ? maxOrder : -1) + 1;
-      // Somewhere in the middle when the caller says so, which means everything from
-      // there on moves down. The end is still the default and still what every caller
-      // but one asks for.
-      const orderIndex = opts.orderIndex !== undefined ? Math.max(0, Math.min(opts.orderIndex, end)) : end;
-      if (orderIndex < end) {
-        await this.dayAssignmentsRepo.shiftOrderFrom(dayIdNum, orderIndex); // AS7
-      }
+    const insertedId = await this.uow.transactional(() => this.insertInDay(dayIdNum, placeIdNum, notes, opts));
+    return await this.getAssignmentWithPlace(insertedId);
+  }
 
-      return await this.dayAssignmentsRepo.insertAssignment({
-        // AS8
-        day_id: dayIdNum,
-        place_id: placeIdNum,
-        order_index: orderIndex,
-        notes: notes || null,
-        accommodation_id: opts.accommodationId ?? null,
-        assignment_time: opts.startTime,
-        assignment_end_time: opts.endTime,
-        tour_stage_key: opts.tourStageKey ?? null,
-      });
+  /**
+   * A visit created with a start goes where that time puts it, the same sort a start
+   * saved afterwards runs (`updateTime`), so the stored order the road trip drives
+   * matches the day drawn by time.
+   */
+  async createTimedAssignment(
+    dayId: string | number,
+    placeId: unknown,
+    notes?: string | null,
+    opts: NewAssignment = {},
+  ): Promise<AssignmentTimeUpdate> {
+    const dayIdNum = toRowId(dayId)!;
+    const placeIdNum = toRowId(placeId)!;
+
+    const { insertedId, sorted } = await this.uow.transactional(async () => {
+      const id = await this.insertInDay(dayIdNum, placeIdNum, notes, opts);
+      return { insertedId: id, sorted: opts.startTime ? await this.sortDayByTime(dayIdNum) : null };
     });
 
-    return await this.getAssignmentWithPlace(insertedId);
+    const vias = sorted?.viasMoved
+      ? { dayId: sorted.dayId, vias: await this.roadtripViasRepo.listForDay(sorted.dayId) }
+      : null;
+    return {
+      assignment: await this.getAssignmentWithPlace(insertedId),
+      reordered: sorted ? { dayId: sorted.dayId, orderedIds: sorted.orderedIds } : null,
+      vias,
+    };
+  }
+
+  private async insertInDay(
+    dayIdNum: number,
+    placeIdNum: number,
+    notes: string | null | undefined,
+    opts: NewAssignment,
+  ) {
+    await this.assertTourFreeOnDay(dayIdNum, placeIdNum);
+    if (opts.tourStageKey !== undefined) await this.assertTourStageFree(placeIdNum, opts.tourStageKey);
+    // AS6 — the explicit null check (not `||`) is load-bearing: a stored 0
+    // order_index must survive, which `maxOrder || -1` would not.
+    const maxOrder = await this.dayAssignmentsRepo.maxOrderIndex(dayIdNum);
+    const end = (maxOrder !== null ? maxOrder : -1) + 1;
+    // Somewhere in the middle when the caller says so, which means everything from
+    // there on moves down. The end is still the default and still what every caller
+    // but one asks for.
+    const orderIndex = opts.orderIndex !== undefined ? Math.max(0, Math.min(opts.orderIndex, end)) : end;
+    if (orderIndex < end) {
+      await this.dayAssignmentsRepo.shiftOrderFrom(dayIdNum, orderIndex); // AS7
+    }
+
+    return await this.dayAssignmentsRepo.insertAssignment({
+      // AS8
+      day_id: dayIdNum,
+      place_id: placeIdNum,
+      order_index: orderIndex,
+      notes: notes || null,
+      accommodation_id: opts.accommodationId ?? null,
+      assignment_time: opts.startTime,
+      assignment_end_time: opts.endTime,
+      tour_stage_key: opts.tourStageKey ?? null,
+    });
   }
 
   /**

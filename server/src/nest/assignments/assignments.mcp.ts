@@ -82,12 +82,19 @@ export class AssignmentsMcp {
     if (!(await this.guards.hasTripPermission('day_edit', tripId, ctx.userId))) return permissionDenied();
     if (!(await this.assignments.dayExists(dayId, tripId))) return errorResult('Day not found.');
     if (!(await this.assignments.placeExists(placeId, tripId))) return errorResult('Place not found.');
-    const assignment = await this.assignments.createAssignment(dayId, placeId, notes || null, {
-      ...(tourStageKey !== undefined ? { tourStageKey } : {}),
-      ...(place_time !== undefined ? { startTime: place_time } : {}),
-      ...(end_time !== undefined ? { endTime: end_time } : {}),
-    });
+    const { assignment, reordered, vias } = await this.assignments.createTimedAssignment(
+      dayId,
+      placeId,
+      notes || null,
+      {
+        ...(tourStageKey !== undefined ? { tourStageKey } : {}),
+        ...(place_time !== undefined ? { startTime: place_time } : {}),
+        ...(end_time !== undefined ? { endTime: end_time } : {}),
+      },
+    );
     this.guards.safeBroadcast(tripId, 'assignment:created', { assignment });
+    if (reordered) this.guards.safeBroadcast(tripId, 'assignment:reordered', reordered);
+    if (vias) this.guards.safeBroadcast(tripId, 'roadtripVia:changed', vias);
     await this.assignments.reconcile(tripId);
     return ok({ assignment });
   }

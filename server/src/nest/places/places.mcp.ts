@@ -179,14 +179,17 @@ export class PlacesMcp {
         const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes: place_notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type, tags });
         const times =
           place_time !== undefined || end_time !== undefined ? { startTime: place_time, endTime: end_time } : undefined;
-        const assignment = await this.assignments.createAssignment(dayId, place.id, assignment_notes ?? null, times);
-        return { place, assignment };
+        const note = assignment_notes ?? null;
+        const { assignment, reordered, vias } = await this.assignments.createTimedAssignment(dayId, place.id, note, times);
+        return { place, assignment, reordered, vias };
       });
       this.guards.safeBroadcast(tripId, 'place:created', { place: result.place });
       this.guards.safeBroadcast(tripId, 'assignment:created', { assignment: result.assignment });
+      if (result.reordered) this.guards.safeBroadcast(tripId, 'assignment:reordered', result.reordered);
+      if (result.vias) this.guards.safeBroadcast(tripId, 'roadtripVia:changed', result.vias);
       await this.origins.record(result.place.id, null, AGENT);
       try { await this.journey.reconcileTripSkeletons(tripId); } catch { /* non-fatal */ }
-      return ok(result);
+      return ok({ place: result.place, assignment: result.assignment });
     } catch {
       return { content: [{ type: 'text' as const, text: 'Failed to create place and assignment.' }], isError: true };
     }

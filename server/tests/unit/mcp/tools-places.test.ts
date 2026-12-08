@@ -668,6 +668,34 @@ describe('Tool: create_and_assign_place', () => {
     });
   });
 
+  it('puts a visit created with a start into time order and broadcasts the new order', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const day = await makeDay(orm, trip.id);
+    const place = await makePlace(orm, trip.id);
+    const morning = await makeDayAssignment(orm, day.id, place.id, { order_index: 0 });
+    const afternoon = await makeDayAssignment(orm, day.id, place.id, { order_index: 1 });
+    await updateRows(orm, DayAssignments, { id: morning.id }, { assignment_time: '09:00' });
+    await updateRows(orm, DayAssignments, { id: afternoon.id }, { assignment_time: '15:00' });
+
+    await withHarness(user.id, async (h) => {
+      const result = parseToolResult(
+        await h.client.callTool({
+          name: 'create_and_assign_place',
+          arguments: { tripId: trip.id, dayId: day.id, name: 'Late morning', place_time: '11:00' },
+        }),
+      ) as { assignment: { id: number; order_index: number } };
+      const order = (await findRows(orm, DayAssignments, { day: day.id }, { order_index: 'asc' })).map((r) => r.id);
+      expect(result.assignment.order_index).toBe(1);
+      expect(order).toEqual([morning.id, result.assignment.id, afternoon.id]);
+      expect(broadcastMock).toHaveBeenCalledWith(
+        trip.id,
+        'assignment:reordered',
+        expect.objectContaining({ dayId: day.id, orderedIds: order }),
+      );
+    });
+  });
+
   it('persists image_url on the place it creates (#37)', async () => {
     const { user } = await makeUser(orm);
     const trip = await makeTrip(orm, user.id);
