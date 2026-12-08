@@ -1,4 +1,4 @@
-// FE-COMP-PLACEACTIVITIES-001 to FE-COMP-PLACEACTIVITIES-013: the tours and bookings of a
+// FE-COMP-PLACEACTIVITIES-001 to FE-COMP-PLACEACTIVITIES-014: the tours and bookings of a
 // place of All places (PLC-18), behind the desktop section and the phone section.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PlaceLibraryActivitiesResponse, PlacesLibraryEntry } from '@trek/shared';
@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { activityCandidate, listSource, listTour, placeActivity, tripSource } from '../../../tests/helpers/placeExtras';
 import { libraryEntry, listOrigin } from '../../../tests/helpers/placesLibrary';
+import { addListener } from '../../api/websocket';
 import { placeActivitiesRepo } from '../../repo/placeActivitiesRepo';
+import { usePlaceActivitiesStore } from '../../store/placeActivitiesStore';
 import type { TranslationFn } from '../../types';
 import { activityHref, usePlaceActivities } from './usePlaceActivities';
 
@@ -48,6 +50,7 @@ async function mountLoaded(res: PlaceLibraryActivitiesResponse, entry = libraryE
 
 beforeEach(() => {
   vi.clearAllMocks();
+  usePlaceActivitiesStore.setState({ entries: {} });
 });
 
 describe('activityHref', () => {
@@ -61,7 +64,7 @@ describe('activityHref', () => {
 describe('usePlaceActivities', () => {
   it('FE-COMP-PLACEACTIVITIES-002: reads the entry through its first origin and says whether it may link', async () => {
     const view = await mountLoaded({ activities: [placeActivity()], sources: [tripSource()] });
-    expect(repo.libraryEntry).toHaveBeenCalledWith('trip', 42, expect.any(AbortSignal));
+    expect(repo.libraryEntry).toHaveBeenCalledWith('trip', 42);
     await waitFor(() => expect(view.result.current.canLink).toBe(true));
     expect(view.result.current.picking).toBeNull();
     expect(view.result.current.busy).toBe(false);
@@ -69,7 +72,7 @@ describe('usePlaceActivities', () => {
 
   it('FE-COMP-PLACEACTIVITIES-003: a list origin reads through its saved place; no origin reads nothing', async () => {
     await mountLoaded({ activities: [], sources: [] }, libraryEntry({ origins: [listOrigin()] }));
-    expect(repo.libraryEntry).toHaveBeenCalledWith('list', 900, expect.any(AbortSignal));
+    expect(repo.libraryEntry).toHaveBeenCalledWith('list', 900);
     repo.libraryEntry.mockClear();
     const empty = mount(libraryEntry({ origins: [] }));
     expect(repo.libraryEntry).not.toHaveBeenCalled();
@@ -224,5 +227,17 @@ describe('usePlaceActivities', () => {
       await first;
     });
     expect(view.result.current.busy).toBe(false);
+  });
+
+  it('FE-COMP-PLACEACTIVITIES-014: a push about one of its origins reads the open entry again', async () => {
+    const view = await mountLoaded({ activities: [], sources: [tripSource(), listSource()] });
+    const listener = vi.mocked(addListener).mock.calls[0][0] as (event: Record<string, unknown>) => void;
+    repo.libraryEntry.mockResolvedValue({ activities: [placeActivity()], sources: [tripSource(), listSource()] });
+    act(() => listener({ type: 'placeActivities:changed', tripId: 5, placeId: 42 }));
+    await waitFor(() => expect(view.result.current.activities).toEqual([placeActivity()]));
+    act(() => listener({ type: 'collections:updated', collectionId: 9 }));
+    await waitFor(() => expect(repo.libraryEntry).toHaveBeenCalledTimes(3));
+    act(() => listener({ type: 'placeActivities:changed', tripId: 5, placeId: 77 }));
+    expect(repo.libraryEntry).toHaveBeenCalledTimes(3);
   });
 });

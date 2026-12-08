@@ -8,6 +8,12 @@ import type {
 import { useCallback, useEffect, useState } from 'react';
 
 import { placeActivitiesRepo } from '../../repo/placeActivitiesRepo';
+import {
+  placeActivitiesEntry,
+  usePlaceActivitiesStore,
+  watchPlaceActivities,
+  type PlaceActivitiesTarget,
+} from '../../store/placeActivitiesStore';
 import type { TranslationFn } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { placesPath } from '../../utils/placesRoutes';
@@ -20,6 +26,12 @@ function originKey(entry: PlacesLibraryEntry | null): string | null {
   const o = entry?.origins[0];
   if (!o) return null;
   return o.kind === 'trip' ? `trip:${o.place_id}` : `list:${o.collection_place_id}`;
+}
+
+function entryTarget(key: string | null): PlaceActivitiesTarget | null {
+  if (!key) return null;
+  const [kind, id] = key.split(':');
+  return { kind: 'entry', entryKind: kind as PlacesLibraryKind, id: Number(id) };
 }
 
 /** Where an activity opens: its booking or tour in the trip, or the list the tour is kept in. */
@@ -46,28 +58,29 @@ export interface SourceCandidates {
 export function usePlaceActivities({ entry, t }: { entry: PlacesLibraryEntry | null; t: TranslationFn }) {
   const toast = useToast();
   const key = originKey(entry);
-  const [data, setData] = useState<{ key: string; res: PlaceLibraryActivitiesResponse } | null>(null);
+  const current = usePlaceActivitiesStore((s) => {
+    const target = entryTarget(key);
+    return target ? placeActivitiesEntry(s, target) : undefined;
+  });
   const [seq, setSeq] = useState(0);
   const [picking, setPicking] = useState<SourceCandidates[] | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Links changed by someone else, in another tab or through MCP, show up while the entry is open.
+  useEffect(() => watchPlaceActivities(), []);
+
   useEffect(() => {
-    if (!key) return;
-    const [kind, id] = key.split(':');
-    const ctrl = new AbortController();
-    placeActivitiesRepo
-      .libraryEntry(kind as PlacesLibraryKind, Number(id), ctrl.signal)
-      .then((res) => {
-        if (!ctrl.signal.aborted) setData({ key, res });
-      })
-      // Nothing to show is what a failed read looks like too.
+    const target = entryTarget(key);
+    if (!target) return;
+    void usePlaceActivitiesStore
+      .getState()
+      .load(target)
       .catch(() => {
-        if (!ctrl.signal.aborted) setData({ key, res: { activities: [], sources: [] } });
+        // Offline or refused: the store keeps the last answer, and nothing when it has none.
+        return undefined;
       });
-    return () => ctrl.abort();
   }, [key, seq]);
 
-  const current = data && data.key === key ? data.res : null;
   const linkable = (current?.sources ?? []).filter((s) => s.can_link);
   const reload = useCallback(() => setSeq((n) => n + 1), []);
 
