@@ -110,12 +110,17 @@ const TYPE_KEYWORDS: [FlatType, RegExp][] = [
  */
 const EVENT_KEYWORDS = /\b(ticket|concert|konzert|veranstaltung|eintritt|admission)\b/i;
 
+/** "Flight", "Flight No.", "Flight #", "Flt", "Flugnummer", "Vol", "Vuelo", ... right before a number. */
 const FLIGHT_NUMBER_LABEL =
-  /\b(?:flight(?:[ \t]+(?:number|no\.?))?|(?:hin|rück|rueck)?flug(?:nummer|nr\.?)?)[ \t\r\n:#]*$/i;
+  /\b(?:(?:flight|flt\.?|vol|vuelo|volo|voo|vlucht)(?:[ \t]+(?:number|no\.?|nr\.?|n[º°]))?|(?:hin|rück|rueck)?flug(?:nummer|nr\.?)?)[ \t\r\n:#]*$/i;
 const BOOKING_REFERENCE_LABEL =
   /\b(?:(?:trip|booking|reservation)[ \t]+(?:id|ref(?:erence)?|code|no\.?|number)|confirmation(?:[ \t]+(?:id|code|number))?|pnr|reference|buchungs(?:code|nummer|referenz)|reservierungsnummer|reiseplan|best(?:ä|ae)tigungs[- \t]?(?:code|nummer))[ \t\r\n:#]*$/i;
 const AIRPORT_PAIR = /\b([A-Z]{3})[ \t]*(?:->|[–—/→-])[ \t]*([A-Z]{3})\b/g;
+/** An airport printed as "Denver, CO (DEN)". */
+const AIRPORT_IN_PARENS = /\(([A-Z]{3})\)/g;
 const FLIGHT_CONTEXT = 64;
+/** How far an itinerary block reaches around its flight number for the airports. */
+const LEG_CONTEXT = 200;
 
 /** Itinerary tables may put their route beside or on the line next to the flight number. */
 function hasNearbyAirportPair(before: string, number: string, after: string): boolean {
@@ -124,6 +129,24 @@ function hasNearbyAirportPair(before: string, number: string, after: string): bo
     if (from && to && from !== to && airportByCode(from) && airportByCode(to)) return true;
   }
   return false;
+}
+
+/**
+ * A leg block names its airports: as a pair ("DEN-LAS") beside the number, or as two
+ * different known codes in parentheses ("Denver, CO (DEN)" ... "Las Vegas, NV (LAS)")
+ * within the lines around it.
+ */
+function hasNearbyAirports(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - LEG_CONTEXT), start);
+  const after = text.slice(end, end + LEG_CONTEXT);
+  if (hasNearbyAirportPair(before.slice(-FLIGHT_CONTEXT), text.slice(start, end), after.slice(0, FLIGHT_CONTEXT))) {
+    return true;
+  }
+  const codes = new Set<string>();
+  for (const [, code] of `${before}\n${after}`.matchAll(AIRPORT_IN_PARENS)) {
+    if (code && airportByCode(code)) codes.add(code);
+  }
+  return codes.size >= 2;
 }
 
 /** The transport half of the table, for the flight gate in readType. */
@@ -153,23 +176,54 @@ function readType(text: string): TypeReading {
   return { type: EVENT_KEYWORDS.test(text) ? 'event' : null, candidates: [] };
 }
 
-/** Flight numbers in document order. When another type is named, require evidence beside each code. */
-export function detectFlightNumbers(text: string, requireDetails = false): string[] {
-  const out = new Set<string>();
-  for (const match of text.matchAll(/\b([A-Z]{2})\s?(\d{2,4})\b/g)) {
-    const start = match.index;
+/** One printed flight number: the code it is read as, its bare digits and where it stands. */
+interface FlightNumberMention {
+  code: string;
+  digits: string;
+  index: number;
+  end: number;
+}
+
+const withoutLeadingZeros = (digits: string) => digits.replace(/^0+(?=\d)/, '');
+
+/**
+ * Every flight number the text prints, in document order, repeats included.
+ *
+ * A two-letter airline code ("LH 400") is a flight number on its own. Many itineraries
+ * print the number without the airline (Frontier's "Flight 1234", #3327) or with a code
+ * that holds a digit ("F9 1234", "U2 8412"). Digits alone are everywhere in a booking, so
+ * such a number counts only beside a flight label AND the airports of its leg; one with a
+ * digit in its airline code needs one of the two.
+ */
+function flightNumberMentions(text: string, requireDetails: boolean): FlightNumberMention[] {
+  const out: FlightNumberMention[] = [];
+  const accept = (match: RegExpMatchArray, designator: string, digits: string, lettersOnly: boolean) => {
+    const start = match.index ?? 0;
     const end = start + match[0].length;
     const before = text.slice(Math.max(0, start - FLIGHT_CONTEXT), start);
-    if (BOOKING_REFERENCE_LABEL.test(before)) continue;
+    if (BOOKING_REFERENCE_LABEL.test(before)) return;
     const labelled = FLIGHT_NUMBER_LABEL.test(before);
     const after = text.slice(end, end + FLIGHT_CONTEXT);
     // A numeric segment joined by a hyphen usually belongs to a compound reference.
     // An explicit flight label still allows a number followed by a date.
-    if (!labelled && (/\d-$/.test(before) || /^-\d/.test(after))) continue;
-    if (requireDetails && !labelled && !hasNearbyAirportPair(before, match[0], after)) continue;
-    out.add(`${match[1]}${match[2]}`);
+    if (!labelled && (/\d-$/.test(before) || /^-\d/.test(after))) return;
+    if (lettersOnly) {
+      if (requireDetails && !labelled && !hasNearbyAirportPair(before, match[0], after)) return;
+    } else if (designator) {
+      if (!labelled && !hasNearbyAirports(text, start, end)) return;
+    } else if (!labelled || !hasNearbyAirports(text, start, end)) return;
+    out.push({ code: `${designator}${digits}`, digits: withoutLeadingZeros(digits), index: start, end });
+  };
+  for (const match of text.matchAll(/\b([A-Z]{2})\s?(\d{2,4})\b/g)) accept(match, match[1], match[2], true);
+  for (const match of text.matchAll(/\b(?:([A-Z]\d|\d[A-Z])[ \t]?)?(\d{1,4})\b/g)) {
+    accept(match, match[1] ?? '', match[2], false);
   }
-  return [...out];
+  return out.sort((a, b) => a.index - b.index);
+}
+
+/** Flight numbers in document order. When another type is named, require evidence beside each code. */
+export function detectFlightNumbers(text: string, requireDetails = false): string[] {
+  return [...new Set(flightNumberMentions(text, requireDetails).map((mention) => mention.code))];
 }
 
 /**
@@ -422,6 +476,13 @@ export async function routeExtraction(text: string, ctx: RouterContext): Promise
   try {
     const reading = readType(text);
     flats = reading.type === 'flight' ? await extractFlights(text, ctx) : [await extractSingle(text, ctx, reading)];
+    // The keywords found no flight number, but the model read a flight: the single
+    // reservation call carries one leg, so a round trip lost its return and the
+    // leg its date. Read it again the way a flight itinerary is read (#3327).
+    if (reading.type !== 'flight' && flats[0]?.type === 'flight') {
+      const legs = await extractFlights(text, ctx);
+      if (legs.length > 0) flats = legs;
+    }
   } catch (err) {
     return {
       kiItems: [],
