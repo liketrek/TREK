@@ -281,12 +281,7 @@ export class AssignmentsService {
    * the whole tour, by the key of the stop it starts at.
    */
   async createAssignment(dayId: string | number, placeId: unknown, notes?: string | null, opts: NewAssignment = {}) {
-    // Downstream of the caller's own dayExists/placeExists gate in the same
-    // request (every real call site), so the non-null assertion is
-    // dead-code-safe — the class docstring's affinity-seam note.
-    const dayIdNum = toRowId(dayId)!;
-    const placeIdNum = toRowId(placeId)!;
-
+    const { dayIdNum, placeIdNum } = this.newVisitIds(dayId, placeId);
     const insertedId = await this.uow.transactional(() => this.insertInDay(dayIdNum, placeIdNum, notes, opts));
     return await this.getAssignmentWithPlace(insertedId);
   }
@@ -302,8 +297,7 @@ export class AssignmentsService {
     notes?: string | null,
     opts: NewAssignment = {},
   ): Promise<AssignmentTimeUpdate> {
-    const dayIdNum = toRowId(dayId)!;
-    const placeIdNum = toRowId(placeId)!;
+    const { dayIdNum, placeIdNum } = this.newVisitIds(dayId, placeId);
 
     const { insertedId, sorted } = await this.uow.transactional(async () => {
       const id = await this.insertInDay(dayIdNum, placeIdNum, notes, opts);
@@ -318,6 +312,15 @@ export class AssignmentsService {
       reordered: sorted ? { dayId: sorted.dayId, orderedIds: sorted.orderedIds } : null,
       vias,
     };
+  }
+
+  /**
+   * Downstream of the caller's own dayExists/placeExists gate in the same
+   * request (every real call site), so the non-null assertions are
+   * dead-code-safe: the class docstring's affinity-seam note.
+   */
+  private newVisitIds(dayId: string | number, placeId: unknown): { dayIdNum: number; placeIdNum: number } {
+    return { dayIdNum: toRowId(dayId)!, placeIdNum: toRowId(placeId)! };
   }
 
   private async insertInDay(

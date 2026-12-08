@@ -1136,10 +1136,11 @@ describe('Copy trip with data', () => {
     const copiedMuseum = await findRow(orm, Places, { trip: newId, name: 'Louvre' });
     const copiedWalk = await findRow(orm, Places, { trip: newId, name: 'Paris walk' });
     const copiedTickets = await findRow(orm, Reservations, { trip: newId, title: 'Museum tickets' });
-    const links = await findRows(orm, PlaceActivityLinks, { place: copiedMuseum!.id }, { id: 'asc' });
+    if (!copiedMuseum || !copiedWalk || !copiedTickets) throw new Error('the copy lacks a place or a booking');
+    const links = await findRows(orm, PlaceActivityLinks, { place: copiedMuseum.id }, { id: 'asc' });
     expect(links.map((l) => [l.reservation_id ?? null, l.tour_place_id ?? null, l.linked_by])).toEqual([
-      [copiedTickets!.id, null, user.id],
-      [null, copiedWalk!.id, user.id],
+      [copiedTickets.id, null, user.id],
+      [null, copiedWalk.id, user.id],
     ]);
     expect(await countRows(orm, PlaceActivityLinks, { place: museum.id })).toBe(2);
   });

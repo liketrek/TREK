@@ -194,4 +194,23 @@ describe('PlaceActivityLinksRepository', () => {
     ]);
     expect(await repo.tripLinks([])).toEqual([]);
   });
+
+  it('PAL-REPO-009: inserts trip links in one go and leaves an existing one as it is', async () => {
+    const { me, places, bookings } = f;
+    await linkPlaceActivity(t, { place: places.cafe.id, reservation: bookings.guided.id });
+
+    await repo.linkTripMany(
+      [
+        { place_id: places.cafe.id, reservation_id: bookings.guided.id, tour_place_id: null },
+        { place_id: places.museum.id, reservation_id: null, tour_place_id: places.ridge.id },
+      ],
+      me.id,
+    );
+    await repo.linkTripMany([], me.id);
+
+    expect(await repo.tripLinks([places.cafe.id, places.museum.id])).toEqual([
+      { place_id: places.cafe.id, reservation_id: bookings.guided.id, tour_place_id: null },
+      { place_id: places.museum.id, reservation_id: null, tour_place_id: places.ridge.id },
+    ]);
+  });
 });

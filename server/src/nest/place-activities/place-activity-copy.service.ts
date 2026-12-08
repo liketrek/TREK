@@ -25,14 +25,16 @@ export class PlaceActivityCopyService {
     linkedBy: number,
   ): Promise<void> {
     await this.uow.transactional(async () => {
-      for (const row of await this.links.tripLinks([...maps.places.keys()])) {
+      const copies = (await this.links.tripLinks([...maps.places.keys()])).flatMap((row) => {
         const place_id = maps.places.get(row.place_id);
         const reservation_id = row.reservation_id === null ? undefined : maps.reservations.get(row.reservation_id);
         const tour_place_id = row.tour_place_id === null ? undefined : maps.tours.get(row.tour_place_id);
-        if (place_id === undefined) continue;
-        if (reservation_id !== undefined) await this.links.link({ place_id, reservation_id }, linkedBy);
-        else if (tour_place_id !== undefined) await this.links.link({ place_id, tour_place_id }, linkedBy);
-      }
+        if (place_id === undefined) return [];
+        if (reservation_id !== undefined) return [{ place_id, reservation_id, tour_place_id: null }];
+        if (tour_place_id !== undefined) return [{ place_id, reservation_id: null, tour_place_id }];
+        return [];
+      });
+      await this.links.linkTripMany(copies, linkedBy);
     });
   }
 }

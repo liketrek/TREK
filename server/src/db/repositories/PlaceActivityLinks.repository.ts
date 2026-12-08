@@ -204,6 +204,19 @@ export class PlaceActivityLinksRepository extends TrekRepository<PlaceActivityLi
     }));
   }
 
+  /** Inserts links of trip places to bookings or tours in one statement; a link that exists already stays. */
+  async linkTripMany(
+    rows: readonly { place_id: number; reservation_id: number | null; tour_place_id: number | null }[],
+    userId: number,
+  ): Promise<void> {
+    if (rows.length === 0) return;
+    await this.db()
+      .insertInto('place_activity_links')
+      .values(rows.map((row) => ({ ...row, linked_by: userId })))
+      .onConflict((oc) => oc.doNothing())
+      .execute();
+  }
+
   /** Takes the link of the trip place to a booking or a tour off; answers whether there was one. */
   async unlinkTrip(placeId: number, target: { reservation_id: number } | { tour_place_id: number }): Promise<boolean> {
     let query = this.db().deleteFrom('place_activity_links').where('place_id', '=', placeId);
