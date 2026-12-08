@@ -116,7 +116,11 @@ export function useTripLists({ tripId, canEdit, t }: { tripId: number; canEdit: 
   useEffect(() => {
     if (!showsLayer) return;
     const timer = setTimeout(() => {
-      loadLayer(tripId).catch((err: unknown) => toast.error(getApiErrorMessage(err, t('common.error'))));
+      const held = !!tripCollectionsEntry(useTripCollectionsStore.getState(), tripId)?.layer;
+      loadLayer(tripId).catch((err: unknown) => {
+        // A layer already on the map stays as it was, offline or refused, until the next read.
+        if (!held) toast.error(getApiErrorMessage(err, t('common.error')));
+      });
     }, LAYER_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [showsLayer, placesKey, tripId, loadLayer, toast, t]);

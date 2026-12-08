@@ -1,4 +1,4 @@
-// FE-COMP-TRIPLISTS-001 to FE-COMP-TRIPLISTS-015: the lists a trip draws on (PLC-15) and
+// FE-COMP-TRIPLISTS-001 to FE-COMP-TRIPLISTS-016: the lists a trip draws on (PLC-15) and
 // their saved places as pins on the trip map (PLC-16), behind the desktop stage and the phone map.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Collection, TripCollectionLayerPlace, TripCollectionLink } from '@trek/shared';
@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { resetAllStores } from '../../../tests/helpers/store';
 import { addListener, removeListener } from '../../api/websocket';
+import { OnlineOnlyError } from '../../repo/onlineOnly';
 import { useCollectionStore } from '../../store/collectionStore';
 import { useTripCollectionsStore } from '../../store/tripCollectionsStore';
 import { useTripStore } from '../../store/tripStore';
@@ -219,6 +220,17 @@ describe('useTripLists', () => {
     seedEntry({ links: [link(9)] });
     setup();
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('No layer'));
+  });
+
+  it('FE-COMP-TRIPLISTS-016: a failed read again keeps the held layer quietly, offline or refused', async () => {
+    loadLayer.mockRejectedValue(new OnlineOnlyError());
+    localStorage.setItem(`trek:tripListsShown:${TRIP}`, JSON.stringify([9]));
+    seedEntry({ links: [link(9)], layer: [layerPlace(1, 9)] });
+    const { result } = setup();
+    await waitFor(() => expect(loadLayer).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(result.current.pois.map((p) => p.osm_id)).toEqual(['saved:1']);
   });
 
   it('FE-COMP-TRIPLISTS-009: a tap on a saved pin asks to add it when the reader may edit; other pins pass on', () => {
