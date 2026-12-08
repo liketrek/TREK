@@ -1,4 +1,4 @@
-// FE-MOB-COLSCR-001 to FE-MOB-COLSCR-038
+// FE-MOB-COLSCR-001 to FE-MOB-COLSCR-039
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '../../../helpers/render'
 import { setSizeClass } from '../../../helpers/sizeClass'
@@ -12,6 +12,9 @@ vi.mock('../../../../src/mobile/routeTransition', () => routeTransition)
 vi.mock('../../../../src/pages/collections/useCollections', () => ({
   useCollections: () => mocks.coll,
 }))
+const touch = vi.hoisted(() => ({ isTouch: false, bridge: vi.fn() }))
+vi.mock('../../../../src/hooks/useIsTouch', () => ({ useIsTouch: () => touch.isTouch }))
+vi.mock('../../../../src/hooks/useTouchDragBridge', () => ({ useTouchDragBridge: touch.bridge }))
 
 // Keep the Leaflet/MapLibre stack out of jsdom, but keep its contract.
 vi.mock('../../../../src/components/Collections/CollectionMap', () => ({
@@ -760,6 +763,24 @@ describe('MCollections: category filter (#2618)', () => {
     expect(screen.queryByRole('button', { name: /^Museum\s*1$/ })).not.toBeInTheDocument()
     // The status panel is open in its place (its rows name each status).
     expect(screen.getAllByRole('button', { name: /collections.status.idea/ }).length).toBeGreaterThan(0)
+  })
+
+  it('FE-MOB-COLSCR-039: on a touch screen a list that may be ordered arms the long-press drag for its rows', () => {
+    touch.isTouch = true
+    touch.bridge.mockClear()
+    mocks.coll = makeHook({ reorderEnabled: true, commitOrder: vi.fn() })
+    const { unmount } = render(<MCollections />)
+    expect(touch.bridge).toHaveBeenLastCalledWith(true)
+    const grip = screen.getByRole('button', { name: 'collections.reorderHandle' })
+    expect(grip).toHaveAttribute('draggable', 'true')
+    expect(grip.closest('[data-touch-drag]')).not.toBeNull()
+    unmount()
+
+    mocks.coll = makeHook({ reorderEnabled: false })
+    render(<MCollections />)
+    expect(touch.bridge).toHaveBeenLastCalledWith(false)
+    expect(document.querySelector('[data-touch-drag]')).toBeNull()
+    touch.isTouch = false
   })
 })
 

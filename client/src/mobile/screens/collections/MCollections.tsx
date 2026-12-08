@@ -27,6 +27,8 @@ import { savedListFilterCount } from './savedListFilterCount'
 import { EmptyNote } from './MCollFilterKit'
 import { usePlaceReorder } from '../../../components/Collections/usePlaceReorder'
 import { useIsSplit } from '../../../hooks/sizeClass'
+import { useIsTouch } from '../../../hooks/useIsTouch'
+import { useTouchDragBridge } from '../../../hooks/useTouchDragBridge'
 import { skipNextRouteTransition } from '../../routeTransition'
 import { MOBILE_PLACES_ORIGIN } from '../../../utils/placesRoutes'
 import MIconBtn from '../../components/MIconBtn'
@@ -49,6 +51,9 @@ export default function MCollections() {
   // The list's own order (#1457): the grip on each card, while the list may be dragged.
   const placeOrder = useMemo(() => c.visiblePlaces.map(p => p.id), [c.visiblePlaces])
   const reorder = usePlaceReorder(placeOrder, c.reorderEnabled, c.commitOrder)
+  // A finger starts no HTML5 drag on Android, so the long-press bridge carries the grip there.
+  const isTouch = useIsTouch()
+  useTouchDragBridge(reorder.enabled && isTouch)
 
   const [drop, setDrop] = useState(false)
   // With room for two panes the lists stand in a column beside the places
@@ -276,7 +281,10 @@ export default function MCollections() {
                   <Info size={13} className="flex-none" /> {t('collections.reorderBlocked')}
                 </p>
               )}
-              <div className="wide:grid wide:grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] wide:gap-x-3">
+              <div
+                className="wide:grid wide:grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] wide:gap-x-3"
+                data-touch-drag={reorder.enabled ? '' : undefined}
+              >
                 {c.visiblePlaces.map(p => (
                   <MCollPlaceRow
                     key={p.id}
