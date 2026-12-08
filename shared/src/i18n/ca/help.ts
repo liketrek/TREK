@@ -376,19 +376,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atles',
   'help.ctx.atlas.summary':
-    'L’Atles mostra en un mapa del món on has viatjat: cada país on t’ha portat un viatge apareix acolorit, i pots afegir a mà els països que vas visitar abans de fer servir TREK. Apropa’t per veure les regions, fes una llista de llocs que encara vols visitar i consulta les teves xifres al panell translúcid de la part inferior.',
+    'Atlas mostra en un globus on has viatjat: cada país on t’ha portat un viatge apareix acolorit, i pots afegir a mà els països que vas visitar abans de TREK. Apropa’t per veure regions, porta una llista de desitjos, aconsegueix insígnies i llegeix les teves xifres a la barra inferior.',
   'help.ctx.atlas.bullet.1':
-    "El mapa: cada país visitat té el seu propi color fix, els països planificats tenen un contorn discontinu, els de la llista de desitjos tenen ratlles diagonals i la resta són grisos. Passa el ratolí per un país per veure'n els viatges, els llocs i la primera i l'última visita.",
+    'El globus: cada país visitat manté el seu color, els països planificats es tenyeixen de violeta i els de la llista de desitjos porten ratlles grogues. Passa el punter per un país per veure’n viatges, llocs i visites; fes-hi clic per obrir-lo.',
   'help.ctx.atlas.bullet.2':
-    "Cerca a dalt: escriu un país o un lloc. Si és un país on no has estat, se n'obre la finestra emergent. Si és un país on has estat, la seva targeta apareix al panell. Si tries un lloc, el mapa n'obre la regió perquè la puguis marcar.",
+    'La cerca de dalt troba països, regions i llocs. Un país on no has estat ofereix Marca com a visitat i Afegeix a la llista de desitjos; un de visitat obre els seus detalls amb viatges i llocs. Un lloc obre la seva regió perquè la puguis marcar.',
   'help.ctx.atlas.bullet.3':
-    "«Mostra els països planificats», a dalt a la dreta: mostra els països dels teus propers viatges. L'interruptor només apareix si en tens.",
+    'Capes, a dalt a la dreta: mostra els països planificats, regions en lloc de països i els teus vols, i acoloreix el globus per país, estat o any.',
   'help.ctx.atlas.bullet.4':
-    "Panell inferior: la pestanya «Estadístiques», amb els països (i al costat els planificats), les regions, els viatges, els llocs, les ciutats, els dies, els continents, la teva ratxa i els viatges d'aquest any; la pestanya «Llista de desitjos», amb els llocs que encara vols visitar; i, amb el complement «Excursions», una pestanya «Excursions» amb la distància i el desnivell de les excursions que has fet.",
+    'La barra de la dreta obre el tauler de l’Atlas: Estadístiques, Insígnies, Llista de desitjos i, amb els seus complements, Dawarich i Excursions. Viatgers mostra una classificació de tothom en aquesta instància.',
   'help.ctx.atlas.bullet.5':
-    "Regions: quan t'hi apropes molt, el mapa mostra estats i províncies. Fes clic en una per marcar-la, desmarcar-la o afegir-la a la llista de desitjos.",
+    'La barra inferior mostra les teves xifres principals; un clic obre la pestanya corresponent. El nombre d’anys obre un control de temps que acoloreix els països en l’ordre en què hi vas arribar.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: amb el complement connectat, un panell a l’esquerra de les estadístiques marca desitjos com a complerts i afegeix països a partir dels teus enregistraments. Només ho fa després que ho confirmis.',
+    'A Viatgers, fes clic en algú per superposar el seu mapa al teu. Visible per a altres viatgers et treu de la classificació, i un administrador la pot desactivar per a tothom a Admin, Complements.',
   // mark-country
   'help.guide.mark-country.title': 'Marcar un país com a visitat',
   'help.guide.mark-country.goal':
@@ -411,29 +411,28 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Confirma-ho amb «Elimina».',
   'help.guide.unmark-country.result': 'El país torna a ser gris i ja no es compta.',
   'help.guide.unmark-country.tip.1':
-    'Així només pots treure els països que has marcat a mà. Un país amb viatges o llocs continua marcat fins que s’eliminen aquests viatges o llocs. Si l’has marcat a mà, també trobaràs «Elimina» a la seva targeta de detall del panell.',
+    'Només es poden treure els països marcats a mà. Un país amb viatges o llocs es manté fins que s’eliminen. Elimina també és a baix dels seus detalls.',
   // country-details
   'help.guide.country-details.title': 'Veure què vas fer en un país',
   'help.guide.country-details.goal': "Obre un país visitat i ves als viatges que t'hi van portar.",
   'help.guide.country-details.step.1': 'Escriu un país que hagis visitat al quadre de cerca de dalt del mapa.',
   'help.guide.country-details.step.2':
-    "Tria'l. El mapa s'hi desplaça i al panell de baix apareix una targeta. La targeta mostra la bandera del país, insígnies amb els seus llocs, viatges i regions visitades, i una fitxa per a cadascun dels tres primers viatges.",
-  'help.guide.country-details.result': 'Fes clic en la fitxa d’un viatge per obrir-lo al planificador.',
+    'Tria’l. El globus gira cap al país i se n’obren els detalls amb la bandera, els viatges i llocs i les teves regions allà.',
+  'help.guide.country-details.result': 'Fes clic en un lloc o un viatge per obrir aquell viatge al planificador.',
   'help.guide.country-details.tip.1':
     'Si passes el ratolí per sobre del país al mapa, veuràs les mateixes xifres i, a més, la primera i l’última visita.',
   // planned-countries
   'help.guide.planned-countries.title': 'Mostrar els països on aniràs',
   'help.guide.planned-countries.goal':
     'Mostra al mapa els països dels teus propers viatges sense comptar-los com a visitats.',
-  'help.guide.planned-countries.step.1':
-    'Activa «Mostra els països planificats», a dalt a la dreta. El número del costat indica quants països planificats hi ha.',
+  'help.guide.planned-countries.step.1': 'Obre Capes, a dalt a la dreta, i activa Mostra els països planificats.',
   'help.guide.planned-countries.step.2':
-    "Cerca un país planificat i tria'l: el panell indica «Planificat» i la indicació del mapa mostra quan hi vas.",
+    'Fes clic en un país planificat: els detalls diuen Planificat i mostren el viatge que t’hi porta.',
   'help.guide.planned-countries.result':
-    "Els països planificats es mostren amb un contorn discontinu, perquè no es confonguin mai amb els que ja has visitat. L'interruptor recorda la teva elecció.",
+    'Els països planificats es tenyeixen de violeta i mai semblen ja visitats. L’interruptor recorda la teva tria.',
   'help.guide.planned-countries.tip.1':
     'Un país compta com a visitat quan el viatge que hi fas ja ha començat. Un viatge en curs també compta. Els viatges sense dates no entren de cap manera a les estadístiques.',
-  'help.guide.planned-countries.tip.2': 'L’interruptor només apareix si tens viatges propers.',
+  'help.guide.planned-countries.tip.2': 'L’interruptor només canvia el que mostra el globus, no les teves xifres.',
   // regions
   'help.guide.regions.title': 'Marcar una regió',
   'help.guide.regions.goal': 'Marca els estats, les províncies o les prefectures on has estat, no només els països.',
@@ -468,7 +467,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Tria un mes i un any si ja saps quan, i confirma amb «Afegeix a la llista de desitjos».',
   'help.guide.bucket-country.result':
-    "El país es mostra amb ratlles diagonals del color que tindrà quan l'hagis visitat, i apareix a la pestanya «Llista de desitjos» del panell.",
+    'El país rep ratlles grogues al globus i apareix a la Llista de desitjos del tauler.',
   'help.guide.bucket-country.tip.1':
     'Quan el país ja és a la llista, la mateixa finestra ofereix «Elimina de la llista de desitjos».',
   'help.guide.bucket-country.tip.2':
@@ -477,18 +476,20 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Afegir un lloc a la llista de desitjos',
   'help.guide.bucket-place.goal':
     'Desa una ciutat, un monument o una adreça que vulguis visitar, amb les coordenades i una data prevista.',
-  'help.guide.bucket-place.step.1': 'Obre la pestanya «Llista de desitjos» al panell de baix.',
-  'help.guide.bucket-place.step.2': 'Fes clic a «Afegeix un lloc».',
+  'help.guide.bucket-place.step.1': 'Obre Llista de desitjos a la barra de la dreta.',
+  'help.guide.bucket-place.step.2': 'Fes clic a Nou desig.',
   'help.guide.bucket-place.step.3':
-    'Escriu el nom i prem el botó de cerca; tria el resultat que correspon perquè el lloc tingui coordenades. També pots escriure només el nom i no fer la cerca.',
-  'help.guide.bucket-place.step.4': 'Si vols, tria un mes i un any, i fes clic a «Afegir».',
+    'A Cap a on?, cerca un lloc i tria’l perquè el desig tingui coordenades, o fes servir només el nom sense lloc.',
+  'help.guide.bucket-place.step.4':
+    'A Quan?, deixa Algun dia o tria mes i any, afegeix una nota si vols i fes clic a Afegeix a la llista de desitjos.',
   'help.guide.bucket-place.result':
-    'El lloc apareix a dalt de tot de la teva llista de desitjos amb la data prevista. Passa-hi el ratolí per sobre per veure la × que el treu.',
+    'El desig apareix a Encara per complir. La fletxa el mostra al globus i la paperera el treu.',
   'help.guide.bucket-place.tip.1':
     'Dawarich només pot marcar més endavant un desig com a complert si té coordenades. Ho fa quan els teus registres mostren que hi has estat.',
   // stats
   'help.guide.stats.title': 'Consultar les teves estadístiques',
-  'help.guide.stats.goal': 'Descobreix què compten les xifres del panell i què no hi compten.',
+  'help.guide.stats.goal':
+    'Entén què compten les xifres de la barra inferior i de la pestanya Estadístiques, i què no compten.',
   'help.guide.stats.step.1':
     '«Països» és el nombre de països diferents on has estat realment. Els països planificats es mostren sota el número i no hi compten. «Regions» compta els estats i les províncies on has estat. «Viatges», «Llocs» i «Dies» són totals de tots els teus viatges. «Ciutats» es calcula a partir de les adreces dels teus llocs, així que és una estimació.',
   'help.guide.stats.step.2':
@@ -504,11 +505,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     "Fes servir Dawarich per saber en quins països has estat durant l'últim any, i afegeix al mapa els que confirmis.",
   'help.guide.dawarich-countries.step.1':
-    "Quan el complement Dawarich està connectat, apareix un panell de Dawarich amb dues caselles a la part de baix del mapa, a l'esquerra de les estadístiques. Fes clic a «Països».",
+    'Amb el complement Dawarich connectat, obre Dawarich a la barra de la dreta i canvia a Països.',
   'help.guide.dawarich-countries.step.2':
-    'El diàleg s’obre a la pestanya «Països». Fes clic a «Busca països»: TREK llegeix els països i les ciutats que cobreixen els teus enregistraments dels últims 12 mesos, mes a mes, així que pot trigar una mica. Cada país que encara no tens a l’Atles apareix amb la bandera, el nombre de ciutats i el nom de la primera ciutat. Tots els països estan marcats per defecte. Fes clic en una fila per excloure’l.',
-  'help.guide.dawarich-countries.step.3':
-    "Confirma amb el botó de baix a la dreta, que diu «Afegeix 5 països» quan hi ha cinc files marcades. El diàleg indica quants se n'han afegit. Quan el tanques, el mapa ja està actualitzat.",
+    'Fes clic a Busca països. TREK llegeix els països i ciutats dels teus enregistraments dels últims 12 mesos, cosa que pot trigar una mica, i llista marcats tots els països que el teu Atlas encara no té. Fes clic en una fila per deixar-la fora.',
+  'help.guide.dawarich-countries.step.3': 'Confirma amb el botó sota la llista. El globus s’actualitza a l’instant.',
   'help.guide.dawarich-countries.result':
     'Els països confirmats es pinten al mapa i compten a «Països», amb Dawarich com a origen. Els països que has marcat a mà no canvien.',
   'help.guide.dawarich-countries.tip.1':
@@ -520,13 +520,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     "Descobreix quins llocs de la teva llista de desitjos has visitat de veritat, i marca'ls amb la data en què hi vas arribar.",
   'help.guide.dawarich-wishes.step.1':
-    'Al panell de Dawarich, a la part de baix del mapa i a l’esquerra de les estadístiques, fes clic a «Llista de desitjos».',
+    'Obre Dawarich a la barra de la dreta i queda’t a Llista de desitjos, o fes clic a Comprova amb Dawarich a la Llista de desitjos.',
   'help.guide.dawarich-wishes.step.2':
-    "El diàleg s'obre a la pestanya «Llista de desitjos». Fes clic a «Comprova la llista de desitjos»: TREK revisa els teus registres per a cada entrada que té coordenades. Cada desig assolit surt a la llista amb com t'hi vas acostar, quant de temps t'hi vas quedar i quin dia, i apareix marcat per defecte. Els que ja havies marcat diuen «Ja marcat». Sota la llista, una nota compta les entrades sense coordenades i també mostra la regla: «Un desig es considera assolit a menys de 250 m i després de 20 minuts al lloc».",
-  'help.guide.dawarich-wishes.step.3':
-    "Confirma amb el botó de baix a la dreta, que diu «Marca'n 2» quan hi ha dues files marcades. Després tanca el diàleg i obre la pestanya «Llista de desitjos» del panell del costat.",
+    'Fes clic a Comprova la llista de desitjos. Cada desig amb coordenades que has assolit apareix marcat, amb la distància, la durada de l’estada i el dia. Un desig compta a menys de 250 m i després de 20 minuts al lloc.',
+  'help.guide.dawarich-wishes.step.3': 'Confirma amb el botó sota la llista i després obre Llista de desitjos.',
   'help.guide.dawarich-wishes.result':
-    'Cada desig rep una marca verda amb la data de l’estada, no la d’avui. El text emergent diu «Marcat a partir dels teus enregistraments de Dawarich». Fes clic a la data per desfer-ho.',
+    'Cada desig passa a Complerts amb la data de l’estada. Desfés, al costat, treu la marca.',
   'help.guide.dawarich-wishes.tip.1':
     'Passar-hi pel costat no compta: has d’estar a prop del lloc i quedar-t’hi una estona. Si hi ha diverses estades vàlides, es fa servir la més llarga. Un desig sense coordenades no es pot comprovar, així que afegeix els llocs amb la cerca d’«Afegeix un lloc» i no només amb el nom.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4627,10 +4626,10 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     "A la targeta «Persones», fes clic al nom de la persona. Una marca indica que l'has seleccionada.",
   'help.guide.dissolve-fusion.step.1': 'Obre «Configuració».',
-  'help.guide.country-places.step.2': 'Fes clic a la insígnia «Llocs» de la targeta, la que té la xinxeta.',
+  'help.guide.country-places.step.2': 'Desplaça’t fins als llocs, agrupats per viatge.',
   'help.guide.search-place.tip.2': 'Si la regió ja està marcada, la finestra emergent et pregunta si la vols treure.',
   'help.guide.tour-activity-stats.step.4':
-    "Les insígnies de la dreta indiquen en què es basen les sumes: «Planificat» per a les excursions comptades segons la planificació del viatge, «Enregistrat» per a les excursions amb una traça real vinculada. «Per fer», «Sense dia» i «Sense data» compten les excursions que encara no s'hi inclouen. La i n'explica la regla.",
+    'Les insígnies sota la distància diuen si les sumes surten de la teva planificació (Planificat) o de traces enllaçades (Enregistrat). Les de baix compten les excursions encara no incloses. La i explica la regla.',
   'help.guide.move-to-list.step.2':
     "Fes clic a «Duplicar a la llista» per conservar-los també aquí, o a «Moure a la llista» per treure'ls d'aquesta llista.",
   'help.guide.accept-list-invite.title': 'Acceptar una invitació a una llista',
@@ -6055,9 +6054,8 @@ const help: TranslationStrings = {
     '«Mitja jornada» i «Comp. / Flexi» també funcionen per a la persona seleccionada.',
   'help.guide.dissolve-fusion.tip.2': 'Si només vols que algú vegi els teus dies, comparteix-li el calendari.',
   'help.guide.country-details.tip.2':
-    'Fes clic a la insígnia «Llocs» per veure tots els llocs comptats per al país, agrupats per viatge.',
-  'help.guide.country-places.tip.2':
-    'La insígnia només apareix quan el país té llocs propis. Un país que només has marcat a mà no en té cap.',
+    'Un viatge sense cap lloc al país, com un vol, apareix com una etiqueta damunt dels llocs.',
+  'help.guide.country-places.tip.2': 'Un país que només has marcat a mà no té llocs propis.',
   'help.guide.tour-activity-stats.goal':
     "Consulta la distància, el desnivell i el nombre d'excursions que has fet en tots els teus viatges, per període i per tipus, i exclou les que no es van fer.",
   'help.guide.tour-activity-stats.tip.1':
@@ -6442,8 +6440,7 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.2':
     "L'altra persona veu el canvi a l'instant, i la seva fila de «Dret» s'actualitza de seguida.",
   'help.guide.country-places.title': "Veure tots els llocs d'un país",
-  'help.guide.tour-activity-stats.step.1':
-    "Al panell de baix del mapa, obre la pestanya «Excursions», al costat d'«Estadístiques» i «Llista de desitjos».",
+  'help.guide.tour-activity-stats.step.1': 'Obre Excursions a la barra de la dreta.',
   'help.guide.tour-activity-stats.tip.2':
     "Vincula la traça que vas fer realment amb «Afegeix el traç real» al detall de l'excursió, i aquí els valors enregistrats substituiran els planificats. Una excursió planificada en diversos dies compta una sola vegada.",
   'help.ctx.collections.bullet.7':
@@ -6830,7 +6827,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '«Afegeix a la llista de desitjos» també funciona amb les regions. La regió es mostra amb el mateix ratllat que un país de la llista de desitjos.',
   'help.guide.tour-activity-stats.step.2':
-    "Tria un període i un tipus amb les dues pastilles de l'esquerra. «Període» ofereix «Des de sempre», «Aquest any», «Últims 12 mesos» i cada any anterior en què tinguis excursions; «Tipus» filtra les xifres per un tipus d'excursió, o «Tots els tipus».",
+    'Tria període i tipus amb les dues píndoles de dalt: Des de sempre, Aquest any, Últims 12 mesos o un any anterior, i un tipus o Tots els tipus.',
   'help.guide.tour-activity-stats.tip.3':
     'Un dia amb participants indicats només compta per a ells; un dia sense participants indicats compta per a tots els membres del viatge. La pestanya carrega dades en directe i necessita connexió a internet.',
   'help.guide.move-to-list.goal':
@@ -7232,9 +7229,9 @@ const help: TranslationStrings = {
     "Registra un dia lliure per a una persona fusionada al teu pla, per exemple quan t'ho demana.",
   'help.guide.dissolve-fusion.goal': 'Torna a separar un pla fusionat en plans independents.',
   'help.guide.country-places.step.1':
-    "Busca un país que hagis visitat i tria'l. La seva targeta apareix al panell de baix.",
+    'Cerca un país que hagis visitat i tria’l, o fes-hi clic al globus. Se n’obren els detalls.',
   'help.guide.tour-activity-stats.step.3':
-    "Consulta les xifres: la distància, amb el nombre d'excursions a la cantonada, i després «Desnivell positiu» i «Desnivell negatiu». Amb «Tots els tipus», a continuació apareixen els tres tipus que més has fet, cadascun amb el recompte i la distància.",
+    'Llegeix les xifres: la distància, després Excursions, Desnivell positiu i Desnivell negatiu. Amb Tots els tipus, Per tipus llista cada tipus amb el nombre i la distància.',
   'help.guide.move-to-list.step.1':
     'Fes clic a la icona de la casella, «Triar», a la fila de filtres i marca els llocs.',
   'help.guide.tour-collection-add-to-trip.step.2':

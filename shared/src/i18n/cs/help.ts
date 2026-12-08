@@ -360,19 +360,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas ukazuje na mapě světa, kde všude jste byli: každá země, kam vás zavedla některá cesta, je vybarvená, a země, které jste navštívili ještě před TREKem, můžete doplnit ručně. Po přiblížení uvidíte regiony, můžete si vést seznam míst, která ještě chcete navštívit, a svoje čísla najdete na skleněném panelu dole.',
+    'Atlas ukazuje na glóbu, kde jste cestovali: každá země, kam vás zavedla cesta, je vybarvená, a země z doby před TREK přidáte ručně. Přibližte si regiony, veďte seznam přání, sbírejte odznaky a čtěte svá čísla v liště dole.',
   'help.ctx.atlas.bullet.1':
-    'Mapa: každá navštívená země má svou pevnou barvu, plánované země mají čárkovaný obrys, země z bucket listu šikmé šrafování a všechny ostatní jsou šedé. Když na zemi najedete myší, uvidíte její cesty, místa a první a poslední návštěvu.',
+    'Glóbus: každá navštívená země má svou stálou barvu, plánované země jsou fialové a země ze seznamu přání mají žluté šrafování. Najeďte na zemi pro její cesty, místa a návštěvy; kliknutím ji otevřete.',
   'help.ctx.atlas.bullet.2':
-    'Hledání nahoře: zadejte zemi nebo místo. U země, kde jste nebyli, se otevře její okno. U země, kde jste byli, se v panelu zobrazí její karta. Když vyberete místo, mapa otevře jeho region, abyste ho mohli označit.',
+    'Hledání nahoře najde země, regiony a místa. Země, kde jste nebyli, nabídne Označit jako navštívené a Přidat do seznamu přání; navštívená otevře podrobnosti s cestami a místy. Místo otevře svůj region, abyste ho mohli označit.',
   'help.ctx.atlas.bullet.3':
-    '„Zobrazit plánované země“ vpravo nahoře: ukáže země vašich nadcházejících cest. Přepínač se zobrazí, jen když nějaké máte.',
+    'Vrstvy, vpravo nahoře: zobrazit plánované země, regiony místo zemí a vaše lety a barvit glóbus podle země, stavu nebo roku.',
   'help.ctx.atlas.bullet.4':
-    'Panel dole: karta „Statistiky“ se zeměmi (vedle nich plánované), regiony, cestami, místy, městy, dny, kontinenty, vaší sérií a letošními cestami; karta „Bucket list“ s místy, která chcete ještě navštívit; s doplňkem Výlety také karta „Výlety“ se vzdáleností a převýšením absolvovaných výletů.',
+    'Lišta vpravo otevírá panel Atlasu: Statistiky, Odznaky, Wishlist a s jejich doplňky Dawarich a Výlety. Cestovatelé ukazuje žebříček všech na této instanci.',
   'help.ctx.atlas.bullet.5':
-    'Regiony: když mapu hodně přiblížíte, zobrazí státy a provincie. Kliknutím na některou ji označíte, zrušíte označení nebo ji přidáte do bucket listu.',
+    'Lišta dole ukazuje hlavní čísla; kliknutím otevřete příslušnou kartu. Počet let otevře časový posuvník, který barví země v pořadí, v jakém jste do nich dorazili.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: když je doplněk připojený, panel vlevo od statistik označí přání jako splněná a přidá země z vašich záznamů. Udělá to ale až po vašem potvrzení.',
+    'V Cestovatelích klikněte na někoho a jeho mapa se položí přes vaši. Viditelné pro ostatní cestovatele vás vyřadí ze žebříčku a správce ho může vypnout pro všechny v Administrace, Doplňky.',
   // mark-country
   'help.guide.mark-country.title': 'Označit zemi jako navštívenou',
   'help.guide.mark-country.goal':
@@ -394,29 +394,28 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Potvrďte tlačítkem „Odebrat“.',
   'help.guide.unmark-country.result': 'Země zase zešedne a přestane se počítat.',
   'help.guide.unmark-country.tip.1':
-    'Takto lze odebrat jen země, které jste označili ručně. Země s cestami nebo místy zůstane označená, dokud tyto cesty či místa neodeberete. U ručně označené země najdete „Odebrat“ také v její kartě s detailem v panelu.',
+    'Odebrat lze jen země označené ručně. Země s cestami nebo místy zůstane, dokud je neodstraníte. Odebrat je i dole v jejích podrobnostech.',
   // country-details
   'help.guide.country-details.title': 'Zobrazit, co jste v zemi dělali',
   'help.guide.country-details.goal': 'Otevřete navštívenou zemi a přejděte na cesty, které vás tam zavedly.',
   'help.guide.country-details.step.1': 'Do vyhledávacího pole nahoře na mapě zadejte zemi, kterou jste navštívili.',
   'help.guide.country-details.step.2':
-    'Vyberte ji. Mapa se na ni přesune a v panelu dole se objeví karta. Ukazuje vlajku země, odznaky s jejími místy, cestami a navštívenými regiony a čip pro každou z prvních tří cest.',
-  'help.guide.country-details.result': 'Kliknutím na štítek cesty ji otevřete v plánovači.',
+    'Vyberte ji. Glóbus se otočí k zemi a otevřou se podrobnosti s vlajkou, cestami, místy a vašimi regiony tam.',
+  'help.guide.country-details.result': 'Kliknutím na místo nebo cestu otevřete tuto cestu v plánovači.',
   'help.guide.country-details.tip.1':
     'Když na mapě najedete na zemi, uvidíte stejná čísla a k tomu první a poslední návštěvu.',
   // planned-countries
   'help.guide.planned-countries.title': 'Země, kam se chystáte',
   'help.guide.planned-countries.goal':
     'Zobrazte na mapě země svých nadcházejících cest, aniž by se počítaly jako navštívené.',
-  'help.guide.planned-countries.step.1':
-    'Vpravo nahoře zapněte „Zobrazit plánované země“. Číslo vedle ukazuje, kolik plánovaných zemí máte.',
+  'help.guide.planned-countries.step.1': 'Otevřete Vrstvy vpravo nahoře a zapněte Zobrazit plánované země.',
   'help.guide.planned-countries.step.2':
-    'Vyhledejte plánovanou zemi a vyberte ji: v panelu stojí „Plánováno“ a popisek na mapě ukazuje, kdy tam jedete.',
+    'Klikněte na plánovanou zemi: podrobnosti říkají Plánováno a ukazují cestu, která vás tam zavede.',
   'help.guide.planned-countries.result':
-    'Plánované země mají čárkovaný obrys, takže si je nikdy nespletete se zeměmi, které už jste navštívili. Přepínač si vaši volbu pamatuje.',
+    'Plánované země jsou fialové a nikdy nevypadají jako už navštívené. Přepínač si volbu pamatuje.',
   'help.guide.planned-countries.tip.1':
     'Země se počítá jako navštívená, jakmile cesta do ní začne. Počítá se i probíhající cesta. Cesty bez dat se do statistik vůbec nezapočítávají.',
-  'help.guide.planned-countries.tip.2': 'Přepínač je k dispozici, jen dokud máte nějaké nadcházející cesty.',
+  'help.guide.planned-countries.tip.2': 'Přepínač mění jen to, co ukazuje glóbus, ne vaše čísla.',
   // regions
   'help.guide.regions.title': 'Označení regionu',
   'help.guide.regions.goal': 'Označte nejen země, ale i státy, provincie nebo prefektury, kde jste byli.',
@@ -452,8 +451,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.2': 'Zvolte „Přidat do seznamu přání (Bucket list)“.',
   'help.guide.bucket-country.step.3':
     'Pokud už víte kdy, vyberte měsíc a rok a potvrďte tlačítkem „Přidat do seznamu přání (Bucket list)“.',
-  'help.guide.bucket-country.result':
-    'Země se zobrazí s diagonálním šrafováním v barvě, kterou bude mít po vaší návštěvě, a objeví se na kartě „Bucket List“ v panelu.',
+  'help.guide.bucket-country.result': 'Země dostane na glóbu žluté šrafování a objeví se ve Wishlistu panelu.',
   'help.guide.bucket-country.tip.1': 'Jakmile je země na seznamu, nabídne stejné okno „Odebrat ze seznamu přání“.',
   'help.guide.bucket-country.tip.2':
     'Na jedno cílové datum připadá jeden záznam: stejná země může být na seznamu pro dva různé měsíce, ale ne dvakrát pro tentýž.',
@@ -461,18 +459,18 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Přidání místa do bucket listu',
   'help.guide.bucket-place.goal':
     'Uložte si město, památku nebo adresu, kam se chcete podívat, i se souřadnicemi a cílovým datem.',
-  'help.guide.bucket-place.step.1': 'V panelu dole otevřete kartu „Bucket List“.',
-  'help.guide.bucket-place.step.2': 'Klikněte na „Přidat místo“.',
+  'help.guide.bucket-place.step.1': 'Otevřete Wishlist v liště vpravo.',
+  'help.guide.bucket-place.step.2': 'Klikněte na Nové přání.',
   'help.guide.bucket-place.step.3':
-    'Zadejte název a stiskněte tlačítko hledání; vyberte odpovídající výsledek, aby místo získalo souřadnice. Můžete také jen zadat název a hledání vynechat.',
-  'help.guide.bucket-place.step.4': 'Pokud chcete, vyberte měsíc a rok, a klikněte na „Přidat“.',
-  'help.guide.bucket-place.result':
-    'Místo se zobrazí nahoře ve vašem bucket listu i s cílovým datem. Když na něj najedete myší, objeví se ×, kterým ho odeberete.',
+    'V poli Kam? vyhledejte místo a vyberte ho, aby přání mělo souřadnice, nebo použijte jen název bez místa.',
+  'help.guide.bucket-place.step.4':
+    'V poli Kdy? nechte Někdy nebo vyberte měsíc a rok, případně přidejte poznámku a klikněte na Přidat do seznamu přání.',
+  'help.guide.bucket-place.result': 'Přání se objeví v části Zbývá splnit. Šipka ho ukáže na glóbu, koš ho odebere.',
   'help.guide.bucket-place.tip.1':
     'Dawarich může přání později označit jako splněné, jen když má souřadnice. Udělá to, jakmile z vašich záznamů vyplyne, že jste tam byli.',
   // stats
   'help.guide.stats.title': 'Vaše statistiky',
-  'help.guide.stats.goal': 'Zjistěte, co čísla v panelu počítají a co ne.',
+  'help.guide.stats.goal': 'Zjistěte, co počítají čísla v liště dole a na kartě Statistiky, a co ne.',
   'help.guide.stats.step.1':
     '„Zemí“ je počet různých zemí, kde jste skutečně byli. Plánované země jsou uvedené pod číslem a nezapočítávají se do něj. „Regionů“ počítá státy a provincie, kde jste byli. „Cest“, „Míst“ a „Dní“ jsou součty za všechny vaše cesty. „Měst“ se počítá z adres vašich míst, jde tedy o odhad.',
   'help.guide.stats.step.2':
@@ -487,11 +485,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Zjistěte přes Dawarich, ve kterých zemích jste za poslední rok byli, a ty, které potvrdíte, přidejte na mapu.',
   'help.guide.dawarich-countries.step.1':
-    'Když je připojený doplněk Dawarich, objeví se dole na mapě, vlevo od statistik, panel Dawarich se dvěma dlaždicemi. Klikněte na „Zemí“.',
+    'S připojeným doplňkem Dawarich otevřete Dawarich v liště vpravo a přepněte na Země.',
   'help.guide.dawarich-countries.step.2':
-    'Dialog se otevře na kartě „Země“. Klikněte na „Vyhledat země“: TREK projde země a města, která pokrývají vaše záznamy za posledních 12 měsíců, a to měsíc po měsíci, takže to může chvíli trvat. Každá země, kterou ještě nemáte v Atlasu, se zobrazí s vlajkou, počtem měst a názvem prvního města. Všechny země jsou předem zaškrtnuté. Kliknutím na řádek zemi vynecháte.',
-  'help.guide.dawarich-countries.step.3':
-    'Potvrďte tlačítkem vpravo dole, na kterém při pěti zaškrtnutých řádcích stojí „Přidat země: 5“. Dialog oznámí, kolik zemí bylo přidáno. Až ho zavřete, mapa už bude aktualizovaná.',
+    'Klikněte na Vyhledat země. TREK přečte země a města z vašich záznamů za posledních 12 měsíců, což chvíli trvá, a vypíše zaškrtnuté všechny země, které váš Atlas ještě nemá. Kliknutím na řádek ho vynecháte.',
+  'help.guide.dawarich-countries.step.3': 'Potvrďte tlačítkem pod seznamem. Glóbus se hned aktualizuje.',
   'help.guide.dawarich-countries.result':
     'Potvrzené země se vybarví na mapě a započítají do „Zemí“ se záznamem, že pocházejí z Dawarichu. Země, které jste označili ručně, se nemění.',
   'help.guide.dawarich-countries.tip.1':
@@ -502,13 +499,13 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.title': 'Odškrtnutí přání podle záznamů',
   'help.guide.dawarich-wishes.goal':
     'Zjistěte, která místa z bucket listu jste skutečně navštívili, a označte je jako splněná i s datem návštěvy.',
-  'help.guide.dawarich-wishes.step.1': 'V panelu Dawarich dole na mapě klikněte vlevo od statistik na „Seznam přání“.',
+  'help.guide.dawarich-wishes.step.1':
+    'Otevřete Dawarich v liště vpravo a zůstaňte na Seznamu přání, nebo ve Wishlistu klikněte na Porovnat s Dawarichem.',
   'help.guide.dawarich-wishes.step.2':
-    'Dialog se otevře na kartě „Seznam přání“. Klikněte na „Zkontrolovat seznam přání“: TREK projde vaše záznamy u každé položky, která má souřadnice. Splněné přání se zobrazí s tím, jak blízko jste se dostali, jak dlouho jste tam zůstali a který den to bylo, a je předem zaškrtnuté. U přání, které jste už odškrtli, stojí „Již odškrtnuto“. Pod seznamem je poznámka s počtem položek bez souřadnic a také pravidlo: Přání se počítá jako splněné do 250 m a po 20 minutách na místě.',
-  'help.guide.dawarich-wishes.step.3':
-    'Potvrďte tlačítkem vpravo dole, na kterém při dvou zaškrtnutých řádcích stojí „Odškrtnout 2“. Pak dialog zavřete a otevřete kartu „Bucket List“ v panelu vedle.',
+    'Klikněte na Zkontrolovat seznam přání. Každé přání se souřadnicemi, kterého jste dosáhli, je zaškrtnuté se vzdáleností, délkou pobytu a dnem. Přání platí do 250 m a po 20 minutách na místě.',
+  'help.guide.dawarich-wishes.step.3': 'Potvrďte tlačítkem pod seznamem a pak otevřete Wishlist.',
   'help.guide.dawarich-wishes.result':
-    'Každé přání dostane zelenou fajfku s datem pobytu, ne s dnešním datem. Popisek u ní zní „Odškrtnuto podle vašich záznamů v Dawarichu“. Kliknutím na datum to vrátíte zpět.',
+    'Každé přání se přesune do Splněno s datem pobytu. Vrátit zpět vedle zruší zaškrtnutí.',
   'help.guide.dawarich-wishes.tip.1':
     'Projet kolem nestačí: musíte být blízko místa a nějakou dobu tam zůstat. Pokud podmínku splňuje víc pobytů, použije se ten nejdelší. Přání bez souřadnic ověřit nejde, proto místa přidávejte přes vyhledávání v „Přidat místo“, ne jen jménem.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4493,10 +4490,10 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     'Na kartě „Osoby“ klikněte na jméno dané osoby. Zatržítko ukazuje, že je vybraná.',
   'help.guide.dissolve-fusion.step.1': 'Otevřete „Nastavení“.',
-  'help.guide.country-places.step.2': 'Na kartě klikněte na odznak s počtem míst, ten se špendlíkem.',
+  'help.guide.country-places.step.2': 'Posuňte se k místům seskupeným podle cest.',
   'help.guide.search-place.tip.2': 'Pokud už je region označený, okno se místo toho zeptá, jestli ho chcete odebrat.',
   'help.guide.tour-activity-stats.step.4':
-    'Odznaky vpravo ukazují, z čeho součty vycházejí: „Plánováno“ u výletů započtených podle plánu cesty, „Zaznamenáno“ u výletů s propojenou skutečnou stopou. „Teprve čeká“, „Bez dne“ a „Bez data“ počítají výlety, které zatím zahrnuté nejsou. Ikona i vysvětluje pravidlo.',
+    'Odznaky pod vzdáleností říkají, zda součty pocházejí z plánu (Plánováno), nebo z propojených tras (Zaznamenáno). Odznaky dole počítají výlety, které se ještě nezapočítávají. i vysvětlí pravidlo.',
   'help.guide.move-to-list.step.2':
     'Klikněte na „Duplikovat do seznamu“, pokud je chcete mít i tady, nebo na „Přesunout do seznamu“, pokud je chcete z tohoto seznamu odebrat.',
   'help.guide.accept-list-invite.title': 'Přijetí pozvánky do seznamu',
@@ -5887,10 +5884,8 @@ const help: TranslationStrings = {
     'Žádost zůstává otevřená, dokud na ni neodpovíte. Pokud je jich víc, zobrazí se postupně jedna po druhé.',
   'help.guide.log-for-partner.tip.1': '„Půlden“ a „Náhradní volno“ fungují i pro vybranou osobu.',
   'help.guide.dissolve-fusion.tip.2': 'Pokud chcete někomu jen ukázat své dny, sdílejte místo toho svůj kalendář.',
-  'help.guide.country-details.tip.2':
-    'Kliknutím na odznak s počtem míst uvidíte všechna místa započtená pro danou zemi, seskupená podle cest.',
-  'help.guide.country-places.tip.2':
-    'Odznak se zobrazí, jen když má země vlastní místa. Země, kterou jste označili jen ručně, žádná nemá.',
+  'help.guide.country-details.tip.2': 'Cesta bez místa v zemi, třeba let, se ukáže jako štítek nad místy.',
+  'help.guide.country-places.tip.2': 'Země označená jen ručně nemá vlastní místa.',
   'help.guide.tour-activity-stats.goal':
     'Zjistěte vzdálenost, převýšení a počet výletů, které jste absolvovali napříč všemi cestami, za určité období a typ, a vynechte výlet, který se neuskutečnil.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6266,8 +6261,7 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.2':
     'Druhá osoba změnu vidí okamžitě a její řádek v kartě „Nárok“ se hned aktualizuje.',
   'help.guide.country-places.title': 'Všechna místa v zemi',
-  'help.guide.tour-activity-stats.step.1':
-    'V panelu dole na mapě otevřete kartu „Výlety“ vedle „Statistiky“ a „Bucket list“.',
+  'help.guide.tour-activity-stats.step.1': 'Otevřete Výlety v liště vpravo.',
   'help.guide.tour-activity-stats.tip.2':
     'Propojte skutečně absolvovanou stopu přes „Přidat skutečnou trasu“ v podrobnostech výletu a její zaznamenané hodnoty tu nahradí plánované. Výlet naplánovaný na několik dní se počítá jednou.',
   'help.ctx.collections.bullet.7':
@@ -6646,7 +6640,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '„Přidat do seznamu přání (Bucket list)“ funguje i u regionu. Region se pak zobrazí se stejným šrafováním jako země na vašem bucket listu.',
   'help.guide.tour-activity-stats.step.2':
-    'Dvěma pilulkami vlevo vyberte období a typ. „Období“ nabízí „Celkem“, „Letos“, „Posledních 12 měsíců“ a každý dřívější rok, ve kterém máte výlety; „Typ“ zúží čísla na jeden druh výletu, nebo „Všechny typy“.',
+    'Vyberte období a typ dvěma tlačítky nahoře: Celkem, Letos, Posledních 12 měsíců nebo dřívější rok a jeden typ nebo Všechny typy.',
   'help.guide.tour-activity-stats.tip.3':
     'Den s uvedenými účastníky se počítá jen jim; den bez uvedených účastníků se počítá všem v cestě. Karta načítá aktuální data a potřebuje připojení k internetu.',
   'help.guide.move-to-list.goal':
@@ -7038,9 +7032,9 @@ const help: TranslationStrings = {
     'Zapište volný den osobě propojené s vaším plánem, například když vás o to požádá.',
   'help.guide.dissolve-fusion.goal': 'Rozdělte propojený plán zpět na samostatné plány.',
   'help.guide.country-places.step.1':
-    'Vyhledejte zemi, kterou jste navštívili, a vyberte ji. V panelu dole se zobrazí její karta.',
+    'Vyhledejte navštívenou zemi a vyberte ji, nebo na ni klikněte na glóbu. Otevřou se podrobnosti.',
   'help.guide.tour-activity-stats.step.3':
-    'Přečtěte si čísla: vzdálenost s počtem výletů v rohu, pak „Stoupání“ a „Klesání“. U „Všechny typy“ následují tři nejčastější typy výletů, každý s počtem a vzdáleností.',
+    'Přečtěte čísla: vzdálenost, pak Výlety, Stoupání a Klesání. U Všech typů vypíše Podle typu každý typ s počtem a vzdáleností.',
   'help.guide.move-to-list.step.1':
     'V řádku filtrů klikněte na ikonu zaškrtávacího políčka, „Vybrat“, a zaškrtněte místa.',
   'help.guide.tour-collection-add-to-trip.step.2':

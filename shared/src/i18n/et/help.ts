@@ -373,19 +373,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ──────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas näitab maailmakaardil, kus oled reisinud: iga riik, kuhu mõni reis sind on viinud, on värviga täidetud, ja riigid, mida külastasid enne TREKi kasutamist, saad lisada käsitsi. Suumi piirkondade nägemiseks sisse, pea soovinimekirja kohtadest, mida veel näha tahad, ja vaata oma numbreid allosas olevalt klaaspaneelilt.',
+    'Atlas näitab gloobusel, kus sa oled reisinud: iga riik, kuhu reis sind viis, on värvitud, ja enne TREKi külastatud riigid lisad käsitsi. Suumi piirkondade nägemiseks, pea soovinimekirja, kogu märke ja loe oma numbreid alumiselt ribalt.',
   'help.ctx.atlas.bullet.1':
-    'Kaart: igal külastatud riigil on oma püsiv värv, plaanitud riikidel on katkendlik piirjoon, soovinimekirja riikidel diagonaalne viirutus ja kõik teised riigid on hallid. Vii kursor riigile, et näha selle reise, kohti ning esimest ja viimast külastust.',
+    'Gloobus: iga külastatud riik hoiab oma värvi, plaanis riigid on violetsed ja soovinimekirja riikidel on kollane viirutus. Liigu riigi kohale, et näha selle reise, kohti ja külastusi; klõpsa, et see avada.',
   'help.ctx.atlas.bullet.2':
-    'Ülal olev otsing: kirjuta riik või koht. Riigi puhul, kus sa pole käinud, avaneb hüpikaken. Riigi puhul, kus oled käinud, ilmub paneelile selle kaart. Kui valid koha, avab kaart selle piirkonna, et saaksid selle märkida.',
+    'Ülemine otsing leiab riike, piirkondi ja kohti. Riik, kus sa pole käinud, pakub Märgi külastatuks ja Lisa soovinimekirja; külastatud riik avab üksikasjad reiside ja kohtadega. Koht avab oma piirkonna, et saaksid selle märkida.',
   'help.ctx.atlas.bullet.3':
-    '„Näita plaanis olevaid riike“ üleval paremal toob kaardile sinu eelseisvate reiside riigid. Lüliti on näha ainult siis, kui sul selliseid reise on.',
+    'Kihid, üleval paremal: näita plaanis riike, piirkondi riikide asemel ja oma lende ning värvi gloobus riigi, oleku või aasta järgi.',
   'help.ctx.atlas.bullet.4':
-    'All olev paneel: vaheleht „Statistika“ riikidega (nende kõrval plaanitud), piirkondade, reiside, kohtade, linnade, päevade, mandrite, sinu järjestikuse seeria ja selle aasta reisidega; vaheleht „Soovinimekiri“ kohtadega, mida tahad veel külastada; lisamooduliga „Retked“ ka vaheleht „Retked“ sinu tehtud retkede vahemaa ja tõusuga.',
+    'Parempoolne riba avab Atlase paneeli: Statistika, Märgid, Soovinimekiri ja nende lisadega Dawarich ja Retked. Rändurid näitab kõigi selle instantsi kasutajate edetabelit.',
   'help.ctx.atlas.bullet.5':
-    'Piirkonnad: kui suumid lähedale, näitab kaart osariike ja provintse. Klõpsa ühel, et see märkida, märge eemaldada või lisada see soovinimekirja.',
+    'Alumine riba näitab peamisi numbreid; klõps avab vastava vahekaardi. Aastate arv avab ajaliuguri, mis värvib riigid selles järjekorras, nagu sa neisse jõudsid.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: kui lisamoodul on ühendatud, saab statistikast vasakul oleva paneeliga märkida soove täidetuks ja lisada riike sinu salvestustest. Seda tehakse alles pärast sinu kinnitust.',
+    'Rändurite all klõpsa kellelgi, et panna tema kaart oma kaardi peale. Nähtav teistele rändajatele eemaldab sind edetabelist ja admin saab selle kõigile välja lülitada jaotises Admin, Lisad.',
   // mark-country
   'help.guide.mark-country.title': 'Märgi riik külastatuks',
   'help.guide.mark-country.goal':
@@ -407,28 +407,27 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Kinnita nupuga „Eemalda“.',
   'help.guide.unmark-country.result': 'Riik muutub uuesti halliks ja seda enam ei loeta.',
   'help.guide.unmark-country.tip.1':
-    'Nii saab eemaldada ainult käsitsi märgitud riike. Riik, kus on reise või kohti, jääb märgituks, kuni need reisid või kohad eemaldatakse. Käsitsi märgitud riigi puhul on „Eemalda“ ka selle infokaardil paneelis.',
+    'Eemaldada saab ainult käsitsi märgitud riike. Reiside või kohtadega riik jääb, kuni need on eemaldatud. Eemalda on ka selle üksikasjade all.',
   // country-details
   'help.guide.country-details.title': 'Vaata, mida riigis tegid',
   'help.guide.country-details.goal': 'Ava külastatud riik ja mine reisidele, millega sinna jõudsid.',
   'help.guide.country-details.step.1': 'Kirjuta kaardi ülaosas olevasse otsingukasti riik, kus oled käinud.',
   'help.guide.country-details.step.2':
-    'Vali see. Kaart liigub sinna ja all olevale paneelile ilmub kaart. Sellel on riigi lipp, märgid riigi kohtade, reiside ja külastatud piirkondadega ning silt iga riigi kolme esimese reisi kohta.',
-  'help.guide.country-details.result': 'Reisi kiibil klõpsates avaneb see reis planeerijas.',
+    'Vali see. Gloobus pöördub riigi poole ja avanevad üksikasjad lipu, reiside, kohtade ja sinu sealsete piirkondadega.',
+  'help.guide.country-details.result': 'Klõpsa kohal või reisil, et avada see reis planeerijas.',
   'help.guide.country-details.tip.1':
     'Kui viid kursori kaardil riigi kohale, näed samu numbreid ning lisaks esimest ja viimast külastust.',
   // planned-countries
   'help.guide.planned-countries.title': 'Plaanitud sihtriikide näitamine',
   'help.guide.planned-countries.goal': 'Näita eelseisvate reiside riike kaardil, ilma et need külastatuks loetaks.',
-  'help.guide.planned-countries.step.1':
-    'Lülita üleval paremal sisse „Näita plaanis olevaid riike“. Selle kõrval olev number näitab, mitu plaanitud riiki on.',
+  'help.guide.planned-countries.step.1': 'Ava üleval paremal Kihid ja lülita sisse Näita plaanis olevaid riike.',
   'help.guide.planned-countries.step.2':
-    'Otsi plaanis olev riik üles ja vali see: paneelil on kirjas „Plaanis“ ja kaardi kohtspikker näitab, millal sinna lähed.',
+    'Klõpsa plaanis riigil: üksikasjad ütlevad Plaanis ja näitavad reisi, mis sind sinna viib.',
   'help.guide.planned-countries.result':
-    'Plaanis olevad riigid on katkendjoonega ääristatud, nii et neid ei saa kunagi segi ajada riikidega, kus oled juba käinud. Lüliti jätab sinu valiku meelde.',
+    'Plaanis riigid on violetsed ega näe kunagi välja nagu juba külastatud. Lüliti jätab valiku meelde.',
   'help.guide.planned-countries.tip.1':
     'Riik loetakse külastatuks, kui sinna tehtav reis on alanud. Ka pooleli olev reis läheb arvesse. Kuupäevadeta reisid jäävad statistikast täiesti välja.',
-  'help.guide.planned-countries.tip.2': 'Lüliti on olemas ainult siis, kui sul on tulevasi reise.',
+  'help.guide.planned-countries.tip.2': 'Lüliti muudab ainult seda, mida gloobus näitab, mitte sinu numbreid.',
   // regions
   'help.guide.regions.title': 'Piirkonna märkimine',
   'help.guide.regions.goal': 'Märgi lisaks riikidele ka osariigid, provintsid või prefektuurid, kus oled käinud.',
@@ -463,8 +462,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.2': 'Vali „Lisa soovinimekirja“.',
   'help.guide.bucket-country.step.3':
     'Kui tead juba, millal, vali kuu ja aasta, seejärel kinnita nupuga „Lisa soovinimekirja“.',
-  'help.guide.bucket-country.result':
-    'Riik on kaardil diagonaalse viirutusega selles värvis, mille see saab pärast külastamist, ja see ilmub paneeli vahekaardile „Soovinimekiri“.',
+  'help.guide.bucket-country.result': 'Riik saab gloobusel kollase viirutuse ja ilmub paneeli Soovinimekirja.',
   'help.guide.bucket-country.tip.1':
     'Kui riik on juba nimekirjas, pakub sama hüpikaken valikut „Eemalda soovinimekirjast“.',
   'help.guide.bucket-country.tip.2':
@@ -473,18 +471,19 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Koha lisamine soovinimekirja',
   'help.guide.bucket-place.goal':
     'Salvesta linn, vaatamisväärsus või aadress, mida tahad külastada, koos koordinaatide ja sihtkuupäevaga.',
-  'help.guide.bucket-place.step.1': 'Ava alumisel paneelil vahekaart „Soovinimekiri“.',
-  'help.guide.bucket-place.step.2': 'Klõpsa „Lisa koht“.',
+  'help.guide.bucket-place.step.1': 'Ava parempoolsel ribal Soovinimekiri.',
+  'help.guide.bucket-place.step.2': 'Klõpsa Uus soov.',
   'help.guide.bucket-place.step.3':
-    'Kirjuta nimi ja vajuta otsingunuppu. Vali sobiv vaste, et koht saaks koordinaadid. Võid ka ainult nime kirjutada ja otsingu vahele jätta.',
-  'help.guide.bucket-place.step.4': 'Soovi korral vali kuu ja aasta ning klõpsa „Lisa“.',
+    'Otsi välja Kuhu? all koht ja vali see, et soovil oleksid koordinaadid, või kasuta ainult nime ilma kohata.',
+  'help.guide.bucket-place.step.4':
+    'Jäta välja Millal? all Kunagi või vali kuu ja aasta, lisa soovi korral märkus ja klõpsa Lisa soovinimekirja.',
   'help.guide.bucket-place.result':
-    'Koht on sinu soovinimekirja tipus koos sihtkuupäevaga. Vii kursor selle kohale, et näha ×-i, millega selle eemaldad.',
+    'Soov ilmub jaotisse Veel täitumata. Nool näitab seda gloobusel, prügikast eemaldab.',
   'help.guide.bucket-place.tip.1':
     'Dawarich saab soovi hiljem täidetuks märkida ainult siis, kui soovil on koordinaadid. See juhtub siis, kui sinu salvestused näitavad, et olid seal.',
   // stats
   'help.guide.stats.title': 'Statistika lugemine',
-  'help.guide.stats.goal': 'Saa teada, mida paneeli numbrid loevad ja mida mitte.',
+  'help.guide.stats.goal': 'Saa teada, mida alumise riba ja vahekaardi Statistika numbrid loevad ja mida mitte.',
   'help.guide.stats.step.1':
     '„Riigid“ on erinevate riikide arv, kus oled tegelikult käinud. Plaanitud riigid on näidatud numbri all ja neid sinna sisse ei arvestata. „Piirkonnad“ loendab osariike ja provintse, kus oled käinud. „Reisid“, „Kohad“ ja „Päevad“ on kõigi sinu reiside kogusummad. „Linnad“ arvutatakse sinu kohtade aadresside põhjal, nii et see on hinnang.',
   'help.guide.stats.step.2':
@@ -500,11 +499,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Kasuta Dawarichi, et teada saada, millistes riikides viimase aasta jooksul käisid, ja lisa kinnitatud riigid kaardile.',
   'help.guide.dawarich-countries.step.1':
-    'Kui Dawarichi lisamoodul on ühendatud, ilmub kaardi alaossa statistikast vasakule Dawarichi paneel kahe paaniga. Klõpsa „Riigid“.',
+    'Kui Dawarichi lisa on ühendatud, ava parempoolsel ribal Dawarich ja vaheta vaatele Riigid.',
   'help.guide.dawarich-countries.step.2':
-    'Aken avaneb vahekaardil „Riigid“. Klõpsa „Otsi riike“: TREK loeb kuu kaupa läbi riigid ja linnad, mida sinu salvestused viimase 12 kuu jooksul hõlmavad, nii et see võib veidi aega võtta. Iga riik, mida sinu Atlases veel pole, on loendis koos lipu, linnade arvu ja esimese linna nimega. Kõik riigid on vaikimisi linnukesega märgitud. Klõpsa real, et see välja jätta.',
-  'help.guide.dawarich-countries.step.3':
-    'Kinnita paremas allnurgas oleva nupuga, millel on viie märgitud rea korral kirjas „Lisa 5 riiki“. Aknas on näha, mitu riiki lisati. Kui akna sulged, on kaart juba uuendatud.',
+    'Klõpsa Otsi riike. TREK loeb sinu salvestuste riigid ja linnad viimase 12 kuu kohta, see võib veidi aega võtta, ja loetleb märgituna kõik riigid, mida su Atlases veel pole. Klõpsa real, et see välja jätta.',
+  'help.guide.dawarich-countries.step.3': 'Kinnita loendi all oleva nupuga. Gloobus uueneb kohe.',
   'help.guide.dawarich-countries.result':
     'Kinnitatud riigid värvitakse kaardil ja neid loetakse jaotises „Riigid“ ning need salvestatakse Dawarichist pärinevatena. Käsitsi märgitud riigid ei muutu.',
   'help.guide.dawarich-countries.tip.1':
@@ -516,13 +514,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Vaata, millistesse soovinimekirja kohtadesse oled päriselt jõudnud, ja märgi need saavutatuks koos kuupäevaga, mil sinna jõudsid.',
   'help.guide.dawarich-wishes.step.1':
-    'Klõpsa kaardi alaosas statistikast vasakul olevas Dawarichi paneelis „Soovinimekiri“.',
+    'Ava parempoolsel ribal Dawarich ja jää vaatele Soovinimekiri või klõpsa Soovinimekirjas Võrdle Dawarichiga.',
   'help.guide.dawarich-wishes.step.2':
-    'Aken avaneb vahekaardil „Soovinimekiri“. Klõpsa „Kontrolli soovinimekirja“: TREK otsib sinu salvestustest läbi kõik koordinaatidega kirjed. Soov, milleni jõudsid, on loendis koos sellega, kui lähedale jõudsid, kui kaua seal olid ja mis päeval, ning see on vaikimisi linnukesega märgitud. Juba täidetud soovi juures on kirjas „Juba täidetuks märgitud“. Loendi all olev märkus loeb kokku koordinaatideta kirjed ja näitab ka reeglit: soov loetakse täidetuks 250 m raadiuses ja pärast 20 minutit kohapeal.',
-  'help.guide.dawarich-wishes.step.3':
-    'Kinnita paremas allnurgas oleva nupuga, millel on kahe märgitud rea korral kirjas „Märgi 2 täidetuks“. Seejärel sulge aken ja ava selle kõrval paneeli vahekaart „Soovinimekiri“.',
+    'Klõpsa Kontrolli soovinimekirja. Iga koordinaatidega soov, milleni jõudsid, on märgitud koos kauguse, viibimise kestuse ja päevaga. Soov loeb 250 m piires ja pärast 20 minutit kohapeal.',
+  'help.guide.dawarich-wishes.step.3': 'Kinnita loendi all oleva nupuga ja ava siis Soovinimekiri.',
   'help.guide.dawarich-wishes.result':
-    'Iga soov saab rohelise linnukese viibimise kuupäevaga, mitte tänase kuupäevaga. Selle kohtspikris on kirjas „Täidetuks märgitud sinu Dawarichi salvestuste põhjal“. Tagasivõtmiseks klõpsa kuupäeval.',
+    'Iga soov liigub jaotisse Täitunud koos viibimise kuupäevaga. Kõrval olev Võta tagasi eemaldab linnukese.',
   'help.guide.dawarich-wishes.tip.1':
     'Möödasõit ei lähe arvesse: pead olema kohale lähedal ja viibima seal mõnda aega. Kui sobib mitu viibimist, kasutatakse pikimat. Koordinaatideta soovi ei saa kontrollida, seega lisa kohad „Lisa koht“ otsingu kaudu, mitte ainult nime järgi.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4498,10 +4495,10 @@ const help: TranslationStrings = {
     'Kui keegi on sind kutsunud, ava Vacay. Dialoog „Ühendamistaotlus“ avaneb ise.',
   'help.guide.log-for-partner.step.1': 'Klõpsa kaardil „Inimesi“ inimese nimel. Linnuke näitab, et ta on valitud.',
   'help.guide.dissolve-fusion.step.1': 'Ava „Seaded“.',
-  'help.guide.country-places.step.2': 'Klõpsa kaardil nööpnõelaga märki „Kohad“.',
+  'help.guide.country-places.step.2': 'Keri kohtadeni, mis on reiside kaupa rühmitatud.',
   'help.guide.search-place.tip.2': 'Kui piirkond on juba märgitud, küsib hüpikaken hoopis, kas see eemaldada.',
   'help.guide.tour-activity-stats.step.4':
-    'Paremal olevad märgid näitavad, millel summad põhinevad: „Plaanis“ retkede puhul, mida arvestatakse sinu reisiplaani järgi, „Salvestatud“ retkede puhul, millel on seotud tegelik rada. „Veel ees“, „Päevata“ ja „Kuupäevata“ loendavad retki, mida veel arvesse ei võeta. Nupp i selgitab reeglit.',
+    'Märgid vahemaa all ütlevad, kas summad tulevad sinu planeerimisest (Planeeritud) või seotud radadest (Salvestatud). Alumised märgid loevad retki, mis veel ei lähe arvesse. i selgitab reeglit.',
   'help.guide.move-to-list.step.2':
     'Klõpsa „Kopeeri nimekirja“, et need jääksid ka siia, või „Teisalda nimekirja“, et need sellest nimekirjast eemaldada.',
   'help.guide.accept-list-invite.title': 'Nimekirja kutse vastuvõtmine',
@@ -5876,9 +5873,8 @@ const help: TranslationStrings = {
     'Taotlus jääb avatuks, kuni sellele vastad. Kui taotlusi on mitu, näed neid üksteise järel.',
   'help.guide.log-for-partner.tip.1': '„Pool päeva“ ja „Vaba / tasaarvestuspäev“ töötavad ka valitud inimese puhul.',
   'help.guide.dissolve-fusion.tip.2': 'Kui tahad, et keegi ainult näeks sinu päevi, jaga hoopis oma kalendrit.',
-  'help.guide.country-details.tip.2': 'Klõpsa märgil „Kohad“, et näha kõiki riigi alla arvestatud kohti reiside kaupa.',
-  'help.guide.country-places.tip.2':
-    'Märk ilmub ainult siis, kui riigil on oma kohti. Ainult käsitsi märgitud riigil neid pole.',
+  'help.guide.country-details.tip.2': 'Reis ilma kohata selles riigis, näiteks lend, on kohtade kohal eraldi sildina.',
+  'help.guide.country-places.tip.2': 'Ainult käsitsi märgitud riigil pole oma kohti.',
   'help.guide.tour-activity-stats.goal':
     'Vaata kõigi oma reiside tehtud retkede vahemaad, tõusu ja arvu valitud perioodi ja tüübi kohta ning jäta välja retk, mis jäi ära.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6256,8 +6252,7 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.2':
     'Ta näeb muudatust kohe ja tema rida kaardil „Puhkusepäevade õigus“ uueneb samal hetkel.',
   'help.guide.country-places.title': 'Riigi kõigi kohtade vaatamine',
-  'help.guide.tour-activity-stats.step.1':
-    'Ava kaardi all olevas paneelis „Statistika“ ja „Soovinimekiri“ kõrval vaheleht „Retked“.',
+  'help.guide.tour-activity-stats.step.1': 'Ava parempoolsel ribal Retked.',
   'help.guide.tour-activity-stats.tip.2':
     'Seo tegelikult läbitud rada retke üksikasjades nupuga „Lisa tegelik rada“ ja selle salvestatud väärtused asendavad siin planeeritud väärtused. Mitmele päevale planeeritud retk läheb arvesse üks kord.',
   'help.ctx.collections.bullet.7':
@@ -6627,7 +6622,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '„Lisa soovinimekirja“ töötab ka piirkonna puhul. Piirkond on näidatud sama viirutusega nagu soovinimekirjas olev riik.',
   'help.guide.tour-activity-stats.step.2':
-    'Vali vasakul oleva kahe sildiga ajavahemik ja tüüp. „Ajavahemik“ pakub valikuid „Kogu aeg“, „Sel aastal“, „Viimased 12 kuud“ ja iga varasem aasta, mil sul on retki; „Tüüp“ kitsendab arvud ühele retke liigile või valikule „Kõik tüübid“.',
+    'Vali periood ja liik kahe ülemise nupuga: Kogu aeg, Sel aastal, Viimased 12 kuud või varasem aasta, ning üks liik või Kõik tüübid.',
   'help.guide.tour-activity-stats.tip.3':
     'Päev, kus on nimetatud osalejad, läheb arvesse ainult neile; päev, kus pole kedagi nimetatud, läheb arvesse kõigile reisil osalejatele. Vaheleht laadib reaalajas andmeid ja vajab internetiühendust.',
   'help.guide.move-to-list.goal':
@@ -7014,9 +7009,9 @@ const help: TranslationStrings = {
     'Märgi vaba päev inimesele, kes on sinu plaaniga ühendatud, näiteks kui ta sind selleks palub.',
   'help.guide.dissolve-fusion.goal': 'Jaga ühendatud plaan tagasi eraldi plaanideks.',
   'help.guide.country-places.step.1':
-    'Otsi riiki, kus oled käinud, ja vali see. Selle kaart ilmub all olevale paneelile.',
+    'Otsi riik, kus oled käinud, ja vali see või klõpsa sellel gloobusel. Avanevad üksikasjad.',
   'help.guide.tour-activity-stats.step.3':
-    'Vaata arve: vahemaa, mille nurgas on retkede arv, seejärel „Tõus“ ja „Laskumine“. Valiku „Kõik tüübid“ puhul on järgmisena kolm kõige sagedamini tehtud tüüpi, igaühel oma arv ja vahemaa.',
+    'Loe numbreid: vahemaa, siis Retked, Tõus ja Laskumine. Kõigi tüüpide puhul loetleb Liigi järgi iga liigi arvu ja vahemaaga.',
   'help.guide.move-to-list.step.1': 'Klõpsa filtrireas märkeruudu ikoonil „Vali“ ja märgi kohad.',
   'help.guide.tour-collection-add-to-trip.step.2':
     'Vali jaotises „Reisile“ reis. Reis, kuhu sa ei tohi retki lisada, on tuhm.',

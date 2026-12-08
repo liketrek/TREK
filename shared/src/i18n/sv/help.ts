@@ -365,19 +365,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas visar var du har rest på en världskarta. Varje land som en resa har tagit dig till färgläggs, och länder du besökte innan du använde TREK kan du lägga till för hand. Zooma in för att se regioner, för en bucketlista över platser du fortfarande vill se och läs dina siffror i glaspanelen längst ner.',
+    'Atlas visar på en jordglob var du har rest: varje land en resa tagit dig till är färglagt, och länder från tiden före TREK lägger du till för hand. Zooma in för regioner, för en bucketlista, samla märken och läs dina siffror i fältet längst ner.',
   'help.ctx.atlas.bullet.1':
-    'Kartan: varje besökt land har sin egen fasta färg, planerade länder har streckad kontur, länder på bucketlistan har diagonala streck och alla andra länder är grå. Håll pekaren över ett land för att se dess resor, platser samt första och sista besök.',
+    'Jordgloben: varje besökt land behåller sin egen färg, planerade länder är violetta och länder på bucketlistan har gul skraffering. Håll pekaren över ett land för dess resor, platser och besök; klicka för att öppna det.',
   'help.ctx.atlas.bullet.2':
-    'Sök överst: skriv ett land eller en plats. Ett land som du inte har besökt öppnar sin popup. För ett land som du har besökt visas dess kort i panelen. Om du väljer en plats öppnar kartan platsens region så att du kan markera den.',
+    'Sökningen överst hittar länder, regioner och platser. Ett land du inte varit i erbjuder Markera som besökt och Lägg till på bucketlistan; ett besökt öppnar sina detaljer med resor och platser. En plats öppnar sin region så att du kan markera den.',
   'help.ctx.atlas.bullet.3':
-    'Visa planerade länder, uppe till höger: visar länderna för dina kommande resor. Reglaget syns bara när du har några.',
+    'Lager, uppe till höger: visa planerade länder, regioner i stället för länder och dina flygningar, och färglägg jordgloben efter land, status eller år.',
   'help.ctx.atlas.bullet.4':
-    'Panelen längst ned: fliken Statistik med länder (med de planerade bredvid), regioner, resor, platser, städer, dagar, kontinenter, din svit och årets resor; fliken Bucketlista med platserna du fortfarande vill besöka; med tillägget Turer även fliken Turer med sträcka och stigning för de turer du har gjort.',
+    'Listen till höger öppnar Atlas-panelen: Statistik, Märken, Bucketlista och, med sina tillägg, Dawarich och Turer. Resenärer visar en topplista över alla på den här instansen.',
   'help.ctx.atlas.bullet.5':
-    'Regioner: när du zoomar in nära visar kartan delstater och provinser. Klicka på en för att markera den, avmarkera den eller lägga till den på bucketlistan.',
+    'Fältet längst ner visar dina viktigaste siffror; ett klick öppnar fliken. Antalet år öppnar ett tidsreglage som färglägger länderna i den ordning du nådde dem.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: när tillägget är anslutet markerar en panel till vänster om statistiken önskningar som klara och lägger till länder från dina inspelningar. Det sker först efter att du har bekräftat.',
+    'Klicka på någon under Resenärer för att lägga deras karta över din. Synlig för andra resenärer tar bort dig från topplistan, och en admin kan stänga av den för alla under Admin, Tillägg.',
   // mark-country
   'help.guide.mark-country.title': 'Markera ett land som besökt',
   'help.guide.mark-country.goal':
@@ -399,29 +399,28 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Bekräfta med Ta bort.',
   'help.guide.unmark-country.result': 'Landet blir grått igen och räknas inte längre.',
   'help.guide.unmark-country.tip.1':
-    'Bara länder som du har markerat för hand kan tas bort på det här sättet. Ett land med resor eller platser förblir markerat tills de resorna eller platserna tas bort. För ett land som du har markerat för hand finns Ta bort också i dess detaljkort i panelen.',
+    'Bara länder du markerat för hand kan tas bort. Ett land med resor eller platser ligger kvar tills de är borta. Ta bort finns också längst ner i dess detaljer.',
   // country-details
   'help.guide.country-details.title': 'Se vad du gjorde i ett land',
   'help.guide.country-details.goal': 'Öppna ett besökt land och gå vidare till resorna som tog dig dit.',
   'help.guide.country-details.step.1': 'Skriv ett land du har besökt i sökrutan högst upp på kartan.',
   'help.guide.country-details.step.2':
-    'Välj det. Kartan flyttas dit, och panelen längst ned får ett kort med landets flagga, märken för dess platser, resor och besökta regioner, samt ett chip för var och en av de tre första resorna.',
-  'help.guide.country-details.result': 'Klicka på en resebricka för att öppna resan i planeraren.',
+    'Välj det. Jordgloben vrids mot landet och dess detaljer öppnas med flaggan, resorna och platserna och dina regioner där.',
+  'help.guide.country-details.result': 'Klicka på en plats eller en resa för att öppna resan i planeraren.',
   'help.guide.country-details.tip.1':
     'Om du håller muspekaren över landet på kartan visas samma siffror plus första och senaste besöket.',
   // planned-countries
   'help.guide.planned-countries.title': 'Visa länderna du ska resa till',
   'help.guide.planned-countries.goal':
     'Visa länderna för dina kommande resor på kartan utan att räkna dem som besökta.',
-  'help.guide.planned-countries.step.1':
-    'Slå på Visa planerade länder uppe till höger. Siffran bredvid visar hur många planerade länder det finns.',
+  'help.guide.planned-countries.step.1': 'Öppna Lager uppe till höger och slå på Visa planerade länder.',
   'help.guide.planned-countries.step.2':
-    'Sök efter ett planerat land och välj det: panelen visar Planerat och kartans verktygstips visar när du ska åka.',
+    'Klicka på ett planerat land: detaljerna säger Planerat och visar resan som tar dig dit.',
   'help.guide.planned-countries.result':
-    'Planerade länder visas med streckad kontur, så att de aldrig ser ut som länder du redan har besökt. Reglaget kommer ihåg ditt val.',
+    'Planerade länder är violetta och ser aldrig ut som redan besökta. Reglaget minns ditt val.',
   'help.guide.planned-countries.tip.1':
     'Ett land räknas som besökt när resan dit har startat. En pågående resa räknas också. Resor utan datum ingår inte i statistiken alls.',
-  'help.guide.planned-countries.tip.2': 'Reglaget finns bara så länge du har kommande resor.',
+  'help.guide.planned-countries.tip.2': 'Reglaget ändrar bara vad jordgloben visar, inte dina siffror.',
   // regions
   'help.guide.regions.title': 'Markera en region',
   'help.guide.regions.goal': 'Markera delstater, provinser eller prefekturer du har besökt, inte bara länder.',
@@ -456,8 +455,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.2': 'Välj Lägg till på bucketlistan.',
   'help.guide.bucket-country.step.3':
     'Välj månad och år om du redan vet när, och bekräfta sedan med Lägg till på bucketlistan.',
-  'help.guide.bucket-country.result':
-    'Landet visas med diagonala linjer i den färg det får när du har besökt det, och det finns i fliken Bucketlista i panelen.',
+  'help.guide.bucket-country.result': 'Landet får gul skraffering på jordgloben och syns i panelens Bucketlista.',
   'help.guide.bucket-country.tip.1': 'I samma popup finns ”Ta bort från bucketlistan” när landet väl står på listan.',
   'help.guide.bucket-country.tip.2':
     'En post per måldatum: samma land kan stå på listan för två olika månader, men inte två gånger för samma månad.',
@@ -465,18 +463,20 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Lägg till en plats på bucketlistan',
   'help.guide.bucket-place.goal':
     'Spara en stad, en sevärdhet eller en adress du vill besöka, med koordinater och ett måldatum.',
-  'help.guide.bucket-place.step.1': 'Öppna fliken Bucketlista i panelen längst ner.',
-  'help.guide.bucket-place.step.2': 'Klicka på Lägg till plats.',
+  'help.guide.bucket-place.step.1': 'Öppna Bucketlista i listen till höger.',
+  'help.guide.bucket-place.step.2': 'Klicka på Ny önskning.',
   'help.guide.bucket-place.step.3':
-    'Skriv namnet och klicka på sökknappen. Välj träffen så att platsen får koordinater. Du kan också bara skriva ett namn och hoppa över sökningen.',
-  'help.guide.bucket-place.step.4': 'Välj månad och år om du vill och klicka på ”Lägg till”.',
+    'Sök under Vart? en plats och välj den så att önskningen får koordinater, eller använd bara namnet utan plats.',
+  'help.guide.bucket-place.step.4':
+    'Låt Någon gång stå under När? eller välj månad och år, lägg till en anteckning om du vill och klicka på Lägg till på önskelistan.',
   'help.guide.bucket-place.result':
-    'Platsen hamnar överst på din bucketlista med sitt måldatum. Håll pekaren över den så visas ×, som tar bort den.',
+    'Önskningen visas under Återstår att uppfylla. Pilen visar den på jordgloben, papperskorgen tar bort den.',
   'help.guide.bucket-place.tip.1':
     'Dawarich kan bocka av en önskan senare bara om den har koordinater. Det sker när dina inspelningar visar att du har varit där.',
   // stats
   'help.guide.stats.title': 'Läs din statistik',
-  'help.guide.stats.goal': 'Läs vad siffrorna i panelen räknar och vad de inte räknar.',
+  'help.guide.stats.goal':
+    'Förstå vad siffrorna i fältet längst ner och på fliken Statistik räknar, och vad de inte räknar.',
   'help.guide.stats.step.1':
     'Länder är antalet olika länder du faktiskt har varit i. Planerade länder visas under siffran och räknas inte med i den. Regioner räknar delstaterna och provinserna du har varit i. Resor, Platser och Dagar är summor för alla dina resor. Städer räknas ut från adresserna på dina platser, så det är en uppskattning.',
   'help.guide.stats.step.2':
@@ -492,11 +492,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Låt Dawarich visa vilka länder du har varit i under det senaste året och lägg de du bekräftar på kartan.',
   'help.guide.dawarich-countries.step.1':
-    'När tillägget Dawarich är anslutet visas en Dawarich-panel med två rutor längst ner på kartan, till vänster om statistiken. Klicka på Länder.',
+    'Med Dawarich-tillägget anslutet öppnar du Dawarich i listen till höger och byter till Länder.',
   'help.guide.dawarich-countries.step.2':
-    'Dialogrutan öppnas på fliken Länder. Klicka på Leta efter länder: TREK läser de länder och städer som dina inspelningar täcker under de senaste 12 månaderna, en månad i taget, så det kan ta en stund. Varje land som din Atlas inte har ännu listas med sin flagga, antalet städer och namnet på den första staden. Varje land är förbockat från början. Klicka på en rad för att utesluta landet.',
-  'help.guide.dawarich-countries.step.3':
-    'Bekräfta med knappen nere till höger, som lyder Lägg till 5 länder när fem rader är ibockade. Dialogrutan visar hur många som lades till. När du stänger den är kartan redan uppdaterad.',
+    'Klicka på Leta efter länder. TREK läser länderna och städerna i dina inspelningar från de senaste 12 månaderna, vilket kan ta en stund, och listar ibockade alla länder din Atlas inte har än. Klicka på en rad för att hoppa över den.',
+  'help.guide.dawarich-countries.step.3': 'Bekräfta med knappen under listan. Jordgloben uppdateras direkt.',
   'help.guide.dawarich-countries.result':
     'De bekräftade länderna färgas på kartan och räknas i Länder, noterade som hämtade från Dawarich. Länderna som du har markerat för hand ändras inte.',
   'help.guide.dawarich-countries.tip.1':
@@ -508,13 +507,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Ta reda på vilka platser på din önskelista du faktiskt har nått, och markera dem som besökta med datumet du kom dit.',
   'help.guide.dawarich-wishes.step.1':
-    'Klicka på Önskelista i Dawarich-panelen längst ner på kartan, till vänster om statistiken.',
+    'Öppna Dawarich i listen till höger och stanna på Önskelista, eller klicka på Stäm av mot Dawarich i Bucketlista.',
   'help.guide.dawarich-wishes.step.2':
-    'Dialogrutan öppnas på fliken Önskelista. Klicka på Stäm av önskelistan: TREK går igenom dina inspelningar efter varje post som har koordinater. En önskning som du har nått listas med hur nära du kom, hur länge du stannade och vilken dag, och är förbockad från början. En som du redan har bockat av har texten Redan avbockad. Under listan räknar en notering posterna utan koordinater och visar också regeln: En önskning räknas som uppfylld inom 250 m och efter 20 minuter på platsen.',
-  'help.guide.dawarich-wishes.step.3':
-    'Bekräfta med knappen nere till höger, som lyder Bocka av 2 när två rader är ibockade. Stäng sedan dialogrutan och öppna fliken Bucketlista i panelen bredvid.',
+    'Klicka på Stäm av önskelistan. Varje önskning med koordinater som du nått listas ibockad med avstånd, vistelsens längd och dag. En önskning räknas inom 250 m och efter 20 minuter på plats.',
+  'help.guide.dawarich-wishes.step.3': 'Bekräfta med knappen under listan och öppna sedan Bucketlista.',
   'help.guide.dawarich-wishes.result':
-    'Varje önskan får en grön bock med datumet för vistelsen, inte dagens datum. Verktygstipset lyder ”Avbockad utifrån dina Dawarich-inspelningar”. Klicka på datumet för att ångra.',
+    'Varje önskning flyttas till Uppfyllt med vistelsens datum. Ångra bredvid tar bort bocken.',
   'help.guide.dawarich-wishes.tip.1':
     'Att köra förbi räknas inte: du måste vara nära platsen och stanna där en stund. Om flera vistelser uppfyller kravet används den längsta. En önskan utan koordinater kan inte kontrolleras, så lägg till platser via sökningen i ”Lägg till plats”, inte bara med namn.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4536,11 +4534,11 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     'Klicka på personens namn i kortet Personer. En bock visar att personen är vald.',
   'help.guide.dissolve-fusion.step.1': 'Öppna Inställningar.',
-  'help.guide.country-places.step.2': 'Klicka på märket Platser i kortet, det med kartnålen.',
+  'help.guide.country-places.step.2': 'Skrolla till platserna, grupperade per resa.',
   'help.guide.search-place.tip.2':
     'Om regionen redan är markerad frågar popupen i stället om du vill ta bort markeringen.',
   'help.guide.tour-activity-stats.step.4':
-    'Märkena till höger visar vad summorna bygger på: ”Planerat till” för turer som räknas med i din reseplanering, Inspelat för turer med ett kopplat faktiskt spår. ”Ligger framför”, ”Utan dag” och ”Inget datum” räknar de turer som inte är medräknade än. Ikonen i förklarar regeln.',
+    'Märkena under sträckan säger om summorna kommer från din planering (Planerat) eller från länkade spår (Inspelat). Märkena längst ner räknar turer som inte räknas in än. i förklarar regeln.',
   'help.guide.move-to-list.step.2':
     'Klicka på ”Duplicera till lista” om du vill behålla dem här också, eller på ”Flytta till lista” om du vill ta bort dem från den här listan.',
   'help.guide.accept-list-invite.title': 'Acceptera en inbjudan till en lista',
@@ -5931,9 +5929,8 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.1': 'Halvdag och Komp / Flex fungerar också för den valda personen.',
   'help.guide.dissolve-fusion.tip.2': 'Om du bara vill låta någon se dina dagar kan du dela din kalender i stället.',
   'help.guide.country-details.tip.2':
-    'Klicka på märket Platser för att se alla platser som räknas för landet, grupperade efter resa.',
-  'help.guide.country-places.tip.2':
-    'Märket visas bara när landet har egna platser. Ett land som du bara har markerat för hand har inga.',
+    'En resa utan plats i landet, till exempel en flygning, visas som en etikett ovanför platserna.',
+  'help.guide.country-places.tip.2': 'Ett land du bara markerat för hand har inga egna platser.',
   'help.guide.tour-activity-stats.goal':
     'Se sträckan, stigningen och antalet turer du har gjort på alla dina resor, för en period och en typ, och utelämna en tur som aldrig blev av.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6312,8 +6309,7 @@ const help: TranslationStrings = {
     'Någon av er kan upplösa sammanslagningen senare, och era poster finns kvar.',
   'help.guide.log-for-partner.tip.2': 'Personen ser ändringen direkt, och raden Rättighet uppdateras med en gång.',
   'help.guide.country-places.title': 'Se alla platser i ett land',
-  'help.guide.tour-activity-stats.step.1':
-    'Öppna fliken Turer i panelen längst ned på kartan, bredvid Statistik och Bucketlista.',
+  'help.guide.tour-activity-stats.step.1': 'Öppna Turer i listen till höger.',
   'help.guide.tour-activity-stats.tip.2':
     'Länka spåret du faktiskt tog med Lägg till faktiskt spår i turens detaljer, så ersätter spårets inspelade värden de planerade här. En tur som är planerad på flera dagar räknas en gång.',
   'help.ctx.collections.bullet.7':
@@ -6688,7 +6684,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     'Lägg till på bucketlistan fungerar även för en region. Regionen visas med samma snedstreck som ett land på din bucketlista.',
   'help.guide.tour-activity-stats.step.2':
-    'Välj period och typ med de två knapparna till vänster. Period erbjuder Hela tiden, I år, Senaste 12 månaderna och varje tidigare år som du har turer i. Typ begränsar siffrorna till en sorts tur, eller Alla typer.',
+    'Välj period och typ med de två knapparna överst: Hela tiden, I år, Senaste 12 månaderna eller ett tidigare år, och en typ eller Alla typer.',
   'help.guide.tour-activity-stats.tip.3':
     'En dag som anger deltagare räknas bara för dem. En dag som inte anger någon räknas för alla på resan. Fliken läser in aktuella data och kräver internetanslutning.',
   'help.guide.move-to-list.goal':
@@ -7079,9 +7075,9 @@ const help: TranslationStrings = {
     'Registrera en ledig dag för en person som är sammanslagen med din plan, till exempel när personen ber dig om det.',
   'help.guide.dissolve-fusion.goal': 'Dela upp en sammanslagen plan i separata planer igen.',
   'help.guide.country-places.step.1':
-    'Sök efter ett land som du har besökt och välj det. Dess kort visas i panelen längst ned.',
+    'Sök ett land du besökt och välj det, eller klicka på det på jordgloben. Detaljerna öppnas.',
   'help.guide.tour-activity-stats.step.3':
-    'Läs siffrorna: avståndet, med antalet turer i hörnet, och sedan Höjdmeter uppför och Höjdmeter nedför. Med Alla typer listas därefter de tre typer som du gjort mest, var och en med antal och avstånd.',
+    'Läs siffrorna: sträckan, sedan Turer, Höjdmeter uppför och Höjdmeter nedför. Med Alla typer listar Efter typ varje typ med antal och sträcka.',
   'help.guide.move-to-list.step.1': 'Klicka på kryssrutsikonen Välj i filterraden och markera platserna.',
   'help.guide.tour-collection-add-to-trip.step.2':
     'Välj resa under Till resan. En resa som du inte får lägga till turer i är nedtonad.',

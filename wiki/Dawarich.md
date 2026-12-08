@@ -140,7 +140,7 @@ TREK prefers the tracks Dawarich has already generated, which arrive split into 
 
 ## Bucket list and Atlas
 
-On the desktop Atlas, a Dawarich panel sits at the bottom of the map, left of the statistics, with two buttons: **Wishlist** and **Countries**. On a phone, a **Dawarich** button sits next to **Bucket List**. Both open the same dialog. The Dawarich reads need a connection; nothing is cached for offline use.
+The Atlas hub has a **Dawarich** tab, on the desktop in the rail on the right of the globe, with two parts: **Wishlist** and **Countries**. **Check with Dawarich** in the Bucket List tab opens it on Wishlist, **Countries from Dawarich** in the Stats tab on Countries. The phone hub has the same tab. The Dawarich reads need a connection; nothing is cached for offline use.
 
 ### Wishlist
 
@@ -151,7 +151,7 @@ On the desktop Atlas, a Dawarich panel sits at the bottom of the map, left of th
 - Only entries with coordinates can be checked. The others are named as skipped rather than silently ignored.
 - One check looks at up to 50 entries, the ones not ticked off yet first, and says so when there were more.
 
-**Tick off _n_** marks the selected wishes visited **on the day of the stay**, not on the day you pressed the button. On the desktop bucket list, a wish ticked off this way shows that date with a tooltip, *Ticked off from your Dawarich recordings*; click the date to undo it. A wish that was already ticked off keeps its own date.
+**Tick off _n_** marks the selected wishes visited **on the day of the stay**, not on the day you pressed the button. In the Bucket List tab, a wish ticked off this way moves to **Came true** with that date, and **Undo** next to it takes the tick back. A wish that was already ticked off keeps its own date.
 
 Background checks help here too: a stay of at least 20 minutes within 250 m of a wish is linked to it, and one wish belongs to exactly one stay (the closest one, the longer one on a tie). That link is only a hint. Ticking the wish off still needs you, or an assistant you authorised through MCP.
 

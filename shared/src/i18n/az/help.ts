@@ -388,19 +388,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ──────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas harada olduğunuzu dünya xəritəsində göstərir: səyahətlə getdiyiniz hər ölkə rənglənir, TREK-dən əvvəl olduğunuz ölkələri isə əllə əlavə edə bilərsiniz. Regionları görmək üçün xəritəni yaxınlaşdırın, hələ görmək istədiyiniz yerlərin arzu siyahısını tutun və rəqəmlərinizi aşağıdakı şüşə paneldə izləyin.',
+    'Atlas harada səyahət etdiyinizi qlobusda göstərir: səfərin sizi apardığı hər ölkə rənglənir, TREK-dən əvvəlki ölkələri isə əl ilə əlavə edirsiniz. Regionlar üçün yaxınlaşdırın, arzular siyahısı aparın, nişanlar toplayın və rəqəmlərinizi aşağıdakı zolaqda oxuyun.',
   'help.ctx.atlas.bullet.1':
-    'Xəritə: ziyarət etdiyiniz hər ölkənin öz sabit rəngi var, planlaşdırılan ölkələr qırıq konturla, arzu siyahısındakı ölkələr diaqonal xətlərlə, qalan bütün ölkələr isə boz rəngdə göstərilir. Ölkənin səyahətlərini, məkanlarını, ilk və son ziyarətini görmək üçün kursoru onun üzərinə aparın.',
+    'Qlobus: hər ziyarət edilmiş ölkə öz rəngini saxlayır, planlaşdırılan ölkələr bənövşəyi çalarlıdır, arzular siyahısındakı ölkələrdə sarı çəp xətlər var. Səfərlərini, məkanlarını və ziyarətlərini görmək üçün ölkənin üzərinə gəlin; açmaq üçün klikləyin.',
   'help.ctx.atlas.bullet.2':
-    'Yuxarıdakı axtarış: ölkə və ya yer adı yazın. Olmadığınız ölkə üçün onun pəncərəsi açılır. Olduğunuz ölkə üçün paneldə kartı görünür. Yer seçsəniz, xəritə onun regionunu açır ki, onu işarələyə biləsiniz.',
+    'Yuxarıdakı axtarış ölkələri, regionları və məkanları tapır. Getmədiyiniz ölkə Ziyarət edilib kimi işarələ və Arzular siyahısına əlavə et təklif edir; ziyarət edilmiş ölkə səfərləri və məkanları ilə təfərrüatlarını açır. Məkan işarələyə bilməyiniz üçün öz regionunu açır.',
   'help.ctx.atlas.bullet.3':
-    '«Planlaşdırılan ölkələri göstər», sağ yuxarıda: qarşıdakı səyahətlərinizin ölkələrini göstərir. Bu açar yalnız belə səyahətləriniz olanda görünür.',
+    'Qatlar, sağ yuxarıda: planlaşdırılan ölkələri, ölkələr əvəzinə regionları və uçuşlarınızı göstərin, qlobusu ölkəyə, statusa və ya ilə görə rəngləyin.',
   'help.ctx.atlas.bullet.4':
-    'Aşağıdakı panel: «Statistika» vərəqi ölkələri (yanında planlaşdırılanlar), regionları, səyahətləri, məkanları, şəhərləri, günləri, qitələri, ardıcıllıq seriyanızı və bu ilin səyahətlərini göstərir; «Arzular siyahısı» vərəqində hələ getmək istədiyiniz yerlər var; Turlar əlavəsi aktivdirsə, «Turlar» vərəqi keçdiyiniz turların məsafəsini və qalxışını göstərir.',
+    'Sağdakı zolaq Atlas panelini açır: Statistika, Nişanlar, Arzular siyahısı və əlavələri ilə Dawarich və Turlar. Səyyahlar bu instansiyadakı hamının reytinqini göstərir.',
   'help.ctx.atlas.bullet.5':
-    'Regionlar: xəritəni yaxınlaşdırdıqda ştatlar və vilayətlər görünür. Birini işarələmək, işarəni götürmək və ya arzular siyahısına əlavə etmək üçün ona klikləyin.',
+    'Aşağıdakı zolaq əsas rəqəmlərinizi göstərir; klik uyğun tabı açır. İllərin sayı ölkələri çatdığınız ardıcıllıqla rəngləyən zaman sürgüsünü açır.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: əlavə qoşulduqda statistikanın solundakı panel arzuları yerinə yetirilmiş kimi işarələyir və qeydlərinizdən ölkələr əlavə edir. Bunu yalnız siz təsdiqlədikdən sonra edir.',
+    'Səyyahlar bölməsində kiməsə klikləyin ki, onun xəritəsi sizinkinin üstünə düşsün. Digər səyyahlara görünür sizi reytinqdən çıxarır, admin isə reytinqi hamı üçün Admin, Əlavələr bölməsində söndürə bilər.',
   // mark-country
   'help.guide.mark-country.title': 'Ölkəni ziyarət edilmiş kimi işarələyin',
   'help.guide.mark-country.goal':
@@ -422,29 +422,28 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': '«Sil» düyməsi ilə təsdiqləyin.',
   'help.guide.unmark-country.result': 'Ölkə yenidən boz rəngə dönür və artıq sayılmır.',
   'help.guide.unmark-country.tip.1':
-    'Bu yolla yalnız əl ilə işarələdiyiniz ölkələri silmək olar. Səyahətləri və ya məkanları olan ölkə həmin səyahətlər və ya məkanlar silinənədək işarəli qalır. Əl ilə işarələdiyiniz ölkə üçün «Sil» düyməsi paneldəki ətraflı kartda da var.',
+    'Yalnız əl ilə işarələnmiş ölkələr silinə bilər. Səfərləri və ya məkanları olan ölkə onlar silinənə qədər qalır. Sil düyməsi təfərrüatlarının aşağısında da var.',
   // country-details
   'help.guide.country-details.title': 'Ölkədə nələr etdiyinizə baxın',
   'help.guide.country-details.goal': 'Getdiyiniz ölkəni açın və sizi ora aparan səyahətlərə keçin.',
   'help.guide.country-details.step.1': 'Xəritənin yuxarısındakı axtarış sahəsinə olduğunuz ölkənin adını yazın.',
   'help.guide.country-details.step.2':
-    'Ölkəni seçin. Xəritə ora keçir və aşağıdakı paneldə kart görünür. Kartda ölkənin bayrağı, məkanları, səyahətləri və ziyarət edilmiş regionları üçün nişanlar, ilk üç səyahətinin hər biri üçün isə bir düymə var.',
-  'help.guide.country-details.result': 'Səyahəti planlayıcıda açmaq üçün onun çipinə klikləyin.',
+    'Onu seçin. Qlobus ölkəyə dönür və bayraq, səfərlər, məkanlar və oradakı regionlarınızla təfərrüatlar açılır.',
+  'help.guide.country-details.result': 'Həmin səfəri planlayıcıda açmaq üçün bir məkana və ya səfərə klikləyin.',
   'help.guide.country-details.tip.1':
     'Kursoru xəritədə ölkənin üzərinə gətirəndə eyni rəqəmlərlə yanaşı ilk və son səfər də görünür.',
   // planned-countries
   'help.guide.planned-countries.title': 'Gedəcəyiniz ölkələri göstərmək',
   'help.guide.planned-countries.goal':
     'Qarşıdakı səyahətlərinizin ölkələrini ziyarət edilmiş saymadan xəritədə göstərin.',
-  'help.guide.planned-countries.step.1':
-    'Sağ yuxarıda «Planlaşdırılan ölkələri göstər» açarını yandırın. Yanındakı rəqəm neçə planlaşdırılan ölkə olduğunu göstərir.',
+  'help.guide.planned-countries.step.1': 'Sağ yuxarıda Qatlar-ı açın və Planlaşdırılan ölkələri göstər-i aktiv edin.',
   'help.guide.planned-countries.step.2':
-    'Planlaşdırdığınız ölkəni axtarıb seçin: paneldə «Planlaşdırılıb» yazılır, xəritədəki ipucu isə nə vaxt gedəcəyinizi göstərir.',
+    'Planlaşdırılan ölkəyə klikləyin: təfərrüatlarda Planlaşdırılıb yazılır və sizi ora aparan səfər görünür.',
   'help.guide.planned-countries.result':
-    'Planlaşdırılan ölkələr qırıq xətli konturla göstərilir, ona görə getdiyiniz ölkələrlə qarışmır. Açar seçiminizi yadda saxlayır.',
+    'Planlaşdırılan ölkələr bənövşəyi çalarlıdır və heç vaxt artıq ziyarət edilmiş kimi görünmür. Açar seçiminizi yadda saxlayır.',
   'help.guide.planned-countries.tip.1':
     'Ölkəyə səyahət başlayan kimi ölkə ziyarət edilmiş sayılır. Davam edən səyahət də sayılır. Tarixi olmayan səyahətlər statistikaya ümumiyyətlə daxil edilmir.',
-  'help.guide.planned-countries.tip.2': 'Bu açar yalnız qarşıdakı səyahətləriniz olanda görünür.',
+  'help.guide.planned-countries.tip.2': 'Açar yalnız qlobusun göstərdiyini dəyişir, rəqəmlərinizi yox.',
   // regions
   'help.guide.regions.title': 'Regionu işarələmək',
   'help.guide.regions.goal': 'Təkcə ölkələri deyil, olduğunuz ştatları, əyalətləri və ya prefekturaları da işarələyin.',
@@ -480,8 +479,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.2': '«Arzular siyahısına əlavə et» seçimini edin.',
   'help.guide.bucket-country.step.3':
     'Nə vaxt gedəcəyinizi artıq bilirsinizsə, ay və il seçin, sonra «Arzular siyahısına əlavə et» ilə təsdiqləyin.',
-  'help.guide.bucket-country.result':
-    'Ölkə getdikdən sonra alacağı rəngdə çəp xətlərlə göstərilir və paneldəki «Arzular siyahısı» tabında görünür.',
+  'help.guide.bucket-country.result': 'Ölkə qlobusda sarı çəp xətlər alır və paneldəki Arzular siyahısında görünür.',
   'help.guide.bucket-country.tip.1':
     'Ölkə siyahıya düşəndən sonra həmin pəncərədə «Arzular siyahısından sil» seçimi çıxır.',
   'help.guide.bucket-country.tip.2':
@@ -490,18 +488,19 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Məkanı arzu siyahısına əlavə etmək',
   'help.guide.bucket-place.goal':
     'Getmək istədiyiniz şəhəri, görməli yeri və ya ünvanı koordinatları və hədəf tarixi ilə yadda saxlayın.',
-  'help.guide.bucket-place.step.1': 'Aşağıdakı paneldə «Arzular siyahısı» bölməsini açın.',
-  'help.guide.bucket-place.step.2': '«Məkan əlavə et» düyməsinə klikləyin.',
+  'help.guide.bucket-place.step.1': 'Sağdakı zolaqdan Arzular siyahısını açın.',
+  'help.guide.bucket-place.step.2': 'Yeni arzu düyməsinə klikləyin.',
   'help.guide.bucket-place.step.3':
-    'Adı yazın və axtarış düyməsini basın; məkanın koordinatları olsun deyə uyğun nəticəni seçin. Adı yazıb axtarışsız da keçə bilərsiniz.',
-  'help.guide.bucket-place.step.4': 'İstəsəniz, ay və il seçin, sonra «Əlavə et» düyməsinə klikləyin.',
-  'help.guide.bucket-place.result':
-    'Məkan hədəf tarixi ilə birlikdə arzular siyahınızın yuxarısında görünür. Onu silən × işarəsini görmək üçün kursoru üzərinə gətirin.',
+    'Hara? altında bir məkan axtarıb seçin ki, arzunun koordinatları olsun, və ya yalnız adı məkansız istifadə edin.',
+  'help.guide.bucket-place.step.4':
+    'Nə vaxt? altında Nə vaxtsa saxlayın və ya ay və il seçin, istəsəniz qeyd əlavə edin və Arzu siyahısına əlavə et düyməsinə klikləyin.',
+  'help.guide.bucket-place.result': 'Arzu Hələ qalır altında görünür. Ox onu qlobusda göstərir, səbət silir.',
   'help.guide.bucket-place.tip.1':
     'Dawarich arzunu sonradan yalnız onun koordinatları varsa tamamlanmış kimi işarələyə bilər. Bunu qeydləriniz orada olduğunuzu göstərəndə edir.',
   // stats
   'help.guide.stats.title': 'Statistikanızı oxumaq',
-  'help.guide.stats.goal': 'Paneldəki rəqəmlərin nəyi saydığını və nəyi saymadığını öyrənin.',
+  'help.guide.stats.goal':
+    'Aşağıdakı zolaqdakı və Statistika tabındakı rəqəmlərin nəyi saydığını və nəyi saymadığını öyrənin.',
   'help.guide.stats.step.1':
     '«Ölkə» əslində olduğunuz fərqli ölkələrin sayıdır. Planlaşdırılan ölkələr rəqəmin altında göstərilir və ona daxil edilmir. «Region» olduğunuz ştatları və vilayətləri sayır. «Səyahət», «Məkan» və «Gün» bütün səyahətlərinizin cəmidir. «Şəhər» məkanlarınızın ünvanlarından hesablanır, ona görə təxminidir.',
   'help.guide.stats.step.2':
@@ -518,11 +517,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Son bir ildə hansı ölkələrdə olduğunuzu Dawarich ilə öyrənin və təsdiqlədiklərinizi xəritəyə əlavə edin.',
   'help.guide.dawarich-countries.step.1':
-    'Dawarich əlavəsi qoşulanda xəritənin aşağısında, statistikanın solunda iki xanalı Dawarich paneli görünür. «Ölkə» xanasına klikləyin.',
+    'Dawarich əlavəsi qoşulubsa, sağdakı zolaqdan Dawarich-i açın və Ölkələr-ə keçin.',
   'help.guide.dawarich-countries.step.2':
-    'Pəncərə «Ölkə» bölməsində açılır. «Ölkələri axtar» düyməsinə klikləyin: TREK qeydlərinizin son 12 ayda əhatə etdiyi ölkələri və şəhərləri ay-ay oxuyur, ona görə bu bir az vaxt ala bilər. Atlasınızda hələ olmayan hər ölkə bayrağı, şəhərlərin sayı və ilk şəhərin adı ilə siyahıda göstərilir. Hər ölkə əvvəlcədən işarələnib. Ölkəni çıxarmaq üçün onun sətrinə klikləyin.',
-  'help.guide.dawarich-countries.step.3':
-    'Sağ aşağıdakı düymə ilə təsdiqləyin: beş sətir seçiləndə onun üzərində «5 ölkə əlavə et» yazılır. Pəncərə neçə ölkənin əlavə olunduğunu bildirir. Onu bağlayanda xəritə artıq yenilənmiş olur.',
+    'Ölkələri axtar düyməsinə klikləyin. TREK son 12 ayın qeydlərinizdəki ölkə və şəhərləri oxuyur, bu bir az çəkə bilər, və Atlasınızda hələ olmayan hər ölkəni işarələnmiş şəkildə sadalayır. Kənarda qoymaq üçün sətrə klikləyin.',
+  'help.guide.dawarich-countries.step.3': 'Siyahının altındakı düymə ilə təsdiqləyin. Qlobus dərhal yenilənir.',
   'help.guide.dawarich-countries.result':
     'Təsdiqlədiyiniz ölkələr xəritədə rənglənir və «Ölkə» sayına əlavə olunur, mənbə kimi Dawarich qeyd edilir. Əl ilə qeyd etdiyiniz ölkələr dəyişmir.',
   'help.guide.dawarich-countries.tip.1':
@@ -534,13 +532,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Arzu siyahınızdakı hansı yerlərə həqiqətən çatdığınızı öyrənin və onları çatdığınız tarixlə birlikdə çatılmış kimi işarələyin.',
   'help.guide.dawarich-wishes.step.1':
-    'Xəritənin aşağısındakı Dawarich panelində, statistikanın solunda «Arzular siyahısı» düyməsinə klikləyin.',
+    'Sağdakı zolaqdan Dawarich-i açın və Arzular siyahısında qalın, və ya Arzular siyahısında Dawarich ilə yoxla düyməsinə klikləyin.',
   'help.guide.dawarich-wishes.step.2':
-    'Pəncərə «Arzular siyahısı» bölməsində açılır. «Arzular siyahısını yoxla» düyməsinə klikləyin: TREK koordinatı olan hər qeyd üçün yazılarınızı yoxlayır. Çatdığınız arzu nə qədər yaxınlaşdığınız, nə qədər qaldığınız və hansı gün olduğu ilə siyahıda görünür və avtomatik seçilmiş olur. Artıq işarələdiyiniz arzunun yanında «Artıq tamamlandı kimi işarələnib» yazılır. Siyahının altındakı qeyd koordinatsız qeydlərin sayını və qaydanı göstərir: arzu 250 m məsafədə və yerində 20 dəqiqə qaldıqdan sonra çatılmış sayılır.',
-  'help.guide.dawarich-wishes.step.3':
-    'Sağ aşağıdakı düymə ilə təsdiqləyin: iki sətir seçiləndə onun üzərində «2 arzunu işarələ» yazılır. Sonra pəncərəni bağlayın və yanındakı paneldə «Arzular siyahısı» tabını açın.',
+    'Arzular siyahısını yoxla düyməsinə klikləyin. Çatdığınız, koordinatı olan hər arzu məsafə, qalma müddəti və günlə işarələnmiş halda göstərilir. Arzu 250 m daxilində və yerində 20 dəqiqədən sonra sayılır.',
+  'help.guide.dawarich-wishes.step.3': 'Siyahının altındakı düymə ilə təsdiqləyin, sonra Arzular siyahısını açın.',
   'help.guide.dawarich-wishes.result':
-    'Hər arzunun yanında bugünkü tarixlə deyil, səfər tarixi ilə yaşıl işarə görünür. Onun ipucunda «Dawarich qeydlərinizə əsasən tamamlandı kimi işarələnib» yazılır. Bunu geri qaytarmaq üçün tarixə klikləyin.',
+    'Hər arzu qalma tarixi ilə Həyata keçdi bölməsinə keçir. Yanındakı Geri qaytar işarəni götürür.',
   'help.guide.dawarich-wishes.tip.1':
     'Yanından ötüb keçmək sayılmır: məkana yaxın olmalı və orada bir müddət qalmalısınız. Uyğun gələn bir neçə qalma varsa, ən uzunu götürülür. Koordinatı olmayan arzunu yoxlamaq mümkün deyil, ona görə məkanları sadəcə adla yox, «Məkan əlavə et» bölməsindəki axtarışla əlavə edin.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4599,11 +4596,11 @@ const help: TranslationStrings = {
     'Kimsə sizi dəvət etdikdən sonra Vacay bölməsini açın. «Birləşdirmə sorğusu» pəncərəsi avtomatik açılır.',
   'help.guide.log-for-partner.step.1': '«Nəfər» kartında şəxsin adına klikləyin. Onun seçildiyini işarə göstərir.',
   'help.guide.dissolve-fusion.step.1': '«Tənzimləmələr» bölməsini açın.',
-  'help.guide.country-places.step.2': 'Kartdakı sancaqlı «Məkan» nişanına klikləyin.',
+  'help.guide.country-places.step.2': 'Səfərə görə qruplaşdırılmış məkanlara qədər sürüşdürün.',
   'help.guide.search-place.tip.2':
     'Region artıq işarələnibsə, pəncərə bunun əvəzinə onu silmək istəyib istəmədiyinizi soruşur.',
   'help.guide.tour-activity-stats.step.4':
-    'Sağdakı nişanlar cəmlərin nəyə əsaslandığını göstərir: «Planlaşdırılıb» səyahət planınıza görə hesablanan turlar, «Qeydə alınan» isə real izi əlaqələndirilmiş turlar üçündür. «Hələ qarşıda», «Günsüz» və «Tarix yoxdur» hələ hesaba daxil olmayan turları sayır. Qaydanı i işarəsi izah edir.',
+    'Məsafənin altındakı nişanlar cəmlərin planlaşdırmanızdan (Planlaşdırılıb) yoxsa bağlı izlərdən (Qeydə alınıb) gəldiyini deyir. Aşağıdakı nişanlar hələ sayılmayan turları sayır. i qaydanı izah edir.',
   'help.guide.move-to-list.step.2':
     'Məkanları burada da saxlamaq istəyirsinizsə «Siyahıya kopyala», bu siyahıdan çıxarmaq istəyirsinizsə «Siyahıya köçür» düyməsinə klikləyin.',
   'help.guide.accept-list-invite.title': 'Siyahıya dəvəti qəbul etmək',
@@ -6007,9 +6004,8 @@ const help: TranslationStrings = {
   'help.guide.dissolve-fusion.tip.2':
     'Kiminsə sadəcə günlərinizi görməsini istəyirsinizsə, bunun əvəzinə təqviminizi paylaşın.',
   'help.guide.country-details.tip.2':
-    'Ölkə üçün sayılan bütün məkanları səyahətlərə görə qruplaşdırılmış halda görmək üçün «Məkan» nişanına klikləyin.',
-  'help.guide.country-places.tip.2':
-    'Nişan yalnız ölkənin öz məkanları olduqda görünür. Yalnız əl ilə işarələdiyiniz ölkənin məkanı olmur.',
+    'Ölkədə məkanı olmayan səfər, məsələn uçuş, məkanların üstündə ayrıca nişan kimi görünür.',
+  'help.guide.country-places.tip.2': 'Yalnız əl ilə işarələdiyiniz ölkənin öz məkanları yoxdur.',
   'help.guide.tour-activity-stats.goal':
     'Bütün səyahətlərinizdə müəyyən dövr və növ üzrə keçdiyiniz məsafəni, qalxışı və turların sayını görün, baş tutmamış turu isə hesabdan çıxarın.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6387,8 +6383,7 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.2':
     'Həmin şəxs dəyişikliyi dərhal görür, onun «Məzuniyyət limiti» sətri də dərhal yenilənir.',
   'help.guide.country-places.title': 'Ölkədəki bütün məkanları görmək',
-  'help.guide.tour-activity-stats.step.1':
-    'Xəritənin aşağısındakı paneldə «Statistika» və «Arzular siyahısı» yanındakı «Turlar» vərəqini açın.',
+  'help.guide.tour-activity-stats.step.1': 'Sağdakı zolaqdan Turlar-ı açın.',
   'help.guide.tour-activity-stats.tip.2':
     'Turun təfərrüatlarında «Faktiki iz əlavə et» ilə əslində keçdiyiniz izi bağlayın, burada planlaşdırılmış dəyərləri onun qeydə alınmış dəyərləri əvəz edir. Bir neçə günə planlaşdırılmış tur bir dəfə sayılır.',
   'help.ctx.collections.bullet.7':
@@ -6767,7 +6762,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '«Arzular siyahısına əlavə et» region üçün də işləyir. Region arzular siyahınızdakı ölkə kimi eyni ştrixlə göstərilir.',
   'help.guide.tour-activity-stats.step.2':
-    'Soldakı iki düymə ilə dövr və növ seçin. «Dövr» «Bütün dövr», «Bu il», «Son 12 ay» və turunuz olan bütün əvvəlki illəri təklif edir; «Növ» rəqəmləri bir tur növü ilə məhdudlaşdırır və ya «Bütün növlər» göstərir.',
+    'Yuxarıdakı iki düymə ilə dövr və növ seçin: Bütün dövr, Bu il, Son 12 ay və ya əvvəlki il, bir növ və ya Bütün növlər.',
   'help.guide.tour-activity-stats.tip.3':
     'İştirakçıları göstərilmiş gün yalnız onlar üçün, heç kim göstərilməmiş gün isə səyahətdəki hər kəs üçün sayılır. Vərəq canlı məlumat yükləyir və internet bağlantısı tələb edir.',
   'help.guide.move-to-list.goal':
@@ -7164,9 +7159,10 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.goal':
     'Planınıza birləşdirilmiş şəxs üçün istirahət günü daxil edin, məsələn, o sizdən xahiş etdikdə.',
   'help.guide.dissolve-fusion.goal': 'Birləşdirilmiş planı yenidən ayrı planlara bölün.',
-  'help.guide.country-places.step.1': 'Olduğunuz ölkəni axtarıb seçin. Onun kartı aşağıdakı paneldə görünür.',
+  'help.guide.country-places.step.1':
+    'Ziyarət etdiyiniz ölkəni axtarıb seçin və ya qlobusda üzərinə klikləyin. Təfərrüatları açılır.',
   'help.guide.tour-activity-stats.step.3':
-    'Rəqəmləri oxuyun: küncündə turların sayı olan məsafə, sonra «Yüksəlmə» və «Enmə». «Bütün növlər» seçildikdə ardınca ən çox etdiyiniz üç növ, hər biri sayı və məsafəsi ilə sadalanır.',
+    'Rəqəmləri oxuyun: məsafə, sonra Turlar, Yüksəlmə və Enmə. Bütün növlər seçiləndə Növə görə hər növü sayı və məsafəsi ilə sadalayır.',
   'help.guide.move-to-list.step.1':
     'Filtr sətrindəki işarə qutusu düyməsinə, «Seç»ə klikləyin və məkanları işarələyin.',
   'help.guide.tour-collection-add-to-trip.step.2':

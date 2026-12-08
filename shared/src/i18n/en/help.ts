@@ -446,19 +446,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ───────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas shows where you have travelled on a world map: every country a trip has taken you to is coloured in, and you can add by hand the countries you visited before you used TREK. Zoom in to see regions, keep a bucket list of places you still want to see, and read your numbers in the glass panel at the bottom.',
+    'Atlas shows where you have travelled on a globe: every country a trip took you to is coloured in, and you can add by hand the countries you visited before TREK. Zoom in for regions, keep a bucket list, collect badges and read your numbers in the bar at the bottom.',
   'help.ctx.atlas.bullet.1':
-    'The map: each visited country has its own fixed colour, planned countries have a dashed outline, bucket-list countries have diagonal lines, and all other countries are grey. Hover over a country to see its trips, places and first and last visit.',
+    'The globe: each visited country keeps its own colour, planned countries are tinted violet and bucket list countries have amber diagonal lines. Hover over a country for its trips, places and visits; click it to open it.',
   'help.ctx.atlas.bullet.2':
-    'Search at the top: type a country or a place. A country you have not been to opens its popup. For a country you have been to, its card appears in the panel. If you pick a place, the map opens its region so you can mark it.',
+    'Search at the top finds countries, regions and places. A country you have not been to offers Mark as visited and Add to bucket list; a visited one opens its details with its trips and places. A place opens its region so you can mark it.',
   'help.ctx.atlas.bullet.3':
-    'Show planned countries, top right: reveals the countries of your upcoming trips. The switch only appears while you have some.',
+    'Layers, top right: show planned countries, regions instead of countries and your flights, and colour the globe by country, status or year.',
   'help.ctx.atlas.bullet.4':
-    "Panel at the bottom: the Stats tab with countries (planned ones beside them), regions, trips, places, cities, days, continents, your streak and this year's trips; the Bucket List tab with the places you still want to visit; with the Tours addon, a Tours tab with the distance and climb of the tours you have done.",
+    'The rail on the right opens the hub: Stats, Badges, Bucket List and, with their addons, Dawarich and Tours. Travellers shows a ranking of everyone on this instance.',
   'help.ctx.atlas.bullet.5':
-    'Regions: when you zoom in close, the map shows states and provinces. Click one to mark it, unmark it or add it to the bucket list.',
+    'The bar at the bottom shows your main numbers; click one to open its tab. The years number opens a time slider that colours the countries in the order you reached them.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: with the addon connected, a panel to the left of the statistics marks wishes as done and adds countries from your recordings. It only does this after you confirm.',
+    'In Travellers, click someone to lay their map over yours. Visible to other travellers takes you out of the ranking, and an admin can turn the ranking off under Admin, Addons.',
   'help.guide.mark-country.title': 'Mark a country as visited',
   'help.guide.mark-country.goal':
     'Add a country you visited before you used TREK, so the map and your count include it.',
@@ -478,42 +478,40 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Confirm with Remove.',
   'help.guide.unmark-country.result': 'The country turns grey again and is no longer counted.',
   'help.guide.unmark-country.tip.1':
-    'Only countries you marked by hand can be removed this way. A country with trips or places stays marked until those trips or places are removed. For a country you marked by hand, Remove is also in its detail card in the panel.',
+    'Only countries you marked by hand can be removed. A country with trips or places stays until those are removed. Remove is also at the bottom of its details.',
   'help.guide.country-details.title': 'See what you did in a country',
   'help.guide.country-details.goal': 'Open a visited country and go to the trips that took you there.',
   'help.guide.country-details.step.1': 'Type a country you have visited into the search box at the top of the map.',
   'help.guide.country-details.step.2':
-    "Pick it. The map moves there, and a card appears in the panel at the bottom. The card shows the country's flag, badges for its places, trips and visited regions, and a chip for each of its first three trips.",
-  'help.guide.country-details.result': 'Click a trip chip to open that trip in the planner.',
+    'Pick it. The globe turns to the country and its details open with the flag, its trips and places, and your regions there.',
+  'help.guide.country-details.result': 'Click a place or a trip to open that trip in the planner.',
   'help.guide.country-details.tip.1':
     'Hovering the country on the map shows the same numbers plus the first and last visit.',
   'help.guide.country-details.tip.2':
-    'Click the Places badge to see every place counted for the country, grouped by trip.',
+    'A trip with no place in the country, such as a flight, shows as a chip above the places.',
   'help.guide.country-places.title': 'See every place in a country',
   'help.guide.country-places.goal':
     'List the places TREK counts for a country, to check what you did there or to find a place that TREK assigned to the wrong country.',
   'help.guide.country-places.step.1':
-    'Search a country you have visited and pick it. Its card appears in the panel at the bottom.',
-  'help.guide.country-places.step.2': 'Click the Places badge in the card, the one with the pin.',
+    'Search a country you have visited and pick it, or click it on the globe. Its details open.',
+  'help.guide.country-places.step.2': 'Scroll to the places, grouped by trip.',
   'help.guide.country-places.step.3':
     'The dialog lists every place counted for the country, grouped by trip; with more than six, Search places at the top narrows the list. Click a place or a trip heading to open that trip in the planner.',
   'help.guide.country-places.result': 'The planner opens on the trip the place belongs to.',
   'help.guide.country-places.tip.1':
     'A place under the wrong country usually has a wrong address or wrong coordinates. Open its trip from here and fix the place there.',
-  'help.guide.country-places.tip.2':
-    'The badge only appears when the country has places of its own. A country you only marked by hand has none.',
+  'help.guide.country-places.tip.2': 'A country you only marked by hand has no places of its own.',
   'help.guide.planned-countries.title': 'Show the countries you are going to',
   'help.guide.planned-countries.goal':
     'Show the countries of your upcoming trips on the map without counting them as visited.',
-  'help.guide.planned-countries.step.1':
-    'Turn on Show planned countries, top right. The number next to it shows how many planned countries there are.',
+  'help.guide.planned-countries.step.1': 'Open Layers, top right, and turn on Show planned countries.',
   'help.guide.planned-countries.step.2':
-    'Search a planned country and pick it: the panel says Planned and the map tooltip shows when you are going.',
+    'Click a planned country: its details say Planned and show the trip that takes you there.',
   'help.guide.planned-countries.result':
-    'Planned countries appear with a dashed outline, so they never look like countries you have already visited. The switch remembers your choice.',
+    'Planned countries are tinted violet, so they never look like countries you have already visited. The switch remembers your choice.',
   'help.guide.planned-countries.tip.1':
     'A country counts as visited once the trip there has started. A trip that is in progress counts too. Trips without dates are not included in the statistics at all.',
-  'help.guide.planned-countries.tip.2': 'The switch only exists while you have upcoming trips.',
+  'help.guide.planned-countries.tip.2': 'The switch only changes what the globe shows, not your numbers.',
   'help.guide.regions.title': 'Mark a region',
   'help.guide.regions.goal': 'Mark the states, provinces or prefectures you have been to, not only countries.',
   'help.guide.regions.step.1':
@@ -549,24 +547,26 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Pick a month and year if you already know when, then confirm with Add to bucket list.',
   'help.guide.bucket-country.result':
-    'The country is shown with diagonal lines in the colour it will have after you visit it, and it appears in the Bucket List tab of the panel.',
+    'The country gets amber diagonal lines on the globe and appears in the Bucket List of the hub.',
   'help.guide.bucket-country.tip.1': 'The same popup offers Remove from wishlist once the country is on the list.',
   'help.guide.bucket-country.tip.2':
     'One entry per target date: the same country can be on the list for two different months, but not twice for the same one.',
   'help.guide.bucket-place.title': 'Add a place to the bucket list',
   'help.guide.bucket-place.goal':
     'Save a city, a sight or an address you want to visit, with coordinates and a target date.',
-  'help.guide.bucket-place.step.1': 'Open the Bucket List tab in the panel at the bottom.',
-  'help.guide.bucket-place.step.2': 'Click Add place.',
+  'help.guide.bucket-place.step.1': 'Open Bucket List from the rail on the right.',
+  'help.guide.bucket-place.step.2': 'Click New wish.',
   'help.guide.bucket-place.step.3':
-    'Type the name and press the search button; pick the match so the place gets coordinates. You can also type a name and skip the search.',
-  'help.guide.bucket-place.step.4': 'Pick a month and year if you like and click Add.',
+    'Under Where to?, search a place and pick it so the wish gets coordinates, or use the name without a place.',
+  'help.guide.bucket-place.step.4':
+    'Under When?, keep Some day or pick a month and year, add a note if you like and click Add to bucket list.',
   'help.guide.bucket-place.result':
-    'The place appears at the top of your bucket list with its target date. Hover over it to show the × that removes it.',
+    'The wish appears under Still to come. Its arrow shows it on the globe, the bin removes it.',
   'help.guide.bucket-place.tip.1':
     'Dawarich can mark a wish as done later only if the wish has coordinates. It does this once your recordings show you were there.',
   'help.guide.stats.title': 'Read your statistics',
-  'help.guide.stats.goal': 'Learn what the numbers in the panel count, and what they do not count.',
+  'help.guide.stats.goal':
+    'Learn what the numbers in the bottom bar and the Stats tab count, and what they do not count.',
   'help.guide.stats.step.1':
     'Countries is the number of distinct countries you have actually been to. Planned countries are shown below the number and are not counted in it. Regions counts the states and provinces you have been to. Trips, Places and Days are totals across all your trips. Cities is calculated from your places’ addresses, so it is an estimate.',
   'help.guide.stats.step.2':
@@ -580,14 +580,13 @@ const help: TranslationStrings = {
   'help.guide.tour-activity-stats.title': 'See what you did on your tours',
   'help.guide.tour-activity-stats.goal':
     'Read the distance, climb and number of tours you have done across all your trips, for a period and a type, and leave out a tour that did not happen.',
-  'help.guide.tour-activity-stats.step.1':
-    'In the panel at the bottom of the map, open the Tours tab next to Stats and Bucket List.',
+  'help.guide.tour-activity-stats.step.1': 'Open Tours from the rail on the right.',
   'help.guide.tour-activity-stats.step.2':
-    'Pick a period and a type with the two pills on the left. Period offers All time, This year, Last 12 months and every earlier year you have tours in; Type narrows the numbers to one kind of tour, or All types.',
+    'Pick a period and a type with the two pills at the top: All time, This year, Last 12 months or an earlier year, and one type or All types.',
   'help.guide.tour-activity-stats.step.3':
-    'Read the numbers: the distance, with the number of tours in its corner, then Ascent and Descent. With All types, the three types you did most are listed next, each with its count and distance.',
+    'Read the numbers: the distance, then Tours, Ascent and Descent. With All types, By type lists each type with its count and distance.',
   'help.guide.tour-activity-stats.step.4':
-    'The badges on the right show what the sums are based on: Planned for tours counted with your trip planning, Recorded for tours with a linked actual track. Still ahead, On no day and No date count the tours that are not included yet. The i explains the rule.',
+    'The badges under the distance say whether the sums come from your planning (Planned) or from linked tracks (Recorded). The badges at the bottom count the tours not included yet. The i explains the rule.',
   'help.guide.tour-activity-stats.step.5':
     'Click Show tours. My tour activities opens with the totals, the breakdown By type and every tour of the period with its day, its trip, its distance and its climb. The pills in its header also change the period and type here.',
   'help.guide.tour-activity-stats.step.6':
@@ -604,11 +603,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Use Dawarich to find out which countries you were in over the last year, and add the ones you confirm to the map.',
   'help.guide.dawarich-countries.step.1':
-    'When the Dawarich addon is connected, a Dawarich panel with two tiles appears at the bottom of the map, left of the statistics. Click Countries.',
+    'With the Dawarich addon connected, open Dawarich from the rail on the right and switch to Countries.',
   'help.guide.dawarich-countries.step.2':
-    'The dialog opens on its Countries tab. Click Look for countries: TREK reads the countries and cities your recordings cover in the last 12 months, one month at a time, so this can take a moment. Every country your Atlas does not have yet is listed with its flag, how many cities, and the name of the first city. Each country is ticked by default. Click a row to leave it out.',
-  'help.guide.dawarich-countries.step.3':
-    'Confirm with the button at the bottom right, which reads Add 5 countries when five rows are ticked. The dialog says how many were added. When you close it, the map is already updated.',
+    'Click Look for countries. TREK reads the countries and cities of your recordings from the last 12 months, which can take a moment, and lists every country your Atlas does not have yet, ticked. Click a row to leave it out.',
+  'help.guide.dawarich-countries.step.3': 'Confirm with the button under the list. The globe updates right away.',
   'help.guide.dawarich-countries.result':
     'The confirmed countries are coloured on the map and counted in Countries, recorded as coming from Dawarich. The countries you marked by hand do not change.',
   'help.guide.dawarich-countries.tip.1':
@@ -619,13 +617,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Find out which places on your bucket list you have actually reached, and mark them as reached with the date you reached them.',
   'help.guide.dawarich-wishes.step.1':
-    'In the Dawarich panel at the bottom of the map, to the left of the statistics, click Wishlist.',
+    'Open Dawarich from the rail on the right and stay on Wishlist, or click Check with Dawarich in the Bucket List.',
   'help.guide.dawarich-wishes.step.2':
-    'The dialog opens on its Wishlist tab. Click Check wishlist: TREK looks through your recordings for every entry that has coordinates. A wish you reached is listed with how close you got, how long you stayed and the day, and is ticked by default. One you already ticked off says Already ticked off. Under the list, a note counts the entries without coordinates and also shows the rule: A wish counts as reached within 250 m and after 20 minutes on the spot.',
-  'help.guide.dawarich-wishes.step.3':
-    'Confirm with the button at the bottom right, which reads Tick off 2 when two rows are ticked. Then close the dialog and open the Bucket List tab of the panel next to it.',
+    'Click Check wishlist. Each wish with coordinates that you reached is listed with the distance, how long you stayed and the day, ticked. A wish counts within 250 m and after 20 minutes on the spot.',
+  'help.guide.dawarich-wishes.step.3': 'Confirm with the button under the list, then open Bucket List.',
   'help.guide.dawarich-wishes.result':
-    'Each wish gets a green tick with the date of the stay, not today’s date. Its tooltip says Ticked off from your Dawarich recordings. Click the date to undo it.',
+    'Each wish moves to Came true with the date of the stay. Undo next to it takes the tick back.',
   'help.guide.dawarich-wishes.tip.1':
     'Driving past does not count: you must be close to the place and stay there for some time. If several stays qualify, the longest one is used. A wish without coordinates cannot be checked, so add places through the search in Add place, not by name only.',
   'help.guide.dawarich-wishes.tip.2':

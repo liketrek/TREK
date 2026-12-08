@@ -377,19 +377,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ──────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas ukazuje na mape sveta, kde ste cestovali: každá krajina, do ktorej vás zaviedla nejaká cesta, je vyfarbená a krajiny, ktoré ste navštívili skôr, než ste začali používať TREK, môžete pridať ručne. Priblížením uvidíte regióny, vediete si zoznam prianí miest, ktoré chcete ešte vidieť, a svoje čísla nájdete v sklenenom paneli dole.',
+    'Atlas ukazuje na glóbuse, kde ste cestovali: každá krajina, kam vás zaviedla cesta, je vyfarbená, a krajiny spred TREK pridáte ručne. Priblížte si regióny, veďte zoznam želaní, zbierajte odznaky a čítajte svoje čísla v lište dole.',
   'help.ctx.atlas.bullet.1':
-    'Mapa: každá navštívená krajina má vlastnú stálu farbu, plánované krajiny majú prerušovaný obrys, krajiny zo zoznamu prianí šikmé šrafovanie a všetky ostatné sú sivé. Keď nad krajinu prejdete myšou, uvidíte jej cesty, miesta a prvú aj poslednú návštevu.',
+    'Glóbus: každá navštívená krajina má svoju stálu farbu, plánované krajiny sú fialové a krajiny zo zoznamu želaní majú žlté šrafovanie. Prejdite nad krajinu pre jej cesty, miesta a návštevy; kliknutím ju otvoríte.',
   'help.ctx.atlas.bullet.2':
-    'Hľadať navrchu: zadajte krajinu alebo miesto. Krajina, v ktorej ste ešte neboli, otvorí svoje vyskakovacie okno. Pri krajine, v ktorej ste boli, sa v paneli zobrazí jej karta. Ak vyberiete miesto, mapa otvorí jeho región, aby ste ho mohli označiť.',
+    'Vyhľadávanie hore nájde krajiny, regióny a miesta. Krajina, kde ste neboli, ponúkne Označiť ako navštívené a Pridať do zoznamu prianí; navštívená otvorí podrobnosti s cestami a miestami. Miesto otvorí svoj región, aby ste ho mohli označiť.',
   'help.ctx.atlas.bullet.3':
-    '„Zobraziť plánované krajiny“ vpravo hore: zobrazí krajiny vašich nadchádzajúcich ciest. Prepínač sa ukáže, len keď nejaké máte.',
+    'Vrstvy, vpravo hore: zobraziť plánované krajiny, regióny namiesto krajín a vaše lety a farbiť glóbus podľa krajiny, stavu alebo roku.',
   'help.ctx.atlas.bullet.4':
-    'Panel dole: karta „Štatistiky“ s krajinami (vedľa nich plánované), regiónmi, cestami, miestami, mestami, dňami, kontinentmi, vašou sériou a cestami tohto roka; karta „Bucket List“ s miestami, ktoré chcete ešte navštíviť; s doplnkom Túry aj karta „Túry“ so vzdialenosťou a prevýšením túr, ktoré ste absolvovali.',
+    'Lišta vpravo otvára panel Atlasu: Štatistiky, Odznaky, Zoznam želaní a s ich doplnkami Dawarich a Túry. Cestovatelia ukazuje rebríček všetkých na tejto inštancii.',
   'help.ctx.atlas.bullet.5':
-    'Regióny: keď mapu pritiahnete bližšie, zobrazia sa štáty a provincie. Kliknutím ich označíte, zrušíte označenie alebo pridáte do zoznamu želaní (bucket list).',
+    'Lišta dole ukazuje hlavné čísla; kliknutím otvoríte príslušnú kartu. Počet rokov otvorí časový posuvník, ktorý farbí krajiny v poradí, v akom ste do nich prišli.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: ak je doplnok pripojený, panel vľavo od štatistík označuje priania ako splnené a pridáva krajiny z vašich záznamov. Robí to až po vašom potvrdení.',
+    'V Cestovateľoch kliknite na niekoho a jeho mapa sa položí na vašu. Viditeľné pre ostatných cestovateľov vás vyradí z rebríčka a správca ho môže vypnúť pre všetkých v Administrácia, Doplnky.',
   // mark-country
   'help.guide.mark-country.title': 'Označenie krajiny ako navštívenej',
   'help.guide.mark-country.goal':
@@ -411,29 +411,28 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Potvrďte tlačidlom „Odobrať“.',
   'help.guide.unmark-country.result': 'Krajina znova zosivie a už sa nezapočítava.',
   'help.guide.unmark-country.tip.1':
-    'Takto sa dajú odstrániť len krajiny, ktoré ste označili ručne. Krajina s cestami alebo miestami zostane označená, kým tieto cesty alebo miesta neodstránite. Pri ručne označenej krajine nájdete Odobrať aj v jej karte s podrobnosťami v paneli.',
+    'Odobrať sa dajú len krajiny označené ručne. Krajina s cestami alebo miestami zostane, kým ich neodstránite. Odobrať je aj dole v jej podrobnostiach.',
   // country-details
   'help.guide.country-details.title': 'Zobrazenie toho, čo ste v krajine robili',
   'help.guide.country-details.goal': 'Otvorte navštívenú krajinu a prejdite na cesty, na ktorých ste v nej boli.',
   'help.guide.country-details.step.1': 'Do vyhľadávacieho poľa navrchu mapy zadajte krajinu, ktorú ste navštívili.',
   'help.guide.country-details.step.2':
-    'Vyberte ju. Mapa sa tam posunie a v paneli dole sa zobrazí karta s vlajkou krajiny, odznakmi pre jej miesta, cesty a navštívené regióny a štítkom pre každú z jej prvých troch ciest.',
-  'help.guide.country-details.result': 'Kliknutím na čip cesty otvoríte túto cestu v plánovači.',
+    'Vyberte ju. Glóbus sa otočí ku krajine a otvoria sa podrobnosti s vlajkou, cestami, miestami a vašimi regiónmi tam.',
+  'help.guide.country-details.result': 'Kliknutím na miesto alebo cestu otvoríte túto cestu v plánovači.',
   'help.guide.country-details.tip.1':
     'Keď nad krajinou na mape podržíte kurzor, uvidíte tie isté čísla a navyše prvú a poslednú návštevu.',
   // planned-countries
   'help.guide.planned-countries.title': 'Zobrazenie krajín, kam sa chystáte',
   'help.guide.planned-countries.goal':
     'Zobrazte na mape krajiny svojich nadchádzajúcich ciest bez toho, aby sa počítali ako navštívené.',
-  'help.guide.planned-countries.step.1':
-    'Vpravo hore zapnite Zobraziť plánované krajiny. Číslo vedľa neho ukazuje, koľko plánovaných krajín máte.',
+  'help.guide.planned-countries.step.1': 'Otvorte Vrstvy vpravo hore a zapnite Zobraziť plánované krajiny.',
   'help.guide.planned-countries.step.2':
-    'Vyhľadajte plánovanú krajinu a vyberte ju: panel ukáže Plánované a popis na mape zobrazí, kedy tam idete.',
+    'Kliknite na plánovanú krajinu: podrobnosti hovoria Plánované a ukazujú cestu, ktorá vás tam zavedie.',
   'help.guide.planned-countries.result':
-    'Plánované krajiny majú prerušovaný obrys, takže si ich nikdy nezameníte s krajinami, ktoré ste už navštívili. Prepínač si vašu voľbu zapamätá.',
+    'Plánované krajiny sú fialové a nikdy nevyzerajú ako už navštívené. Prepínač si voľbu pamätá.',
   'help.guide.planned-countries.tip.1':
     'Krajina sa počíta ako navštívená, len čo sa cesta tam začala. Počíta sa aj prebiehajúca cesta. Cesty bez dátumov sa do štatistík nezahŕňajú vôbec.',
-  'help.guide.planned-countries.tip.2': 'Prepínač existuje, len kým máte nadchádzajúce cesty.',
+  'help.guide.planned-countries.tip.2': 'Prepínač mení len to, čo ukazuje glóbus, nie vaše čísla.',
   // regions
   'help.guide.regions.title': 'Označenie regiónu',
   'help.guide.regions.goal': 'Označte nielen krajiny, ale aj štáty, provincie či prefektúry, kde ste boli.',
@@ -468,8 +467,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.2': 'Vyberte Pridať do zoznamu prianí (Bucket list).',
   'help.guide.bucket-country.step.3':
     'Ak už viete, kedy tam pôjdete, vyberte mesiac a rok a potom potvrďte tlačidlom Pridať do zoznamu prianí (Bucket list).',
-  'help.guide.bucket-country.result':
-    'Krajina sa zobrazí s diagonálnymi čiarami vo farbe, ktorú dostane po vašej návšteve, a objaví sa na karte „Zoznam prianí“ v paneli.',
+  'help.guide.bucket-country.result': 'Krajina dostane na glóbuse žlté šrafovanie a objaví sa v Zozname želaní panela.',
   'help.guide.bucket-country.tip.1': 'Keď je krajina v zozname, to isté okno ponúka Odobrať zo zoznamu prianí.',
   'help.guide.bucket-country.tip.2':
     'Jeden záznam na cieľový dátum: tá istá krajina môže byť v zozname pre dva rôzne mesiace, ale nie dvakrát pre ten istý.',
@@ -477,18 +475,19 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Pridanie miesta do zoznamu prianí',
   'help.guide.bucket-place.goal':
     'Uložte si mesto, pamiatku alebo adresu, ktorú chcete navštíviť, so súradnicami a cieľovým dátumom.',
-  'help.guide.bucket-place.step.1': 'V paneli dole otvorte kartu Zoznam prianí.',
-  'help.guide.bucket-place.step.2': 'Kliknite na Pridať miesto.',
+  'help.guide.bucket-place.step.1': 'Otvorte Zoznam želaní v lište vpravo.',
+  'help.guide.bucket-place.step.2': 'Kliknite na Nové prianie.',
   'help.guide.bucket-place.step.3':
-    'Zadajte názov a stlačte tlačidlo vyhľadávania. Vyberte správny výsledok, aby miesto dostalo súradnice. Môžete zadať aj len názov a vyhľadávanie vynechať.',
-  'help.guide.bucket-place.step.4': 'Ak chcete, vyberte mesiac a rok a kliknite na Pridať.',
+    'V poli Kam? vyhľadajte miesto a vyberte ho, aby prianie malo súradnice, alebo použite len názov bez miesta.',
+  'help.guide.bucket-place.step.4':
+    'V poli Kedy? nechajte Niekedy alebo vyberte mesiac a rok, prípadne pridajte poznámku a kliknite na Pridať do zoznamu prianí.',
   'help.guide.bucket-place.result':
-    'Miesto sa zobrazí navrchu vášho zoznamu želaní (bucket list) s cieľovým dátumom. Keď naň ukážete myšou, objaví sa ×, ktorým ho odstránite.',
+    'Prianie sa objaví v časti Ešte pred nami. Šípka ho ukáže na glóbuse, kôš ho odoberie.',
   'help.guide.bucket-place.tip.1':
     'Dawarich môže prianie neskôr označiť ako splnené, len ak má prianie súradnice. Urobí to, keď vaše záznamy ukážu, že ste tam boli.',
   // stats
   'help.guide.stats.title': 'Vaše štatistiky',
-  'help.guide.stats.goal': 'Zistite, čo čísla v paneli počítajú a čo nie.',
+  'help.guide.stats.goal': 'Zistite, čo počítajú čísla v lište dole a na karte Štatistiky, a čo nie.',
   'help.guide.stats.step.1':
     'Krajín je počet rôznych krajín, v ktorých ste naozaj boli. Plánované krajiny sú uvedené pod číslom a nezapočítavajú sa doň. Regiónov počíta štáty a provincie, v ktorých ste boli. Ciest, Miest a Dní sú súčty za všetky vaše cesty. Miest (mestá) sa počíta z adries vašich miest, takže ide o odhad.',
   'help.guide.stats.step.2':
@@ -504,11 +503,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Zistite cez Dawarich, v ktorých krajinách ste za posledný rok boli, a tie, ktoré potvrdíte, pridajte na mapu.',
   'help.guide.dawarich-countries.step.1':
-    'Keď je pripojený doplnok Dawarich, v spodnej časti mapy, naľavo od štatistík, sa objaví panel Dawarich s dvoma dlaždicami. Kliknite na „Krajín“.',
+    'S pripojeným doplnkom Dawarich otvorte Dawarich v lište vpravo a prepnite na Krajiny.',
   'help.guide.dawarich-countries.step.2':
-    'Dialóg sa otvorí na karte Krajiny. Kliknite na Vyhľadať krajiny: TREK načíta krajiny a mestá, ktoré vaše záznamy pokrývajú za posledných 12 mesiacov, po jednom mesiaci, takže to môže chvíľu trvať. Každá krajina, ktorú váš Atlas ešte nemá, sa zobrazí s vlajkou, počtom miest a názvom prvého mesta. Každá krajina je predvolene zaškrtnutá. Kliknutím na riadok ju vynecháte.',
-  'help.guide.dawarich-countries.step.3':
-    'Potvrďte tlačidlom vpravo dole, ktoré pri piatich zaškrtnutých riadkoch znie Pridať 5 krajín. Dialóg uvedie, koľko krajín sa pridalo. Keď ho zavriete, mapa je už aktualizovaná.',
+    'Kliknite na Vyhľadať krajiny. TREK prečíta krajiny a mestá z vašich záznamov za posledných 12 mesiacov, čo chvíľu trvá, a vypíše zaškrtnuté všetky krajiny, ktoré váš Atlas ešte nemá. Kliknutím na riadok ho vynecháte.',
+  'help.guide.dawarich-countries.step.3': 'Potvrďte tlačidlom pod zoznamom. Glóbus sa hneď aktualizuje.',
   'help.guide.dawarich-countries.result':
     'Potvrdené krajiny sa na mape vyfarbia a započítajú do „Krajín“ so zdrojom Dawarich. Krajiny, ktoré ste označili ručne, sa nezmenia.',
   'help.guide.dawarich-countries.tip.1':
@@ -519,13 +517,13 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.title': 'Odškrtnutie prianí podľa vašich záznamov',
   'help.guide.dawarich-wishes.goal':
     'Zistite, ktoré miesta zo zoznamu prianí ste naozaj navštívili, a označte ich ako dosiahnuté aj s dátumom návštevy.',
-  'help.guide.dawarich-wishes.step.1': 'V paneli Dawarich dole na mape, vľavo od štatistík, kliknite na Zoznam prianí.',
+  'help.guide.dawarich-wishes.step.1':
+    'Otvorte Dawarich v lište vpravo a zostaňte na Zozname prianí, alebo v Zozname želaní kliknite na Porovnať s Dawarich.',
   'help.guide.dawarich-wishes.step.2':
-    'Dialóg sa otvorí na karte Zoznam prianí. Kliknite na Skontrolovať zoznam prianí: TREK prehľadá vaše záznamy a vezme každú položku so súradnicami. Splnené prianie sa zobrazí s informáciou, ako blízko ste sa dostali, ako dlho ste tam zostali a v ktorý deň, a je predvolene zaškrtnuté. Pri tom, ktoré ste už odškrtli, je napísané Už odškrtnuté. Pod zoznamom poznámka uvádza počet položiek bez súradníc a pravidlo: Prianie sa počíta ako splnené v okruhu 250 m a po 20 minútach na mieste.',
-  'help.guide.dawarich-wishes.step.3':
-    'Potvrďte tlačidlom vpravo dole, na ktorom pri dvoch zaškrtnutých riadkoch stojí „Odškrtnúť 2“. Potom dialóg zatvorte a otvorte kartu „Zoznam prianí“ v paneli vedľa neho.',
+    'Kliknite na Skontrolovať zoznam prianí. Každé prianie so súradnicami, ktoré ste dosiahli, je zaškrtnuté so vzdialenosťou, dĺžkou pobytu a dňom. Prianie platí do 250 m a po 20 minútach na mieste.',
+  'help.guide.dawarich-wishes.step.3': 'Potvrďte tlačidlom pod zoznamom a potom otvorte Zoznam želaní.',
   'help.guide.dawarich-wishes.result':
-    'Každé prianie dostane zelenú fajku s dátumom pobytu, nie s dnešným dátumom. Jej popis hlási Odškrtnuté podľa vašich záznamov v Dawarichu. Kliknutím na dátum odškrtnutie vrátite späť.',
+    'Každé prianie sa presunie do Splnené s dátumom pobytu. Vrátiť späť vedľa zruší zaškrtnutie.',
   'help.guide.dawarich-wishes.tip.1':
     'Prejazd okolo sa nepočíta: musíte byť blízko miesta a istý čas tam zostať. Ak vyhovuje viac pobytov, použije sa ten najdlhší. Prianie bez súradníc sa skontrolovať nedá, preto pridávajte miesta cez vyhľadávanie v Pridať miesto, nie len podľa názvu.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4516,10 +4514,10 @@ const help: TranslationStrings = {
     'Keď vás niekto pozve, otvorte Dovolenku (Vacay). Dialóg „Žiadosť o prepojenie“ sa otvorí sám.',
   'help.guide.log-for-partner.step.1': 'V karte „Osoby“ kliknite na meno osoby. Zaškrtnutie znamená, že je vybraná.',
   'help.guide.dissolve-fusion.step.1': 'Otvorte „Nastavenia“.',
-  'help.guide.country-places.step.2': 'V karte kliknite na odznak miest, ten so špendlíkom.',
+  'help.guide.country-places.step.2': 'Posuňte sa k miestam zoskupeným podľa ciest.',
   'help.guide.search-place.tip.2': 'Ak je región už označený, okno sa namiesto toho opýta, či ho chcete odstrániť.',
   'help.guide.tour-activity-stats.step.4':
-    'Odznaky vpravo ukazujú, z čoho súčty vychádzajú: „Plánované na“ pre túry započítané podľa plánu cesty, „Zaznamenané“ pre túry s prepojenou skutočnou stopou. „Ešte pred tebou“, „Bez dňa“ a „Bez dátumu“ počítajú túry, ktoré zatiaľ zahrnuté nie sú. Ikona i vysvetľuje pravidlo.',
+    'Odznaky pod vzdialenosťou hovoria, či súčty pochádzajú z plánu (Plánované), alebo z prepojených trás (Zaznamenané). Odznaky dole počítajú túry, ktoré sa ešte nezapočítavajú. i vysvetlí pravidlo.',
   'help.guide.move-to-list.step.2':
     'Kliknite na „Duplikovať do zoznamu“, ak ich tu chcete ponechať, alebo na „Presunúť do zoznamu“, ak ich chcete z tohto zoznamu odobrať.',
   'help.guide.accept-list-invite.title': 'Prijatie pozvánky do zoznamu',
@@ -5892,10 +5890,8 @@ const help: TranslationStrings = {
     'Žiadosť zostane otvorená, kým na ňu neodpoviete. Ak ich je viac, zobrazia sa postupne jedna za druhou.',
   'help.guide.log-for-partner.tip.1': '„Pol dňa“ a „Náhradné / pružné voľno“ fungujú aj pre vybranú osobu.',
   'help.guide.dissolve-fusion.tip.2': 'Ak chcete, aby niekto vaše dni iba videl, zdieľajte mu radšej svoj kalendár.',
-  'help.guide.country-details.tip.2':
-    'Kliknite na odznak s počtom miest a uvidíte všetky miesta započítané pre krajinu, zoskupené podľa ciest.',
-  'help.guide.country-places.tip.2':
-    'Odznak sa zobrazí len vtedy, keď má krajina vlastné miesta. Krajina, ktorú ste označili iba ručne, žiadne nemá.',
+  'help.guide.country-details.tip.2': 'Cesta bez miesta v krajine, napríklad let, sa ukáže ako štítok nad miestami.',
+  'help.guide.country-places.tip.2': 'Krajina označená len ručne nemá vlastné miesta.',
   'help.guide.tour-activity-stats.goal':
     'Pozrite si vzdialenosť, prevýšenie a počet absolvovaných túr zo všetkých ciest za zvolené obdobie a typ a vynechajte túru, ktorá sa neuskutočnila.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6272,7 +6268,7 @@ const help: TranslationStrings = {
     'Ktorýkoľvek z vás môže prepojenie neskôr zrušiť a vaše záznamy zostanú zachované.',
   'help.guide.log-for-partner.tip.2': 'Druhá osoba vidí zmenu hneď a jej riadok Nárok sa okamžite aktualizuje.',
   'help.guide.country-places.title': 'Zobrazenie všetkých miest v krajine',
-  'help.guide.tour-activity-stats.step.1': 'V paneli dole na mape otvorte kartu Túry vedľa Štatistiky a Bucket List.',
+  'help.guide.tour-activity-stats.step.1': 'Otvorte Túry v lište vpravo.',
   'help.guide.tour-activity-stats.tip.2':
     'Ak v detaile túry prepojíte trasu, ktorú ste skutočne prešli, cez Pridať skutočnú trasu, jej zaznamenané hodnoty tu nahradia plánované. Túra naplánovaná na viac dní sa počíta raz.',
   'help.ctx.collections.bullet.7':
@@ -6651,7 +6647,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     'Pridať do zoznamu prianí (Bucket list) funguje aj pre región. Región sa zobrazí s rovnakým šrafovaním ako krajina vo vašom zozname prianí.',
   'help.guide.tour-activity-stats.step.2':
-    'Dvoma pilulkami vľavo vyberte obdobie a typ. Obdobie ponúka Celkovo, Tento rok, Posledných 12 mesiacov a každý starší rok, v ktorom máte túry. Typ zúži čísla na jeden druh túry, alebo ukáže Všetky typy.',
+    'Vyberte obdobie a typ dvoma tlačidlami hore: Celkovo, Tento rok, Posledných 12 mesiacov alebo skorší rok a jeden typ alebo Všetky typy.',
   'help.guide.tour-activity-stats.tip.3':
     'Deň s uvedenými účastníkmi sa počíta iba im, deň bez uvedených účastníkov sa počíta všetkým v ceste. Karta načíta živé dáta, preto potrebuje pripojenie k internetu.',
   'help.guide.move-to-list.goal':
@@ -7043,9 +7039,9 @@ const help: TranslationStrings = {
     'Zapíšte voľný deň osobe prepojenej s vaším plánom, napríklad keď vás o to požiada.',
   'help.guide.dissolve-fusion.goal': 'Rozdeľte prepojený plán späť na samostatné plány.',
   'help.guide.country-places.step.1':
-    'Vyhľadajte krajinu, ktorú ste navštívili, a vyberte ju. Jej karta sa zobrazí v paneli dole.',
+    'Vyhľadajte navštívenú krajinu a vyberte ju, alebo na ňu kliknite na glóbuse. Otvoria sa podrobnosti.',
   'help.guide.tour-activity-stats.step.3':
-    'Prečítajte si čísla: vzdialenosť s počtom túr v rohu, potom Stúpanie a Klesanie. Pri Všetky typy nasledujú tri typy, ktorým ste sa venovali najviac, každý s počtom a vzdialenosťou.',
+    'Prečítajte čísla: vzdialenosť, potom Túry, Stúpanie a Klesanie. Pri Všetkých typoch vypíše Podľa typu každý typ s počtom a vzdialenosťou.',
   'help.guide.move-to-list.step.1': 'V riadku s filtrami kliknite na ikonu políčka, Vybrať, a zaškrtnite miesta.',
   'help.guide.tour-collection-add-to-trip.step.2':
     'Pod Do cesty vyberte cestu. Cesta, do ktorej nesmiete pridávať túry, je stlmená.',

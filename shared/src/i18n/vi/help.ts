@@ -351,19 +351,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas cho bạn xem mình đã đi những đâu trên bản đồ thế giới: mọi quốc gia mà một chuyến đi đã đưa bạn đến đều được tô màu, và bạn có thể tự thêm những nước đã đến trước khi dùng TREK. Phóng to để xem các khu vực, lập danh sách nhóm những nơi bạn vẫn muốn đến, và xem các con số của mình trong bảng kính ở dưới cùng.',
+    'Atlas cho bạn thấy trên quả địa cầu những nơi bạn đã đến: mỗi quốc gia một chuyến đi đưa bạn tới đều được tô màu, còn các quốc gia trước khi dùng TREK bạn tự thêm. Phóng to để xem vùng, giữ danh sách điều ước, sưu tầm huy hiệu và xem các con số ở thanh dưới cùng.',
   'help.ctx.atlas.bullet.1':
-    'Bản đồ: mỗi quốc gia đã ghé thăm có một màu riêng cố định, quốc gia đã lên kế hoạch có viền nét đứt, quốc gia trong danh sách ước muốn có các đường chéo, còn lại là màu xám. Rê chuột lên một quốc gia để xem chuyến đi, địa điểm, lần đến đầu tiên và lần gần nhất.',
+    'Quả địa cầu: mỗi quốc gia đã đến giữ màu riêng, quốc gia đã lên kế hoạch có sắc tím, quốc gia trong danh sách điều ước có sọc chéo màu vàng. Di chuột lên một quốc gia để xem chuyến đi, địa điểm và lần ghé; nhấp để mở.',
   'help.ctx.atlas.bullet.2':
-    'Ô tìm kiếm ở trên cùng: gõ tên một quốc gia hoặc địa điểm. Quốc gia bạn chưa đến sẽ mở cửa sổ nhỏ của nó. Với quốc gia bạn đã đến, thẻ của nó hiện trong bảng. Nếu bạn chọn một địa điểm, bản đồ mở vùng chứa địa điểm đó để bạn đánh dấu.',
+    'Ô tìm kiếm phía trên tìm quốc gia, vùng và địa điểm. Quốc gia bạn chưa đến cho chọn Đánh dấu là đã ghé thăm và Thêm vào danh sách nhóm; quốc gia đã đến mở chi tiết với chuyến đi và địa điểm. Một địa điểm mở vùng của nó để bạn đánh dấu.',
   'help.ctx.atlas.bullet.3':
-    '“Hiện các quốc gia đã lên kế hoạch”, ở góc trên bên phải: hiện các quốc gia trong những chuyến đi sắp tới của bạn. Công tắc này chỉ xuất hiện khi bạn có chuyến đi như vậy.',
+    'Lớp bản đồ, góc trên bên phải: hiện quốc gia đã lên kế hoạch, vùng thay vì quốc gia và các chuyến bay của bạn, và tô quả địa cầu theo quốc gia, trạng thái hoặc năm.',
   'help.ctx.atlas.bullet.4':
-    'Bảng ở phía dưới: tab “Thống kê” có quốc gia (kèm số quốc gia đã lên kế hoạch), vùng, chuyến đi, địa điểm, thành phố, ngày, châu lục, chuỗi ngày liên tiếp và các chuyến đi trong năm nay; tab “Danh sách nhóm” có những nơi bạn vẫn muốn đến; nếu bật tiện ích bổ sung “Chuyến tham quan”, sẽ có thêm tab “Chuyến tham quan” cho biết quãng đường và độ cao đã leo của các chuyến bạn đã đi.',
+    'Thanh bên phải mở khu vực Atlas: Thống kê, Huy hiệu, Danh sách nhóm và, cùng tiện ích của chúng, Dawarich và Chuyến tham quan. Du khách hiển thị bảng xếp hạng mọi người trên máy chủ này.',
   'help.ctx.atlas.bullet.5':
-    'Vùng: khi bạn phóng to sát, bản đồ hiện các bang và tỉnh. Nhấp vào một vùng để đánh dấu, bỏ đánh dấu hoặc thêm vào danh sách nhóm.',
+    'Thanh dưới cùng hiện các con số chính; nhấp để mở thẻ tương ứng. Số năm mở thanh trượt thời gian tô màu các quốc gia theo thứ tự bạn đặt chân đến.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: khi tiện ích bổ sung đã kết nối, một bảng bên trái phần thống kê sẽ đánh dấu hoàn thành các điều ước và thêm quốc gia từ dữ liệu ghi lại của bạn. Bảng chỉ làm vậy sau khi bạn xác nhận.',
+    'Trong Du khách, nhấp vào một người để đặt bản đồ của họ lên bản đồ của bạn. Hiển thị với du khách khác đưa bạn ra khỏi bảng xếp hạng, và quản trị viên có thể tắt bảng cho mọi người trong Quản trị, Tiện ích.',
   // mark-country
   'help.guide.mark-country.title': 'Đánh dấu một quốc gia là đã ghé thăm',
   'help.guide.mark-country.goal':
@@ -386,29 +386,29 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Xác nhận bằng “Di dời”.',
   'help.guide.unmark-country.result': 'Quốc gia trở lại màu xám và không còn được tính.',
   'help.guide.unmark-country.tip.1':
-    'Chỉ quốc gia bạn đánh dấu thủ công mới gỡ được theo cách này. Quốc gia có chuyến đi hoặc địa điểm vẫn được đánh dấu cho đến khi các chuyến đi hoặc địa điểm đó bị xóa. Với quốc gia bạn đánh dấu thủ công, nút “Di dời” cũng có trong thẻ chi tiết của nó ở bảng.',
+    'Chỉ quốc gia bạn tự đánh dấu mới xóa được. Quốc gia có chuyến đi hoặc địa điểm vẫn còn cho đến khi chúng bị xóa. Nút Di dời cũng nằm cuối phần chi tiết.',
   // country-details
   'help.guide.country-details.title': 'Xem bạn đã làm gì ở một quốc gia',
   'help.guide.country-details.goal': 'Mở một quốc gia đã đến và chuyển tới các chuyến đi đã đưa bạn đến đó.',
   'help.guide.country-details.step.1': 'Gõ một quốc gia bạn đã đến vào ô tìm kiếm ở đầu bản đồ.',
   'help.guide.country-details.step.2':
-    'Chọn quốc gia đó. Bản đồ chuyển tới đó, và một thẻ hiện ra trong bảng ở dưới cùng. Thẻ hiện quốc kỳ, các huy hiệu cho địa điểm, chuyến đi và vùng đã đến, cùng một chip cho mỗi chuyến trong ba chuyến đầu tiên.',
-  'help.guide.country-details.result': 'Bấm vào nhãn chuyến đi để mở chuyến đi đó trong trình lập kế hoạch.',
+    'Chọn nó. Quả địa cầu xoay tới quốc gia và chi tiết mở ra với lá cờ, chuyến đi, địa điểm và các vùng của bạn ở đó.',
+  'help.guide.country-details.result':
+    'Nhấp vào một địa điểm hoặc chuyến đi để mở chuyến đi đó trong trình lập kế hoạch.',
   'help.guide.country-details.tip.1':
     'Di chuột lên quốc gia trên bản đồ cũng hiện các con số đó, cùng với lần đến đầu tiên và lần đến gần nhất.',
   // planned-countries
   'help.guide.planned-countries.title': 'Hiển thị các quốc gia bạn sắp đến',
   'help.guide.planned-countries.goal':
     'Hiện các quốc gia trong những chuyến đi sắp tới lên bản đồ mà không tính là đã ghé thăm.',
-  'help.guide.planned-countries.step.1':
-    'Bật “Hiện các quốc gia đã lên kế hoạch” ở góc trên bên phải. Con số bên cạnh cho biết có bao nhiêu quốc gia đã lên kế hoạch.',
+  'help.guide.planned-countries.step.1': 'Mở Lớp bản đồ ở góc trên bên phải và bật Hiện các quốc gia đã lên kế hoạch.',
   'help.guide.planned-countries.step.2':
-    'Tìm một quốc gia đã lên kế hoạch và chọn: bảng hiện “Đã lên kế hoạch” và chú giải trên bản đồ cho biết khi nào bạn đi.',
+    'Nhấp vào quốc gia đã lên kế hoạch: chi tiết ghi Đã lên kế hoạch và cho thấy chuyến đi đưa bạn tới đó.',
   'help.guide.planned-countries.result':
-    'Quốc gia đã lên kế hoạch hiện với viền nét đứt, nên không bao giờ bị nhầm với nơi bạn đã đến. Công tắc sẽ nhớ lựa chọn của bạn.',
+    'Quốc gia đã lên kế hoạch có sắc tím nên không bao giờ trông như đã đến. Công tắc ghi nhớ lựa chọn của bạn.',
   'help.guide.planned-countries.tip.1':
     'Một quốc gia được tính là đã đến khi chuyến đi tới đó đã bắt đầu. Chuyến đi đang diễn ra cũng được tính. Chuyến đi không có ngày hoàn toàn không nằm trong thống kê.',
-  'help.guide.planned-countries.tip.2': 'Công tắc chỉ có khi bạn có chuyến đi sắp tới.',
+  'help.guide.planned-countries.tip.2': 'Công tắc chỉ đổi những gì quả địa cầu hiển thị, không đổi các con số.',
   // regions
   'help.guide.regions.title': 'Đánh dấu một khu vực',
   'help.guide.regions.goal': 'Đánh dấu cả các bang, tỉnh hoặc quận bạn đã đến, không chỉ quốc gia.',
@@ -444,7 +444,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Chọn tháng và năm nếu bạn đã biết khi nào đi, rồi xác nhận bằng “Thêm vào danh sách nhóm”.',
   'help.guide.bucket-country.result':
-    'Quốc gia hiện với các đường chéo, theo màu mà nó sẽ có sau khi bạn đến đó, và xuất hiện trong tab “Danh sách nhóm” của bảng bên cạnh.',
+    'Quốc gia có sọc chéo màu vàng trên quả địa cầu và xuất hiện trong Danh sách nhóm của khu vực.',
   'help.guide.bucket-country.tip.1':
     'Cũng trong cửa sổ bật lên đó sẽ có “Xóa khỏi danh sách nhóm” khi quốc gia đã nằm trong danh sách.',
   'help.guide.bucket-country.tip.2':
@@ -453,18 +453,19 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Thêm một địa điểm vào danh sách ước muốn',
   'help.guide.bucket-place.goal':
     'Lưu một thành phố, thắng cảnh hoặc địa chỉ bạn muốn đến, kèm tọa độ và ngày dự kiến.',
-  'help.guide.bucket-place.step.1': 'Mở tab “Danh sách nhóm” trong bảng ở dưới cùng.',
-  'help.guide.bucket-place.step.2': 'Nhấn “Thêm địa điểm”.',
+  'help.guide.bucket-place.step.1': 'Mở Danh sách nhóm từ thanh bên phải.',
+  'help.guide.bucket-place.step.2': 'Nhấp Điều ước mới.',
   'help.guide.bucket-place.step.3':
-    'Gõ tên rồi bấm nút tìm kiếm; chọn kết quả khớp để địa điểm có tọa độ. Bạn cũng có thể chỉ gõ tên và bỏ qua bước tìm kiếm.',
-  'help.guide.bucket-place.step.4': 'Nếu muốn, chọn tháng và năm, rồi bấm “Thêm”.',
+    'Ở Đi đâu?, tìm một địa điểm và chọn để điều ước có tọa độ, hoặc chỉ dùng tên mà không có địa điểm.',
+  'help.guide.bucket-place.step.4':
+    'Ở Khi nào?, giữ Một ngày nào đó hoặc chọn tháng và năm, thêm ghi chú nếu muốn rồi nhấp Thêm vào danh sách ước.',
   'help.guide.bucket-place.result':
-    'Địa điểm hiện ở đầu danh sách nhóm của bạn cùng ngày dự kiến. Rê chuột vào để hiện dấu × dùng để xóa.',
+    'Điều ước hiện trong Chưa thực hiện. Mũi tên cho thấy nó trên quả địa cầu, thùng rác xóa nó.',
   'help.guide.bucket-place.tip.1':
     'Dawarich chỉ có thể đánh dấu một điều ước là đã xong sau này nếu điều ước có tọa độ. Nó làm việc này khi các bản ghi của bạn cho thấy bạn đã ở đó.',
   // stats
   'help.guide.stats.title': 'Xem thống kê của bạn',
-  'help.guide.stats.goal': 'Hiểu các con số trong bảng đang đếm gì và không đếm gì.',
+  'help.guide.stats.goal': 'Tìm hiểu các con số ở thanh dưới và thẻ Thống kê đếm gì và không đếm gì.',
   'help.guide.stats.step.1':
     '“Quốc gia” là số quốc gia khác nhau bạn thực sự đã đến. Các quốc gia đã lên kế hoạch hiện bên dưới con số và không được tính vào đó. “Khu vực” đếm các bang và tỉnh bạn đã đến. “Chuyến đi”, “Địa điểm” và “Ngày” là tổng của tất cả chuyến đi. “Thành phố” được tính từ địa chỉ các địa điểm của bạn, nên chỉ là ước tính.',
   'help.guide.stats.step.2':
@@ -480,11 +481,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Dùng Dawarich để biết bạn đã ở những quốc gia nào trong năm qua, rồi thêm các nước bạn xác nhận lên bản đồ.',
   'help.guide.dawarich-countries.step.1':
-    'Khi tiện ích Dawarich đã kết nối, một bảng Dawarich với hai ô sẽ hiện ở cuối bản đồ, bên trái phần thống kê. Nhấn “Quốc gia”.',
+    'Khi tiện ích Dawarich đã kết nối, mở Dawarich từ thanh bên phải và chuyển sang Quốc gia.',
   'help.guide.dawarich-countries.step.2':
-    'Hộp thoại mở ở tab “Quốc gia”. Nhấn “Tìm quốc gia”: TREK đọc các quốc gia và thành phố mà dữ liệu ghi lại của bạn bao phủ trong 12 tháng gần nhất, từng tháng một, nên có thể mất chút thời gian. Mỗi quốc gia mà Atlas của bạn chưa có được liệt kê kèm lá cờ, số thành phố và tên thành phố đầu tiên. Mỗi quốc gia được đánh dấu sẵn. Nhấn vào một hàng để loại quốc gia đó ra.',
-  'help.guide.dawarich-countries.step.3':
-    'Xác nhận bằng nút ở góc dưới bên phải, nút này hiện “Thêm 5 quốc gia” khi năm hàng được tích. Hộp thoại cho biết đã thêm bao nhiêu quốc gia. Khi bạn đóng hộp thoại, bản đồ đã được cập nhật.',
+    'Nhấp Tìm quốc gia. TREK đọc quốc gia và thành phố trong bản ghi 12 tháng qua của bạn, việc này có thể mất chút thời gian, rồi liệt kê đã đánh dấu mọi quốc gia Atlas của bạn chưa có. Nhấp vào một hàng để bỏ qua.',
+  'help.guide.dawarich-countries.step.3': 'Xác nhận bằng nút dưới danh sách. Quả địa cầu cập nhật ngay.',
   'help.guide.dawarich-countries.result':
     'Các quốc gia đã xác nhận được tô màu trên bản đồ và tính vào “Quốc gia”, với nguồn ghi là Dawarich. Những quốc gia bạn tự đánh dấu không thay đổi.',
   'help.guide.dawarich-countries.tip.1':
@@ -496,13 +496,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Xem bạn đã thực sự đến những nơi nào trong danh sách ước muốn, rồi đánh dấu đã đến kèm ngày bạn đến.',
   'help.guide.dawarich-wishes.step.1':
-    'Trong bảng Dawarich ở cuối bản đồ, bên trái phần thống kê, nhấn “Danh sách điều ước”.',
+    'Mở Dawarich từ thanh bên phải và ở lại Danh sách điều ước, hoặc nhấp Đối chiếu với Dawarich trong Danh sách nhóm.',
   'help.guide.dawarich-wishes.step.2':
-    'Hộp thoại mở ở tab “Danh sách điều ước”. Nhấn “Kiểm tra danh sách mong muốn”: TREK dò trong dữ liệu ghi lại của bạn mọi mục có tọa độ. Điều ước bạn đã đạt được liệt kê kèm khoảng cách gần nhất bạn đến được, thời gian bạn ở lại và ngày hôm đó, và được tích sẵn. Mục bạn đã đánh dấu hoàn thành từ trước hiện “Đã đánh dấu hoàn thành”. Dưới danh sách, một ghi chú đếm các mục không có tọa độ và nêu quy tắc: “Một điều ước được tính là đã đạt khi trong vòng 250 m và sau 20 phút tại chỗ.”',
-  'help.guide.dawarich-wishes.step.3':
-    'Xác nhận bằng nút ở góc dưới bên phải, nút này hiện “Đánh dấu 2 mục” khi có hai hàng được chọn. Sau đó đóng hộp thoại và mở tab “Danh sách nhóm” của bảng bên cạnh.',
+    'Nhấp Kiểm tra danh sách mong muốn. Mỗi điều ước có tọa độ mà bạn đã đến được liệt kê và đánh dấu kèm khoảng cách, thời gian ở và ngày. Điều ước được tính trong vòng 250 m và sau 20 phút tại chỗ.',
+  'help.guide.dawarich-wishes.step.3': 'Xác nhận bằng nút dưới danh sách, rồi mở Danh sách nhóm.',
   'help.guide.dawarich-wishes.result':
-    'Mỗi điều ước có một dấu tích xanh lá kèm ngày lưu trú, không phải ngày hôm nay. Chú giải của dấu ghi “Được đánh dấu từ các bản ghi Dawarich của bạn”. Bấm vào ngày để hoàn tác.',
+    'Mỗi điều ước chuyển sang Đã thành hiện thực với ngày lưu lại. Hoàn tác bên cạnh bỏ dấu.',
   'help.guide.dawarich-wishes.tip.1':
     'Chỉ đi ngang qua thì không được tính: bạn phải ở gần địa điểm và ở lại đó một thời gian. Nếu có nhiều lần lưu lại đủ điều kiện, TREK dùng lần dài nhất. Điều ước không có tọa độ thì không kiểm tra được, nên hãy thêm địa điểm qua ô tìm kiếm trong “Thêm địa điểm” chứ đừng chỉ nhập tên.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4519,10 +4518,10 @@ const help: TranslationStrings = {
     'Mở “Kỳ nghỉ” sau khi có người mời bạn. Hộp thoại “Yêu cầu kết hợp” tự mở ra.',
   'help.guide.log-for-partner.step.1': 'Trong thẻ “Người”, nhấp vào tên người đó. Dấu tích cho biết họ đã được chọn.',
   'help.guide.dissolve-fusion.step.1': 'Mở “Cài đặt”.',
-  'help.guide.country-places.step.2': 'Nhấp vào huy hiệu “Địa điểm” trong thẻ, huy hiệu có biểu tượng ghim.',
+  'help.guide.country-places.step.2': 'Cuộn tới các địa điểm, được nhóm theo chuyến đi.',
   'help.guide.search-place.tip.2': 'Nếu vùng đã được đánh dấu, cửa sổ bật lên sẽ hỏi bạn có muốn bỏ đánh dấu không.',
   'help.guide.tour-activity-stats.step.4':
-    'Các huy hiệu bên phải cho biết số liệu được tính dựa trên gì: “Dự kiến” cho các chuyến được tính theo kế hoạch chuyến đi, “Đã ghi” cho các chuyến có vệt hành trình thực tế được liên kết. “Sắp tới”, “Không có ngày” và “Không có ngày” đếm các chuyến chưa được tính vào. Biểu tượng i giải thích quy tắc.',
+    'Huy hiệu dưới quãng đường cho biết tổng lấy từ kế hoạch của bạn (Theo kế hoạch) hay từ tuyến đã liên kết (Đã ghi). Huy hiệu phía dưới đếm các chuyến chưa được tính. Chữ i giải thích quy tắc.',
   'help.guide.move-to-list.step.2':
     'Nhấp “Sao chép vào danh sách” để vẫn giữ chúng ở đây, hoặc “Chuyển vào danh sách” để gỡ chúng khỏi danh sách này.',
   'help.guide.accept-list-invite.title': 'Chấp nhận lời mời vào một danh sách',
@@ -5922,9 +5921,8 @@ const help: TranslationStrings = {
   'help.guide.dissolve-fusion.tip.2':
     'Nếu chỉ muốn cho ai đó xem các ngày của bạn, hãy chia sẻ lịch của bạn thay vào đó.',
   'help.guide.country-details.tip.2':
-    'Bấm huy hiệu “Địa điểm” để xem mọi địa điểm được tính cho quốc gia đó, nhóm theo chuyến đi.',
-  'help.guide.country-places.tip.2':
-    'Huy hiệu chỉ hiện khi quốc gia có địa điểm riêng. Quốc gia bạn chỉ đánh dấu thủ công thì không có.',
+    'Chuyến đi không có địa điểm trong quốc gia, ví dụ một chuyến bay, hiện thành nhãn phía trên các địa điểm.',
+  'help.guide.country-places.tip.2': 'Quốc gia bạn chỉ tự đánh dấu thì không có địa điểm riêng.',
   'help.guide.tour-activity-stats.goal':
     'Xem quãng đường, tổng độ cao leo và số chuyến tham quan bạn đã đi trên tất cả chuyến đi, theo khoảng thời gian và loại bạn chọn, và loại những chuyến không diễn ra.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6303,8 +6301,7 @@ const help: TranslationStrings = {
     'Sau này, một trong hai người đều có thể hòa tan việc kết hợp, và các mục của bạn vẫn được giữ nguyên.',
   'help.guide.log-for-partner.tip.2': 'Họ thấy thay đổi ngay lập tức, và hàng “Quyền lợi” của họ cũng cập nhật ngay.',
   'help.guide.country-places.title': 'Xem mọi địa điểm trong một quốc gia',
-  'help.guide.tour-activity-stats.step.1':
-    'Trong bảng ở cuối bản đồ, mở tab “Chuyến tham quan”, nằm cạnh “Thống kê” và “Danh sách nhóm”.',
+  'help.guide.tour-activity-stats.step.1': 'Mở Chuyến tham quan từ thanh bên phải.',
   'help.guide.tour-activity-stats.tip.2':
     'Hãy liên kết lộ trình bạn thực sự đã đi bằng “Thêm lộ trình thực tế” trong phần chi tiết của chuyến tham quan, và các số liệu đã ghi sẽ thay cho số liệu dự kiến ở đây. Chuyến tham quan được lên kế hoạch trên nhiều ngày chỉ được tính một lần.',
   'help.ctx.collections.bullet.7':
@@ -6688,7 +6685,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '“Thêm vào danh sách nhóm” cũng dùng được cho một vùng. Vùng đó hiện với cùng kiểu gạch chéo như một quốc gia trong danh sách nhóm của bạn.',
   'help.guide.tour-activity-stats.step.2':
-    'Chọn khoảng thời gian và loại bằng hai nút ở bên trái. “Khoảng thời gian” có “Mọi lúc”, “Năm nay”, “12 tháng qua” và từng năm trước đó mà bạn có chuyến tham quan; “Loại” thu hẹp số liệu về một loại chuyến tham quan, hoặc “Tất cả loại”.',
+    'Chọn khoảng thời gian và loại bằng hai nút phía trên: Mọi lúc, Năm nay, 12 tháng qua hoặc một năm trước, và một loại hoặc Tất cả loại.',
   'help.guide.tour-activity-stats.tip.3':
     'Ngày có ghi tên người tham gia chỉ tính cho những người đó; ngày không ghi tên ai thì tính cho mọi người trong chuyến đi. Tab này tải dữ liệu trực tiếp nên cần có kết nối internet.',
   'help.guide.move-to-list.goal':
@@ -7085,9 +7082,9 @@ const help: TranslationStrings = {
     'Nhập một ngày nghỉ cho người đã kết hợp vào kế hoạch của bạn, ví dụ khi họ nhờ bạn.',
   'help.guide.dissolve-fusion.goal': 'Tách một kế hoạch đã kết hợp trở lại thành các kế hoạch riêng.',
   'help.guide.country-places.step.1':
-    'Tìm một quốc gia bạn đã đến và chọn nó. Thẻ của quốc gia hiện trong bảng ở phía dưới.',
+    'Tìm một quốc gia bạn đã đến rồi chọn, hoặc nhấp vào nó trên quả địa cầu. Chi tiết mở ra.',
   'help.guide.tour-activity-stats.step.3':
-    'Xem các con số: quãng đường, kèm số chuyến tham quan ở góc, rồi “Tổng độ cao leo lên” và “Tổng độ cao đi xuống”. Với “Tất cả loại”, ba loại bạn đi nhiều nhất được liệt kê tiếp theo, mỗi loại kèm số lượng và quãng đường.',
+    'Đọc các con số: quãng đường, rồi Chuyến tham quan, Tổng độ cao leo lên và Tổng độ cao đi xuống. Với Tất cả loại, Theo loại liệt kê từng loại với số lượng và quãng đường.',
   'help.guide.move-to-list.step.1': 'Bấm biểu tượng ô đánh dấu, “Chọn”, trong hàng bộ lọc và đánh dấu các địa điểm.',
   'help.guide.tour-collection-add-to-trip.step.2':
     'Ở “Vào chuyến đi”, chọn chuyến đi. Chuyến đi mà bạn không được thêm chuyến tham quan vào sẽ bị làm mờ.',

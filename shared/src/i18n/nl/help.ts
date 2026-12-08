@@ -373,19 +373,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas', // same-as-en
   'help.ctx.atlas.summary':
-    "Atlas toont op een wereldkaart waar je bent geweest: elk land waar je met een reis bent geweest, is ingekleurd, en landen waar je was voordat je TREK gebruikte, voeg je zelf toe. Zoom in om regio's te zien, houd een bucketlist bij van plekken die je nog wilt zien, en bekijk je cijfers in het glazen paneel onderaan.",
+    'Atlas laat op een wereldbol zien waar je bent geweest: elk land waar een reis je bracht is ingekleurd, en landen van voor TREK voeg je met de hand toe. Zoom in voor regio’s, houd een bucketlist bij, verzamel badges en lees je cijfers in de balk onderaan.',
   'help.ctx.atlas.bullet.1':
-    'De kaart: elk bezocht land heeft een eigen, vaste kleur, geplande landen hebben een gestippelde rand, landen op je bucketlist zijn diagonaal gearceerd en alle andere landen zijn grijs. Beweeg de muis over een land om de reizen, plekken en het eerste en laatste bezoek te zien.',
+    'De wereldbol: elk bezocht land houdt zijn eigen kleur, geplande landen zijn violet getint en landen op de bucketlist hebben gele arcering. Beweeg over een land voor zijn reizen, plekken en bezoeken; klik erop om het te openen.',
   'help.ctx.atlas.bullet.2':
-    'Zoeken bovenaan: typ een land of een plaats. Bij een land waar je nog niet bent geweest, opent een pop-up. Bij een land waar je wel bent geweest, verschijnt de kaart ervan in het paneel. Kies je een plaats, dan opent de kaart de regio ervan, zodat je die kunt markeren.',
+    'Het zoekveld bovenaan vindt landen, regio’s en plekken. Een land waar je nog niet was biedt Markeren als bezocht en Aan bucket list toevoegen; een bezocht land opent zijn details met reizen en plekken. Een plek opent zijn regio zodat je die kunt markeren.',
   'help.ctx.atlas.bullet.3':
-    '‘Geplande landen tonen’, rechtsboven: toont de landen van je komende reizen. De schakelaar verschijnt alleen als je zulke reizen hebt.',
+    'Lagen, rechtsboven: geplande landen, regio’s in plaats van landen en je vluchten tonen, en de wereldbol kleuren op land, status of jaar.',
   'help.ctx.atlas.bullet.4':
-    "Paneel onderaan: het tabblad ‘Statistieken’ met landen (de geplande ernaast), regio's, reizen, plaatsen, steden, dagen, continenten, je reeks en de reizen van dit jaar; het tabblad ‘Bucketlist’ met de plekken die je nog wilt bezoeken; met de add-on Tochten ook een tabblad ‘Tochten’ met de afstand en de hoogtemeters van de tochten die je hebt gemaakt.",
+    'De balk rechts opent het Atlas-paneel: Statistieken, Badges, Bucketlist en, met hun add-ons, Dawarich en Tochten. Reizigers toont een ranglijst van iedereen op deze instantie.',
   'help.ctx.atlas.bullet.5':
-    "Regio's: zoom je ver in, dan toont de kaart staten en provincies. Klik erop om ze te markeren, de markering weg te halen of ze op de bucketlist te zetten.",
+    'De balk onderaan toont je belangrijkste cijfers; een klik opent het bijbehorende tabblad. Het aantal jaren opent een tijdschuif die de landen kleurt in de volgorde waarin je ze bereikte.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: is de add-on gekoppeld, dan staat links van de statistieken een paneel dat wensen als bereikt markeert en landen uit je opnames toevoegt. Dat gebeurt pas nadat je hebt bevestigd.',
+    'Klik bij Reizigers op iemand om zijn kaart over de jouwe te leggen. Zichtbaar voor andere reizigers haalt je uit de ranglijst, en een beheerder kan de ranglijst voor iedereen uitzetten onder Beheer, Add-ons.',
   // mark-country
   'help.guide.mark-country.title': 'Een land als bezocht markeren',
   'help.guide.mark-country.goal':
@@ -408,29 +408,28 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Bevestig met Verwijderen.',
   'help.guide.unmark-country.result': 'Het land wordt weer grijs en telt niet meer mee.',
   'help.guide.unmark-country.tip.1':
-    'Op deze manier kun je alleen landen verwijderen die je zelf hebt gemarkeerd. Een land met reizen of plekken blijft gemarkeerd tot die reizen of plekken zijn verwijderd. Bij een land dat je zelf hebt gemarkeerd, staat Verwijderen ook op de detailkaart in het paneel.',
+    'Alleen landen die je met de hand markeerde kun je verwijderen. Een land met reizen of plekken blijft tot die weg zijn. Verwijderen staat ook onderaan zijn details.',
   // country-details
   'help.guide.country-details.title': 'Zien wat je in een land hebt gedaan',
   'help.guide.country-details.goal': 'Open een bezocht land en ga naar de reizen waarmee je er was.',
   'help.guide.country-details.step.1': 'Typ een land waar je bent geweest in het zoekvak bovenaan de kaart.',
   'help.guide.country-details.step.2':
-    "Kies het land. De kaart gaat erheen, en in het paneel onderaan verschijnt een kaart met de vlag van het land, badges voor de plaatsen, reizen en bezochte regio's, en een chip voor elk van de eerste drie reizen.",
-  'help.guide.country-details.result': 'Klik op een reis om die in de planner te openen.',
+    'Kies het. De wereldbol draait naar het land en de details openen met de vlag, de reizen en plekken en jouw regio’s daar.',
+  'help.guide.country-details.result': 'Klik op een plek of een reis om die reis in de planner te openen.',
   'help.guide.country-details.tip.1':
     'Ga je op de kaart met de muis over het land, dan zie je dezelfde cijfers, plus je eerste en laatste bezoek.',
   // planned-countries
   'help.guide.planned-countries.title': 'Landen tonen waar je nog heen gaat',
   'help.guide.planned-countries.goal':
     'Toon de landen van je komende reizen op de kaart zonder dat ze als bezocht meetellen.',
-  'help.guide.planned-countries.step.1':
-    'Zet rechtsboven ‘Geplande landen tonen’ aan. Het getal ernaast geeft aan hoeveel geplande landen er zijn.',
+  'help.guide.planned-countries.step.1': 'Open Lagen rechtsboven en zet Geplande landen tonen aan.',
   'help.guide.planned-countries.step.2':
-    'Zoek een gepland land en kies het: in het paneel staat Gepland, en de tooltip op de kaart toont wanneer je gaat.',
+    'Klik op een gepland land: de details zeggen Gepland en tonen de reis die je erheen brengt.',
   'help.guide.planned-countries.result':
-    'Geplande landen krijgen een gestippelde rand, zodat je ze nooit verwart met landen waar je al bent geweest. De schakelaar onthoudt je keuze.',
+    'Geplande landen zijn violet getint en lijken nooit al bezocht. De schakelaar onthoudt je keuze.',
   'help.guide.planned-countries.tip.1':
     'Een land telt als bezocht zodra de reis erheen is begonnen. Een reis die nog bezig is, telt ook mee. Reizen zonder data tellen helemaal niet mee in de statistieken.',
-  'help.guide.planned-countries.tip.2': 'De schakelaar is er alleen als je komende reizen hebt.',
+  'help.guide.planned-countries.tip.2': 'De schakelaar verandert alleen wat de wereldbol toont, niet je cijfers.',
   // regions
   'help.guide.regions.title': 'Een regio markeren',
   'help.guide.regions.goal':
@@ -468,7 +467,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Kies een maand en jaar als je al weet wanneer, en bevestig met ‘Aan bucket list toevoegen’.',
   'help.guide.bucket-country.result':
-    'Het land krijgt schuine strepen in de kleur die het krijgt zodra je er bent geweest, en het staat in het tabblad Bucketlist van het paneel.',
+    'Het land krijgt gele arcering op de wereldbol en staat in de Bucketlist van het paneel.',
   'help.guide.bucket-country.tip.1':
     "Staat het land op de lijst, dan vind je in dezelfde pop-up 'Uit bucket list verwijderen'.",
   'help.guide.bucket-country.tip.2':
@@ -477,18 +476,20 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Een plek op je bucketlist zetten',
   'help.guide.bucket-place.goal':
     'Bewaar een stad, bezienswaardigheid of adres dat je wilt bezoeken, met coördinaten en een streefdatum.',
-  'help.guide.bucket-place.step.1': 'Open in het paneel onderaan het tabblad Bucketlist.',
-  'help.guide.bucket-place.step.2': 'Klik op ‘Plaats toevoegen’.',
+  'help.guide.bucket-place.step.1': 'Open Bucketlist in de balk rechts.',
+  'help.guide.bucket-place.step.2': 'Klik op Nieuwe wens.',
   'help.guide.bucket-place.step.3':
-    'Typ de naam en klik op de zoekknop; kies de juiste treffer, dan krijgt de plek coördinaten. Je kunt ook alleen een naam typen en het zoeken overslaan.',
-  'help.guide.bucket-place.step.4': 'Kies eventueel een maand en een jaar en klik op Toevoegen.',
+    'Zoek onder Waarheen? een plek en kies die zodat de wens coördinaten krijgt, of gebruik alleen de naam zonder plek.',
+  'help.guide.bucket-place.step.4':
+    'Laat onder Wanneer? Ooit staan of kies maand en jaar, voeg zo nodig een notitie toe en klik op Op de verlanglijst.',
   'help.guide.bucket-place.result':
-    'De plaats staat bovenaan je bucketlist met de streefdatum. Ga er met de muis overheen om het × te zien waarmee je hem verwijdert.',
+    'De wens verschijnt onder Nog open. De pijl toont hem op de wereldbol, de prullenbak verwijdert hem.',
   'help.guide.bucket-place.tip.1':
     'Dawarich kan een wens later alleen afvinken als die coördinaten heeft. Dat gebeurt zodra je opnames laten zien dat je er bent geweest.',
   // stats
   'help.guide.stats.title': 'Je statistieken bekijken',
-  'help.guide.stats.goal': 'Ontdek wat de getallen in het paneel tellen, en wat niet.',
+  'help.guide.stats.goal':
+    'Begrijp wat de cijfers in de balk onderaan en het tabblad Statistieken tellen, en wat niet.',
   'help.guide.stats.step.1':
     "‘Landen’ is het aantal verschillende landen waar je echt bent geweest. Geplande landen staan onder het getal en tellen niet mee. ‘Regio's’ telt de staten en provincies waar je bent geweest. ‘Reizen’, ‘Plaatsen’ en ‘Dagen’ zijn totalen over al je reizen. ‘Steden’ wordt berekend uit de adressen van je plaatsen en is dus een schatting.",
   'help.guide.stats.step.2':
@@ -504,11 +505,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Zoek met Dawarich uit in welke landen je het afgelopen jaar bent geweest en zet de landen die je bevestigt op de kaart.',
   'help.guide.dawarich-countries.step.1':
-    'Is de add-on Dawarich gekoppeld, dan verschijnt onder aan de kaart, links van de statistieken, een Dawarich-paneel met twee tegels. Klik op Landen.',
+    'Open met de Dawarich-add-on gekoppeld Dawarich in de balk rechts en ga naar Landen.',
   'help.guide.dawarich-countries.step.2':
-    'Het venster opent op het tabblad Landen. Klik op ‘Naar landen zoeken’: TREK leest maand voor maand de landen en steden uit je opnames van de afgelopen 12 maanden, dus dat kan even duren. Elk land dat nog niet in je Atlas staat, verschijnt in de lijst met de vlag, het aantal steden en de naam van de eerste stad. Elk land is standaard aangevinkt. Klik op een rij om het land over te slaan.',
-  'help.guide.dawarich-countries.step.3':
-    'Bevestig met de knop rechtsonder. Zijn er vijf rijen aangevinkt, dan staat daar ‘5 landen toevoegen’. Het venster laat zien hoeveel landen er zijn toegevoegd. Sluit je het, dan is de kaart al bijgewerkt.',
+    'Klik op Naar landen zoeken. TREK leest de landen en steden uit je opnames van de afgelopen 12 maanden, wat even kan duren, en toont aangevinkt elk land dat je Atlas nog niet heeft. Klik op een rij om die over te slaan.',
+  'help.guide.dawarich-countries.step.3': 'Bevestig met de knop onder de lijst. De wereldbol is meteen bijgewerkt.',
   'help.guide.dawarich-countries.result':
     'De bevestigde landen worden ingekleurd op de kaart en tellen mee bij Landen, met Dawarich als bron. De landen die je zelf hebt gemarkeerd, blijven zoals ze zijn.',
   'help.guide.dawarich-countries.tip.1':
@@ -520,13 +520,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Ontdek welke plekken op je bucketlist je echt hebt bereikt, en markeer ze als bereikt met de datum waarop je er was.',
   'help.guide.dawarich-wishes.step.1':
-    'Klik in het Dawarich-paneel onder aan de kaart, links van de statistieken, op Wensenlijst.',
+    'Open Dawarich in de balk rechts en blijf op Wensenlijst, of klik in de Bucketlist op Afstemmen met Dawarich.',
   'help.guide.dawarich-wishes.step.2':
-    'Het venster opent op het tabblad Wensenlijst. Klik op ‘Wensenlijst controleren’: TREK zoekt in je opnames naar elk item met coördinaten. Een wens die je hebt bereikt, staat in de lijst met hoe dichtbij je kwam, hoe lang je bleef en op welke dag, en is standaard aangevinkt. Bij een wens die je al had afgevinkt, staat ‘Al afgevinkt’. Onder de lijst staat hoeveel items geen coördinaten hebben, en ook de regel: een wens telt als bereikt binnen 250 m en na 20 minuten ter plaatse.',
-  'help.guide.dawarich-wishes.step.3':
-    "Bevestig met de knop rechtsonder; als er twee rijen zijn aangevinkt, staat daar '2 afvinken'. Sluit daarna het venster en open het tabblad Bucketlist in het paneel ernaast.",
+    'Klik op Wensenlijst controleren. Elke wens met coördinaten die je bereikte staat aangevinkt, met afstand, verblijfsduur en dag. Een wens telt binnen 250 m en na 20 minuten ter plaatse.',
+  'help.guide.dawarich-wishes.step.3': 'Bevestig met de knop onder de lijst en open dan Bucketlist.',
   'help.guide.dawarich-wishes.result':
-    "Elke wens krijgt een groen vinkje met de datum van het verblijf, niet die van vandaag. In de tooltip staat 'Afgevinkt op basis van je Dawarich-opnames'. Klik op de datum om dit ongedaan te maken.",
+    'Elke wens gaat naar Vervuld met de datum van het verblijf. Ongedaan maken ernaast haalt het vinkje weg.',
   'help.guide.dawarich-wishes.tip.1':
     "Voorbijrijden telt niet: je moet dicht bij de plek zijn en er een tijdje blijven. Komen meerdere verblijven in aanmerking, dan telt het langste. Een wens zonder coördinaten kan niet worden gecontroleerd, dus voeg plekken toe via de zoekfunctie in 'Plaats toevoegen', niet alleen met een naam.",
   'help.guide.dawarich-wishes.tip.2':
@@ -4619,10 +4618,10 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     'Klik in de kaart ‘Personen’ op de naam van de persoon. Een vinkje geeft aan dat die geselecteerd is.',
   'help.guide.dissolve-fusion.step.1': 'Open Instellingen.',
-  'help.guide.country-places.step.2': 'Klik in de kaart op de badge ‘Plaatsen’, die met de speld.',
+  'help.guide.country-places.step.2': 'Scroll naar de plekken, gegroepeerd per reis.',
   'help.guide.search-place.tip.2': 'Is de regio al gemarkeerd, dan vraagt de pop-up of je hem juist wilt verwijderen.',
   'help.guide.tour-activity-stats.step.4':
-    'De badges rechts laten zien waarop de totalen gebaseerd zijn: ‘Gepland’ voor tochten die met je reisplanning worden meegeteld, ‘Opgenomen’ voor tochten met een gekoppelde echte track. ‘Nog te gaan’, ‘Zonder dag’ en ‘Geen datum’ tellen de tochten die nog niet zijn meegenomen. De i legt de regel uit.',
+    'De badges onder de afstand zeggen of de sommen uit je planning komen (Gepland) of uit gekoppelde tracks (Opgenomen). De badges onderaan tellen de tochten die nog niet meetellen. De i legt de regel uit.',
   'help.guide.move-to-list.step.2':
     'Klik op ‘Naar lijst dupliceren’ om ze hier ook te houden, of op ‘Naar lijst verplaatsen’ om ze van deze lijst te halen.',
   'help.guide.accept-list-invite.title': 'Uitnodiging voor een lijst accepteren',
@@ -6052,9 +6051,8 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.1': '‘Halve dag’ en ‘Compensatie’ werken ook voor de geselecteerde persoon.',
   'help.guide.dissolve-fusion.tip.2': 'Wil je iemand alleen je dagen laten zien? Deel dan je agenda.',
   'help.guide.country-details.tip.2':
-    'Klik op de badge ‘Plaatsen’ om alle plaatsen te zien die voor het land meetellen, gegroepeerd per reis.',
-  'help.guide.country-places.tip.2':
-    'De badge verschijnt alleen als het land eigen plaatsen heeft. Een land dat je alleen handmatig hebt gemarkeerd, heeft er geen.',
+    'Een reis zonder plek in het land, zoals een vlucht, staat als label boven de plekken.',
+  'help.guide.country-places.tip.2': 'Een land dat je alleen met de hand markeerde heeft geen eigen plekken.',
   'help.guide.tour-activity-stats.goal':
     'Bekijk de afstand, het aantal hoogtemeters en het aantal tochten van al je reizen samen, per periode en soort, en laat een tocht weg die niet is doorgegaan.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6441,8 +6439,7 @@ const help: TranslationStrings = {
     'Jullie kunnen de fusie allebei later weer opheffen. Je dagen blijven dan bewaard.',
   'help.guide.log-for-partner.tip.2': 'De ander ziet de wijziging meteen, en de rij Recht wordt direct bijgewerkt.',
   'help.guide.country-places.title': 'Alle plaatsen in een land bekijken',
-  'help.guide.tour-activity-stats.step.1':
-    'Open in het paneel onderaan de kaart het tabblad Tochten, naast Statistieken en Bucketlist.',
+  'help.guide.tour-activity-stats.step.1': 'Open Tochten in de balk rechts.',
   'help.guide.tour-activity-stats.tip.2':
     'Koppel de route die je echt hebt afgelegd via ‘Werkelijke track toevoegen’ in de details van de tocht. De opgenomen waarden vervangen hier dan de geplande. Een tocht die over meerdere dagen is gepland, telt één keer mee.',
   'help.ctx.collections.bullet.7':
@@ -6831,7 +6828,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '‘Aan bucket list toevoegen’ werkt ook voor een regio. De regio krijgt dan dezelfde arcering als een land op je bucketlist.',
   'help.guide.tour-activity-stats.step.2':
-    'Kies met de twee labels links een periode en een soort. Bij Periode kies je uit Altijd, Dit jaar, Afgelopen 12 maanden en elk eerder jaar waarin je tochten hebt. Met Type beperk je de cijfers tot één soort tocht, of kies je Alle typen.',
+    'Kies periode en soort met de twee knoppen bovenaan: Altijd, Dit jaar, Afgelopen 12 maanden of een eerder jaar, en één soort of Alle soorten.',
   'help.guide.tour-activity-stats.tip.3':
     'Een dag met deelnemers telt alleen voor die deelnemers. Een dag zonder deelnemers telt voor iedereen in de reis. Het tabblad laadt actuele gegevens en heeft een internetverbinding nodig.',
   'help.guide.move-to-list.goal':
@@ -7230,9 +7227,9 @@ const help: TranslationStrings = {
     'Voer een vrije dag in voor iemand met wie je planning is samengevoegd, bijvoorbeeld als die persoon je dat vraagt.',
   'help.guide.dissolve-fusion.goal': 'Splits een samengevoegde planning weer op in aparte planningen.',
   'help.guide.country-places.step.1':
-    'Zoek een land dat je hebt bezocht en kies het. De kaart van het land verschijnt in het paneel onderaan.',
+    'Zoek een land waar je was en kies het, of klik erop op de wereldbol. De details openen.',
   'help.guide.tour-activity-stats.step.3':
-    'Bekijk de cijfers: de afstand, met het aantal tochten in de hoek, en daarna Hoogtemeters omhoog en Hoogtemeters omlaag. Bij Alle typen zie je daarna de drie soorten die je het vaakst hebt gedaan, elk met aantal en afstand.',
+    'Lees de cijfers: de afstand, dan Tochten, Hoogtemeters omhoog en Hoogtemeters omlaag. Bij Alle soorten noemt Op type elke soort met aantal en afstand.',
   'help.guide.move-to-list.step.1':
     'Klik in de filterrij op het pictogram met het vinkje, ‘Kiezen’, en vink de plaatsen aan.',
   'help.guide.tour-collection-add-to-trip.step.2':

@@ -376,19 +376,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas muestra en un mapa del mundo los lugares por los que has viajado: cada país al que te ha llevado un viaje aparece coloreado, y puedes añadir a mano los países que visitaste antes de usar TREK. Acerca el mapa para ver las regiones, guarda una lista de deseos con los lugares que aún quieres conocer y consulta tus cifras en el panel translúcido de abajo.',
+    'Atlas muestra en un globo dónde has viajado: cada país al que te llevó un viaje aparece coloreado, y puedes añadir a mano los países que visitaste antes de TREK. Acerca la vista para ver regiones, lleva una lista de deseos, consigue insignias y lee tus cifras en la barra inferior.',
   'help.ctx.atlas.bullet.1':
-    'El mapa: cada país visitado tiene su propio color fijo, los países planeados tienen un contorno discontinuo, los de la lista de deseos tienen rayas diagonales y el resto aparece en gris. Pasa el cursor por un país para ver sus viajes, sus lugares y tu primera y última visita.',
+    'El globo: cada país visitado conserva su propio color, los países planeados se tiñen de violeta y los de la lista de deseos llevan rayas amarillas. Pasa el puntero por un país para ver sus viajes, lugares y visitas; haz clic para abrirlo.',
   'help.ctx.atlas.bullet.2':
-    'Búsqueda, arriba: escribe un país o un lugar. Si no has estado en el país, se abre su ventana emergente. Si has estado, aparece su tarjeta en el panel. Si eliges un lugar, el mapa abre su región para que puedas marcarla.',
+    'La búsqueda de arriba encuentra países, regiones y lugares. Un país en el que no has estado ofrece Marcar como visitado y Añadir a lista de deseos; uno visitado abre sus detalles con viajes y lugares. Un lugar abre su región para que puedas marcarla.',
   'help.ctx.atlas.bullet.3':
-    '«Mostrar países planeados», arriba a la derecha: muestra los países de tus próximos viajes. El interruptor solo aparece si tienes alguno.',
+    'Capas, arriba a la derecha: mostrar países planeados, regiones en lugar de países y tus vuelos, y colorear el globo por país, estado o año.',
   'help.ctx.atlas.bullet.4':
-    'Panel inferior: la pestaña «Estadísticas» con los países (y a su lado los planeados), regiones, viajes, lugares, ciudades, días, continentes, tu racha y los viajes de este año; la pestaña «Lista de deseos» con los lugares que aún quieres visitar; y, con el complemento «Excursiones», una pestaña «Excursiones» con la distancia y el desnivel de las excursiones que has hecho.',
+    'La barra de la derecha abre el panel del Atlas: Estadísticas, Insignias, Lista de deseos y, con sus complementos, Dawarich y Excursiones. Viajeros muestra una clasificación de todos en esta instancia.',
   'help.ctx.atlas.bullet.5':
-    'Regiones: al acercar mucho el zoom, el mapa muestra estados y provincias. Haz clic en uno para marcarlo, desmarcarlo o añadirlo a la lista de deseos.',
+    'La barra inferior muestra tus cifras principales; un clic abre su pestaña. El número de años abre un control de tiempo que colorea los países en el orden en que llegaste a ellos.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: con el complemento conectado, un panel a la izquierda de las estadísticas marca deseos como cumplidos y añade países a partir de tus grabaciones. Solo lo hace después de que lo confirmes.',
+    'En Viajeros, haz clic en alguien para superponer su mapa al tuyo. Visible para otros viajeros te saca de la clasificación, y un administrador puede desactivarla para todos en Admin, Complementos.',
   // mark-country
   'help.guide.mark-country.title': 'Marcar un país como visitado',
   'help.guide.mark-country.goal':
@@ -411,30 +411,29 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Confirma con Eliminar.',
   'help.guide.unmark-country.result': 'El país vuelve a aparecer en gris y deja de contarse.',
   'help.guide.unmark-country.tip.1':
-    'Así solo se pueden quitar los países que marcaste a mano. Un país con viajes o lugares sigue marcado hasta que se quiten esos viajes o lugares. En un país marcado a mano, Eliminar también está en su tarjeta de detalle del panel.',
+    'Solo se pueden quitar los países marcados a mano. Un país con viajes o lugares sigue marcado hasta que se eliminen. Eliminar también está abajo en sus detalles.',
   // country-details
   'help.guide.country-details.title': 'Ver lo que hiciste en un país',
   'help.guide.country-details.goal': 'Abre un país visitado y ve directamente a los viajes que te llevaron allí.',
   'help.guide.country-details.step.1':
     'Escribe un país que hayas visitado en el cuadro de búsqueda de la parte superior del mapa.',
   'help.guide.country-details.step.2':
-    'Elígelo. El mapa se desplaza hasta allí y aparece una tarjeta en el panel inferior. La tarjeta muestra la bandera del país, insignias con sus lugares, viajes y regiones visitadas, y una etiqueta para cada uno de sus tres primeros viajes.',
-  'help.guide.country-details.result': 'Haz clic en la etiqueta de un viaje para abrirlo en el planificador.',
+    'Elígelo. El globo gira hacia el país y se abren sus detalles con la bandera, sus viajes y lugares y tus regiones allí.',
+  'help.guide.country-details.result': 'Haz clic en un lugar o un viaje para abrir ese viaje en el planificador.',
   'help.guide.country-details.tip.1':
     'Al pasar el ratón por el país en el mapa ves las mismas cifras, además de la primera y la última visita.',
   // planned-countries
   'help.guide.planned-countries.title': 'Mostrar los países a los que vas a ir',
   'help.guide.planned-countries.goal':
     'Muestra en el mapa los países de tus próximos viajes sin contarlos como visitados.',
-  'help.guide.planned-countries.step.1':
-    'Activa «Mostrar países planeados», arriba a la derecha. El número de al lado indica cuántos países planeados hay.',
+  'help.guide.planned-countries.step.1': 'Abre Capas, arriba a la derecha, y activa Mostrar países planeados.',
   'help.guide.planned-countries.step.2':
-    'Busca un país planeado y elígelo: el panel indica «Planeado» y la descripción emergente del mapa muestra cuándo vas.',
+    'Haz clic en un país planeado: sus detalles dicen Planeado y muestran el viaje que te lleva allí.',
   'help.guide.planned-countries.result':
-    'Los países planeados aparecen con un contorno discontinuo, así nunca se confunden con los que ya has visitado. El interruptor recuerda tu elección.',
+    'Los países planeados se tiñen de violeta y nunca parecen ya visitados. El interruptor recuerda tu elección.',
   'help.guide.planned-countries.tip.1':
     'Un país cuenta como visitado en cuanto empieza el viaje a ese país. Los viajes en curso también cuentan. Los viajes sin fechas no entran en las estadísticas.',
-  'help.guide.planned-countries.tip.2': 'El interruptor solo aparece si tienes viajes próximos.',
+  'help.guide.planned-countries.tip.2': 'El interruptor solo cambia lo que muestra el globo, no tus cifras.',
   // regions
   'help.guide.regions.title': 'Marcar una región',
   'help.guide.regions.goal': 'Marca los estados, provincias o prefecturas en los que has estado, no solo los países.',
@@ -471,7 +470,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Elige un mes y un año si ya sabes cuándo, y confirma con «Añadir a lista de deseos».',
   'help.guide.bucket-country.result':
-    'El país aparece con rayas diagonales del color que tendrá cuando lo visites, y se añade a la pestaña «Lista de deseos» del panel.',
+    'El país recibe rayas amarillas en el globo y aparece en la Lista de deseos del panel.',
   'help.guide.bucket-country.tip.1':
     'Cuando el país ya está en la lista, la misma ventana ofrece «Quitar de la lista de deseos».',
   'help.guide.bucket-country.tip.2':
@@ -480,18 +479,20 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Añadir un lugar a la lista de deseos',
   'help.guide.bucket-place.goal':
     'Guarda una ciudad, un monumento o una dirección que quieras visitar, con sus coordenadas y una fecha objetivo.',
-  'help.guide.bucket-place.step.1': 'Abre la pestaña «Lista de deseos» en el panel inferior.',
-  'help.guide.bucket-place.step.2': 'Haz clic en «Añadir lugar».',
+  'help.guide.bucket-place.step.1': 'Abre Lista de deseos en la barra de la derecha.',
+  'help.guide.bucket-place.step.2': 'Haz clic en Nuevo deseo.',
   'help.guide.bucket-place.step.3':
-    'Escribe el nombre y pulsa el botón de búsqueda; elige el resultado correcto para que el lugar tenga coordenadas. También puedes escribir solo el nombre y saltarte la búsqueda.',
-  'help.guide.bucket-place.step.4': 'Si quieres, elige un mes y un año, y haz clic en «Añadir».',
+    'En ¿A dónde?, busca un lugar y elígelo para que el deseo tenga coordenadas, o usa solo el nombre sin lugar.',
+  'help.guide.bucket-place.step.4':
+    'En ¿Cuándo?, deja Algún día o elige mes y año, añade una nota si quieres y haz clic en Añadir a la lista de deseos.',
   'help.guide.bucket-place.result':
-    'El lugar aparece arriba de tu lista de deseos con su fecha objetivo. Pasa el cursor por encima para ver la × que lo quita.',
+    'El deseo aparece en Aún por cumplir. Su flecha lo muestra en el globo y la papelera lo quita.',
   'help.guide.bucket-place.tip.1':
     'Dawarich solo puede marcar después un deseo como cumplido si tiene coordenadas. Lo hace en cuanto tus grabaciones muestran que estuviste allí.',
   // stats
   'help.guide.stats.title': 'Consultar tus estadísticas',
-  'help.guide.stats.goal': 'Descubre qué cuentan las cifras del panel y qué no.',
+  'help.guide.stats.goal':
+    'Entiende qué cuentan las cifras de la barra inferior y de la pestaña Estadísticas, y qué no cuentan.',
   'help.guide.stats.step.1':
     '«Países» es el número de países distintos en los que has estado realmente. Los países planeados se muestran debajo del número y no cuentan. «Regiones» cuenta los estados y provincias en los que has estado. «Viajes», «Lugares» y «Días» son totales de todos tus viajes. «Ciudades» se calcula a partir de las direcciones de tus lugares, así que es una estimación.',
   'help.guide.stats.step.2':
@@ -507,11 +508,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Usa Dawarich para saber en qué países estuviste durante el último año y añade al mapa los que confirmes.',
   'help.guide.dawarich-countries.step.1':
-    'Con el complemento de Dawarich conectado, aparece en la parte inferior del mapa, a la izquierda de las estadísticas, un panel de Dawarich con dos casillas. Haz clic en «Países».',
+    'Con el complemento Dawarich conectado, abre Dawarich en la barra de la derecha y cambia a Países.',
   'help.guide.dawarich-countries.step.2':
-    'El cuadro se abre en su pestaña «Países». Haz clic en «Buscar países»: TREK lee los países y ciudades que cubren tus grabaciones de los últimos 12 meses, mes a mes, así que puede tardar un poco. Cada país que aún no está en tu atlas aparece con su bandera, el número de ciudades y el nombre de la primera ciudad. Todos los países aparecen marcados de forma predeterminada. Haz clic en una fila para excluirla.',
-  'help.guide.dawarich-countries.step.3':
-    'Confirma con el botón de abajo a la derecha, que indica «Add 5 countries» cuando hay cinco filas marcadas. El cuadro indica cuántos se han añadido. Al cerrarlo, el mapa ya está actualizado.',
+    'Haz clic en Buscar países. TREK lee los países y ciudades de tus grabaciones de los últimos 12 meses, lo que puede tardar un poco, y lista marcados todos los países que tu Atlas aún no tiene. Haz clic en una fila para dejarla fuera.',
+  'help.guide.dawarich-countries.step.3': 'Confirma con el botón bajo la lista. El globo se actualiza al instante.',
   'help.guide.dawarich-countries.result':
     'Los países confirmados se colorean en el mapa y se suman a «Países», registrados como procedentes de Dawarich. Los países que marcaste a mano no cambian.',
   'help.guide.dawarich-countries.tip.1':
@@ -523,13 +523,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Averigua a qué lugares de tu lista de deseos has llegado realmente y márcalos como alcanzados con la fecha en que llegaste.',
   'help.guide.dawarich-wishes.step.1':
-    'En el panel de Dawarich de la parte inferior del mapa, a la izquierda de las estadísticas, haz clic en «Lista de deseos».',
+    'Abre Dawarich en la barra de la derecha y quédate en Lista de deseos, o haz clic en Comparar con Dawarich en la Lista de deseos.',
   'help.guide.dawarich-wishes.step.2':
-    'El cuadro se abre en su pestaña «Lista de deseos». Haz clic en «Comprobar la lista de deseos»: TREK revisa tus grabaciones para cada entrada que tenga coordenadas. Un deseo alcanzado aparece con lo cerca que llegaste, cuánto tiempo estuviste y el día, y aparece marcado de forma predeterminada. Uno que ya habías marcado indica «Ya tachado». Debajo de la lista, una nota cuenta las entradas sin coordenadas y muestra también la regla: «A wish counts as reached within 250 m and after 20 minutes on the spot».',
-  'help.guide.dawarich-wishes.step.3':
-    'Confirma con el botón de abajo a la derecha, que pone «Tachar 2» cuando hay dos filas marcadas. Después cierra el diálogo y abre la pestaña «Lista de deseos» del panel de al lado.',
+    'Haz clic en Comprobar la lista de deseos. Cada deseo con coordenadas que alcanzaste aparece marcado, con la distancia, el tiempo de estancia y el día. Un deseo cuenta a menos de 250 m y tras 20 minutos en el sitio.',
+  'help.guide.dawarich-wishes.step.3': 'Confirma con el botón bajo la lista y luego abre Lista de deseos.',
   'help.guide.dawarich-wishes.result':
-    'Cada deseo recibe una marca verde con la fecha de la estancia, no con la de hoy. Su descripción emergente dice «Tachado a partir de tus grabaciones de Dawarich». Haz clic en la fecha para deshacerlo.',
+    'Cada deseo pasa a Cumplidos con la fecha de la estancia. Deshacer, a su lado, quita la marca.',
   'help.guide.dawarich-wishes.tip.1':
     'Pasar cerca no basta: tienes que estar junto al lugar y quedarte allí un tiempo. Si hay varias estancias que cumplen la condición, se toma la más larga. Un deseo sin coordenadas no se puede comprobar, así que añade los lugares con la búsqueda de «Añadir lugar» y no solo por el nombre.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4631,11 +4630,11 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     'En la tarjeta «Personas», haz clic en el nombre de la persona. Una marca de verificación indica que está seleccionada.',
   'help.guide.dissolve-fusion.step.1': 'Abre «Ajustes».',
-  'help.guide.country-places.step.2': 'Haz clic en la insignia «Lugares» de la tarjeta, la del marcador.',
+  'help.guide.country-places.step.2': 'Desplázate hasta los lugares, agrupados por viaje.',
   'help.guide.search-place.tip.2':
     'Si la región ya está marcada, la ventana emergente te pregunta si quieres quitarla.',
   'help.guide.tour-activity-stats.step.4':
-    'Las insignias de la derecha indican en qué se basan las sumas: «Planeado» para las excursiones que cuentan según la planificación del viaje y «Grabado» para las que tienen vinculado un track real. «Pendientes», «Sin día» y «Sin fecha» cuentan las excursiones que aún no se incluyen. La i explica la regla.',
+    'Las insignias bajo la distancia dicen si las sumas salen de tu planificación (Planificado) o de tracks vinculados (Grabado). Las de abajo cuentan las excursiones aún no incluidas. La i explica la regla.',
   'help.guide.move-to-list.step.2':
     'Haz clic en «Duplicar en lista» para mantenerlos también aquí, o en «Mover a lista» para quitarlos de esta lista.',
   'help.guide.accept-list-invite.title': 'Aceptar una invitación a una lista',
@@ -6068,9 +6067,8 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.1': '«Medio día» y «Compensación» también funcionan para la persona seleccionada.',
   'help.guide.dissolve-fusion.tip.2': 'Si solo quieres que alguien vea tus días, comparte tu calendario.',
   'help.guide.country-details.tip.2':
-    'Haz clic en la insignia «Lugares» para ver todos los lugares que cuentan para el país, agrupados por viaje.',
-  'help.guide.country-places.tip.2':
-    'La insignia solo aparece si el país tiene lugares propios. Un país que solo has marcado a mano no tiene ninguno.',
+    'Un viaje sin lugares en el país, como un vuelo, aparece como una etiqueta sobre los lugares.',
+  'help.guide.country-places.tip.2': 'Un país que solo marcaste a mano no tiene lugares propios.',
   'help.guide.tour-activity-stats.goal':
     'Consulta la distancia, el desnivel y el número de excursiones que has hecho en todos tus viajes, por periodo y tipo, y excluye las excursiones que no llegaron a hacerse.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6458,8 +6456,7 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.2':
     'La otra persona ve el cambio al momento, y su fila en «Derecho» se actualiza enseguida.',
   'help.guide.country-places.title': 'Ver todos los lugares de un país',
-  'help.guide.tour-activity-stats.step.1':
-    'En el panel inferior del mapa, abre la pestaña «Excursiones», junto a «Estadísticas» y «Lista de deseos».',
+  'help.guide.tour-activity-stats.step.1': 'Abre Excursiones en la barra de la derecha.',
   'help.guide.tour-activity-stats.tip.2':
     'Vincula el track que hiciste realmente con «Añadir track real» en el detalle de la excursión, y sus valores grabados sustituyen aquí a los previstos. Una excursión planificada en varios días cuenta una sola vez.',
   'help.ctx.collections.bullet.7':
@@ -6848,7 +6845,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '«Añadir a lista de deseos» también funciona con regiones. La región aparece con el mismo rayado que un país de tu lista de deseos.',
   'help.guide.tour-activity-stats.step.2':
-    'Elige un periodo y un tipo con las dos píldoras de la izquierda. «Periodo» ofrece «Desde siempre», «Este año», «Últimos 12 meses» y cada año anterior en el que tengas excursiones; «Tipo» limita las cifras a un tipo de excursión, o a «Todos los tipos».',
+    'Elige periodo y tipo con las dos píldoras de arriba: Desde siempre, Este año, Últimos 12 meses o un año anterior, y un tipo o Todos los tipos.',
   'help.guide.tour-activity-stats.tip.3':
     'Un día con participantes indicados solo cuenta para ellos; un día sin participantes indicados cuenta para todos los del viaje. La pestaña carga datos en directo y necesita conexión a internet.',
   'help.guide.move-to-list.goal':
@@ -7254,9 +7251,9 @@ const help: TranslationStrings = {
     'Registra un día libre para una persona fusionada en tu plan, por ejemplo si te lo pide.',
   'help.guide.dissolve-fusion.goal': 'Vuelve a separar un plan fusionado en planes independientes.',
   'help.guide.country-places.step.1':
-    'Busca un país que hayas visitado y elígelo. Su tarjeta aparece en el panel inferior.',
+    'Busca un país que hayas visitado y elígelo, o haz clic en él en el globo. Se abren sus detalles.',
   'help.guide.tour-activity-stats.step.3':
-    'Consulta las cifras: la distancia, con el número de excursiones en su esquina, y después «Desnivel positivo» y «Desnivel negativo». Con «Todos los tipos», aparecen a continuación los tres tipos que más has hecho, cada uno con su recuento y su distancia.',
+    'Lee las cifras: la distancia, luego Excursiones, Desnivel positivo y Desnivel negativo. Con Todos los tipos, Por tipo lista cada tipo con su número y distancia.',
   'help.guide.move-to-list.step.1':
     'Haz clic en el icono de la casilla, «Elegir», en la fila de filtros y marca los lugares.',
   'help.guide.tour-collection-add-to-trip.step.2':

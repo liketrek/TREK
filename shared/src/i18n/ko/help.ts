@@ -325,19 +325,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas는 내가 여행한 곳을 세계 지도로 보여 줘요. 여행으로 다녀온 나라는 모두 색칠되고, TREK을 쓰기 전에 다녀온 나라는 직접 추가할 수 있어요. 확대하면 지역이 보이고, 아직 가 보고 싶은 곳은 버킷 리스트로 관리하며, 아래쪽 반투명 패널에서 내 통계를 볼 수 있어요.',
+    'Atlas는 지구본 위에 여행한 곳을 보여 줍니다. 여행으로 간 모든 국가가 색칠되고, TREK 이전에 간 국가는 직접 추가할 수 있습니다. 확대하면 지역이 보이고, 버킷 리스트를 관리하고, 배지를 모으고, 아래쪽 막대에서 숫자를 확인하세요.',
   'help.ctx.atlas.bullet.1':
-    '지도: 다녀온 국가는 국가마다 정해진 색으로, 예정된 국가는 점선 테두리로, 버킷 리스트 국가는 빗금으로, 나머지는 회색으로 보여요. 국가에 마우스를 올리면 여행, 장소, 첫 방문과 마지막 방문이 보여요.',
+    '지구본: 방문한 국가는 각자 고유한 색을 유지하고, 예정된 국가는 보라색으로, 버킷 리스트 국가는 노란 사선으로 표시됩니다. 국가에 마우스를 올리면 여행, 장소, 방문이 보이고 클릭하면 열립니다.',
   'help.ctx.atlas.bullet.2':
-    '위쪽 검색: 국가나 장소를 입력하세요. 가 보지 않은 국가는 팝업이 열리고, 가 본 국가는 패널에 카드가 나타나요. 장소를 고르면 지도에서 그 지역이 열려서 표시할 수 있어요.',
+    '위쪽 검색은 국가, 지역, 장소를 찾습니다. 가 보지 않은 국가는 방문으로 표시와 버킷 리스트에 추가를 제공하고, 방문한 국가는 여행과 장소가 담긴 세부 정보를 엽니다. 장소를 고르면 그 지역이 열려 표시할 수 있습니다.',
   'help.ctx.atlas.bullet.3':
-    '오른쪽 위 ‘예정된 국가 표시’: 다가오는 여행의 국가를 보여 줘요. 예정된 여행이 있을 때만 스위치가 보여요.',
+    '오른쪽 위 레이어: 예정된 국가, 국가 대신 지역, 항공편을 표시하고 지구본을 국가, 상태, 연도별로 색칠합니다.',
   'help.ctx.atlas.bullet.4':
-    '아래쪽 패널: ‘통계’ 탭에는 국가(옆에 예정된 국가), 지역, 여행, 장소, 도시, 일수, 대륙, 연속 기록, 올해 여행이 있어요. ‘버킷 리스트’ 탭에는 아직 가고 싶은 곳이 있고, 투어 애드온을 쓰면 ‘투어’ 탭에서 다녀온 투어의 거리와 오르막을 볼 수 있어요.',
+    '오른쪽 막대에서 Atlas 영역을 엽니다: 통계, 배지, 버킷 리스트, 그리고 애드온이 켜져 있으면 Dawarich와 투어. 여행자에서는 이 인스턴스의 모든 사람 순위를 볼 수 있습니다.',
   'help.ctx.atlas.bullet.5':
-    '지역: 가까이 확대하면 지도에 주와 도가 보여요. 하나를 클릭해 표시하거나, 표시를 해제하거나, 버킷 리스트에 추가할 수 있어요.',
+    '아래쪽 막대에 주요 숫자가 표시되며, 클릭하면 해당 탭이 열립니다. 연수를 클릭하면 도착한 순서대로 국가를 색칠하는 시간 슬라이더가 열립니다.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: 애드온을 연결하면 통계 왼쪽 패널에서 기록을 바탕으로 위시리스트를 완료 처리하고 국가를 추가해요. 내가 확인한 뒤에만 반영돼요.',
+    '여행자에서 누군가를 클릭하면 그 사람의 지도가 내 지도 위에 겹쳐집니다. 다른 여행자에게 공개를 끄면 순위에서 빠지며, 관리자는 관리, 애드온에서 모두의 순위를 끌 수 있습니다.',
   // mark-country
   'help.guide.mark-country.title': '나라를 방문함으로 표시하기',
   'help.guide.mark-country.goal': 'TREK을 쓰기 전에 다녀온 나라를 추가해 지도와 집계에 포함해요.',
@@ -357,27 +357,27 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': '‘제거’로 확인하세요.',
   'help.guide.unmark-country.result': '국가가 다시 회색이 되고 더 이상 집계되지 않아요.',
   'help.guide.unmark-country.tip.1':
-    '이 방법으로는 직접 표시한 국가만 제거할 수 있어요. 여행이나 장소가 있는 국가는 그 여행이나 장소를 삭제하기 전까지 표시가 남아요. 직접 표시한 국가는 패널의 상세 카드에도 ‘제거’가 있어요.',
+    '직접 표시한 국가만 제거할 수 있습니다. 여행이나 장소가 있는 국가는 그것들이 삭제될 때까지 남습니다. 제거는 세부 정보 아래쪽에도 있습니다.',
   // country-details
   'help.guide.country-details.title': '한 나라에서 한 일 보기',
   'help.guide.country-details.goal': '방문한 나라를 열고 그 나라에 갔던 여행으로 이동해요.',
   'help.guide.country-details.step.1': '지도 위쪽 검색창에 다녀온 국가를 입력하세요.',
   'help.guide.country-details.step.2':
-    '고르세요. 지도가 그곳으로 이동하고 아래쪽 패널에 카드가 나타나요. 카드에는 국기, 장소, 여행, 방문한 지역 배지와 처음 세 여행의 칩이 있어요.',
-  'help.guide.country-details.result': '여행 칩을 클릭하면 플래너에서 그 여행이 열려요.',
+    '국가를 고르세요. 지구본이 그 국가로 돌아가고 국기, 여행과 장소, 그곳의 지역이 담긴 세부 정보가 열립니다.',
+  'help.guide.country-details.result': '장소나 여행을 클릭하면 그 여행이 플래너에서 열립니다.',
   'help.guide.country-details.tip.1':
     '지도에서 나라에 마우스를 올리면 같은 숫자와 함께 첫 방문과 마지막 방문이 나와요.',
   // planned-countries
   'help.guide.planned-countries.title': '갈 예정인 국가 보기',
   'help.guide.planned-countries.goal': '다가오는 여행의 국가를 방문으로 집계하지 않고 지도에 보여 줘요.',
-  'help.guide.planned-countries.step.1': '오른쪽 위 ‘예정된 국가 표시’를 켜세요. 옆의 숫자는 예정된 국가 수예요.',
+  'help.guide.planned-countries.step.1': '오른쪽 위 레이어를 열고 예정된 국가 표시를 켜세요.',
   'help.guide.planned-countries.step.2':
-    '예정된 나라를 검색해서 선택하세요. 패널에 “예정”이 표시되고, 지도 툴팁에 언제 가는지 나와요.',
+    '예정된 국가를 클릭하세요. 세부 정보에 예정이라고 표시되고 그곳으로 가는 여행이 보입니다.',
   'help.guide.planned-countries.result':
-    '예정된 나라는 점선 테두리로 표시되어 이미 다녀온 나라와 헷갈리지 않아요. 스위치 설정은 그대로 기억돼요.',
+    '예정된 국가는 보라색으로 표시되어 이미 방문한 국가처럼 보이지 않습니다. 스위치는 선택을 기억합니다.',
   'help.guide.planned-countries.tip.1':
     '그 나라로 가는 여행이 시작되면 방문한 나라로 집계돼요. 진행 중인 여행도 포함돼요. 날짜가 없는 여행은 통계에 아예 포함되지 않아요.',
-  'help.guide.planned-countries.tip.2': '이 스위치는 다가오는 여행이 있을 때만 나와요.',
+  'help.guide.planned-countries.tip.2': '스위치는 지구본의 표시만 바꾸고 숫자는 바꾸지 않습니다.',
   // regions
   'help.guide.regions.title': '지역 표시하기',
   'help.guide.regions.goal': '국가뿐 아니라 다녀온 주, 도, 현도 표시해요.',
@@ -407,26 +407,26 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.1': '국가를 검색해서 고르거나 지도에서 클릭하세요.',
   'help.guide.bucket-country.step.2': '‘버킷 리스트에 추가’를 고르세요.',
   'help.guide.bucket-country.step.3': '언제 갈지 이미 정했다면 월과 연도를 고른 뒤 “버킷 리스트에 추가”로 확인하세요.',
-  'help.guide.bucket-country.result':
-    '그 나라는 방문한 뒤 갖게 될 색의 빗금으로 표시되고, 패널의 “버킷 리스트” 탭에 나타나요.',
+  'help.guide.bucket-country.result': '국가가 지구본에서 노란 사선으로 표시되고 버킷 리스트에 나타납니다.',
   'help.guide.bucket-country.tip.1': '나라가 목록에 들어가면 같은 팝업에 “버킷 리스트에서 제거”가 나와요.',
   'help.guide.bucket-country.tip.2':
     '목표 날짜마다 항목이 하나씩이에요. 같은 나라를 서로 다른 두 달로 넣을 수는 있지만, 같은 달로 두 번 넣을 수는 없어요.',
   // bucket-place
   'help.guide.bucket-place.title': '버킷 리스트에 장소 추가하기',
   'help.guide.bucket-place.goal': '가고 싶은 도시, 명소, 주소를 좌표와 목표 날짜와 함께 저장해요.',
-  'help.guide.bucket-place.step.1': '아래쪽 패널에서 ‘버킷 리스트’ 탭을 여세요.',
-  'help.guide.bucket-place.step.2': '“장소 추가”를 클릭하세요.',
+  'help.guide.bucket-place.step.1': '오른쪽 막대에서 버킷 리스트를 여세요.',
+  'help.guide.bucket-place.step.2': '새 위시를 클릭하세요.',
   'help.guide.bucket-place.step.3':
-    '이름을 입력하고 검색 버튼을 누른 뒤 일치하는 결과를 고르면 장소에 좌표가 들어가요. 검색 없이 이름만 입력해도 돼요.',
-  'help.guide.bucket-place.step.4': '원하면 월과 연도를 고르고 “추가”를 클릭하세요.',
+    '어디로?에서 장소를 검색해 고르면 위시에 좌표가 생깁니다. 장소 없이 이름만 쓸 수도 있습니다.',
+  'help.guide.bucket-place.step.4':
+    '언제?는 언젠가로 두거나 월과 연도를 고르고, 원하면 메모를 더한 뒤 버킷리스트에 추가를 클릭하세요.',
   'help.guide.bucket-place.result':
-    '장소가 목표 날짜와 함께 버킷 리스트 맨 위에 보여요. 마우스를 올리면 삭제용 ×가 나타나요.',
+    '위시가 앞으로 아래에 나타납니다. 화살표는 지구본에서 위치를 보여 주고 휴지통은 삭제합니다.',
   'help.guide.bucket-place.tip.1':
     '위시에 좌표가 있어야 나중에 Dawarich가 완료로 표시할 수 있어요. 기록에서 내가 그곳에 갔던 게 확인되면 표시해 줘요.',
   // stats
   'help.guide.stats.title': '통계 보기',
-  'help.guide.stats.goal': '패널의 숫자가 무엇을 세고 무엇을 세지 않는지 알아봐요.',
+  'help.guide.stats.goal': '아래쪽 막대와 통계 탭의 숫자가 무엇을 세고 무엇을 세지 않는지 알아보세요.',
   'help.guide.stats.step.1':
     '‘국가’는 실제로 다녀온 서로 다른 국가 수예요. 예정된 국가는 숫자 아래에 따로 보이고 여기에 포함되지 않아요. ‘지역’은 다녀온 주와 도의 수예요. ‘여행’, ‘장소’, ‘일’은 모든 여행을 합친 값이에요. ‘도시’는 장소 주소로 계산하므로 추정치예요.',
   'help.guide.stats.step.2':
@@ -439,11 +439,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.title': '기록에서 나라 추가하기',
   'help.guide.dawarich-countries.goal': 'Dawarich로 지난 1년 동안 있었던 국가를 찾고, 확인한 국가를 지도에 추가해요.',
   'help.guide.dawarich-countries.step.1':
-    'Dawarich 애드온이 연결돼 있으면 지도 아래쪽 통계 왼쪽에 타일 두 개가 있는 Dawarich 패널이 나타나요. ‘국가’를 클릭하세요.',
+    'Dawarich 애드온이 연결되어 있으면 오른쪽 막대에서 Dawarich를 열고 국가로 전환하세요.',
   'help.guide.dawarich-countries.step.2':
-    '창이 ‘국가’ 탭으로 열려요. ‘국가 찾기’를 클릭하세요. TREK가 최근 12개월 기록에 있는 국가와 도시를 한 달씩 읽어서 조금 걸릴 수 있어요. 아직 Atlas에 없는 국가가 국기, 도시 수, 첫 도시 이름과 함께 나오고, 모두 기본으로 체크돼 있어요. 빼려면 줄을 클릭하세요.',
-  'help.guide.dawarich-countries.step.3':
-    '오른쪽 아래 버튼으로 확인하세요. 다섯 행을 체크하면 버튼에 “국가 5곳 추가”라고 표시돼요. 대화 상자에 몇 곳이 추가됐는지 나오고, 대화 상자를 닫으면 지도는 이미 업데이트되어 있어요.',
+    '국가 찾기를 클릭하세요. TREK이 최근 12개월 기록에서 국가와 도시를 읽어(잠시 걸릴 수 있음) Atlas에 아직 없는 모든 국가를 체크된 상태로 보여 줍니다. 행을 클릭하면 제외됩니다.',
+  'help.guide.dawarich-countries.step.3': '목록 아래 버튼으로 확인하세요. 지구본이 바로 업데이트됩니다.',
   'help.guide.dawarich-countries.result':
     '확인한 나라가 지도에 색칠되고 “국가”에 집계되며, Dawarich에서 가져온 것으로 기록돼요. 직접 표시한 나라는 바뀌지 않아요.',
   'help.guide.dawarich-countries.tip.1':
@@ -453,13 +452,13 @@ const help: TranslationStrings = {
   // dawarich-wishes
   'help.guide.dawarich-wishes.title': '기록으로 위시리스트 체크하기',
   'help.guide.dawarich-wishes.goal': '버킷 리스트 중 실제로 가 본 곳을 찾아서, 간 날짜와 함께 다녀옴으로 표시해요.',
-  'help.guide.dawarich-wishes.step.1': '지도 아래쪽 통계 왼쪽의 Dawarich 패널에서 ‘위시리스트’를 클릭하세요.',
+  'help.guide.dawarich-wishes.step.1':
+    '오른쪽 막대에서 Dawarich를 열고 위시리스트에 머물거나, 버킷 리스트에서 Dawarich와 대조를 클릭하세요.',
   'help.guide.dawarich-wishes.step.2':
-    '대화 상자가 “위시리스트” 탭으로 열려요. “위시리스트 확인”을 클릭하면 TREK이 좌표가 있는 모든 항목을 기준으로 기록을 살펴봐요. 도달한 위시는 얼마나 가까이 갔는지, 얼마나 머물렀는지, 어느 날이었는지와 함께 표시되고 기본으로 체크되어 있어요. 이미 완료 처리한 항목에는 “이미 완료 처리됨”이 표시돼요. 목록 아래 안내에는 좌표가 없는 항목 수와 함께 기준이 나와요: 250 m 이내에서 20분 이상 머무르면 도달한 것으로 봐요.',
-  'help.guide.dawarich-wishes.step.3':
-    '오른쪽 아래 버튼으로 확인하세요. 두 행을 체크하면 버튼에 “2개 완료 처리”라고 표시돼요. 그런 다음 대화 상자를 닫고 옆 패널의 “버킷 리스트” 탭을 여세요.',
+    '위시리스트 확인을 클릭하세요. 좌표가 있는 위시 중 도달한 것이 거리, 머문 시간, 날짜와 함께 체크되어 나옵니다. 250 m 이내에서 20분 이상 머물면 도달로 봅니다.',
+  'help.guide.dawarich-wishes.step.3': '목록 아래 버튼으로 확인한 다음 버킷 리스트를 여세요.',
   'help.guide.dawarich-wishes.result':
-    '위시마다 오늘 날짜가 아니라 머문 날짜가 적힌 초록색 체크가 붙어요. 툴팁에는 “Dawarich 기록을 바탕으로 완료 처리됨”이라고 나와요. 날짜를 클릭하면 되돌릴 수 있어요.',
+    '각 위시는 머문 날짜와 함께 이룬 위시로 옮겨집니다. 옆의 실행 취소로 체크를 되돌립니다.',
   'help.guide.dawarich-wishes.tip.1':
     '차로 지나간 건 포함되지 않아요. 장소 가까이에서 일정 시간 머물러야 해요. 조건을 채운 방문이 여러 번이면 가장 오래 머문 방문을 써요. 좌표가 없는 위시는 확인할 수 없으니, 이름만 넣지 말고 “장소 추가”의 검색으로 장소를 추가하세요.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4234,10 +4233,10 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.step.1': '누군가 초대하면 Vacay를 여세요. ‘퓨전 요청’ 창이 자동으로 열려요.',
   'help.guide.log-for-partner.step.1': '‘인원’ 카드에서 그 사람의 이름을 클릭하세요. 체크 표시가 보이면 선택된 거예요.',
   'help.guide.dissolve-fusion.step.1': '‘설정’을 여세요.',
-  'help.guide.country-places.step.2': '카드에서 핀이 그려진 ‘장소’ 배지를 클릭하세요.',
+  'help.guide.country-places.step.2': '여행별로 묶인 장소까지 스크롤하세요.',
   'help.guide.search-place.tip.2': '이미 표시된 지역이면 팝업에서 대신 제거할지 물어봐요.',
   'help.guide.tour-activity-stats.step.4':
-    '오른쪽 배지는 합계의 기준을 알려 줘요. ‘예정’은 여행 계획으로 집계한 투어, ‘기록’은 실제 트랙이 연결된 투어예요. ‘예정’, ‘날짜 미지정’, ‘날짜 없음’은 아직 합계에 들어가지 않은 투어 수예요. i를 누르면 규칙을 설명해 줘요.',
+    '거리 아래 배지는 합계가 계획(계획)에서 왔는지 연결된 트랙(기록)에서 왔는지 알려 줍니다. 아래쪽 배지는 아직 포함되지 않은 투어를 셉니다. i가 규칙을 설명합니다.',
   'help.guide.move-to-list.step.2':
     '여기에도 남겨 두려면 ‘목록에 복제’를, 이 목록에서 빼려면 ‘목록으로 이동’을 클릭하세요.',
   'help.guide.accept-list-invite.title': '목록 초대 수락하기',
@@ -5526,8 +5525,8 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.tip.1': '요청은 답할 때까지 남아 있어요. 요청이 여러 개면 하나씩 차례로 보여요.',
   'help.guide.log-for-partner.tip.1': '‘반차’와 ‘대체휴무’도 선택한 사람에게 쓸 수 있어요.',
   'help.guide.dissolve-fusion.tip.2': '내 휴가를 보여 주기만 하려면 대신 캘린더를 공유하세요.',
-  'help.guide.country-details.tip.2': '‘장소’ 배지를 클릭하면 그 국가로 집계된 모든 장소를 여행별로 볼 수 있어요.',
-  'help.guide.country-places.tip.2': '배지는 그 국가에 장소가 있을 때만 보여요. 직접 표시만 한 국가에는 없어요.',
+  'help.guide.country-details.tip.2': '그 국가에 장소가 없는 여행(예: 항공편)은 장소 위에 칩으로 표시됩니다.',
+  'help.guide.country-places.tip.2': '직접 표시만 한 국가에는 자체 장소가 없습니다.',
   'help.guide.tour-activity-stats.goal':
     '모든 여행에서 다녀온 투어의 거리, 오르막, 개수를 기간과 유형별로 보고, 하지 못한 투어는 제외해요.',
   'help.guide.tour-activity-stats.tip.1':
@@ -5882,7 +5881,7 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.tip.2': '나중에 둘 중 누구든 퓨전을 해제할 수 있고, 항목은 그대로 남아요.',
   'help.guide.log-for-partner.tip.2': '상대방에게 바로 반영되고, ‘휴가 일수’의 그 사람 줄도 바로 업데이트돼요.',
   'help.guide.country-places.title': '국가의 모든 장소 보기',
-  'help.guide.tour-activity-stats.step.1': '지도 아래쪽 패널에서 ‘통계’, ‘버킷 리스트’ 옆의 ‘투어’ 탭을 여세요.',
+  'help.guide.tour-activity-stats.step.1': '오른쪽 막대에서 투어를 여세요.',
   'help.guide.tour-activity-stats.tip.2':
     '투어 상세의 ‘실제 트랙 추가’로 실제 다녀온 트랙을 연결하면, 여기서 계획 값 대신 기록 값을 써요. 여러 날에 계획한 투어도 한 번만 집계돼요.',
   'help.ctx.collections.bullet.7':
@@ -6236,7 +6235,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '‘버킷 리스트에 추가’는 지역에도 쓸 수 있어요. 버킷 리스트의 국가와 같은 빗금으로 표시돼요.',
   'help.guide.tour-activity-stats.step.2':
-    '왼쪽 버튼 두 개로 기간과 유형을 고르세요. ‘기간’에는 ‘전체 기간’, ‘올해’, ‘최근 12개월’, 그리고 투어가 있는 지난 연도들이 있어요. 유형은 숫자를 투어 한 종류로 좁히거나 ‘모든 유형’을 보여 줘요.',
+    '위쪽 두 버튼으로 기간과 유형을 고르세요: 전체 기간, 올해, 최근 12개월 또는 이전 연도, 그리고 한 유형 또는 모든 유형.',
   'help.guide.tour-activity-stats.tip.3':
     '참가자가 지정된 날은 그 사람들에게만 집계되고, 아무도 지정되지 않은 날은 여행의 모든 사람에게 집계돼요. 이 탭은 실시간 데이터를 불러와서 인터넷 연결이 필요해요.',
   'help.guide.move-to-list.goal': '장소를 목록 사이에서 옮기거나 다른 목록에 복사해서 목록을 정리해요.',
@@ -6596,9 +6595,9 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.goal': '나를 초대한 사람과 휴가 계획을 합칠지 정해요.',
   'help.guide.log-for-partner.goal': '내 계획에 퓨전된 사람의 휴가를 대신 입력해요. 예를 들어 그 사람이 부탁했을 때요.',
   'help.guide.dissolve-fusion.goal': '퓨전한 계획을 다시 각자의 계획으로 나눠요.',
-  'help.guide.country-places.step.1': '다녀온 국가를 검색해 고르세요. 아래쪽 패널에 국가 카드가 나타나요.',
+  'help.guide.country-places.step.1': '방문한 국가를 검색해 고르거나 지구본에서 클릭하세요. 세부 정보가 열립니다.',
   'help.guide.tour-activity-stats.step.3':
-    '숫자를 확인하세요: 모서리에 투어 수가 적힌 거리, 그다음 ‘누적 상승 고도’와 ‘누적 하강 고도’. ‘모든 유형’에서는 가장 많이 한 유형 세 개가 개수와 거리와 함께 이어서 나와요.',
+    '숫자를 읽으세요: 거리, 그다음 투어, 누적 상승 고도, 누적 하강 고도. 모든 유형이면 유형별에 각 유형의 개수와 거리가 나옵니다.',
   'help.guide.move-to-list.step.1': '필터 줄의 체크박스 아이콘 ‘선택’을 클릭하고 장소를 체크하세요.',
   'help.guide.tour-collection-add-to-trip.step.2':
     '‘추가할 여행’에서 여행을 고르세요. 투어를 추가할 권한이 없는 여행은 흐리게 보여요.',

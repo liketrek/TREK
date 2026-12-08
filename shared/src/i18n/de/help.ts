@@ -376,19 +376,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Der Atlas zeigt auf einer Weltkarte, wo du überall warst: Jedes Land, in das dich eine Reise geführt hat, ist eingefärbt, und Länder, die du vor TREK besucht hast, kannst du von Hand nachtragen. Zoom hinein, um Regionen zu sehen, führ eine Wunschliste mit Orten, die du noch sehen willst, und lies deine Zahlen im Glas-Panel unten ab.',
+    'Atlas zeigt auf einem Globus, wo du schon warst: Jedes Land, in das dich eine Reise geführt hat, ist eingefärbt, und Länder aus der Zeit vor TREK fügst du von Hand hinzu. Zoome hinein für Regionen, führe eine Wunschliste, sammle Abzeichen und lies deine Zahlen in der Leiste unten.',
   'help.ctx.atlas.bullet.1':
-    'Die Karte: Jedes besuchte Land hat seine feste Farbe, geplante Länder sind gestrichelt umrandet, Länder auf der Wunschliste schraffiert und alle anderen grau. Fahr mit der Maus über ein Land, um seine Reisen, Orte sowie den ersten und letzten Besuch zu sehen.',
+    'Der Globus: Jedes besuchte Land behält seine eigene Farbe, geplante Länder sind violett getönt und Länder auf der Wunschliste haben gelbe Schraffur. Fahre über ein Land für seine Reisen, Orte und Besuche; klicke es an, um es zu öffnen.',
   'help.ctx.atlas.bullet.2':
-    'Suche oben: Tippe ein Land oder einen Ort ein. Bei einem Land, in dem du noch nicht warst, öffnet sich sein Popup; bei einem, in dem du schon warst, erscheint seine Karte im Panel. Wählst du einen Ort, springt die Karte in seine Region, sodass du sie markieren kannst.',
+    'Die Suche oben findet Länder, Regionen und Orte. Ein Land, in dem du noch nicht warst, bietet Als besucht markieren und Zur Bucket List an; ein besuchtes öffnet seine Details mit Reisen und Orten. Ein Ort öffnet seine Region, damit du sie markieren kannst.',
   'help.ctx.atlas.bullet.3':
-    '„Geplante Länder anzeigen“ oben rechts blendet die Länder deiner anstehenden Reisen ein. Der Schalter erscheint nur, wenn es solche Reisen gibt.',
+    'Ebenen, oben rechts: geplante Länder, Regionen statt Ländern und deine Flüge einblenden und den Globus nach Land, Status oder Jahr einfärben.',
   'help.ctx.atlas.bullet.4':
-    'Leiste unten: Im Tab „Statistik“ stehen Länder (daneben die geplanten), Regionen, Reisen, Orte, Städte, Tage, Kontinente, deine Serie und die Reisen dieses Jahres. Der Tab „Wunschliste“ zeigt, was noch vor dir liegt. Mit dem Add-on Touren gibt es außerdem einen Tab „Touren“ mit Distanz und Anstieg der Touren, die du gemacht hast.',
+    'Die Leiste rechts öffnet den Atlas-Bereich: Statistik, Abzeichen, Wunschliste und mit ihren Addons Dawarich und Touren. Reisende zeigt eine Rangliste aller auf dieser Instanz.',
   'help.ctx.atlas.bullet.5':
-    'Regionen: Zoomst du nah heran, zeigt die Karte Bundesstaaten und Provinzen. Jede davon kannst du anklicken, um sie zu markieren, die Markierung zu entfernen oder sie auf die Wunschliste zu setzen.',
+    'Die Leiste unten zeigt deine wichtigsten Zahlen; ein Klick öffnet den passenden Tab. Die Zahl der Jahre öffnet einen Zeitregler, der die Länder in der Reihenfolge einfärbt, in der du sie erreicht hast.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: Ist das Addon verbunden, markiert ein Panel links neben der Statistik Wünsche als erledigt und ergänzt Länder aus deinen Aufzeichnungen, aber erst, wenn du es bestätigst.',
+    'Klicke unter Reisende auf jemanden, um seine Karte über deine zu legen. Für andere Reisende sichtbar nimmt dich aus der Rangliste, und ein Admin kann die Rangliste unter Admin, Addons für alle abschalten.',
   // mark-country
   'help.guide.mark-country.title': 'Land als besucht markieren',
   'help.guide.mark-country.goal':
@@ -411,30 +411,29 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Bestätige mit „Entfernen“.',
   'help.guide.unmark-country.result': 'Das Land wird wieder grau und zählt nicht mehr mit.',
   'help.guide.unmark-country.tip.1':
-    'So lassen sich nur Länder entfernen, die du von Hand markiert hast. Ein Land mit Reisen oder Orten bleibt markiert, bis diese Reisen oder Orte entfernt sind. Bei einem von Hand markierten Land findest du „Entfernen“ auch in seiner Detailkarte im Panel.',
+    'Entfernen lassen sich nur Länder, die du von Hand markiert hast. Ein Land mit Reisen oder Orten bleibt, bis diese entfernt sind. Entfernen steht auch unten in seinen Details.',
   // country-details
   'help.guide.country-details.title': 'Sehen, was du in einem Land erlebt hast',
   'help.guide.country-details.goal':
     'Öffne ein besuchtes Land und spring zu den Reisen, die dich dorthin geführt haben.',
   'help.guide.country-details.step.1': 'Gib im Suchfeld oben auf der Karte ein Land ein, in dem du schon warst.',
   'help.guide.country-details.step.2':
-    'Wähle es aus. Die Karte schwenkt dorthin, und im Bereich unten erscheint eine Infokarte mit der Flagge, Badges für Orte, Reisen und besuchte Regionen sowie einem Chip für jede der ersten drei Reisen.',
-  'help.guide.country-details.result': 'Klick auf den Chip einer Reise, um sie im Planer zu öffnen.',
+    'Wähle es aus. Der Globus dreht sich zum Land und seine Details öffnen sich mit Flagge, Reisen, Orten und deinen Regionen dort.',
+  'help.guide.country-details.result': 'Klicke auf einen Ort oder eine Reise, um diese Reise im Planer zu öffnen.',
   'help.guide.country-details.tip.1':
     'Fährst du auf der Karte mit der Maus über das Land, siehst du dieselben Zahlen und dazu den ersten und letzten Besuch.',
   // planned-countries
   'help.guide.planned-countries.title': 'Länder anzeigen, in die du reist',
   'help.guide.planned-countries.goal':
     'Die Länder deiner anstehenden Reisen auf der Karte zeigen, ohne sie als besucht zu zählen.',
-  'help.guide.planned-countries.step.1':
-    'Schalte oben rechts „Geplante Länder anzeigen“ ein. Die Zahl daneben zeigt, wie viele geplante Länder es gibt.',
+  'help.guide.planned-countries.step.1': 'Öffne Ebenen oben rechts und schalte Geplante Länder anzeigen ein.',
   'help.guide.planned-countries.step.2':
-    'Such ein geplantes Land und wähle es aus: Im Panel steht „Geplant“, und der Tooltip auf der Karte zeigt, wann du hinfährst.',
+    'Klicke ein geplantes Land an: Seine Details sagen Geplant und zeigen die Reise, die dich dorthin bringt.',
   'help.guide.planned-countries.result':
-    'Geplante Länder erscheinen mit gestrichelter Umrandung, damit du sie nie mit schon besuchten verwechselst. Der Schalter merkt sich deine Auswahl.',
+    'Geplante Länder sind violett getönt und sehen nie wie bereits besuchte aus. Der Schalter merkt sich deine Wahl.',
   'help.guide.planned-countries.tip.1':
     'Ein Land zählt als besucht, sobald die Reise dorthin begonnen hat. Auch eine laufende Reise zählt. Reisen ohne Datum fließen gar nicht in die Statistik ein.',
-  'help.guide.planned-countries.tip.2': 'Den Schalter gibt es nur, solange du bevorstehende Reisen hast.',
+  'help.guide.planned-countries.tip.2': 'Der Schalter ändert nur, was der Globus zeigt, nicht deine Zahlen.',
   // regions
   'help.guide.regions.title': 'Region markieren',
   'help.guide.regions.goal':
@@ -473,7 +472,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Wähle Monat und Jahr, falls du schon weißt, wann, und bestätige mit „Zur Bucket List“.',
   'help.guide.bucket-country.result':
-    'Das Land erscheint mit diagonalen Streifen in der Farbe, die es nach deinem Besuch bekommt, und steht im Tab „Wunschliste“ des Panels.',
+    'Das Land bekommt auf dem Globus eine gelbe Schraffur und erscheint in der Wunschliste des Atlas-Bereichs.',
   'help.guide.bucket-country.tip.1':
     'Steht das Land auf der Liste, bietet dasselbe Popup „Von der Wunschliste entfernen“ an.',
   'help.guide.bucket-country.tip.2':
@@ -482,18 +481,19 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Ort zur Wunschliste hinzufügen',
   'help.guide.bucket-place.goal':
     'Eine Stadt, Sehenswürdigkeit oder Adresse, die du besuchen willst, mit Koordinaten und Zieldatum speichern.',
-  'help.guide.bucket-place.step.1': 'Öffne im Panel unten den Tab „Wunschliste“.',
-  'help.guide.bucket-place.step.2': 'Klick auf „Ort hinzufügen“.',
+  'help.guide.bucket-place.step.1': 'Öffne die Wunschliste in der Leiste rechts.',
+  'help.guide.bucket-place.step.2': 'Klicke auf Neuer Wunsch.',
   'help.guide.bucket-place.step.3':
-    'Gib den Namen ein und klick auf die Suche. Wähle den passenden Treffer, damit der Ort Koordinaten bekommt. Du kannst auch nur einen Namen eingeben und die Suche weglassen.',
-  'help.guide.bucket-place.step.4': 'Wähle bei Bedarf Monat und Jahr und klick auf „Hinzufügen“.',
+    'Suche unter Wohin? einen Ort und wähle ihn aus, damit der Wunsch Koordinaten bekommt, oder nimm nur den Namen ohne Ort.',
+  'help.guide.bucket-place.step.4':
+    'Lass unter Wann? Irgendwann stehen oder wähle Monat und Jahr, füge bei Bedarf eine Notiz hinzu und klicke Auf die Wunschliste.',
   'help.guide.bucket-place.result':
-    'Der Ort steht mit seinem Zieldatum ganz oben auf deiner Wunschliste. Fährst du mit der Maus darüber, erscheint das ×, mit dem du ihn wieder entfernst.',
+    'Der Wunsch erscheint unter Noch offen. Sein Pfeil zeigt ihn auf dem Globus, der Papierkorb entfernt ihn.',
   'help.guide.bucket-place.tip.1':
     'Dawarich kann einen Wunsch später nur dann als erledigt markieren, wenn er Koordinaten hat. Das passiert, sobald deine Aufzeichnungen zeigen, dass du dort warst.',
   // stats
   'help.guide.stats.title': 'Deine Statistik verstehen',
-  'help.guide.stats.goal': 'Verstehen, was die Zahlen im Panel zählen und was nicht.',
+  'help.guide.stats.goal': 'Erfahre, was die Zahlen in der Leiste unten und im Tab Statistik zählen und was nicht.',
   'help.guide.stats.step.1':
     '„Länder“ ist die Zahl der verschiedenen Länder, in denen du tatsächlich warst; geplante stehen darunter, zählen aber nicht mit. „Regionen“ zählt die Bundesstaaten und Provinzen, in denen du warst. „Trips“, „Orte“ und „Tage“ sind Summen über alle deine Reisen. „Städte“ wird aus den Adressen deiner Orte ermittelt und ist daher eine Schätzung.',
   'help.guide.stats.step.2':
@@ -509,11 +509,11 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Mit Dawarich herausfinden, in welchen Ländern du im letzten Jahr warst, und die bestätigten auf die Karte übernehmen.',
   'help.guide.dawarich-countries.step.1':
-    'Ist das Dawarich-Addon verbunden, erscheint unten auf der Karte links neben der Statistik ein Dawarich-Panel mit zwei Kacheln. Klick auf „Länder“.',
+    'Öffne bei verbundenem Dawarich-Addon Dawarich in der Leiste rechts und wechsle zu Länder.',
   'help.guide.dawarich-countries.step.2':
-    'Der Dialog öffnet sich im Tab „Länder“. Klick auf „Nach Ländern suchen“: TREK liest Monat für Monat die Länder und Städte aus, die deine Aufzeichnungen der letzten 12 Monate abdecken, das kann also einen Moment dauern. Jedes Land, das noch nicht in deinem Atlas ist, erscheint mit Flagge, Anzahl der Städte und dem Namen der ersten Stadt. Alle Länder sind vorab angehakt. Klick auf eine Zeile, um ein Land auszulassen.',
+    'Klicke auf Nach Ländern suchen. TREK liest die Länder und Städte deiner Aufzeichnungen der letzten 12 Monate, das kann kurz dauern, und listet jedes Land, das dein Atlas noch nicht hat, angehakt. Klicke eine Zeile an, um sie auszulassen.',
   'help.guide.dawarich-countries.step.3':
-    'Bestätige mit dem Button unten rechts; sind fünf Zeilen angehakt, heißt er „5 Länder hinzufügen“. Der Dialog zeigt, wie viele hinzugefügt wurden. Wenn du ihn schließt, ist die Karte schon aktualisiert.',
+    'Bestätige mit der Schaltfläche unter der Liste. Der Globus ist sofort aktuell.',
   'help.guide.dawarich-countries.result':
     'Die bestätigten Länder werden auf der Karte eingefärbt und unter „Länder“ gezählt, mit Dawarich als Quelle. Von Hand markierte Länder bleiben unverändert.',
   'help.guide.dawarich-countries.tip.1':
@@ -525,13 +525,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Herausfinden, welche Orte deiner Wunschliste du tatsächlich erreicht hast, und sie mit dem Datum als erreicht markieren.',
   'help.guide.dawarich-wishes.step.1':
-    'Klick im Dawarich-Panel unten auf der Karte, links neben der Statistik, auf „Wunschliste“.',
+    'Öffne Dawarich in der Leiste rechts und bleib bei Wunschliste, oder klicke in der Wunschliste auf Mit Dawarich abgleichen.',
   'help.guide.dawarich-wishes.step.2':
-    'Der Dialog öffnet sich im Tab „Wunschliste“. Klick auf „Wunschliste prüfen“: TREK durchsucht deine Aufzeichnungen nach jedem Eintrag mit Koordinaten. Ein erreichter Wunsch erscheint mit der Angabe, wie nah du gekommen bist, wie lange du geblieben bist und an welchem Tag, und ist vorab angehakt. Bei einem bereits abgehakten steht „Bereits abgehakt“. Unter der Liste zählt ein Hinweis die Einträge ohne Koordinaten und nennt auch die Regel: Ein Wunsch gilt als erreicht, wenn du ihm auf 250 m nahe kommst und 20 Minuten vor Ort bist.',
-  'help.guide.dawarich-wishes.step.3':
-    'Bestätige mit dem Button unten rechts, der bei zwei angehakten Zeilen „2 abhaken“ heißt. Schließ dann den Dialog und öffne im Panel daneben den Tab „Wunschliste“.',
+    'Klicke auf Wunschliste prüfen. Jeder Wunsch mit Koordinaten, den du erreicht hast, erscheint mit Entfernung, Aufenthaltsdauer und Tag, angehakt. Ein Wunsch zählt innerhalb von 250 m und nach 20 Minuten vor Ort.',
+  'help.guide.dawarich-wishes.step.3': 'Bestätige mit der Schaltfläche unter der Liste und öffne dann die Wunschliste.',
   'help.guide.dawarich-wishes.result':
-    'Jeder Wunsch bekommt ein grünes Häkchen mit dem Datum des Aufenthalts, nicht dem heutigen. Der Tooltip lautet „Anhand deiner Dawarich-Aufzeichnungen abgehakt“. Ein Klick auf das Datum macht es rückgängig.',
+    'Jeder Wunsch wandert mit dem Datum des Aufenthalts zu Erfüllt. Rückgängig daneben nimmt den Haken zurück.',
   'help.guide.dawarich-wishes.tip.1':
     'Vorbeifahren zählt nicht: Du musst in der Nähe des Ortes gewesen und eine Weile geblieben sein. Kommen mehrere Aufenthalte infrage, zählt der längste. Ein Wunsch ohne Koordinaten lässt sich nicht prüfen. Leg Orte deshalb über die Suche in „Ort hinzufügen“ an, nicht nur mit dem Namen.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4654,11 +4653,11 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     'Klick in der Karte „Personen“ auf den Namen der Person. Ein Häkchen zeigt, dass sie ausgewählt ist.',
   'help.guide.dissolve-fusion.step.1': 'Öffne die Einstellungen.',
-  'help.guide.country-places.step.2': 'Klick in der Karte auf das Badge „Orte“, das mit der Stecknadel.',
+  'help.guide.country-places.step.2': 'Scrolle zu den Orten, nach Reise gruppiert.',
   'help.guide.search-place.tip.2':
     'Ist die Region schon markiert, fragt das Popup stattdessen, ob du sie entfernen willst.',
   'help.guide.tour-activity-stats.step.4':
-    'Die Badges rechts zeigen, worauf die Summen beruhen: „Geplant“ für Touren, die über deine Reiseplanung zählen, „Aufgezeichnet“ für Touren mit verknüpfter tatsächlicher Strecke. „Noch offen“, „Ohne Tag“ und „Kein Datum“ zählen die Touren, die noch nicht mitzählen. Das i erklärt die Regel.',
+    'Die Abzeichen unter der Strecke sagen, ob die Summen aus deiner Planung (Geplant) oder aus verknüpften Tracks (Aufgezeichnet) stammen. Die Abzeichen unten zählen die Touren, die noch nicht mitzählen. Das i erklärt die Regel.',
   'help.guide.move-to-list.step.2':
     'Klick auf „In Liste duplizieren“, wenn sie auch hier bleiben sollen, oder auf „In Liste verschieben“, um sie aus dieser Liste zu entfernen.',
   'help.guide.accept-list-invite.title': 'Einladung zu einer Liste annehmen',
@@ -6102,9 +6101,8 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.1': '„Halbtag“ und „Ausgleich“ funktionieren auch für die gewählte Person.',
   'help.guide.dissolve-fusion.tip.2': 'Wenn jemand nur deine Tage sehen soll, teil stattdessen deinen Kalender.',
   'help.guide.country-details.tip.2':
-    'Klick auf das Badge „Orte“, um alle Orte zu sehen, die für das Land gezählt werden, nach Reise gruppiert.',
-  'help.guide.country-places.tip.2':
-    'Das Badge erscheint nur, wenn das Land eigene Orte hat. Ein Land, das du nur von Hand markiert hast, hat keine.',
+    'Eine Reise ohne Ort im Land, etwa ein Flug, erscheint als eigener Chip über den Orten.',
+  'help.guide.country-places.tip.2': 'Ein Land, das du nur von Hand markiert hast, hat keine eigenen Orte.',
   'help.guide.tour-activity-stats.goal':
     'Distanz, Anstieg und Anzahl deiner Touren über alle Reisen ablesen, nach Zeitraum und Typ, und eine ausgefallene Tour herausnehmen.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6492,8 +6490,7 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.2':
     'Die Person sieht die Änderung live, und ihre Zeile „Urlaubsanspruch“ wird sofort aktualisiert.',
   'help.guide.country-places.title': 'Alle Orte in einem Land anzeigen',
-  'help.guide.tour-activity-stats.step.1':
-    'Öffne in der Leiste unten auf der Karte den Tab „Touren“ neben „Statistik“ und „Wunschliste“.',
+  'help.guide.tour-activity-stats.step.1': 'Öffne Touren in der Leiste rechts.',
   'help.guide.tour-activity-stats.tip.2':
     'Verknüpfe in den Details der Tour mit „Ist-Track hinzufügen“ den Track, den du tatsächlich gegangen bist. Dann ersetzen seine aufgezeichneten Werte hier die geplanten. Eine Tour, die auf mehrere Tage verteilt ist, zählt nur einmal.',
   'help.ctx.collections.bullet.7':
@@ -6887,7 +6884,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '„Zur Bucket List“ funktioniert auch bei Regionen. Sie werden dann genauso schraffiert wie ein Wunschland.',
   'help.guide.tour-activity-stats.step.2':
-    'Wähl mit den beiden Auswahlfeldern links einen Zeitraum und einen Typ. „Zeitraum“ bietet „Gesamt“, „Dieses Jahr“, „Letzte 12 Monate“ und jedes frühere Jahr, in dem du Touren hast; „Typ“ beschränkt die Zahlen auf eine Tourart oder zeigt „Alle Typen“.',
+    'Wähle oben mit den zwei Pillen Zeitraum und Art: Gesamt, Dieses Jahr, Letzte 12 Monate oder ein früheres Jahr, und eine Art oder Alle Arten.',
   'help.guide.tour-activity-stats.tip.3':
     'Ein Tag mit eingetragenen Teilnehmern zählt nur für diese; ein Tag ohne Teilnehmer zählt für alle in der Reise. Der Tab zeigt Live-Daten und braucht eine Verbindung.',
   'help.guide.move-to-list.goal':
@@ -7291,9 +7288,9 @@ const help: TranslationStrings = {
     'Einen freien Tag für eine Person eintragen, die mit deinem Plan fusioniert ist, zum Beispiel wenn sie dich darum bittet.',
   'help.guide.dissolve-fusion.goal': 'Einen fusionierten Plan wieder in getrennte Pläne aufteilen.',
   'help.guide.country-places.step.1':
-    'Suche ein Land, in dem du warst, und wähle es aus. Im Panel unten erscheint seine Karte.',
+    'Suche ein Land, in dem du warst, und wähle es aus, oder klicke es auf dem Globus an. Seine Details öffnen sich.',
   'help.guide.tour-activity-stats.step.3':
-    'Lies die Zahlen ab: die Distanz, in ihrer Ecke die Zahl der Touren, dann Aufstieg und Abstieg. Bei „Alle Typen“ folgen die drei Typen, die du am häufigsten gemacht hast, jeweils mit Anzahl und Distanz.',
+    'Lies die Zahlen: zuerst die Strecke, dann Touren, Aufstieg und Abstieg. Bei Alle Arten listet Nach Art jede Art mit Anzahl und Strecke.',
   'help.guide.move-to-list.step.1': 'Klicke in der Filterzeile auf das Häkchen-Icon „Wählen“ und hake die Orte an.',
   'help.guide.tour-collection-add-to-trip.step.2':
     'Wähle unter „In die Reise“ die Reise aus. Reisen, denen du keine Touren hinzufügen darfst, sind ausgegraut.',

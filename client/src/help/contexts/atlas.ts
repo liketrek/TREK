@@ -1,7 +1,7 @@
 import type { HelpContext, HelpGuide } from '../types'
 
 /**
- * Help for the Atlas addon (`/atlas`): the world map of visited countries,
+ * Help for the Atlas addon (`/atlas`): the globe of visited countries,
  * regions and the bucket list, and with the Tours addon the tour activities. The step actions that produce the pictures live
  * in `e2e/help/atlas.guide.ts`, keyed by the same ids.
  */

@@ -369,19 +369,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlas',
   'help.ctx.atlas.summary':
-    'Atlas menunjukkan tempat-tempat yang pernah kamu kunjungi di peta dunia: setiap negara yang kamu datangi lewat perjalanan diberi warna, dan kamu bisa menambahkan sendiri negara yang kamu kunjungi sebelum memakai TREK. Perbesar peta untuk melihat wilayah, simpan bucket list tempat yang masih ingin kamu kunjungi, dan lihat angka-angkamu di panel kaca di bagian bawah.',
+    'Atlas menunjukkan di sebuah globe ke mana saja kamu pernah bepergian: setiap negara yang dituju sebuah perjalanan diberi warna, dan negara sebelum TREK bisa kamu tambahkan manual. Perbesar untuk melihat wilayah, simpan daftar impian, kumpulkan lencana, dan baca angkamu di bilah bawah.',
   'help.ctx.atlas.bullet.1':
-    'Peta: setiap negara yang sudah dikunjungi punya warna tetapnya sendiri, negara yang direncanakan bergaris tepi putus-putus, negara di daftar impian berarsir diagonal, dan negara lainnya abu-abu. Arahkan kursor ke sebuah negara untuk melihat perjalanan, tempat, serta kunjungan pertama dan terakhirnya.',
+    'Globe: setiap negara yang dikunjungi punya warna tetapnya sendiri, negara yang direncanakan berwarna ungu, dan negara di daftar impian bergaris diagonal kuning. Arahkan penunjuk ke sebuah negara untuk melihat perjalanan, tempat, dan kunjungannya; klik untuk membukanya.',
   'help.ctx.atlas.bullet.2':
-    'Pencarian di bagian atas: ketik negara atau tempat. Negara yang belum pernah kamu kunjungi membuka popup-nya. Untuk negara yang sudah pernah dikunjungi, kartunya muncul di panel. Jika kamu memilih tempat, peta membuka wilayahnya agar bisa kamu tandai.',
+    'Pencarian di atas menemukan negara, wilayah, dan tempat. Negara yang belum kamu kunjungi menawarkan Tandai sudah dikunjungi dan Tambah ke bucket list; negara yang sudah dikunjungi membuka detailnya dengan perjalanan dan tempat. Sebuah tempat membuka wilayahnya agar bisa kamu tandai.',
   'help.ctx.atlas.bullet.3':
-    '“Tampilkan negara yang direncanakan”, di kanan atas: menampilkan negara-negara dari perjalananmu yang akan datang. Sakelar ini hanya muncul jika ada perjalanan seperti itu.',
+    'Lapisan, kanan atas: tampilkan negara yang direncanakan, wilayah alih-alih negara, dan penerbanganmu, lalu warnai globe menurut negara, status, atau tahun.',
   'help.ctx.atlas.bullet.4':
-    'Panel di bagian bawah: tab “Statistik” berisi negara (beserta yang direncanakan di sebelahnya), wilayah, perjalanan, tempat, kota, hari, benua, rekor beruntunmu, dan perjalanan tahun ini; tab “Daftar Impian” berisi tempat yang masih ingin kamu kunjungi; dengan addon Tur, ada juga tab “Tur” berisi jarak dan tanjakan dari tur yang sudah kamu jalani.',
+    'Bilah di kanan membuka panel Atlas: Statistik, Lencana, Daftar Impian dan, dengan addon-nya, Dawarich dan Tur. Pelancong menampilkan peringkat semua orang di instans ini.',
   'help.ctx.atlas.bullet.5':
-    'Wilayah: saat kamu memperbesar peta, peta menampilkan negara bagian dan provinsi. Klik salah satunya untuk menandai, menghapus tanda, atau menambahkannya ke daftar impian.',
+    'Bilah bawah menampilkan angka utamamu; klik untuk membuka tab-nya. Angka tahun membuka penggeser waktu yang mewarnai negara sesuai urutan kamu mencapainya.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: jika addon terhubung, panel di kiri statistik bisa menandai keinginan sebagai tercapai dan menambahkan negara dari rekamanmu. Semua ini hanya dilakukan setelah kamu konfirmasi.',
+    'Di Pelancong, klik seseorang untuk menumpuk petanya di atas petamu. Terlihat oleh pelancong lain mengeluarkanmu dari peringkat, dan admin bisa mematikan peringkat untuk semua orang di Admin, Addon.',
   // mark-country
   'help.guide.mark-country.title': 'Tandai negara sebagai sudah dikunjungi',
   'help.guide.mark-country.goal':
@@ -403,29 +403,28 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Konfirmasi dengan “Hapus”.',
   'help.guide.unmark-country.result': 'Negara itu kembali abu-abu dan tidak lagi dihitung.',
   'help.guide.unmark-country.tip.1':
-    'Hanya negara yang kamu tandai secara manual yang bisa dihapus dengan cara ini. Negara yang punya perjalanan atau tempat tetap ditandai sampai perjalanan atau tempat itu dihapus. Untuk negara yang ditandai manual, “Hapus” juga ada di kartu detailnya di panel.',
+    'Hanya negara yang kamu tandai manual yang bisa dihapus. Negara dengan perjalanan atau tempat tetap ada sampai semuanya dihapus. Hapus juga ada di bagian bawah detailnya.',
   // country-details
   'help.guide.country-details.title': 'Lihat apa saja yang kamu lakukan di suatu negara',
   'help.guide.country-details.goal': 'Buka negara yang sudah dikunjungi dan lihat perjalanan yang membawamu ke sana.',
   'help.guide.country-details.step.1': 'Ketik negara yang pernah kamu kunjungi di kotak pencarian di bagian atas peta.',
   'help.guide.country-details.step.2':
-    'Pilih negaranya. Peta berpindah ke sana, dan sebuah kartu muncul di panel bawah. Kartu itu menampilkan bendera negara, lencana untuk tempat, perjalanan, dan wilayah yang dikunjungi, serta chip untuk masing-masing dari tiga perjalanan pertamanya.',
-  'help.guide.country-details.result': 'Klik chip perjalanan untuk membuka perjalanan itu di perencana.',
+    'Pilih negaranya. Globe berputar ke negara itu dan detailnya terbuka dengan bendera, perjalanan, tempat, dan wilayahmu di sana.',
+  'help.guide.country-details.result': 'Klik sebuah tempat atau perjalanan untuk membuka perjalanan itu di perencana.',
   'help.guide.country-details.tip.1':
     'Mengarahkan kursor ke negara di peta menampilkan angka yang sama, ditambah kunjungan pertama dan terakhir.',
   // planned-countries
   'help.guide.planned-countries.title': 'Menampilkan negara yang akan kamu kunjungi',
   'help.guide.planned-countries.goal':
     'Tampilkan negara-negara dari perjalananmu yang akan datang di peta tanpa menghitungnya sebagai sudah dikunjungi.',
-  'help.guide.planned-countries.step.1':
-    'Aktifkan “Tampilkan negara yang direncanakan” di kanan atas. Angka di sampingnya menunjukkan jumlah negara yang direncanakan.',
+  'help.guide.planned-countries.step.1': 'Buka Lapisan di kanan atas dan nyalakan Tampilkan negara yang direncanakan.',
   'help.guide.planned-countries.step.2':
-    'Cari negara yang direncanakan lalu pilih: panel menampilkan “Direncanakan” dan tooltip peta menunjukkan kapan kamu berangkat.',
+    'Klik negara yang direncanakan: detailnya bertuliskan Direncanakan dan menunjukkan perjalanan yang membawamu ke sana.',
   'help.guide.planned-countries.result':
-    'Negara yang direncanakan tampil dengan garis tepi putus-putus, jadi tidak tertukar dengan negara yang sudah kamu kunjungi. Sakelarnya mengingat pilihanmu.',
+    'Negara yang direncanakan berwarna ungu sehingga tidak pernah tampak sudah dikunjungi. Sakelar mengingat pilihanmu.',
   'help.guide.planned-countries.tip.1':
     'Negara terhitung sudah dikunjungi begitu perjalanan ke sana dimulai. Perjalanan yang sedang berlangsung juga dihitung. Perjalanan tanpa tanggal sama sekali tidak masuk statistik.',
-  'help.guide.planned-countries.tip.2': 'Sakelar ini hanya ada selama kamu punya perjalanan mendatang.',
+  'help.guide.planned-countries.tip.2': 'Sakelar hanya mengubah apa yang ditampilkan globe, bukan angkamu.',
   // regions
   'help.guide.regions.title': 'Menandai wilayah',
   'help.guide.regions.goal':
@@ -464,7 +463,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Pilih bulan dan tahun kalau kamu sudah tahu kapan, lalu konfirmasi dengan “Tambah ke bucket list”.',
   'help.guide.bucket-country.result':
-    'Negara itu ditampilkan dengan garis diagonal dalam warna yang akan dipakainya setelah kamu kunjungi, dan muncul di tab “Daftar Impian” pada panel.',
+    'Negara itu mendapat garis diagonal kuning di globe dan muncul di Daftar Impian pada panel.',
   'help.guide.bucket-country.tip.1':
     'Popup yang sama menampilkan “Hapus dari bucket list” setelah negara itu masuk daftar.',
   'help.guide.bucket-country.tip.2':
@@ -473,18 +472,19 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Menambahkan tempat ke daftar impian',
   'help.guide.bucket-place.goal':
     'Simpan kota, objek wisata, atau alamat yang ingin kamu kunjungi, lengkap dengan koordinat dan tanggal target.',
-  'help.guide.bucket-place.step.1': 'Buka tab “Daftar Impian” di panel bawah.',
-  'help.guide.bucket-place.step.2': 'Klik “Tambah tempat”.',
+  'help.guide.bucket-place.step.1': 'Buka Daftar Impian dari bilah di kanan.',
+  'help.guide.bucket-place.step.2': 'Klik Keinginan baru.',
   'help.guide.bucket-place.step.3':
-    'Ketik namanya lalu tekan tombol cari, kemudian pilih hasil yang cocok supaya tempat itu punya koordinat. Kamu juga bisa mengetik nama saja tanpa mencari.',
-  'help.guide.bucket-place.step.4': 'Pilih bulan dan tahun kalau mau, lalu klik “Tambah”.',
+    'Di Ke mana?, cari sebuah tempat dan pilih agar keinginan punya koordinat, atau pakai namanya saja tanpa tempat.',
+  'help.guide.bucket-place.step.4':
+    'Di Kapan?, biarkan Suatu hari atau pilih bulan dan tahun, tambahkan catatan jika mau, lalu klik Tambah ke daftar keinginan.',
   'help.guide.bucket-place.result':
-    'Tempat itu muncul paling atas di daftar impianmu beserta tanggal targetnya. Arahkan kursor ke sana untuk memunculkan × yang menghapusnya.',
+    'Keinginan muncul di Akan datang. Panahnya menunjukkannya di globe, tempat sampah menghapusnya.',
   'help.guide.bucket-place.tip.1':
     'Dawarich hanya bisa menandai keinginan sebagai tercapai kalau keinginan itu punya koordinat. Penandaan ini dilakukan begitu rekamanmu menunjukkan bahwa kamu pernah ke sana.',
   // stats
   'help.guide.stats.title': 'Membaca statistikmu',
-  'help.guide.stats.goal': 'Pahami apa yang dihitung oleh angka-angka di panel, dan apa yang tidak.',
+  'help.guide.stats.goal': 'Pahami apa yang dihitung angka di bilah bawah dan tab Statistik, dan apa yang tidak.',
   'help.guide.stats.step.1':
     '“Negara” adalah jumlah negara berbeda yang benar-benar pernah kamu kunjungi. Negara yang direncanakan tampil di bawah angka itu dan tidak ikut dihitung. “Wilayah” menghitung negara bagian dan provinsi yang pernah kamu kunjungi. “Perjalanan”, “Tempat”, dan “Hari” adalah total dari semua perjalananmu. “Kota” dihitung dari alamat tempat-tempatmu, jadi angkanya perkiraan.',
   'help.guide.stats.step.2':
@@ -500,11 +500,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'Pakai Dawarich untuk mengetahui negara mana saja yang kamu kunjungi selama setahun terakhir, lalu tambahkan yang kamu konfirmasi ke peta.',
   'help.guide.dawarich-countries.step.1':
-    'Jika addon Dawarich terhubung, panel Dawarich dengan dua kotak muncul di bagian bawah peta, di kiri statistik. Klik “Negara”.',
+    'Dengan addon Dawarich terhubung, buka Dawarich dari bilah di kanan dan beralih ke Negara.',
   'help.guide.dawarich-countries.step.2':
-    'Dialog terbuka di tab “Negara”. Klik “Cari negara”: TREK membaca negara dan kota yang tercakup rekamanmu dalam 12 bulan terakhir, sebulan demi sebulan, jadi butuh waktu sebentar. Setiap negara yang belum ada di Atlas-mu tercantum dengan benderanya, jumlah kotanya, dan nama kota pertamanya. Semua negara sudah tercentang; klik sebuah baris untuk mengecualikannya.',
-  'help.guide.dawarich-countries.step.3':
-    'Konfirmasi dengan tombol di kanan bawah, yang bertuliskan “Tambah 5 negara” saat lima baris dicentang. Dialog menunjukkan berapa negara yang ditambahkan. Begitu dialog ditutup, peta sudah diperbarui.',
+    'Klik Cari negara. TREK membaca negara dan kota dari rekamanmu selama 12 bulan terakhir, yang bisa memakan waktu, lalu mencantumkan dalam keadaan tercentang setiap negara yang belum ada di Atlas-mu. Klik sebuah baris untuk melewatkannya.',
+  'help.guide.dawarich-countries.step.3': 'Konfirmasi dengan tombol di bawah daftar. Globe langsung diperbarui.',
   'help.guide.dawarich-countries.result':
     'Negara yang dikonfirmasi diberi warna di peta dan terhitung di “Negara”, dengan catatan berasal dari Dawarich. Negara yang kamu tandai sendiri tidak berubah.',
   'help.guide.dawarich-countries.tip.1':
@@ -516,13 +515,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Cari tahu tempat mana di daftar impianmu yang benar-benar sudah kamu datangi, lalu tandai beserta tanggal kamu sampai di sana.',
   'help.guide.dawarich-wishes.step.1':
-    'Di panel Dawarich di bagian bawah peta, di kiri statistik, klik “Daftar keinginan”.',
+    'Buka Dawarich dari bilah di kanan dan tetap di Daftar keinginan, atau klik Cocokkan dengan Dawarich di Daftar Impian.',
   'help.guide.dawarich-wishes.step.2':
-    'Dialog terbuka di tab “Daftar keinginan”. Klik “Periksa daftar keinginan”: TREK memeriksa rekamanmu untuk setiap entri yang punya koordinat. Keinginan yang sudah kamu capai muncul di daftar beserta seberapa dekat kamu ke sana, berapa lama kamu di sana, dan harinya, serta sudah dicentang secara default. Yang sudah kamu coret bertuliskan “Sudah dicoret”. Di bawah daftar, ada catatan yang menghitung entri tanpa koordinat sekaligus menampilkan aturannya: “Sebuah keinginan dianggap tercapai dalam radius 250 m dan setelah 20 menit di lokasi.”',
-  'help.guide.dawarich-wishes.step.3':
-    'Konfirmasi dengan tombol di kanan bawah, yang bertuliskan “Coret 2” saat dua baris dicentang. Lalu tutup dialog dan buka tab “Daftar Impian” di panel sebelahnya.',
+    'Klik Periksa daftar keinginan. Setiap keinginan berkoordinat yang kamu capai tercantum tercentang dengan jarak, lama tinggal, dan harinya. Keinginan dihitung dalam 250 m dan setelah 20 menit di tempat.',
+  'help.guide.dawarich-wishes.step.3': 'Konfirmasi dengan tombol di bawah daftar, lalu buka Daftar Impian.',
   'help.guide.dawarich-wishes.result':
-    'Setiap keinginan mendapat centang hijau dengan tanggal kunjungannya, bukan tanggal hari ini. Tooltip-nya bertuliskan “Dicoret dari rekaman Dawarich milikmu”. Klik tanggalnya untuk membatalkan.',
+    'Setiap keinginan pindah ke Terwujud dengan tanggal kunjungannya. Batalkan di sebelahnya menghapus centang.',
   'help.guide.dawarich-wishes.tip.1':
     'Sekadar lewat tidak dihitung: kamu harus berada dekat tempat itu dan tinggal di sana selama beberapa waktu. Kalau ada beberapa kunjungan yang memenuhi syarat, yang paling lama yang dipakai. Keinginan tanpa koordinat tidak bisa diperiksa, jadi tambahkan tempat lewat pencarian di “Tambah tempat”, bukan dengan nama saja.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4596,11 +4594,11 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     'Di kartu “Orang”, klik nama orangnya. Tanda centang menunjukkan bahwa orang itu sedang dipilih.',
   'help.guide.dissolve-fusion.step.1': 'Buka “Pengaturan”.',
-  'help.guide.country-places.step.2': 'Klik lencana “Tempat” di kartu, yang bergambar pin.',
+  'help.guide.country-places.step.2': 'Gulir ke tempat-tempat yang dikelompokkan per perjalanan.',
   'help.guide.search-place.tip.2':
     'Jika wilayahnya sudah ditandai, popup akan menanyakan apakah kamu ingin menghapus tandanya.',
   'help.guide.tour-activity-stats.step.4':
-    'Lencana di sebelah kanan menunjukkan dasar penjumlahannya: “Direncanakan” untuk tur yang dihitung dari rencana perjalananmu, “Terekam” untuk tur yang sudah ditautkan ke jejak sebenarnya. “Masih akan datang”, “Tanpa hari”, dan “Tanpa tanggal” menghitung tur yang belum ikut dijumlahkan. Ikon i menjelaskan aturannya.',
+    'Lencana di bawah jarak menyatakan apakah jumlahnya berasal dari rencanamu (Direncanakan) atau dari jejak yang ditautkan (Terekam). Lencana di bagian bawah menghitung tur yang belum termasuk. i menjelaskan aturannya.',
   'help.guide.move-to-list.step.2':
     'Klik “Duplikat ke daftar” agar tempatnya tetap ada di sini juga, atau “Pindahkan ke daftar” untuk mengeluarkannya dari daftar ini.',
   'help.guide.accept-list-invite.title': 'Menerima undangan ke daftar',
@@ -6021,9 +6019,8 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.1': '“Setengah hari” dan “Pengganti / Fleksi” juga berlaku untuk orang yang dipilih.',
   'help.guide.dissolve-fusion.tip.2': 'Kalau kamu hanya ingin orang lain melihat hari-harimu, bagikan kalendermu saja.',
   'help.guide.country-details.tip.2':
-    'Klik lencana “Tempat” untuk melihat semua tempat yang dihitung untuk negara itu, dikelompokkan per perjalanan.',
-  'help.guide.country-places.tip.2':
-    'Lencana ini hanya muncul jika negara itu punya tempat sendiri. Negara yang hanya kamu tandai secara manual tidak punya tempat.',
+    'Perjalanan tanpa tempat di negara itu, misalnya penerbangan, tampil sebagai label di atas tempat.',
+  'help.guide.country-places.tip.2': 'Negara yang hanya kamu tandai manual tidak punya tempat sendiri.',
   'help.guide.tour-activity-stats.goal':
     'Lihat jarak, tanjakan, dan jumlah tur yang sudah kamu jalani di semua perjalananmu, untuk periode dan jenis tertentu, dan kecualikan tur yang batal.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6406,8 +6403,7 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.tip.2':
     'Orang itu langsung melihat perubahannya, dan baris “Jatah Cuti”-nya langsung diperbarui.',
   'help.guide.country-places.title': 'Melihat semua tempat di suatu negara',
-  'help.guide.tour-activity-stats.step.1':
-    'Di panel bagian bawah peta, buka tab “Tur” di samping “Statistik” dan “Daftar Impian”.',
+  'help.guide.tour-activity-stats.step.1': 'Buka Tur dari bilah di kanan.',
   'help.guide.tour-activity-stats.tip.2':
     'Tautkan jejak yang benar-benar kamu tempuh lewat “Tambah jejak aktual” di detail tur, dan nilai rekamannya akan menggantikan nilai rencana di sini. Tur yang direncanakan di beberapa hari dihitung sekali.',
   'help.ctx.collections.bullet.7':
@@ -6793,7 +6789,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     '“Tambah ke bucket list” juga bisa dipakai untuk wilayah. Wilayah itu tampil dengan arsiran yang sama seperti negara di daftar impianmu.',
   'help.guide.tour-activity-stats.step.2':
-    'Pilih periode dan jenis dengan dua pil di kiri. “Periode” menawarkan “Sepanjang waktu”, “Tahun ini”, “12 bulan terakhir”, dan setiap tahun sebelumnya yang punya tur; “Jenis” membatasi angkanya ke satu jenis tur, atau “Semua jenis”.',
+    'Pilih periode dan jenis dengan dua tombol di atas: Sepanjang waktu, Tahun ini, 12 bulan terakhir, atau tahun sebelumnya, dan satu jenis atau Semua jenis.',
   'help.guide.tour-activity-stats.tip.3':
     'Hari yang mencantumkan peserta hanya dihitung untuk mereka; hari yang tidak mencantumkan siapa pun dihitung untuk semua orang dalam perjalanan. Tab ini memuat data langsung dan memerlukan koneksi internet.',
   'help.guide.move-to-list.goal':
@@ -7194,9 +7190,9 @@ const help: TranslationStrings = {
     'Catat hari libur untuk orang yang tergabung dalam rencanamu, misalnya saat dia memintamu.',
   'help.guide.dissolve-fusion.goal': 'Pisahkan rencana gabungan kembali menjadi rencana masing-masing.',
   'help.guide.country-places.step.1':
-    'Cari negara yang pernah kamu kunjungi, lalu pilih. Kartunya muncul di panel bawah.',
+    'Cari negara yang pernah kamu kunjungi dan pilih, atau klik di globe. Detailnya terbuka.',
   'help.guide.tour-activity-stats.step.3':
-    'Baca angkanya: jarak, dengan jumlah tur di sudutnya, lalu “Total kenaikan elevasi” dan “Total penurunan elevasi”. Dengan “Semua jenis”, tiga jenis yang paling sering kamu jalani tercantum berikutnya, masing-masing dengan jumlah dan jaraknya.',
+    'Baca angkanya: jarak, lalu Tur, Total kenaikan elevasi, dan Total penurunan elevasi. Dengan Semua jenis, Menurut jenis mencantumkan tiap jenis dengan jumlah dan jaraknya.',
   'help.guide.move-to-list.step.1': 'Klik ikon kotak centang, “Pilih”, di baris filter, lalu centang tempat-tempatnya.',
   'help.guide.tour-collection-add-to-trip.step.2':
     'Di bawah “Ke perjalanan”, pilih perjalanannya. Perjalanan yang tidak boleh kamu tambahi tur tampil redup.',

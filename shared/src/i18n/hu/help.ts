@@ -376,19 +376,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': 'Atlasz',
   'help.ctx.atlas.summary':
-    'Az Atlasz egy világtérképen mutatja meg, merre jártál: minden ország, ahová egy utazásod vitt, színes, a TREK használata előtt meglátogatott országokat pedig kézzel is hozzáadhatod. Nagyíts rá a régiókhoz, vezess bakancslistát a még meglátogatni kívánt helyekről, a számaidat pedig az alsó üvegpanelen látod.',
+    'Az Atlas egy földgömbön mutatja, merre jártál: minden ország, ahová egy utazás elvitt, ki van színezve, a TREK előtti országokat pedig kézzel adhatod hozzá. Nagyíts a régiókért, vezess bakancslistát, gyűjts jelvényeket, és olvasd le a számaidat az alsó sávban.',
   'help.ctx.atlas.bullet.1':
-    'A térkép: minden meglátogatott ország saját, állandó színt kap, a tervezett országok szaggatott körvonalat, a bakancslistás országok átlós vonalkázást, minden más ország szürke. Ha egy ország fölé viszed az egeret, látod az utazásait, a helyeit, valamint az első és az utolsó látogatás idejét.',
+    'A földgömb: minden meglátogatott ország megtartja saját színét, a tervezett országok lila árnyalatúak, a bakancslistás országok sárga sraffozást kapnak. Vidd az egeret egy ország fölé az utazásaiért, helyeiért és látogatásaiért; kattints rá a megnyitásához.',
   'help.ctx.atlas.bullet.2':
-    'Felül a keresés: írj be egy országot vagy helyet. Ha olyan országot választasz, ahol még nem jártál, megnyílik a felugró ablaka. Ha olyat, ahol már jártál, a kártyája megjelenik a panelen. Ha egy helyet választasz, a térkép megnyitja a régióját, így megjelölheted.',
+    'A fenti keresés országokat, régiókat és helyeket talál. Egy ország, ahol még nem jártál, felkínálja a Megjelölés meglátogatottként és a Hozzáadás a bakancslistához lehetőséget; egy meglátogatott megnyitja a részleteit utazásokkal és helyekkel. Egy hely megnyitja a régióját, hogy megjelölhesd.',
   'help.ctx.atlas.bullet.3':
-    '„Tervezett országok megjelenítése”, jobbra fent: megmutatja a közelgő utazásaid országait. A kapcsoló csak akkor látszik, ha van ilyen utazásod.',
+    'Rétegek, jobbra fent: tervezett országok, régiók országok helyett és a repüléseid megjelenítése, valamint a földgömb színezése ország, állapot vagy év szerint.',
   'help.ctx.atlas.bullet.4':
-    'Alul egy panel: a „Statisztikák” fülön az országok (mellettük a tervezettek), a régiók, az utazások, a helyek, a városok, a napok, a kontinensek, a sorozatod és az idei utazások; a „Bakancslista” fülön azok a helyek, ahová még el szeretnél jutni; a Túrák bővítménnyel pedig egy „Túrák” fül a megtett túráid távolságával és szintemelkedésével.',
+    'A jobb oldali sáv nyitja az Atlas panelt: Statisztikák, Jelvények, Bakancslista és a bővítményeikkel Dawarich és Túrák. Az Utazók rangsort mutat mindenkiről ezen a példányon.',
   'help.ctx.atlas.bullet.5':
-    'Régiók: ha erősen ránagyítasz, a térkép államokat és tartományokat mutat. Kattints egyre, és megjelölheted, törölheted a jelölését, vagy felveheted a bakancslistára.',
+    'Az alsó sáv a fő számaidat mutatja; egy kattintás megnyitja a lapját. Az évek száma idősávot nyit, amely abban a sorrendben színezi az országokat, ahogy eljutottál oda.',
   'help.ctx.atlas.bullet.6':
-    'Dawarich: ha a bővítmény csatlakoztatva van, a statisztikától balra lévő panel teljesítettnek jelöli a kívánságokat, és országokat ad hozzá a felvételeid alapján. Ezt csak a megerősítésed után teszi meg.',
+    'Az Utazóknál kattints valakire, hogy az ő térképét a tiédre vetítsd. A Látható más utazóknak kivesz a rangsorból, és egy admin mindenkinek kikapcsolhatja az Admin, Bővítmények alatt.',
   // mark-country
   'help.guide.mark-country.title': 'Ország megjelölése meglátogatottként',
   'help.guide.mark-country.goal':
@@ -411,14 +411,14 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': 'Erősítsd meg az „Eltávolítás” gombbal.',
   'help.guide.unmark-country.result': 'Az ország ismét szürke lesz, és már nem számít bele a számlálóba.',
   'help.guide.unmark-country.tip.1':
-    'Így csak a kézzel megjelölt országokat távolíthatod el. Az az ország, amelyhez utazás vagy hely tartozik, megjelölve marad, amíg ezeket el nem távolítod. Kézzel megjelölt országnál az „Eltávolítás” a panelen lévő részletkártyáján is megtalálható.',
+    'Csak a kézzel jelölt országok távolíthatók el. Egy ország utazásokkal vagy helyekkel addig marad, amíg azokat el nem távolítod. Az Eltávolítás a részletei alján is megvan.',
   // country-details
   'help.guide.country-details.title': 'Mit csináltál egy országban',
   'help.guide.country-details.goal': 'Nyiss meg egy meglátogatott országot, és ugorj az oda vezető utazásokhoz.',
   'help.guide.country-details.step.1': 'Írj be egy országot, ahol jártál, a térkép tetején lévő keresőmezőbe.',
   'help.guide.country-details.step.2':
-    'Válaszd ki. A térkép odaugrik, az alsó panelen pedig megjelenik egy kártya az ország zászlajával, a helyeit, utazásait és meglátogatott régióit mutató jelvényekkel, valamint az első három utazásához tartozó címkékkel.',
-  'help.guide.country-details.result': 'Ha egy utazás címkéjére kattintasz, az utazás megnyílik a tervezőben.',
+    'Válaszd ki. A földgömb az ország felé fordul, és megnyílnak a részletei a zászlóval, az utazásokkal, helyekkel és az ottani régióiddal.',
+  'help.guide.country-details.result': 'Kattints egy helyre vagy utazásra, hogy megnyisd azt az utazást a tervezőben.',
   'help.guide.country-details.tip.1':
     'Ha a térképen az ország fölé viszed az egeret, ugyanezeket a számokat látod, kiegészítve az első és az utolsó látogatással.',
   // planned-countries
@@ -426,14 +426,14 @@ const help: TranslationStrings = {
   'help.guide.planned-countries.goal':
     'Jelenítsd meg a térképen a közelgő utazásaid országait úgy, hogy ne számítsanak meglátogatottnak.',
   'help.guide.planned-countries.step.1':
-    'Kapcsold be jobbra fent a „Tervezett országok megjelenítése” kapcsolót. A mellette lévő szám mutatja, hány tervezett ország van.',
+    'Nyisd meg a Rétegeket jobbra fent, és kapcsold be a Tervezett országok megjelenítése lehetőséget.',
   'help.guide.planned-countries.step.2':
-    'Keress rá egy tervezett országra, és válaszd ki: a panelen a „Tervezett” felirat látszik, a térkép buboréksúgója pedig mutatja, mikor utazol oda.',
+    'Kattints egy tervezett országra: a részletei Tervezett feliratot és az odavivő utazást mutatják.',
   'help.guide.planned-countries.result':
-    'A tervezett országok szaggatott körvonallal jelennek meg, így sosem tűnnek már meglátogatott országnak. A kapcsoló megjegyzi a választásodat.',
+    'A tervezett országok lila árnyalatúak, így sosem tűnnek már meglátogatottnak. A kapcsoló megjegyzi a választásod.',
   'help.guide.planned-countries.tip.1':
     'Egy ország akkor számít meglátogatottnak, ha az oda szóló utazás már elkezdődött, tehát a folyamatban lévő utazás is beleszámít. A dátum nélküli utazások egyáltalán nem kerülnek bele a statisztikába.',
-  'help.guide.planned-countries.tip.2': 'A kapcsoló csak akkor jelenik meg, ha vannak közelgő utazásaid.',
+  'help.guide.planned-countries.tip.2': 'A kapcsoló csak azt változtatja, amit a földgömb mutat, a számaidat nem.',
   // regions
   'help.guide.regions.title': 'Régió megjelölése',
   'help.guide.regions.goal':
@@ -471,7 +471,7 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.3':
     'Ha már tudod, mikor mennél, válassz hónapot és évet, majd erősítsd meg a „Hozzáadás a bakancslistához” gombbal.',
   'help.guide.bucket-country.result':
-    'Az ország átlós csíkozással jelenik meg abban a színben, amelyet a meglátogatása után kap, és felkerül a panel „Bakancslista” fülére.',
+    'Az ország sárga sraffozást kap a földgömbön, és megjelenik a panel Bakancslistáján.',
   'help.guide.bucket-country.tip.1':
     'Ha az ország már a listán van, ugyanebben az ablakban az „Eltávolítás a bakancslistáról” lehetőséget találod.',
   'help.guide.bucket-country.tip.2':
@@ -480,18 +480,19 @@ const help: TranslationStrings = {
   'help.guide.bucket-place.title': 'Hely hozzáadása a bakancslistához',
   'help.guide.bucket-place.goal':
     'Ments el egy várost, látnivalót vagy címet, ahová el szeretnél jutni, koordinátákkal és céldátummal.',
-  'help.guide.bucket-place.step.1': 'Nyisd meg a „Bakancslista” fület az alsó panelen.',
-  'help.guide.bucket-place.step.2': 'Kattints a „Hely hozzáadása” gombra.',
+  'help.guide.bucket-place.step.1': 'Nyisd meg a Bakancslistát a jobb oldali sávban.',
+  'help.guide.bucket-place.step.2': 'Kattints az Új kívánság gombra.',
   'help.guide.bucket-place.step.3':
-    'Írd be a nevet, és nyomd meg a keresés gombot; válaszd ki a találatot, hogy a hely koordinátákat kapjon. Kereséssel nem muszáj bajlódnod: elég csak a nevet beírni.',
-  'help.guide.bucket-place.step.4': 'Ha szeretnéd, adj meg hónapot és évet, majd kattints a „Hozzáadás” gombra.',
+    'A Hová? alatt keress egy helyet és válaszd ki, hogy a kívánság koordinátákat kapjon, vagy használd csak a nevet hely nélkül.',
+  'help.guide.bucket-place.step.4':
+    'A Mikor? alatt hagyd az Egyszer értéket vagy válassz hónapot és évet, ha szeretnéd, adj hozzá jegyzetet, majd kattints a Hozzáadás a kívánságlistához gombra.',
   'help.guide.bucket-place.result':
-    'A hely a céldátummal együtt a bakancslistád tetejére kerül. Ha fölé viszed az egeret, megjelenik a × jel, amellyel eltávolíthatod.',
+    'A kívánság a Még hátra van részben jelenik meg. A nyíl megmutatja a földgömbön, a kuka eltávolítja.',
   'help.guide.bucket-place.tip.1':
     'A Dawarich csak akkor tudja később teljesítettnek jelölni a kívánságot, ha vannak koordinátái. Ezt akkor teszi meg, amikor a rögzítéseid alapján kiderül, hogy ott jártál.',
   // stats
   'help.guide.stats.title': 'A statisztikáid',
-  'help.guide.stats.goal': 'Tudd meg, mit számolnak a panel számai, és mit nem.',
+  'help.guide.stats.goal': 'Tudd meg, mit számolnak az alsó sáv és a Statisztikák lap számai, és mit nem.',
   'help.guide.stats.step.1':
     'Az „Ország” azoknak a különböző országoknak a száma, ahol valóban jártál. A tervezett országok a szám alatt látszanak, és nem számítanak bele. A „Régió” azokat az államokat és tartományokat számolja, ahol jártál. Az „Utazás”, a „Hely” és a „Nap” az összes utazásod összesítése. A „Város” a helyeid címéből számolódik, ezért csak becslés.',
   'help.guide.stats.step.2':
@@ -507,11 +508,10 @@ const help: TranslationStrings = {
   'help.guide.dawarich-countries.goal':
     'A Dawarich segítségével derítsd ki, mely országokban jártál az elmúlt évben, és tedd fel a térképre azokat, amelyeket megerősítesz.',
   'help.guide.dawarich-countries.step.1':
-    'Ha a Dawarich bővítmény csatlakoztatva van, a térkép alján, a statisztikától balra megjelenik egy Dawarich panel két csempével. Kattints az „Ország” csempére.',
+    'Csatlakoztatott Dawarich bővítménnyel nyisd meg a Dawarichot a jobb oldali sávban, és válts az Országok lapra.',
   'help.guide.dawarich-countries.step.2':
-    'Az ablak az „Ország” fülön nyílik meg. Kattints az „Országok keresése” gombra: a TREK hónapról hónapra beolvassa, mely országokat és városokat fednek le a felvételeid az elmúlt 12 hónapban, ezért ez eltarthat egy ideig. Minden ország, amely még nincs az Atlaszodban, megjelenik a zászlajával, a városok számával és az első város nevével. Alapból minden ország ki van pipálva. Ha egyet ki akarsz hagyni, kattints a sorára.',
-  'help.guide.dawarich-countries.step.3':
-    'Erősítsd meg a jobb alsó gombbal, amelyen öt kipipált sor esetén „5 ország hozzáadása” áll. Az ablak jelzi, hány ország került be. Mire bezárod, a térkép már frissült.',
+    'Kattints az Országok keresése gombra. A TREK beolvassa a felvételeid országait és városait az elmúlt 12 hónapból, ez eltarthat egy ideig, és bejelölve listázza azokat az országokat, amelyek még nincsenek az Atlasodban. Kattints egy sorra a kihagyásához.',
+  'help.guide.dawarich-countries.step.3': 'Erősítsd meg a lista alatti gombbal. A földgömb azonnal frissül.',
   'help.guide.dawarich-countries.result':
     'A megerősített országok színt kapnak a térképen, és beleszámítanak az „Ország” értékbe, Dawarich forrással rögzítve. A kézzel megjelölt országok nem változnak.',
   'help.guide.dawarich-countries.tip.1':
@@ -523,13 +523,12 @@ const help: TranslationStrings = {
   'help.guide.dawarich-wishes.goal':
     'Tudd meg, a bakancslistád mely helyeire jutottál el valóban, és jelöld meg őket elértként az elérés dátumával.',
   'help.guide.dawarich-wishes.step.1':
-    'A térkép alján, a statisztikától balra lévő Dawarich panelen kattints a „Kívánságlista” csempére.',
+    'Nyisd meg a Dawarichot a jobb oldali sávban, és maradj a Kívánságlistán, vagy kattints a Bakancslistán az Egyeztetés: Dawarich gombra.',
   'help.guide.dawarich-wishes.step.2':
-    'Az ablak a „Kívánságlista” fülön nyílik meg. Kattints a „Kívánságlista ellenőrzése” gombra: a TREK a felvételeid alapján minden olyan bejegyzést ellenőriz, amelynek vannak koordinátái. Az elért kívánságoknál látszik, milyen közel jutottál, mennyi ideig maradtál, és melyik napon jártál ott; alapból ki vannak pipálva. Amit már korábban kipipáltál, azon a „Már kipipálva” felirat áll. A lista alatti megjegyzés megadja a koordináták nélküli bejegyzések számát, és a szabályt is: „Egy kívánság 250 méteren belül és 20 perc helyszíni tartózkodás után számít teljesítettnek.”',
-  'help.guide.dawarich-wishes.step.3':
-    'Erősítsd meg a jobb alsó gombbal, amelyen két kipipált sor esetén „2 kipipálása” áll. Ezután zárd be az ablakot, és nyisd meg a mellette lévő panel „Bakancslista” fülét.',
+    'Kattints a Kívánságlista ellenőrzése gombra. Minden koordinátás kívánság, amelyet elértél, bejelölve jelenik meg a távolsággal, a tartózkodás hosszával és a nappal. Egy kívánság 250 m-en belül és 20 perc ott-tartózkodás után számít.',
+  'help.guide.dawarich-wishes.step.3': 'Erősítsd meg a lista alatti gombbal, majd nyisd meg a Bakancslistát.',
   'help.guide.dawarich-wishes.result':
-    'Minden kívánság zöld pipát kap, mellette az ott-tartózkodás dátumával, nem a mai nappal. A buboréksúgóban ez áll: „A Dawarich-rögzítéseid alapján kipipálva”. A dátumra kattintva visszavonhatod.',
+    'Minden kívánság a Teljesült részbe kerül a tartózkodás dátumával. A mellette lévő Visszavonás leveszi a pipát.',
   'help.guide.dawarich-wishes.tip.1':
     'Az elhaladás nem számít: a hely közelében kell lenned, és ott is kell töltened egy kis időt. Ha több tartózkodás is megfelel, a leghosszabbat vesszük alapul. Koordináták nélküli kívánságot nem lehet ellenőrizni, ezért a helyeket a „Hely hozzáadása” keresőjével add hozzá, ne csak név alapján.',
   'help.guide.dawarich-wishes.tip.2':
@@ -4647,11 +4646,11 @@ const help: TranslationStrings = {
   'help.guide.log-for-partner.step.1':
     'A „Személyek” kártyán kattints a személy nevére. A pipa jelzi, hogy ki van jelölve.',
   'help.guide.dissolve-fusion.step.1': 'Nyisd meg a Beállításokat.',
-  'help.guide.country-places.step.2': 'Kattints a kártyán a „Hely” jelvényre, arra, amelyiken a gombostű van.',
+  'help.guide.country-places.step.2': 'Görgess a helyekhez, utazás szerint csoportosítva.',
   'help.guide.search-place.tip.2':
     'Ha a régió már meg van jelölve, a felugró ablak azt kérdezi, hogy inkább eltávolítod-e.',
   'help.guide.tour-activity-stats.step.4':
-    'A jobb oldali jelvényekből látod, mi alapján készültek az összegek: a „Tervezve erre” az utazástervezés alapján számolt túrákat jelöli, a „Rögzített” azokat, amelyekhez valódi nyomvonal tartozik. A „Még hátravan”, a „Nap nélkül” és a „Nincs dátum” azokat a túrákat számolja, amelyek még nem számítanak bele. Az i ikon elmagyarázza a szabályt.',
+    'A távolság alatti jelvények megmondják, hogy az összegek a tervezésből (Tervezett) vagy csatolt nyomvonalakból (Rögzített) származnak. Az alsó jelvények a még nem számolt túrákat számolják. Az i elmagyarázza a szabályt.',
   'help.guide.move-to-list.step.2':
     'A „Másolás listába” gombbal itt is megmaradnak, az „Áthelyezés listába” gombbal lekerülnek erről a listáról.',
   'help.guide.accept-list-invite.title': 'Listameghívás elfogadása',
@@ -6078,9 +6077,8 @@ const help: TranslationStrings = {
   'help.guide.dissolve-fusion.tip.2':
     'Ha csak azt szeretnéd, hogy valaki lássa a napjaidat, inkább oszd meg vele a naptáradat.',
   'help.guide.country-details.tip.2':
-    'A „Hely” jelvényre kattintva az országhoz számolt összes helyet látod, utazásonként csoportosítva.',
-  'help.guide.country-places.tip.2':
-    'A jelvény csak akkor jelenik meg, ha az országhoz saját helyek tartoznak. A csak kézzel megjelölt országnak nincsenek ilyen helyei.',
+    'Egy utazás hely nélkül az országban, például egy repülés, címkeként jelenik meg a helyek fölött.',
+  'help.guide.country-places.tip.2': 'Egy csak kézzel jelölt országnak nincsenek saját helyei.',
   'help.guide.tour-activity-stats.goal':
     'Nézd meg az összes utazásodon teljesített túráid távolságát, szintemelkedését és számát egy adott időszakra és típusra, és hagyd ki azt a túrát, amely elmaradt.',
   'help.guide.tour-activity-stats.tip.1':
@@ -6468,8 +6466,7 @@ const help: TranslationStrings = {
     'Később bármelyikőtök feloldhatja az összevonást, a bejegyzéseitek megmaradnak.',
   'help.guide.log-for-partner.tip.2': 'Ő azonnal látja a változást, és a „Szabadságkeret” sora is rögtön frissül.',
   'help.guide.country-places.title': 'Egy ország összes helyének megtekintése',
-  'help.guide.tour-activity-stats.step.1':
-    'A térkép alján lévő panelen nyisd meg a „Statisztikák” és a „Bakancslista” melletti „Túrák” fület.',
+  'help.guide.tour-activity-stats.step.1': 'Nyisd meg a Túrákat a jobb oldali sávban.',
   'help.guide.tour-activity-stats.tip.2':
     'Ha a túra részleteinél a „Tényleges nyomvonal hozzáadása” gombbal csatolod a ténylegesen bejárt nyomvonalat, itt a rögzített értékei lépnek a tervezettek helyére. A több napra tervezett túra egyszer számít.',
   'help.ctx.collections.bullet.7':
@@ -6859,7 +6856,7 @@ const help: TranslationStrings = {
   'help.guide.regions.tip.3':
     'A „Hozzáadás a bakancslistához” régióknál is működik. A régió ugyanolyan sraffozással jelenik meg, mint egy bakancslistás ország.',
   'help.guide.tour-activity-stats.step.2':
-    'A bal oldali két gombbal válassz időszakot és típust. Az „Időszak” lehetőségei: „Mindenkori”, „Idén”, „Elmúlt 12 hónap”, valamint minden korábbi év, amelyben van túrád; a „Típus” egy túratípusra szűkíti a számokat, vagy „Minden típus”.',
+    'Válassz időszakot és típust a két felső gombbal: Mindenkori, Idén, Elmúlt 12 hónap vagy egy korábbi év, és egy típus vagy Minden típus.',
   'help.guide.tour-activity-stats.tip.3':
     'Ha egy napnál résztvevők vannak megadva, csak nekik számít; ha senki sincs megadva, az utazás minden résztvevőjének. A fül élő adatokat tölt be, ezért internetkapcsolat kell hozzá.',
   'help.guide.move-to-list.goal':
@@ -7263,9 +7260,9 @@ const help: TranslationStrings = {
     'Rögzíts szabadnapot egy olyan személynek, akinek a terve össze van vonva a tiéddel, például ha megkér rá.',
   'help.guide.dissolve-fusion.goal': 'Bontsd vissza az összevont tervet külön tervekre.',
   'help.guide.country-places.step.1':
-    'Keress egy országot, ahol jártál, és válaszd ki. Az alsó panelen megjelenik a kártyája.',
+    'Keress rá egy meglátogatott országra és válaszd ki, vagy kattints rá a földgömbön. Megnyílnak a részletei.',
   'help.guide.tour-activity-stats.step.3':
-    'Nézd meg a számokat: a távolságot, a sarkában a túrák számával, majd a „Szintemelkedés” és a „Szintcsökkenés” értékét. „Minden típus” esetén ezután a három leggyakoribb típusod következik, mindegyik a darabszámával és a távolsággal.',
+    'Olvasd le a számokat: a távolságot, majd a Túrák, Szintemelkedés és Szintcsökkenés értékét. Minden típusnál a Típus szerint minden típust felsorol darabszámmal és távolsággal.',
   'help.guide.move-to-list.step.1':
     'Kattints a szűrősorban a jelölőnégyzet ikonra („Jelölés”), és jelöld be a helyeket.',
   'help.guide.tour-collection-add-to-trip.step.2':

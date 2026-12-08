@@ -305,19 +305,19 @@ const help: TranslationStrings = {
   // ── Screen: atlas ─────────────────────────────────────────────────────────────────────
   'help.ctx.atlas.title': '足迹',
   'help.ctx.atlas.summary':
-    '足迹用世界地图展示你去过的地方：旅行去过的每个国家都会被上色，在使用 TREK 之前去过的国家可以手动添加。放大可以查看地区，还可以建立心愿单，记下想去的地方，并在底部的玻璃面板中查看你的统计数字。',
+    'Atlas 在地球仪上展示你去过的地方：旅行带你去过的每个国家都会上色，使用 TREK 之前去过的国家可以手动添加。放大可查看地区，还能维护心愿单、收集徽章，并在底部栏查看你的数字。',
   'help.ctx.atlas.bullet.1':
-    '地图：去过的国家各有固定的专属颜色，计划前往的国家是虚线轮廓，心愿清单上的国家是斜线填充，其余国家为灰色。鼠标悬停在某个国家上，可以看到相关的旅行、地点，以及首次和最近一次到访。',
+    '地球仪：每个去过的国家保持自己的颜色，计划中的国家呈紫色，心愿单上的国家带黄色斜线。将指针悬停在国家上可查看行程、地点和到访；点击即可打开。',
   'help.ctx.atlas.bullet.2':
-    '顶部的搜索：输入国家或地点。没去过的国家会打开它的弹窗，去过的国家则在面板中显示它的卡片。选择一个地点时，地图会定位到它所在的地区，方便你标记该地区。',
+    '顶部搜索可查找国家、地区和地点。没去过的国家会提供“标记为已访问”和“添加到心愿单”；去过的国家会打开包含行程和地点的详情。选中地点会打开其所在地区，方便你标记。',
   'help.ctx.atlas.bullet.3':
-    '右上角的“显示计划中的国家”：显示你即将出行的旅行所涉及的国家。只有当你有这类旅行时，才会出现这个开关。',
+    '右上角的图层：显示计划中的国家、显示地区而非国家以及你的航班，并按国家、状态或年份为地球仪上色。',
   'help.ctx.atlas.bullet.4':
-    '底部面板：“统计”标签页显示国家（计划中的国家在旁边）、地区、旅行、地点、城市、天数、大洲、连续记录和今年的旅行；“心愿单”标签页显示你还想去的地方；启用游览扩展后，还有“游览”标签页，显示你已完成路线的距离和爬升。',
+    '右侧栏打开 Atlas 面板：统计、徽章、心愿单，以及启用相应插件后的 Dawarich 和游览。旅行者显示本实例所有人的排行榜。',
   'help.ctx.atlas.bullet.5':
-    '地区：放大到近处后，地图会显示州和省。点击其中一个，可以标记它、取消标记，或把它加入心愿单。',
+    '底部栏显示你的主要数字，点击可打开对应标签页。年数会打开一个时间滑块，按你到达的顺序为国家上色。',
   'help.ctx.atlas.bullet.6':
-    'Dawarich：连接该扩展后，统计左侧会出现一个面板，可以根据你的记录勾掉心愿并添加国家。只有在你确认后才会执行。',
+    '在旅行者中点击某人，可把对方的地图叠加到你的地图上。关闭“对其他旅行者可见”会让你退出排行榜，管理员可在 管理、插件 中为所有人关闭排行榜。',
   // mark-country
   'help.guide.mark-country.title': '把国家标记为已访问',
   'help.guide.mark-country.goal': '添加一个你在使用 TREK 之前去过的国家，让地图和统计数字也把它算进去。',
@@ -336,26 +336,24 @@ const help: TranslationStrings = {
   'help.guide.unmark-country.step.2': '点击“移除”确认。',
   'help.guide.unmark-country.result': '该国家重新变成灰色，不再计入统计。',
   'help.guide.unmark-country.tip.1':
-    '只有手动标记的国家才能这样移除。有旅行或地点的国家会一直保持标记，直到这些旅行或地点被移除。对于手动标记的国家，面板里它的详情卡片上也有“移除”。',
+    '只有手动标记的国家可以移除。有行程或地点的国家会一直保留，直到它们被删除。“移除”也在详情底部。',
   // country-details
   'help.guide.country-details.title': '查看你在某个国家做过什么',
   'help.guide.country-details.goal': '打开一个已去过的国家，直接跳转到你去那里的旅行。',
   'help.guide.country-details.step.1': '在地图顶部的搜索框中输入你去过的国家。',
-  'help.guide.country-details.step.2':
-    '选中它。地图会移到那里，底部的面板里会出现一张卡片，上面有国旗、表示地点、旅行和已去过地区的徽章，以及前三次旅行各一个标签。',
-  'help.guide.country-details.result': '点击旅行标签，即可在规划器中打开那次旅行。',
+  'help.guide.country-details.step.2': '选中它。地球仪转向该国家，打开包含国旗、行程和地点以及你在那里的地区的详情。',
+  'help.guide.country-details.result': '点击地点或行程即可在规划器中打开该行程。',
   'help.guide.country-details.tip.1':
     '把鼠标悬停在地图上的国家上，会显示同样的数字，另外还有首次和最近一次到访的时间。',
   // planned-countries
   'help.guide.planned-countries.title': '显示你要去的国家',
   'help.guide.planned-countries.goal': '在地图上显示即将出行的旅行所涉及的国家，但不把它们算作已访问。',
-  'help.guide.planned-countries.step.1': '打开右上角的“显示计划中的国家”。旁边的数字表示计划中的国家有多少个。',
-  'help.guide.planned-countries.step.2':
-    '搜索一个计划中的国家并选中它：面板会显示“计划中”，地图提示会显示你的出发时间。',
-  'help.guide.planned-countries.result': '计划中的国家以虚线轮廓显示，不会和你已经去过的国家混淆。开关会记住你的选择。',
+  'help.guide.planned-countries.step.1': '打开右上角的图层，开启“显示计划中的国家”。',
+  'help.guide.planned-countries.step.2': '点击计划中的国家：详情显示“计划中”，并列出带你去那里的行程。',
+  'help.guide.planned-countries.result': '计划中的国家呈紫色，永远不会被误认为已去过。开关会记住你的选择。',
   'help.guide.planned-countries.tip.1':
     '去某个国家的旅行一旦开始，该国就算作去过，进行中的旅行也一样。没有日期的旅行完全不计入统计。',
-  'help.guide.planned-countries.tip.2': '这个开关只有在你有即将出发的旅行时才会出现。',
+  'help.guide.planned-countries.tip.2': '开关只改变地球仪的显示，不改变你的数字。',
   // regions
   'help.guide.regions.title': '标记地区',
   'help.guide.regions.goal': '不只标记国家，还可以标记你去过的州、省或县。',
@@ -383,25 +381,23 @@ const help: TranslationStrings = {
   'help.guide.bucket-country.step.1': '搜索并选择该国家，或直接在地图上点击它。',
   'help.guide.bucket-country.step.2': '选择“添加到心愿单”。',
   'help.guide.bucket-country.step.3': '如果已经知道时间，就选择月份和年份，然后点击“添加到心愿单”确认。',
-  'help.guide.bucket-country.result':
-    '该国家会用斜线填充，颜色就是你去过之后它将呈现的颜色，同时出现在面板的“心愿单”标签页中。',
+  'help.guide.bucket-country.result': '该国家在地球仪上显示黄色斜线，并出现在面板的心愿单中。',
   'help.guide.bucket-country.tip.1': '国家加入心愿单后，同一个弹窗里会出现“从心愿单移除”。',
   'help.guide.bucket-country.tip.2':
     '每个目标日期对应一条：同一个国家可以以两个不同的月份出现在心愿单里，但同一个月不能出现两次。',
   // bucket-place
   'help.guide.bucket-place.title': '把地点加入心愿清单',
   'help.guide.bucket-place.goal': '保存一个你想去的城市、景点或地址，附带坐标和目标日期。',
-  'help.guide.bucket-place.step.1': '在底部面板中打开“心愿单”标签页。',
-  'help.guide.bucket-place.step.2': '点击“添加地点”。',
-  'help.guide.bucket-place.step.3':
-    '输入名称，点击搜索按钮，再选择匹配的结果，这样地点就有了坐标。你也可以只输入名称，跳过搜索。',
-  'help.guide.bucket-place.step.4': '如有需要，选择月份和年份，然后点击“添加”。',
-  'help.guide.bucket-place.result': '该地点会连同目标日期出现在心愿单顶部。鼠标移上去会显示 ×，点击即可移除。',
+  'help.guide.bucket-place.step.1': '从右侧栏打开心愿单。',
+  'help.guide.bucket-place.step.2': '点击“新心愿”。',
+  'help.guide.bucket-place.step.3': '在“去哪里？”中搜索并选中一个地点，让心愿带上坐标，也可以只用名称而不选地点。',
+  'help.guide.bucket-place.step.4': '在“何时？”中保留“将来”或选择月份和年份，需要时添加备注，然后点击“加入心愿清单”。',
+  'help.guide.bucket-place.result': '心愿出现在“待实现”下。箭头在地球仪上显示它，垃圾桶将其移除。',
   'help.guide.bucket-place.tip.1':
     '只有带坐标的心愿，Dawarich 才能在之后帮你标记为已完成。一旦你的记录显示你去过那里，它就会这样做。',
   // stats
   'help.guide.stats.title': '查看你的统计数据',
-  'help.guide.stats.goal': '了解面板中的数字统计了什么，又没有统计什么。',
+  'help.guide.stats.goal': '了解底部栏和统计标签页中的数字统计了什么、没有统计什么。',
   'help.guide.stats.step.1':
     '“国家”是你实际去过的不同国家的数量；计划中的国家显示在数字下方，不计入其中。“地区”统计你去过的州和省。“旅行”“地点”和“天数”是你所有旅行的总和。“城市”根据你地点的地址推算，所以只是估计值。',
   'help.guide.stats.step.2':
@@ -413,12 +409,10 @@ const help: TranslationStrings = {
   // dawarich-countries
   'help.guide.dawarich-countries.title': '根据你的记录添加国家',
   'help.guide.dawarich-countries.goal': '借助 Dawarich 查出你过去一年去过哪些国家，把你确认的国家加到地图上。',
-  'help.guide.dawarich-countries.step.1':
-    '连接 Dawarich 扩展后，地图底部、统计信息的左侧会出现一个带两块磁贴的 Dawarich 面板。点击“国家”。',
+  'help.guide.dawarich-countries.step.1': '连接 Dawarich 插件后，从右侧栏打开 Dawarich 并切换到“国家”。',
   'help.guide.dawarich-countries.step.2':
-    '对话框会在“国家”标签页打开。点击“查找国家”：TREK 会逐月读取你的记录在最近 12 个月里覆盖的国家和城市，所以可能需要等一会儿。你的足迹里还没有的每个国家都会列出来，附带国旗、城市数量和第一个城市的名称。每个国家默认都是勾选的，点击某一行即可排除它。',
-  'help.guide.dawarich-countries.step.3':
-    '点击右下角的按钮确认，勾选了五行时按钮上写着“添加 5 个国家”。对话框会告诉你添加了多少个。关闭对话框时，地图已经更新好了。',
+    '点击“查找国家”。TREK 读取你最近 12 个月记录中的国家和城市（可能需要一点时间），并勾选列出 Atlas 中还没有的每个国家。点击某行可将其排除。',
+  'help.guide.dawarich-countries.step.3': '用列表下方的按钮确认。地球仪会立即更新。',
   'help.guide.dawarich-countries.result':
     '确认后的国家会在地图上着色，并计入“国家”，来源记为 Dawarich。你手动标记的国家不受影响。',
   'help.guide.dawarich-countries.tip.1':
@@ -428,13 +422,11 @@ const help: TranslationStrings = {
   // dawarich-wishes
   'help.guide.dawarich-wishes.title': '根据你的记录勾掉心愿',
   'help.guide.dawarich-wishes.goal': '找出心愿清单上你实际已经到过的地点，并按到达的日期标记为已到达。',
-  'help.guide.dawarich-wishes.step.1': '在地图底部、统计信息左侧的 Dawarich 面板中，点击“心愿单”。',
+  'help.guide.dawarich-wishes.step.1': '从右侧栏打开 Dawarich 并停留在“心愿单”，或在心愿单中点击“与 Dawarich 核对”。',
   'help.guide.dawarich-wishes.step.2':
-    '对话框会在“心愿单”标签页打开。点击“核对愿望清单”：TREK 会在你的记录里查找每一条带坐标的条目。你已经到过的心愿会列出来，显示你离得有多近、停留了多久以及日期，并且默认勾选。已经勾掉的会显示“已勾掉”。列表下方的备注会统计没有坐标的条目，并写明规则：“在 250 米范围内停留 20 分钟后，才算实现心愿。”',
-  'help.guide.dawarich-wishes.step.3':
-    '点击右下角的按钮确认，勾选两行时按钮上写着“勾掉 2 项”。然后关闭对话框，打开旁边面板的“心愿单”标签页。',
-  'help.guide.dawarich-wishes.result':
-    '每个心愿都会带上绿色对勾，日期是当时停留的日期，而不是今天。悬停提示显示“依据你的 Dawarich 记录勾掉”。点击日期即可撤销。',
+    '点击“核对愿望清单”。每个有坐标且你已到达的心愿都会被勾选列出，附带距离、停留时长和日期。在 250 米范围内停留 20 分钟即算到达。',
+  'help.guide.dawarich-wishes.step.3': '用列表下方的按钮确认，然后打开心愿单。',
+  'help.guide.dawarich-wishes.result': '每个心愿会带着停留日期移到“已实现”。旁边的“撤销”可取消勾选。',
   'help.guide.dawarich-wishes.tip.1':
     '路过不算：你必须离那个地方很近，并且停留一段时间。如果有多次停留都符合条件，则采用最长的一次。没有坐标的心愿无法核对，所以请通过“添加地点”中的搜索来添加地点，而不要只输入名称。',
   'help.guide.dawarich-wishes.tip.2':
@@ -3935,10 +3927,10 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.step.1': '有人邀请你后，打开“假期”。“合并请求”对话框会自动弹出。',
   'help.guide.log-for-partner.step.1': '在“人数”卡片中点击对方的名字。出现勾号就表示已选中。',
   'help.guide.dissolve-fusion.step.1': '打开“设置”。',
-  'help.guide.country-places.step.2': '点击卡片中的“地点”徽章，就是带图钉的那个。',
+  'help.guide.country-places.step.2': '滚动到按行程分组的地点。',
   'help.guide.search-place.tip.2': '如果该地区已被标记，弹窗会问你是否改为移除。',
   'help.guide.tour-activity-stats.step.4':
-    '右侧的徽章说明汇总的依据：“计划于”表示按旅行规划计入的路线，“记录”表示已关联实际轨迹的路线。“即将进行”“未安排日期”和“无日期”表示尚未计入的路线。点击 i 可查看规则。',
+    '距离下方的徽章说明总数来自你的规划（规划）还是来自关联的轨迹（已记录）。底部的徽章统计尚未计入的游览。i 会解释规则。',
   'help.guide.move-to-list.step.2': '点击“复制到列表”会在这里也保留一份，点击“移动到列表”则会从当前列表中移除。',
   'help.guide.accept-list-invite.title': '接受列表邀请',
   'help.guide.tour-collection-add-to-trip.step.3':
@@ -5075,8 +5067,8 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.tip.1': '请求会一直保留，直到你回应。如果有多个请求，会依次显示。',
   'help.guide.log-for-partner.tip.1': '“半天”和“调休”对所选成员同样适用。',
   'help.guide.dissolve-fusion.tip.2': '如果只想让对方看到你的日期，请改为共享你的日历。',
-  'help.guide.country-details.tip.2': '点击“地点”徽章，可查看该国家下计入的所有地点，按旅行分组。',
-  'help.guide.country-places.tip.2': '只有该国家有自己的地点时才会出现这个徽章。仅手动标记的国家没有。',
+  'help.guide.country-details.tip.2': '在该国没有地点的行程（例如航班）会以标签形式显示在地点上方。',
+  'help.guide.country-places.tip.2': '仅手动标记的国家没有自己的地点。',
   'help.guide.tour-activity-stats.goal':
     '按时间段和类型查看你所有旅行中已完成路线的距离、爬升和数量，没有成行的路线不计入。',
   'help.guide.tour-activity-stats.tip.1':
@@ -5391,7 +5383,7 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.tip.2': '之后你们任何一方都可以解除合并，你的条目会保留。',
   'help.guide.log-for-partner.tip.2': '对方会立刻看到变化，对方的“年假额度”行也会马上更新。',
   'help.guide.country-places.title': '查看一个国家的所有地点',
-  'help.guide.tour-activity-stats.step.1': '在地图底部的面板中，打开“统计”和“心愿单”旁边的“游览”标签页。',
+  'help.guide.tour-activity-stats.step.1': '从右侧栏打开游览。',
   'help.guide.tour-activity-stats.tip.2':
     '在路线详情中用“添加实际轨迹”关联你实际走过的轨迹后，这里会用它的录制数值取代计划值。安排在多天的路线只计一次。',
   'help.ctx.collections.bullet.7':
@@ -5707,7 +5699,7 @@ const help: TranslationStrings = {
     '列出 TREK 为某个国家计入的地点，方便你核对在那里去过哪些地方，或找出被归到错误国家的地点。',
   'help.guide.regions.tip.3': '“添加到心愿单”对地区同样适用。该地区会显示与心愿单中的国家相同的斜线填充。',
   'help.guide.tour-activity-stats.step.2':
-    '用左侧的两个标签选择时间段和类型。“时间段”提供“全部时间”“今年”“最近 12 个月”，以及你有路线的每个往年。“类型”可以把数据缩小到某一种路线，或选“全部类型”。',
+    '用顶部的两个按钮选择时间段和类型：全部时间、今年、最近 12 个月或更早的年份，以及一种类型或所有类型。',
   'help.guide.tour-activity-stats.tip.3':
     '写明了参与者的那一天只计入这些人，没有写明任何人的那一天则计入旅行中的所有人。这个标签页读取的是实时数据，需要联网。',
   'help.guide.move-to-list.goal': '在列表之间移动地点，或把地点复制到另一个列表，重新整理你的列表。',
@@ -6030,9 +6022,9 @@ const help: TranslationStrings = {
   'help.guide.answer-fusion-request.goal': '决定是否把你的休假计划与邀请你的人合并。',
   'help.guide.log-for-partner.goal': '为已合并进你计划的人登记休息日，例如对方请你代为登记时。',
   'help.guide.dissolve-fusion.goal': '把合并的计划重新拆成各自独立的计划。',
-  'help.guide.country-places.step.1': '搜索一个你去过的国家并选中它，底部的面板里会出现它的卡片。',
+  'help.guide.country-places.step.1': '搜索一个去过的国家并选中，或在地球仪上点击它。详情随即打开。',
   'help.guide.tour-activity-stats.step.3':
-    '看一下数据：先是距离，角上标有路线数量，然后是“累计爬升”和“累计下降”。选择“全部类型”时，接着列出你做得最多的三种类型，每种都带有数量和距离。',
+    '查看数字：距离，然后是游览、累计爬升和累计下降。选择所有类型时，“按类型”会列出每种类型的数量和距离。',
   'help.guide.move-to-list.step.1': '点击筛选行中的复选框图标，即“选择”，然后勾选地点。',
   'help.guide.tour-collection-add-to-trip.step.2': '在“添加到的行程”下选择旅行。你无权添加路线的旅行会显示为灰色。',
   'help.guide.tour-collection-manage.goal': '查看列表中保存了哪些路线、它们来自哪里，并清理不再需要的路线。',
