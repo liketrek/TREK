@@ -72,16 +72,14 @@ export class FilesDownloadController {
         : ext === '.pkpasses'
           ? 'application/vnd.apple.pkpasses'
           : null;
-    await this.storage.sendToResponse(
-      'files',
-      name,
-      res,
-      walletMime
-        ? {
-            contentType: walletMime,
-            disposition: contentDisposition(path.basename(file.original_name || name), 'inline'),
-          }
-        : undefined,
-    );
+    const originalName = path.basename(file.original_name || name);
+    // A saved mail (.eml, attached by the booking import) carries the sender's
+    // HTML, so it is always handed over as a download and never shown inline.
+    const opts = walletMime
+      ? { contentType: walletMime, disposition: contentDisposition(originalName, 'inline') }
+      : ext === '.eml'
+        ? { contentType: 'message/rfc822', disposition: contentDisposition(originalName, 'attachment') }
+        : undefined;
+    await this.storage.sendToResponse('files', name, res, opts);
   }
 }

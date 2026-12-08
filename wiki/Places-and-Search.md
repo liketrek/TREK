@@ -81,7 +81,7 @@ Click **Select** (the tick next to the search field) to switch the list into sel
 | Website | A URL. |
 | Phone / E-mail | Free text. Filled in by a search pick when the source knows them. |
 | Opening hours | Per weekday, see [below](#phone-e-mail-and-opening-hours). |
-| Files | **Attach** a file, or paste an image or a PDF anywhere in the dialog. The files are uploaded when the place is saved. The instance's **Allowed File Types** list applies (by default jpg, jpeg, png, gif, webp, heic, pdf, doc, docx, xls, xlsx, txt, csv, pkpass, pkpasses, md and markdown), plus video, which is exempt from that list. See [Documents-and-Files](Documents-and-Files). |
+| Files | **Attach** a file, or paste an image or a PDF anywhere in the dialog. The files are uploaded when the place is saved. The instance's **Allowed File Types** list applies (by default jpg, jpeg, png, gif, webp, heic, pdf, doc, docx, xls, xlsx, txt, csv, pkpass, pkpasses, md, markdown and eml), plus video, which is exempt from that list. See [Documents-and-Files](Documents-and-Files). |
 
 Two warnings appear under the times: one if the end lies before the start, and one (*Time overlap with:*) naming the places on the same day whose times overlap.
 

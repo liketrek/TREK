@@ -689,7 +689,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     reservationPrefill, transportPrefill, importReviewActive, receiptExpense, setReceiptExpense,
     handleSaveReservation, handleSaveTransport, handleDeleteReservation, startImportReview, advanceImportReview,
   } = useBookingEdits({
-    tripId, trip, tripActions, toast, t, places, selectedDayId, canUploadFiles, setTripAccommodations,
+    tripId, trip, tripActions, toast, t, places, selectedDayId, canUploadFiles, allowedFileTypes, setTripAccommodations,
     editingReservation, setEditingReservation, setShowReservationModal,
     editingTransport, setEditingTransport, setShowTransportModal, setTransportModalDayId,
   })

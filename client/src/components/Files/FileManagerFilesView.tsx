@@ -4,6 +4,7 @@ import type { FileManagerState } from './useFileManager'
 import { FileRow } from './FileManagerRow'
 import { usePluginViewContributions, PluginCardFooter } from '../Plugins/PluginContributions'
 import EmptyState from '../shared/EmptyState'
+import { DEFAULT_ALLOWED_FILE_TYPES } from '@trek/shared'
 
 export function FilesView(S: FileManagerState) {
   const {
@@ -12,7 +13,7 @@ export function FilesView(S: FileManagerState) {
   } = S
   const contribFor = usePluginViewContributions('files', S.tripId)
   const uploadHintId = useId()
-  const formats = (allowedFileTypes || 'jpg,jpeg,png,gif,webp,heic,pdf,doc,docx,xls,xlsx,txt,csv')
+  const formats = (allowedFileTypes || DEFAULT_ALLOWED_FILE_TYPES)
     .split(',').map(extension => extension.trim().toUpperCase()).filter(Boolean).join(', ')
   return (
     <>

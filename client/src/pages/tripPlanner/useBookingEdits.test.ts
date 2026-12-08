@@ -1,4 +1,4 @@
-// FE-TP-BOOKING-001 to FE-TP-BOOKING-017
+// FE-TP-BOOKING-001 to FE-TP-BOOKING-018
 //
 // Booking writes and the review before an import is saved, driven straight through
 // useBookingEdits. Every write goes to a recorded stand-in for the store's actions and
@@ -73,7 +73,7 @@ beforeEach(() => {
   fixed = {
     tripId: 42, trip, toast, t,
     tripActions: { ...useTripStore.getState(), ...actions } as unknown as TripStoreState,
-    places: [ryokan, hut], selectedDayId: 10, canUploadFiles: true, setTripAccommodations: vi.fn(),
+    places: [ryokan, hut], selectedDayId: 10, canUploadFiles: true, allowedFileTypes: null, setTripAccommodations: vi.fn(),
     editingReservation: null, setEditingReservation: vi.fn(), setShowReservationModal: vi.fn(),
     editingTransport: null, setEditingTransport: vi.fn(), setShowTransportModal: vi.fn(), setTransportModalDayId: vi.fn(),
   }
@@ -376,6 +376,30 @@ describe('useBookingEdits', () => {
     expect(onSkipped).not.toHaveBeenCalled()
   })
 
+  it('FE-TP-BOOKING-018: a source file the trip upload would refuse is left off the draft, so the booking saves without a failed attachment (#3349)', () => {
+    const page = new File(['<p>x</p>'], 'confirmation.html', { type: 'text/html' })
+    const mail = new File(['x'], 'confirmation.eml', { type: 'message/rfc822' })
+    const fromFile = (fileName: string) => ({ ...hotelItem, source: { fileName } })
+
+    // The import reads .html, the upload never takes it, whatever the list says.
+    const { result, rerender } = renderEdits({ allowedFileTypes: '*' })
+    act(() => { result.current.startImportReview(items(fromFile('confirmation.html'), fromFile('confirmation.eml')), [page, mail]) })
+    expect(result.current.reservationPrefill).toMatchObject({ title: 'Ryokan' })
+    expect(result.current.reservationPrefill?._sourceFiles).toBeUndefined()
+    act(() => { result.current.advanceImportReview() })
+    expect(result.current.reservationPrefill?._sourceFiles).toEqual([mail])
+
+    // An admin's own list without eml keeps the mail off too.
+    rerender({ ...fixed, allowedFileTypes: 'pdf,jpg' })
+    act(() => { result.current.startImportReview(items(fromFile('confirmation.eml')), [mail]) })
+    expect(result.current.reservationPrefill?._sourceFiles).toBeUndefined()
+
+    // Before the config has loaded, the default list decides, and it takes .eml.
+    rerender({ ...fixed })
+    act(() => { result.current.startImportReview(items(fromFile('confirmation.eml')), [mail]) })
+    expect(result.current.reservationPrefill?._sourceFiles).toEqual([mail])
+  })
+
   it('FE-TP-BOOKING-012: the bridge hands this trip\'s finished import to the review, from memory or from IndexedDB', async () => {
     const file = new File(['x'], 'mail.pdf')
     useBackgroundTasksStore.setState({
@@ -412,6 +436,12 @@ describe('useBookingEdits', () => {
     act(() => { result.current.setReceiptExpense(null) })
     rerender({ ...fixed, canUploadFiles: false })
     act(() => { useBackgroundTasksStore.setState({ tasks: [receiptTask('job-u', RECEIPT, [photo])] as never }) })
+    await waitFor(() => expect(result.current.receiptExpense).toMatchObject({ name: 'Cafe', receiptFiles: [] }))
+
+    // A photo type the instance does not take stays off the expense as well.
+    act(() => { result.current.setReceiptExpense(null) })
+    rerender({ ...fixed, allowedFileTypes: 'pdf' })
+    act(() => { useBackgroundTasksStore.setState({ tasks: [receiptTask('job-l', RECEIPT, [photo])] as never }) })
     await waitFor(() => expect(result.current.receiptExpense).toMatchObject({ name: 'Cafe', receiptFiles: [] }))
 
     // After a reload the photo comes back from IndexedDB, and is cleared there once read.

@@ -10,6 +10,7 @@ import { useToast } from '../../components/shared/Toast'
 import { managedAdminTabs } from '../../managed'
 import { mergeSavedUser, type AdminUser, type AdminStats, type OidcConfig, type UpdateInfo } from './adminModel'
 import type { TransitProvider, TransitKeySource } from '@trek/shared'
+import { DEFAULT_ALLOWED_FILE_TYPES } from '@trek/shared'
 import { passwordErrorKey } from '../../utils/passwordError'
 
 /**
@@ -187,7 +188,7 @@ export function useAdmin() {
   const [inviteForm, setInviteForm] = useState<{ max_uses: number; expires_in_days: number | ''; trip_id: number | '' }>({ max_uses: 1, expires_in_days: 7, trip_id: '' })
 
   // File types
-  const [allowedFileTypes, setAllowedFileTypes] = useState<string>('jpg,jpeg,png,gif,webp,heic,pdf,doc,docx,xls,xlsx,txt,csv')
+  const [allowedFileTypes, setAllowedFileTypes] = useState<string>(DEFAULT_ALLOWED_FILE_TYPES)
   const [savingFileTypes, setSavingFileTypes] = useState<boolean>(false)
 
   // SMTP settings

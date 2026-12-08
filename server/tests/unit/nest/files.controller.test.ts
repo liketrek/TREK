@@ -637,6 +637,16 @@ describe('FilesDownloadController', () => {
     });
   });
 
+  it('hands a saved mail (.eml) over as a download, never inline (#3349)', async () => {
+    const storage = dstor();
+    const s = dsvc({ getFileById: vi.fn().mockReturnValue({ filename: 'mail.eml', original_name: 'Booking.eml' }) });
+    await new FilesDownloadController(s, storage, addonsOn).download(req, res, '5', '9');
+    expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'mail.eml', res, {
+      contentType: 'message/rfc822',
+      disposition: 'attachment; filename="Booking.eml"',
+    });
+  });
+
   it('falls back to the stored basename when a .pkpass has no original name', async () => {
     const storage = dstor();
     const s = dsvc({ getFileById: vi.fn().mockReturnValue({ filename: 'pass.pkpass', original_name: null }) });

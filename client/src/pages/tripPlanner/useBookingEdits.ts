@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { BookingImportPreviewItem } from '@trek/shared'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { DEFAULT_ALLOWED_FILE_TYPES, isUploadTypeAllowed, type BookingImportPreviewItem } from '@trek/shared'
 import { receiptToPrefill } from '../../components/Budget/CostsPanel.helpers'
 import type { ExpensePrefill } from '../../components/Budget/CostsPanel'
 import { parsedItemToDraft, isTransportItem, isUnplaceableItem, type BookingReviewDraft } from '../../components/Planner/parsedItemToDraft'
@@ -23,6 +23,8 @@ interface BookingEditsOptions
   selectedDayId: TripStoreState['selectedDayId']
   /** Whether a scanned receipt's photo may go up with the expense it fills in. */
   canUploadFiles: ReturnType<Can>
+  /** The instance's allowed upload types from the app config, null until it has loaded. */
+  allowedFileTypes: string | null
   setTripAccommodations: Dispatch<SetStateAction<Accommodation[]>>
 }
 
@@ -38,7 +40,7 @@ interface BookingEditsOptions
  */
 export function useBookingEdits(options: BookingEditsOptions) {
   const {
-    tripId, trip, tripActions, toast, t, places, selectedDayId, canUploadFiles, setTripAccommodations,
+    tripId, trip, tripActions, toast, t, places, selectedDayId, canUploadFiles, allowedFileTypes, setTripAccommodations,
     editingReservation, setEditingReservation, setShowReservationModal,
     editingTransport, setEditingTransport, setShowTransportModal, setTransportModalDayId,
   } = options
@@ -206,6 +208,15 @@ export function useBookingEdits(options: BookingEditsOptions) {
     } catch { return null }
   }
 
+  // A source file only goes along when the trip upload would take it: the import reads
+  // .html and .htm pages the upload always refuses, and an admin's own list may lack
+  // .eml or a photo type. Sent anyway, the booking saved and then failed its
+  // attachment with an error (#3349); left out, the booking saves cleanly.
+  const uploadable = useCallback(
+    (files: File[]) => files.filter(f => isUploadTypeAllowed(f.name, f.type, allowedFileTypes || DEFAULT_ALLOWED_FILE_TYPES)),
+    [allowedFileTypes],
+  )
+
   // Open the right edit modal for a parsed item, pre-filled, in create mode.
   //
   // A type neither form can express belongs to whichever tab the user started from.
@@ -217,7 +228,7 @@ export function useBookingEdits(options: BookingEditsOptions) {
     const draft = parsedItemToDraft(item)
     // Attach the file this item was parsed from so it lands in the booking's Files on save.
     const srcName = item.source?.fileName
-    const srcFile = srcName ? importSourceFilesRef.current.find(f => f.name === srcName) : undefined
+    const srcFile = srcName ? uploadable(importSourceFilesRef.current).find(f => f.name === srcName) : undefined
     if (srcFile) draft._sourceFiles = [srcFile]
     if (isTransportItem(item) || (isUnplaceableItem(item) && importKindRef.current === 'transports')) {
       setShowReservationModal(false); setEditingReservation(null); setReservationPrefill(null)
@@ -271,7 +282,7 @@ export function useBookingEdits(options: BookingEditsOptions) {
       void (async () => {
         const files = inMemory && inMemory.length ? inMemory : await getImportFiles(jobId)
         void deleteImportFiles(jobId)
-        setReceiptExpense(receiptToPrefill(receipt, canUploadFiles ? files : []))
+        setReceiptExpense(receiptToPrefill(receipt, canUploadFiles ? uploadable(files) : []))
       })()
     } else if (task && task.items && task.items.length > 0) {
       // Hand the items (and the source files, to attach to each booking) to the review flow
@@ -288,7 +299,7 @@ export function useBookingEdits(options: BookingEditsOptions) {
         startImportReview(items, files, kind)
       })()
     }
-  }, [bgTasks, tripId, startImportReview, dismissBgTask, canUploadFiles, loadedTripId])
+  }, [bgTasks, tripId, startImportReview, dismissBgTask, canUploadFiles, uploadable, loadedTripId])
 
   // Called when a reviewed item's modal closes (saved or skipped): open the next,
   // or finish the review session and refresh accommodations.

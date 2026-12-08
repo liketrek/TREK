@@ -228,7 +228,7 @@ describe('files.constants', () => {
     expect(MAX_FILE_SIZE).toBe(50 * 1024 * 1024);
     expect(MAX_VIDEO_SIZE).toBe(500 * 1024 * 1024);
     expect(DEFAULT_ALLOWED_EXTENSIONS).toBe(
-      'jpg,jpeg,png,gif,webp,heic,pdf,doc,docx,xls,xlsx,txt,csv,pkpass,pkpasses,md,markdown',
+      'jpg,jpeg,png,gif,webp,heic,pdf,doc,docx,xls,xlsx,txt,csv,pkpass,pkpasses,md,markdown,eml',
     );
   });
 
