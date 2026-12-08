@@ -430,7 +430,7 @@ export class TripsMcp {
   @Tool({
     name: 'list_trips',
     description:
-      'List all trips the current user owns or is a member of. Use this for trip discovery before calling get_trip_summary.',
+      'List all trips the current user owns or is a member of. Use this for trip discovery before calling get_trip_summary. Without a trips scope each trip carries only its id, title and is_archived.',
     inputSchema: {
       include_archived: z.boolean().optional().describe('Include archived trips (default false)'),
       tag: tripTagNameSchema.optional().describe('Only include trips with this custom tag, matched case-insensitively'),
@@ -442,9 +442,14 @@ export class TripsMcp {
     const notice = ctx.getDeprecationNotice ? ctx.getDeprecationNotice() : null;
     const accessible = await this.trips.list(ctx.userId, include_archived ? null : 0);
     const tagKey = tag ? tripTagKey(tag) : null;
-    const trips = tagKey
+    const matching = tagKey
       ? accessible.filter((trip) => trip.tags?.some((name) => tripTagKey(name) === tagKey))
       : accessible;
+    // A session without a trips scope gets the list to find a trip by, not what
+    // the trip holds: its description, dates, owner and counts need trips:read.
+    const trips = canReadTrips(ctx.scopes)
+      ? matching
+      : matching.map(({ id, title, is_archived }) => ({ id, title, is_archived }));
     if (notice)
       return {
         isError: true as const,
