@@ -1,4 +1,5 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, render as renderView, screen } from '@testing-library/react';
+import { Suspense } from 'react';
 import { NavigationType, type Location } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -87,5 +88,28 @@ describe('useRouteTransition', () => {
     expect(start).toHaveBeenCalledTimes(1);
     expect(marked).toBe('page');
     expect(hook.result.current.pathname).toBe('/trips/3');
+  });
+
+  it('keeps the old page while the next one still loads when nothing animates', async () => {
+    delete (document as { startViewTransition?: unknown }).startViewTransition;
+    const pending = new Promise<never>(() => undefined);
+    function Page({ pathname }: { pathname: string }) {
+      if (pathname === '/slow') throw pending;
+      return <p>{pathname}</p>;
+    }
+    function Shell({ location }: { location: Location }) {
+      const shown = useRouteTransition(location, NavigationType.Push, 'desktop');
+      return (
+        <Suspense fallback={<p>loading</p>}>
+          <Page pathname={shown.pathname} />
+        </Suspense>
+      );
+    }
+    const view = renderView(<Shell location={loc('/dashboard')} />);
+    await act(async () => {
+      view.rerender(<Shell location={loc('/slow')} />);
+    });
+    expect(screen.getByText('/dashboard')).toBeInTheDocument();
+    expect(screen.queryByText('loading')).not.toBeInTheDocument();
   });
 });

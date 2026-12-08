@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { startTransition, useLayoutEffect, useRef, useState } from 'react';
 import type { Location, NavigationType } from 'react-router';
 import { canAnimate, transitionTo } from '../utils/viewTransition';
 
@@ -53,8 +53,13 @@ export function useRouteTransition(
     const skip = skipNext;
     skipNext = false;
     // A changed query or hash on the same page (a tab inside the trip, a filter) is not a navigation.
-    if (mode === 'off' || skip || from.pathname === location.pathname || !canAnimate()) {
+    if (mode === 'off' || skip || from.pathname === location.pathname) {
       setShown(location);
+      return;
+    }
+    // Without the animation a page still loading keeps the old one on screen, not the route fallback.
+    if (!canAnimate()) {
+      startTransition(() => setShown(location));
       return;
     }
     transitionTo(mode === 'desktop' ? 'page' : transitionKind(from, location, navigationType), () =>
