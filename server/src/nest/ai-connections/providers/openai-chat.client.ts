@@ -1,3 +1,4 @@
+import { openCodeSessionHeaders } from '../../../utils/openCodeSession';
 import { openRouterRequestOptions } from '../../../utils/openRouterRequest';
 import { logWarn } from '../../audit/audit-log.logger';
 import type {
@@ -32,8 +33,8 @@ import { randomUUID } from 'node:crypto';
 const DONE = '[DONE]';
 
 // Thread IDs are local to the database. Keep routing sessions distinct across
-// TREK processes that share an OpenRouter API key.
-const OPENROUTER_SESSION_NAMESPACE = randomUUID();
+// TREK processes that share an OpenRouter or OpenCode API key.
+const SESSION_NAMESPACE = randomUUID();
 
 /** The host of Gemini's OpenAI-compatible endpoint, which an admin may also enter as their own server. */
 const GEMINI_HOST = 'generativelanguage.googleapis.com';
@@ -115,7 +116,8 @@ const FINISH_REASONS: Record<string, AiFinishReason> = { tool_calls: 'tool-calls
  * endpoint decides what a request may carry: Gemini gets its narrower tool
  * schemas, also when an admin enters its endpoint as their own server. OpenAI
  * gets the prompt cache key, and the OpenRouter API uses it as the routing
- * session. Gemini's thought signatures come back as the turn's provider state.
+ * session, as OpenCode does in its `x-opencode-session` header, which it
+ * requires. Gemini's thought signatures come back as the turn's provider state.
  *
  * No request names a reasoning effort, since a server that does not reason may
  * refuse the field. A reasoning model that takes function tools only without
@@ -135,6 +137,9 @@ export class OpenAiChatClient implements AiChatClient {
 
   /** Whether the server refused function tools with the model's reasoning, so they go out without it. */
   private toolsWithoutReasoning = false;
+
+  /** The session of a request that names no conversation; the client lives for one turn. */
+  private readonly turnSession = randomUUID();
 
   constructor(
     readonly kind: AiConnectionKind,
@@ -215,7 +220,7 @@ export class OpenAiChatClient implements AiChatClient {
       ...(this.toolsWithoutReasoning && request.tools.length > 0 ? { reasoning_effort: 'none' } : {}),
       ...(this.kind === 'openai' && request.cacheKey ? { prompt_cache_key: request.cacheKey } : {}),
       ...(this.kind === 'openrouter' && this.baseUrl === AI_BASE_URLS.openrouter && request.cacheKey
-        ? { session_id: `${OPENROUTER_SESSION_NAMESPACE}:${request.cacheKey}` }
+        ? { session_id: `${SESSION_NAMESPACE}:${request.cacheKey}` }
         : {}),
       ...(request.webSearch && this.webSearch ? { plugins: [{ id: 'web', max_results: 5 }] } : {}),
     };
@@ -229,6 +234,10 @@ export class OpenAiChatClient implements AiChatClient {
           'content-type': 'application/json',
           accept: 'text/event-stream',
           ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}),
+          ...openCodeSessionHeaders(
+            this.baseUrl,
+            request.cacheKey ? `${SESSION_NAMESPACE}:${request.cacheKey}` : this.turnSession,
+          ),
         },
         body: JSON.stringify(body),
       },

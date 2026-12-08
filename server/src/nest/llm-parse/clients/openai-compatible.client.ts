@@ -1,4 +1,5 @@
 import { readEnv } from '../../../app-config';
+import { openCodeSessionHeaders } from '../../../utils/openCodeSession';
 import { openRouterRequestOptions } from '../../../utils/openRouterRequest';
 import { safeFetchLlm } from '../../../utils/ssrfGuard';
 import { parseLenientJson, toReservationList } from '../lenient-json';
@@ -7,6 +8,8 @@ import { isContextOverflow, LlmContextOverflowError } from './context-overflow';
 import { llmRequestError } from './llm-request-error';
 import { isNuExtractModel, buildNuExtractUserText, nuExtractToKiReservations } from './nuextract';
 import { sendWithRetry } from './transient-retry';
+
+import { randomUUID } from 'node:crypto';
 
 /** The answer cap when LLM_MAX_OUTPUT_TOKENS is unset. */
 const DEFAULT_MAX_TOKENS = 4096;
@@ -87,6 +90,8 @@ export class OpenAiCompatibleClient implements LlmExtractionClient {
     // engine retries from every slash, which is quadratic on a slash-heavy value.
     const base = (input.baseUrl ?? 'https://api.openai.com/v1').replace(/(?<!\/)\/+$/, '');
     const url = `${base}/chat/completions`;
+    // Every attempt of one read goes out in the same session where the server asks for one.
+    const session = openCodeSessionHeaders(base, randomUUID());
     const nuextract = isNuExtractModel(input.model);
     const rootKey = input.rootKey ?? 'reservations';
     const userText = input.userText ?? USER_TEXT;
@@ -151,7 +156,7 @@ export class OpenAiCompatibleClient implements LlmExtractionClient {
     };
     const tried = { tokenParam: false, temperature: false, jsonObject: false, noResponseFormat: false };
 
-    let { res, detail } = await this.send(url, buildBody(shape), input.apiKey);
+    let { res, detail } = await this.send(url, buildBody(shape), input.apiKey, session);
 
     // A 400 is the server naming the parameter it dislikes. Apply every remedy it
     // names, and only when it names none fall back to json_object — the unchanged
@@ -185,7 +190,7 @@ export class OpenAiCompatibleClient implements LlmExtractionClient {
           tried.jsonObject = true;
         }
       }
-      ({ res, detail } = await this.send(url, buildBody(shape), input.apiKey));
+      ({ res, detail } = await this.send(url, buildBody(shape), input.apiKey, session));
     }
 
     if (!res.ok) {
@@ -211,7 +216,7 @@ export class OpenAiCompatibleClient implements LlmExtractionClient {
     return nuextract ? parseNuExtract(content) : parseReservations(content, rootKey);
   }
 
-  private send(url: string, body: unknown, apiKey?: string) {
+  private send(url: string, body: unknown, apiKey: string | undefined, session: Record<string, string>) {
     // baseUrl is user-configurable: guard it against pointing at the cloud
     // metadata endpoint, while still allowing a local/LAN Ollama.
     return sendWithRetry((signal) =>
@@ -221,6 +226,7 @@ export class OpenAiCompatibleClient implements LlmExtractionClient {
         headers: {
           'content-type': 'application/json',
           ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+          ...session,
         },
         body: JSON.stringify(body),
       }),

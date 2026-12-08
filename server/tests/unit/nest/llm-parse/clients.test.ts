@@ -209,6 +209,26 @@ describe('OpenAiCompatibleClient', () => {
     expect(second.model).toBe(first.model);
   });
 
+  it('names one x-opencode-session for every attempt of a read on OpenCode, and none elsewhere (#3322)', async () => {
+    safeFetchLlmMock
+      .mockResolvedValueOnce(jsonResponse({ error: { message: 'response_format type is unavailable' } }, false, 400))
+      .mockResolvedValueOnce(jsonResponse({ choices: [{ message: { content: '{"reservations":[]}' } }] }))
+      .mockResolvedValueOnce(jsonResponse({ choices: [{ message: { content: '{"reservations":[]}' } }] }))
+      .mockResolvedValueOnce(jsonResponse({ choices: [{ message: { content: '{"reservations":[]}' } }] }));
+    const client = new OpenAiCompatibleClient();
+    await client.extract({ ...baseInput, baseUrl: 'https://opencode.ai/zen/go/v1', apiKey: 'sk-oc' });
+    await client.extract({ ...baseInput, baseUrl: 'https://opencode.ai/zen/go/v1', apiKey: 'sk-oc' });
+    await client.extract({ ...baseInput, baseUrl: 'http://localhost:11434/v1' });
+
+    const headers = safeFetchLlmMock.mock.calls.map((c) => (c[1] as RequestInit).headers as Record<string, string>);
+    expect(headers[0]['x-opencode-session']).toMatch(/^[a-f0-9-]{36}$/);
+    expect(headers[1]['x-opencode-session']).toBe(headers[0]['x-opencode-session']);
+    expect(headers[2]['x-opencode-session']).toMatch(/^[a-f0-9-]{36}$/);
+    expect(headers[2]['x-opencode-session']).not.toBe(headers[0]['x-opencode-session']);
+    expect(headers[0].authorization).toBe('Bearer sk-oc');
+    expect(headers[3]).not.toHaveProperty('x-opencode-session');
+  });
+
   it('reads a receipt from a server that only takes json_object, going by the prompt alone', async () => {
     // The server refuses json_schema, so the schema never reaches the model: the
     // prompt has to name JSON (json_object mode wants the word) and the wrapper

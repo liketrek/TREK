@@ -666,6 +666,48 @@ describe('OpenAiChatClient', () => {
     expect(http.body(4)).not.toHaveProperty('session_id');
   });
 
+  it('OACH-013: OpenCode keeps each conversation on one x-opencode-session; other servers get no such header (#3322)', async () => {
+    const http = fetchAnswering(
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+    );
+    const opencode = (baseUrl = 'https://opencode.ai/zen/go/v1') =>
+      new OpenAiChatClient('custom', 'kimi-k2', baseUrl, 'sk-oc', http.fetcher);
+    await run(opencode().stream(REQUEST, signal()));
+    await run(
+      opencode('https://opencode.ai/inference/go/openai/v1').stream(
+        { ...REQUEST, context: 'Trip: Japan, 4 days' },
+        signal(),
+      ),
+    );
+    await run(opencode().stream({ ...REQUEST, cacheKey: 'thread-13' }, signal()));
+    await run(opencode().stream({ ...REQUEST, cacheKey: undefined }, signal()));
+    await run(
+      new OpenAiChatClient('custom', 'llama', 'http://ollama:11434/v1', null, http.fetcher).stream(REQUEST, signal()),
+    );
+    await run(
+      new OpenAiChatClient('openrouter', 'm', 'https://openrouter.ai/api/v1', 'sk-or', http.fetcher).stream(
+        REQUEST,
+        signal(),
+      ),
+    );
+
+    const session = (i: number) => (http.calls[i]?.init.headers as Record<string, string>)['x-opencode-session'];
+    expect(session(0)).toMatch(/^[a-f0-9-]{36}:thread-12$/);
+    expect(session(1)).toBe(session(0));
+    expect(session(2)).toMatch(/^[a-f0-9-]{36}:thread-13$/);
+    expect(session(3)).toMatch(/^[a-f0-9-]{36}$/);
+    expect(http.calls[0]?.init.headers).toMatchObject({ authorization: 'Bearer sk-oc' });
+    expect(http.body(0)).not.toHaveProperty('session_id');
+    expect(http.body(0)).not.toHaveProperty('prompt_cache_key');
+    expect(http.calls[4]?.init.headers).not.toHaveProperty('x-opencode-session');
+    expect(http.calls[5]?.init.headers).not.toHaveProperty('x-opencode-session');
+  });
+
   it('OACH-004: a call without id or index gets one, a broken argument list becomes empty', async () => {
     const events = await run(
       new OpenAiChatClient(
