@@ -1,6 +1,6 @@
 /**
  * The lucide drawings the Studio offers, Q to Z: part of BOOK_ICON_NAMES
- * (book-icons.ts). Generated from lucide-react 1.82.0 by
+ * (book-icons.ts). Generated from lucide-react 1.87.0 by
  * scripts/gen-book-icon-names.mjs, never edited by hand; the client's
  * iconLibrary.test.ts fails when the list and the library it ships drift apart.
  */
@@ -39,6 +39,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'RectangleHorizontalPlus',
   'RectangleLandscapePlay',
   'RectangleVertical',
+  'RectangleVerticalArrowDown',
   'Recycle',
   'Redo',
   'Redo2',
@@ -140,6 +141,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'SearchCode',
   'SearchExclamationPoint',
   'SearchSlash',
+  'SearchSparkles',
   'SearchX',
   'Section',
   'Send',
@@ -199,6 +201,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'Shrink',
   'Shrub',
   'Shuffle',
+  'Shuttlecock',
   'Sidebar',
   'SidebarClose',
   'SidebarOpen',
@@ -356,6 +359,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'SquareLetterY',
   'SquareLetterZ',
   'SquareLibrary',
+  'SquareList',
   'SquareM',
   'SquareMenu',
   'SquareMinus',
@@ -393,6 +397,15 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'SquareStop',
   'SquareTerminal',
   'SquareText',
+  'SquareTextAlignBottomCenter',
+  'SquareTextAlignBottomLeft',
+  'SquareTextAlignBottomRight',
+  'SquareTextAlignMiddleCenter',
+  'SquareTextAlignMiddleLeft',
+  'SquareTextAlignMiddleRight',
+  'SquareTextAlignTopCenter',
+  'SquareTextAlignTopLeft',
+  'SquareTextAlignTopRight',
   'SquareUser',
   'SquareUserRound',
   'SquareX',
@@ -403,6 +416,8 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'Squircle',
   'SquircleDashed',
   'Squirrel',
+  'StairsArrowDownLeft',
+  'StairsArrowUpRight',
   'Stamp',
   'Star',
   'StarCheck',
@@ -463,6 +478,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'TableOfContents',
   'TableProperties',
   'TableRowsSplit',
+  'TableTennis',
   'Tablet',
   'TabletSmartphone',
   'Tablets',
@@ -478,6 +494,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'Tangent',
   'Target',
   'Telescope',
+  'TennisBall',
   'Tent',
   'TentTree',
   'Terminal',
@@ -632,6 +649,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'UserRoundSearch',
   'UserRoundShield',
   'UserRoundStar',
+  'UserRoundStethoscope',
   'UserRoundX',
   'UserSearch',
   'UserShield',

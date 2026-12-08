@@ -33,9 +33,9 @@
   },
   "comment:devDependencies": "jsdom is the client's test DOM. It is listed here too so npm keeps one copy at the root: vitest's built-in jsdom environment resolves it from there, and with jsdom only in the client npm nested it under client/ where vitest cannot see it. Keep the two ranges equal.",
   "devDependencies": {
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "jsdom": "^29.1.1",
-    "knip": "^6.49.0",
+    "knip": "^6.51.1",
     "unrun": "^0.3.1"
   },
   "comment:scarfSettings": "swagger-ui-dist ships @scarf/scarf install-time analytics; TREK sends no telemetry, so it stays off.",
@@ -51,7 +51,7 @@
     "body-parser@^2.0.0": "^2.4.0",
     "brace-expansion@^2.0.0": "^2.1.7",
     "cross-spawn@^7.0.0": "^7.1.2",
-    "dompurify": "^3.5.0",
+    "dompurify": "^3.5.1",
     "fast-uri": "^3.1.9",
     "file-type": "^21.3.4",
     "hono": "^4.13.18",
@@ -67,8 +67,8 @@
   },
   "comment:optionalDependencies": "The lockfile is generated on glibc, so the musl builds the Alpine image needs never land in it on their own. Keep the @img/* pins on the same version as client's sharp — a mismatch nests the binary away from libvips and the image build dies in generate-icons.",
   "optionalDependencies": {
-    "@img/sharp-linuxmusl-arm64": "0.35.5",
-    "@img/sharp-linuxmusl-x64": "0.35.5",
+    "@img/sharp-linuxmusl-arm64": "0.35.6",
+    "@img/sharp-linuxmusl-x64": "0.35.6",
     "@rollup/rollup-linux-arm64-musl": "4.62.0",
     "@rollup/rollup-linux-x64-musl": "4.62.0"
   }
