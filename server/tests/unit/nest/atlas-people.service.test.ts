@@ -5,12 +5,14 @@
  * traveller goes out with counts, codes and earned badges only. The caller's
  * own badges (list_atlas_badges) come with the unearned ones and their progress.
  */
+import { Users } from '../../../src/db/entities/Users.entity';
 import { AtlasFlightsService } from '../../../src/nest/atlas/atlas-flights.service';
 import { AtlasPeopleService } from '../../../src/nest/atlas/atlas-people.service';
 import { AtlasService } from '../../../src/nest/atlas/atlas.service';
 import { SettingsService } from '../../../src/nest/settings/settings.service';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
 import { createTestModule, type TestModule } from '../../helpers/test-module';
+import { getRepositoryToken } from '@mikro-orm/nestjs';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -19,6 +21,7 @@ let t: TestModule;
 let people: AtlasPeopleService;
 
 const hidden = new Set<number>();
+const guests = new Set<number>();
 let compare: string | null = null;
 
 const settings = {
@@ -39,6 +42,7 @@ const atlas = {
   })),
   bucketList: vi.fn(async () => [{ id: 1, visited_at: '2020-01-01' }]),
 };
+const users = { filterNonGuestIds: vi.fn(async (ids: number[]) => ids.filter((id) => !guests.has(id))) };
 const flights = {
   flights: vi.fn(async () => ({
     routes: [],
@@ -56,6 +60,7 @@ beforeAll(async () => {
       { provide: SettingsService, useValue: settings },
       { provide: AtlasService, useValue: atlas },
       { provide: AtlasFlightsService, useValue: flights },
+      { provide: getRepositoryToken(Users), useValue: users },
     ],
   });
   people = t.get(AtlasPeopleService);
@@ -63,6 +68,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   hidden.clear();
+  guests.clear();
   compare = null;
   vi.clearAllMocks();
 });
@@ -86,6 +92,13 @@ describe('AtlasPeopleService', () => {
     expect((await people.people([4, 5])).map((p) => p.id)).toEqual([4]);
     expect(await people.isHidden(5)).toBe(true);
     expect(await people.isHidden(4)).toBe(false);
+  });
+
+  it('ATPEOPLE-002b: never answers for guest members, who cannot sign in to hide themselves', async () => {
+    guests.add(5);
+    expect((await people.people([5, 4])).map((p) => p.id)).toEqual([4]);
+    expect(atlas.stats).toHaveBeenCalledTimes(1);
+    expect(users.filterNonGuestIds).toHaveBeenCalledWith([5, 4]);
   });
 
   it('ATPEOPLE-003: answers nobody while the admin switch is off, without reading anybody', async () => {

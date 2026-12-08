@@ -9,12 +9,14 @@
  * The manifest is read once per process, so this file is the one that sees it
  * built; atlas-people.no-manifest.test.ts sees it missing.
  */
+import { Users } from '../../../src/db/entities/Users.entity';
 import { AtlasFlightsService } from '../../../src/nest/atlas/atlas-flights.service';
 import { AtlasPeopleService } from '../../../src/nest/atlas/atlas-people.service';
 import { AtlasService } from '../../../src/nest/atlas/atlas.service';
 import { SettingsService } from '../../../src/nest/settings/settings.service';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
 import { createTestModule, type TestModule } from '../../helpers/test-module';
+import { getRepositoryToken } from '@mikro-orm/nestjs';
 
 import fs from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,6 +56,7 @@ const atlas = {
   visitedRegions: vi.fn(async () => regionsAnswer),
   bucketList: vi.fn(async () => bucketAnswer),
 };
+const users = { filterNonGuestIds: vi.fn(async (ids: number[]) => ids) };
 const flights = { flights: vi.fn(async () => flightsAnswer) };
 
 beforeAll(async () => {
@@ -65,6 +68,7 @@ beforeAll(async () => {
       { provide: SettingsService, useValue: settings },
       { provide: AtlasService, useValue: atlas },
       { provide: AtlasFlightsService, useValue: flights },
+      { provide: getRepositoryToken(Users), useValue: users },
     ],
   });
   people = t.get(AtlasPeopleService);

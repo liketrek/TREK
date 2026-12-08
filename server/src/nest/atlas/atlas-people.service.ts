@@ -1,6 +1,9 @@
+import { Users } from '../../db/entities/Users.entity';
+import type { UsersRepository } from '../../db/repositories/Users.repository';
 import { SettingsService } from '../settings/settings.service';
 import { AtlasFlightsService } from './atlas-flights.service';
 import { AtlasService } from './atlas.service';
+import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 import { computeBadges, continentForCountry, crossesDateline, type Badge } from '@trek/shared';
 
@@ -42,10 +45,11 @@ function countedRegions(): Record<string, number> {
 /**
  * The travellers of an instance, as far as Atlas shows them: counts, the
  * visited countries and the earned badges, never trips, places or dates.
- * Everybody is visible unless they switched themselves off in the Atlas
- * (`atlas_hidden`), and nobody is while the admin has switched the comparison
- * off (`atlas_compare_enabled`). The directory of users itself is the app's existing one
- * (/api/auth/users); this only answers for the ids it is asked about.
+ * Every account is visible unless they switched themselves off in the Atlas
+ * (`atlas_hidden`). Guest members are never, since they cannot sign in to
+ * hide, and nobody is while the admin has switched the comparison off
+ * (`atlas_compare_enabled`). The directory of users itself is the app's
+ * existing one (/api/auth/users); this only answers for the ids it is asked about.
  */
 @Injectable()
 export class AtlasPeopleService {
@@ -53,6 +57,7 @@ export class AtlasPeopleService {
     private readonly atlas: AtlasService,
     private readonly flights: AtlasFlightsService,
     private readonly settings: SettingsService,
+    @InjectRepository(Users) private readonly users: UsersRepository,
   ) {}
 
   async isHidden(userId: number): Promise<boolean> {
@@ -68,7 +73,9 @@ export class AtlasPeopleService {
 
   async people(ids: number[]): Promise<AtlasPerson[]> {
     if (!(await this.compareEnabled())) return [];
-    const asked = [...new Set(ids)].slice(0, ATLAS_PEOPLE_MAX);
+    const wanted = [...new Set(ids)].slice(0, ATLAS_PEOPLE_MAX);
+    const accounts = new Set(await this.users.filterNonGuestIds(wanted));
+    const asked = wanted.filter((id) => accounts.has(id));
     // Each traveller is read on their own; the order of the answer is the order asked.
     const answers = await Promise.all(
       asked.map(async (id) => ((await this.isHidden(id)) ? null : await this.person(id))),

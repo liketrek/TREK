@@ -1011,6 +1011,13 @@ export class UsersRepository extends TrekRepository<Users> {
     return rows.map((row) => ({ id: row.id, username: row.username, avatar: row.avatar ?? null }));
   }
 
+  /** `SELECT id FROM users WHERE id IN (...) AND COALESCE(is_guest, 0) = 0`: which of the ids are real accounts. */
+  async filterNonGuestIds(ids: readonly number[]): Promise<number[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.find({ id: { $in: [...ids] }, is_guest: 0 }, { fields: ['id'] });
+    return rows.map((row) => row.id);
+  }
+
   // ---------------------------------------------------------------------
   // UP15 — key-validation probe
   // ---------------------------------------------------------------------

@@ -63,13 +63,15 @@ describe('flights, badges and travellers', () => {
     });
   });
 
-  it('ATGLOBE-MCP-012: list_atlas_travellers leaves out the hidden, and everybody while the admin switch is off', async () => {
+  it('ATGLOBE-MCP-012: list_atlas_travellers leaves out the hidden and guest members, and everybody while the admin switch is off', async () => {
     const { user } = await makeUser(orm);
     const { user: shown } = await makeUser(orm);
     const { user: hiddenUser } = await makeUser(orm);
+    const { user: guest } = await makeUser(orm, { is_guest: 1 });
     await setUserSetting(orm, hiddenUser.id, 'atlas_hidden', 'true');
     await withHarness(user.id, async (h) => {
-      const on = parseToolResult(await call(h, 'list_atlas_travellers', { ids: [shown.id, hiddenUser.id] })) as {
+      const ids = [shown.id, hiddenUser.id, guest.id];
+      const on = parseToolResult(await call(h, 'list_atlas_travellers', { ids })) as {
         people: Array<{ id: number }>;
       };
       expect(on.people.map((p) => p.id)).toEqual([shown.id]);
