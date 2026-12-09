@@ -17,6 +17,7 @@ import { countRows, findRow } from '../../helpers/factories/rows';
 import { makeAdmin } from '../../helpers/factories/users';
 import { createTestOrm, type TestOrm } from '../../helpers/test-orm';
 
+import bcrypt from 'bcryptjs';
 import type Database from 'better-sqlite3';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
@@ -108,5 +109,32 @@ describe('AdminSeeder — first-run admin', () => {
     expect(await userByEmail(t, 'me@example.com')).toBeNull();
     const msg = warn.mock.calls.map((c) => c.join(' ')).join('\n');
     expect(msg).toContain('Only one of ADMIN_EMAIL/ADMIN_PASSWORD');
+  });
+
+  it('never writes a password from ADMIN_PASSWORD to the log', async () => {
+    process.env.ADMIN_EMAIL = 'me@example.com';
+    process.env.ADMIN_PASSWORD = 'S3cret-pw';
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await new AdminSeeder().run(t.em);
+
+    const output = [...log.mock.calls, ...warn.mock.calls, ...error.mock.calls].map((c) => c.join(' ')).join('\n');
+    expect(output).not.toContain('S3cret-pw');
+    expect(output).toContain('me@example.com');
+    expect(output).toContain('(set by ADMIN_PASSWORD)');
+  });
+
+  it('prints a generated password, and it is the one stored', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await new AdminSeeder().run(t.em);
+
+    const line = log.mock.calls.map((c) => c.join(' ')).find((l) => l.includes('Password:'));
+    const printed = line?.match(/Password:\s+(\S+)/)?.[1];
+    const user = await userByEmail(t, 'admin@trek.local');
+    expect(printed).toBeDefined();
+    expect(bcrypt.compareSync(printed ?? '', user?.password_hash ?? '')).toBe(true);
   });
 });

@@ -67,9 +67,12 @@ export class AdminSeeder extends Seeder {
 
       let password: string;
       let email: string;
+      // The log shows only a generated password, never one chosen in ADMIN_PASSWORD (#3361).
+      let shownPassword: string;
       if (env_admin_email && env_admin_pw) {
         password = env_admin_pw;
         email = env_admin_email;
+        shownPassword = '(set by ADMIN_PASSWORD)';
       } else {
         // A partial config (only one of the two) is an easy mistake: neither
         // value is used and a generated password is created instead. Flag it so
@@ -81,6 +84,7 @@ export class AdminSeeder extends Seeder {
         }
         password = crypto.randomBytes(12).toString('base64url');
         email = 'admin@trek.local';
+        shownPassword = password;
       }
 
       const hash = bcrypt.hashSync(password, BCRYPT_COST);
@@ -94,7 +98,7 @@ export class AdminSeeder extends Seeder {
       console.log('║  TREK — First Run: Admin Account Created     ║');
       console.log('╠══════════════════════════════════════════════╣');
       console.log(`║  Email:    ${email.padEnd(33)}║`);
-      console.log(`║  Password: ${password.padEnd(33)}║`);
+      console.log(`║  Password: ${shownPassword.padEnd(33)}║`);
       console.log('╚══════════════════════════════════════════════╝');
       console.log('');
     } catch (err: unknown) {
