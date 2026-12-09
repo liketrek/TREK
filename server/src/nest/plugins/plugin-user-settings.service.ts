@@ -26,12 +26,21 @@ export class PluginUserSettingsService {
     @InjectRepository(PluginUserConfig) private readonly userConfig: PluginUserConfigRepository,
   ) {}
 
-  /** One decrypted value for the acting user, for the runtime's `ctx.settings.get()`. */
+  /**
+   * One decrypted value for the acting user, for the runtime's `ctx.settings.get()`.
+   *
+   * Only a key the plugin declares as a user field today is read. A value kept from a
+   * field an earlier version declared stays in the stored blob, and a plugin without
+   * per-user fields runs the invocations of different users side by side (see
+   * InvocationGate), so such a value must not reach it.
+   */
   async readOne(pluginId: string, userId: number, key: string): Promise<unknown> {
-    const isSecret = await this.settingsFields.isUserFieldSecret(pluginId, key); // PU1
+    const fields = await this.settingsFields.listFieldKeysWithSecretFlag(pluginId, 'user'); // PU1
+    const field = fields.find((f) => f.field_key === key);
+    if (!field) return undefined;
     const value = (await this.storedFor(pluginId, userId))[key];
     if (value == null) return (await settingDefaults(this.settingsFields, pluginId, 'user'))[key]; // unset → the manifest default, if any
-    return isSecret ? decrypt_api_key(value as string) : value;
+    return field.secret === 1 ? decrypt_api_key(value as string) : value;
   }
 
   /**

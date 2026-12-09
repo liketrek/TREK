@@ -15,7 +15,7 @@ import { Plugins } from '../../../src/db/entities/Plugins.entity';
 import { PluginUserSettingsService } from '../../../src/nest/plugins/plugin-user-settings.service';
 import { PluginsService } from '../../../src/nest/plugins/plugins.service';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
-import { insertRow, insertRows } from '../../helpers/factories/rows';
+import { deleteRows, insertRow, insertRows } from '../../helpers/factories/rows';
 import { createTestAddonsService } from '../../helpers/test-addons';
 import { sharedTestOrm } from '../../helpers/test-uow';
 
@@ -125,6 +125,15 @@ describe('per-user plugin settings', () => {
     expect(cfg.adminOnly).toBeUndefined(); // instance field — not accepted here
     expect(cfg.bogus).toBeUndefined();
     expect(cfg.units).toBe('metric');
+  });
+
+  it('reads nothing for a stored value whose field the plugin no longer declares', async () => {
+    // A plugin update that drops a user field leaves its value in the stored blob.
+    await svc.updateUserConfig('p', 42, { apiKey: 'sk-123', units: 'metric' });
+    await deleteRows(await currentOrm(), PluginSettingsFields, { plugin_id: 'p', field_key: 'units' });
+
+    expect(await (await userSettings()).readOne('p', 42, 'units')).toBeUndefined();
+    expect(await (await userSettings()).readOne('p', 42, 'apiKey')).toBe('sk-123'); // still declared
   });
 
   it("is per-user — one user cannot see another's value", async () => {

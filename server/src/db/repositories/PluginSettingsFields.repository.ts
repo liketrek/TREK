@@ -104,18 +104,7 @@ export class PluginSettingsFieldsRepository extends TrekRepository<PluginSetting
   }
 
   /**
-   * PU1 (Plan 3j Task 4, `plugin-user-settings.service.ts#readOne`) — `SELECT
-   * secret FROM plugin_settings_fields WHERE plugin_id = ? AND field_key = ? AND
-   * scope = 'user'`, as a boolean secret flag deciding whether `readOne` decrypts
-   * the stored value.
-   */
-  async isUserFieldSecret(pluginId: string, fieldKey: string): Promise<boolean> {
-    const row = await this.findOne({ plugin_id: pluginId, field_key: fieldKey, scope: 'user' }, { fields: ['secret'] });
-    return row?.secret === 1;
-  }
-
-  /**
-   * `plugin-user-settings.service.ts#readAll` (Plan 3j Task 4) — `SELECT
+   * `plugin-user-settings.service.ts#readAll` and `#readOne` (PU1, Plan 3j Task 4) — `SELECT
    * field_key, secret FROM plugin_settings_fields WHERE plugin_id = ? AND scope =
    * ?` (`scope` is always `'user'` at this call site; kept as a parameter to match
    * this repository's own established convention on every other `scope`-taking
