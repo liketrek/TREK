@@ -1078,7 +1078,7 @@ async function addPasskey(userId: number, credentialId = 'configured-passkey'): 
   });
 }
 
-describe('loginUser — a passkey as the only second factor', () => {
+describe('loginUser with a passkey as the only second factor', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
