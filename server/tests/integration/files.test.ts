@@ -178,6 +178,7 @@ describe('Upload file', () => {
     const res = await request(app)
       .post(`/api/trips/${trip.id}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', mail, { filename: 'booking.eml', contentType: 'message/rfc822' });
     expect(res.status).toBe(201);
     expect(res.body.file.filename).toMatch(/\.eml$/);
@@ -194,6 +195,7 @@ describe('Upload file', () => {
     const refused = await request(app)
       .post(`/api/trips/${trip.id}/files`)
       .set('Cookie', authCookie(user.id))
+      .use(withSameOrigin)
       .attach('file', mail, { filename: 'booking.eml', contentType: 'message/rfc822' });
     expect(refused.status).toBe(400);
     expect(refused.body.error).toBe('files.uploadErrorType');
