@@ -68,14 +68,33 @@ describe('fitToSize', () => {
   it('ASTRED-012: an array at the top is wrapped, and what never fits says to ask for less', () => {
     expect(
       fitToSize(
-        Array.from({ length: 50 }, (_, i) => i),
-        60,
+        Array.from({ length: 100 }, (_, i) => i),
+        160,
       ),
-    ).toEqual({ items: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], truncated: true });
+    ).toEqual({
+      items: Array.from({ length: 12 }, (_, i) => i),
+      truncated: true,
+      note: 'Lists cut to their first 12 entries. Narrow the request (a search or a filter) to read the rest.',
+    });
     expect(fitToSize({ blob: 'y'.repeat(5000) }, 50)).toEqual({
       truncated: true,
       note: 'The answer was too large. Ask for less at once.',
     });
+  });
+
+  it('ASTRED-013: a long list keeps as many entries as fit, and says how many that is', () => {
+    const value = {
+      places: Array.from({ length: 120 }, (_, i) => ({ id: i, name: `Place ${i}`, about: 'x'.repeat(380) })),
+    };
+    const fitted = fitToSize(value, 40_000) as { places: unknown[]; truncated: boolean; note: string };
+    // Not stepped down to fifty: one more entry would not fit.
+    expect(fitted.places.length).toBeGreaterThan(90);
+    expect(JSON.stringify(fitted).length).toBeLessThanOrEqual(40_000);
+    expect(fitToSize({ ...value, places: value.places.slice(0, fitted.places.length + 1) }, 40_000)).toHaveProperty(
+      'truncated',
+      true,
+    );
+    expect(fitted.note).toContain(`first ${fitted.places.length} entries`);
   });
 });
 
@@ -127,6 +146,55 @@ describe('toolOutputForProvider', () => {
       reservations: [{ id: 5, title: 'Dinner' }],
       packing: [{ id: 51, name: 'Umbrella' }],
       todos: [{ id: 61, name: 'Book' }],
+    });
+  });
+
+  it('ASTRED-022: the place list keeps what the model plans and checks with, and how many places there are', () => {
+    const output = toolOutputForProvider('list_places', {
+      places: [
+        {
+          id: 1,
+          trip_id: 3,
+          name: 'Kinkaku-ji',
+          description: null,
+          lat: 35.04,
+          lng: 135.73,
+          address: '',
+          category_id: 4,
+          category: { id: 4, name: 'Temple', color: '#000000', icon: 'landmark' },
+          tags: [{ id: 9, name: 'must see', color: '#ffffff' }],
+          ratings: [{ user_id: 7, rating: 5 }],
+          rating_avg: 5,
+          rating_count: 1,
+          opening_hours: '[{"closed":false,"open":"09:00","close":"17:00"}]',
+          notes: 'Go early',
+          google_ftid: '0x6001',
+          route_color: '#ff0000',
+          fill_percent: null,
+          image_url: 'data:image/png;base64,AA',
+          phone: '+81 75',
+          created_at: '2026-11-01 10:00:00',
+          updated_at: '2026-11-02 10:00:00',
+        },
+      ],
+    });
+    expect(output).toEqual({
+      count: 1,
+      places: [
+        {
+          id: 1,
+          name: 'Kinkaku-ji',
+          lat: 35.04,
+          lng: 135.73,
+          category_id: 4,
+          category: 'Temple',
+          tags: ['must see'],
+          rating_avg: 5,
+          rating_count: 1,
+          opening_hours: '[{"closed":false,"open":"09:00","close":"17:00"}]',
+          notes: 'Go early',
+        },
+      ],
     });
   });
 

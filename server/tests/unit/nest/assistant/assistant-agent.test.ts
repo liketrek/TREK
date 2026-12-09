@@ -219,7 +219,10 @@ describe('runAgentLoop', () => {
       providerState: { adapter: 'openai-responses', items: [{ type: 'function_call' }] },
     });
     expect(second[2]).toMatchObject({ role: 'tool', toolCallId: 'toolu_1', name: 'list_places' });
-    expect(JSON.parse((second[2] as { output: string }).output)).toEqual({ places: [{ id: 5, name: 'Kinkaku-ji' }] });
+    expect(JSON.parse((second[2] as { output: string }).output)).toEqual({
+      count: 1,
+      places: [{ id: 5, name: 'Kinkaku-ji' }],
+    });
     expect(t.memory.saved.map((s) => s.rowId)).toEqual([100, 101]);
     expect(t.memory.saved[0].step.parts).toEqual([
       {
@@ -227,7 +230,7 @@ describe('runAgentLoop', () => {
         toolCallId: 'toolu_1',
         toolName: 'list_places',
         args: {},
-        result: { places: [{ id: 5, name: 'Kinkaku-ji' }] },
+        result: { count: 1, places: [{ id: 5, name: 'Kinkaku-ji' }] },
       },
     ]);
     expect(types(t.chunks).slice(0, 4)).toEqual([
