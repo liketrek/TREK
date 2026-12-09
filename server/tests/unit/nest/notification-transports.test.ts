@@ -517,6 +517,13 @@ describe('resolveNtfyToken', () => {
     expect(resolveNtfyToken({ ...adminCfg, server: null }, user, 'https://ntfy.sh')).toBe('mine');
   });
 
+  it('picks the credential that belongs to the target, so the admin test button keeps the operator token', () => {
+    const user: NtfyConfig = { server: 'https://ntfy.example/Push', topic: 't', token: 'mine' };
+    expect(resolveNtfyToken(adminCfg, user, 'https://ntfy.operator.example')).toBe('operator-token');
+    expect(resolveNtfyToken({ ...adminCfg, token: null }, user, 'https://ntfy.operator.example')).toBeNull();
+    expect(resolveNtfyToken(adminCfg, user, 'https://listener.attacker.example')).toBeNull();
+  });
+
   it('both sides unset means ntfy.sh against ntfy.sh, still a match', () => {
     const noServer: NtfyConfig = { server: null, topic: 'ops', token: 'operator-token' };
     expect(resolveNtfyToken(noServer, { server: null, topic: 't', token: null })).toBe('operator-token');

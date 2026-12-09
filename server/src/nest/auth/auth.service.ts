@@ -16,6 +16,7 @@ import { PermissionsService } from '../permissions/permissions.service';
 import { validatePassword } from '../common/passwordPolicy';
 import { encryptMfaSecret, decryptMfaSecret } from '../common/crypto/mfaCrypto';
 import { decrypt_api_key } from '../common/crypto/apiKeyCrypto';
+import { withAdminNtfyTokenBound } from '../common/ntfy-server';
 import { resolveApiKey } from '../settings/instance-api-keys';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { AppSettings } from '../../db/entities/AppSettings.entity';
@@ -733,13 +734,12 @@ export class AuthService {
           throw new DomainError(400, 'Cannot disable all login methods. At least one must remain enabled.');
         }
       }
+      const writes = withAdminNtfyTokenBound(body, await readAppSetting(this.appSettings, 'admin_ntfy_server'));
       for (const key of ADMIN_FORM_SETTING_KEYS) {
         if (blocked.includes(key)) continue;
-        if (body[key] !== undefined) {
-          let val = String(body[key]);
-          if (key === 'require_mfa') {
-            val = body[key] === true || val === 'true' ? 'true' : 'false';
-          }
+        if (writes[key] !== undefined) {
+          let val = String(writes[key]);
+          if (key === 'require_mfa') val = writes[key] === true || val === 'true' ? 'true' : 'false';
           // An unknown provider name is dropped, not stored: the maps service
           // degrades an unrecognised row to 'auto', so writing one would show the
           // admin a saved setting that quietly does nothing.

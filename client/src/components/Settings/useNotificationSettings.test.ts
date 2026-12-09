@@ -174,6 +174,25 @@ describe('useNotificationSettings', () => {
     expect(test).toHaveBeenLastCalledWith({ topic: 'a', server: null, token: null });
   });
 
+  it('FE-COMP-NOTIFSETTINGS-012: moving the ntfy server without a new token shows the token the server kept', async () => {
+    stubLoad({ ntfy_topic: 'a', ntfy_server: 'https://n.example', ntfy_token: MASKED });
+    vi.spyOn(settingsApi, 'setBulk').mockResolvedValue({});
+    const { result } = await loaded();
+    await waitFor(() => expect(result.current.ntfyTokenIsSet).toBe(true));
+
+    // Saving the same server reads nothing back and keeps the token shown.
+    const get = vi.spyOn(settingsApi, 'get').mockResolvedValue({ settings: { ntfy_token: '' } });
+    get.mockClear();
+    await act(() => result.current.saveNtfySettings());
+    expect(get).not.toHaveBeenCalled();
+    expect(result.current.ntfyTokenIsSet).toBe(true);
+
+    act(() => result.current.setNtfyServer('https://other.example'));
+    await act(() => result.current.saveNtfySettings());
+    expect(get).toHaveBeenCalledOnce();
+    expect(result.current.ntfyTokenIsSet).toBe(false);
+  });
+
   it('FE-COMP-NOTIFSETTINGS-009: clearing the token and testing a plugin channel', async () => {
     stubLoad({ ntfy_token: MASKED });
     vi.spyOn(settingsApi, 'set').mockResolvedValue({});

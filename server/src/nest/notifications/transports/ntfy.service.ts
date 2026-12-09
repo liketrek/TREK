@@ -6,10 +6,10 @@ import { safeFetchFollow, SsrfBlockedError } from '../../../utils/ssrfGuard';
 import { logDebug, logError, logInfo } from '../../audit/audit-log.logger';
 import { readAppSetting } from '../../common/app-settings.registry';
 import { decrypt_api_key } from '../../common/crypto/apiKeyCrypto';
+import { ntfyServerBase } from '../../common/ntfy-server';
 import type { NotifEventType } from '../notification-events';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
-import { stripTrailingSlashes } from '@trek/shared';
 
 /** NS2's three per-user ntfy keys, read together off `SettingsRepository.getForUser`. */
 const NTFY_USER_KEYS = new Set(['ntfy_topic', 'ntfy_server', 'ntfy_token']);
@@ -59,13 +59,6 @@ export function resolveNtfyUrl(adminCfg: NtfyConfig, userCfg: NtfyConfig | null)
   return ntfyTopicUrl(userCfg?.server || adminCfg.server, userCfg?.topic);
 }
 
-function ntfyServerBase(server: string | null): string | null {
-  const url = URL.parse(server || 'https://ntfy.sh');
-  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) return null;
-  if (url.username || url.password || url.search || url.hash) return null;
-  return url.origin + stripTrailingSlashes(url.pathname);
-}
-
 function ntfyTopicUrl(server: string | null, topic: string | null | undefined): string | null {
   // A dot segment changes the configured base path instead of naming a topic.
   if (!topic || topic === '.' || topic === '..') return null;
@@ -73,7 +66,19 @@ function ntfyTopicUrl(server: string | null, topic: string | null | undefined): 
   return base ? `${base}/${encodeURIComponent(topic)}` : null;
 }
 
-/** Stored tokens may only go to the server for which they were configured. */
+/**
+ * The stored token to send with a per-user ntfy request, or null.
+ *
+ * A stored token is a credential for one server and may only travel there.
+ * The user's own token belongs to the server saved with it (the admin's when
+ * the user left theirs empty), the operator's token to the operator's server.
+ * Without this binding the decrypted token went out as `Authorization: Bearer`
+ * to whatever host a request or a saved setting named, on the test route and
+ * on every ordinary send. The scheme is part of the comparison, so an http://
+ * twin of an https:// server never gets a token in the clear. Both sides empty
+ * means ntfy.sh against ntfy.sh, which is still a match. Shared by the test
+ * route and the live send path so the two cannot drift.
+ */
 export function resolveNtfyToken(
   adminCfg: NtfyConfig,
   userCfg: NtfyConfig | null,
@@ -81,9 +86,10 @@ export function resolveNtfyToken(
 ): string | null {
   const savedUserServer = userCfg?.server || adminCfg.server;
   const target = ntfyServerBase(serverOverride || savedUserServer);
-  const credentialServer = ntfyServerBase(userCfg?.token ? savedUserServer : adminCfg.server);
-  if (!target || target !== credentialServer) return null;
-  return userCfg?.token || adminCfg.token;
+  if (!target) return null;
+  if (userCfg?.token && target === ntfyServerBase(savedUserServer)) return userCfg.token;
+  if (adminCfg.token && target === ntfyServerBase(adminCfg.server)) return adminCfg.token;
+  return null;
 }
 
 /** Resolve the ntfy POST URL for admin-scoped sends. Returns null if no admin topic. */

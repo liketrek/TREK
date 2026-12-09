@@ -52,6 +52,8 @@ export function useNotificationSettings({ skipMaskedToken = false }: Notificatio
   const [webhookTesting, setWebhookTesting] = useState(false);
   const [ntfyTopic, setNtfyTopic] = useState('');
   const [ntfyServer, setNtfyServer] = useState('');
+  // The server as last loaded or saved, to tell whether a save moved it.
+  const [savedNtfyServer, setSavedNtfyServer] = useState('');
   const [ntfyToken, setNtfyToken] = useState('');
   const [ntfyTokenIsSet, setNtfyTokenIsSet] = useState(false);
   const [ntfySaving, setNtfySaving] = useState(false);
@@ -94,7 +96,9 @@ export function useNotificationSettings({ skipMaskedToken = false }: Notificatio
           setWebhookUrl(val);
         }
         setNtfyTopic((data.settings?.ntfy_topic as string) || '');
-        setNtfyServer((data.settings?.ntfy_server as string) || '');
+        const server = (data.settings?.ntfy_server as string) || '';
+        setNtfyServer(server);
+        setSavedNtfyServer(server);
         const rawToken = (data.settings?.ntfy_token as string) || '';
         if (rawToken === MASKED) {
           setNtfyTokenIsSet(true);
@@ -213,7 +217,15 @@ export function useNotificationSettings({ skipMaskedToken = false }: Notificatio
         ntfy_server: ntfyServer,
         ...(tokenToSend ? { ntfy_token: ntfyToken } : {}),
       });
-      if (tokenToSend) setNtfyTokenIsSet(true);
+      if (tokenToSend) {
+        setNtfyTokenIsSet(true);
+      } else if (ntfyServer !== savedNtfyServer) {
+        // The server drops a stored token when the save moves it to another
+        // ntfy server, so ask what is stored now instead of guessing.
+        const { settings } = (await settingsApi.get()) as { settings?: Record<string, unknown> };
+        setNtfyTokenIsSet(settings?.ntfy_token === MASKED);
+      }
+      setSavedNtfyServer(ntfyServer);
       toast.success(t('settings.ntfyUrl.saved'));
     } catch {
       toast.error(t('common.error'));

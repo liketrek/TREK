@@ -145,6 +145,32 @@ describe('Auth e2e (real auth guard + real service + real cookie service + temp 
     }
   });
 
+  it('PUT /app-settings clears the admin ntfy token when the server moves without a new one', async () => {
+    const admin = createUser(db as never, { username: 'ntfy-admin', email: 'ntfy-admin@example.test', role: 'admin' });
+    const save = (body: Record<string, string>) =>
+      request(server).put('/api/auth/app-settings').set('Cookie', sessionCookie(admin.user.id)).send(body);
+    try {
+      const first = await save({ admin_ntfy_server: 'https://ntfy.operator.example', admin_ntfy_token: 'op-token' });
+      expect(first.status).toBe(200);
+      const stored = await readAppSetting(orm, 'admin_ntfy_token');
+      expect(stored).toBeTruthy();
+
+      // The same server in another spelling, with the mask echoed back, keeps it.
+      await save({ admin_ntfy_server: 'https://NTFY.operator.example/', admin_ntfy_token: '••••••••' });
+      expect(await readAppSetting(orm, 'admin_ntfy_token')).toBe(stored);
+
+      // Another server without a new token drops it.
+      await save({ admin_ntfy_server: 'https://listener.example', admin_ntfy_token: '••••••••' });
+      expect(await readAppSetting(orm, 'admin_ntfy_token')).toBe('');
+
+      // Another server with a new token stores the new one.
+      await save({ admin_ntfy_server: 'https://ntfy.next.example', admin_ntfy_token: 'next-token' });
+      expect(await readAppSetting(orm, 'admin_ntfy_token')).toBeTruthy();
+    } finally {
+      await deleteRows(orm, AppSettings, { key: { $in: ['admin_ntfy_server', 'admin_ntfy_token'] } });
+    }
+  });
+
   it('GET /me requires a session (401 without a cookie)', async () => {
     expect((await request(server).get('/api/auth/me')).status).toBe(401);
   });

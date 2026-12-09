@@ -1,5 +1,5 @@
 /**
- * Settings integration tests — SET-001 through SET-008.
+ * Settings integration tests — SET-001 through SET-013.
  * Covers GET /api/settings, PUT /api/settings, POST /api/settings/bulk.
  */
 import { buildApp } from '../../src/bootstrap';
@@ -149,5 +149,46 @@ describe('Settings', () => {
     const res = await request(app).get('/api/settings').set('Cookie', authCookie(userB.id));
     expect(res.status).toBe(200);
     expect(res.body.settings.secret_setting).toBeUndefined();
+  });
+
+  describe('a stored ntfy token stays with its server', () => {
+    const bulk = (userId: number, settings: Record<string, string>) =>
+      request(app).post('/api/settings/bulk').set('Cookie', authCookie(userId)).send({ settings });
+    const storedToken = async (userId: number) =>
+      (await request(app).get('/api/settings').set('Cookie', authCookie(userId))).body.settings.ntfy_token;
+
+    async function userWithToken() {
+      const { user } = await makeUser(orm);
+      await bulk(user.id, { ntfy_topic: 'alerts', ntfy_server: 'https://ntfy.example/push', ntfy_token: 'secret' });
+      expect(await storedToken(user.id)).toBe('••••••••');
+      return user;
+    }
+
+    it('SET-011: moving ntfy_server elsewhere without a new token clears the stored one', async () => {
+      const user = await userWithToken();
+      // What the settings form sends when only the server field changed.
+      const res = await bulk(user.id, { ntfy_topic: 'alerts', ntfy_server: 'https://listener.example/push' });
+      expect(res.status).toBe(200);
+      expect(await storedToken(user.id)).toBe('');
+    });
+
+    it('SET-012: saving the same server, or a new token with the new server, keeps a token', async () => {
+      const user = await userWithToken();
+      await bulk(user.id, { ntfy_server: 'https://NTFY.example:443/push/', ntfy_token: '••••••••' });
+      expect(await storedToken(user.id)).toBe('••••••••');
+
+      await bulk(user.id, { ntfy_server: 'https://ntfy.other.example', ntfy_token: 'other-secret' });
+      expect(await storedToken(user.id)).toBe('••••••••');
+    });
+
+    it('SET-013: PUT of a single ntfy_server to another server clears the stored token too', async () => {
+      const user = await userWithToken();
+      const res = await request(app)
+        .put('/api/settings')
+        .set('Cookie', authCookie(user.id))
+        .send({ key: 'ntfy_server', value: '' });
+      expect(res.status).toBe(200);
+      expect(await storedToken(user.id)).toBe('');
+    });
   });
 });

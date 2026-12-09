@@ -5,6 +5,7 @@ import type { AppSettingsRepository } from '../../db/repositories/AppSettings.re
 import type { SettingsRepository } from '../../db/repositories/Settings.repository';
 import { readAppSetting, resolveAppSetting, type AppSettingKey } from '../common/app-settings.registry';
 import { decrypt_api_key, maybe_encrypt_api_key } from '../common/crypto/apiKeyCrypto';
+import { ntfyServerSettingChanges } from '../common/ntfy-server';
 import { UnitOfWork } from '../database/unit-of-work';
 import { TripMembershipService } from '../trip-membership/trip-membership.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
@@ -404,12 +405,27 @@ export class SettingsService {
     await this.settings.upsertForUser(userId, MAP_PROVIDER_CHOSEN_KEY, serializeValue(MAP_PROVIDER_CHOSEN_KEY, true));
   }
 
+  /**
+   * A stored ntfy token is a credential for the server saved with it. A write
+   * that moves `ntfy_server` somewhere else without bringing a new token clears
+   * the stored one, so the token never follows the setting to a server it was
+   * not given for. Read inside the caller's transaction, before its writes.
+   */
+  private async unbindNtfyToken(userId: number, entries: [string, unknown][]): Promise<void> {
+    const server = entries.find(([key]) => key === 'ntfy_server');
+    if (!server || entries.some(([key]) => key === 'ntfy_token')) return;
+    const previous = await this.getDecryptedUserSetting(userId, 'ntfy_server');
+    if (!ntfyServerSettingChanges(previous, server[1])) return;
+    await this.settings.upsertForUser(userId, 'ntfy_token', serializeValue('ntfy_token', ''));
+  }
+
   /** Writes one of the user's settings; a key only the server writes is left as it is. */
   async upsertSetting(userId: number, key: string, value: unknown) {
     if (isServerOwnedSetting(key)) return;
     const prepared = await this.prepareValue(userId, key, value);
     await this.uow.transactional(async () => {
       await this.recordMapProviderChoice(userId, [[key, prepared]]);
+      await this.unbindNtfyToken(userId, [[key, prepared]]);
       await this.settings.upsertForUser(userId, key, serializeValue(key, prepared));
     });
   }
@@ -425,6 +441,7 @@ export class SettingsService {
         ([key, value]) => value !== MASKED_SETTING_VALUE && !isServerOwnedSetting(key),
       );
       await this.recordMapProviderChoice(userId, entries);
+      await this.unbindNtfyToken(userId, entries);
       for (const [key, prepared] of await this.prepareValues(userId, entries)) {
         await this.settings.upsertForUser(userId, key, serializeValue(key, prepared));
         written++;
