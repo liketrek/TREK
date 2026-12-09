@@ -8,18 +8,19 @@
  * correction.
  *
  * Plan 3b Task 1 (Task 0 review flag — the one guard test needing real
- * rework): `MfaPolicyGuard` now takes `AppSettingsRepository`/`UsersRepository`/
- * `WebauthnCredentialsRepository` instead of `DatabaseService`, so this file
- * stubs the three REPOSITORY METHODS directly (`getValue`/`getMfaEnabled`/
- * `hasAny`) rather than hand-rolling a `DatabaseService.get` stub that
- * branched on SQL text substrings.
+ * rework): `MfaPolicyGuard` now takes `AppSettingsRepository`/`UsersRepository`
+ * instead of `DatabaseService`, so this file stubs the REPOSITORY METHODS
+ * directly (`getValue`/`getMfaEnabled`) rather than hand-rolling a
+ * `DatabaseService.get` stub that branched on SQL text substrings. Whether a
+ * passkey counts is SecondFactorService's answer, stubbed here and covered in
+ * second-factor.service.test.ts.
  */
 import type { AppSettingsRepository } from '../../../../src/db/repositories/AppSettings.repository';
 import type { UsersRepository } from '../../../../src/db/repositories/Users.repository';
-import type { WebauthnCredentialsRepository } from '../../../../src/db/repositories/WebauthnCredentials.repository';
 import type { RuntimeEnvService } from '../../../../src/nest/app-config/runtime-env.service';
 import { MfaExempt, MFA_EXEMPT, MfaPolicyGuard } from '../../../../src/nest/auth-core/mfa-policy.guard';
 import { Public, IS_PUBLIC } from '../../../../src/nest/auth-core/public.decorator';
+import type { SecondFactorService } from '../../../../src/nest/auth-core/second-factor.service';
 import { DEMO_EMAIL_PRIMARY } from '../../../../src/nest/common/demo';
 import type { User } from '../../../../src/types';
 import { HttpException } from '@nestjs/common';
@@ -32,6 +33,7 @@ const user = { id: 7, email: 'u@example.test', role: 'user' } as User;
 interface Rows {
   requireMfa?: string;
   mfaEnabled?: number | undefined;
+  /** The account owns a passkey it can sign in with (SecondFactorService's answer). */
   hasPasskey?: boolean;
   userMissing?: boolean;
 }
@@ -43,8 +45,8 @@ function makeGuard(rows: Rows = {}, meta: { public?: boolean; exempt?: boolean }
   const getMfaEnabled = vi.fn(async () => (rows.userMissing ? null : { mfa_enabled: rows.mfaEnabled ?? 0 }));
   const users = { getMfaEnabled } as unknown as UsersRepository;
 
-  const hasAny = vi.fn(async () => !!rows.hasPasskey);
-  const webauthnCredentials = { hasAny } as unknown as WebauthnCredentialsRepository;
+  const passkeyCountsAsSecondFactor = vi.fn(async () => !!rows.hasPasskey);
+  const secondFactor = { passkeyCountsAsSecondFactor } as unknown as SecondFactorService;
 
   const reflector = {
     getAllAndOverride: vi.fn((key: string) =>
@@ -54,11 +56,11 @@ function makeGuard(rows: Rows = {}, meta: { public?: boolean; exempt?: boolean }
   const guard = new MfaPolicyGuard(
     appSettings,
     users,
-    webauthnCredentials,
+    secondFactor,
     { isDemoMode: () => demo } as unknown as RuntimeEnvService,
     reflector,
   );
-  return { guard, getValue, getMfaEnabled, hasAny };
+  return { guard, getValue, getMfaEnabled, passkeyCountsAsSecondFactor };
 }
 
 function ctx(request: Record<string, unknown>) {
@@ -100,8 +102,19 @@ describe('MfaPolicyGuard', () => {
   });
 
   it('MFA-003: a user-verified passkey satisfies the policy like TOTP does', async () => {
-    const { guard } = makeGuard({ requireMfa: 'true', mfaEnabled: 0, hasPasskey: true });
+    const { guard, passkeyCountsAsSecondFactor } = makeGuard({ requireMfa: 'true', mfaEnabled: 0, hasPasskey: true });
     expect(await guard.canActivate(ctx({ user }))).toBe(true);
+    expect(passkeyCountsAsSecondFactor).toHaveBeenCalledWith(user.id);
+  });
+
+  it('MFA-003b: a passkey the account cannot sign in with does not satisfy the policy', async () => {
+    // SecondFactorService says no while passkey sign-in is off or cannot
+    // complete, so the account is sent to MFA setup like one without a factor.
+    const { guard } = makeGuard({ requireMfa: 'true', mfaEnabled: 0, hasPasskey: false });
+    expect(await thrown(() => guard.canActivate(ctx({ user })))).toEqual({
+      status: 403,
+      body: expect.objectContaining({ code: 'MFA_REQUIRED' }),
+    });
   });
 
   it('MFA-004: does nothing when the policy is off, and never reads the users row', async () => {

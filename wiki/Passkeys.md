@@ -53,7 +53,7 @@ A user-verified passkey is already two factors (possession of the device plus a 
 
 The same reasoning applies to the admin **Require two-factor authentication (2FA)** policy: owning at least one passkey satisfies that policy exactly like an enabled TOTP authenticator does. A brand-new user under the policy can enrol a passkey instead of setting up an authenticator app; the enrolment endpoints stay reachable while the rest of the API is blocked, so nobody gets stuck. See [Two-Factor-Authentication](Two-Factor-Authentication).
 
-While the policy is on, an account whose only second factor is a passkey signs in with that passkey, not with its password alone: the password form answers that two-factor authentication is required. This applies while **Passkey login** is enabled and passkeys are configured for the deployment; with passkey sign-in off, the password still works so the account keeps a way in. An account with an authenticator app as well keeps signing in with its password and code.
+While the policy is on, an account whose only second factor is a passkey signs in with that passkey, not with its password alone: the password form answers that two-factor authentication is required. A passkey counts only while it can be used to sign in, that is while **Passkey login** is enabled and passkeys are configured for the deployment. With passkey sign-in off, an account that has only a passkey is treated like one without a second factor: its password still signs it in, and it is then asked to set up an authenticator app before it can use anything else, so nobody is locked out. An account with an authenticator app as well keeps signing in with its password and code.
 
 ## Setup requirements
 

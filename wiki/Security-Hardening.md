@@ -19,7 +19,7 @@ A production TREK deployment checklist. All items reference actual TREK configur
 ## Authentication
 
 - [ ] Enable two-factor authentication for your admin account. See [Two-Factor-Authentication](Two-Factor-Authentication).
-- [ ] Require MFA for all users if your use case demands it: Admin Panel → Settings → **Require two-factor authentication (2FA)**. Note: you must secure your own admin account first, with either TOTP or a registered passkey; the server refuses the toggle otherwise. A passkey satisfies the policy for everyone else too, so nobody is forced onto TOTP specifically.
+- [ ] Require MFA for all users if your use case demands it: Admin Panel → Settings → **Require two-factor authentication (2FA)**. Note: you must secure your own admin account first, with either TOTP or a registered passkey; the server refuses the toggle otherwise. A passkey satisfies the policy for everyone else too, so nobody is forced onto TOTP specifically, as long as **Passkey login** is enabled and passkeys are configured: a passkey nobody can sign in with does not count.
 - [ ] Disable open registration if you control who can access the instance. See [Admin-Users-and-Invites](Admin-Users-and-Invites).
 - [ ] If one account's session may have been leaked, end that account's sessions rather than everyone's: the user signs out the other sessions (`POST /api/auth/sessions/revoke-others`) or changes the password, or an admin sets a new password for them. See [Ending sessions](#ending-sessions) below.
 - [ ] Rotate the JWT signing secret if the secret itself may have been leaked: Admin Panel → Settings → Danger Zone → **Rotate** (`POST /api/admin/rotate-jwt-secret`). This invalidates all active sessions immediately, including your own.
@@ -43,7 +43,7 @@ A session ends when:
 | `DELETE /api/auth/sessions/{id}` | That one session of your own account. |
 | `POST /api/auth/sessions/revoke-others` | Every session of your account but the current one. |
 | Password change | Every session. A browser that made the change with its session cookie gets a new one; an API client calling it with a Bearer token gets none, since it would never receive it. |
-| Password reset by email | Every session. When the instance requires MFA, an account enrolled only with a passkey needs administrator-assisted recovery. An account with TOTP can still use an authenticator or backup code. |
+| Password reset by email | Every session. When the instance requires MFA and passkey sign-in is available, an account enrolled only with a passkey needs administrator-assisted recovery. An account with TOTP can still use an authenticator or backup code. |
 | Admin sets a new password for a user | Every session of that user. |
 | Recovery script `reset-admin.js` | Every session of the account it resets. |
 | Disabling two-factor authentication | Every other session; the one that proved the password and code stays. |

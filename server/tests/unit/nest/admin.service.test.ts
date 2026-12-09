@@ -32,10 +32,10 @@ import { DataPathsService } from '../../../src/nest/app-config/data-paths.servic
 import type { RuntimeEnvService } from '../../../src/nest/app-config/runtime-env.service';
 import { AtlasService } from '../../../src/nest/atlas/atlas.service';
 import { EphemeralTokenService } from '../../../src/nest/auth-core/ephemeral-token.service';
+import { WebauthnConfigService } from '../../../src/nest/auth-core/webauthn-config.service';
 import { AuthService } from '../../../src/nest/auth/auth.service';
 import { PasskeyService } from '../../../src/nest/auth/passkey.service';
 import { UserCleanupService } from '../../../src/nest/auth/user-cleanup.service';
-import { WebauthnConfigService } from '../../../src/nest/auth/webauthn-config.service';
 import { BudgetService } from '../../../src/nest/budget/budget.service';
 import { ExchangeRatesService } from '../../../src/nest/budget/exchange-rates.service';
 import type { DatabaseBackupStrategy } from '../../../src/nest/database/database-backup.interface';

@@ -5,6 +5,12 @@ import type { UsersRepository, UserRow } from '../../db/repositories/Users.repos
 import type { WebauthnChallengesRepository } from '../../db/repositories/WebauthnChallenges.repository';
 import type { WebauthnCredentialsRepository } from '../../db/repositories/WebauthnCredentials.repository';
 import type { User } from '../../types';
+import {
+  WebauthnConfigService,
+  originWithinRpScope,
+  passkeyVerificationOrigins,
+  type WebauthnConfig,
+} from '../auth-core/webauthn-config.service';
 import { avatarUrl } from '../common/avatarUrl';
 import { DomainError } from '../common/domain-error';
 import { toRowId } from '../common/row-id';
@@ -12,12 +18,6 @@ import { UnitOfWork } from '../database/unit-of-work';
 import type { SessionClient } from '../sessions/sessions.service';
 import { stripUserForClient } from './auth.helpers';
 import { AuthService } from './auth.service';
-import {
-  WebauthnConfigService,
-  originWithinRpScope,
-  passkeyVerificationOrigins,
-  type WebauthnConfig,
-} from './webauthn-config.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable, Logger } from '@nestjs/common';
 import {

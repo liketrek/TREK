@@ -21,6 +21,7 @@ import { WebauthnCredentials } from '../../db/entities/WebauthnCredentials.entit
 import { AppConfigModule } from '../app-config/app-config.module';
 import { AuditModule } from '../audit/audit.module';
 import { EphemeralTokenModule } from '../auth-core/ephemeral-token.module';
+import { WebauthnConfigService } from '../auth-core/webauthn-config.service';
 import { BudgetModule } from '../budget/budget.module';
 import { RateLimitModule } from '../common/rate-limit.module';
 import { MaintenanceModule } from '../database/maintenance.module';
@@ -46,7 +47,6 @@ import { RegistrationInvitesService } from './registration-invites.service';
 import { SessionsController } from './sessions.controller';
 import { UserCleanupService } from './user-cleanup.service';
 import { UserProfileService } from './user-profile.service';
-import { WebauthnConfigService } from './webauthn-config.service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';

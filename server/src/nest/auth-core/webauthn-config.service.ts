@@ -1,6 +1,7 @@
 import { getAppUrl, readEnv } from '../../app-config';
 import { AppSettings } from '../../db/entities/AppSettings.entity';
 import type { AppSettingsRepository } from '../../db/repositories/AppSettings.repository';
+import { readAppSetting } from '../common/app-settings.registry';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable, Logger } from '@nestjs/common';
 
@@ -181,5 +182,29 @@ export class WebauthnConfigService {
   /** True when a usable RP ID resolves for this deployment (exposed as a pure boolean on app-config). */
   async isConfigured(): Promise<boolean> {
     return (await this.resolve()) !== null;
+  }
+
+  /**
+   * Whether a passkey ceremony can actually complete on this deployment. With
+   * nothing configured at all, getAppUrl() invents `http://localhost:{PORT}` and
+   * the resolver returns a localhost RP for it: a phantom config that every real
+   * browser is turned away from at the options step (#2147), so advertising it
+   * as configured only produces a button whose every click 400s. A localhost RP
+   * the operator pointed here themselves (APP_URL, ALLOWED_ORIGINS or the
+   * webauthn settings) is a real single-machine install and still counts.
+   */
+  async canCompleteCeremony(): Promise<boolean> {
+    const cfg = await this.resolve();
+    if (!cfg) return false;
+    if (cfg.rpID !== 'localhost' || cfg.explicitOrigins) return true;
+    const env = readEnv();
+    const declaredRpId = (env.webauthn.rpId || (await readAppSetting(this.appSettings, 'webauthn_rp_id')))?.trim();
+    return !!(declaredRpId || env.app.appUrl || env.http.allowedOriginsRaw);
+  }
+
+  /** Passkey sign-in is switched on (or `login` says it will be) and a ceremony can complete on this deployment. */
+  async signInAvailable(login?: boolean): Promise<boolean> {
+    if (!(login ?? (await readAppSetting(this.appSettings, 'passkey_login')) === 'true')) return false;
+    return this.canCompleteCeremony();
   }
 }

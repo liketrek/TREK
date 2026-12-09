@@ -3,7 +3,7 @@ import {
   WebauthnConfigService,
   originWithinRpScope,
   passkeyVerificationOrigins,
-} from '../../../src/nest/auth/webauthn-config.service';
+} from '../../../src/nest/auth-core/webauthn-config.service';
 import { Logger } from '@nestjs/common';
 
 import { assert, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

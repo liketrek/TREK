@@ -15,10 +15,10 @@ import { invalidateMcpSessions, revokeUserSessions } from '../../../src/mcp/sess
 import { EphemeralTokenService } from '../../../src/nest/auth-core/ephemeral-token.service';
 import { createEphemeralToken } from '../../../src/nest/auth-core/ephemeral-tokens';
 import { verifyJwtAndLoadUser } from '../../../src/nest/auth-core/jwt-verify';
+import { WebauthnConfigService } from '../../../src/nest/auth-core/webauthn-config.service';
 import { hashBackupCode } from '../../../src/nest/auth/auth.helpers';
 import { AuthService } from '../../../src/nest/auth/auth.service';
 import { UserCleanupService } from '../../../src/nest/auth/user-cleanup.service';
-import { WebauthnConfigService } from '../../../src/nest/auth/webauthn-config.service';
 import { BudgetService } from '../../../src/nest/budget/budget.service';
 import { ExchangeRatesService } from '../../../src/nest/budget/exchange-rates.service';
 import { encrypt_api_key } from '../../../src/nest/common/crypto/apiKeyCrypto';
@@ -1131,7 +1131,9 @@ describe('loginUser — a passkey as the only second factor', () => {
     expect(result.auditAction).toBe('user.login');
   });
 
-  it('keeps the password sign-in when passkey sign-in is switched off, so the account is not locked out', async () => {
+  it('lets the password in when passkey sign-in is switched off, like an account without a second factor', async () => {
+    // The passkey cannot sign in, so it does not count: the account takes the
+    // no-factor path and the policy guard sends it to MFA setup.
     const { user, password } = createUser(testDb);
     await addPasskey(user.id);
     vi.stubEnv('APP_URL', 'https://trek.example.org');
@@ -1227,6 +1229,33 @@ describe('updateAppSettings', () => {
     const result = await asLegacyResult(svc.updateAppSettings(user.id, { require_mfa: true }));
     expect(result.status).toBe(400);
     expect(result.error).toMatch(/secure your own account/i);
+  });
+
+  it('AUTH-DB-072b: a passkey counts for the admin only while passkey sign-in can complete', async () => {
+    const { user } = createAdmin(testDb);
+    await addPasskey(user.id);
+    vi.stubEnv('APP_URL', 'https://trek.example.org');
+    try {
+      // Passkey sign-in off: the passkey cannot sign in, so the admin has no second factor.
+      const refused = await asLegacyResult(svc.updateAppSettings(user.id, { require_mfa: true }));
+      expect(refused.status).toBe(400);
+      expect(refused.error).toMatch(/secure your own account/i);
+
+      // The same save switching passkey sign-in on makes the passkey count.
+      const allowed = await asLegacyResult(
+        svc.updateAppSettings(user.id, { require_mfa: true, passkey_login: 'true' }),
+      );
+      expect(allowed.success).toBe(true);
+
+      // Switching it off again while the policy stays on is refused.
+      const switchedOff = await asLegacyResult(
+        svc.updateAppSettings(user.id, { require_mfa: true, passkey_login: 'false' }),
+      );
+      expect(switchedOff.status).toBe(400);
+    } finally {
+      vi.unstubAllEnvs();
+      await deleteRows(orm, AppSettings, { key: { $in: ['require_mfa', 'passkey_login'] } });
+    }
   });
 
   it('AUTH-DB-073: require_mfa=true is allowed once the admin has MFA enabled', async () => {
@@ -1404,11 +1433,17 @@ describe('MFA success flows', () => {
 });
 
 describe('resetPassword', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('keeps recovery credentials unchanged when the policy requires the enrolled passkey', async () => {
     const { user } = createUser(testDb);
     await addPasskey(user.id);
     const issued = await svc.requestPasswordReset(user.email, null);
     expect(issued.reason).toBe('issued');
+    vi.stubEnv('APP_URL', 'https://trek.example.org');
+    await appSetting('passkey_login', 'true');
     await appSetting('require_mfa', 'true');
     const before = await readUser(orm, user.id);
 
@@ -1420,6 +1455,20 @@ describe('resetPassword', () => {
       password_version: before.password_version,
     });
     expect(await findRow(orm, PasswordResetTokens, { user_id: user.id })).toMatchObject({ consumed_at: null });
+  });
+
+  it('resets by email under the policy while passkey sign-in is off', async () => {
+    const { user } = createUser(testDb);
+    await addPasskey(user.id);
+    const issued = await svc.requestPasswordReset(user.email, null);
+    vi.stubEnv('APP_URL', 'https://trek.example.org');
+    await appSetting('require_mfa', 'true');
+
+    const result = await asLegacyResult(
+      svc.resetPassword({ token: issued.tokenForDelivery ?? '', new_password: 'Fresh123!' }),
+    );
+
+    expect(result).toMatchObject({ success: true, userId: user.id });
   });
 
   it('still resets a passkey account by email while the policy is off', async () => {

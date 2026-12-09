@@ -19,10 +19,10 @@ import { WebauthnChallenges } from '../../../src/db/entities/WebauthnChallenges.
 import { WebauthnCredentials } from '../../../src/db/entities/WebauthnCredentials.entity';
 import { MaintenanceRepository } from '../../../src/db/repositories/MaintenanceRepository';
 import { EphemeralTokenService } from '../../../src/nest/auth-core/ephemeral-token.service';
+import { WebauthnConfigService } from '../../../src/nest/auth-core/webauthn-config.service';
 import { AuthService } from '../../../src/nest/auth/auth.service';
 import { PasskeyService } from '../../../src/nest/auth/passkey.service';
 import { UserCleanupService } from '../../../src/nest/auth/user-cleanup.service';
-import { WebauthnConfigService } from '../../../src/nest/auth/webauthn-config.service';
 import { BudgetService } from '../../../src/nest/budget/budget.service';
 import { ExchangeRatesService } from '../../../src/nest/budget/exchange-rates.service';
 import { AllowedFileTypesService } from '../../../src/nest/files/allowed-file-types.service';

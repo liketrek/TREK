@@ -78,7 +78,7 @@ function toPanelRow(row: {
 
 /**
  * Plan 3b Task 1 reserved this class and implemented `hasAny` (MP3/AU24 —
- * shared with `mfa-policy.guard.ts` and `AuthService.updateAppSettings`).
+ * shared with `second-factor.service.ts` and `AuthService`).
  * Task 3 (`PasskeyService`) adds everything else: the full WebAuthn
  * credential-store surface (PK5–PK18, minus PK6's dup check which the
  * service still gates the same insert with, race-proofed by the surrounding
@@ -97,7 +97,7 @@ export class WebauthnCredentialsRepository extends TrekRepository<WebauthnCreden
    * `disableIdentityMap: true` (every row-out read in this file, applied by
    * the base class's default since Plan 3b interlude B —
    * `_shared/trek-repository.ts`): this
-   * method's caller (`mfa-policy.guard.ts`, `AuthService.updateAppSettings`)
+   * method's caller (`second-factor.service.ts`, `AuthService`)
    * can run in the same request as other `webauthn_credentials`/`users`
    * reads and writes; a `findOne` that joins the identity map (even for a
    * `fields: ['id']` existence probe) registers a managed entity whose

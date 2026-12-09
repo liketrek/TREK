@@ -26,6 +26,7 @@ import { AtlasModule } from './atlas/atlas.module';
 import { AuditModule } from './audit/audit.module';
 import { GlobalAuthGuard } from './auth-core/global-auth.guard';
 import { MfaPolicyGuard } from './auth-core/mfa-policy.guard';
+import { SecondFactorModule } from './auth-core/second-factor.module';
 import { AuthModule } from './auth/auth.module';
 import { SessionRenewalInterceptor } from './auth/session-renewal.interceptor';
 import { BackupModule } from './backup/backup.module';
@@ -246,6 +247,8 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     AiConnectionsModule,
     AssistantModule,
     ManagedExtModule,
+    // MfaPolicyGuard below asks it whether a passkey counts as the second factor.
+    SecondFactorModule,
     // registerRequestContext off: bootstrap.ts mounts the per-request fork as a
     // pathless middleware instead, because the module's own '{*all}' route
     // turned a malformed %-escape into a 400 before any handler ran (UPLOADS-P16).

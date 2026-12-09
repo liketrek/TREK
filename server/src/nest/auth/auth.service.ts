@@ -53,7 +53,7 @@ import { UserIdentityTakenError, type UserRow } from '../../db/repositories/User
 import { DEMO_EMAIL_PRIMARY, DEMO_PASS, isDemoEmail } from '../common/demo';
 import { avatarUrl } from '../common/avatarUrl';
 import { TripMembershipService } from '../trip-membership/trip-membership.service';
-import { WebauthnConfigService } from './webauthn-config.service';
+import { WebauthnConfigService } from '../auth-core/webauthn-config.service';
 import { resetThrottledPerEmail } from './password-reset-throttle';
 import { setAuthCookie, clearAuthCookie } from '../common/cookie';
 import { MailerService } from '../notifications/mailer/mailer.service';
@@ -277,31 +277,12 @@ export class AuthService {
   // App config (public)
   // -------------------------------------------------------------------------
 
-  /**
-   * Whether a passkey ceremony can actually complete on this deployment. With
-   * nothing configured at all, getAppUrl() invents `http://localhost:{PORT}` and
-   * the resolver returns a localhost RP for it: a phantom config that every real
-   * browser is turned away from at the options step (#2147), so advertising it
-   * as configured only produces a button whose every click 400s. A localhost RP
-   * the operator pointed here themselves (APP_URL, ALLOWED_ORIGINS or the
-   * webauthn settings) is a real single-machine install and still counts.
-   */
-  private async passkeyConfigured(): Promise<boolean> {
-    const cfg = await this.webauthn.resolve();
-    if (!cfg) return false;
-    if (cfg.rpID !== 'localhost' || cfg.explicitOrigins) return true;
-    const env = readEnv();
-    const declaredRpId = (
-      env.webauthn.rpId || (await readAppSetting(this.appSettings, 'webauthn_rp_id'))
-    )?.trim();
-    return !!(declaredRpId || env.app.appUrl || env.http.allowedOriginsRaw);
-  }
-
-  /** require_mfa is on and a passkey is the account's only second factor: a password or mailed link is then one factor. */
-  private async passkeyIsTheOnlySecondFactor(user: { id: number; mfa_enabled?: number | null }): Promise<boolean> {
+  /** Under require_mfa (or `mfa`, from the admin switch), an account without TOTP whose passkey can sign in has only
+   *  that passkey as second factor, so a password or mailed link is one factor (SecondFactorService's rule too). */
+  private async passkeyIsTheOnlySecondFactor(user: { id: number; mfa_enabled?: number | null }, mfa?: true, login?: boolean) {
     if (user.mfa_enabled === 1) return false;
-    if ((await readAppSetting(this.appSettings, 'require_mfa')) !== 'true') return false;
-    return this.webauthnCredentials.hasAny(user.id);
+    if (!(mfa ?? (await readAppSetting(this.appSettings, 'require_mfa')) === 'true')) return false;
+    return (await this.webauthn.signInAvailable(login)) && this.webauthnCredentials.hasAny(user.id);
   }
 
   async getAppConfig(authenticatedUser: User | undefined | null) {
@@ -353,7 +334,7 @@ export class AuthService {
       // are true. `passkey_configured` stays a pure boolean — it never leaks the
       // resolved RP ID / origin / APP_URL on this unauthenticated endpoint.
       passkey_login: toggles.passkey_login,
-      passkey_configured: await this.passkeyConfigured(),
+      passkey_configured: await this.webauthn.canCompleteCeremony(),
       env_override_oidc_only: readEnv().oidc.only,
       has_users: userCount > 0,
       setup_complete: setupComplete,
@@ -554,9 +535,7 @@ export class AuthService {
       };
     }
 
-    // Such an account signs in with its passkey, wherever a passkey sign-in can complete.
-    const passkeyOnly = await this.passkeyIsTheOnlySecondFactor(user);
-    if (passkeyOnly && (await this.resolveAuthToggles()).passkey_login && (await this.passkeyConfigured())) {
+    if (await this.passkeyIsTheOnlySecondFactor(user)) { // such an account signs in with its passkey
       return {
         error: 'Two-factor authentication is required. Sign in with your passkey.', status: 403,
         auditUserId: Number(user.id), auditAction: 'user.login_failed', auditDetails: { email, reason: 'passkey_required' },
@@ -721,22 +700,20 @@ export class AuthService {
     const role = await this.usersRepo.getRole(userId);
     if (role !== 'admin') throw new DomainError(403, 'Admin access required');
 
+    // A managed install skips the keys its operator holds (SMTP, the OIDC toggles, the WebAuthn pair) and saves the
+    // rest; reported, never thrown, since the settings tab sends the whole form in one request.
+    const blocked = [...splitManagedKeys(body, readEnv().managed.enabled).blocked, ...envLockedKeys(body)];
     const { require_mfa } = body;
     if (require_mfa === true || require_mfa === 'true') {
       const adminMfa = await this.usersRepo.getMfaEnabled(userId);
-      // A user-verified passkey satisfies the MFA policy, so an admin who secured
-      // their own account with a passkey may enable it too (not only TOTP).
-      const adminHasPasskey = await this.webauthnCredentials.hasAny(userId);
-      if (!(adminMfa?.mfa_enabled === 1) && !adminHasPasskey) {
+      // A passkey that can sign in counts too, with passkey sign-in as this save leaves it.
+      const saved = body.passkey_login !== undefined && !blocked.includes('passkey_login');
+      const login = saved ? String(body.passkey_login) === 'true' : undefined;
+      if (!(adminMfa?.mfa_enabled === 1) && !(await this.passkeyIsTheOnlySecondFactor({ id: userId }, true, login))) {
         throw new DomainError(400, 'Secure your own account with two-factor authentication or a passkey before requiring it for all users.');
       }
     }
 
-    // SMTP, the OIDC toggles and the WebAuthn pair share this handler with keys
-    // the admin does own, so a managed install skips those names and keeps the
-    // rest of the save working. Reported, never thrown: the settings tab sends
-    // the whole form in one request.
-    const blocked = [...splitManagedKeys(body, readEnv().managed.enabled).blocked, ...envLockedKeys(body)];
     const mailImportBefore = await readAppSetting(this.appSettings, 'mail_ingest_enabled');
 
     await this.uow.transactional(async () => { // the whole form lands, or none of it
