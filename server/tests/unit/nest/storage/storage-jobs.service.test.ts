@@ -499,6 +499,41 @@ describe('StorageJobsService migrations', () => {
   });
 });
 
+describe.skipIf(process.platform === 'win32')('StorageJobsService owner-only backups', () => {
+  const modeOf = (p: string): number => fs.statSync(p).mode & 0o777;
+
+  it('JOBS-MODE-001 a backfill writes the backups replica copy owner-only', async () => {
+    const { storage, jobs, nasRoot } = await makeWorld();
+    await storage.put('backups', 'old-backup.zip', Readable.from('zipzip'));
+    fs.rmSync(path.join(nasRoot, 'old-backup.zip'), { force: true });
+
+    jobs.startBackfill('m');
+    await waitFor(() => jobs.statuses().some((s) => s.backend === 'm' && s.status === 'done'));
+
+    expect(modeOf(path.join(nasRoot, 'old-backup.zip'))).toBe(0o600);
+  });
+
+  it('JOBS-MODE-002 a backups migration lands owner-only', async () => {
+    const { storage, jobs, destRoot } = await makeMigrationWorld();
+    await storage.put('backups', 'b.zip', Readable.from('archive'));
+
+    await jobs.startMigration('backups', 'dest-local');
+    expect((await waitTerminal(jobs, 'backups')).status).toBe('done');
+
+    expect(modeOf(path.join(destRoot, 'b.zip'))).toBe(0o600);
+  });
+
+  it('JOBS-MODE-003 a files migration keeps the default mode', async () => {
+    const { storage, jobs, destRoot } = await makeMigrationWorld();
+    await storage.put('files', 'a.txt', Readable.from('aaa'));
+
+    await jobs.startMigration('files', 'dest-local');
+    expect((await waitTerminal(jobs, 'files')).status).toBe('done');
+
+    expect(modeOf(path.join(destRoot, 'files', 'a.txt'))).not.toBe(0o600);
+  });
+});
+
 describe('StorageJobsService.cancelJobsForMissingBackends', () => {
   it('JOBS-020 cancels a running backfill whose mirror left the config', async () => {
     const { storage, jobs, registry } = await makeWorld();

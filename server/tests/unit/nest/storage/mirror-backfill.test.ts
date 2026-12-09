@@ -47,6 +47,20 @@ function emptyAsyncIterable(): AsyncIterable<never> {
 }
 
 describe('MirrorDriver.backfill', () => {
+  it.skipIf(process.platform === 'win32')('BKFL-MODE copies a prefix with the file mode its hook names', async () => {
+    const { driver: primary } = makeLocal('p');
+    const { driver: replica, root: replicaRoot } = makeLocal('r');
+    await put(primary, 'backups/a.zip', 'archive');
+    await put(primary, 'covers/c.jpg', 'cover');
+    const localFileModeFor = vi.fn((prefix: string) => (prefix === 'backups/' ? 0o600 : undefined));
+
+    await makeMirror(primary, [replica]).backfill(['backups/', 'covers/'], { ...HOOKS, localFileModeFor });
+
+    expect(localFileModeFor).toHaveBeenCalledWith('backups/');
+    expect(fs.statSync(path.join(replicaRoot, 'backups/a.zip')).mode & 0o777).toBe(0o600);
+    expect(fs.statSync(path.join(replicaRoot, 'covers/c.jpg')).mode & 0o777).not.toBe(0o600);
+  });
+
   it('BKFL-001 copies missing objects to every replica, scoped to the given prefixes', async () => {
     const { driver: primary } = makeLocal('p');
     const { driver: replica, root: replicaRoot } = makeLocal('r');

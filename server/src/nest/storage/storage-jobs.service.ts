@@ -341,7 +341,8 @@ export class StorageJobsService {
     const file = path.join(this.registry.tempDir(), randomUUID());
     try {
       const { stream } = await source.getStream(sourceKey);
-      await pipeline(stream, fs.createWriteStream(file, { flags: 'wx', mode: localFileMode })); // source errors RETHROW (abort → failed)
+      // Source errors RETHROW (abort → failed).
+      await pipeline(stream, fs.createWriteStream(file, { flags: 'wx', mode: localFileMode }));
     } catch (err) {
       await fs.promises.rm(file, { force: true });
       throw err;
