@@ -1,6 +1,8 @@
 import { assertValidKey, assertValidPrefix } from '../storage-keys';
 import {
   isLocalTempFile,
+  OWNER_ONLY_DIR_MODE,
+  OWNER_ONLY_FILE_MODE,
   StorageBackendError,
   StorageInvalidKeyError,
   StorageNotFoundError,
@@ -84,6 +86,35 @@ export class LocalDriver implements StorageDriver {
         fs.rmSync(entryPath, { recursive: true, force: true });
       }
     }
+  }
+
+  /**
+   * Make the root and the files directly in it owner-only, for the backups
+   * backend at boot: archives earlier releases wrote kept the default mode.
+   * Best effort, as a filesystem without modes refuses the chmod; returns
+   * what could not be changed, so the caller can say so.
+   */
+  restrictToOwner(): string[] {
+    const failed: string[] = [];
+    const restrict = (target: string, mode: number): void => {
+      try {
+        fs.chmodSync(target, mode);
+      } catch (err) {
+        failed.push(`${target} (${errnoCode(err) ?? String(err)})`);
+      }
+    };
+    const root = this.root();
+    restrict(root, OWNER_ONLY_DIR_MODE);
+    let entries: fs.Dirent[] = [];
+    try {
+      entries = fs.readdirSync(root, { withFileTypes: true });
+    } catch (err) {
+      failed.push(`${root} (${errnoCode(err) ?? String(err)})`);
+    }
+    for (const entry of entries) {
+      if (entry.isFile()) restrict(path.join(root, entry.name), OWNER_ONLY_FILE_MODE);
+    }
+    return failed;
   }
 
   private root(): string {

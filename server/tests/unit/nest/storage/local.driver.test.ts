@@ -64,6 +64,49 @@ describe('LocalDriver specifics', () => {
     expect(() => driver.getLocalPath('../escape')).toThrow(StorageInvalidKeyError);
   });
 
+  it.skipIf(process.platform === 'win32')('restrictToOwner tightens the root and the files directly in it', () => {
+    const root = tmp();
+    fs.chmodSync(root, 0o755);
+    fs.writeFileSync(path.join(root, 'old.zip'), 'archive');
+    fs.chmodSync(path.join(root, 'old.zip'), 0o644);
+    fs.mkdirSync(path.join(root, 'nested'));
+    fs.writeFileSync(path.join(root, 'nested', 'kept.bin'), 'not an archive');
+    fs.chmodSync(path.join(root, 'nested', 'kept.bin'), 0o644);
+    const driver = new LocalDriver({ id: 'backups', root });
+    driver.init();
+
+    expect(driver.restrictToOwner()).toEqual([]);
+    expect(fs.statSync(root).mode & 0o777).toBe(0o700);
+    expect(fs.statSync(path.join(root, 'old.zip')).mode & 0o777).toBe(0o600);
+    expect(fs.statSync(path.join(root, 'nested', 'kept.bin')).mode & 0o777).toBe(0o644);
+  });
+
+  it('restrictToOwner reports what a filesystem without modes refuses instead of throwing', () => {
+    const root = tmp();
+    fs.writeFileSync(path.join(root, 'old.zip'), 'archive');
+    const driver = new LocalDriver({ id: 'backups', root });
+    driver.init();
+    vi.spyOn(fs, 'chmodSync').mockImplementation(() => {
+      throw Object.assign(new Error('not permitted'), { code: 'EPERM' });
+    });
+
+    const failed = driver.restrictToOwner();
+
+    expect(failed).toHaveLength(2);
+    expect(failed.every((entry) => entry.endsWith('(EPERM)'))).toBe(true);
+  });
+
+  it('restrictToOwner reports an unreadable root', () => {
+    const driver = new LocalDriver({ id: 'backups', root: tmp() });
+    driver.init();
+    vi.spyOn(fs, 'chmodSync').mockImplementation(() => undefined);
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+      throw Object.assign(new Error('gone'), { code: 'EACCES' });
+    });
+
+    expect(driver.restrictToOwner()).toEqual([expect.stringContaining('(EACCES)')]);
+  });
+
   it('cleans aged spool leftovers only at boot, never on reload-style init', () => {
     const driver = new LocalDriver({ id: 'spool', root: tmp() });
     driver.init();

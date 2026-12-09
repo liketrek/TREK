@@ -451,6 +451,18 @@ export class StorageRegistryService implements OnModuleInit {
     return { backends, backendSources, categoryBackends, categorySources };
   }
 
+  /**
+   * Archives hold the whole database and the encryption key. New ones are
+   * written owner-only; the ones earlier releases left in the backups folder
+   * are tightened once per start. A failure only warns.
+   */
+  private restrictBackupsToOwner(driver: LocalDriver): void {
+    const failed = driver.restrictToOwner();
+    if (failed.length > 0) {
+      this.logger.warn(`could not make the backups folder owner-only: ${failed.join(', ')}`);
+    }
+  }
+
   private build(settings: { backends: unknown; categories: unknown }, boot: boolean): RegistryState {
     const { backends, backendSources, categoryBackends, categorySources } = this.mergeBackendsAndCategories(settings);
 
@@ -475,6 +487,7 @@ export class StorageRegistryService implements OnModuleInit {
         .map(([, assignment]) => assignment.keyPrefix)
         .filter((prefix) => prefix !== '');
       driver.init({ ensurePrefixes, cleanSpool: boot });
+      if (boot && config.name === 'backups-local') this.restrictBackupsToOwner(driver);
       drivers.set(config.name, driver);
     }
     for (const config of backends.values()) {

@@ -447,6 +447,37 @@ describe('StorageRegistryService reload', () => {
   });
 });
 
+describe('StorageRegistryService backups folder modes', () => {
+  const modeOf = (p: string): number => fs.statSync(p).mode & 0o777;
+  const backupsOverride = (root: string) => ({ name: 'backups-local', type: 'local', options: { root } });
+
+  it.skipIf(process.platform === 'win32')('makes archives an earlier release left owner-only at boot', async () => {
+    const backupsRoot = makeTmpDir();
+    fs.chmodSync(backupsRoot, 0o755);
+    const archive = path.join(backupsRoot, 'backup-old.zip');
+    fs.writeFileSync(archive, 'database and key');
+    fs.chmodSync(archive, 0o644);
+
+    await makeRegistry({ backends: [backupsOverride(backupsRoot)] });
+
+    expect(modeOf(backupsRoot)).toBe(0o700);
+    expect(modeOf(archive)).toBe(0o600);
+  });
+
+  it('only warns when the backups folder cannot be tightened, and only at boot', async () => {
+    const restrict = vi.spyOn(LocalDriver.prototype, 'restrictToOwner').mockReturnValue(['/backups (EPERM)']);
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    const { registry } = await makeRegistry({ backends: [backupsOverride(makeTmpDir())] });
+    expect(registry.resolve('backups').backendName).toBe('backups-local');
+    expect(restrict).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('/backups (EPERM)'));
+
+    await registry.reload();
+    expect(restrict).toHaveBeenCalledTimes(1);
+  });
+});
+
 // ── assignCategory ────────────────────────────────────────────────────────────
 
 describe('StorageRegistryService assignCategory', () => {

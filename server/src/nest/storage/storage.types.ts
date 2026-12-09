@@ -54,6 +54,7 @@ export interface ByteRange {
 }
 
 export const OWNER_ONLY_FILE_MODE = 0o600;
+export const OWNER_ONLY_DIR_MODE = 0o700;
 
 export interface PutOptions {
   contentType?: string;
