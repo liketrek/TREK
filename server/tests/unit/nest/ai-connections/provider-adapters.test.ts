@@ -15,7 +15,11 @@ import {
   SentBefore,
   toAnthropicMessages,
 } from '../../../../src/nest/ai-connections/providers/anthropic-messages.client';
-import { OpenAiChatClient, toChatMessages } from '../../../../src/nest/ai-connections/providers/openai-chat.client';
+import {
+  OpenAiChatClient,
+  openRouterCacheFamily,
+  toChatMessages,
+} from '../../../../src/nest/ai-connections/providers/openai-chat.client';
 import {
   OpenAiResponsesClient,
   toResponsesInput,
@@ -677,6 +681,118 @@ describe('OpenAiChatClient', () => {
     expect(http.body(0)).not.toHaveProperty('prompt_cache_key');
     expect(http.body(3)).not.toHaveProperty('session_id');
     expect(http.body(4)).not.toHaveProperty('session_id');
+  });
+
+  /** The request a step after a tool returned a picture: the question, the call, its result and the picture. */
+  const PICTURE_STEP: AiChatRequest = {
+    ...REQUEST,
+    messages: [
+      { role: 'user', text: 'Add Kinkaku-ji' },
+      { role: 'assistant', text: 'Added.', toolCalls: [] },
+      { role: 'user', text: 'Show me page 2' },
+      { role: 'assistant', text: '', toolCalls: [{ id: 'call_1', name: 'preview_book_page', args: {} }] },
+      {
+        role: 'tool',
+        toolCallId: 'call_1',
+        name: 'preview_book_page',
+        output: 'Page 2',
+        images: [{ mimeType: 'image/jpeg', data: 'aGVsbG8=' }],
+      },
+    ],
+  };
+  const CACHED = { type: 'ephemeral' };
+  const marks = (body: Record<string, unknown>) => JSON.stringify(body).match(/cache_control/g)?.length ?? 0;
+  const openRouter = (
+    model: string,
+    http: ReturnType<typeof fetchAnswering>,
+    baseUrl = 'https://openrouter.ai/api/v1',
+  ) => new OpenAiChatClient('openrouter', model, baseUrl, 'sk-or-key', http.fetcher);
+
+  it('OACH-014: Claude through OpenRouter gets the cache marks the Anthropic client sets (#3298)', async () => {
+    const http = fetchAnswering(streamResponse(['[DONE]']), streamResponse(['[DONE]']));
+    await run(openRouter('anthropic/claude-sonnet-4.5', http).stream(REQUEST, signal()));
+    const body = http.body(0);
+    // The instructions and the trip card are two marked system parts, as the Anthropic client sends them.
+    expect(dig(body, 'messages', 0)).toEqual({
+      role: 'system',
+      content: [
+        { type: 'text', text: 'You plan trips.', cache_control: CACHED },
+        { type: 'text', text: 'Trip: Japan, 3 days', cache_control: CACHED },
+      ],
+    });
+    expect(dig(body, 'messages', 4)).toEqual({
+      role: 'user',
+      content: [{ type: 'text', text: 'Thanks', cache_control: CACHED }],
+    });
+    expect(dig(body, 'messages', 1)).toEqual({ role: 'user', content: 'Add Kinkaku-ji' });
+    expect(marks(body)).toBe(3);
+    // The request's own history is never marked in place.
+    expect(REQUEST.messages[3]).toEqual({ role: 'user', text: 'Thanks' });
+
+    // A step after a picture marks the picture message and the question before it: four marks, Anthropic's most.
+    await run(openRouter('anthropic/claude-opus-4.1', http).stream(PICTURE_STEP, signal()));
+    const step = http.body(1);
+    expect(dig(step, 'messages', 3, 'content')).toEqual([
+      { type: 'text', text: 'Show me page 2', cache_control: CACHED },
+    ]);
+    expect(dig(step, 'messages', 6, 'content', 0)).toEqual({
+      type: 'text',
+      text: 'The image the call preview_book_page (call_1) produced:',
+      cache_control: CACHED,
+    });
+    expect(dig(step, 'messages', 6, 'content', 1, 'cache_control')).toBeUndefined();
+    expect(dig(step, 'messages', 1)).toEqual({ role: 'user', content: 'Add Kinkaku-ji' });
+    expect(marks(step)).toBe(4);
+  });
+
+  it('OACH-015: Gemini through OpenRouter gets one mark, on the last user message, and a plain system message', async () => {
+    const http = fetchAnswering(streamResponse(['[DONE]']), streamResponse(['[DONE]']));
+    await run(openRouter('google/gemini-2.5-flash', http).stream(REQUEST, signal()));
+    expect(dig(http.body(0), 'messages', 0)).toEqual({
+      role: 'system',
+      content: 'You plan trips.\n\nTrip: Japan, 3 days',
+    });
+    expect(dig(http.body(0), 'messages', 4, 'content')).toEqual([
+      { type: 'text', text: 'Thanks', cache_control: CACHED },
+    ]);
+    expect(marks(http.body(0))).toBe(1);
+
+    await run(openRouter('google/gemini-3-pro-preview', http).stream(PICTURE_STEP, signal()));
+    expect(dig(http.body(1), 'messages', 6, 'content', 0, 'cache_control')).toEqual(CACHED);
+    expect(marks(http.body(1))).toBe(1);
+  });
+
+  it('OACH-016: other models, other endpoints and other kinds send their messages unmarked', async () => {
+    expect(openRouterCacheFamily('anthropic/claude-3.5-haiku')).toBe('claude');
+    expect(openRouterCacheFamily('~anthropic/claude-sonnet-latest')).toBe('claude');
+    expect(openRouterCacheFamily('google/gemini-2.5-pro')).toBe('gemini');
+    expect(openRouterCacheFamily('google/gemini-2.0-flash-001')).toBeNull();
+    expect(openRouterCacheFamily('google/gemma-3-27b-it')).toBeNull();
+    expect(openRouterCacheFamily('openai/gpt-5-mini')).toBeNull();
+    expect(openRouterCacheFamily('deepseek/deepseek-chat')).toBeNull();
+
+    const http = fetchAnswering(
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+      streamResponse(['[DONE]']),
+    );
+    await run(openRouter('openai/gpt-5-mini', http).stream(REQUEST, signal()));
+    const hosted = openRouter('anthropic/claude-sonnet-4.5', http, 'https://hosted.example/ai/v1');
+    await run(hosted.stream(REQUEST, signal()));
+    await run(
+      new OpenAiChatClient('custom', 'anthropic/claude-sonnet-4.5', 'http://proxy:4000/v1', null, http.fetcher).stream(
+        REQUEST,
+        signal(),
+      ),
+    );
+    await run(
+      new OpenAiChatClient('gemini', 'gemini-2.5-flash', 'https://g', 'AIza', http.fetcher).stream(REQUEST, signal()),
+    );
+    for (const index of [0, 1, 2, 3]) {
+      expect(marks(http.body(index))).toBe(0);
+      expect(http.body(index).messages).toEqual(toChatMessages(REQUEST, String(http.body(index).model)));
+    }
   });
 
   it('OACH-013: OpenCode keeps each conversation on one x-opencode-session; other servers get no such header (#3322)', async () => {
