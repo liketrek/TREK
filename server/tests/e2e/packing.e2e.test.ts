@@ -614,4 +614,61 @@ describe('Packing e2e (real auth guard + real SQL over migrated temp SQLite)', (
     expect(res.body).toEqual({ error: 'Only the owner can hand over a private item' });
     expect((await findRow(orm, PackingItems, { id: itemId }))?.owner_id).toBe(1);
   });
+
+  it('403 for a private item created or imported for another member, writing nothing', async () => {
+    await insertRow(orm, TripMembers, { trip: tripId, user: 2 });
+    for (const privacy of [
+      { visibility: 'personal' },
+      { visibility: 'shared', recipient_ids: [1] },
+      { is_private: true },
+    ]) {
+      const created = await request(server)
+        .post(`/api/trips/${tripId}/packing`)
+        .set('Cookie', sessionCookie(1))
+        .send({ name: 'Charger', owner_id: 2, ...privacy });
+      expect(created.status).toBe(403);
+      expect(created.body).toEqual({ error: 'A private item can only be created on your own list' });
+    }
+
+    const imported = await request(server)
+      .post(`/api/trips/${tripId}/packing/import`)
+      .set('Cookie', sessionCookie(1))
+      .send({
+        items: [
+          { name: 'Map', owner_id: 2 },
+          { name: 'Diary', is_private: true, owner_id: 2 },
+        ],
+      });
+    expect(imported.status).toBe(403);
+    expect(imported.body).toEqual({ error: 'A private item can only be created on your own list' });
+    expect(await countRows(orm, PackingItems, { trip: tripId })).toBe(0);
+
+    // The writer's own private items and a Common one for someone else still go through.
+    const own = await request(server)
+      .post(`/api/trips/${tripId}/packing/import`)
+      .set('Cookie', sessionCookie(1))
+      .send({
+        items: [
+          { name: 'Diary', is_private: true, owner_id: 1 },
+          { name: 'Map', owner_id: 2 },
+        ],
+      });
+    expect(own.status).toBe(201);
+    expect(own.body.items.map((i: { owner_id: number; is_private: number }) => [i.owner_id, i.is_private])).toEqual([
+      [1, 1],
+      [2, 0],
+    ]);
+  });
+
+  it('403 when a member makes a Common item of someone else private while handing it over', async () => {
+    await insertRow(orm, TripMembers, { trip: tripId, user: 2 });
+    const itemId = await insertItem(tripId, 'Tent', { owner_id: 1 });
+    const res = await request(server)
+      .put(`/api/trips/${tripId}/packing/${itemId}`)
+      .set('Cookie', sessionCookie(2))
+      .send({ is_private: true, owner_id: 2 });
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ error: 'Only the owner can hand over a private item' });
+    expect(await findRow(orm, PackingItems, { id: itemId })).toMatchObject({ owner_id: 1, is_private: 0 });
+  });
 });

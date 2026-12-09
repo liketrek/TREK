@@ -94,7 +94,7 @@ export class PackingMcp {
         "For visibility 'shared': the trip members the item is brought for. Ignored otherwise, and ids outside the trip roster are dropped",
       ),
       owner_id: packingCreateItemRequestSchema.shape.owner_id.describe(
-        'User ID of the trip member who brings the item (ids come from list_trip_members); defaults to you',
+        'User ID of the trip member who brings the item (ids come from list_trip_members); defaults to you. A private item (is_private, or visibility personal or shared) can only be your own',
       ),
     },
     annotations: TOOL_ANNOTATIONS_NON_IDEMPOTENT,
@@ -218,7 +218,7 @@ export class PackingMcp {
         "true takes the item off the common list and onto the caller's own",
       ),
       owner_id: packingUpdateItemRequestSchema.shape.owner_id.describe(
-        "User ID of the trip member who brings the item from now on (ids come from list_trip_members). Only a private item's owner may hand it over, and it then leaves the caller's list",
+        "User ID of the trip member who brings the item from now on (ids come from list_trip_members). Only a private item's owner may hand it over, or make an item private while handing it over, and it then leaves the caller's list",
       ),
     },
     annotations: TOOL_ANNOTATIONS_WRITE,

@@ -1,4 +1,5 @@
 import { DomainError } from '../common/domain-error';
+import { foreignBringers, refuseForeignHandover } from './packing-handover';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { resolvePackedState, type TrekWsPayload, type TrekWsTripEventName } from '@trek/shared';
@@ -286,7 +287,8 @@ export class PackingService {
     // The MAX read and the insert share the transaction, so two items added at
     // once cannot take the same position.
     const itemId = await this.uow.transactional(async () => {
-      if (data.owner_id != null && data.owner_id !== actingUserId) await this.requireTripMember(tripId, data.owner_id);
+      const bringers = foreignBringers([{ ...data, is_private: isPrivate }], actingUserId);
+      for (const owner of bringers) await this.requireTripMember(tripId, owner);
       const sortOrder = ((await this.itemsRepo.maxSortOrder(tripId)) ?? -1) + 1;
       const id = await this.itemsRepo.insertItem({
         trip_id: tripId,
@@ -342,9 +344,7 @@ export class PackingService {
 
       // Handing the item to another member (#3321): who sees a restricted item is its owner's call.
       const newOwner = bodyKeys.includes('owner_id') && data.owner_id != null && data.owner_id !== item.owner_id ? data.owner_id : null;
-      if (newOwner != null && item.is_private && item.owner_id != null && item.owner_id !== actingUserId) {
-        throw new DomainError(403, 'Only the owner can hand over a private item');
-      }
+      refuseForeignHandover(item, data.is_private, newOwner, actingUserId);
       if (newOwner != null) await this.requireTripMember(tripId, newOwner);
 
       // Privatizing an unowned (legacy) item stamps the acting user as its owner so
@@ -548,8 +548,8 @@ export class PackingService {
     const created: any[] = [];
 
     await this.uow.transactional(async () => {
-      const owners = items.flatMap((i) => (i.owner_id != null && i.owner_id !== actingUserId ? [i.owner_id] : []));
-      await Promise.all([...new Set(owners)].map((ownerId) => this.requireTripMember(tripId, ownerId)));
+      const owners = foreignBringers(items.filter((i) => i.name?.trim()), actingUserId);
+      await Promise.all(owners.map((ownerId) => this.requireTripMember(tripId, ownerId)));
       // Read inside the transaction, like createItem.
       let sortOrder = ((await this.itemsRepo.maxSortOrder(tripId)) ?? -1) + 1;
       for (const item of items) {
