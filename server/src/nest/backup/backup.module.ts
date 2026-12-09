@@ -16,7 +16,7 @@ import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/m
 import path from 'path';
 
 /** Subfolder of the scratch dir that holds restore uploads while they are read. */
-export const RESTORE_UPLOAD_DIR = 'restore-uploads';
+const RESTORE_UPLOAD_DIR = 'restore-uploads';
 
 /**
  * Multer options for the restore upload. The uploaded zip is a restore INPUT,

@@ -2,6 +2,7 @@ import { readEnv } from '../../app-config';
 import { openDatabase } from '../../db/connection';
 import { unknownMigrations } from '../../db/known-migrations';
 import { logWarn } from '../audit/audit-log.logger';
+import { OWNER_ONLY_DIR_MODE, OWNER_ONLY_FILE_MODE } from '../storage/storage.types';
 
 import fs from 'fs';
 import path from 'path';
@@ -20,10 +21,6 @@ import unzipper from 'unzipper';
 const backupEnv = readEnv().backup;
 export const MAX_BACKUP_UPLOAD_SIZE = backupEnv.uploadLimitMb * 1024 * 1024; // compressed
 export const MAX_BACKUP_DECOMPRESSED_SIZE = backupEnv.maxDecompressedMb * 1024 * 1024;
-
-/** Restore staging holds the whole database and the encryption key, so only TREK's own user may read it. */
-export const OWNER_ONLY_DIR_MODE = 0o700;
-export const OWNER_ONLY_STAGED_FILE_MODE = 0o600;
 
 /**
  * Create `dir` (and any missing parents) and make it owner-only. The chmod
@@ -83,7 +80,7 @@ export async function extractBackupArchive(zipPath: string, extractDir: string):
     try {
       await new Promise<void>((resolve, reject) => {
         const source = entry.stream();
-        const out = fs.createWriteStream(dest, { mode: OWNER_ONLY_STAGED_FILE_MODE });
+        const out = fs.createWriteStream(dest, { mode: OWNER_ONLY_FILE_MODE });
         source.on('data', (chunk: Buffer) => {
           decompressedBytes += chunk.length;
           if (decompressedBytes > MAX_BACKUP_DECOMPRESSED_SIZE) {

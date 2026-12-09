@@ -169,7 +169,7 @@ function questionIndexOf(request: AiChatRequest): number {
  * previous one added more than the cache looks back over.
  * Always copies: the messages handed in stay as they were.
  */
-export function markChatForCache(
+function markChatForCache(
   messages: Record<string, unknown>[],
   request: AiChatRequest,
   family: CacheFamily,
