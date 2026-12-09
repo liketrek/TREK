@@ -14,6 +14,9 @@ import { HttpException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import type { Request, Response } from 'express';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../../../src/nest/audit/client-ip', () => ({ getClientIp: vi.fn(() => '1.2.3.4') }));
@@ -474,19 +477,43 @@ describe('BackupModule', () => {
     // The restore upload is a restore INPUT, not a stored object — it gets no
     // category and spools to the driver-agnostic scratch dir (spec Uploads #9).
     const { buildBackupUploadOptions } = await import('../../../src/nest/backup/backup.module');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trek-restore-upload-'));
     const storage = {
-      tempDir: vi.fn(() => '/data/tmp'),
+      tempDir: vi.fn(() => tmpDir),
     } as unknown as import('../../../src/nest/storage/storage.service').StorageService;
 
-    const opts = buildBackupUploadOptions(storage);
+    try {
+      const opts = buildBackupUploadOptions(storage);
 
-    expect(opts.dest).toBe('/data/tmp');
-    expect(opts.limits).toEqual({ fileSize: 1024 }); // MAX_BACKUP_UPLOAD_SIZE from the impl mock
-    const accept = vi.fn();
-    opts.fileFilter?.(undefined as never, { originalname: 'a.zip' } as Express.Multer.File, accept);
-    expect(accept).toHaveBeenCalledWith(null, true);
-    const reject = vi.fn();
-    opts.fileFilter?.(undefined as never, { originalname: 'a.tar.gz' } as Express.Multer.File, reject);
-    expect(reject).toHaveBeenCalledWith(expect.objectContaining({ message: 'Only ZIP files allowed' }), false);
+      expect(opts.dest).toBe(path.join(tmpDir, 'restore-uploads'));
+      expect(fs.statSync(path.join(tmpDir, 'restore-uploads')).isDirectory()).toBe(true);
+      expect(opts.limits).toEqual({ fileSize: 1024 }); // MAX_BACKUP_UPLOAD_SIZE from the impl mock
+      const accept = vi.fn();
+      opts.fileFilter?.(undefined as never, { originalname: 'a.zip' } as Express.Multer.File, accept);
+      expect(accept).toHaveBeenCalledWith(null, true);
+      const reject = vi.fn();
+      opts.fileFilter?.(undefined as never, { originalname: 'a.tar.gz' } as Express.Multer.File, reject);
+      expect(reject).toHaveBeenCalledWith(expect.objectContaining({ message: 'Only ZIP files allowed' }), false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it.skipIf(process.platform === 'win32')('keeps the restore upload folder owner-only, also one left behind open', async () => {
+    const { buildBackupUploadOptions } = await import('../../../src/nest/backup/backup.module');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trek-restore-upload-'));
+    const uploads = path.join(tmpDir, 'restore-uploads');
+    fs.mkdirSync(uploads, { mode: 0o777 });
+    fs.chmodSync(uploads, 0o777);
+    const storage = {
+      tempDir: vi.fn(() => tmpDir),
+    } as unknown as import('../../../src/nest/storage/storage.service').StorageService;
+
+    try {
+      buildBackupUploadOptions(storage);
+      expect(fs.statSync(uploads).mode & 0o777).toBe(0o700);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

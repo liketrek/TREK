@@ -32,6 +32,7 @@ import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 const fsMock = vi.hoisted(() => ({
   existsSync: vi.fn(),
   mkdirSync: vi.fn(),
+  chmodSync: vi.fn(),
   mkdtempSync: vi.fn((prefix: string) => prefix + 'mock'),
   createWriteStream: vi.fn(),
   unlinkSync: vi.fn(),

@@ -20,6 +20,21 @@ const backupEnv = readEnv().backup;
 export const MAX_BACKUP_UPLOAD_SIZE = backupEnv.uploadLimitMb * 1024 * 1024; // compressed
 export const MAX_BACKUP_DECOMPRESSED_SIZE = backupEnv.maxDecompressedMb * 1024 * 1024;
 
+/** Restore staging holds the whole database and the encryption key, so only TREK's own user may read it. */
+export const OWNER_ONLY_DIR_MODE = 0o700;
+export const OWNER_ONLY_STAGED_FILE_MODE = 0o600;
+
+/**
+ * Create `dir` (and any missing parents) and make it owner-only. The chmod
+ * also tightens a directory an older release left behind with the default
+ * mode, and covers a umask that would have stripped bits from mkdir's mode.
+ */
+export function ensureOwnerOnlyDir(dir: string): string {
+  fs.mkdirSync(dir, { recursive: true, mode: OWNER_ONLY_DIR_MODE });
+  fs.chmodSync(dir, OWNER_ONLY_DIR_MODE);
+  return dir;
+}
+
 /** A refusal in the restore route's own words and status. */
 export interface ArchiveRefusal {
   error: string;
@@ -46,7 +61,7 @@ export async function extractBackupArchive(zipPath: string, extractDir: string):
     return { error: 'Backup exceeds the maximum decompressed size.', status: 400 };
   }
 
-  fs.mkdirSync(extractDir, { recursive: true });
+  ensureOwnerOnlyDir(extractDir);
   let decompressedBytes = 0;
   for (const entry of directory.files) {
     if (entry.type === 'Directory') continue;
@@ -56,11 +71,11 @@ export async function extractBackupArchive(zipPath: string, extractDir: string):
       fs.rmSync(extractDir, { recursive: true, force: true });
       return { error: 'Invalid backup: an entry path escapes the archive root.', status: 400 };
     }
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.mkdirSync(path.dirname(dest), { recursive: true, mode: OWNER_ONLY_DIR_MODE });
     try {
       await new Promise<void>((resolve, reject) => {
         const source = entry.stream();
-        const out = fs.createWriteStream(dest);
+        const out = fs.createWriteStream(dest, { mode: OWNER_ONLY_STAGED_FILE_MODE });
         source.on('data', (chunk: Buffer) => {
           decompressedBytes += chunk.length;
           if (decompressedBytes > MAX_BACKUP_DECOMPRESSED_SIZE) {
