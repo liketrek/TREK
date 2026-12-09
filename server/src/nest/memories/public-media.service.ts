@@ -3,7 +3,7 @@ import { TrekPhotos } from '../../db/entities/TrekPhotos.entity';
 import type { JourneysRepository } from '../../db/repositories/Journeys.repository';
 import type { TrekPhotosRepository } from '../../db/repositories/TrekPhotos.repository';
 import { logWarn } from '../audit/audit-log.logger';
-import { boundedRasterHeader, MAX_RASTER_PIXELS, readRasterFile } from '../common/bounded-raster';
+import { boundedRasterHeader, MAX_RASTER_FILE_BYTES, MAX_RASTER_PIXELS, readRasterFile } from '../common/bounded-raster';
 import { StorageService } from '../storage/storage.service';
 import { StorageNotFoundError, type ServedCategory } from '../storage/storage.types';
 import { redactLocationInFile } from './media-redact';
@@ -24,7 +24,7 @@ const RENDITION_CATEGORIES: readonly ServedCategory[] = ['avatars', 'covers', 'j
 
 /** Image types Jimp both decodes and writes; it writes no metadata, so a re-encoded copy carries no location. */
 const REENCODABLE_EXTENSIONS = new Set(['.bmp', '.gif', '.jpeg', '.jpg', '.png', '.tif', '.tiff']);
-const MAX_REENCODE_BYTES = 32 * 1024 * 1024;
+const MAX_REENCODE_BYTES = MAX_RASTER_FILE_BYTES;
 
 /**
  * How long a request waits for a copy being made: just under the 60 s a

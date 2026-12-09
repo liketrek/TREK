@@ -4,6 +4,8 @@ import { open } from 'node:fs/promises';
 
 const MAX_EDGE = 16_384;
 export const MAX_RASTER_PIXELS = 40_000_000;
+/** The largest stored image TREK decodes into a derived copy (thumbnail, public rendition). */
+export const MAX_RASTER_FILE_BYTES = 32 * 1024 * 1024;
 const MAX_RASTER_BYTES = MAX_RASTER_PIXELS * 4;
 const MAX_TIFF_PAGES = 64;
 const TIFF_SIZE_TAGS = new Set([256, 257, 258, 262, 277, 322, 323]);
@@ -140,3 +142,20 @@ export async function readRasterFile(path: string, maxBytes: number): Promise<Bu
     await file.close();
   }
 }
+
+/**
+ * Read a stored image only when both its file size and its declared raster
+ * fit, so a small file that decodes to a huge bitmap never reaches the
+ * decoder. Hand the bytes to Jimp with `boundedJpegOptions` as well.
+ */
+export async function readBoundedRasterFile(
+  path: string,
+): Promise<{ bytes: Buffer; width: number; height: number } | null> {
+  const bytes = await readRasterFile(path, MAX_RASTER_FILE_BYTES);
+  if (!bytes) return null;
+  const header = boundedRasterHeader(bytes);
+  return header ? { bytes, width: header.width, height: header.height } : null;
+}
+
+/** Jimp's own JPEG cap, matched to the pixel budget the header check applies. */
+export const boundedJpegOptions = { 'image/jpeg': { maxResolutionInMP: MAX_RASTER_PIXELS / 1_000_000 } };

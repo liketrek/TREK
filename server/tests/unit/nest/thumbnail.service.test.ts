@@ -126,6 +126,45 @@ describe('ensureLocalThumbnail', () => {
 
     expect(await svc.ensureLocalThumbnail('journey/corrupt.jpg')).toBeNull();
   });
+
+  it('THUMB-008: never decodes an image whose header declares more pixels than the budget', async () => {
+    // A small PNG that claims 20000x20000 (400 MP): decoding it would allocate
+    // a 1.6 GB bitmap, which a public share link could trigger for anyone.
+    const header = Buffer.alloc(64);
+    header.writeUInt32BE(0x89504e47, 0);
+    header.writeUInt32BE(0x0d0a1a0a, 4);
+    header.writeUInt32BE(13, 8);
+    header.write('IHDR', 12);
+    header.writeUInt32BE(20_000, 16);
+    header.writeUInt32BE(20_000, 20);
+    const abs = path.join(root, 'journey/bomb.png');
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, header);
+    const read = vi.spyOn(Jimp, 'read');
+
+    try {
+      expect(await svc.ensureLocalThumbnail('journey/bomb.png')).toBeNull();
+      expect(read).not.toHaveBeenCalled();
+      expect(fs.existsSync(path.join(root, 'journey', journeyThumbName('journey/bomb.png')))).toBe(false);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('THUMB-009: never decodes a stored file past the size cap', async () => {
+    await writeSourceImage('journey/huge.jpg');
+    const abs = path.join(root, 'journey/huge.jpg');
+    // Pad the valid JPEG past 32 MiB; the header still fits, the file does not.
+    fs.appendFileSync(abs, Buffer.alloc(32 * 1024 * 1024 + 1));
+    const read = vi.spyOn(Jimp, 'read');
+
+    try {
+      expect(await svc.ensureLocalThumbnail('journey/huge.jpg')).toBeNull();
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
+  });
 });
 
 describe('sweepOrphanThumbs (spec fix #2)', () => {

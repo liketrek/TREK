@@ -2,6 +2,7 @@ import { ADDON_IDS } from '../../addons';
 import { TrekPhotos } from '../../db/entities/TrekPhotos.entity';
 import type { TrekPhotosRepository } from '../../db/repositories/TrekPhotos.repository';
 import { AddonsService } from '../addons/addons.service';
+import { boundedJpegOptions, readBoundedRasterFile } from '../common/bounded-raster';
 import { StorageService } from '../storage/storage.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
@@ -58,12 +59,19 @@ export class ThumbnailService {
       ]);
       if (!srcStat) return null;
       if (dstStat && dstStat.mtimeMs >= srcStat.mtimeMs) {
-        const img = await this.storage.withLocalFile('journey', thumbName, (p) => Jimp.read(p));
-        return { thumbnailRelPath: thumbRel, width: img.bitmap.width, height: img.bitmap.height };
+        // The size is in the header; no need to decode the thumbnail for it.
+        const thumb = await this.storage.withLocalFile('journey', thumbName, readBoundedRasterFile);
+        if (!thumb) return null;
+        return { thumbnailRelPath: thumbRel, width: thumb.width, height: thumb.height };
       }
 
+      // The original is user content and may be served on a public share, so
+      // it is decoded only within the same size and pixel bounds as the public
+      // rendition. Anything larger gets no thumbnail.
+      const source = await this.storage.withLocalFile('journey', origName, readBoundedRasterFile);
+      if (!source) return null;
       // Jimp auto-applies EXIF orientation on read, matching sharp's .rotate() behavior.
-      const img = await this.storage.withLocalFile('journey', origName, (p) => Jimp.read(p));
+      const img = await Jimp.read(source.bytes, boundedJpegOptions);
       const { width: w, height: h } = img.bitmap;
       if (w > THUMB_MAX || h > THUMB_MAX) {
         img.scaleToFit({ w: THUMB_MAX, h: THUMB_MAX });
