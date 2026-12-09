@@ -220,6 +220,15 @@ describe('StorageService withLocalFile', () => {
     expect(fs.existsSync(seenPath)).toBe(false); // cleaned up on throw too
   });
 
+  it.skipIf(process.platform === 'win32')('keeps a downloaded backup owner-only while it is read', async () => {
+    const remote = makeStreamOnlyFixture('archive bytes');
+
+    const backupMode = await remote.storage.withLocalFile('backups', 'remote.bin', async (absPath) =>
+      fs.statSync(absPath).mode & 0o777,
+    );
+    expect(backupMode).toBe(0o600);
+  });
+
   it('leaves nothing in tempDir when the download itself fails midway', async () => {
     const cut = new Error('socket hang up');
     const remote = makeStreamOnlyFixture('first half of the bytes', (bytes) =>

@@ -340,10 +340,13 @@ export class StorageService {
     }
 
     const tmp = path.join(this.tempDir(), randomUUID());
+    // A backup downloaded for a restore holds the whole database, so its local
+    // copy is owner-only like the archives a local backend keeps.
+    const mode = category === 'backups' ? OWNER_ONLY_FILE_MODE : undefined;
     try {
       const { stream } = await driver.getStream(key);
       // Inside the try, so a download cut short does not leave its part behind.
-      await pipeline(stream, fs.createWriteStream(tmp));
+      await pipeline(stream, fs.createWriteStream(tmp, { mode }));
       return await fn(tmp);
     } finally {
       await fs.promises.rm(tmp, { force: true });
