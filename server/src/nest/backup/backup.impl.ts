@@ -394,7 +394,7 @@ const isBackupCategory = (dir: string): dir is (typeof BACKUP_UPLOAD_CATEGORIES)
  */
 export async function rehydrateUploads(storage: StorageService, extractedUploads: string): Promise<void> {
   // Out of owner-only staging with the modes uploads had before it.
-  giveRestoredModes(extractedUploads);
+  giveRestoredModes(extractedUploads, logWarn);
   const walk = (dir: string): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
       const p = path.join(dir, e.name);

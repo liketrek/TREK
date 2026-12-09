@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { coverFixture, seededTrip } from './fixtures';
 import { E2E_BASE_URL } from '../../playwright.config';
+import { coverFixture, seededTrip } from './fixtures';
 
 /**
  * What the place card's own guides need beyond the shared fixtures: a photo

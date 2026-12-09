@@ -566,7 +566,7 @@ const RAW_FRAME_PLUGIN = `
   const forge = async (inv) => {
     const id = 'forged-' + ++forged;
     const frame = { k: 'req', id, method: 'settings.get', params: { key: 'token', _inv: inv } };
-    fs.writeSync(process.channel.fd, JSON.stringify(frame) + '\n');
+    fs.writeSync(process.channel.fd, JSON.stringify(frame) + '\\n');
     const reply = await waitFor(() => replies[id], 2000);
     if (!reply) return 'no reply';
     return reply.ok ? String(reply.result && reply.result.value) : reply.error.message;

@@ -22,10 +22,10 @@ function giveRestoredMode(target: string, mode: number): boolean {
 
 /**
  * Give `root` and every folder and file under it the restored default mode.
- * Links are left alone. Warns once, with a count, for the entries a
+ * Links are left alone. Calls `warn` once, with a count, for the entries a
  * filesystem without modes refused.
  */
-export function giveRestoredModes(root: string): void {
+export function giveRestoredModes(root: string, warn: (message: string) => void): void {
   let refused = 0;
   const walk = (dir: string): void => {
     if (!giveRestoredMode(dir, RESTORED_DIR_MODE)) refused++;
@@ -44,6 +44,6 @@ export function giveRestoredModes(root: string): void {
   };
   walk(root);
   if (refused > 0) {
-    console.warn(`[restore] ${refused} of the restored entries under ${root} keep their staging mode`);
+    warn(`[restore] ${refused} of the restored entries under ${root} keep their staging mode`);
   }
 }

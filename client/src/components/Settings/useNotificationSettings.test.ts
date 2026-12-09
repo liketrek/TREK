@@ -199,7 +199,9 @@ describe('useNotificationSettings', () => {
     const { result } = await loaded();
     await waitFor(() => expect(result.current.ntfyTokenIsSet).toBe(true));
 
+    // The same spy served the load, so only the calls from here on count.
     const get = vi.spyOn(settingsApi, 'get').mockRejectedValue(new Error('offline'));
+    get.mockClear();
     act(() => result.current.setNtfyServer('https://other.example'));
     await act(() => result.current.saveNtfySettings());
     expect(get).toHaveBeenCalledOnce();

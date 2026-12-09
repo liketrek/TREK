@@ -154,7 +154,7 @@ describe('readBoundedRasterFile', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    while (dirs.length) fs.rmSync(dirs.pop()!, { recursive: true, force: true });
+    for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('reads a whole image within the budget, past the header probe', async () => {

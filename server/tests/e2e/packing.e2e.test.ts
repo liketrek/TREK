@@ -617,15 +617,15 @@ describe('Packing e2e (real auth guard + real SQL over migrated temp SQLite)', (
 
   it('403 for a private item created or imported for another member, writing nothing', async () => {
     await insertRow(orm, TripMembers, { trip: tripId, user: 2 });
-    for (const privacy of [
-      { visibility: 'personal' },
-      { visibility: 'shared', recipient_ids: [1] },
-      { is_private: true },
-    ]) {
-      const created = await request(server)
-        .post(`/api/trips/${tripId}/packing`)
-        .set('Cookie', sessionCookie(1))
-        .send({ name: 'Charger', owner_id: 2, ...privacy });
+    const refused = await Promise.all(
+      [{ visibility: 'personal' }, { visibility: 'shared', recipient_ids: [1] }, { is_private: true }].map((privacy) =>
+        request(server)
+          .post(`/api/trips/${tripId}/packing`)
+          .set('Cookie', sessionCookie(1))
+          .send({ name: 'Charger', owner_id: 2, ...privacy }),
+      ),
+    );
+    for (const created of refused) {
       expect(created.status).toBe(403);
       expect(created.body).toEqual({ error: 'A private item can only be created on your own list' });
     }

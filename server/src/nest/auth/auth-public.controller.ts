@@ -112,6 +112,7 @@ export class AuthPublicController {
     }
     const elapsed = Date.now() - started;
     if (elapsed < LOGIN_MIN_LATENCY_MS) await delay(LOGIN_MIN_LATENCY_MS - elapsed);
+    if (result.refusal) throw result.refusal;
     if (result.error) {
       throw new HttpException({ error: result.error }, result.status!);
     }

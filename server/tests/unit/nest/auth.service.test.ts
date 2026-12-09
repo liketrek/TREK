@@ -1097,12 +1097,9 @@ describe('loginUser with a passkey as the only second factor', () => {
 
     const result = await svc.loginUser({ email: user.email, password });
 
-    expect(result).toMatchObject({
-      error: 'Two-factor authentication is required. Sign in with your passkey.',
-      status: 403,
-      auditUserId: user.id,
-      auditAction: 'user.login_failed',
-    });
+    expect(result).toMatchObject({ auditUserId: user.id, auditAction: 'user.login_failed' });
+    expect(result.refusal?.getStatus()).toBe(403);
+    expect(result.refusal?.publicMessage).toBe('Two-factor authentication is required. Sign in with your passkey.');
     expect(result.auditDetails).toMatchObject({ reason: 'passkey_required' });
     expect(result.token).toBeUndefined();
     expect((await readUser(orm, user.id)).login_count).toBe(0);

@@ -28,7 +28,7 @@ describe('giveRestoredModes', () => {
     fs.symlinkSync(outside, path.join(root, 'link'));
 
     try {
-      giveRestoredModes(root);
+      giveRestoredModes(root, vi.fn());
 
       expect(modeOf(root)).toBe(0o755);
       expect(modeOf(path.join(root, 'files'))).toBe(0o755);
@@ -46,9 +46,9 @@ describe('giveRestoredModes', () => {
     vi.spyOn(fs, 'chmodSync').mockImplementation(() => {
       throw Object.assign(new Error('not permitted'), { code: 'EPERM' });
     });
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.fn();
 
-    giveRestoredModes(root);
+    giveRestoredModes(root, warn);
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('3 of the restored entries'));
@@ -58,9 +58,9 @@ describe('giveRestoredModes', () => {
     vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
       throw Object.assign(new Error('denied'), { code: 'EACCES' });
     });
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.fn();
 
-    expect(() => giveRestoredModes(root)).not.toThrow();
+    expect(() => giveRestoredModes(root, warn)).not.toThrow();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('1 of the restored entries'));
   });
 });

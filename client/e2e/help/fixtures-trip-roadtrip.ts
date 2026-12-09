@@ -1,9 +1,9 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { E2E_BASE_URL } from '../../playwright.config';
 import { at, day } from '../dates';
 import { coverFixture, seededTrip } from './fixtures';
 import { PICTURE_DAY } from './guide';
-import { E2E_BASE_URL } from '../../playwright.config';
 
 /**
  * What a few road trip guides need beyond `ensureRoadtripFixtures`, each one

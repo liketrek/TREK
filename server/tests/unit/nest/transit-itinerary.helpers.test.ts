@@ -267,8 +267,8 @@ describe('fitTransitGeometry', () => {
     expect(transitItinerarySchema.safeParse(fitted).success).toBe(true);
     for (const [index, leg] of fitted.legs.entries()) {
       expect(leg.geometryPrecision).toBe(5);
-      const original = decodePolyline(long.legs[index].geometry!, 6);
-      const points = decodePolyline(leg.geometry!, leg.geometryPrecision);
+      const original = decodePolyline(long.legs[index].geometry ?? '', 6);
+      const points = decodePolyline(leg.geometry ?? '', leg.geometryPrecision);
       expect(points.length).toBeGreaterThan(2);
       expect(points.length).toBeLessThan(original.length);
       expect(points[0][0]).toBeCloseTo(original[0][0], 5);
@@ -288,11 +288,11 @@ describe('fitTransitGeometry', () => {
       { ...google.legs[0], geometry: longLine([34.667, 135.501], 16_000, 5, 0.001), geometryPrecision: 5 },
       { ...google.legs[1], geometry: null },
     ];
-    expect(google.legs[0].geometry!.length).toBeGreaterThan(60_000);
+    expect(google.legs[0].geometry?.length).toBeGreaterThan(60_000);
     const fitted = fitTransitGeometry(google);
     expect(transitItinerarySchema.safeParse(fitted).success).toBe(true);
     expect(fitted.legs[0].geometryPrecision).toBe(5);
-    expect(decodePolyline(fitted.legs[0].geometry!, 5).length).toBeGreaterThan(2);
+    expect(decodePolyline(fitted.legs[0].geometry ?? '', 5).length).toBeGreaterThan(2);
     expect(fitted.legs[1].geometry).toBeNull();
   });
 

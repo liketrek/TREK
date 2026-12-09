@@ -487,6 +487,7 @@ export class AuthService {
   async loginUser(rawBody: unknown, client?: SessionClient): Promise<{
     error?: string;
     status?: number;
+    refusal?: DomainError;
     token?: string;
     user?: Record<string, unknown>;
     mfa_required?: boolean;
@@ -537,11 +538,10 @@ export class AuthService {
 
     if (await this.passkeyIsTheOnlySecondFactor(user)) { // such an account signs in with its passkey
       return {
-        error: 'Two-factor authentication is required. Sign in with your passkey.', status: 403,
+        refusal: new DomainError(403, 'Two-factor authentication is required. Sign in with your passkey.'),
         auditUserId: Number(user.id), auditAction: 'user.login_failed', auditDetails: { email, reason: 'passkey_required' },
       };
     }
-
     if (user.mfa_enabled === 1) {
       const pv = user.password_version ?? 0;
       const mfa_token = jwt.sign(

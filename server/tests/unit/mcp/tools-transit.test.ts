@@ -678,7 +678,7 @@ describe('MCP transit tools', () => {
           name: 'create_transit_journey',
           arguments: { tripId: trip.id, dayId: day.id, from, to, itinerary: offered },
         }),
-      ) as any;
+      ) as { reservation: { type: string; metadata: string } };
       expect(result.reservation.type).toBe('transit');
       const metadata = JSON.parse(result.reservation.metadata);
       expect(metadata.transit.legs[1].geometry).toBe(offered?.legs[1].geometry);

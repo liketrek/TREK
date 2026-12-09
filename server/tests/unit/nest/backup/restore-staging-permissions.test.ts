@@ -1,3 +1,4 @@
+import { logWarn } from '../../../../src/nest/audit/audit-log.logger';
 import { ensureOwnerOnlyDir, extractBackupArchive } from '../../../../src/nest/backup/backup-archive';
 
 import archiver from 'archiver';
@@ -5,6 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../../src/nest/audit/audit-log.logger', () => ({ logWarn: vi.fn() }));
 
 /*
  * A restore unpacks the whole database and the encryption key next to the live
@@ -81,11 +84,10 @@ describe('ensureOwnerOnlyDir on a filesystem without modes', () => {
     vi.spyOn(fs, 'chmodSync').mockImplementation(() => {
       throw Object.assign(new Error(code), { code });
     });
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const target = path.join(dir, 'staging');
 
     expect(ensureOwnerOnlyDir(target)).toBe(target);
     expect(fs.statSync(target).isDirectory()).toBe(true);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(code));
+    expect(logWarn).toHaveBeenCalledWith(expect.stringContaining(code));
   });
 });

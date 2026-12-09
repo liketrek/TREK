@@ -1,6 +1,7 @@
 import { readEnv } from '../../app-config';
 import { openDatabase } from '../../db/connection';
 import { unknownMigrations } from '../../db/known-migrations';
+import { logWarn } from '../audit/audit-log.logger';
 
 import fs from 'fs';
 import path from 'path';
@@ -37,7 +38,7 @@ export function ensureOwnerOnlyDir(dir: string): string {
     fs.chmodSync(dir, OWNER_ONLY_DIR_MODE);
   } catch (err) {
     const reason = (err as NodeJS.ErrnoException).code ?? String(err);
-    console.warn(`[backup] could not make ${dir} owner-only (${reason}); it keeps its current mode`);
+    logWarn(`[backup] could not make ${dir} owner-only (${reason}); it keeps its current mode`);
   }
   return dir;
 }

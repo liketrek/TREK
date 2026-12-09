@@ -496,13 +496,15 @@ describe('Tool: update_accommodation', () => {
       const booking = () => findRow(orm, Reservations, { accommodation_id: legacyBoundIntegerText(accommodationId) });
       expect(await booking()).toMatchObject({ confirmation_number: 'TBA', status: 'pending' });
 
-      for (const confirmation of ['pending', 'NONE', '?', 'x', 'Hilton']) {
+      // One after another: each placeholder replaces the one before on the same stay.
+      await ['pending', 'NONE', '?', 'x', 'Hilton'].reduce(async (before, confirmation) => {
+        await before;
         await h.client.callTool({
           name: 'update_accommodation',
           arguments: { tripId: trip.id, accommodationId, confirmation },
         });
         expect(await booking()).toMatchObject({ confirmation_number: confirmation, status: 'pending' });
-      }
+      }, Promise.resolve());
 
       await h.client.callTool({
         name: 'update_accommodation',

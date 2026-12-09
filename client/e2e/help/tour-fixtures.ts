@@ -2,13 +2,13 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { E2E_BASE_URL } from '../../playwright.config';
 import { day, monthsAhead, PICTURE_DAY_ISO } from '../dates';
 import { setTripCover } from '../screenshots/photos';
 import { clearNotices } from '../screenshots/shot';
 import { seededTrip } from './fixtures';
 import { dismissReleaseNotice, settle } from './guide';
 import { closeDayDetails, selectDay } from './trip-shared';
-import { E2E_BASE_URL } from '../../playwright.config';
 
 /**
  * The demo data every Tours help picture runs on.

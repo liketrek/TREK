@@ -288,7 +288,7 @@ export class PackingService {
     // once cannot take the same position.
     const itemId = await this.uow.transactional(async () => {
       const bringers = foreignBringers([{ ...data, is_private: isPrivate }], actingUserId);
-      for (const owner of bringers) await this.requireTripMember(tripId, owner);
+      await Promise.all(bringers.map((owner) => this.requireTripMember(tripId, owner)));
       const sortOrder = ((await this.itemsRepo.maxSortOrder(tripId)) ?? -1) + 1;
       const id = await this.itemsRepo.insertItem({
         trip_id: tripId,

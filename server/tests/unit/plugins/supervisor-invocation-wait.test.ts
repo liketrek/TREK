@@ -201,18 +201,18 @@ describe('PluginSupervisor.invoke at the invocation gate', () => {
 
   it('delivers to the plugin its own notification while a ctx call of a signed-in route awaits it', async () => {
     const frames: Frame[] = [];
-    let s: PluginSupervisor | undefined;
+    const running: { s?: PluginSupervisor } = {};
     // notify.send: the host hands the message to the plugin's own channel and waits for it.
     const dispatch: Dispatch = async (req) => ({
       k: 'res',
       id: req.id,
       ok: true,
-      result: await s?.invoke('p', 'invoke.hook', {}, { timeoutMs: 8000 }),
+      result: await running.s?.invoke('p', 'invoke.hook', {}, { timeoutMs: 8000 }),
     });
     const stood = standUp((msg) => frames.push(msg), dispatch);
-    s = stood.s;
-    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
-    void s.invoke('p', 'invoke.route', {}, { actingUserId: 8 }).catch(() => {});
+    running.s = stood.s;
+    void stood.s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    void stood.s.invoke('p', 'invoke.route', {}, { actingUserId: 8 }).catch(() => {});
     const call = stood.internals.onMessage(stood.sup, {
       k: 'req',
       id: 'notify-1',

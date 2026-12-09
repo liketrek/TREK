@@ -1,3 +1,4 @@
+import { logWarn } from '../audit/audit-log.logger';
 import { giveRestoredModes } from '../common/restored-file-modes';
 import { pluginsCodeRoot, pluginsDataRoot } from './paths';
 
@@ -54,7 +55,7 @@ export function stageExtractedPluginTrees(extractDir: string): boolean {
     fs.rmSync(to, { recursive: true, force: true }); // drop a stale completed staging
     fs.rmSync(tmp, { recursive: true, force: true }); // drop a stale partial staging
     fs.cpSync(from, tmp, { recursive: true }); // may die partway → only .tmp is left, never .restore
-    giveRestoredModes(tmp); // the copy keeps the owner-only modes of the restore staging
+    giveRestoredModes(tmp, logWarn); // the copy keeps the owner-only modes of the restore staging
     fs.renameSync(tmp, to); // atomic: publishes a COMPLETE staging
     staged = true;
   }

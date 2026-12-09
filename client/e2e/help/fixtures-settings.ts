@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test';
+import { E2E_BASE_URL } from '../../playwright.config';
 import { toggleAddon } from './external';
 import { pluginPackage, seededTrip } from './fixtures';
-import { E2E_BASE_URL } from '../../playwright.config';
 
 /**
  * What the settings guides need beyond the seed: a wanderer to connect to, a
