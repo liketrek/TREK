@@ -745,6 +745,45 @@ describe('OpenAiChatClient', () => {
     expect(marks(step)).toBe(4);
   });
 
+  it('OACH-017: a Claude tool step without pictures marks its last tool result, and never more than four marks', async () => {
+    // The question, a call that returned a picture, then a call that returned only text.
+    const toolStep: AiChatRequest = {
+      ...REQUEST,
+      messages: [
+        { role: 'user', text: 'Plan day 2' },
+        { role: 'assistant', text: '', toolCalls: [{ id: 'call_1', name: 'preview_book_page', args: {} }] },
+        {
+          role: 'tool',
+          toolCallId: 'call_1',
+          name: 'preview_book_page',
+          output: 'Page 2',
+          images: [{ mimeType: 'image/jpeg', data: 'aGVsbG8=' }],
+        },
+        { role: 'assistant', text: '', toolCalls: [{ id: 'call_2', name: 'search_places', args: {} }] },
+        { role: 'tool', toolCallId: 'call_2', name: 'search_places', output: 'Nijo Castle, Kinkaku-ji' },
+      ],
+    };
+    const http = fetchAnswering(streamResponse(['[DONE]']), streamResponse(['[DONE]']));
+    await run(openRouter('anthropic/claude-sonnet-4.5', http).stream(toolStep, signal()));
+    const body = http.body(0);
+    expect(dig(body, 'messages', 6)).toEqual({
+      role: 'tool',
+      tool_call_id: 'call_2',
+      content: [{ type: 'text', text: 'Nijo Castle, Kinkaku-ji', cache_control: CACHED }],
+    });
+    expect(dig(body, 'messages', 1, 'content')).toEqual([{ type: 'text', text: 'Plan day 2', cache_control: CACHED }]);
+    // The pictures of the earlier step are no longer the end of the history and stay unmarked.
+    expect(dig(body, 'messages', 4, 'role')).toBe('user');
+    expect(JSON.stringify(dig(body, 'messages', 4))).not.toContain('cache_control');
+    expect(marks(body)).toBe(4);
+
+    // Gemini keeps its one mark on the last user message, here the earlier pictures.
+    await run(openRouter('google/gemini-2.5-flash', http).stream(toolStep, signal()));
+    expect(dig(http.body(1), 'messages', 6, 'content')).toBe('Nijo Castle, Kinkaku-ji');
+    expect(dig(http.body(1), 'messages', 4, 'content', 0, 'cache_control')).toEqual(CACHED);
+    expect(marks(http.body(1))).toBe(1);
+  });
+
   it('OACH-015: Gemini through OpenRouter gets one mark, on the last user message, and a plain system message', async () => {
     const http = fetchAnswering(streamResponse(['[DONE]']), streamResponse(['[DONE]']));
     await run(openRouter('google/gemini-2.5-flash', http).stream(REQUEST, signal()));

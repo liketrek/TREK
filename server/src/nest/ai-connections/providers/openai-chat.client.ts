@@ -157,13 +157,16 @@ function questionIndexOf(request: AiChatRequest): number {
 
 /**
  * Marks a Chat Completions request for the prompt cache of a model OpenRouter
- * caches only on request, as the Anthropic client marks its own (see
- * markHistoryForCache there). The last user message is marked: the question of
- * this turn, or the pictures a tool step just returned, which every later step
- * and turn sends again unchanged with all before it. Gemini reads only the last
- * mark, so that is all it gets. Claude takes up to four, so the instructions
- * and the trip card go as two system parts marked each, read from the cache on
- * every step, and the turn's question is marked too when pictures followed it.
+ * caches only on request, in the spirit of the Anthropic client's
+ * markHistoryForCache. Gemini reads only the last mark, so it gets one, on the
+ * last user message: the question of this turn, or the pictures a tool step
+ * just returned. Claude takes up to four. The instructions and the trip card go
+ * as two system parts marked each, read from the cache on every step. The end
+ * of the history is marked, which the next step of the turn starts from: the
+ * last user message, or a tool result after it, whose text part OpenRouter hands
+ * on to Anthropic as a marked tool_result block. The turn's question is marked
+ * too when anything followed it, so a step still hits the cache when the
+ * previous one added more than the cache looks back over.
  * Always copies: the messages handed in stay as they were.
  */
 export function markChatForCache(
@@ -172,15 +175,16 @@ export function markChatForCache(
   family: CacheFamily,
 ): Record<string, unknown>[] {
   const out = [...messages];
-  const lastUser = lastIndexOf(out, (message) => message.role === 'user');
-  if (lastUser >= 0) out[lastUser] = withCacheMark(out[lastUser] ?? {});
+  const endsHistory = (role: unknown) => role === 'user' || (family === 'claude' && role === 'tool');
+  const end = lastIndexOf(out, (message) => endsHistory(message.role));
+  if (end >= 0) out[end] = withCacheMark(out[end] ?? {});
   if (family !== 'claude') return out;
   const system = [request.system, request.context]
     .filter((text): text is string => !!text)
     .map((text) => ({ type: 'text', text, cache_control: CACHED }));
   if (system.length > 0 && out[0]?.role === 'system') out[0] = { role: 'system', content: system };
   const question = questionIndexOf(request);
-  if (question >= 0 && question !== lastUser && out[question]?.role === 'user') {
+  if (question >= 0 && question !== end && out[question]?.role === 'user') {
     out[question] = withCacheMark(out[question] ?? {});
   }
   return out;
