@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, useRef, type SyntheticEvent } from 'react'
-import { ListChecks, Tags, Briefcase, X, Plus, Image, Minus, Check, MapPin, Locate, Camera, Play, Loader2, NotebookPen } from 'lucide-react'
+import { ListChecks, Tags, Briefcase, X, Plus, Image, Minus, Check, MapPin, Locate, Camera, Play, Loader2, NotebookPen, ImagePlus, CalendarClock, Smile, CloudSun, FilePen, Route } from 'lucide-react'
 import { isVideoFile } from '../../utils/videoPoster'
 import { type ResilientResult, type UploadProgress } from '../../utils/uploadQueue'
 import { useTranslation } from '../../i18n'
@@ -14,7 +14,7 @@ import ToggleSwitch from '../Settings/ToggleSwitch'
 import { ProviderPicker } from './JourneyDetailPageProviderPicker'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
-import { AddRowButton, EditorField, INPUT } from '../shared/dialogParts'
+import { AddRowButton, INPUT } from '../shared/dialogParts'
 import { Tooltip } from '../shared/Tooltip'
 import { useJourneyEntryForm, type PendingProviderGroup } from './useJourneyEntryForm'
 import { useAddonStore } from '../../store/addonStore'
@@ -23,9 +23,11 @@ import { useAddonStore } from '../../store/addonStore'
 const CHIP = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold transition-colors'
 const CHIP_OFF = 'border-edge-faint bg-surface-card text-content-muted hover:text-content'
 /** The buttons that bring photos in: dashed while shut, framed solid while their panel is open. */
-const SOURCE = 'flex items-center justify-center gap-1.5 rounded-[12px] border py-4 font-medium disabled:cursor-default disabled:opacity-50'
-const SOURCE_OFF = 'border-dashed border-edge text-content-muted hover:border-content-faint hover:bg-surface-secondary hover:text-content'
-const SOURCE_ON = 'border-content bg-surface-secondary text-content'
+const SOURCE = 'flex min-w-0 items-center gap-2.5 rounded-[14px] border p-2 pe-3 text-start font-semibold text-content transition-colors disabled:cursor-default disabled:opacity-50'
+const SOURCE_OFF = 'border-edge-faint bg-surface-secondary hover:bg-surface-tertiary'
+const SOURCE_ON = 'border-accent bg-surface-secondary ring-1 ring-accent'
+/** The source's icon on its own card tile, as the dialog sections carry theirs. */
+const SOURCE_TILE = 'grid h-9 w-9 flex-none place-items-center rounded-[10px] bg-surface-card text-content-muted shadow-sm'
 /** The gallery grid under the source buttons. */
 const PHOTO_PANEL = 'mt-2 rounded-[12px] border border-edge-faint bg-surface-secondary'
 /** A control laid over a photo tile, raised on the card colour so it reads on any picture. */
@@ -110,7 +112,7 @@ function VerdictColumn({ list, label, placeholder, removeLabel, addLabel, items,
             )}
           </div>
         ))}
-        <AddRowButton onClick={() => onAddRow(items.length - 1)}>{addLabel}</AddRowButton>
+        <AddRowButton raised onClick={() => onAddRow(items.length - 1)}>{addLabel}</AddRowButton>
       </div>
     </div>
   )
@@ -243,16 +245,22 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
             <div>
               <input ref={fileRef} type="file" accept="image/*,video/*" multiple onChange={handleFileChange} onClick={e => { (e.target as HTMLInputElement).value = '' }} className="hidden" />
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleFileChange} onClick={e => { (e.target as HTMLInputElement).value = '' }} className="hidden" />
-              <div className="flex gap-2" style={fs(12, 'body')}>
+              <div className="flex gap-2" style={fs(14, 'body')}>
                 <button type="button"
                   onClick={() => { setPhotoTab('upload'); setShowGalleryPick(false); fileRef.current?.click() }}
                   disabled={saving}
                   className={`${SOURCE} ${SOURCE_OFF} flex-1`}
                 >
-                  {uploadProgress ? (
-                    <><Loader2 size={13} className="animate-spin" /> {t('journey.editor.uploadingProgress', { done: String(uploadProgress.done), total: String(uploadProgress.total) })}</>
-                  ) : (
-                    <><Plus size={13} /> {t('journey.editor.uploadPhotos')}</>
+                  <span className={SOURCE_TILE}>
+                    {uploadProgress ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {uploadProgress
+                      ? t('journey.editor.uploadingProgress', { done: String(uploadProgress.done), total: String(uploadProgress.total) })
+                      : t('journey.editor.uploadPhotos')}
+                  </span>
+                  {!uploadProgress && (
+                    <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-accent text-accent-text"><Plus size={13} strokeWidth={2.4} /></span>
                   )}
                 </button>
                 {galleryPhotos.length > 0 && (
@@ -261,7 +269,8 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
                     aria-pressed={showGalleryPick}
                     className={`${SOURCE} flex-1 ${showGalleryPick ? SOURCE_ON : SOURCE_OFF}`}
                   >
-                    <Image size={13} /> {t('journey.editor.fromGallery')}
+                    <span className={SOURCE_TILE}><Image size={16} /></span>
+                    <span className="min-w-0 flex-1 truncate">{t('journey.editor.fromGallery')}</span>
                   </button>
                 )}
                 {/* Only where a camera is plausibly attached to the thing you are typing
@@ -273,9 +282,9 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
                     onClick={() => { setPhotoTab('upload'); setShowGalleryPick(false); cameraRef.current?.click() }}
                     disabled={saving}
                     aria-label={t('journey.photo.add')}
-                    className={`${SOURCE} ${SOURCE_OFF} px-4 md:hidden`}
+                    className={`${SOURCE} ${SOURCE_OFF} pe-2 md:hidden`}
                   >
-                    <Camera size={14} />
+                    <span className={SOURCE_TILE}><Camera size={16} /></span>
                   </button>
                 </Tooltip>
                 {/* Only where the install has a photo provider (Immich, Synology) switched
@@ -288,7 +297,8 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
                     aria-pressed={photoTab === 'external'}
                     className={`${SOURCE} flex-1 ${photoTab === 'external' ? SOURCE_ON : SOURCE_OFF}`}
                   >
-                    <Image size={13} /> {t('journey.editor.externalPhotos') || 'External photos'}
+                    <span className={SOURCE_TILE}><Image size={16} /></span>
+                    <span className="min-w-0 flex-1 truncate">{t('journey.editor.externalPhotos') || 'External photos'}</span>
                   </button>
                 )}
               </div>
@@ -482,18 +492,16 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
                 The row is split in the date's favour: a long localized date ("12. Sept.
                 2026") wrapped onto a second line while the time field sat half empty
                 beside it. 112px holds the clock button plus "2:30 PM" in 12h, and no more. */}
-            <div className="grid grid-cols-[minmax(0,1fr)_112px] items-start gap-3">
-              <EditorField label={t('journey.editor.date')}>
+            <DialogSection icon={CalendarClock} label={t('journey.editor.date')}>
+              <div className="grid grid-cols-[minmax(0,1fr)_112px] items-start gap-3">
                 <DatePicker value={entryDate} onChange={setEntryDate} tripDates={tripDates} />
-              </EditorField>
-              <EditorField label={t('mobileJourney.time')}>
                 {/* A native <input type="time"> paints 12h or 24h from the browser
                     locale, and no attribute overrides it, so it ignored the user's
                     setting outright (#2067). The rest of TREK has used this picker
                     for exactly that reason; the journey editor was never migrated. */}
                 <CustomTimePicker value={entryTime} onChange={setEntryTime} />
-              </EditorField>
-            </div>
+              </div>
+            </DialogSection>
 
             {tripSuggestion.trip && (
               <div className="flex flex-col gap-2.5 rounded-[14px] border border-edge-faint bg-surface-secondary px-3 py-2.5">
@@ -512,10 +520,11 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
             )}
 
             {/* The location is a free-text search, so it gets the whole width. */}
-            <EditorField label={t('journey.editor.location')} htmlFor={`${labelId}-location`} className="relative">
+            <DialogSection icon={MapPin} label={t('journey.editor.location')} className="relative">
               <div className="relative">
                 <input
                   id={`${labelId}-location`}
+                  aria-label={t('journey.editor.location')}
                   value={locationQuery || locationName}
                   onChange={e => searchLocation(e.target.value)}
                   onFocus={() => { if (locationResults.length > 0) setShowLocationResults(true) }}
@@ -559,34 +568,32 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
                   {t('journey.editor.searching')}
                 </div>
               )}
-            </EditorField>
+            </DialogSection>
 
             {/* Every located entry is a stop on the route Studio prints, the home
                 airport included. This is the entry's own way off it, the same
                 switch the Studio travel panel offers (#2064). */}
             {offersStatsToggle && (
-              <div className="flex items-center gap-3 rounded-[14px] border border-edge-faint bg-surface-secondary px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-content" style={fs(12.5, 'body')}>{t('journey.editor.statsExcluded')}</div>
-                  <div className="mt-0.5 leading-snug text-content-muted" style={fs(11)}>{t('journey.editor.statsExcludedHint')}</div>
+              <DialogSection icon={Route} label={t('journey.editor.statsExcluded')}>
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1 leading-snug text-content-muted" style={fs(11.5)}>{t('journey.editor.statsExcludedHint')}</div>
+                  <ToggleSwitch on={statsExcluded} onToggle={() => setStatsExcluded(v => !v)} label={t('journey.editor.statsExcluded')} />
                 </div>
-                <ToggleSwitch on={statsExcluded} onToggle={() => setStatsExcluded(v => !v)} label={t('journey.editor.statsExcluded')} />
-              </div>
+              </DialogSection>
             )}
 
             {/* A draft stays among the contributors until it is ready (#696). */}
-            <div className="flex items-center gap-3 rounded-[14px] border border-edge-faint bg-surface-secondary px-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-content" style={fs(12.5, 'body')}>{t('journey.editor.draft')}</div>
-                <div className="mt-0.5 leading-snug text-content-muted" style={fs(11)}>{t('journey.editor.draftHint')}</div>
+            <DialogSection icon={FilePen} label={t('journey.editor.draft')}>
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1 leading-snug text-content-muted" style={fs(11.5)}>{t('journey.editor.draftHint')}</div>
+                <ToggleSwitch on={isDraft} onToggle={() => setIsDraft(v => !v)} label={t('journey.editor.draft')} />
               </div>
-              <ToggleSwitch on={isDraft} onToggle={() => setIsDraft(v => !v)} label={t('journey.editor.draft')} />
-            </div>
+            </DialogSection>
 
             {/* The size sits on the rows rather than on each chip, so a chip at rest
                 carries no inline style and only a picked mood wears its palette. */}
             {showMood && (
-              <EditorField label={t('journey.editor.mood')}>
+              <DialogSection icon={Smile} label={t('journey.editor.mood')}>
                 <div role="group" aria-label={t('journey.editor.mood')} className="flex flex-wrap gap-1.5" style={fs(12, 'body')}>
                   {Object.entries(MOOD_CONFIG).map(([key, config]) => {
                     const Icon = config.icon
@@ -601,11 +608,11 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
                     )
                   })}
                 </div>
-              </EditorField>
+              </DialogSection>
             )}
 
             {showWeather && (
-              <EditorField label={t('journey.editor.weather')}>
+              <DialogSection icon={CloudSun} label={t('journey.editor.weather')}>
                 <div role="group" aria-label={t('journey.editor.weather')} className="flex flex-wrap gap-1.5" style={fs(12, 'body')}>
                   {Object.entries(WEATHER_CONFIG).map(([key, config]) => {
                     const Icon = config.icon
@@ -619,7 +626,7 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, trips,
                     )
                   })}
                 </div>
-              </EditorField>
+              </DialogSection>
             )}
           </div>
         </div>
