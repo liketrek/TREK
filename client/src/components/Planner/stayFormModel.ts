@@ -93,7 +93,10 @@ export function stayPlaceChoices<
   return categoryId != null ? offered.filter((p) => p.category_id === categoryId) : offered;
 }
 
-/** The request body for creating or updating a stay; empty times and codes are sent as null. */
+/**
+ * The request body for creating or updating a stay; empty times and codes are sent as null.
+ * A code made of spaces only clears the stored one too, on both shells and offline.
+ */
 export function stayRequestBody<P, N extends number | undefined>(form: StayFormFields<P>, range: StayRange<N>) {
   return {
     place_id: form.place_id,
@@ -102,6 +105,6 @@ export function stayRequestBody<P, N extends number | undefined>(form: StayFormF
     check_in: form.check_in || null,
     check_in_end: form.check_in_end || null,
     check_out: form.check_out || null,
-    confirmation: form.confirmation || null,
+    confirmation: form.confirmation.trim() || null,
   };
 }

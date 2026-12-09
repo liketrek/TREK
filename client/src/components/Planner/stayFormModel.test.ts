@@ -92,6 +92,13 @@ describe('stayFormFrom and stayRequestBody', () => {
       confirmation: null,
     });
   });
+
+  it('FE-PLANNER-STAYFORM-007: a code of spaces is sent as null so the stay and its booking drop it, a kept one trimmed', () => {
+    const range = { start: 10, end: 10 };
+    const form = { ...stayFormFrom(acc, null), confirmation: ' \t ' };
+    expect(stayRequestBody(form, range).confirmation).toBeNull();
+    expect(stayRequestBody({ ...form, confirmation: '  ABC-123 ' }, range).confirmation).toBe('ABC-123');
+  });
 });
 
 describe('stayPlaceChoices', () => {

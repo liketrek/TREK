@@ -27,6 +27,7 @@ import { UnitOfWork } from '../database/unit-of-work';
 import { PermissionsService } from '../permissions/permissions.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { TripAccessService } from '../trip-membership/trip-access.service';
+import { looksLikeBookingReference } from './booking-reference';
 import {
   carryViasWith,
   locatedStopIdsWith,
@@ -111,13 +112,6 @@ export interface StayInput {
 const stayNotFound = () => new DomainError(404, 'Accommodation not found', { mcpMessage: 'Accommodation not found.' });
 
 const STAY_REFS = ['place_id', 'start_day_id', 'end_day_id'] as const;
-
-function looksLikeBookingReference(confirmation: string | null | undefined): boolean {
-  if (!confirmation) return false;
-  const compact = confirmation.toLowerCase().replace(/[./_ -]/g, '');
-  if (compact === 'tbd' || compact === 'na' || compact === 'notbookedyet') return false;
-  return /^[\p{L}\p{N}]+(?:[./_-][\p{L}\p{N}]+)*$/u.test(confirmation) || /^\p{N}+(?: +\p{N}+)+$/u.test(confirmation);
-}
 
 /**
  * The place and day refs of a stay write, each read with toRowId; an absent one

@@ -473,6 +473,50 @@ describe('Tool: update_accommodation', () => {
       expect(result.isError).toBe(true);
     });
   });
+
+  it('MCP-ACCOM-REF-01: placeholder codes leave the hotel booking pending, a real one confirms it, clearing reopens it', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const place = await makePlace(orm, trip.id);
+    const day = await makeDay(orm, trip.id);
+    await withHarness(user.id, async (h) => {
+      const created = parseToolResult(
+        await h.client.callTool({
+          name: 'create_accommodation',
+          arguments: {
+            tripId: trip.id,
+            place_id: place.id,
+            start_day_id: day.id,
+            end_day_id: day.id,
+            confirmation: 'TBA',
+          },
+        }),
+      ) as { accommodation: { id: number } };
+      const accommodationId = created.accommodation.id;
+      const booking = () => findRow(orm, Reservations, { accommodation_id: legacyBoundIntegerText(accommodationId) });
+      expect(await booking()).toMatchObject({ confirmation_number: 'TBA', status: 'pending' });
+
+      for (const confirmation of ['pending', 'NONE', '?', 'x', 'Hilton']) {
+        await h.client.callTool({
+          name: 'update_accommodation',
+          arguments: { tripId: trip.id, accommodationId, confirmation },
+        });
+        expect(await booking()).toMatchObject({ confirmation_number: confirmation, status: 'pending' });
+      }
+
+      await h.client.callTool({
+        name: 'update_accommodation',
+        arguments: { tripId: trip.id, accommodationId, confirmation: 'HMKZTRQXWP' },
+      });
+      expect(await booking()).toMatchObject({ confirmation_number: 'HMKZTRQXWP', status: 'confirmed' });
+
+      await h.client.callTool({
+        name: 'update_accommodation',
+        arguments: { tripId: trip.id, accommodationId, confirmation: null },
+      });
+      expect(await booking()).toMatchObject({ confirmation_number: null, status: 'pending' });
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

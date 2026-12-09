@@ -58,23 +58,38 @@ describe('Accommodation confirmation references', () => {
     return { accommodation, trip, day, place };
   }
 
-  it.each(['Waiting for the hotel', 'tBd', 'N/a', 'NOT-BOOKED-YET'])(
-    'ACC-3301: creates a pending booking with placeholder %s',
-    async (confirmation) => {
-      const { accommodation } = await stayForConfirmation(confirmation);
+  it.each([
+    'Waiting for the hotel',
+    'tBd',
+    'N/a',
+    'NOT-BOOKED-YET',
+    'TBA',
+    'none',
+    'PENDING',
+    'unknown',
+    'TODO',
+    'x',
+    '?',
+    'n.a.',
+    'Hilton',
+    '0000',
+    'OFFEN',
+  ])('ACC-3301: creates a pending booking with placeholder %s', async (confirmation) => {
+    const { accommodation } = await stayForConfirmation(confirmation);
 
-      expect(accommodation.confirmation).toBe(confirmation);
-      expect(await linkedReservation(accommodation.id)).toMatchObject({
-        confirmation_number: confirmation,
-        status: 'pending',
-      });
-    },
-  );
+    expect(accommodation.confirmation).toBe(confirmation);
+    expect(await linkedReservation(accommodation.id)).toMatchObject({
+      confirmation_number: confirmation,
+      status: 'pending',
+    });
+  });
 
   it.each([
     ['NOT BOOKED YET: pick a hotel', 'ABC-12345'],
     ['not_booked_yet', '1234 567 890'],
     ['T.B.D', 'XYZ'],
+    ['pending', 'HMKZTRQXWP'],
+    ['?', '#4012345678'],
   ])('ACC-3301: confirms a booking after placeholder %s is replaced with %s', async (confirmation, reference) => {
     const { accommodation, trip } = await stayForConfirmation();
     const { accommodation: updated } = await editStay(accommodation.id, trip.id, { confirmation });
