@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Trash2, X, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '../../i18n'
@@ -90,6 +90,9 @@ export function DialogShell({ open = true, ...frame }: DialogShellProps) {
   return open ? <DialogFrame {...frame} /> : null
 }
 
+/** The dialog's form, which a submit button in the footer sits outside of. */
+const DialogFormContext = createContext<string | undefined>(undefined)
+
 function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false, align = 'center', blocked = false, covered = false, front = false, header, footer, onSubmit, children, bodyClassName, onPaste, discardGuard }: Omit<DialogShellProps, 'open'>) {
   const { t } = useTranslation()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -130,8 +133,9 @@ function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false
   }, [focusedBefore])
 
   const bodyClass = bodyClassName ?? BODY
+  const formId = useId()
   const body = children == null ? null : onSubmit
-    ? <form onSubmit={onSubmit} className={bodyClass}>{children}</form>
+    ? <form id={formId} onSubmit={onSubmit} className={bodyClass}>{children}</form>
     : <div className={bodyClass}>{children}</div>
 
   return createPortal(
@@ -165,9 +169,11 @@ function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false
         onKeyDown={e => { if (panelRef.current) trapTab(e, panelRef.current) }}
         className={`trek-modal-enter relative flex max-h-full w-full ${PANEL_WIDTH[width]} flex-col overflow-hidden rounded-[22px] bg-surface-card shadow-2xl outline-none${fillHeight ? ' h-full' : ''}`}
       >
-        {header}
-        {body}
-        {footer}
+        <DialogFormContext.Provider value={onSubmit ? formId : undefined}>
+          {header}
+          {body}
+          {footer}
+        </DialogFormContext.Provider>
         {asking && (
           <div className="trek-backdrop-enter absolute inset-0 z-10 grid place-items-center p-6 backdrop-blur-[2px]" style={{ background: 'color-mix(in srgb, var(--bg-card) 72%, transparent)' }}>
             <div role="alertdialog" aria-labelledby={`${labelledBy}-discard`} className="trek-modal-enter w-full max-w-[340px] rounded-[18px] border border-edge-faint bg-surface-card p-5 shadow-xl">
@@ -354,10 +360,12 @@ export type DialogButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'c
  * The primary one is marked, for the dialog's Ctrl/Cmd+Enter.
  */
 export function DialogButton({ variant = 'secondary', active = false, icon, children, type = 'button', ...rest }: DialogButtonProps) {
+  const dialogForm = useContext(DialogFormContext)
+  const form = rest.form ?? (type === 'submit' ? dialogForm : undefined)
   const primary = variant === 'primary'
   const look = primary ? BUTTON_LOOK.primary : variant === 'danger' ? BUTTON_LOOK.danger : active ? BUTTON_LOOK.active : BUTTON_LOOK.secondary
   return (
-    <button {...rest} type={type} className={look} style={fs(13, 'body')} data-dialog-action={active && variant === 'secondary' ? 'active' : variant} data-dialog-primary={primary ? '' : undefined}>
+    <button {...rest} type={type} form={form} className={look} style={fs(13, 'body')} data-dialog-action={active && variant === 'secondary' ? 'active' : variant} data-dialog-primary={primary ? '' : undefined}>
       {icon}{children}
     </button>
   )

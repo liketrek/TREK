@@ -1,4 +1,4 @@
-// FE-COMP-DIALOGSHELL-001 to FE-COMP-DIALOGSHELL-020
+// FE-COMP-DIALOGSHELL-001 to FE-COMP-DIALOGSHELL-021
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '../../../tests/helpers/render';
@@ -208,6 +208,29 @@ describe('body and footer parts', () => {
     await userEvent.click(save);
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Later' })).toBeDisabled();
+  });
+
+  it('FE-COMP-DIALOGSHELL-021: a submit button in the footer submits the dialog form it sits outside of', async () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(
+      <DialogShell
+        onClose={() => {}}
+        labelledBy="t"
+        onSubmit={onSubmit}
+        header={<h2 id="t">Password</h2>}
+        footer={
+          <DialogFooter>
+            <DialogButton variant="primary" type="submit">
+              Save
+            </DialogButton>
+          </DialogFooter>
+        }
+      >
+        <input aria-label="Secret" />
+      </DialogShell>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('FE-COMP-DIALOGSHELL-012: the delete button is named "Delete" unless told otherwise', async () => {
