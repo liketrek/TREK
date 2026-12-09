@@ -108,6 +108,8 @@ const DEFAULT_LIVE_DB = path.join(__dirname, '../../../data/travel.db');
 const liveDb = { file: DEFAULT_LIVE_DB };
 beforeEach(() => {
   liveDb.file = DEFAULT_LIVE_DB;
+  // A tree one test hands out must not leak into the next one's restore walks.
+  fsMock.readdirSync.mockReset().mockReturnValue([]);
 });
 
 const lifecycleStub = {
