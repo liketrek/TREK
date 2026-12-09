@@ -10,7 +10,8 @@
  * world around the same centre.
  *
  * Kept light for the phone it runs on: the device pixel ratio is capped at 2,
- * the picture drops to a lower resolution when frames come slow, the loop stops
+ * the picture drops to a lower resolution when frames come slow and stands still
+ * when even that cannot keep up, the loop stops
  * while the app is in the background or the canvas has left the page, and with
  * reduced motion it is one still frame. Without WebGL the box keeps its plain
  * sea colour from the stylesheet.
@@ -500,6 +501,10 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
   let lastFrame = 0;
   let measured = 0;
   let slowFrames = 0;
+  // Set once the device cannot keep up even at the lower resolution: the water
+  // stops at that moment and only a camera flight still moves the picture.
+  let settledAt: number | null = null;
+  const animating = () => !still && settledAt === null;
 
   const draw = (now: number) => {
     if (flight) {
@@ -512,7 +517,7 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
       if (k >= 1) flight = null;
     }
     gl.uniform2f(uCam, camera[0] - offset[0], camera[1] - offset[1]);
-    gl.uniform1f(uT, still ? 4 : (now - born) / 1000 + 4);
+    gl.uniform1f(uT, still ? 4 : (settledAt ?? now - born) / 1000 + 4);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
@@ -521,18 +526,25 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
       running = false;
       return;
     }
-    // A device that cannot keep up gets a smaller picture once, rather than a stutter.
-    if (lastFrame && quality === 1 && measured < 90) {
+    // A device that cannot keep up gets a smaller picture first and a still one when
+    // that is not enough, rather than a stutter that slows the whole screen (#3364).
+    if (lastFrame && animating() && measured < 90) {
       measured += 1;
       if (now - lastFrame > 24) slowFrames += 1;
       if (measured === 90 && slowFrames > 45) {
-        quality = 0.7;
-        resize();
+        if (quality === 1) {
+          quality = 0.7;
+          resize();
+          measured = 0;
+          slowFrames = 0;
+        } else {
+          settledAt = now - born;
+        }
       }
     }
     lastFrame = now;
     draw(now);
-    if (!still || flight) requestAnimationFrame(frame);
+    if (animating() || flight) requestAnimationFrame(frame);
     else running = false;
   };
   const run = () => {
@@ -556,7 +568,7 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
         return;
       }
       resize();
-      if (still) run();
+      if (!animating()) run();
     });
     observer.observe(box);
   }
