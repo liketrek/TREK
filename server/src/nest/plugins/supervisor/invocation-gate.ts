@@ -32,6 +32,17 @@ const USER_FREE_METHODS: ReadonlySet<string> = new Set([
   'scheduler.cancel',
 ]);
 
+/**
+ * How long an event may wait at a busy gate before it is dropped. Nothing waits on an
+ * event, so it may wait well past its run budget, which only starts once it is admitted.
+ */
+const EVENT_WAIT_MS = 60_000;
+
+/** How long an invocation of `method` may wait at the gate, when that is not its timeout. */
+export function waitBudget(method: string): number | undefined {
+  return method === 'invoke.event' || method === 'invoke.pluginEvent' ? EVENT_WAIT_MS : undefined;
+}
+
 /** The plugin and invocation whose ctx call the host is handling in this async context. */
 const serving = new AsyncLocalStorage<{ pluginId: string; invocation: string }>();
 

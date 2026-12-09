@@ -26,6 +26,7 @@ import {
   InvocationGate,
   serveCall,
   servedInvocation,
+  waitBudget,
 } from './invocation-gate';
 import type { EntityManager } from '@mikro-orm/core';
 
@@ -495,10 +496,10 @@ export class PluginSupervisor {
    * user (undefined) and therefore cannot read user-scoped data.
    *
    * The child can see every invocation id it holds, so the gate lets invocations of one
-   * identity run in it at a time; another one waits (within its timeout) until those in
-   * flight have answered. An export, or one the host starts while serving a ctx call of
-   * this plugin, joins instead (see InvocationGate). An export that would wait on a
-   * plugin waiting on its `callerId` fails at once.
+   * identity run in it at a time; another one waits (within its timeout, or for an event
+   * within its own wait budget) until those in flight have answered. An export, or one
+   * the host starts while serving a ctx call of this plugin, joins instead (see
+   * InvocationGate). An export that would wait on a plugin waiting on its `callerId` fails.
    */
   invoke(
     id: string,
@@ -520,18 +521,29 @@ export class PluginSupervisor {
         new Error(`plugin ${id} is waiting on plugin ${waitsFor}, so it cannot serve this call now`),
       );
     }
+    const waitMs = waitBudget(method);
     return new Promise((resolve, reject) => {
       const reqId = randomUUID();
       const unwait = waitsFor === undefined ? () => {} : this.exportWaits.add(waitsFor, id);
-      const timer = setTimeout(() => {
+      const expire = (): void => {
         unwait();
         if (this.endInvocation(sup, reqId)) sup.gate.leave();
-        else cancelWait();
+        else {
+          cancelWait();
+          if (waitMs !== undefined) this.hooks.onLog?.(id, 'warn', `${method} dropped after waiting ${waitMs} ms`);
+        }
         reject(new Error('plugin invoke timed out'));
-      }, timeoutMs);
+      };
+      let timer = setTimeout(expire, waitMs ?? timeoutMs);
       timer.unref?.();
       const start = (): void => {
         unwait();
+        if (waitMs !== undefined) {
+          // The wait had a budget of its own; the run gets its whole timeout from here.
+          clearTimeout(timer);
+          timer = setTimeout(expire, timeoutMs);
+          timer.unref?.();
+        }
         sup.pending.set(reqId, { resolve, reject, timer });
         // The child echoes this reqId as `_inv` on its user-scoped calls; the host
         // resolves the acting user from here, so the plugin cannot name a user.

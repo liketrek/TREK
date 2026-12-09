@@ -4,7 +4,8 @@
  * timeout still runs while it waits, a send that throws frees its slot, a child that
  * exits fails whatever is still waiting, and two plugins calling each other's exports
  * for different users fail at once instead of after both timeouts. A call the host
- * starts while serving a ctx call of the plugin joins the invocation that made it.
+ * starts while serving a ctx call of the plugin joins the invocation that made it,
+ * and an event waits within a budget of its own before its run timeout starts.
  */
 import type { PluginRpcHost } from '../../../src/nest/plugins/host/rpc-host';
 import { InvocationGate, serveCall } from '../../../src/nest/plugins/supervisor/invocation-gate';
@@ -222,5 +223,41 @@ describe('PluginSupervisor.invoke at the invocation gate', () => {
     await stood.answer(frames[1].id);
     await call;
     expect(frames[2]).toMatchObject({ k: 'res', id: 'notify-1', ok: true, result: frames[1].id });
+  });
+
+  it('lets an event wait past its run budget and gives it the whole budget once it runs', async () => {
+    vi.useFakeTimers();
+    try {
+      const sent: string[] = [];
+      const { s, answer, logs } = standUp((msg) => sent.push(msg.id));
+      void s.invoke('p', 'invoke.route', {}, { actingUserId: 7, timeoutMs: 120_000 });
+      const event = s.invoke('p', 'invoke.event', {}, { timeoutMs: 5000 });
+      vi.advanceTimersByTime(10_000);
+      expect(sent).toHaveLength(1); // still waiting, not dropped after 5 s
+      await answer(sent[0]);
+      expect(sent).toHaveLength(2);
+      vi.advanceTimersByTime(4000); // its 5 s count from the moment it started
+      await answer(sent[1]);
+      await expect(event).resolves.toBe(sent[1]);
+      expect(logs).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('drops an event that waited out its budget and logs the drop', async () => {
+    vi.useFakeTimers();
+    try {
+      const sent: string[] = [];
+      const { s, logs } = standUp((msg) => sent.push(msg.id));
+      void s.invoke('p', 'invoke.route', {}, { actingUserId: 7, timeoutMs: 120_000 });
+      const event = s.invoke('p', 'invoke.pluginEvent', {}, { timeoutMs: 5000 });
+      vi.advanceTimersByTime(60_000);
+      await expect(event).rejects.toThrow('plugin invoke timed out');
+      expect(sent).toHaveLength(1);
+      expect(logs).toEqual(['invoke.pluginEvent dropped after waiting 60000 ms']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
