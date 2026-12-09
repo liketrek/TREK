@@ -1309,6 +1309,40 @@ describe('Packing tools — owner_id (#3321)', () => {
       expect(parseToolResult(result)).toMatchObject({ item: { is_private: 1, owner_id: member.id } });
     });
   });
+
+  it('update_packing_item refuses to make an unowned Common item private for another member', async () => {
+    const { owner, member, trip } = await groupTrip();
+    const item = await makePackingItem(orm, trip.id, { name: 'Tent' });
+    await withHarness(owner.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'update_packing_item',
+        arguments: { tripId: trip.id, itemId: item.id, is_private: true, owner_id: member.id },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toContain('Only the owner can hand over a private item');
+    });
+    const row = await itemRow(item.id);
+    expect(row.owner_id).toBeNull();
+    expect(row.is_private).toBe(0);
+    expect(broadcastMock).not.toHaveBeenCalled();
+  });
+
+  it("update_packing_item refuses to make another member's Common item private", async () => {
+    const { owner, member, trip } = await groupTrip();
+    const item = await makePackingItem(orm, trip.id, { owner: owner.id, name: 'Tent' });
+    await withHarness(member.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'update_packing_item',
+        arguments: { tripId: trip.id, itemId: item.id, is_private: true },
+      });
+      expect(result.isError).toBe(true);
+      expect(errorText(result)).toContain('Only the owner can make an item private');
+    });
+    const row = await itemRow(item.id);
+    expect(row.owner_id).toBe(owner.id);
+    expect(row.is_private).toBe(0);
+    expect(broadcastMock).not.toHaveBeenCalled();
+  });
 });
 
 // ---------------------------------------------------------------------------

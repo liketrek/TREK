@@ -671,4 +671,42 @@ describe('Packing e2e (real auth guard + real SQL over migrated temp SQLite)', (
     expect(res.body).toEqual({ error: 'Only the owner can hand over a private item' });
     expect(await findRow(orm, PackingItems, { id: itemId })).toMatchObject({ owner_id: 1, is_private: 0 });
   });
+
+  it('403 when a member makes an unowned Common item private for someone else, and the claim still works', async () => {
+    await insertRow(orm, TripMembers, { trip: tripId, user: 2 });
+    const itemId = await insertItem(tripId, 'Tent');
+    const res = await request(server)
+      .put(`/api/trips/${tripId}/packing/${itemId}`)
+      .set('Cookie', sessionCookie(1))
+      .send({ is_private: true, owner_id: 2 });
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ error: 'Only the owner can hand over a private item' });
+    expect(await findRow(orm, PackingItems, { id: itemId })).toMatchObject({ owner_id: null, is_private: 0 });
+
+    const claimed = await request(server)
+      .put(`/api/trips/${tripId}/packing/${itemId}`)
+      .set('Cookie', sessionCookie(1))
+      .send({ is_private: true, owner_id: 1 });
+    expect(claimed.status).toBe(200);
+    expect(await findRow(orm, PackingItems, { id: itemId })).toMatchObject({ owner_id: 1, is_private: 1 });
+  });
+
+  it("403 when a member makes another member's Common item private, while its owner still may", async () => {
+    await insertRow(orm, TripMembers, { trip: tripId, user: 2 });
+    const itemId = await insertItem(tripId, 'Tent', { owner_id: 1 });
+    const res = await request(server)
+      .put(`/api/trips/${tripId}/packing/${itemId}`)
+      .set('Cookie', sessionCookie(2))
+      .send({ is_private: true });
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ error: 'Only the owner can make an item private' });
+    expect(await findRow(orm, PackingItems, { id: itemId })).toMatchObject({ owner_id: 1, is_private: 0 });
+
+    const own = await request(server)
+      .put(`/api/trips/${tripId}/packing/${itemId}`)
+      .set('Cookie', sessionCookie(1))
+      .send({ is_private: true });
+    expect(own.status).toBe(200);
+    expect(await findRow(orm, PackingItems, { id: itemId })).toMatchObject({ owner_id: 1, is_private: 1 });
+  });
 });

@@ -26,7 +26,13 @@ describe('foreignBringers', () => {
 describe('refuseForeignHandover', () => {
   it('PACKING-HANDOVER-003: the owner, an unowned item and a Common item that stays Common may change hands', () => {
     expect(() => refuseForeignHandover({ is_private: 1, owner_id: 1 }, undefined, 2, 1)).not.toThrow();
-    expect(() => refuseForeignHandover({ is_private: 1, owner_id: null }, undefined, 2, 1)).not.toThrow();
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: 1 }, true, null, 1)).not.toThrow();
+    // An unowned item may be claimed, also while making it private, and passed on as a Common item.
+    expect(() => refuseForeignHandover({ is_private: 1, owner_id: null }, undefined, 1, 1)).not.toThrow();
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: null }, true, 1, 1)).not.toThrow();
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: null }, true, null, 1)).not.toThrow();
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: null }, undefined, 2, 1)).not.toThrow();
+    expect(() => refuseForeignHandover({ is_private: 1, owner_id: null }, false, 2, 1)).not.toThrow();
     expect(() => refuseForeignHandover({ is_private: 0, owner_id: 3 }, false, 2, 1)).not.toThrow();
     expect(() => refuseForeignHandover({ is_private: 1, owner_id: 3 }, true, null, 1)).not.toThrow();
   });
@@ -38,5 +44,22 @@ describe('refuseForeignHandover', () => {
     expect(() => refuseForeignHandover({ is_private: 0, owner_id: 3 }, true, 2, 1)).toThrow(
       'Only the owner can hand over a private item',
     );
+  });
+
+  it('PACKING-HANDOVER-005: an unowned item never lands restricted on someone else's list', () => {
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: null }, true, 2, 1)).toThrow(
+      'Only the owner can hand over a private item',
+    );
+    expect(() => refuseForeignHandover({ is_private: 1, owner_id: null }, undefined, 2, 1)).toThrow(
+      'Only the owner can hand over a private item',
+    );
+  });
+
+  it('PACKING-HANDOVER-006: only the owner may make their Common item private', () => {
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: 3 }, true, null, 1)).toThrow(
+      'Only the owner can make an item private',
+    );
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: 3 }, false, null, 1)).not.toThrow();
+    expect(() => refuseForeignHandover({ is_private: 0, owner_id: 3 }, undefined, null, 1)).not.toThrow();
   });
 });

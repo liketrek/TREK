@@ -35,10 +35,15 @@ export function foreignBringers(
   return [...new Set(others.flatMap((i) => (i.owner_id != null ? [i.owner_id] : [])))];
 }
 
+const handoverRefused = () => new DomainError(403, 'Only the owner can hand over a private item');
+
 /**
- * Refuses an update that hands a restricted item to someone else, or hands an item
- * over while making it restricted, unless the writer owns it (#3321). An unowned
- * legacy item has nobody to take it from, so the writer may claim and pass it on.
+ * Refuses an update that leaves an item restricted on someone else's list without
+ * its owner having a say (#3321). Only the owner may hand a restricted item over,
+ * make an item restricted while handing it over, or make their Common item
+ * restricted at all, the rule sharing holds too. An unowned legacy item has
+ * nobody to take it from, so the writer may claim it, but a restricted one only
+ * ever lands on the writer's own list.
  */
 export function refuseForeignHandover(
   item: ItemPrivacy,
@@ -46,6 +51,12 @@ export function refuseForeignHandover(
   newOwner: number | null,
   actingUserId: number | undefined,
 ): void {
-  if (newOwner == null || item.owner_id == null || item.owner_id === actingUserId) return;
-  if (item.is_private || makesPrivate) throw new DomainError(403, 'Only the owner can hand over a private item');
+  if (item.owner_id != null && item.owner_id === actingUserId) return;
+  if (item.owner_id == null) {
+    const endsRestricted = makesPrivate ?? !!item.is_private;
+    if (newOwner != null && newOwner !== actingUserId && endsRestricted) throw handoverRefused();
+    return;
+  }
+  if (newOwner != null && (item.is_private || makesPrivate)) throw handoverRefused();
+  if (!item.is_private && makesPrivate) throw new DomainError(403, 'Only the owner can make an item private');
 }

@@ -342,7 +342,8 @@ export class PackingService {
         return { invalidBag: true } as const;
       }
 
-      // Handing the item to another member (#3321): who sees a restricted item is its owner's call.
+      // Handing the item to another member or making it restricted (#3321): who sees a
+      // restricted item is its owner's call.
       const newOwner = bodyKeys.includes('owner_id') && data.owner_id != null && data.owner_id !== item.owner_id ? data.owner_id : null;
       refuseForeignHandover(item, data.is_private, newOwner, actingUserId);
       if (newOwner != null) await this.requireTripMember(tripId, newOwner);

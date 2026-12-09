@@ -215,7 +215,7 @@ export class PackingMcp {
         'Weight in grams, which feeds the bag fill bar; null clears it',
       ),
       is_private: packingUpdateItemRequestSchema.shape.is_private.describe(
-        "true takes the item off the common list and onto the caller's own",
+        "true takes the item off the common list and onto its owner's own list. Only the owner may do this, and an item nobody owns becomes the caller's",
       ),
       owner_id: packingUpdateItemRequestSchema.shape.owner_id.describe(
         "User ID of the trip member who brings the item from now on (ids come from list_trip_members). Only a private item's owner may hand it over, or make an item private while handing it over, and it then leaves the caller's list",
