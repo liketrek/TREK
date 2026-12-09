@@ -193,6 +193,27 @@ describe('useNotificationSettings', () => {
     expect(result.current.ntfyTokenIsSet).toBe(false);
   });
 
+  it('FE-COMP-NOTIFSETTINGS-013: a failed read-back after moving the ntfy server still reports the save and drops the token', async () => {
+    stubLoad({ ntfy_topic: 'a', ntfy_server: 'https://n.example', ntfy_token: MASKED });
+    vi.spyOn(settingsApi, 'setBulk').mockResolvedValue({});
+    const { result } = await loaded();
+    await waitFor(() => expect(result.current.ntfyTokenIsSet).toBe(true));
+
+    const get = vi.spyOn(settingsApi, 'get').mockRejectedValue(new Error('offline'));
+    act(() => result.current.setNtfyServer('https://other.example'));
+    await act(() => result.current.saveNtfySettings());
+    expect(get).toHaveBeenCalledOnce();
+    expect(toast.success).toHaveBeenCalledWith('settings.ntfyUrl.saved');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(result.current.ntfyTokenIsSet).toBe(false);
+    expect(result.current.ntfySaving).toBe(false);
+
+    // The moved server is now the saved one, so saving again reads nothing back.
+    get.mockClear();
+    await act(() => result.current.saveNtfySettings());
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('FE-COMP-NOTIFSETTINGS-009: clearing the token and testing a plugin channel', async () => {
     stubLoad({ ntfy_token: MASKED });
     vi.spyOn(settingsApi, 'set').mockResolvedValue({});

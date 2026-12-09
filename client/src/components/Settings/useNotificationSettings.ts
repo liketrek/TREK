@@ -211,27 +211,35 @@ export function useNotificationSettings({ skipMaskedToken = false }: Notificatio
 
   const saveNtfySettings = async () => {
     setNtfySaving(true);
+    const serverMoved = ntfyServer !== savedNtfyServer;
     try {
       await settingsApi.setBulk({
         ntfy_topic: ntfyTopic,
         ntfy_server: ntfyServer,
         ...(tokenToSend ? { ntfy_token: ntfyToken } : {}),
       });
-      if (tokenToSend) {
-        setNtfyTokenIsSet(true);
-      } else if (ntfyServer !== savedNtfyServer) {
-        // The server drops a stored token when the save moves it to another
-        // ntfy server, so ask what is stored now instead of guessing.
-        const { settings } = (await settingsApi.get()) as { settings?: Record<string, unknown> };
-        setNtfyTokenIsSet(settings?.ntfy_token === MASKED);
-      }
-      setSavedNtfyServer(ntfyServer);
-      toast.success(t('settings.ntfyUrl.saved'));
     } catch {
       toast.error(t('common.error'));
-    } finally {
       setNtfySaving(false);
+      return;
     }
+    setSavedNtfyServer(ntfyServer);
+    toast.success(t('settings.ntfyUrl.saved'));
+    if (tokenToSend) {
+      setNtfyTokenIsSet(true);
+    } else if (serverMoved) {
+      // The server drops a stored token when the save moves it to another
+      // ntfy server, so ask what is stored now instead of guessing. If that
+      // read fails, the save still went through, and a moved server without
+      // a new token means the stored one is gone.
+      try {
+        const { settings } = (await settingsApi.get()) as { settings?: Record<string, unknown> };
+        setNtfyTokenIsSet(settings?.ntfy_token === MASKED);
+      } catch {
+        setNtfyTokenIsSet(false);
+      }
+    }
+    setNtfySaving(false);
   };
 
   const clearNtfyToken = async () => {
