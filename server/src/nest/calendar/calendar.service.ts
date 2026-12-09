@@ -302,6 +302,18 @@ export class CalendarService {
       }
     }
 
+    // A transport's zone on each side: its endpoint's stored zone or position,
+    // else the zone the transport form keeps in the metadata for that side.
+    const metaZone = (
+      r: { id: number; metadata?: string | null },
+      key: 'departure_timezone' | 'arrival_timezone',
+    ): string | null => {
+      const zone = decodeJson(RESERVATION_METADATA, r.metadata, `reservation ${r.id}`)[key];
+      return typeof zone === 'string' && isValidTimeZone(zone) ? zone : null;
+    };
+    const endpointZone = (ep: { timezone?: string | null; lat: number; lng: number } | undefined): string | null =>
+      ep ? ep.timezone || resolveTimeZone(ep.lat, ep.lng) : null;
+
     // Build the DTSTART/DTEND lines for a reservation, or null when it has no
     // calendar-placeable time. Transports keep a per-side wall clock + IANA zone
     // on their endpoints, so consult a timed departure endpoint FIRST: transports
@@ -350,21 +362,22 @@ export class CalendarService {
         // Transport: departure endpoint zone drives DTSTART, arrival drives DTEND.
         // Prefer the stored IANA zone; fall back to the endpoint's coordinates.
         const last = ordered![ordered!.length - 1];
-        const startZone = first.timezone || resolveTimeZone(first.lat, first.lng);
+        const startZone = endpointZone(first) ?? metaZone(r, 'departure_timezone');
         const startWallClock = `${first.local_date}T${first.local_time}`;
         let out = dtLine('DTSTART', startWallClock, startZone);
         if (last !== first && isDate(last.local_date) && isTime(last.local_time)) {
-          const endZone = last.timezone || resolveTimeZone(last.lat, last.lng);
+          const endZone = endpointZone(last) ?? metaZone(r, 'arrival_timezone');
           out += dtLine('DTEND', `${last.local_date}T${last.local_time}`, endZone);
         } else if (r.reservation_end_time) {
           // No second timed endpoint, so the arrival side still lives in
           // reservation_end_time — a rental car imported with only a geocoded
           // pickup is the common shape. Taking the endpoint branch without this
           // would drop the DTEND the reservation_time branch used to emit and
-          // shrink a multi-day booking to a point. The departure zone is the
-          // best one on hand for that end too.
+          // shrink a multi-day booking to a point. The arrival zone the form
+          // kept, else the departure zone, is the best one on hand for that end.
           const endDt = fmtDateTime(r.reservation_end_time, startWallClock);
-          if (endDt.length >= 15) out += dtLine('DTEND', r.reservation_end_time, startZone, startWallClock);
+          const endZone = metaZone(r, 'arrival_timezone') ?? startZone;
+          if (endDt.length >= 15) out += dtLine('DTEND', r.reservation_end_time, endZone, startWallClock);
         }
         return out;
       }
@@ -374,11 +387,19 @@ export class CalendarService {
         if (!isDate(datePart)) return null; // time-only (relative "Day N" trips)
         if (r.reservation_time.includes('T')) {
           // Hotels/restaurants: the zone of the booking's place, else its stop's.
-          const zone = placeZoneOf(r);
+          // A transport timed only here still departs and arrives in the zones of
+          // its two ends, which its endpoints or metadata know (#3366).
+          const transport = isTransportReservationType(r.type);
+          const last = ordered?.[ordered.length - 1];
+          const zone =
+            (transport ? (endpointZone(first) ?? metaZone(r, 'departure_timezone')) : null) ?? placeZoneOf(r);
+          const endZone = transport
+            ? (endpointZone(last !== first ? last : undefined) ?? metaZone(r, 'arrival_timezone') ?? zone)
+            : zone;
           let out = dtLine('DTSTART', r.reservation_time, zone);
           if (r.reservation_end_time) {
             const endDt = fmtDateTime(r.reservation_end_time, r.reservation_time);
-            if (endDt.length >= 15) out += dtLine('DTEND', r.reservation_end_time, zone, r.reservation_time);
+            if (endDt.length >= 15) out += dtLine('DTEND', r.reservation_end_time, endZone, r.reservation_time);
           }
           return out;
         }
