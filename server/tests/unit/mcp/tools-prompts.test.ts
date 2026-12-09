@@ -685,9 +685,11 @@ describe('Prompt scopes', () => {
     const trip = createTrip(testDb, user.id, { title: 'Scoped Trip' });
 
     const client = await buildServer(user.id, { scopes: ['weather:read'] });
-    for (const name of TRIP_PROMPTS) {
-      await expect(client.getPrompt({ name, arguments: { tripId: String(trip.id) } })).rejects.toThrow();
-    }
+    await Promise.all(
+      TRIP_PROMPTS.map((name) =>
+        expect(client.getPrompt({ name, arguments: { tripId: String(trip.id) } })).rejects.toThrow()
+      )
+    );
   });
 
   it.each([

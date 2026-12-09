@@ -39,7 +39,12 @@ describe('vacayLegendMarks (#3354)', () => {
     const companyHolidays = [{ date: '2026-12-24', fraction: 0.5 }];
     expect(vacayLegendMarks(input({ companyHolidays }))).toEqual([]);
     expect(
-      vacayLegendMarks(input({ plan: { company_holidays_enabled: true }, companyHolidays: [{ date: '2026-12-24' }] }))
+      vacayLegendMarks(
+        input({
+          plan: { block_weekends: false, company_holidays_enabled: true },
+          companyHolidays: [{ date: '2026-12-24' }],
+        })
+      )
     ).toEqual([]);
   });
 
