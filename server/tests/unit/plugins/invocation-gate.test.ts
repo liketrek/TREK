@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 function track(gate: InvocationGate) {
   const started: string[] = [];
   const dropped: string[] = [];
-  const enter = (name: string, identity: number | null, nested = false) =>
+  const enter = (name: string, identity: number | null, nested = false, inside = false) =>
     gate.enter(
       identity,
       () => started.push(name),
       (reason) => dropped.push(`${name}: ${reason}`),
       nested,
+      inside,
     );
   return { started, dropped, enter };
 }
@@ -73,6 +74,33 @@ describe('InvocationGate', () => {
     enter('export', 7, true);
     enter('foreign', 8, true);
     expect(started).toEqual(['a', 'export']);
+  });
+
+  it('lets a call started inside a running invocation join it with no user or the same user only', () => {
+    const gate = new InvocationGate();
+    const { started, enter } = track(gate);
+    enter('route', 7);
+    enter('other', 8);
+    enter('channel', null, false, true);
+    enter('same', 7, false, true);
+    enter('foreign', 8, false, true);
+    expect(started).toEqual(['route', 'channel', 'same']);
+    gate.leave();
+    gate.leave();
+    expect(started).toEqual(['route', 'channel', 'same']); // 'same' is still in flight
+    gate.leave();
+    expect(started).toEqual(['route', 'channel', 'same', 'other', 'foreign']);
+  });
+
+  it('keeps the running identity when a call with no user joins it', () => {
+    const gate = new InvocationGate();
+    const { enter } = track(gate);
+    enter('route', 7);
+    enter('channel', null, false, true);
+    gate.leave(); // the route answered, the channel still runs
+    expect(gate.wouldWait(7)).toBe(false);
+    expect(gate.wouldWait(8)).toBe(true);
+    expect(gate.wouldWait(null)).toBe(true);
   });
 
   it('takes a waiter out of the queue when its timeout cancels it', () => {

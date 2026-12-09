@@ -1,5 +1,7 @@
 import { METHOD_PERMISSION } from '../protocol/envelope';
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 /**
  * Who an invocation acts for: a TREK user id, or null for one with no user (a public
  * route, a job, a scheduled task, an event, an erasure or export request).
@@ -29,6 +31,20 @@ const USER_FREE_METHODS: ReadonlySet<string> = new Set([
   'scheduler.set',
   'scheduler.cancel',
 ]);
+
+/** The plugin and invocation whose ctx call the host is handling in this async context. */
+const serving = new AsyncLocalStorage<{ pluginId: string; invocation: string }>();
+
+/** Run the host's handling of a ctx call that `pluginId`'s child made under `invocation`. */
+export function serveCall<T>(pluginId: string, invocation: unknown, run: () => T): T {
+  return typeof invocation === 'string' ? serving.run({ pluginId, invocation }, run) : run();
+}
+
+/** The invocation of `pluginId` whose ctx call the host is handling right now, if any. */
+export function servedInvocation(pluginId: string): string | undefined {
+  const call = serving.getStore();
+  return call?.pluginId === pluginId ? call.invocation : undefined;
+}
 
 /** Whether a grant unlocks a ctx method that runs as the acting user of its call. */
 export function grantsActAsUser(granted: ReadonlySet<string>): boolean {
@@ -61,6 +77,13 @@ export function grantsActAsUser(granted: ReadonlySet<string>): boolean {
  * the caller is itself serving an invocation) joins the running identity even when
  * others wait, because its caller holds a slot until it answers and queueing it
  * behind a waiter would stall both until their timeouts.
+ *
+ * The same goes for an invocation the host starts while it serves a ctx call of one
+ * in flight (`inside`): ctx.notify.send awaits the plugin's own notification channel,
+ * and a ctx write fires the core events the plugin subscribes to. Such an invocation
+ * joins when it acts for the running identity or for no user, since the caller holds
+ * its slot until it is done, and an invocation with no user only runs beside the
+ * invocations of the user who started it.
  */
 export class InvocationGate {
   private identity: Identity = null;
@@ -70,8 +93,9 @@ export class InvocationGate {
   constructor(private readonly enabled = true) {}
 
   /** True when an invocation for `identity` would have to wait if it entered now. */
-  wouldWait(identity: Identity, nested = false): boolean {
+  wouldWait(identity: Identity, nested = false, inside = false): boolean {
     if (!this.enabled || this.inFlight === 0) return false;
+    if (inside && (identity === null || identity === this.identity)) return false;
     return this.identity !== identity || (!nested && this.queue.length > 0);
   }
 
@@ -80,10 +104,17 @@ export class InvocationGate {
    * start; `drop` runs instead when the process goes away while it waits. Returns
    * a function that takes a still waiting invocation out of the queue (its timeout).
    */
-  enter(identity: Identity, admit: () => void, drop: (reason: string) => void, nested = false): () => void {
-    if (!this.wouldWait(identity, nested)) {
+  enter(
+    identity: Identity,
+    admit: () => void,
+    drop: (reason: string) => void,
+    nested = false,
+    inside = false,
+  ): () => void {
+    if (!this.wouldWait(identity, nested, inside)) {
       if (this.enabled) {
-        this.identity = identity;
+        // One that joins keeps the running identity, even when it has no user itself.
+        if (this.inFlight === 0) this.identity = identity;
         this.inFlight += 1;
       }
       admit();

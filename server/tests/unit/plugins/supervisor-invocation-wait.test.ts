@@ -3,13 +3,24 @@
  * an invocation for another identity is not sent until the process is free, its
  * timeout still runs while it waits, a send that throws frees its slot, a child that
  * exits fails whatever is still waiting, and two plugins calling each other's exports
- * for different users fail at once instead of after both timeouts.
+ * for different users fail at once instead of after both timeouts. A call the host
+ * starts while serving a ctx call of the plugin joins the invocation that made it.
  */
 import type { PluginRpcHost } from '../../../src/nest/plugins/host/rpc-host';
-import { InvocationGate } from '../../../src/nest/plugins/supervisor/invocation-gate';
+import { InvocationGate, serveCall } from '../../../src/nest/plugins/supervisor/invocation-gate';
 import { PluginSupervisor } from '../../../src/nest/plugins/supervisor/plugin-supervisor';
+import { createTestOrm, type TestOrm } from '../../helpers/test-orm';
 
-import { describe, expect, it, vi } from 'vitest';
+import Database from 'better-sqlite3';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+interface Frame {
+  k: string;
+  id: string;
+  ok?: boolean;
+  result?: unknown;
+  params: { _inv: string };
+}
 
 interface Internals {
   running: Map<string, unknown>;
@@ -17,8 +28,28 @@ interface Internals {
   onExit(sup: unknown, code: number | null, signal: string | null): void;
 }
 
-function standUp(send: (msg: { id: string; params: { _inv: string } }) => void) {
-  const s = new PluginSupervisor(() => ({ dispose: vi.fn() }) as unknown as PluginRpcHost);
+type Dispatch = (req: { id: string }) => Promise<unknown>;
+
+// The one case that dispatches a ctx call through onMessage needs an ORM to open its
+// request context, although nothing it runs reaches a repository.
+const ormDb = new Database(':memory:');
+let ormHandle: TestOrm;
+beforeAll(async () => {
+  ormHandle = await createTestOrm(ormDb);
+});
+afterAll(async () => {
+  await ormHandle.close();
+  ormDb.close();
+});
+
+function standUp(send: (msg: Frame) => void, dispatch?: Dispatch) {
+  const logs: string[] = [];
+  const s = new PluginSupervisor(
+    () => ({ dispose: vi.fn() }) as unknown as PluginRpcHost,
+    { onLog: (_id, _level, msg) => logs.push(msg) },
+    {},
+    () => ormHandle.orm,
+  );
   const internals = s as unknown as Internals;
   const sup = {
     id: 'p',
@@ -29,11 +60,12 @@ function standUp(send: (msg: { id: string; params: { _inv: string } }) => void) 
     pending: new Map(),
     invocations: new Map(),
     gate: new InvocationGate(),
-    rpcHost: { dispose: vi.fn() },
+    rpcHost: { dispose: vi.fn(), dispatch },
+    rpcLimiter: { tryAcquire: () => true, release: () => {} },
   };
   internals.running.set('p', sup);
   const answer = (id: string) => internals.onMessage(sup, { k: 'res', id, ok: true, result: id });
-  return { s, sup, internals, answer };
+  return { s, sup, internals, answer, logs };
 }
 
 describe('PluginSupervisor.invoke at the invocation gate', () => {
@@ -141,5 +173,54 @@ describe('PluginSupervisor.invoke at the invocation gate', () => {
     // Once b's export stopped waiting, p may call b again (it waits, it is not refused).
     const again = s.invoke('b', 'invoke.export', {}, { actingUserId: 7, callerId: 'p', timeoutMs: 20 });
     await expect(again).rejects.toThrow('plugin invoke timed out');
+  });
+  it('lets a call the host starts while serving a ctx call join the invocation that made it', async () => {
+    const sent: string[] = [];
+    const { s, answer } = standUp((msg) => sent.push(msg.id));
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 8 }).catch(() => {});
+    // ctx.notify.send of user 7's route, delivered to the plugin's own channel (no user).
+    const channel = serveCall('p', sent[0], () => s.invoke('p', 'invoke.hook', {}, { timeoutMs: 8000 }));
+    expect(sent).toHaveLength(2);
+    await answer(sent[1]);
+    await expect(channel).resolves.toBe(sent[1]);
+  });
+
+  it('keeps waiting a call started for another plugin, for another user or after the invocation answered', () => {
+    const sent: string[] = [];
+    const { s } = standUp((msg) => sent.push(msg.id));
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    const later = (pluginId: string, inv: string, actingUserId?: number) =>
+      serveCall(pluginId, inv, () => s.invoke('p', 'invoke.hook', {}, { actingUserId, timeoutMs: 20 })).catch(() => {});
+    void later('q', sent[0]);
+    void later('p', sent[0], 8);
+    void later('p', 'answered');
+    expect(sent).toHaveLength(1);
+  });
+
+  it('delivers to the plugin its own notification while a ctx call of a signed-in route awaits it', async () => {
+    const frames: Frame[] = [];
+    let s: PluginSupervisor | undefined;
+    // notify.send: the host hands the message to the plugin's own channel and waits for it.
+    const dispatch: Dispatch = async (req) => ({
+      k: 'res',
+      id: req.id,
+      ok: true,
+      result: await s?.invoke('p', 'invoke.hook', {}, { timeoutMs: 8000 }),
+    });
+    const stood = standUp((msg) => frames.push(msg), dispatch);
+    s = stood.s;
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 7 });
+    void s.invoke('p', 'invoke.route', {}, { actingUserId: 8 }).catch(() => {});
+    const call = stood.internals.onMessage(stood.sup, {
+      k: 'req',
+      id: 'notify-1',
+      method: 'notify.send',
+      params: { _inv: frames[0].id },
+    });
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+    await stood.answer(frames[1].id);
+    await call;
+    expect(frames[2]).toMatchObject({ k: 'res', id: 'notify-1', ok: true, result: frames[1].id });
   });
 });
