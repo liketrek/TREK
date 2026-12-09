@@ -946,20 +946,20 @@ export class TripsRepository extends TrekRepository<Trips> {
   }
 
   /**
-   * AT42 (`AtlasService#getTravelStats`) — `SELECT COUNT(DISTINCT t.id) as
-   * trips, COUNT(DISTINCT d.id) as days FROM trips t LEFT JOIN days d ON
-   * d.trip_id = t.id LEFT JOIN trip_members tm ON t.id = tm.trip_id WHERE
-   * (t.user_id = ? OR tm.user_id = ?)`. Archived trips still count (the
-   * legacy statement's own doc comment, `atlas.service.ts:1049-1051`) — no
-   * `is_archived` filter here, on purpose.
+   * AT42 (`AtlasService#getTravelStats`): trips that have started and their days up to today, owned or
+   * shared, archived ones included, so planned trips and ideas add nothing yet (#3363).
    */
-  async countTripsAndDaysForUser(user_id: number): Promise<{ trips: number; days: number }> {
+  async countTripsAndDaysForUser(user_id: number, today: string): Promise<{ trips: number; days: number }> {
     const row = await this.kysely<CountTripsAndDaysKyselyDB>()
       .selectFrom('trips as t')
       .leftJoin('days as d', 'd.trip_id', 't.id')
       .leftJoin('trip_members as tm', 'tm.trip_id', 't.id')
-      .select((eb) => [eb.fn.count<number>('t.id').distinct().as('trips'), eb.fn.count<number>('d.id').distinct().as('days')])
+      .select((eb) => [
+        eb.fn.count<number>('t.id').distinct().as('trips'),
+        eb.fn.count<number>(eb.case().when('d.date', '<=', today).then(eb.ref('d.id')).end()).distinct().as('days'),
+      ])
       .where((eb) => eb.or([eb('t.user_id', '=', user_id), eb('tm.user_id', '=', user_id)]))
+      .where((eb) => eb(eb.fn.coalesce('t.start_date', 't.end_date'), '<=', today))
       .executeTakeFirst();
     return { trips: Number(row?.trips ?? 0), days: Number(row?.days ?? 0) };
   }

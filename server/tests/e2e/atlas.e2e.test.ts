@@ -439,7 +439,9 @@ describe('Atlas e2e (real auth guard + real service + temp SQLite)', () => {
       const res = await request(server).get('/api/v1/stats').set('Authorization', `Bearer ${key}`);
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({
-        total_trips: 3,
+        // The booked trip has not started, so it adds neither a trip nor days (#3363).
+        total_trips: 2,
+        total_days: 22,
         total_countries: 1,
         total_places: 1,
         last_trip: { title: 'Recent', country: 'IT', countries: ['IT'] },

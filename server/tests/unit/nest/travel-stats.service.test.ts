@@ -662,3 +662,64 @@ describe('Atlas page and passport card count the same places and cities (#3137)'
     expect((await atlas.stats(user.id)).stats.totalCities).toBe(3);
   });
 });
+
+/**
+ * Trips, days and distance flown are travel history, so a trip counts only once it
+ * has started, like the visited countries beside them (#1048). A booked trip and an
+ * idea without dates added to all three before (#3363).
+ */
+describe('travel figures count only trips that have started (#3363)', () => {
+  const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+  async function flight(tripId: number, from: [number, number], to: [number, number]) {
+    const orm = await sharedTestOrm(testDb);
+    const reservation = createReservation(testDb, tripId, { type: 'flight', title: 'Flight' });
+    await makeReservationEndpoint(orm, reservation.id, {
+      role: 'from',
+      sequence: 0,
+      name: 'From',
+      lat: from[0],
+      lng: from[1],
+    });
+    await makeReservationEndpoint(orm, reservation.id, { role: 'to', sequence: 1, name: 'To', lat: to[0], lng: to[1] });
+  }
+
+  it('AUTH-DB-132: a planned trip and an idea add no trips, days or distance', async () => {
+    const { user } = createUser(testDb);
+    const planned = createTrip(testDb, user.id, { title: 'Booked', start_date: day(30), end_date: day(34) });
+    const idea = createTrip(testDb, user.id, { title: 'Some day' });
+    await flight(planned.id, [41.8003, 12.2389], [40.6413, -73.7781]);
+    await flight(idea.id, [19.4363, -99.0721], [40.6413, -73.7781]);
+
+    const travel = await atlas.getTravelStats(user.id);
+    expect(travel.totalTrips).toBe(0);
+    expect(travel.totalDays).toBe(0);
+    expect(travel.totalDistanceKm).toBe(0);
+  });
+
+  it('AUTH-DB-133: a past trip counts in full and a trip under way with the days so far', async () => {
+    const { user } = createUser(testDb);
+    const past = createTrip(testDb, user.id, { title: 'Rome', start_date: day(-40), end_date: day(-38) });
+    createTrip(testDb, user.id, { title: 'Under way', start_date: day(-1), end_date: day(3) });
+    createTrip(testDb, user.id, { title: 'Booked', start_date: day(30), end_date: day(34) });
+    await flight(past.id, [41.8003, 12.2389], [40.6413, -73.7781]);
+
+    const travel = await atlas.getTravelStats(user.id);
+    expect(travel.totalTrips).toBe(2);
+    expect(travel.totalDays).toBe(5);
+    expect(travel.totalDistanceKm).toBeGreaterThan(6000);
+  });
+
+  it('AUTH-DB-134: the Atlas page trips and days leave out planned trips and ideas and count a trip under way up to today (#3363)', async () => {
+    const { user } = createUser(testDb);
+    createTrip(testDb, user.id, { title: 'Past', start_date: day(-40), end_date: day(-38) });
+    createTrip(testDb, user.id, { title: 'Under way', start_date: day(-1), end_date: day(3) });
+    createTrip(testDb, user.id, { title: 'Booked', start_date: day(30), end_date: day(34) });
+    createTrip(testDb, user.id, { title: 'Some day' });
+
+    const stats = await atlas.stats(user.id);
+
+    expect(stats.stats.totalTrips).toBe(2);
+    expect(stats.stats.totalDays).toBe(5);
+  });
+});

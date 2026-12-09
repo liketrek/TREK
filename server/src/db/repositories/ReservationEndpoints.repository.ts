@@ -250,10 +250,14 @@ export class ReservationEndpointsRepository extends TrekRepository<ReservationEn
    * trip_members tm ON tm.trip_id = t.id AND tm.user_id = ? WHERE
    * (t.user_id = ? OR tm.user_id IS NOT NULL) AND r.type = 'flight' AND
    * r.status != 'cancelled' AND ${TRAVELER_OWNS} ORDER BY re.reservation_id,
-   * re.sequence`. The haversine summing across ordered legs stays in the
-   * SERVICE (unchanged JS).
+   * re.sequence`, limited to trips that have started, like AT45, so a planned
+   * trip or an idea without dates adds no distance flown yet (#3363). The
+   * haversine summing across ordered legs stays in the SERVICE (unchanged JS).
    */
-  async listOwnedFlightLegsForUser(userId: number): Promise<{ reservation_id: number; lat: number; lng: number }[]> {
+  async listOwnedFlightLegsForUser(
+    userId: number,
+    today: string,
+  ): Promise<{ reservation_id: number; lat: number; lng: number }[]> {
     return await this.kysely<TravelerOwnedEndpointsWithTripsKyselyDB>()
       .selectFrom('reservation_endpoints as re')
       .innerJoin('reservations as r', 'r.id', 're.reservation_id')
@@ -263,6 +267,7 @@ export class ReservationEndpointsRepository extends TrekRepository<ReservationEn
       .where((eb) => eb.or([eb('t.user_id', '=', userId), eb('tm.user_id', 'is not', null)]))
       .where('r.type', '=', 'flight')
       .where('r.status', '!=', 'cancelled')
+      .where((eb) => eb(eb.fn.coalesce('t.start_date', 't.end_date'), '<=', today))
       .where((eb) => travelerOwnsExpr(eb, userId))
       .orderBy('re.reservation_id', 'asc')
       .orderBy('re.sequence', 'asc')

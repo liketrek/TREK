@@ -1188,36 +1188,47 @@ describe('TripsRepository.listIdTitleOrderedByTitle (Plan 4 Task 1, RI2)', () =>
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('TripsRepository.countTripsAndDaysForUser (AT42, AtlasService#getTravelStats)', () => {
+  const TODAY = '2026-06-15';
+
   it('TRIPREPO-066: matches the legacy COUNT(DISTINCT) statement, owner and member trips, archived trips still counted', async () => {
     const { user: owner } = createUser(testDb);
     const { user: member } = createUser(testDb);
     const { user: stranger } = createUser(testDb);
-    const tripA = createTrip(testDb, owner.id);
-    createDay(testDb, tripA.id);
-    createDay(testDb, tripA.id);
-    const tripB = createTrip(testDb, owner.id); // archived, still counts
+    const tripA = createTrip(testDb, owner.id, { start_date: '2026-05-01', end_date: '2026-05-02' });
+    const tripB = createTrip(testDb, owner.id, { start_date: '2026-04-01', end_date: '2026-04-01' }); // archived, still counts
     await setTrip(tripB.id, { is_archived: 1 });
-    createDay(testDb, tripB.id);
     addTripMember(testDb, tripA.id, member.id);
 
     // test-sql-allow: the legacy statement is the oracle the repository read is held to.
     const legacy = testDb
       .prepare(
         `
-      SELECT COUNT(DISTINCT t.id) as trips, COUNT(DISTINCT d.id) as days
+      SELECT COUNT(DISTINCT t.id) as trips, COUNT(DISTINCT CASE WHEN d.date <= ? THEN d.id END) as days
       FROM trips t LEFT JOIN days d ON d.trip_id = t.id LEFT JOIN trip_members tm ON t.id = tm.trip_id
-      WHERE (t.user_id = ? OR tm.user_id = ?)`,
+      WHERE (t.user_id = ? OR tm.user_id = ?) AND COALESCE(t.start_date, t.end_date) <= ?`,
       )
-      .get(owner.id, owner.id) as { trips: number; days: number };
+      .get(TODAY, owner.id, owner.id, TODAY) as { trips: number; days: number };
 
-    const typedOwner = await trips.countTripsAndDaysForUser(owner.id);
+    const typedOwner = await trips.countTripsAndDaysForUser(owner.id, TODAY);
     expect(typedOwner).toEqual(legacy);
     expect(typedOwner).toEqual({ trips: 2, days: 3 });
 
-    const typedMember = await trips.countTripsAndDaysForUser(member.id);
+    const typedMember = await trips.countTripsAndDaysForUser(member.id, TODAY);
     expect(typedMember).toEqual({ trips: 1, days: 2 });
 
-    expect(await trips.countTripsAndDaysForUser(stranger.id)).toEqual({ trips: 0, days: 0 });
+    expect(await trips.countTripsAndDaysForUser(stranger.id, TODAY)).toEqual({ trips: 0, days: 0 });
+  });
+
+  it('TRIPREPO-069: leaves out planned trips and ideas, and counts a trip under way up to today (#3363)', async () => {
+    const { user } = createUser(testDb);
+    createTrip(testDb, user.id, { start_date: '2026-05-01', end_date: '2026-05-03' }); // past: 1 trip, 3 days
+    createTrip(testDb, user.id, { start_date: '2026-06-14', end_date: '2026-06-18' }); // under way: 1 trip, 2 days so far
+    createTrip(testDb, user.id, { start_date: '2026-07-01', end_date: '2026-07-10' }); // planned: nothing yet
+    const idea = createTrip(testDb, user.id); // an idea without dates: nothing
+    createDay(testDb, idea.id);
+    createDay(testDb, idea.id);
+
+    expect(await trips.countTripsAndDaysForUser(user.id, TODAY)).toEqual({ trips: 2, days: 5 });
   });
 });
 

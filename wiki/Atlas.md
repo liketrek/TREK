@@ -89,10 +89,10 @@ The numbers bar at the bottom shows the headline figures; the **Stats** tab of t
 - **Countries visited**: total number of distinct countries you have actually been to, with the share of the world. Countries from upcoming trips are counted separately and shown next to this number.
 - **Continent breakdown**: number of countries visited per continent (Europe, Asia, North America, South America, Africa, Oceania). Antarctica joins the row once you have been.
 - **Regions**: the number of sub-national regions (states, provinces) you have visited.
-- **Trips**: total number of trips across all time.
+- **Trips**: total number of trips you have been on; a trip counts once it has started, so upcoming trips and ideas without dates are left out.
 - **Places**: total number of individual places logged in trips.
 - **Cities**: total number of distinct cities visited, derived from the addresses of your places. TREK drops the last comma-separated part (the country), then walks back through the remaining parts and takes the first one that is still non-empty once digits, hyphens and postal marks are stripped, lower-cased so spelling variants collapse into a single entry. This is a heuristic over a formatted address string rather than a lookup, so the figure is approximate: a short address such as `Osteria Francescana, Italy` leaves nothing but the place's own name, and an address whose administrative tail ends on a state or prefecture (`…, Shibuya, Tokyo, 150-0002, Japan`) counts that region rather than the city.
-- **Travel days**: total days spent travelling.
+- **Travel days**: total days spent travelling, up to today for a trip under way.
 - **Travel streak**: number of consecutive years in which you have taken at least one trip.
 - **Trips this year**: number of trips in the current calendar year.
 - **Next trip**: your next trip with the days left, which opens it.

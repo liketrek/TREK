@@ -49,9 +49,11 @@ Under the spotlight card on desktop, a row of four tiles sums up all your trips:
 | Tile | What it shows |
 |---|---|
 | **Atlas · Countries visited** | The number of countries found in the places and transports of your trips, of 195, with the flags of the countries you visited most recently first; a country you only marked by hand in Atlas comes after those. A country you removed in [Atlas](Atlas) stays removed here. |
-| **Trips total** | How many trips you have, and how many places are mapped on them. |
-| **Days traveled** | The days across all trips. |
-| **Distance flown** | The distance of your flights, and what that comes to in trips around the equator. |
+| **Trips total** | How many trips you have been on, and how many places are mapped across all your trips. |
+| **Days traveled** | The days of those trips up to today. |
+| **Distance flown** | The distance of the flights on those trips, and what that comes to in trips around the equator. |
+
+Trips, days and distance count a trip once it has started, the same as the countries: a trip booked for later and an idea without dates join the figures when they begin.
 
 Each tile is switched on or off under **Settings → Appearance → Dashboard widgets**, in the **Below the hero** group; see [Dashboard-Widgets](Dashboard-Widgets#showing-and-hiding-widgets). When all four are off the row disappears.
 

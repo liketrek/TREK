@@ -59,6 +59,7 @@ const AT45 = `
       AND COALESCE(t.start_date, t.end_date) <= date('now')
       AND ${TRAVELER_OWNS}`;
 
+// AT46 counts only trips that have started since #3363, like AT45.
 const AT46 = `
       SELECT re.reservation_id, re.lat, re.lng
       FROM reservation_endpoints re
@@ -68,6 +69,7 @@ const AT46 = `
       WHERE (t.user_id = ? OR tm.user_id IS NOT NULL)
         AND r.type = 'flight'
         AND r.status != 'cancelled'
+        AND COALESCE(t.start_date, t.end_date) <= date('now')
         AND ${TRAVELER_OWNS}
       ORDER BY re.reservation_id, re.sequence`;
 
@@ -170,7 +172,7 @@ describe('TRAVELER_OWNS consumers: repository vs legacy raw SQL, full rows', () 
     for (const u of users) {
       // test-sql-allow: the legacy statement is the oracle the repository read is held to.
       const legacy = db.prepare(AT46).all(u, u, u);
-      expect(await repo.listOwnedFlightLegsForUser(u)).toEqual(legacy);
+      expect(await repo.listOwnedFlightLegsForUser(u, todayUtc())).toEqual(legacy);
     }
   });
 

@@ -372,9 +372,9 @@ export class AtlasService {
 
     let totalDays = 0;
     for (const trip of trips) {
-      if (trip.start_date && trip.end_date) {
+      if (tripStatus.get(trip.id) === 'visited' && trip.start_date && trip.end_date) {
         const start = new Date(trip.start_date);
-        const end = new Date(trip.end_date);
+        const end = new Date(trip.end_date < now ? trip.end_date : now);
         const diff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
         if (diff > 0) totalDays += diff;
       }
@@ -552,7 +552,7 @@ export class AtlasService {
           }))
         : countries,
       stats: {
-        totalTrips: trips.length,
+        totalTrips: trips.filter((t) => tripStatus.get(t.id) === 'visited').length,
         totalPlaces: footprint.totalPlaces,
         totalCountries: visited.length,
         totalCountriesPlanned: planned.length,
@@ -1055,7 +1055,7 @@ export class AtlasService {
     // Archived trips still count here, matching the places, countries and flight
     // distance widgets (which never filtered on is_archived) so the dashboard stats
     // stay consistent — archiving a trip no longer zeroes out trips/days.
-    const tripStats = await this.trips.countTripsAndDaysForUser(userId); // AT42
+    const tripStats = await this.trips.countTripsAndDaysForUser(userId, today); // AT42
 
     // Visited countries: the ones the user marked by hand, plus the countries of
     // their places, resolved the way the Atlas map resolves them (#2875). Each
@@ -1104,7 +1104,7 @@ export class AtlasService {
       totalTrips: tripStats.trips || 0,
       totalDays: tripStats.days || 0,
       totalPlaces,
-      totalDistanceKm: await this.flightDistanceKm(userId),
+      totalDistanceKm: await this.flightDistanceKm(userId, today),
     };
   }
 
@@ -1133,8 +1133,8 @@ export class AtlasService {
    * `ReservationEndpointsRepository`'s AT6/AT45/AT46 methods — not
    * re-derived here.
    */
-  private async flightDistanceKm(userId: number): Promise<number> {
-    const rows = await this.reservationEndpoints.listOwnedFlightLegsForUser(userId); // AT46, TRAVELER_OWNS (#1966)
+  private async flightDistanceKm(userId: number, today: string): Promise<number> {
+    const rows = await this.reservationEndpoints.listOwnedFlightLegsForUser(userId, today); // AT46 (#1966)
 
     let total = 0;
     let prev: { id: number; lat: number; lng: number } | null = null;
