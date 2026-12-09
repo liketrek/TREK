@@ -28,10 +28,17 @@ export const OWNER_ONLY_STAGED_FILE_MODE = 0o600;
  * Create `dir` (and any missing parents) and make it owner-only. The chmod
  * also tightens a directory an older release left behind with the default
  * mode, and covers a umask that would have stripped bits from mkdir's mode.
+ * A filesystem without modes (vfat, a locked bind mount) refuses the chmod;
+ * that only warns, so it never stops a boot or a restore.
  */
 export function ensureOwnerOnlyDir(dir: string): string {
   fs.mkdirSync(dir, { recursive: true, mode: OWNER_ONLY_DIR_MODE });
-  fs.chmodSync(dir, OWNER_ONLY_DIR_MODE);
+  try {
+    fs.chmodSync(dir, OWNER_ONLY_DIR_MODE);
+  } catch (err) {
+    const reason = (err as NodeJS.ErrnoException).code ?? String(err);
+    console.warn(`[backup] could not make ${dir} owner-only (${reason}); it keeps its current mode`);
+  }
   return dir;
 }
 

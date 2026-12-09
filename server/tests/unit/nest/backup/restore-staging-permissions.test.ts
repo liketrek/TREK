@@ -4,7 +4,7 @@ import archiver from 'archiver';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
  * A restore unpacks the whole database and the encryption key next to the live
@@ -63,5 +63,29 @@ describe.skipIf(process.platform === 'win32')('restore staging permissions', () 
 
     expect(ensureOwnerOnlyDir(open)).toBe(open);
     expect(modeOf(open)).toBe(0o700);
+  });
+});
+
+describe('ensureOwnerOnlyDir on a filesystem without modes', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trek-restore-nomodes-'));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each(['EPERM', 'ENOTSUP'])('only warns when the chmod fails with %s', (code) => {
+    vi.spyOn(fs, 'chmodSync').mockImplementation(() => {
+      throw Object.assign(new Error(code), { code });
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const target = path.join(dir, 'staging');
+
+    expect(ensureOwnerOnlyDir(target)).toBe(target);
+    expect(fs.statSync(target).isDirectory()).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(code));
   });
 });
