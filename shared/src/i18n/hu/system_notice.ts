@@ -56,21 +56,22 @@ const system_notice: TranslationStrings = {
   'system_notice.v3014_whitespace_collision.body':
     'A 3.0.14-es frissítés egy vagy több felhasználónév- vagy e-mail-ütközést észlelt, amelyeket a tárolt értékek elején vagy végén lévő szóközök okoztak. Az érintett fiókok automatikusan át lettek nevezve. Ellenőrizze a szervernaplókat a **[migration] WHITESPACE COLLISION** kezdetű soroknál a felülvizsgálatot igénylő fiókok azonosításához.',
   'system_notice.release_notes.eyebrow': 'Frissítés telepítve',
-  'system_notice.release_notes.headline': 'Kevesebb gépelés, több utazás.',
+  'system_notice.release_notes.headline': 'A helyeid, a világod, a történeteid.',
   'system_notice.release_notes.intro':
-    'A továbbított foglalási e-mailek az utazásodba kerülnek, a TREK élőben követi a járataidat, az utazás PDF-je pedig vadonatúj.',
+    'A gyűjteményekből Helyeim lett, az utazásaid egy földgömbön forognak, az útinaplóid pedig most már olvasókra is találhatnak.',
   'system_notice.release_notes.features_label': 'A fő újdonságok',
   'system_notice.release_notes.features_aside': 'És ez még nem minden',
-  'system_notice.release_notes.feature_mail_title': 'A foglalási e-mailek az utazásodba kerülnek',
-  'system_notice.release_notes.feature_mail_body':
-    'Továbbíts egy visszaigazolást, és a TREK a megfelelő utazáshoz adja a foglalást.',
-  'system_notice.release_notes.feature_flight_title': 'Élő járatinfó, ingyen',
-  'system_notice.release_notes.feature_flight_body': 'Állapot, késések és a gép a térképen, API-kulcs nélkül.',
-  'system_notice.release_notes.feature_pdf_title': 'Új utazás-PDF',
-  'system_notice.release_notes.feature_pdf_body':
-    'Az útvonalad, minden nap és az összes foglalásod, nyomtatásra készen.',
+  'system_notice.release_notes.feature_places_title': 'Minden hely egy könyvtárban',
+  'system_notice.release_notes.feature_places_body':
+    'Helyek az összes utazásodból és listádból, jegyzetekkel, látogatásokkal és fotókkal. A duplikátumok visszavonható módon egyesülnek.',
+  'system_notice.release_notes.feature_atlas_title': 'Az Atlaszod egy 3D földgömbön',
+  'system_notice.release_notes.feature_atlas_body':
+    'Repülőútvonalak a foglalásaidból, régiók, jelvények és egy idővonal arról, hol jártál.',
+  'system_notice.release_notes.feature_journey_title': 'Útinaplók az olvasóidnak',
+  'system_notice.release_notes.feature_journey_body':
+    'Nyilvános linkek jelszóval és lejárattal, megtekintésszámláló és vendéghozzászólások.',
   'system_notice.release_notes.footnote':
-    'Ezen túl PostgreSQL, utazásonkénti bővítmények, címkék a helyeken és sok apróbb változtatás.',
+    'Ezen túl MapLibre térképek, PostgreSQL 19, megújult alkalmazás telefonon és asztali gépen, valamint 19 biztonsági javítás.',
   'system_notice.release_notes.notes_label': 'Kiadási jegyzetek',
   'system_notice.release_notes.note_eyebrow': 'Egy szó a fejlesztőtől',
   'system_notice.release_notes.note_title': 'Miattad építem tovább a TREK-et.',

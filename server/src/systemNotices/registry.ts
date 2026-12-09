@@ -59,7 +59,7 @@ export const SYSTEM_NOTICES: SystemNotice[] = [
     titleKey: 'system_notice.release_notes.headline',
     bodyKey: 'system_notice.release_notes.intro',
     release: {
-      version: '5.2.2',
+      version: '5.3.0',
       eyebrowKey: 'system_notice.release_notes.eyebrow',
       headlineKey: 'system_notice.release_notes.headline',
       introKey: 'system_notice.release_notes.intro',
@@ -67,22 +67,22 @@ export const SYSTEM_NOTICES: SystemNotice[] = [
       featuresAsideKey: 'system_notice.release_notes.features_aside',
       features: [
         {
-          iconName: 'Mail',
-          visual: 'mail',
-          titleKey: 'system_notice.release_notes.feature_mail_title',
-          bodyKey: 'system_notice.release_notes.feature_mail_body',
+          iconName: 'MapPin',
+          visual: 'places',
+          titleKey: 'system_notice.release_notes.feature_places_title',
+          bodyKey: 'system_notice.release_notes.feature_places_body',
         },
         {
-          iconName: 'Plane',
-          visual: 'flight',
-          titleKey: 'system_notice.release_notes.feature_flight_title',
-          bodyKey: 'system_notice.release_notes.feature_flight_body',
+          iconName: 'Globe',
+          visual: 'globe',
+          titleKey: 'system_notice.release_notes.feature_atlas_title',
+          bodyKey: 'system_notice.release_notes.feature_atlas_body',
         },
         {
-          iconName: 'FileText',
-          visual: 'pdf',
-          titleKey: 'system_notice.release_notes.feature_pdf_title',
-          bodyKey: 'system_notice.release_notes.feature_pdf_body',
+          iconName: 'BookOpen',
+          visual: 'journey',
+          titleKey: 'system_notice.release_notes.feature_journey_title',
+          bodyKey: 'system_notice.release_notes.feature_journey_body',
         },
       ],
       footnoteKey: 'system_notice.release_notes.footnote',
@@ -91,7 +91,7 @@ export const SYSTEM_NOTICES: SystemNotice[] = [
       },
       notes: {
         labelKey: 'system_notice.release_notes.notes_label',
-        href: 'https://github.com/liketrek/TREK/releases/tag/v5.2.1',
+        href: 'https://github.com/liketrek/TREK/releases/tag/v5.3.0',
       },
       note: {
         eyebrowKey: 'system_notice.release_notes.note_eyebrow',

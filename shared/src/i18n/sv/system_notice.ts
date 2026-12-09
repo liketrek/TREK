@@ -57,20 +57,22 @@ const system_notice: TranslationStrings = {
   'system_notice.pager.position': 'Meddlenade {current} av {total}',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Uppdatering klar',
-  'system_notice.release_notes.headline': 'Mindre knappande, mer resande.',
+  'system_notice.release_notes.headline': 'Dina platser, din värld, dina berättelser.',
   'system_notice.release_notes.intro':
-    'Bokningsmejl som du vidarebefordrar hamnar i din resa, TREK följer dina flyg live och resans PDF är helt ny.',
+    'Samlingar blev Platser, dina resor snurrar på en jordglob och dina resedagböcker kan nu hitta läsare.',
   'system_notice.release_notes.features_label': 'Höjdpunkterna',
   'system_notice.release_notes.features_aside': 'Långt ifrån allt',
-  'system_notice.release_notes.feature_mail_title': 'Bokningsmejl hamnar i din resa',
-  'system_notice.release_notes.feature_mail_body':
-    'Vidarebefordra en bekräftelse så lägger TREK till bokningen i rätt resa.',
-  'system_notice.release_notes.feature_flight_title': 'Flygstatus live, gratis',
-  'system_notice.release_notes.feature_flight_body': 'Status, förseningar och flygplanet på kartan, utan API-nyckel.',
-  'system_notice.release_notes.feature_pdf_title': 'En ny PDF för resan',
-  'system_notice.release_notes.feature_pdf_body': 'Din rutt, varje dag och alla dina bokningar, redo att skriva ut.',
+  'system_notice.release_notes.feature_places_title': 'Alla platser i ett bibliotek',
+  'system_notice.release_notes.feature_places_body':
+    'Platser från alla dina resor och listor, med anteckningar, besök och foton. Dubbletter slås ihop och kan ångras.',
+  'system_notice.release_notes.feature_atlas_title': 'Din Atlas på en 3D-jordglob',
+  'system_notice.release_notes.feature_atlas_body':
+    'Flygrutter från dina bokningar, regioner, märken och en tidslinje över var du har varit.',
+  'system_notice.release_notes.feature_journey_title': 'Resedagböcker för dina läsare',
+  'system_notice.release_notes.feature_journey_body':
+    'Offentliga länkar med lösenord och utgångsdatum, visningsantal och gästkommentarer.',
   'system_notice.release_notes.footnote':
-    'Dessutom PostgreSQL, tillägg per resa, taggar på platser och många mindre ändringar.',
+    'Dessutom MapLibre-kartor, PostgreSQL 19, en förnyad app på mobil och dator och 19 säkerhetsfixar.',
   'system_notice.release_notes.notes_label': 'Versionsnyheter',
   'system_notice.release_notes.note_eyebrow': 'Ett ord från utvecklaren',
   'system_notice.release_notes.note_title': 'Du är anledningen till att jag fortsätter bygga TREK.',

@@ -57,21 +57,22 @@ const system_notice: TranslationStrings = {
     'Aktualizacja 3.0.14 wykryła jeden lub więcej konfliktów nazwy użytkownika lub adresu e-mail spowodowanych spacjami na początku lub końcu przechowywanych wartości. Dotknięte konta zostały automatycznie przemianowane. Sprawdź logi serwera pod kątem wierszy zaczynających się od **[migration] WHITESPACE COLLISION**, aby zidentyfikować konta wymagające przeglądu.',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Aktualizacja zainstalowana',
-  'system_notice.release_notes.headline': 'Mniej pisania, więcej podróży.',
+  'system_notice.release_notes.headline': 'Twoje miejsca, Twój świat, Twoje historie.',
   'system_notice.release_notes.intro':
-    'Przesłane dalej maile z rezerwacjami trafiają do Twojej podróży, TREK śledzi Twoje loty na żywo, a PDF podróży jest zupełnie nowy.',
+    'Kolekcje to teraz Moje miejsca, Twoje podróże obracają się na globusie, a Twój Dziennik podróży może teraz znaleźć czytelników.',
   'system_notice.release_notes.features_label': 'Najważniejsze nowości',
   'system_notice.release_notes.features_aside': 'To nie wszystko',
-  'system_notice.release_notes.feature_mail_title': 'Maile z rezerwacjami trafiają do Twojej podróży',
-  'system_notice.release_notes.feature_mail_body':
-    'Prześlij dalej potwierdzenie, a TREK doda rezerwację do właściwej podróży.',
-  'system_notice.release_notes.feature_flight_title': 'Status lotu na żywo, za darmo',
-  'system_notice.release_notes.feature_flight_body': 'Status, opóźnienia i samolot na mapie, bez klucza API.',
-  'system_notice.release_notes.feature_pdf_title': 'Nowy PDF podróży',
-  'system_notice.release_notes.feature_pdf_body':
-    'Twoja trasa, każdy dzień i wszystkie Twoje rezerwacje, gotowe do wydruku.',
+  'system_notice.release_notes.feature_places_title': 'Wszystkie miejsca w jednej bibliotece',
+  'system_notice.release_notes.feature_places_body':
+    'Miejsca ze wszystkich Twoich podróży i list, z notatkami, wizytami i zdjęciami. Duplikaty łączą się z możliwością cofnięcia.',
+  'system_notice.release_notes.feature_atlas_title': 'Twój Atlas na globusie 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Trasy lotów z Twoich rezerwacji, regiony, odznaki i oś czasu wszystkich odwiedzonych miejsc.',
+  'system_notice.release_notes.feature_journey_title': 'Dziennik podróży dla Twoich czytelników',
+  'system_notice.release_notes.feature_journey_body':
+    'Publiczne linki z hasłem i datą wygaśnięcia, licznik wyświetleń i komentarze gości.',
   'system_notice.release_notes.footnote':
-    'Do tego PostgreSQL, dodatki dla każdej podróży, tagi przy miejscach i wiele drobniejszych zmian.',
+    'Do tego mapy MapLibre, PostgreSQL 19, odświeżona aplikacja na telefony i komputery oraz 19 poprawek bezpieczeństwa.',
   'system_notice.release_notes.notes_label': 'Notatki do wydania',
   'system_notice.release_notes.note_eyebrow': 'Słowo od autora',
   'system_notice.release_notes.note_title': 'To dzięki wam wciąż rozwijam TREK.',

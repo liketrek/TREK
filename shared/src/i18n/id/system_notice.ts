@@ -56,20 +56,22 @@ const system_notice: TranslationStrings = {
   'system_notice.v3014_whitespace_collision.body':
     'Pembaruan 3.0.14 mendeteksi satu atau lebih konflik nama pengguna atau email yang disebabkan oleh spasi di awal atau akhir nilai yang tersimpan. Akun yang terpengaruh telah diganti nama secara otomatis. Periksa log server untuk baris yang dimulai dengan **[migration] WHITESPACE COLLISION** guna mengidentifikasi akun mana yang perlu ditinjau.',
   'system_notice.release_notes.eyebrow': 'Pembaruan terpasang',
-  'system_notice.release_notes.headline': 'Lebih sedikit mengetik, lebih banyak bepergian.',
+  'system_notice.release_notes.headline': 'Tempat Anda, dunia Anda, cerita Anda.',
   'system_notice.release_notes.intro':
-    'Email pemesanan yang Anda teruskan masuk ke perjalanan Anda, TREK memantau penerbangan Anda secara langsung, dan PDF perjalanan benar-benar baru.',
+    'Koleksi kini menjadi Tempatku, perjalanan Anda berputar di atas globe, dan Jurnal perjalanan Anda kini bisa menemukan pembaca.',
   'system_notice.release_notes.features_label': 'Sorotan utama',
   'system_notice.release_notes.features_aside': 'Masih banyak lagi',
-  'system_notice.release_notes.feature_mail_title': 'Email pemesanan masuk ke perjalanan Anda',
-  'system_notice.release_notes.feature_mail_body':
-    'Teruskan konfirmasi dan TREK menambahkan pemesanan ke perjalanan yang tepat.',
-  'system_notice.release_notes.feature_flight_title': 'Status penerbangan langsung, gratis',
-  'system_notice.release_notes.feature_flight_body': 'Status, keterlambatan, dan pesawat di peta, tanpa kunci API.',
-  'system_notice.release_notes.feature_pdf_title': 'PDF perjalanan baru',
-  'system_notice.release_notes.feature_pdf_body': 'Rute Anda, setiap hari, dan semua pemesanan Anda, siap dicetak.',
+  'system_notice.release_notes.feature_places_title': 'Semua tempat dalam satu pustaka',
+  'system_notice.release_notes.feature_places_body':
+    'Tempat dari semua perjalanan dan daftar Anda, lengkap dengan catatan, kunjungan, dan foto. Duplikat digabung dengan opsi urungkan.',
+  'system_notice.release_notes.feature_atlas_title': 'Atlas Anda di globe 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Rute penerbangan dari pemesanan Anda, wilayah, lencana, dan linimasa tempat yang pernah Anda kunjungi.',
+  'system_notice.release_notes.feature_journey_title': 'Jurnal perjalanan untuk pembaca Anda',
+  'system_notice.release_notes.feature_journey_body':
+    'Tautan publik dengan kata sandi dan masa berlaku, jumlah tayangan, dan komentar tamu.',
   'system_notice.release_notes.footnote':
-    'Ditambah PostgreSQL, add-on per perjalanan, tag pada tempat, dan banyak perubahan kecil lainnya.',
+    'Ditambah peta MapLibre, PostgreSQL 19, aplikasi yang diperbarui di ponsel dan desktop, serta 19 perbaikan keamanan.',
   'system_notice.release_notes.notes_label': 'Catatan rilis',
   'system_notice.release_notes.note_eyebrow': 'Catatan dari maintainer',
   'system_notice.release_notes.note_title': 'Kalianlah alasan saya terus membangun TREK.',

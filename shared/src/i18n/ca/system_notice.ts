@@ -57,19 +57,20 @@ const system_notice: TranslationStrings = {
   'system_notice.thank_you_support.cta_kofi': 'Dona suport a Ko-fi',
   'system_notice.thank_you_support.cta_patreon': 'Cada mes a Patreon',
   'system_notice.release_notes.eyebrow': 'Actualització instal·lada',
-  'system_notice.release_notes.headline': 'Menys teclejar, més viatjar.',
+  'system_notice.release_notes.headline': 'Els teus llocs, el teu món, les teves històries.',
   'system_notice.release_notes.features_label': 'Els protagonistes',
   'system_notice.release_notes.features_aside': 'I això no és tot',
-  'system_notice.release_notes.feature_mail_title': 'Els correus de reserva arriben al teu viatge',
-  'system_notice.release_notes.feature_mail_body':
-    'Reenvia una confirmació i TREK afegeix la reserva al viatge correcte.',
-  'system_notice.release_notes.feature_flight_title': 'Estat del vol en directe, gratis',
-  'system_notice.release_notes.feature_flight_body': 'Estat, retards i l’avió al mapa, sense clau d’API.',
-  'system_notice.release_notes.feature_pdf_title': 'Un PDF del viatge nou',
-  'system_notice.release_notes.feature_pdf_body':
-    'La teva ruta, cada dia i totes les teves reserves, a punt per imprimir.',
+  'system_notice.release_notes.feature_places_title': 'Tots els llocs en una sola biblioteca',
+  'system_notice.release_notes.feature_places_body':
+    'Llocs de tots els teus viatges i llistes, amb notes, visites i fotos. Els duplicats es fusionen i es pot desfer.',
+  'system_notice.release_notes.feature_atlas_title': 'El teu Atles en un globus 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Rutes de vol de les teves reserves, regions, insígnies i una cronologia d’on has estat.',
+  'system_notice.release_notes.feature_journey_title': 'Travessies per als teus lectors',
+  'system_notice.release_notes.feature_journey_body':
+    'Enllaços públics amb contrasenya i caducitat, recompte de visites i comentaris de convidats.',
   'system_notice.release_notes.footnote':
-    'A més, PostgreSQL, complements per viatge, etiquetes als llocs i molts canvis més petits.',
+    'A més, mapes MapLibre, PostgreSQL 19, una app renovada al mòbil i a l’escriptori i 19 correccions de seguretat.',
   'system_notice.release_notes.notes_label': 'Notes de la versió',
   'system_notice.release_notes.note_eyebrow': 'Una nota del mantenidor',
   'system_notice.release_notes.note_title': 'Sou el motiu pel qual continuo construint TREK.',
@@ -91,6 +92,6 @@ const system_notice: TranslationStrings = {
   'system_notice.release_notes.cta_patreon': 'Cada mes a Patreon',
   'system_notice.release_notes.apps_title': 'TREK ara és al teu mòbil',
   'system_notice.release_notes.intro':
-    'Els correus de reserva que reenvies arriben al teu viatge, TREK segueix els teus vols en directe i el PDF del viatge és totalment nou.',
+    'Les col·leccions ara són llocs, els teus viatges giren en un globus i les teves travessies ja poden trobar lectors.',
 };
 export default system_notice;

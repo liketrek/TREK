@@ -56,19 +56,22 @@ const system_notice: TranslationStrings = {
   'system_notice.pager.goto': '{n}번 공지로 이동',
   'system_notice.pager.position': '공지 {current}/{total}',
   'system_notice.release_notes.eyebrow': '업데이트 완료',
-  'system_notice.release_notes.headline': '입력은 줄이고, 여행은 더 많이.',
+  'system_notice.release_notes.headline': '나의 장소, 나의 세계, 나의 이야기.',
   'system_notice.release_notes.intro':
-    '전달한 예약 메일은 내 여행으로 들어가고, TREK이 항공편을 실시간으로 따라가며, 여행 PDF는 완전히 새로워졌습니다.',
+    '컬렉션은 내 장소가 되었고, 여행 기록은 지구본 위에서 돌아가며, 여정은 이제 독자를 만날 수 있습니다.',
   'system_notice.release_notes.features_label': '이번 릴리스의 주역',
   'system_notice.release_notes.features_aside': '이게 전부는 아닙니다',
-  'system_notice.release_notes.feature_mail_title': '예약 메일이 내 여행으로 들어갑니다',
-  'system_notice.release_notes.feature_mail_body': '확인 메일을 전달하면 TREK이 알맞은 여행에 예약을 추가합니다.',
-  'system_notice.release_notes.feature_flight_title': '실시간 항공편 상태, 무료',
-  'system_notice.release_notes.feature_flight_body': '상태, 지연, 지도 위의 항공기까지, API 키 없이.',
-  'system_notice.release_notes.feature_pdf_title': '새로워진 여행 PDF',
-  'system_notice.release_notes.feature_pdf_body': '내 경로, 하루하루, 모든 예약을 담아 바로 인쇄할 수 있습니다.',
+  'system_notice.release_notes.feature_places_title': '모든 장소를 하나의 라이브러리에',
+  'system_notice.release_notes.feature_places_body':
+    '모든 여행과 목록의 장소를 메모, 방문 기록, 사진과 함께. 중복 장소는 병합하고 되돌릴 수도 있습니다.',
+  'system_notice.release_notes.feature_atlas_title': '3D 지구본 위의 내 Atlas',
+  'system_notice.release_notes.feature_atlas_body':
+    '예약에서 가져온 항공 경로, 지역, 배지, 그리고 지금까지 다녀온 곳의 타임라인.',
+  'system_notice.release_notes.feature_journey_title': '독자를 위한 여정',
+  'system_notice.release_notes.feature_journey_body':
+    '비밀번호와 만료일을 설정할 수 있는 공개 링크, 조회수, 게스트 댓글.',
   'system_notice.release_notes.footnote':
-    '그 밖에 PostgreSQL, 여행별 애드온, 장소 태그, 그리고 많은 작은 개선이 있습니다.',
+    '그 밖에 MapLibre 지도, PostgreSQL 19, 휴대폰과 데스크톱에서 새로워진 앱, 19건의 보안 수정이 있습니다.',
   'system_notice.release_notes.notes_label': '릴리스 노트',
   'system_notice.release_notes.note_eyebrow': '개발자의 한마디',
   'system_notice.release_notes.note_title': '여러분이 있어서 TREK을 계속 만듭니다.',

@@ -57,19 +57,22 @@ const system_notice: TranslationStrings = {
     'Aktualizace 3.0.14 zjistila jeden nebo více konfliktů uživatelského jména nebo e-mailu způsobených mezerami na začátku nebo konci uložených hodnot. Dotčené účty byly automaticky přejmenovány. Zkontrolujte protokoly serveru na řádky začínající **[migration] WHITESPACE COLLISION** a zjistěte, které účty vyžadují kontrolu.',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Aktualizace nainstalována',
-  'system_notice.release_notes.headline': 'Méně psaní, více cestování.',
+  'system_notice.release_notes.headline': 'Vaše místa, váš svět, vaše příběhy.',
   'system_notice.release_notes.intro':
-    'Přeposlané rezervační e-maily skončí ve vaší cestě, TREK sleduje vaše lety živě a PDF cesty je úplně nové.',
+    'Ze sbírek se staly Moje místa, vaše cesty se točí na glóbu a váš Cestovní deník si teď může najít čtenáře.',
   'system_notice.release_notes.features_label': 'Hlavní novinky',
   'system_notice.release_notes.features_aside': 'Zdaleka ne všechno',
-  'system_notice.release_notes.feature_mail_title': 'E-maily s rezervacemi skončí ve vaší cestě',
-  'system_notice.release_notes.feature_mail_body': 'Přepošlete potvrzení a TREK přidá rezervaci do správné cesty.',
-  'system_notice.release_notes.feature_flight_title': 'Stav letu živě, zdarma',
-  'system_notice.release_notes.feature_flight_body': 'Stav, zpoždění a letadlo na mapě, bez API klíče.',
-  'system_notice.release_notes.feature_pdf_title': 'Nové PDF cesty',
-  'system_notice.release_notes.feature_pdf_body': 'Vaše trasa, každý den a všechny vaše rezervace, připravené k tisku.',
+  'system_notice.release_notes.feature_places_title': 'Všechna místa v jedné knihovně',
+  'system_notice.release_notes.feature_places_body':
+    'Místa ze všech vašich cest a seznamů, s poznámkami, návštěvami a fotkami. Duplicity se sloučí s možností vrátit zpět.',
+  'system_notice.release_notes.feature_atlas_title': 'Váš Atlas na 3D glóbu',
+  'system_notice.release_notes.feature_atlas_body':
+    'Letové trasy z vašich rezervací, regiony, odznaky a časová osa míst, kde jste byli.',
+  'system_notice.release_notes.feature_journey_title': 'Cestovní deník pro vaše čtenáře',
+  'system_notice.release_notes.feature_journey_body':
+    'Veřejné odkazy s heslem a platností, počty zobrazení a komentáře hostů.',
   'system_notice.release_notes.footnote':
-    'K tomu PostgreSQL, doplňky pro jednotlivé cesty, štítky u míst a spousta menších změn.',
+    'K tomu mapy MapLibre, PostgreSQL 19, osvěžená aplikace na telefonech i počítačích a 19 bezpečnostních oprav.',
   'system_notice.release_notes.notes_label': 'Poznámky k vydání',
   'system_notice.release_notes.note_eyebrow': 'Slovo od autora',
   'system_notice.release_notes.note_title': 'Vy jste důvod, proč na TREK pořád pracuji.',

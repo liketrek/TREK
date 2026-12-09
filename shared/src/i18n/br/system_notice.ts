@@ -57,21 +57,22 @@ const system_notice: TranslationStrings = {
     'A atualização 3.0.14 detectou um ou mais conflitos de nome de usuário ou e-mail causados por espaços em branco no início ou fim dos valores armazenados. As contas afetadas foram renomeadas automaticamente. Verifique os logs do servidor por linhas começando com **[migration] WHITESPACE COLLISION** para identificar quais contas precisam de revisão.',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Atualização instalada',
-  'system_notice.release_notes.headline': 'Menos digitação, mais viagem.',
+  'system_notice.release_notes.headline': 'Seus lugares, seu mundo, suas histórias.',
   'system_notice.release_notes.intro':
-    'Os e-mails de reserva que você encaminha vão para a sua viagem, o TREK acompanha seus voos ao vivo e o PDF da viagem é todo novo.',
+    'As coleções viraram lugares, suas viagens giram em um globo e suas jornadas agora encontram leitores.',
   'system_notice.release_notes.features_label': 'Os destaques',
   'system_notice.release_notes.features_aside': 'E não é só isso',
-  'system_notice.release_notes.feature_mail_title': 'E-mails de reserva caem na sua viagem',
-  'system_notice.release_notes.feature_mail_body':
-    'Encaminhe uma confirmação e o TREK adiciona a reserva à viagem certa.',
-  'system_notice.release_notes.feature_flight_title': 'Status de voo ao vivo, de graça',
-  'system_notice.release_notes.feature_flight_body': 'Situação, atrasos e a aeronave no mapa, sem chave de API.',
-  'system_notice.release_notes.feature_pdf_title': 'Um novo PDF da viagem',
-  'system_notice.release_notes.feature_pdf_body':
-    'Seu roteiro, cada dia e todas as suas reservas, pronto para imprimir.',
+  'system_notice.release_notes.feature_places_title': 'Todos os lugares em uma só biblioteca',
+  'system_notice.release_notes.feature_places_body':
+    'Lugares de todas as suas viagens e listas, com notas, visitas e fotos. Duplicados são mesclados, com opção de desfazer.',
+  'system_notice.release_notes.feature_atlas_title': 'Seu Atlas em um globo 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Rotas de voo das suas reservas, regiões, selos e uma linha do tempo de onde você já esteve.',
+  'system_notice.release_notes.feature_journey_title': 'Jornadas para seus leitores',
+  'system_notice.release_notes.feature_journey_body':
+    'Links públicos com senha e validade, contagem de visualizações e comentários de visitantes.',
   'system_notice.release_notes.footnote':
-    'Além disso, PostgreSQL, complementos por viagem, tags em lugares e muitas mudanças menores.',
+    'Além disso, mapas MapLibre, PostgreSQL 19, um app renovado no celular e no computador e 19 correções de segurança.',
   'system_notice.release_notes.notes_label': 'Notas da versão',
   'system_notice.release_notes.note_eyebrow': 'Uma nota do mantenedor',
   'system_notice.release_notes.note_title': 'Vocês são a razão de eu continuar construindo o TREK.',

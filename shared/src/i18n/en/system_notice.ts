@@ -53,19 +53,22 @@ const system_notice: TranslationStrings = {
   'system_notice.thank_you_support.cta_patreon': 'Monthly on Patreon',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Update installed',
-  'system_notice.release_notes.headline': 'Less typing, more travelling.',
+  'system_notice.release_notes.headline': 'Your places, your world, your stories.',
   'system_notice.release_notes.intro':
-    'Booking mails you forward land in your trip, TREK follows your flights live and the trip PDF is all new.',
+    'Collections became Places, your travels turn on a globe and your Journeys can now find readers.',
   'system_notice.release_notes.features_label': 'The headliners',
   'system_notice.release_notes.features_aside': 'Far from everything',
-  'system_notice.release_notes.feature_mail_title': 'Booking mails land in your trip',
-  'system_notice.release_notes.feature_mail_body':
-    'Forward a confirmation and TREK adds the booking to the right trip.',
-  'system_notice.release_notes.feature_flight_title': 'Live flight status, for free',
-  'system_notice.release_notes.feature_flight_body': 'State, delays and the aircraft on a map, with no API key.',
-  'system_notice.release_notes.feature_pdf_title': 'A new trip PDF',
-  'system_notice.release_notes.feature_pdf_body': 'Your route, every day and all your bookings, ready to print.',
-  'system_notice.release_notes.footnote': 'Plus PostgreSQL, addons per trip, tags on places and many smaller changes.',
+  'system_notice.release_notes.feature_places_title': 'Every place in one library',
+  'system_notice.release_notes.feature_places_body':
+    'Places from all your trips and lists, with notes, visits and photos. Duplicates merge with undo.',
+  'system_notice.release_notes.feature_atlas_title': 'Your Atlas on a 3D globe',
+  'system_notice.release_notes.feature_atlas_body':
+    'Flight routes from your bookings, regions, badges and a timeline of where you have been.',
+  'system_notice.release_notes.feature_journey_title': 'Journeys for your readers',
+  'system_notice.release_notes.feature_journey_body':
+    'Public links with password and expiry, view counts and guest comments.',
+  'system_notice.release_notes.footnote':
+    'Plus MapLibre maps, PostgreSQL 19, a refreshed app on phones and desktops and 19 security fixes.',
   'system_notice.release_notes.notes_label': 'Release notes',
   'system_notice.release_notes.note_eyebrow': 'A note from the maintainer',
   'system_notice.release_notes.note_title': 'You are the reason I keep building TREK.',

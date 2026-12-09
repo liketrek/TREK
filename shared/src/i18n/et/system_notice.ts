@@ -53,20 +53,22 @@ const system_notice: TranslationStrings = {
   'system_notice.thank_you_support.cta_patreon': 'Igakuiselt Patreonis',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Uuendus paigaldatud',
-  'system_notice.release_notes.headline': 'Vähem tippimist, rohkem reisimist.',
+  'system_notice.release_notes.headline': 'Sinu kohad, sinu maailm, sinu lood.',
   'system_notice.release_notes.intro':
-    'Edasi saadetud broneeringukirjad jõuavad sinu reisile, TREK jälgib sinu lende reaalajas ja reisi PDF on täiesti uus.',
+    'Kogumikest said Minu kohad, sinu reisid keerlevad gloobusel ja sinu Reisilood leiavad nüüd lugejaid.',
   'system_notice.release_notes.features_label': 'Peamised uuendused',
   'system_notice.release_notes.features_aside': 'See pole kaugeltki kõik',
-  'system_notice.release_notes.feature_mail_title': 'Broneeringukirjad jõuavad sinu reisile',
-  'system_notice.release_notes.feature_mail_body': 'Edasta kinnitus ja TREK lisab broneeringu õigele reisile.',
-  'system_notice.release_notes.feature_flight_title': 'Lennu staatus reaalajas, tasuta',
-  'system_notice.release_notes.feature_flight_body': 'Olek, hilinemised ja lennuk kaardil, ilma API võtmeta.',
-  'system_notice.release_notes.feature_pdf_title': 'Uus reisi PDF',
-  'system_notice.release_notes.feature_pdf_body':
-    'Sinu marsruut, iga päev ja kõik sinu broneeringud, valmis printimiseks.',
+  'system_notice.release_notes.feature_places_title': 'Kõik kohad ühes raamatukogus',
+  'system_notice.release_notes.feature_places_body':
+    'Kohad kõigilt sinu reisidelt ja nimekirjadest, märkmete, külastuste ja fotodega. Duplikaadid liidetakse, tagasivõtmine on võimalik.',
+  'system_notice.release_notes.feature_atlas_title': 'Sinu Atlas 3D-gloobusel',
+  'system_notice.release_notes.feature_atlas_body':
+    'Lennumarsruudid sinu broneeringutest, piirkonnad, märgid ja ajajoon kohtadest, kus oled käinud.',
+  'system_notice.release_notes.feature_journey_title': 'Reisilood sinu lugejatele',
+  'system_notice.release_notes.feature_journey_body':
+    'Avalikud lingid parooli ja aegumisega, vaatamiste arv ja külaliste kommentaarid.',
   'system_notice.release_notes.footnote':
-    'Lisaks PostgreSQL, lisandmoodulid reisi kohta, sildid kohtadele ja palju väiksemaid muudatusi.',
+    'Lisaks MapLibre kaardid, PostgreSQL 19, uuendatud rakendus telefonides ja arvutites ning 19 turvaparandust.',
   'system_notice.release_notes.notes_label': 'Väljalaskemärkmed',
   'system_notice.release_notes.note_eyebrow': 'Sõnum hooldajalt',
   'system_notice.release_notes.note_title': 'Sina oled põhjus, miks ma TREKi arendamist jätkan.',

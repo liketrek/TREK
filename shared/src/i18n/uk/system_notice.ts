@@ -57,20 +57,22 @@ const system_notice: TranslationStrings = {
     'Оновлення 3.0.14 виявило один або кілька конфліктів імен користувачів або електронних адрес, спричинених початковими або кінцевими пробілами в збережених облікових записах. Уражені облікові записи було автоматично перейменовано. Перевірте журнали сервера на рядки, що починаються з **[migration] WHITESPACE COLLISION**, щоб визначити, які облікові записи потребують перевірки.',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Оновлення встановлено',
-  'system_notice.release_notes.headline': 'Менше вводити, більше подорожувати.',
+  'system_notice.release_notes.headline': 'Ваші місця, ваш світ, ваші історії.',
   'system_notice.release_notes.intro':
-    'Переслані листи з бронюваннями потрапляють у вашу подорож, TREK стежить за вашими рейсами наживо, а PDF подорожі зовсім новий.',
+    'Колекції стали розділом «Мої місця», ваші подорожі обертаються на глобусі, а ваш Щоденник подорожей тепер може знайти читачів.',
   'system_notice.release_notes.features_label': 'Головні новинки',
   'system_notice.release_notes.features_aside': 'І це далеко не все',
-  'system_notice.release_notes.feature_mail_title': 'Листи з бронюваннями потрапляють у вашу подорож',
-  'system_notice.release_notes.feature_mail_body':
-    'Перешліть підтвердження, і TREK додасть бронювання до потрібної подорожі.',
-  'system_notice.release_notes.feature_flight_title': 'Статус рейсу наживо, безкоштовно',
-  'system_notice.release_notes.feature_flight_body': 'Статус, затримки та літак на карті, без API-ключа.',
-  'system_notice.release_notes.feature_pdf_title': 'Новий PDF подорожі',
-  'system_notice.release_notes.feature_pdf_body': 'Ваш маршрут, кожен день і всі ваші бронювання, готово до друку.',
+  'system_notice.release_notes.feature_places_title': 'Усі місця в одній бібліотеці',
+  'system_notice.release_notes.feature_places_body':
+    'Місця з усіх ваших подорожей і списків, з нотатками, відвідуваннями та фото. Дублікати зливаються з можливістю скасування.',
+  'system_notice.release_notes.feature_atlas_title': 'Ваш Atlas на 3D-глобусі',
+  'system_notice.release_notes.feature_atlas_body':
+    'Маршрути перельотів із ваших бронювань, регіони, значки та хронологія місць, де ви побували.',
+  'system_notice.release_notes.feature_journey_title': 'Щоденник подорожей для ваших читачів',
+  'system_notice.release_notes.feature_journey_body':
+    'Публічні посилання з паролем і терміном дії, лічильник переглядів і коментарі гостей.',
   'system_notice.release_notes.footnote':
-    'А ще PostgreSQL, додатки для кожної подорожі, теги для місць і багато дрібніших змін.',
+    'А ще карти MapLibre, PostgreSQL 19, оновлений застосунок для телефонів і ПК та 19 виправлень безпеки.',
   'system_notice.release_notes.notes_label': 'Нотатки до релізу',
   'system_notice.release_notes.note_eyebrow': 'Слово від мейнтейнера',
   'system_notice.release_notes.note_title': 'Саме заради вас я далі розвиваю TREK.',

@@ -56,19 +56,20 @@ const system_notice: TranslationStrings = {
   'system_notice.v3014_whitespace_collision.body':
     "L'aggiornamento 3.0.14 ha rilevato uno o più conflitti di nome utente o e-mail causati da spazi iniziali o finali nei valori memorizzati. Gli account interessati sono stati rinominati automaticamente. Controlla i log del server per le righe che iniziano con **[migration] WHITESPACE COLLISION** per identificare quali account richiedono revisione.",
   'system_notice.release_notes.eyebrow': 'Aggiornato',
-  'system_notice.release_notes.headline': 'Meno digitare, più viaggiare.',
+  'system_notice.release_notes.headline': 'I tuoi luoghi, il tuo mondo, le tue storie.',
   'system_notice.release_notes.features_label': 'I protagonisti',
   'system_notice.release_notes.features_aside': 'E non è tutto',
-  'system_notice.release_notes.feature_mail_title': 'Le mail di prenotazione finiscono nel tuo viaggio',
-  'system_notice.release_notes.feature_mail_body':
-    'Inoltra una conferma e TREK aggiunge la prenotazione al viaggio giusto.',
-  'system_notice.release_notes.feature_flight_title': 'Stato del volo in diretta, gratis',
-  'system_notice.release_notes.feature_flight_body': 'Stato, ritardi e l’aereo sulla mappa, senza chiave API.',
-  'system_notice.release_notes.feature_pdf_title': 'Un nuovo PDF del viaggio',
-  'system_notice.release_notes.feature_pdf_body':
-    'Il tuo percorso, ogni giorno e tutte le tue prenotazioni, pronto da stampare.',
+  'system_notice.release_notes.feature_places_title': 'Ogni luogo in un’unica libreria',
+  'system_notice.release_notes.feature_places_body':
+    'Luoghi da tutti i tuoi viaggi e liste, con note, visite e foto. I duplicati si uniscono, con possibilità di annullare.',
+  'system_notice.release_notes.feature_atlas_title': 'Il tuo Atlante su un globo 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Rotte aeree dalle tue prenotazioni, regioni, badge e una cronologia dei posti in cui sei stato.',
+  'system_notice.release_notes.feature_journey_title': 'Diari di viaggio per i tuoi lettori',
+  'system_notice.release_notes.feature_journey_body':
+    'Link pubblici con password e scadenza, conteggio delle visite e commenti degli ospiti.',
   'system_notice.release_notes.footnote':
-    'In più PostgreSQL, componenti aggiuntivi per viaggio, tag sui luoghi e tante modifiche minori.',
+    'In più mappe MapLibre, PostgreSQL 19, un’app rinnovata su telefono e desktop e 19 correzioni di sicurezza.',
   'system_notice.release_notes.notes_label': 'Note di rilascio',
   'system_notice.release_notes.note_eyebrow': 'Una nota dal maintainer',
   'system_notice.release_notes.note_title': 'Siete voi il motivo per cui continuo a sviluppare TREK.',
@@ -90,6 +91,6 @@ const system_notice: TranslationStrings = {
   'system_notice.release_notes.cta_patreon': 'Ogni mese su Patreon',
   'system_notice.release_notes.apps_title': 'TREK ora è sul tuo telefono',
   'system_notice.release_notes.intro':
-    'Le mail di prenotazione che inoltri finiscono nel tuo viaggio, TREK segue i tuoi voli in diretta e il PDF del viaggio è tutto nuovo.',
+    'Le raccolte diventano luoghi, i tuoi viaggi girano su un globo e i tuoi diari di viaggio ora trovano lettori.',
 };
 export default system_notice;

@@ -58,22 +58,22 @@ const system_notice: TranslationStrings = {
   'system_notice.pager.goto': 'Μετάβαση στην ειδοποίηση {n}',
   'system_notice.pager.position': 'Ειδοποίηση {current} από {total}',
   'system_notice.release_notes.eyebrow': 'Ενημερώθηκε',
-  'system_notice.release_notes.headline': 'Λιγότερη πληκτρολόγηση, περισσότερο ταξίδι.',
+  'system_notice.release_notes.headline': 'Τα μέρη σας, ο κόσμος σας, οι ιστορίες σας.',
   'system_notice.release_notes.intro':
-    'Τα μηνύματα κράτησης που προωθείτε καταλήγουν στο ταξίδι σας, το TREK παρακολουθεί ζωντανά τις πτήσεις σας και το PDF του ταξιδιού είναι ολοκαίνουργιο.',
+    'Οι συλλογές έγιναν «Τα μέρη μου», τα ταξίδια σας περιστρέφονται σε μια υδρόγειο και οι ιστορίες σας στο Ταξίδι βρίσκουν πλέον αναγνώστες.',
   'system_notice.release_notes.features_label': 'Τα σημαντικότερα',
   'system_notice.release_notes.features_aside': 'Και δεν είναι μόνο αυτά',
-  'system_notice.release_notes.feature_mail_title': 'Τα μηνύματα κράτησης βρίσκουν το ταξίδι σας',
-  'system_notice.release_notes.feature_mail_body':
-    'Προωθήστε μια επιβεβαίωση και το TREK προσθέτει την κράτηση στο σωστό ταξίδι.',
-  'system_notice.release_notes.feature_flight_title': 'Ζωντανή κατάσταση πτήσεων, δωρεάν',
-  'system_notice.release_notes.feature_flight_body':
-    'Κατάσταση, καθυστερήσεις και το αεροσκάφος στον χάρτη, χωρίς κλειδί API.',
-  'system_notice.release_notes.feature_pdf_title': 'Νέο PDF ταξιδιού',
-  'system_notice.release_notes.feature_pdf_body':
-    'Η διαδρομή σας, κάθε μέρα και όλες οι κρατήσεις σας, έτοιμα για εκτύπωση.',
+  'system_notice.release_notes.feature_places_title': 'Όλα τα μέρη σε μία βιβλιοθήκη',
+  'system_notice.release_notes.feature_places_body':
+    'Μέρη από όλα τα ταξίδια και τις λίστες σας, με σημειώσεις, επισκέψεις και φωτογραφίες. Τα διπλότυπα συγχωνεύονται με δυνατότητα αναίρεσης.',
+  'system_notice.release_notes.feature_atlas_title': 'Το Atlas σας σε υδρόγειο 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Διαδρομές πτήσεων από τις κρατήσεις σας, περιοχές, διακριτικά και ένα χρονολόγιο με όσα μέρη έχετε επισκεφθεί.',
+  'system_notice.release_notes.feature_journey_title': 'Ταξίδι για τους αναγνώστες σας',
+  'system_notice.release_notes.feature_journey_body':
+    'Δημόσιοι σύνδεσμοι με κωδικό και λήξη, αριθμός προβολών και σχόλια επισκεπτών.',
   'system_notice.release_notes.footnote':
-    'Επιπλέον PostgreSQL, πρόσθετα ανά ταξίδι, ετικέτες σε μέρη και πολλές μικρότερες αλλαγές.',
+    'Επιπλέον χάρτες MapLibre, PostgreSQL 19, ανανεωμένη εφαρμογή σε κινητά και υπολογιστές και 19 διορθώσεις ασφαλείας.',
   'system_notice.release_notes.notes_label': 'Σημειώσεις έκδοσης',
   'system_notice.release_notes.note_eyebrow': 'Μια σημείωση από τον δημιουργό',
   'system_notice.release_notes.note_title': 'Εσείς είστε ο λόγος που συνεχίζω να φτιάχνω το TREK.',

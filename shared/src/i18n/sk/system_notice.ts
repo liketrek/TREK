@@ -53,19 +53,22 @@ const system_notice: TranslationStrings = {
   'system_notice.thank_you_support.cta_patreon': 'Mesačne na Patreone',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Aktualizácia nainštalovaná',
-  'system_notice.release_notes.headline': 'Menej písania, viac cestovania.',
+  'system_notice.release_notes.headline': 'Vaše miesta, váš svet, vaše príbehy.',
   'system_notice.release_notes.intro':
-    'Preposlané e-maily s rezerváciami skončia vo vašej ceste, TREK sleduje vaše lety naživo a PDF cesty je celé nové.',
+    'Zo zbierok sa stali Moje miesta, vaše cesty sa točia na glóbuse a váš Cestovný denník si teraz môže nájsť čitateľov.',
   'system_notice.release_notes.features_label': 'Hlavné novinky',
   'system_notice.release_notes.features_aside': 'Zďaleka nie všetko',
-  'system_notice.release_notes.feature_mail_title': 'E-maily s rezerváciami skončia vo vašej ceste',
-  'system_notice.release_notes.feature_mail_body': 'Prepošlite potvrdenie a TREK pridá rezerváciu do správnej cesty.',
-  'system_notice.release_notes.feature_flight_title': 'Stav letu naživo, zadarmo',
-  'system_notice.release_notes.feature_flight_body': 'Stav, meškania a lietadlo na mape, bez API kľúča.',
-  'system_notice.release_notes.feature_pdf_title': 'Nové PDF cesty',
-  'system_notice.release_notes.feature_pdf_body': 'Vaša trasa, každý deň a všetky vaše rezervácie, pripravené na tlač.',
+  'system_notice.release_notes.feature_places_title': 'Všetky miesta v jednej knižnici',
+  'system_notice.release_notes.feature_places_body':
+    'Miesta zo všetkých vašich ciest a zoznamov, s poznámkami, návštevami a fotkami. Duplicity sa zlúčia s možnosťou vrátiť späť.',
+  'system_notice.release_notes.feature_atlas_title': 'Váš Atlas na 3D glóbuse',
+  'system_notice.release_notes.feature_atlas_body':
+    'Letové trasy z vašich rezervácií, regióny, odznaky a časová os miest, kde ste boli.',
+  'system_notice.release_notes.feature_journey_title': 'Cestovný denník pre vašich čitateľov',
+  'system_notice.release_notes.feature_journey_body':
+    'Verejné odkazy s heslom a platnosťou, počty zobrazení a komentáre hostí.',
   'system_notice.release_notes.footnote':
-    'K tomu PostgreSQL, doplnky pre jednotlivé cesty, štítky pri miestach a veľa menších zmien.',
+    'K tomu mapy MapLibre, PostgreSQL 19, osvežená aplikácia na telefónoch aj počítačoch a 19 bezpečnostných opráv.',
   'system_notice.release_notes.notes_label': 'Poznámky k vydaniu',
   'system_notice.release_notes.note_eyebrow': 'Slovo od správcu',
   'system_notice.release_notes.note_title': 'Vy ste dôvod, prečo na TREK stále pracujem.',

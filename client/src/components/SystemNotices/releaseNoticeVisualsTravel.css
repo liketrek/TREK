@@ -1,0 +1,746 @@
+/*
+ * The pictures of the 5.3.0 release cards (Places, the Atlas globe, Journeys
+ * for readers), beside the earlier ones in releaseNoticeVisuals.css. They use
+ * its shared keyframes (rn-rise, rn-pop, rn-draw) and the category pins of the
+ * search picture, and stop under reduced motion like the rest.
+ */
+
+/* Places: the library of every place, a stray copy folding into its original. */
+.rn-vis-places {
+  background:
+    radial-gradient(80% 90% at 85% 10%, oklch(0.7 0.13 175 / 0.34) 0%, transparent 62%),
+    radial-gradient(70% 80% at 0% 100%, oklch(0.6 0.12 250 / 0.22) 0%, transparent 60%),
+    linear-gradient(165deg, #10201f 0%, #0b1514 100%);
+}
+
+.rn-pl-bar {
+  position: absolute;
+  top: 9px;
+  inset-inline: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 16px;
+  padding-inline: 7px;
+  border-radius: 99px;
+  background: oklch(1 0 0 / 0.09);
+  border: 1px solid oklch(1 0 0 / 0.14);
+  color: oklch(1 0 0 / 0.7);
+  animation: rn-rise 0.34s ease both;
+}
+
+.rn-pl-bar i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: oklch(1 0 0 / 0.18);
+}
+
+.rn-pl-chip {
+  width: 14px;
+  height: 7px;
+  border-radius: 99px;
+  opacity: 0.9;
+}
+.rn-pl-chip-sight {
+  background: #f59e0b;
+}
+.rn-pl-chip-view {
+  background: #8b5cf6;
+}
+.rn-pl-chip-food {
+  background: #ef4444;
+}
+
+.rn-pl-shelf {
+  position: absolute;
+  top: 32px;
+  inset-inline: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rn-pl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px 3px 5px;
+  border-radius: 8px;
+  background: #f5f5f7;
+  color: #101013;
+  box-shadow: 0 6px 14px oklch(0 0 0 / 0.45);
+  animation: rn-rise 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.rn-pl-thumb {
+  display: block;
+  height: 34px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.rn-pl-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rn-pl-thumb-sight {
+  background: linear-gradient(180deg, #fbbf77 0%, #f97362 100%);
+}
+.rn-pl-thumb-view {
+  background: linear-gradient(180deg, #312e81 0%, #a855f7 100%);
+}
+.rn-pl-thumb-food {
+  background: linear-gradient(180deg, #a7f3d0 0%, #38bdf8 100%);
+}
+
+.rn-pl-sun {
+  fill: oklch(1 0.05 90 / 0.85);
+}
+
+.rn-pl-thumb-view .rn-pl-sun {
+  fill: oklch(0.95 0.03 90 / 0.9);
+  r: 2.6px;
+}
+
+.rn-pl-art {
+  fill: oklch(0.22 0.03 260 / 0.85);
+}
+
+.rn-pl-name {
+  padding-inline: 2px;
+  font-size: 7.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rn-pl-meta {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 2px;
+  font-size: 7px;
+  font-weight: 600;
+  color: #6e6e73;
+}
+
+.rn-pl-pin {
+  width: 10px;
+  height: 10px;
+}
+
+.rn-pl-star {
+  margin-inline-start: auto;
+  color: #f59e0b;
+  fill: #f59e0b;
+}
+
+.rn-pl-card-keep {
+  animation:
+    rn-rise 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) 0.15s both,
+    rn-pl-absorb 6s ease 1s infinite;
+}
+
+.rn-pl-card-copy {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: calc((100% - 12px) / 3);
+  outline: 1.5px dashed oklch(0.75 0.13 175);
+  outline-offset: 1px;
+  animation: rn-pl-fold 6s cubic-bezier(0.55, 0, 0.3, 1) 1s infinite both;
+}
+
+@keyframes rn-pl-fold {
+  0% {
+    opacity: 0;
+    transform: translate(64px, 30px) rotate(7deg) scale(0.9);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(48px, 18px) rotate(5deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(48px, 18px) rotate(5deg);
+  }
+  46% {
+    opacity: 1;
+    transform: translate(4px, 3px) rotate(1deg);
+  }
+  54%,
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes rn-pl-absorb {
+  0%,
+  46% {
+    box-shadow: 0 6px 14px oklch(0 0 0 / 0.45);
+  }
+  54% {
+    box-shadow:
+      0 0 0 3px oklch(0.75 0.13 175 / 0.75),
+      0 6px 14px oklch(0 0 0 / 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 6px 14px oklch(0 0 0 / 0.45);
+  }
+}
+
+.rn-pl-merged {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -5px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 4px;
+  border-radius: 99px;
+  background: #0d9488;
+  color: #ffffff;
+  font-size: 7px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px oklch(0 0 0 / 0.4);
+  animation: rn-pl-badge 6s ease 1s infinite both;
+}
+
+@keyframes rn-pl-badge {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  56% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  60%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+.rn-pl-toast {
+  position: absolute;
+  bottom: 7px;
+  inset-inline: 0;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 74px;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: oklch(0.2 0.02 200 / 0.9);
+  border: 1px solid oklch(1 0 0 / 0.16);
+  color: #5eead4;
+  box-shadow: 0 6px 14px oklch(0 0 0 / 0.5);
+  animation: rn-pl-toast 6s ease 1s infinite both;
+}
+
+.rn-pl-toast i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: oklch(1 0 0 / 0.3);
+}
+
+.rn-pl-toast svg:last-child {
+  color: oklch(1 0 0 / 0.75);
+}
+
+@keyframes rn-pl-toast {
+  0%,
+  52% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  58%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Atlas: a lit globe turning under the routes you flew. */
+.rn-vis-globe {
+  background:
+    radial-gradient(70% 90% at 50% 50%, oklch(0.45 0.1 240 / 0.35) 0%, transparent 70%),
+    linear-gradient(170deg, #0b1220 0%, #070b14 100%);
+}
+
+.rn-vis-globe-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rn-gl-star {
+  fill: #ffffff;
+  animation: rn-gl-twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes rn-gl-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.rn-gl-air-in {
+  stop-color: oklch(0.7 0.12 230 / 0.35);
+}
+.rn-gl-air-out {
+  stop-color: oklch(0.7 0.12 230 / 0);
+}
+.rn-gl-ocean-hi {
+  stop-color: oklch(0.55 0.11 235);
+}
+.rn-gl-ocean-lo {
+  stop-color: oklch(0.24 0.07 255);
+}
+.rn-gl-night-off {
+  stop-color: oklch(0.1 0.03 260 / 0);
+}
+.rn-gl-night-on {
+  stop-color: oklch(0.1 0.03 260 / 0.72);
+}
+
+.rn-gl-spin {
+  animation: rn-gl-spin 18s linear infinite;
+}
+
+@keyframes rn-gl-spin {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-128px);
+  }
+}
+
+.rn-gl-land {
+  fill: oklch(0.82 0.03 200 / 0.6);
+  stroke: oklch(0.95 0.02 200 / 0.35);
+  stroke-width: 0.4;
+}
+
+.rn-gl-visited {
+  fill: oklch(0.78 0.15 162);
+  stroke: oklch(0.92 0.1 162);
+  filter: drop-shadow(0 0 2px oklch(0.78 0.15 162 / 0.7));
+}
+
+.rn-gl-grid {
+  fill: none;
+  stroke: oklch(1 0 0 / 0.1);
+  stroke-width: 0.5;
+}
+
+.rn-gl-shine {
+  fill: oklch(1 0 0 / 0.16);
+  filter: blur(2px);
+}
+
+.rn-gl-rim {
+  fill: none;
+  stroke: oklch(0.8 0.1 220 / 0.55);
+  stroke-width: 0.8;
+}
+
+.rn-gl-route {
+  fill: none;
+  stroke: #fbbf24;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 2.5px oklch(0.85 0.15 80 / 0.9));
+  animation: rn-draw 1.3s cubic-bezier(0.6, 0, 0.3, 1) 0.4s forwards;
+}
+
+.rn-gl-route-late {
+  animation-delay: 1.5s;
+}
+
+.rn-gl-airport {
+  fill: #ffffff;
+  stroke: #fbbf24;
+  stroke-width: 0.8;
+}
+
+.rn-gl-pulse {
+  fill: none;
+  stroke: #fbbf24;
+  stroke-width: 0.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rn-gl-pulse 2.4s ease-out infinite;
+}
+
+@keyframes rn-gl-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+.rn-gl-plane {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 3px #fbbf24);
+}
+
+.rn-gl-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+  animation: rn-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.rn-gl-chip-countries {
+  top: 9px;
+  inset-inline-start: 10px;
+  background: oklch(0.75 0.15 162 / 0.18);
+  border: 1px solid oklch(0.75 0.15 162 / 0.5);
+  color: #6ee7b7;
+  animation-delay: 1.9s;
+}
+
+.rn-gl-chip-km {
+  bottom: 9px;
+  inset-inline-end: 10px;
+  background: oklch(0.8 0.15 80 / 0.16);
+  border: 1px solid oklch(0.8 0.15 80 / 0.5);
+  color: #fcd34d;
+  animation-delay: 2.6s;
+}
+
+/* Journeys for readers: a journal page shared behind a password, read and answered. */
+@property --rn-views {
+  syntax: '<integer>';
+  initial-value: 0;
+  inherits: false;
+}
+
+.rn-vis-journey {
+  background:
+    radial-gradient(80% 90% at 20% 20%, oklch(0.7 0.15 25 / 0.32) 0%, transparent 62%),
+    radial-gradient(70% 80% at 100% 100%, oklch(0.55 0.14 300 / 0.26) 0%, transparent 60%),
+    linear-gradient(165deg, #22151a 0%, #150d11 100%);
+}
+
+.rn-jr-page {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 84px;
+  padding: 4px 4px 6px;
+  border-radius: 7px;
+  background: #fbfaf8;
+  box-shadow: 0 10px 20px oklch(0 0 0 / 0.55);
+  transform: rotate(-4deg);
+  animation: rn-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.1s both;
+}
+
+.rn-jr-hero {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border-radius: 4px;
+}
+
+.rn-jr-sky {
+  fill: #fda4af;
+}
+
+.rn-jr-sun {
+  fill: #fff1c1;
+}
+
+.rn-jr-far {
+  fill: #b45f8a;
+}
+
+.rn-jr-near {
+  fill: #5b2a55;
+}
+
+.rn-jr-pagoda {
+  fill: #2a1330;
+}
+
+.rn-jr-title {
+  width: 70%;
+  height: 5px;
+  border-radius: 2px;
+  background: #1d1d1f;
+}
+
+.rn-jr-line {
+  height: 3px;
+  border-radius: 2px;
+  background: #d1d1d6;
+}
+
+.rn-jr-line-short {
+  width: 55%;
+}
+
+.rn-jr-readers {
+  display: flex;
+  margin-top: 1px;
+}
+
+.rn-jr-readers i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #fbfaf8;
+  animation: rn-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.rn-jr-readers i + i {
+  margin-inline-start: -3px;
+}
+
+.rn-jr-face-a {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+.rn-jr-face-b {
+  background: linear-gradient(135deg, #22d3ee, #6366f1);
+}
+.rn-jr-face-c {
+  background: linear-gradient(135deg, #a3e635, #10b981);
+}
+
+.rn-jr-comment {
+  position: absolute;
+  top: 62px;
+  inset-inline-start: 84px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 9px 9px 9px 2px;
+  background: #ffffff;
+  color: #6e6e73;
+  box-shadow: 0 6px 14px oklch(0 0 0 / 0.45);
+  animation: rn-pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 3s both;
+}
+
+.rn-jr-comment svg:last-child {
+  color: #f43f5e;
+  fill: #f43f5e;
+  animation: rn-jr-beat 1.6s ease-in-out 3.4s infinite;
+}
+
+@keyframes rn-jr-beat {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: scale(1.3);
+  }
+  80% {
+    transform: scale(0.95);
+  }
+}
+
+.rn-jr-share {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 92px;
+  padding: 5px;
+  border-radius: 10px;
+  background: oklch(0.22 0.02 330 / 0.85);
+  border: 1px solid oklch(1 0 0 / 0.16);
+  box-shadow: 0 10px 22px oklch(0 0 0 / 0.55);
+  backdrop-filter: blur(8px);
+  animation: rn-rise 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.5s both;
+}
+
+.rn-jr-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: oklch(1 0 0 / 0.07);
+  color: oklch(1 0 0 / 0.85);
+  font-size: 7.5px;
+  font-weight: 600;
+  animation: rn-rise 0.3s ease both;
+}
+
+.rn-jr-row svg {
+  flex: none;
+  color: #fda4af;
+}
+
+.rn-jr-row:nth-child(1) {
+  animation-delay: 0.8s;
+}
+.rn-jr-row:nth-child(2) {
+  animation-delay: 0.95s;
+}
+.rn-jr-row:nth-child(3) {
+  animation-delay: 1.1s;
+}
+.rn-jr-row:nth-child(4) {
+  animation-delay: 1.25s;
+}
+
+.rn-jr-url {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.rn-jr-dots {
+  display: flex;
+  gap: 2px;
+}
+
+.rn-jr-dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: oklch(1 0 0 / 0.8);
+}
+
+.rn-jr-views {
+  background: oklch(0.75 0.13 20 / 0.18);
+  border: 1px solid oklch(0.75 0.13 20 / 0.4);
+}
+
+.rn-jr-count {
+  font-weight: 800;
+  color: #fecdd3;
+  counter-reset: rn-views var(--rn-views);
+  animation: rn-jr-count 1.8s cubic-bezier(0.2, 0.8, 0.3, 1) 1.5s both;
+}
+
+.rn-jr-count::after {
+  content: counter(rn-views);
+}
+
+@keyframes rn-jr-count {
+  from {
+    --rn-views: 0;
+  }
+  to {
+    --rn-views: 128;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rn-pl-bar,
+  .rn-pl-card,
+  .rn-pl-card-keep,
+  .rn-pl-merged,
+  .rn-pl-toast,
+  .rn-gl-star,
+  .rn-gl-spin,
+  .rn-gl-route,
+  .rn-gl-pulse,
+  .rn-gl-chip,
+  .rn-jr-page,
+  .rn-jr-readers i,
+  .rn-jr-comment,
+  .rn-jr-comment svg:last-child,
+  .rn-jr-share,
+  .rn-jr-row,
+  .rn-jr-count {
+    animation: none;
+  }
+  .rn-pl-card-copy,
+  .rn-pl-toast,
+  .rn-gl-pulse,
+  .rn-gl-plane {
+    display: none;
+  }
+  .rn-gl-route {
+    stroke-dashoffset: 0;
+  }
+  .rn-jr-count {
+    --rn-views: 128;
+  }
+}
+
+[data-reduce-motion='true'] .rn-pl-bar,
+[data-reduce-motion='true'] .rn-pl-card,
+[data-reduce-motion='true'] .rn-pl-card-keep,
+[data-reduce-motion='true'] .rn-pl-merged,
+[data-reduce-motion='true'] .rn-pl-toast,
+[data-reduce-motion='true'] .rn-gl-star,
+[data-reduce-motion='true'] .rn-gl-spin,
+[data-reduce-motion='true'] .rn-gl-route,
+[data-reduce-motion='true'] .rn-gl-pulse,
+[data-reduce-motion='true'] .rn-gl-chip,
+[data-reduce-motion='true'] .rn-jr-page,
+[data-reduce-motion='true'] .rn-jr-readers i,
+[data-reduce-motion='true'] .rn-jr-comment,
+[data-reduce-motion='true'] .rn-jr-comment svg:last-child,
+[data-reduce-motion='true'] .rn-jr-share,
+[data-reduce-motion='true'] .rn-jr-row,
+[data-reduce-motion='true'] .rn-jr-count {
+  animation: none;
+}
+
+[data-reduce-motion='true'] .rn-pl-card-copy,
+[data-reduce-motion='true'] .rn-pl-toast,
+[data-reduce-motion='true'] .rn-gl-pulse,
+[data-reduce-motion='true'] .rn-gl-plane {
+  display: none;
+}
+
+[data-reduce-motion='true'] .rn-gl-route {
+  stroke-dashoffset: 0;
+}
+
+[data-reduce-motion='true'] .rn-jr-count {
+  --rn-views: 128;
+}

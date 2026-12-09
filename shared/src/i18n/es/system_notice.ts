@@ -57,20 +57,22 @@ const system_notice: TranslationStrings = {
     'La actualización 3.0.14 detectó uno o más conflictos de nombre de usuario o correo electrónico causados por espacios en blanco al inicio o al final de los valores almacenados. Las cuentas afectadas se renombraron automáticamente. Revisa los registros del servidor en busca de líneas que empiecen por **[migration] WHITESPACE COLLISION** para identificar qué cuentas necesitan revisión.',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Actualización instalada',
-  'system_notice.release_notes.headline': 'Menos teclear, más viajar.',
+  'system_notice.release_notes.headline': 'Tus lugares, tu mundo, tus historias.',
   'system_notice.release_notes.intro':
-    'Los correos de reserva que reenvías llegan a tu viaje, TREK sigue tus vuelos en directo y el PDF del viaje es totalmente nuevo.',
+    'Las colecciones ahora son lugares, tus viajes giran en un globo y tus travesías ya pueden encontrar lectores.',
   'system_notice.release_notes.features_label': 'Los protagonistas',
   'system_notice.release_notes.features_aside': 'Y eso no es todo',
-  'system_notice.release_notes.feature_mail_title': 'Los correos de reserva llegan a tu viaje',
-  'system_notice.release_notes.feature_mail_body':
-    'Reenvía una confirmación y TREK añade la reserva al viaje correcto.',
-  'system_notice.release_notes.feature_flight_title': 'Estado del vuelo en directo, gratis',
-  'system_notice.release_notes.feature_flight_body': 'Estado, retrasos y el avión en el mapa, sin clave de API.',
-  'system_notice.release_notes.feature_pdf_title': 'Un PDF del viaje nuevo',
-  'system_notice.release_notes.feature_pdf_body': 'Tu ruta, cada día y todas tus reservas, listo para imprimir.',
+  'system_notice.release_notes.feature_places_title': 'Todos tus lugares en una biblioteca',
+  'system_notice.release_notes.feature_places_body':
+    'Lugares de todos tus viajes y listas, con notas, visitas y fotos. Los duplicados se fusionan y se puede deshacer.',
+  'system_notice.release_notes.feature_atlas_title': 'Tu Atlas en un globo 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Rutas de vuelo de tus reservas, regiones, insignias y una cronología de dónde has estado.',
+  'system_notice.release_notes.feature_journey_title': 'Travesías para tus lectores',
+  'system_notice.release_notes.feature_journey_body':
+    'Enlaces públicos con contraseña y caducidad, contador de visitas y comentarios de invitados.',
   'system_notice.release_notes.footnote':
-    'Además, PostgreSQL, complementos por viaje, etiquetas en los lugares y muchos cambios menores.',
+    'Además, mapas MapLibre, PostgreSQL 19, una app renovada en móvil y escritorio y 19 correcciones de seguridad.',
   'system_notice.release_notes.notes_label': 'Notas de versión',
   'system_notice.release_notes.note_eyebrow': 'Una nota del desarrollador',
   'system_notice.release_notes.note_title': 'Sois la razón por la que sigo construyendo TREK.',

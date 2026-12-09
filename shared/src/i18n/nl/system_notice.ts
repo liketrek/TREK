@@ -57,21 +57,22 @@ const system_notice: TranslationStrings = {
     'De 3.0.14-upgrade heeft één of meer conflicten in gebruikersnaam of e-mailadres gedetecteerd, veroorzaakt door spaties aan het begin of einde van opgeslagen waarden. Getroffen accounts zijn automatisch hernoemd. Controleer de serverlogboeken op regels die beginnen met **[migration] WHITESPACE COLLISION** om te achterhalen welke accounts moeten worden beoordeeld.',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Update geïnstalleerd',
-  'system_notice.release_notes.headline': 'Minder typen, meer reizen.',
+  'system_notice.release_notes.headline': 'Jouw plekken, jouw wereld, jouw verhalen.',
   'system_notice.release_notes.intro':
-    'Boekingsmails die je doorstuurt komen in je reis terecht, TREK volgt je vluchten live en de reis-PDF is helemaal nieuw.',
+    'Collecties worden plekken, je reizen draaien op een globe en je reisverslagen vinden nu lezers.',
   'system_notice.release_notes.features_label': 'De hoogtepunten',
   'system_notice.release_notes.features_aside': 'Lang niet alles',
-  'system_notice.release_notes.feature_mail_title': 'Boekingsmails komen in je reis terecht',
-  'system_notice.release_notes.feature_mail_body':
-    'Stuur een bevestiging door en TREK zet de boeking in de juiste reis.',
-  'system_notice.release_notes.feature_flight_title': 'Live vluchtstatus, gratis',
-  'system_notice.release_notes.feature_flight_body':
-    'Status, vertragingen en het vliegtuig op de kaart, zonder API-sleutel.',
-  'system_notice.release_notes.feature_pdf_title': 'Een nieuwe reis-PDF',
-  'system_notice.release_notes.feature_pdf_body': 'Je route, elke dag en al je boekingen, klaar om te printen.',
+  'system_notice.release_notes.feature_places_title': 'Al je plekken in één bibliotheek',
+  'system_notice.release_notes.feature_places_body':
+    'Plekken uit al je reizen en lijsten, met notities, bezoeken en foto’s. Dubbele plekken samenvoegen, met ongedaan maken.',
+  'system_notice.release_notes.feature_atlas_title': 'Je Atlas op een 3D-globe',
+  'system_notice.release_notes.feature_atlas_body':
+    'Vliegroutes uit je boekingen, regio’s, badges en een tijdlijn van waar je allemaal bent geweest.',
+  'system_notice.release_notes.feature_journey_title': 'Reisverslagen voor je lezers',
+  'system_notice.release_notes.feature_journey_body':
+    'Openbare links met wachtwoord en vervaldatum, aantal weergaven en reacties van gasten.',
   'system_notice.release_notes.footnote':
-    'Daarnaast PostgreSQL, add-ons per reis, labels op plaatsen en veel kleinere wijzigingen.',
+    'Daarnaast MapLibre-kaarten, PostgreSQL 19, een vernieuwde app op telefoon en desktop en 19 beveiligingsfixes.',
   'system_notice.release_notes.notes_label': 'Release notes',
   'system_notice.release_notes.note_eyebrow': 'Een woord van de maintainer',
   'system_notice.release_notes.note_title': 'Jij bent de reden dat ik aan TREK blijf bouwen.',

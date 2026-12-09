@@ -58,15 +58,17 @@ const system_notice: TranslationStrings = {
   'system_notice.release_notes.eyebrow': 'Güncelleme yüklendi',
   'system_notice.release_notes.features_label': 'Öne çıkanlar',
   'system_notice.release_notes.features_aside': 'Hepsi bu kadar değil',
-  'system_notice.release_notes.feature_mail_title': 'Rezervasyon e-postaları gezine düşer',
-  'system_notice.release_notes.feature_mail_body':
-    'Bir onay e-postasını yönlendir, TREK rezervasyonu doğru geziye ekler.',
-  'system_notice.release_notes.feature_flight_title': 'Canlı uçuş durumu, ücretsiz',
-  'system_notice.release_notes.feature_flight_body': 'Durum, gecikmeler ve haritada uçak, API anahtarı olmadan.',
-  'system_notice.release_notes.feature_pdf_title': "Yeni gezi PDF'i",
-  'system_notice.release_notes.feature_pdf_body': 'Rotan, her gün ve tüm rezervasyonların, yazdırmaya hazır.',
+  'system_notice.release_notes.feature_places_title': 'Tüm yerlerin tek bir kütüphanede',
+  'system_notice.release_notes.feature_places_body':
+    'Tüm gezilerinden ve listelerinden yerler, notlar, ziyaretler ve fotoğraflarla. Kopyalar geri alınabilir şekilde birleşir.',
+  'system_notice.release_notes.feature_atlas_title': "Atlas'ın 3D bir küre üzerinde",
+  'system_notice.release_notes.feature_atlas_body':
+    'Rezervasyonlarından uçuş rotaları, bölgeler, rozetler ve gittiğin yerlerin zaman çizelgesi.',
+  'system_notice.release_notes.feature_journey_title': 'Okuyucuların için Seyahat',
+  'system_notice.release_notes.feature_journey_body':
+    'Şifreli ve süreli herkese açık bağlantılar, görüntülenme sayıları ve misafir yorumları.',
   'system_notice.release_notes.footnote':
-    'Ayrıca PostgreSQL, gezi başına eklentiler, yerlere etiketler ve birçok küçük değişiklik.',
+    'Ayrıca MapLibre haritaları, PostgreSQL 19, telefonda ve masaüstünde yenilenen uygulama ve 19 güvenlik düzeltmesi.',
   'system_notice.release_notes.notes_label': 'Sürüm notları',
   'system_notice.release_notes.note_eyebrow': 'Geliştiriciden bir not',
   'system_notice.release_notes.note_title': "TREK'i geliştirmeye devam etmemin sebebi sensin.",
@@ -87,8 +89,8 @@ const system_notice: TranslationStrings = {
   'system_notice.release_notes.cta_kofi': "Ko-fi'de Destek Ol",
   'system_notice.release_notes.cta_patreon': "Patreon'da Aylık Destek",
   'system_notice.release_notes.apps_title': 'TREK artık telefonunda',
-  'system_notice.release_notes.headline': 'Daha az yazmak, daha çok gezmek.',
+  'system_notice.release_notes.headline': 'Yerlerin, dünyan, hikâyelerin.',
   'system_notice.release_notes.intro':
-    "Yönlendirdiğin rezervasyon e-postaları gezine düşüyor, TREK uçuşlarını canlı takip ediyor ve gezi PDF'i baştan yepyeni.",
+    'Koleksiyonlar artık Yerlerim oldu, gezilerin bir küre üzerinde dönüyor ve Seyahat kayıtların artık okuyucu bulabiliyor.',
 };
 export default system_notice;

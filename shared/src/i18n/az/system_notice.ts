@@ -55,20 +55,22 @@ const system_notice: TranslationStrings = {
 
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Yeniləmə quraşdırıldı',
-  'system_notice.release_notes.headline': 'Az yazın, çox səyahət edin.',
+  'system_notice.release_notes.headline': 'Məkanlarınız, dünyanız, hekayələriniz.',
   'system_notice.release_notes.intro':
-    'Yönləndirdiyiniz rezervasiya məktubları səyahətinizə düşür, TREK uçuşlarınızı canlı izləyir, səyahət PDF-i isə tamamilə yenidir.',
+    'Kolleksiyonlar Məkanlarım oldu, səyahətləriniz qlobus üzərində fırlanır və Səyahət gündəlikləriniz artıq oxucu tapa bilər.',
   'system_notice.release_notes.features_label': 'Əsas yeniliklər',
   'system_notice.release_notes.features_aside': 'Bundan əlavə',
-  'system_notice.release_notes.feature_mail_title': 'Rezervasiya məktubları səyahətinizə düşür',
-  'system_notice.release_notes.feature_mail_body':
-    'Təsdiqi yönləndirin, TREK rezervasiyanı düzgün səyahətə əlavə edir.',
-  'system_notice.release_notes.feature_flight_title': 'Canlı uçuş statusu, pulsuz',
-  'system_notice.release_notes.feature_flight_body': 'Vəziyyət, gecikmələr və xəritədə təyyarə, API açarı olmadan.',
-  'system_notice.release_notes.feature_pdf_title': 'Yeni səyahət PDF-i',
-  'system_notice.release_notes.feature_pdf_body': 'Marşrutunuz, hər gün və bütün rezervasiyalarınız, çapa hazır.',
+  'system_notice.release_notes.feature_places_title': 'Bütün məkanlar bir kitabxanada',
+  'system_notice.release_notes.feature_places_body':
+    'Bütün səyahət və siyahılarınızdakı məkanlar, qeydlər, ziyarətlər və fotolarla. Dublikatlar geri qaytarma imkanı ilə birləşir.',
+  'system_notice.release_notes.feature_atlas_title': 'Atlasınız 3D qlobusda',
+  'system_notice.release_notes.feature_atlas_body':
+    'Rezervasiyalarınızdan uçuş marşrutları, regionlar, nişanlar və olduğunuz yerlərin xronologiyası.',
+  'system_notice.release_notes.feature_journey_title': 'Oxucularınız üçün Səyahət gündəliyi',
+  'system_notice.release_notes.feature_journey_body':
+    'Parollu və müddətli ictimai keçidlər, baxış sayları və qonaq şərhləri.',
   'system_notice.release_notes.footnote':
-    'Bunlarla yanaşı PostgreSQL, səyahət üzrə əlavələr, məkanlara etiketlər və bir çox kiçik dəyişiklik.',
+    'Bunlarla yanaşı MapLibre xəritələri, PostgreSQL 19, telefon və kompüterlərdə yenilənmiş tətbiq və 19 təhlükəsizlik düzəlişi.',
   'system_notice.release_notes.notes_label': 'Buraxılış qeydləri',
   'system_notice.release_notes.note_eyebrow': 'Layihə rəhbərindən qeyd',
   'system_notice.release_notes.note_title': 'TREK-i inkişaf etdirməyə davam etməyimin səbəbi sizsiniz.',

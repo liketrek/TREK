@@ -601,6 +601,10 @@
   }
 }
 
+.rn-vis-search-pin-view {
+  background: #8b5cf6;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rn-vis-mail-env,
   .rn-vis-mail-row-new,

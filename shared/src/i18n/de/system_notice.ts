@@ -58,21 +58,22 @@ const system_notice: TranslationStrings = {
     'Das 3.0.14-Upgrade hat einen oder mehrere Konflikte bei Benutzernamen oder E-Mail-Adressen festgestellt, die durch führende oder nachgestellte Leerzeichen in gespeicherten Konten verursacht wurden. Betroffene Konten wurden automatisch umbenannt. Prüfe die Serverprotokolle auf Zeilen, die mit **[migration] WHITESPACE COLLISION** beginnen, um die betroffenen Konten zu identifizieren.',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Update installiert',
-  'system_notice.release_notes.headline': 'Weniger tippen, mehr reisen.',
+  'system_notice.release_notes.headline': 'Deine Orte, deine Welt, deine Geschichten.',
   'system_notice.release_notes.intro':
-    'Weitergeleitete Buchungsmails landen in deiner Reise, TREK verfolgt deine Flüge live und das Reise-PDF ist ganz neu.',
+    'Aus Sammlungen werden Orte, deine Reisen drehen sich auf einem Globus und deine Journeys finden jetzt Leser.',
   'system_notice.release_notes.features_label': 'Die Highlights',
   'system_notice.release_notes.features_aside': 'Längst nicht alles',
-  'system_notice.release_notes.feature_mail_title': 'Buchungsmails landen in deiner Reise',
-  'system_notice.release_notes.feature_mail_body':
-    'Bestätigung weiterleiten, TREK legt die Buchung in der richtigen Reise an.',
-  'system_notice.release_notes.feature_flight_title': 'Live-Flugstatus, kostenlos',
-  'system_notice.release_notes.feature_flight_body':
-    'Status, Verspätung und das Flugzeug auf der Karte, ohne API-Schlüssel.',
-  'system_notice.release_notes.feature_pdf_title': 'Ein neues Reise-PDF',
-  'system_notice.release_notes.feature_pdf_body': 'Deine Route, jeder Tag und alle Buchungen, fertig zum Drucken.',
+  'system_notice.release_notes.feature_places_title': 'Jeder Ort in einer Bibliothek',
+  'system_notice.release_notes.feature_places_body':
+    'Orte aus all deinen Reisen und Listen, mit Notizen, Besuchen und Fotos. Duplikate zusammenführen, mit Rückgängig.',
+  'system_notice.release_notes.feature_atlas_title': 'Dein Atlas auf einem 3D-Globus',
+  'system_notice.release_notes.feature_atlas_body':
+    'Flugrouten aus deinen Buchungen, Regionen, Abzeichen und eine Zeitleiste, wo du schon überall warst.',
+  'system_notice.release_notes.feature_journey_title': 'Journeys für deine Leser',
+  'system_notice.release_notes.feature_journey_body':
+    'Öffentliche Links mit Passwort und Ablaufdatum, Aufrufzahlen und Gästekommentare.',
   'system_notice.release_notes.footnote':
-    'Dazu PostgreSQL, Addons pro Reise, Tags für Orte und viele kleinere Änderungen.',
+    'Dazu MapLibre-Karten, PostgreSQL 19, eine aufgefrischte App auf Handy und Desktop und 19 Sicherheitsfixes.',
   'system_notice.release_notes.notes_label': 'Release Notes',
   'system_notice.release_notes.note_eyebrow': 'Ein Wort vom Maintainer',
   'system_notice.release_notes.note_title': 'Du bist der Grund, warum ich TREK weiterbaue.',

@@ -58,20 +58,22 @@ const system_notice: TranslationStrings = {
   'system_notice.pager.position': 'Thông báo {current} của {total}',
   // The release modal. One stable set of keys: each big release swaps the copy in place.
   'system_notice.release_notes.eyebrow': 'Đã cập nhật',
-  'system_notice.release_notes.headline': 'Bớt gõ phím, thêm chuyến đi.',
+  'system_notice.release_notes.headline': 'Địa điểm của bạn, thế giới của bạn, câu chuyện của bạn.',
   'system_notice.release_notes.intro':
-    'Email đặt chỗ bạn chuyển tiếp sẽ vào đúng chuyến đi của bạn, TREK theo dõi trực tiếp các chuyến bay của bạn, và bản PDF chuyến đi hoàn toàn mới.',
+    'Bộ sưu tập nay thành Địa điểm của tôi, các chuyến đi của bạn hiện trên quả địa cầu, và Hành trình của bạn giờ có thể tìm được người đọc.',
   'system_notice.release_notes.features_label': 'Những điểm nhấn',
   'system_notice.release_notes.features_aside': 'Chưa phải tất cả',
-  'system_notice.release_notes.feature_mail_title': 'Email đặt chỗ vào đúng chuyến đi của bạn',
-  'system_notice.release_notes.feature_mail_body':
-    'Chuyển tiếp email xác nhận, TREK sẽ thêm đặt chỗ vào đúng chuyến đi.',
-  'system_notice.release_notes.feature_flight_title': 'Trạng thái chuyến bay trực tiếp, miễn phí',
-  'system_notice.release_notes.feature_flight_body': 'Trạng thái, độ trễ và máy bay trên bản đồ, không cần khóa API.',
-  'system_notice.release_notes.feature_pdf_title': 'PDF chuyến đi mới',
-  'system_notice.release_notes.feature_pdf_body': 'Lộ trình của bạn, từng ngày và mọi đặt chỗ, sẵn sàng để in.',
+  'system_notice.release_notes.feature_places_title': 'Mọi địa điểm trong một thư viện',
+  'system_notice.release_notes.feature_places_body':
+    'Địa điểm từ mọi chuyến đi và danh sách của bạn, kèm ghi chú, lượt ghé thăm và ảnh. Mục trùng lặp được gộp và có thể hoàn tác.',
+  'system_notice.release_notes.feature_atlas_title': 'Bản đồ của bạn trên quả địa cầu 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'Đường bay từ các đặt chỗ của bạn, khu vực, huy hiệu và dòng thời gian những nơi bạn đã đến.',
+  'system_notice.release_notes.feature_journey_title': 'Hành trình dành cho người đọc',
+  'system_notice.release_notes.feature_journey_body':
+    'Liên kết công khai có mật khẩu và hạn dùng, lượt xem và bình luận của khách.',
   'system_notice.release_notes.footnote':
-    'Cùng với PostgreSQL, tiện ích theo từng chuyến đi, thẻ cho địa điểm và nhiều thay đổi nhỏ khác.',
+    'Cùng với bản đồ MapLibre, PostgreSQL 19, ứng dụng làm mới trên điện thoại và máy tính, và 19 bản sửa lỗi bảo mật.',
   'system_notice.release_notes.notes_label': 'Ghi chú phát hành',
   'system_notice.release_notes.note_eyebrow': 'Lời nhắn từ người bảo trì',
   'system_notice.release_notes.note_title': 'Bạn là lý do tôi tiếp tục xây dựng TREK.',

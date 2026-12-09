@@ -55,19 +55,22 @@ const system_notice: TranslationStrings = {
   'system_notice.thank_you_support.cta_patreon': 'شهريًا على Patreon',
   'system_notice.pager.counter': '{current} / {total}',
   'system_notice.release_notes.eyebrow': 'تم تثبيت التحديث',
-  'system_notice.release_notes.headline': 'اكتب أقل، سافر أكثر.',
+  'system_notice.release_notes.headline': 'أماكنك، عالمك، قصصك.',
   'system_notice.release_notes.intro':
-    'رسائل الحجز التي تعيد توجيهها تصل إلى رحلتك، ويتابع TREK رحلات طيرانك مباشرةً، وملف PDF للرحلة جديد كليًا.',
+    'أصبحت المجموعات «أماكني»، ورحلاتك تدور على كرة أرضية، ويمكن ليومياتك الآن أن تجد قرّاءها.',
   'system_notice.release_notes.features_label': 'أبرز الجديد',
   'system_notice.release_notes.features_aside': 'وهذا ليس كل شيء',
-  'system_notice.release_notes.feature_mail_title': 'رسائل الحجز تصل إلى رحلتك',
-  'system_notice.release_notes.feature_mail_body': 'أعد توجيه التأكيد وسيضيف TREK الحجز إلى الرحلة الصحيحة.',
-  'system_notice.release_notes.feature_flight_title': 'حالة الرحلات الجوية مباشرةً، مجانًا',
-  'system_notice.release_notes.feature_flight_body': 'الحالة والتأخير والطائرة على الخريطة، دون مفتاح API.',
-  'system_notice.release_notes.feature_pdf_title': 'ملف PDF جديد للرحلة',
-  'system_notice.release_notes.feature_pdf_body': 'مسارك وكل يوم وكل حجوزاتك، جاهزة للطباعة.',
+  'system_notice.release_notes.feature_places_title': 'كل الأماكن في مكتبة واحدة',
+  'system_notice.release_notes.feature_places_body':
+    'أماكن من كل رحلاتك وقوائمك، مع الملاحظات والزيارات والصور. تُدمج المكررات مع إمكانية التراجع.',
+  'system_notice.release_notes.feature_atlas_title': 'الأطلس الخاص بك على كرة أرضية 3D',
+  'system_notice.release_notes.feature_atlas_body':
+    'مسارات الطيران من حجوزاتك، والمناطق، والشارات، وخط زمني للأماكن التي زرتها.',
+  'system_notice.release_notes.feature_journey_title': 'يومياتك لقرّائك',
+  'system_notice.release_notes.feature_journey_body':
+    'روابط عامة بكلمة مرور وتاريخ انتهاء، وعدد المشاهدات، وتعليقات الضيوف.',
   'system_notice.release_notes.footnote':
-    'إضافةً إلى PostgreSQL، والإضافات لكل رحلة، والوسوم على الأماكن، وتغييرات أصغر كثيرة.',
+    'إضافةً إلى خرائط MapLibre، وPostgreSQL 19، وتطبيق متجدد على الهواتف وأجهزة الكمبيوتر، و19 إصلاحًا أمنيًا.',
   'system_notice.release_notes.notes_label': 'ملاحظات الإصدار',
   'system_notice.release_notes.note_eyebrow': 'كلمة من صاحب المشروع',
   'system_notice.release_notes.note_title': 'أنتم السبب في أنني ما زلت أبني TREK.',
