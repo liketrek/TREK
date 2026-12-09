@@ -78,9 +78,9 @@ export default function VacayMonthCard({
 
       <div className="grid grid-cols-7" style={{ gap: 3, marginBottom: 6 }}>
         {weekdays.map((wd, i) => {
-          // Map column index back to JS day (0=Sun..6=Sat) to fade the weekend columns.
+          // Map column index back to JS day (0=Sun..6=Sat).
           const jsDay = (i + weekStart) % 7
-          const isWeekendCol = weekendDays.includes(jsDay)
+          const isBlockedWeekend = blockWeekends && weekendDays.includes(jsDay)
           return (
             <span key={`${wd}-${i}`} style={{
               textAlign: 'center',
@@ -88,7 +88,7 @@ export default function VacayMonthCard({
               fontSize: 9.5,
               fontWeight: 700,
               letterSpacing: '0.02em',
-              color: isWeekendCol ? 'color-mix(in srgb, var(--vg-ink3) 55%, transparent)' : 'var(--vg-ink3)',
+              color: isBlockedWeekend ? 'color-mix(in srgb, var(--vg-ink3) 55%, transparent)' : 'var(--vg-ink3)',
             }}>
               {wd}
             </span>

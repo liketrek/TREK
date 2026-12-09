@@ -143,6 +143,27 @@ describe('VacayMonthCard', () => {
     }
   })
 
+  it.each([
+    { weekStart: 1, weekendDays: [0, 6], weekendLabels: ['Sat', 'Sun'] },
+    { weekStart: 0, weekendDays: [0, 5], weekendLabels: ['Sun', 'Fri'] },
+  ])('Dims only locked weekend headers when the week starts on $weekStart', ({ weekStart, weekendDays, weekendLabels }) => {
+    const props = { ...baseProps, weekStart, weekendDays }
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    const { rerender } = render(<VacayMonthCard {...props} blockWeekends={false} />)
+
+    for (const label of labels) {
+      expect(screen.getByText(label).style.color).toBe('var(--vg-ink3)')
+    }
+
+    rerender(<VacayMonthCard {...props} blockWeekends />)
+
+    for (const label of labels) {
+      const color = screen.getByText(label).style.color
+      if (weekendLabels.includes(label)) expect(color).toContain('color-mix(')
+      else expect(color).toBe('var(--vg-ink3)')
+    }
+  })
+
   it('FE-COMP-VACAYMONTHCARD-013: Recomputes day positions when week start changes', () => {
     const { container, rerender } = render(<VacayMonthCard {...baseProps} weekStart={1} />)
 
