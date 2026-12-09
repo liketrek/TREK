@@ -297,6 +297,13 @@ export class AuthService {
     return !!(declaredRpId || env.app.appUrl || env.http.allowedOriginsRaw);
   }
 
+  /** require_mfa is on and a passkey is the account's only second factor: a password or mailed link is then one factor. */
+  private async passkeyIsTheOnlySecondFactor(user: { id: number; mfa_enabled?: number | null }): Promise<boolean> {
+    if (user.mfa_enabled === 1) return false;
+    if ((await readAppSetting(this.appSettings, 'require_mfa')) !== 'true') return false;
+    return this.webauthnCredentials.hasAny(user.id);
+  }
+
   async getAppConfig(authenticatedUser: User | undefined | null) {
     const userCount = await this.usersRepo.countNonGuest();
     const isDemo = readEnv().demo.enabled;
@@ -544,6 +551,15 @@ export class AuthService {
       return {
         error: 'Invalid email or password', status: 401,
         auditUserId: Number(user.id), auditAction: 'user.login_failed', auditDetails: { email, reason: 'wrong_password' },
+      };
+    }
+
+    // Such an account signs in with its passkey, wherever a passkey sign-in can complete.
+    const passkeyOnly = await this.passkeyIsTheOnlySecondFactor(user);
+    if (passkeyOnly && (await this.resolveAuthToggles()).passkey_login && (await this.passkeyConfigured())) {
+      return {
+        error: 'Two-factor authentication is required. Sign in with your passkey.', status: 403,
+        auditUserId: Number(user.id), auditAction: 'user.login_failed', auditDetails: { email, reason: 'passkey_required' },
       };
     }
 
@@ -1031,17 +1047,15 @@ export class AuthService {
       }
     }
 
+    // The link proves the mailbox only; checked before any write, so it stays usable.
+    if (await this.passkeyIsTheOnlySecondFactor(user)) {
+      throw new DomainError(403, 'Email recovery is unavailable for this account. Contact your administrator.');
+    }
+
     const newHash = bcrypt.hashSync(new_password, BCRYPT_COST);
     const newPv = (user.password_version ?? 0) + 1;
 
     await this.uow.transactional(async () => {
-      if (
-        !mfaOn &&
-        (await readAppSetting(this.appSettings, 'require_mfa')) === 'true' &&
-        (await this.webauthnCredentials.hasAny(user.id))
-      ) {
-        throw new DomainError(403, 'Email recovery is unavailable for this account. Contact your administrator.');
-      }
       // Burn the token first, atomic with the password change; a second use racing this one loses here.
       if (!(await this.passwordResetTokens.markConsumed(row.id))) throw new DomainError(400, 'This reset link has already been used');
       // Also burn every OTHER live token for this user — a fresh login
