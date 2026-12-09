@@ -31,7 +31,7 @@ export function FilesView(S: FileManagerState) {
           <p id={uploadHintId} className="mb-0 mt-1 text-caption text-content-muted">{formats}</p>
         </div>
         <div className="ms-auto flex shrink-0 flex-wrap items-center gap-2">
-          <span className="rounded-full bg-surface-input px-2 py-0.5 text-[length:calc(11px*var(--fs-scale-caption,1))] font-medium leading-4 text-content-muted">{t('files.maxSize', { count: S.maxUploadMb })}</span>
+          <span className="inline-flex min-h-9 items-center rounded-full bg-surface-input px-3.5 text-control font-medium text-content-muted">{t('files.maxSize', { count: S.maxUploadMb })}</span>
           <span className="inline-flex min-h-9 items-center rounded-full bg-accent px-4 text-control font-semibold text-accent-text">{t('common.upload')}</span>
         </div>
       </div>}
