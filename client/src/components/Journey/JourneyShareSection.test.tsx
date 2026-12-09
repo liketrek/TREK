@@ -97,9 +97,8 @@ describe('JourneyShareSection', () => {
     render(<JourneyShareSection journeyId={JOURNEY_ID} />)
 
     const timeline = await screen.findByRole('button', { name: 'Timeline' })
-    expect(timeline.className).toContain('bg-accent')
-    expect(screen.getByRole('button', { name: 'Map' }).className).toContain('bg-accent')
-    expect(screen.getByRole('button', { name: 'Gallery' }).className).not.toContain('bg-accent')
+    expect(timeline).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-pressed', 'true')
     // The state is said, not only shown (#2604).
     expect(timeline).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Gallery' })).toHaveAttribute('aria-pressed', 'false')
@@ -140,7 +139,7 @@ describe('JourneyShareSection', () => {
 
     await waitFor(() => expect(bodies).toHaveLength(1))
     expect(bodies[0]).toEqual({ share_timeline: true, share_gallery: true, share_map: true })
-    expect(screen.getByRole('button', { name: 'Gallery' }).className).toContain('bg-accent')
+    expect(screen.getByRole('button', { name: 'Gallery' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('FE-JRN-SHARE-008: reverts the toggle when the update request fails', async () => {
@@ -156,7 +155,7 @@ describe('JourneyShareSection', () => {
     await waitFor(() => {
       expect(toastSpy).toHaveBeenCalledWith('Failed to update', 'error', undefined)
     })
-    expect(screen.getByRole('button', { name: 'Timeline' }).className).toContain('bg-accent')
+    expect(screen.getByRole('button', { name: 'Timeline' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('FE-JRN-SHARE-009: deleting the link returns to the create state', async () => {
@@ -250,10 +249,8 @@ describe('JourneyShareSection', () => {
     server.use(http.get('/api/journeys/7/share-link', () => HttpResponse.json({ link: existingLink() })))
     render(<JourneyShareSection journeyId={JOURNEY_ID} />)
 
-    const filled = [await screen.findByRole('button', { name: 'Timeline' }), screen.getByRole('button', { name: 'Copy' })]
-    for (const button of filled) {
-      expect(button.className).toContain('text-accent-text')
-      expect(button.className).not.toContain('text-accent-on')
-    }
+    const copy = await screen.findByRole('button', { name: 'Copy' })
+    expect(copy.className).toContain('text-accent-text')
+    expect(copy.className).not.toContain('text-accent-on')
   })
 })

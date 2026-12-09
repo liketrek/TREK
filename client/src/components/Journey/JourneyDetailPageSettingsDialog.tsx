@@ -105,7 +105,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
         onClose={handleClose}
         labelledBy={labelId}
         width="wide"
-        // The share section below grows once its link exists, so the upper edge stays put.
+        // The share section grows once its link exists, so the upper edge stays put.
         align="top"
         // While a question or the link-trip dialog is up, Escape and the backdrop belong to it.
         blocked={showAddTrip || !!unlinkTarget || showDeleteConfirm || showDiscardConfirm}
@@ -265,7 +265,7 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
               ) : (
                 <p className="m-0 mb-2.5 text-content-faint" style={fs(11.5)}>{t('journey.trips.noTripsLinkedSettings')}</p>
               )}
-              <AddRowButton onClick={() => setShowAddTrip(true)}>{t('journey.trips.addTrip')}</AddRowButton>
+              <AddRowButton raised onClick={() => setShowAddTrip(true)}>{t('journey.trips.addTrip')}</AddRowButton>
             </DialogSection>
 
             <DialogSection icon={Users} label={t('journey.detail.contributors')}>
@@ -289,14 +289,13 @@ export function JourneySettingsDialog({ journey, onClose, onSaved, onOpenInvite,
                   </div>
                 ))}
               </div>
-              <AddRowButton onClick={onOpenInvite}>{t('journey.contributors.invite')}</AddRowButton>
+              <AddRowButton raised onClick={onOpenInvite}>{t('journey.contributors.invite')}</AddRowButton>
             </DialogSection>
 
             <TripAccessSection access={journey.trip_access} roleLabel={roleLabel} />
+            <JourneyShareSection journeyId={journey.id} />
           </div>
         </div>
-
-        <JourneyShareSection journeyId={journey.id} />
       </DialogShell>
 
       <ConfirmDialog
