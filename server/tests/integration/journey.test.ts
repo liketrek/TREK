@@ -909,6 +909,27 @@ describe('Trip link validation', () => {
 
     expect(res.status).toBe(403);
   });
+
+  it('POST /api/journeys/:id/trips returns 403 for a viewer and links nothing', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: viewer } = await makeUser(orm);
+    const journey = await makeJourney(orm, owner.id);
+    await addJourneyContributor(orm, journey.id, viewer.id, 'viewer');
+    const trip = await makeTrip(orm, viewer.id, {
+      title: 'Viewer Trip',
+      start_date: '2026-06-01',
+      end_date: '2026-06-03',
+    });
+
+    const res = await request(app)
+      .post(`/api/journeys/${journey.id}/trips`)
+      .set('Cookie', authCookie(viewer.id))
+      .send({ trip_id: trip.id });
+
+    expect(res.status).toBe(403);
+    const detail = await request(app).get(`/api/journeys/${journey.id}`).set('Cookie', authCookie(owner.id));
+    expect(detail.body.trips).toHaveLength(0);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -8,6 +8,7 @@ import { JourneyContributors } from '../../../src/db/entities/JourneyContributor
 import { JourneyEntries } from '../../../src/db/entities/JourneyEntries.entity';
 import { JourneyEntryPhotos } from '../../../src/db/entities/JourneyEntryPhotos.entity';
 import { JourneyPhotos } from '../../../src/db/entities/JourneyPhotos.entity';
+import { JourneyTrips } from '../../../src/db/entities/JourneyTrips.entity';
 import { Journeys } from '../../../src/db/entities/Journeys.entity';
 import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
 import { forEachInOrder } from '../../../src/utils/for-each-in-order';
@@ -539,6 +540,21 @@ describe('journey write tools', () => {
       ) as any;
       expect(removed.success).toBe(true);
     });
+  });
+
+  it('add_journey_trip refuses a viewer of the journey and links nothing', async () => {
+    const { user } = await makeUser(orm);
+    const { journeyId } = await foreignJourney();
+    await addJourneyContributor(orm, journeyId, user.id, 'viewer');
+    const trip = await makeTrip(orm, user.id);
+    await withHarness(user.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'add_journey_trip',
+        arguments: { journeyId, tripId: trip.id },
+      });
+      expect(result.isError).toBe(true);
+    });
+    expect(await countRows(orm, JourneyTrips, { journey: journeyId })).toBe(0);
   });
 
   it('add_journey_trip refuses a foreign journey; remove_journey_trip is idempotent but refuses one', async () => {
