@@ -146,4 +146,20 @@ describe('plugin backup staging + boot reconcile', () => {
     expect(fs.existsSync(path.join(root, 'plugins-data.restore', 'ghost'))).toBe(false);
     expect(read(path.join(root, 'plugins-data.restore', 'real', 'plugin.db'))).toBe('FRESH');
   });
+
+  it.skipIf(process.platform === 'win32')('staged trees leave the owner-only restore modes behind', () => {
+    const extract = path.join(root, 'restore-x');
+    const file = path.join(extract, 'plugins-data', 'notes', 'plugin.db');
+    write(file, 'DATA');
+    fs.chmodSync(file, 0o600);
+    fs.chmodSync(path.dirname(file), 0o700);
+    fs.chmodSync(path.join(extract, 'plugins-data'), 0o700);
+
+    stageExtractedPluginTrees(extract);
+    applyStagedPluginTrees();
+
+    const live = path.join(root, 'plugins-data', 'notes');
+    expect(fs.statSync(live).mode & 0o777).toBe(0o755);
+    expect(fs.statSync(path.join(live, 'plugin.db')).mode & 0o777).toBe(0o644);
+  });
 });

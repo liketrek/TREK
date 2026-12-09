@@ -6,6 +6,7 @@ import { dbNow } from '../../db/types';
 import { logError, logWarn } from '../audit/audit-log.logger';
 import { describeError } from '../common/describe-error';
 import { DomainError } from '../common/domain-error';
+import { giveRestoredModes } from '../common/restored-file-modes';
 import type { DatabaseBackupRefusal, DatabaseBackupStrategy } from '../database/database-backup.interface';
 import { invalidatePermissionsCache } from '../permissions/permissions-cache';
 import { snapshotAllPluginDataDbs } from '../plugins/host/plugin-data.service';
@@ -392,6 +393,8 @@ const isBackupCategory = (dir: string): dir is (typeof BACKUP_UPLOAD_CATEGORIES)
  * the category mapping stays structural in both directions.
  */
 export async function rehydrateUploads(storage: StorageService, extractedUploads: string): Promise<void> {
+  // Out of owner-only staging with the modes uploads had before it.
+  giveRestoredModes(extractedUploads);
   const walk = (dir: string): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
       const p = path.join(dir, e.name);
