@@ -11,7 +11,7 @@
   "src/nest/collections/collections.service.ts": 1380,
   "src/nest/doc-sync/doc-sync.service.ts": 1060,
   "src/nest/doc-sync/providers/synology-drive.client.ts": 1160,
-  "src/nest/journey/journey-domain.service.ts": 1659,
+  "src/nest/journey/journey-domain.service.ts": 1654,
   "src/nest/places/places.service.ts": 1507,
   "src/nest/plugins/plugin-runtime.service.ts": 1458,
   "src/nest/plugins/runtime/plugin-sdk.ts": 1093,

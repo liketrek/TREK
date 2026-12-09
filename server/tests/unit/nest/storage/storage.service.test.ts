@@ -223,8 +223,10 @@ describe('StorageService withLocalFile', () => {
   it.skipIf(process.platform === 'win32')('keeps a downloaded backup owner-only while it is read', async () => {
     const remote = makeStreamOnlyFixture('archive bytes');
 
-    const backupMode = await remote.storage.withLocalFile('backups', 'remote.bin', async (absPath) =>
-      fs.statSync(absPath).mode & 0o777,
+    const backupMode = await remote.storage.withLocalFile(
+      'backups',
+      'remote.bin',
+      async (absPath) => fs.statSync(absPath).mode & 0o777,
     );
     expect(backupMode).toBe(0o600);
   });

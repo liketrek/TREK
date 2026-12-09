@@ -46,7 +46,7 @@ describe('refuseForeignHandover', () => {
     );
   });
 
-  it('PACKING-HANDOVER-005: an unowned item never lands restricted on someone else's list', () => {
+  it('PACKING-HANDOVER-005: an unowned item never lands restricted on the list of someone else', () => {
     expect(() => refuseForeignHandover({ is_private: 0, owner_id: null }, true, 2, 1)).toThrow(
       'Only the owner can hand over a private item',
     );

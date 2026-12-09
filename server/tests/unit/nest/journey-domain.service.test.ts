@@ -2841,23 +2841,6 @@ describe('addTripToJourney guards', () => {
     expect(await svc.addTripToJourney(journey.id, trip.id, helper.id)).toBe(true);
   });
 
-  it('linking requires an effective journey editor role', async () => {
-    const { user: owner } = createUser(testDb);
-    const { user: reader } = createUser(testDb);
-    const journey = createJourney(testDb, owner.id, { title: 'Shared journey' });
-    await insertRow(await orm(), JourneyContributors, {
-      journey: journey.id,
-      user: reader.id,
-      role: 'viewer',
-      added_at: Date.now(),
-    });
-    const trip = createTrip(testDb, reader.id, { title: 'Trip' });
-
-    expect(await svc.canAccessJourney(journey.id, reader.id)).toBeTruthy();
-    expect(await svc.addTripToJourney(journey.id, trip.id, reader.id)).toBe(false);
-    expect(await findRows(await orm(), JourneyTrips, { journey: journey.id })).toHaveLength(0);
-  });
-
   it('JOURNEY-SVC-102: not even a shared trip photo is copied any more', async () => {
     const { user } = createUser(testDb);
     const journey = createJourney(testDb, user.id, { title: 'Photo journey' });

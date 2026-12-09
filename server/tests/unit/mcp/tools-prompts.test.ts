@@ -687,8 +687,8 @@ describe('Prompt scopes', () => {
     const client = await buildServer(user.id, { scopes: ['weather:read'] });
     await Promise.all(
       TRIP_PROMPTS.map((name) =>
-        expect(client.getPrompt({ name, arguments: { tripId: String(trip.id) } })).rejects.toThrow()
-      )
+        expect(client.getPrompt({ name, arguments: { tripId: String(trip.id) } })).rejects.toThrow(),
+      ),
     );
   });
 
