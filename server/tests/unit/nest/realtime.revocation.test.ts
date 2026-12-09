@@ -8,6 +8,7 @@
 import type { AppSettingsRepository } from '../../../src/db/repositories/AppSettings.repository';
 import type { UsersRepository } from '../../../src/db/repositories/Users.repository';
 import type { EphemeralTokenService } from '../../../src/nest/auth-core/ephemeral-token.service';
+import type { SecondFactorService } from '../../../src/nest/auth-core/second-factor.service';
 import type { DatabaseLifecycle } from '../../../src/nest/database/database-lifecycle.service';
 import { RealtimeGatewayModule } from '../../../src/nest/realtime/realtime-gateway.module';
 import { RealtimeGateway } from '../../../src/nest/realtime/realtime.gateway';
@@ -284,6 +285,7 @@ describe('the gateway asks again from inside the room', () => {
   const tokens = { consumeWithMeta: vi.fn() } as unknown as EphemeralTokenService;
   const users = {} as UsersRepository;
   const appSettings = {} as AppSettingsRepository;
+  const secondFactor = {} as SecondFactorService;
 
   it('WSREV-015: a trip join whose access ended while the first answer was on its way is refused', async () => {
     const findAccessible = vi.fn().mockResolvedValueOnce({ id: 5 }).mockResolvedValueOnce(undefined);
@@ -294,6 +296,7 @@ describe('the gateway asks again from inside the room', () => {
       { canAccessJourney: vi.fn() },
       users,
       appSettings,
+      secondFactor,
       { touchLastSeen: vi.fn() } as never,
       rooms,
     );
@@ -312,6 +315,7 @@ describe('the gateway asks again from inside the room', () => {
       { canAccessJourney },
       users,
       appSettings,
+      secondFactor,
       { touchLastSeen: vi.fn() } as never,
       rooms,
     );

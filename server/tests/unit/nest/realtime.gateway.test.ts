@@ -3,6 +3,7 @@ import type { TripsRepository } from '../../../src/db/repositories/Trips.reposit
 import type { UsersRepository } from '../../../src/db/repositories/Users.repository';
 import { logError } from '../../../src/nest/audit/audit-log.logger';
 import type { EphemeralTokenService } from '../../../src/nest/auth-core/ephemeral-token.service';
+import type { SecondFactorService } from '../../../src/nest/auth-core/second-factor.service';
 import type { JourneyDomainService } from '../../../src/nest/journey/journey-domain.service';
 import { hostVersion } from '../../../src/nest/plugins/install/host-compat';
 import { RealtimeGateway } from '../../../src/nest/realtime/realtime.gateway';
@@ -88,6 +89,10 @@ const appSettings = {
   ),
 } as unknown as AppSettingsRepository;
 
+/** Whether the account owns a passkey it can sign in with, as SecondFactorService answers it. */
+const passkeyCountsAsSecondFactor = vi.fn(async (_userId: number) => rows.get('passkey') === true);
+const secondFactor = { passkeyCountsAsSecondFactor } as unknown as SecondFactorService;
+
 const touchLastSeen = vi.fn(async (_session: string, _now: string) => undefined);
 const sessions: SessionActivity = { touchLastSeen };
 
@@ -99,7 +104,15 @@ const canAccessJourney = vi.fn((journeyId: number) => (journeyId === 4 ? null : 
 const journeys = { canAccessJourney } as unknown as JourneyDomainService;
 
 async function connect(url: string) {
-  const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+  const gw = new RealtimeGateway(
+    new TripAccessService(db),
+    tokens,
+    journeys,
+    users,
+    appSettings,
+    secondFactor,
+    sessions,
+  );
   const ws = socket();
   await gw.handleConnection(ws, { url } as never);
   return { gw, ws };
@@ -148,6 +161,18 @@ describe('RealtimeGateway handshake', () => {
     expect((await connect('/ws?token=x')).ws.closedWith).toBeNull();
   });
 
+  it('WSGW-006b: admits a passkey-only user while the policy is on, as the REST guard does', async () => {
+    rows.set('mfa', { value: 'true' });
+    rows.set('passkey', true);
+    expect((await connect('/ws?token=x')).ws.closedWith).toBeNull();
+    expect(passkeyCountsAsSecondFactor).toHaveBeenCalledWith(3);
+  });
+
+  it('WSGW-006c: does not ask about passkeys while the policy is off', async () => {
+    expect((await connect('/ws?token=x')).ws.closedWith).toBeNull();
+    expect(passkeyCountsAsSecondFactor).not.toHaveBeenCalled();
+  });
+
   it('WSGW-007: the welcome frame carries a NUMERIC socket id', async () => {
     // Load-bearing: the client echoes this back as X-Socket-Id and broadcast
     // excludes the originator with Number(excludeSid). A uuid would be NaN,
@@ -169,7 +194,15 @@ describe('RealtimeGateway handshake', () => {
   });
 
   it('WSGW-007b: survives an upgrade request with no url, rather than throwing at it', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
     await expect(gw.handleConnection(ws, {} as never)).resolves.not.toThrow();
     expect(ws.closedWith).toEqual([4001, 'Authentication required']);
@@ -211,7 +244,15 @@ describe('RealtimeGateway handshake', () => {
         throw new Error('db exploded');
       },
     } as unknown as UsersRepository;
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, throwingUsers, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      throwingUsers,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
 
     await gw.handleConnection(ws, { url: '/ws?token=x' } as never);
@@ -226,7 +267,15 @@ describe('RealtimeGateway handshake', () => {
         throw 'db string';
       }, // non-Error throw, pinning the ternary's String(err) fallback
     } as unknown as UsersRepository;
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, throwingUsers, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      throwingUsers,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
 
     await gw.handleConnection(ws, { url: '/ws?token=x' } as never);
@@ -271,7 +320,15 @@ describe('RealtimeGateway heartbeat', () => {
       alive.isAlive = true;
       const stale = socket();
       stale.isAlive = false;
-      const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+      const gw = new RealtimeGateway(
+        new TripAccessService(db),
+        tokens,
+        journeys,
+        users,
+        appSettings,
+        secondFactor,
+        sessions,
+      );
       gw.afterInit({ clients: new Set([alive, stale]) } as never);
 
       vi.advanceTimersByTime(30_000);
@@ -292,7 +349,15 @@ describe('RealtimeGateway heartbeat', () => {
     try {
       const ws = socket();
       ws.isAlive = true;
-      const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+      const gw = new RealtimeGateway(
+        new TripAccessService(db),
+        tokens,
+        journeys,
+        users,
+        appSettings,
+        secondFactor,
+        sessions,
+      );
       gw.afterInit({ clients: new Set([ws]) } as never);
       gw.onModuleDestroy();
 
@@ -431,7 +496,15 @@ describe('book rooms', () => {
 
   /** A gateway and a registered socket that has not joined any book yet. */
   function bookSocket() {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
     return { gw, ws };
@@ -452,7 +525,15 @@ describe('book rooms', () => {
 
   /* Same shape as the trip room's refusal, and for the same reason. */
   it('WSGW-BOOK-002: refuses a journey the user cannot see, and adds nobody', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -513,7 +594,15 @@ describe('book pointers', () => {
 
   async function pair() {
     const journeyId = nextJourney++;
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const mine = socket();
     const theirs = socket();
     registerSocket(mine, { id: 3, username: 'm' } as User);
@@ -578,7 +667,15 @@ describe('book messages that are refused', () => {
   let nextJourney = 300;
 
   it('WSGW-BOOK-006: a join without a journey id is ignored', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -588,7 +685,15 @@ describe('book messages that are refused', () => {
 
   /* An unauthenticated socket never got as far as the registry. */
   it('WSGW-BOOK-007: a join from a socket with no user is ignored', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const j = nextJourney++;
 
     expect(await gw.handleBookJoin({ journeyId: j }, socket())).toBeUndefined();
@@ -596,7 +701,15 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-BOOK-008: a journey id that is not a number is refused, not joined', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -607,7 +720,15 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-BOOK-009: a leave without a journey id is ignored', () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
 
@@ -616,7 +737,15 @@ describe('book messages that are refused', () => {
 
   /* Leaving a room nobody is in must not create one on the way out. */
   it('WSGW-BOOK-010: leaving a book that was never joined does nothing', () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const ws = socket();
     registerSocket(ws, { id: 3, username: 'm' } as User);
     const j = nextJourney++;
@@ -626,7 +755,15 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-CUR-005: a pointer without a journey id reaches nobody', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const mine = socket();
     const theirs = socket();
     registerSocket(mine, { id: 3, username: 'm' } as User);
@@ -641,7 +778,15 @@ describe('book messages that are refused', () => {
   });
 
   it('WSGW-CUR-006: a pointer from a socket with no user reaches nobody', async () => {
-    const gw = new RealtimeGateway(new TripAccessService(db), tokens, journeys, users, appSettings, sessions);
+    const gw = new RealtimeGateway(
+      new TripAccessService(db),
+      tokens,
+      journeys,
+      users,
+      appSettings,
+      secondFactor,
+      sessions,
+    );
     const theirs = socket();
     registerSocket(theirs, { id: 4, username: 'o' } as User);
     const j = nextJourney++;

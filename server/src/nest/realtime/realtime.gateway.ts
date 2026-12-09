@@ -8,6 +8,7 @@ import { User } from '../../types';
 import { logError } from '../audit/audit-log.logger';
 import { EphemeralTokenService } from '../auth-core/ephemeral-token.service';
 import { SESSION_TOUCH_INTERVAL_MS } from '../auth-core/jwt-verify';
+import { SecondFactorService } from '../auth-core/second-factor.service';
 import { readAppSetting } from '../common/app-settings.registry';
 import { toRowId } from '../common/row-id';
 import { TripAccessService } from '../trip-membership/trip-access.service';
@@ -86,6 +87,9 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     @Inject(JOURNEY_ACCESS) private readonly journeys: JourneyAccess,
     @InjectRepository(Users) private readonly users: UsersRepository,
     @InjectRepository(AppSettings) private readonly appSettings: AppSettingsRepository,
+    // Whether a passkey counts as the second factor, the same answer the REST
+    // policy guard gets.
+    private readonly secondFactor: SecondFactorService,
     // A tab in front keeps its session's last activity current (presence below),
     // written through the sessions domain that owns the table.
     @Inject(SESSION_ACTIVITY) private readonly sessionActivity: SessionActivity,
@@ -175,7 +179,10 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       // Don't leak password_version beyond the handshake.
       const { password_version: _pv, ...user } = row;
       const requireMfa = (await readAppSetting(this.appSettings, 'require_mfa')) === 'true';
-      const mfaOk = user.mfa_enabled === 1 || user.mfa_enabled === true;
+      const mfaOk =
+        user.mfa_enabled === 1 ||
+        user.mfa_enabled === true ||
+        (requireMfa && (await this.secondFactor.passkeyCountsAsSecondFactor(user.id)));
       if (requireMfa && !mfaOk) {
         socket.close(4403, 'MFA required');
         return;

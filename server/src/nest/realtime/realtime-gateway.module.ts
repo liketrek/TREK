@@ -2,6 +2,7 @@ import { AppSettings } from '../../db/entities/AppSettings.entity';
 import { Trips } from '../../db/entities/Trips.entity';
 import { Users } from '../../db/entities/Users.entity';
 import { EphemeralTokenModule } from '../auth-core/ephemeral-token.module';
+import { SecondFactorModule } from '../auth-core/second-factor.module';
 import { DatabaseLifecycleModule } from '../database/database-lifecycle.module';
 import { DatabaseLifecycle } from '../database/database-lifecycle.service';
 import { TripMembershipModule } from '../trip-membership/trip-membership.module';
@@ -34,6 +35,8 @@ import { Module, type OnModuleDestroy } from '@nestjs/common';
   imports: [
     TripMembershipModule,
     EphemeralTokenModule,
+    // The require_mfa check reads a passkey the way MfaPolicyGuard does.
+    SecondFactorModule,
     DatabaseLifecycleModule,
     MikroOrmModule.forFeature([Users, AppSettings, Trips]),
   ],
