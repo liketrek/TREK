@@ -3,7 +3,12 @@ import { TrekPhotos } from '../../db/entities/TrekPhotos.entity';
 import type { JourneysRepository } from '../../db/repositories/Journeys.repository';
 import type { TrekPhotosRepository } from '../../db/repositories/TrekPhotos.repository';
 import { logWarn } from '../audit/audit-log.logger';
-import { boundedRasterHeader, MAX_RASTER_FILE_BYTES, MAX_RASTER_PIXELS, readRasterFile } from '../common/bounded-raster';
+import {
+  boundedRasterHeader,
+  MAX_RASTER_FILE_BYTES,
+  MAX_RASTER_PIXELS,
+  readRasterFile,
+} from '../common/bounded-raster';
 import { StorageService } from '../storage/storage.service';
 import { StorageNotFoundError, type ServedCategory } from '../storage/storage.types';
 import { redactLocationInFile } from './media-redact';
