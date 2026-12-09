@@ -869,6 +869,7 @@ describe('runAgentLoop', () => {
     it('ASTAGT-036: follow-ups beside a read are answered with it, so the provider sees every call answered, and the loop goes on', async () => {
       const t = setup([
         [
+          { type: 'text-delta', delta: 'Checking your places.' },
           { type: 'tool-call', call: { id: 'toolu_1', name: 'list_places', args: { tripId: 1 } } },
           ask('toolu_2', ['Too early']),
           { type: 'finish', reason: 'tool-calls' },
@@ -884,6 +885,30 @@ describe('runAgentLoop', () => {
       expect(answered.map((m) => m.toolCallId).sort()).toEqual(['toolu_1', 'toolu_2']);
       expect(answered.find((m) => m.toolCallId === 'toolu_2')?.output).toContain('Shown to the user');
       expect(t.chunks.some((chunk) => chunk.type === 'data-trek-follow-ups')).toBe(false);
+    });
+
+    it('ASTAGT-051: wordless follow-ups beside a read are told no answer was seen, and their chips come under the answer that follows', async () => {
+      const t = setup([
+        [
+          { type: 'tool-call', call: { id: 'toolu_11', name: 'list_places', args: { tripId: 1 } } },
+          ask('toolu_12', ['Opening hours of the rest']),
+          { type: 'finish', reason: 'tool-calls' },
+        ],
+        [
+          { type: 'text-delta', delta: 'All twelve places are open on your days.' },
+          { type: 'finish', reason: 'stop' },
+        ],
+      ]);
+      const outcome = await runAgentLoop(t.deps, t.input, t.writer, new AbortController().signal);
+      expect(outcome.end).toBe('stop');
+      // Tools stay open: the read's answer may need more calls.
+      expect(t.requests.map((request) => request.toolChoice)).toEqual([undefined, undefined]);
+      const answered = t.requests[1].messages.find((m) => m.role === 'tool' && m.toolCallId === 'toolu_12');
+      expect(answered).toMatchObject({ output: expect.stringContaining('Not shown yet') });
+      expect(t.memory.saved[1].step.parts).toEqual([
+        { type: 'text', text: 'All twelve places are open on your days.' },
+        { type: 'data-trek-follow-ups', data: { questions: ['Opening hours of the rest'] } },
+      ]);
     });
 
     it('ASTAGT-037: follow-ups without any words still get the push to answer, and empty questions show nothing', async () => {
@@ -934,6 +959,8 @@ describe('runAgentLoop', () => {
         toolCallId: 'toolu_5',
         output: expect.stringContaining('Not shown yet'),
       });
+      // A model that still plans to offer its follow-ups would hide the answer again before the call.
+      expect(second.at(-1)).toMatchObject({ output: expect.stringContaining('No tool can be called in this reply') });
       expect(t.memory.saved[0].status).toBe('complete');
       expect(t.memory.saved[1].step.parts).toEqual([
         { type: 'text', text: 'You leave Lisbon on day 4.' },
@@ -979,6 +1006,7 @@ describe('runAgentLoop', () => {
       expect(outcome.end).toBe('stop');
       expect(t.requests.map((request) => request.toolChoice)).toEqual([undefined, 'none', 'none']);
       expect(t.requests[2].messages.at(-1)).toMatchObject({ role: 'user', text: expect.stringContaining('as text') });
+      expect(t.requests[2].messages.at(-1)).toMatchObject({ text: expect.stringContaining('No tool can be called') });
       expect(t.chunks).toContainEqual({ type: 'data-trek-follow-ups', data: { questions: ['Stops on the drive'] } });
     });
 

@@ -208,15 +208,17 @@ export class AnthropicMessagesClient implements AiChatClient {
               })),
               ...(request.webSearch ? [WEB_SEARCH_TOOL] : []),
             ],
-            // `none` is allowed with extended thinking, unlike forcing a tool.
-            ...(request.toolChoice === 'none' ? { tool_choice: { type: 'none' } } : {}),
           }
         : {};
+    // `none` is allowed with extended thinking, unlike forcing a tool.
+    const choice = 'tools' in tools && request.toolChoice === 'none' ? { tool_choice: { type: 'none' } } : {};
+    // A thinking block is bound to the system blocks, the tools and the turns before it, not to
+    // tool_choice: the text-only step after the ask for the answer keeps the model's own reasoning.
     const sent = new SentBefore({ model: this.model, system, ...tools });
     const messages = toAnthropicMessages(request.messages, sent);
     const sentBefore = sent.fingerprint();
     markHistoryForCache(messages, MAX_CACHE_BREAKPOINTS - system.length);
-    const body = { model: this.model, max_tokens: MAX_TOKENS, stream: true, system, messages, ...tools };
+    const body = { model: this.model, max_tokens: MAX_TOKENS, stream: true, system, messages, ...tools, ...choice };
     const events = await openProviderStream(
       this.fetcher,
       this.kind,

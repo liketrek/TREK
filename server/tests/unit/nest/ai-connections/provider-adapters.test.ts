@@ -536,6 +536,19 @@ describe('AnthropicMessagesClient', () => {
       expect(types).not.toContain('thinking');
       expect(types).toContain('tool_use');
     }
+
+    // tool_choice is no part of what a block is bound to: the step held to text after the ask for the
+    // answer keeps the model's reasoning, and what it thought there goes back on the next plain step.
+    expect(await sentTypes(followUp({ ...REQUEST, toolChoice: 'none' }))).toContain('thinking');
+    const textOnly = await run(
+      new AnthropicMessagesClient('claude-opus-5-5', 'k', fetchAnswering(streamResponse(thought)).fetcher).stream(
+        { ...REQUEST, toolChoice: 'none' },
+        signal(),
+      ),
+    );
+    const kept = textOnly.find((e) => e.type === 'provider-state');
+    if (kept?.type !== 'provider-state') throw new Error('no record');
+    expect(await sentTypes(followUp(REQUEST, kept.state), 'claude-opus-5-5')).toContain('thinking');
   });
 });
 

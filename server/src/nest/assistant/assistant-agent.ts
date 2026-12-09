@@ -205,6 +205,14 @@ const WRITE_THE_ANSWER =
   'these suggestions appear under it, so do not offer them again.';
 
 /**
+ * The same, for the step held to text. Claude Sonnet 5.5 and Opus 5.5 write
+ * what comes before a tool call into a hidden thinking block: a model that
+ * still means to offer its follow-ups after the answer hides that answer
+ * again, so it is told no call is open.
+ */
+const WRITE_THE_ANSWER_ONLY = `${WRITE_THE_ANSWER} No tool can be called in this reply: it is your answer, as text and nothing else.`;
+
+/**
  * A step that came back with nothing, or was cut off before a call was whole.
  * Models do that after many tool results (an empty end of turn) or when a plan
  * outgrows one answer. It gets one push; a second empty answer is an error the
@@ -216,7 +224,8 @@ const GO_ON =
 
 /** The push for an empty step after the ask for the answer: no calls are open to it any more. */
 const ANSWER_NOW =
-  'Your last reply came back empty, and the user still sees no answer. Write your answer to them now, as text.';
+  'Your last reply came back empty, and the user still sees no answer. Write your answer to them now, as text. ' +
+  'No tool can be called in this reply, and your suggestions already appear under the answer.';
 
 /**
  * Runs a read at once and records it: where it looks (streamed only), its
@@ -624,12 +633,12 @@ async function askForTheAnswer(turn: Turn, rowId: number, step: StepRecord & { a
   turn.askedForAnswer = true;
   turn.textOnlyNext = true;
   turn.followUps = followUpsOf(asks[asks.length - 1].args);
-  const parts = [...step.parts, ...asks.map((call) => ({ ...answeredAsk(call), result: WRITE_THE_ANSWER }))];
+  const parts = [...step.parts, ...asks.map((call) => ({ ...answeredAsk(call), result: WRITE_THE_ANSWER_ONLY }))];
   await turn.deps.store.saveStep(rowId, { parts, providerState }, 'complete');
   turn.w.finishStep();
   turn.history.push({ role: 'assistant', text: '', toolCalls: asks, providerState });
   for (const call of asks) {
-    turn.history.push({ role: 'tool', toolCallId: call.id, name: call.name, output: WRITE_THE_ANSWER });
+    turn.history.push({ role: 'tool', toolCallId: call.id, name: call.name, output: WRITE_THE_ANSWER_ONLY });
   }
   return null;
 }
@@ -698,7 +707,11 @@ async function runStep(turn: Turn, step: number): Promise<AgentOutcome | null> {
     return outcomeOf(turn, 'failed', 'empty_answer');
   }
   // Every call is answered, so the provider's own record of the step stays whole when it is replayed.
-  parts.push(...asks.map((call) => answeredAsk(call)));
+  // Follow-ups beside other calls with no words before them: the answer they were meant for is hidden
+  // in the model's thinking, so they are told none was seen, and their chips wait for the answer.
+  const unseen = asks.length > 0 && !text.trim();
+  if (unseen) turn.followUps = followUpsOf(asks[asks.length - 1].args);
+  parts.push(...asks.map((call) => (unseen ? { ...answeredAsk(call), result: WRITE_THE_ANSWER } : answeredAsk(call))));
   if (received.length === 0) {
     const followUps = asks.length > 0 ? followUpsOf(asks[asks.length - 1].args) : turn.followUps;
     if (followUps) {
