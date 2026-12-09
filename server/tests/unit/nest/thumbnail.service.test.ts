@@ -8,6 +8,7 @@
  */
 import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
 import type { AddonsService } from '../../../src/nest/addons/addons.service';
+import { THUMBNAIL_RASTER_BUDGET } from '../../../src/nest/common/bounded-raster';
 import { ThumbnailService, journeyThumbName } from '../../../src/nest/memories/thumbnail.service';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
 import { deleteRows, insertRow } from '../../helpers/factories/rows';
@@ -40,6 +41,20 @@ async function writeSourceImage(rel: string): Promise<void> {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const img = new Jimp({ width: 1200, height: 900, color: 0xff0000ff });
   await img.write(abs as `${string}.jpg`);
+}
+
+/** A PNG signature and IHDR only: what a header check reads, nothing a decoder could draw. */
+function writePngHeader(rel: string, width: number, height: number): void {
+  const header = Buffer.alloc(64);
+  header.writeUInt32BE(0x89504e47, 0);
+  header.writeUInt32BE(0x0d0a1a0a, 4);
+  header.writeUInt32BE(13, 8);
+  header.write('IHDR', 12);
+  header.writeUInt32BE(width, 16);
+  header.writeUInt32BE(height, 20);
+  const abs = path.join(root, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, header);
 }
 
 beforeAll(async () => {
@@ -130,16 +145,7 @@ describe('ensureLocalThumbnail', () => {
   it('THUMB-008: never decodes an image whose header declares more pixels than the budget', async () => {
     // A small PNG that claims 20000x20000 (400 MP): decoding it would allocate
     // a 1.6 GB bitmap, which a public share link could trigger for anyone.
-    const header = Buffer.alloc(64);
-    header.writeUInt32BE(0x89504e47, 0);
-    header.writeUInt32BE(0x0d0a1a0a, 4);
-    header.writeUInt32BE(13, 8);
-    header.write('IHDR', 12);
-    header.writeUInt32BE(20_000, 16);
-    header.writeUInt32BE(20_000, 20);
-    const abs = path.join(root, 'journey/bomb.png');
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, header);
+    writePngHeader('journey/bomb.png', 20_000, 20_000);
     const read = vi.spyOn(Jimp, 'read');
 
     try {
@@ -151,16 +157,33 @@ describe('ensureLocalThumbnail', () => {
     }
   });
 
-  it('THUMB-009: never decodes a stored file past the size cap', async () => {
+  it('THUMB-009: refuses a source past the byte cap before fetching it from its backend', async () => {
     await writeSourceImage('journey/huge.jpg');
-    const abs = path.join(root, 'journey/huge.jpg');
-    // Pad the valid JPEG past 32 MiB; the header still fits, the file does not.
-    fs.appendFileSync(abs, Buffer.alloc(32 * 1024 * 1024 + 1));
-    const read = vi.spyOn(Jimp, 'read');
+    const realStat = fx.storage.stat.bind(fx.storage);
+    const stat = vi.spyOn(fx.storage, 'stat').mockImplementation(async (category, name) => {
+      const found = await realStat(category, name);
+      return found && name === 'huge.jpg' ? { ...found, size: THUMBNAIL_RASTER_BUDGET.maxFileBytes + 1 } : found;
+    });
+    const fetch = vi.spyOn(fx.storage, 'withLocalFile');
 
     try {
       expect(await svc.ensureLocalThumbnail('journey/huge.jpg')).toBeNull();
-      expect(read).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      stat.mockRestore();
+      fetch.mockRestore();
+    }
+  });
+
+  it('THUMB-010: still decodes a 48 MP camera photo, past the public rendition budget', async () => {
+    // 8000x6000 is over the 40 MP a public rendition takes but well inside the
+    // 100 MP Jimp allowed before, so its owner keeps getting a thumbnail.
+    writePngHeader('journey/camera.png', 8_000, 6_000);
+    const read = vi.spyOn(Jimp, 'read').mockRejectedValueOnce(new Error('header only'));
+
+    try {
+      expect(await svc.ensureLocalThumbnail('journey/camera.png')).toBeNull();
+      expect(read).toHaveBeenCalledTimes(1);
     } finally {
       read.mockRestore();
     }

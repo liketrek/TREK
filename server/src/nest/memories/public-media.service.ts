@@ -3,12 +3,7 @@ import { TrekPhotos } from '../../db/entities/TrekPhotos.entity';
 import type { JourneysRepository } from '../../db/repositories/Journeys.repository';
 import type { TrekPhotosRepository } from '../../db/repositories/TrekPhotos.repository';
 import { logWarn } from '../audit/audit-log.logger';
-import {
-  boundedRasterHeader,
-  MAX_RASTER_FILE_BYTES,
-  MAX_RASTER_PIXELS,
-  readRasterFile,
-} from '../common/bounded-raster';
+import { boundedJpegOptions, PUBLIC_RASTER_BUDGET, readBoundedRasterFile } from '../common/bounded-raster';
 import { StorageService } from '../storage/storage.service';
 import { StorageNotFoundError, type ServedCategory } from '../storage/storage.types';
 import { redactLocationInFile } from './media-redact';
@@ -29,7 +24,6 @@ const RENDITION_CATEGORIES: readonly ServedCategory[] = ['avatars', 'covers', 'j
 
 /** Image types Jimp both decodes and writes; it writes no metadata, so a re-encoded copy carries no location. */
 const REENCODABLE_EXTENSIONS = new Set(['.bmp', '.gif', '.jpeg', '.jpg', '.png', '.tif', '.tiff']);
-const MAX_REENCODE_BYTES = MAX_RASTER_FILE_BYTES;
 
 /**
  * How long a request waits for a copy being made: just under the 60 s a
@@ -195,11 +189,11 @@ export class PublicMediaService {
     if (!REENCODABLE_EXTENSIONS.has(extension)) return false;
     try {
       // Jimp applies the EXIF orientation on read, so the copy shows upright without it.
-      const bytes = await this.storage.withLocalFile(category, name, (source) =>
-        readRasterFile(source, MAX_REENCODE_BYTES),
+      const source = await this.storage.withLocalFile(category, name, (file) =>
+        readBoundedRasterFile(file, PUBLIC_RASTER_BUDGET),
       );
-      if (!bytes || !boundedRasterHeader(bytes)) return false;
-      const image = await Jimp.read(bytes, { 'image/jpeg': { maxResolutionInMP: MAX_RASTER_PIXELS / 1_000_000 } });
+      if (!source) return false;
+      const image = await Jimp.read(source.bytes, boundedJpegOptions(PUBLIC_RASTER_BUDGET));
       await image.write(spool as Parameters<typeof image.write>[0]);
       return true;
     } catch {

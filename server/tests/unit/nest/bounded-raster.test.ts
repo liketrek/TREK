@@ -1,8 +1,17 @@
-import { boundedRasterHeader, readRasterFile } from '../../../src/nest/common/bounded-raster';
+import {
+  boundedJpegOptions,
+  boundedRasterHeader,
+  PUBLIC_RASTER_BUDGET,
+  readBoundedRasterFile,
+  readRasterFile,
+  THUMBNAIL_RASTER_BUDGET,
+} from '../../../src/nest/common/bounded-raster';
 
 import { Jimp } from 'jimp';
+import fs from 'node:fs';
+import os from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 function pngHeader(width: number, height: number): Buffer {
   const buffer = Buffer.alloc(24);
@@ -114,5 +123,64 @@ describe('readRasterFile', () => {
     expect(boundedRasterHeader((await readRasterFile(fixture, 5 * 1024 * 1024)) ?? Buffer.alloc(0))).toMatchObject({
       mimeType: 'image/jpeg',
     });
+  });
+});
+
+describe('raster budgets', () => {
+  it('lets a thumbnail take a 48 MP camera photo the public rendition refuses', () => {
+    expect(boundedRasterHeader(pngHeader(8_000, 6_000), PUBLIC_RASTER_BUDGET)).toBeNull();
+    expect(boundedRasterHeader(pngHeader(8_000, 6_000), THUMBNAIL_RASTER_BUDGET)).toMatchObject({
+      width: 8_000,
+      height: 6_000,
+    });
+    expect(boundedRasterHeader(pngHeader(20_000, 20_000), THUMBNAIL_RASTER_BUDGET)).toBeNull();
+  });
+
+  it('hands Jimp the pixel cap of the budget', () => {
+    expect(boundedJpegOptions(PUBLIC_RASTER_BUDGET)).toEqual({ 'image/jpeg': { maxResolutionInMP: 40 } });
+    expect(boundedJpegOptions(THUMBNAIL_RASTER_BUDGET)).toEqual({ 'image/jpeg': { maxResolutionInMP: 100 } });
+  });
+});
+
+describe('readBoundedRasterFile', () => {
+  const dirs: string[] = [];
+  const write = (bytes: Buffer): string => {
+    const dir = fs.mkdtempSync(join(os.tmpdir(), 'trek-raster-'));
+    dirs.push(dir);
+    const file = join(dir, 'image');
+    fs.writeFileSync(file, bytes);
+    return file;
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    while (dirs.length) fs.rmSync(dirs.pop()!, { recursive: true, force: true });
+  });
+
+  it('reads a whole image within the budget, past the header probe', async () => {
+    const image = await new Jimp({ width: 4, height: 2, color: 0x336699ff }).getBuffer('image/png');
+    const padded = Buffer.concat([image, Buffer.alloc(300 * 1024)]);
+
+    const read = await readBoundedRasterFile(write(padded), PUBLIC_RASTER_BUDGET);
+
+    expect(read).toMatchObject({ width: 4, height: 2 });
+    expect(read?.bytes.equals(padded)).toBe(true);
+  });
+
+  it('refuses a file past the byte cap and an empty one', async () => {
+    const image = await new Jimp({ width: 4, height: 2, color: 0x336699ff }).getBuffer('image/png');
+    const budget = { ...PUBLIC_RASTER_BUDGET, maxFileBytes: image.length - 1 };
+
+    expect(await readBoundedRasterFile(write(image), budget)).toBeNull();
+    expect(await readBoundedRasterFile(write(Buffer.alloc(0)), PUBLIC_RASTER_BUDGET)).toBeNull();
+  });
+
+  it('refuses a raster its first bytes declare too large before reading the rest', async () => {
+    const size = 1024 * 1024;
+    const file = write(Buffer.concat([pngHeader(20_000, 20_000), Buffer.alloc(size - 24)]));
+    const alloc = vi.spyOn(Buffer, 'alloc');
+
+    expect(await readBoundedRasterFile(file, THUMBNAIL_RASTER_BUDGET)).toBeNull();
+    expect(alloc).not.toHaveBeenCalledWith(size);
   });
 });
