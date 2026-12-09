@@ -1,13 +1,12 @@
 import { test, expect, type APIResponse, type Locator, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { clearNotices } from '../screenshots/shot'
-import { captureGuide, captureHero, dismissReleaseNotice, beat, typeInto, settle, VIEWPORT, type GuideScript } from './guide'
+import { captureGuide, captureHero, dismissReleaseNotice, beat, typeInto, settle, VIEWPORT, type GuideScript, postFromApp } from './guide'
 import { coverFixture, ensureExtraTrips, ensureJourneyFixtures, filesImageFixture, SECOND_JOURNEY, SPARE_TRIP } from './fixtures'
 import { connectJournalDawarich, releaseJournalDawarich, STAY_DAY, writtenEntryIds } from './fixtures-journey'
 import { day } from '../dates'
 import { journeyGuides, journeyContext, journalGuides, journalContext, studioGuides, studioContext } from '../../src/help/contexts/journey'
 import type { HelpGuide } from '../../src/help/types'
-import { E2E_BASE_URL } from '../../playwright.config'
 
 /**
  * Actions for the two Journey screens, keyed by the ids in
@@ -718,8 +717,7 @@ const SCRIPTS: Record<string, GuideScript> = {
       await resetEntryPhotos(p, ASAKUSA)
       const entry = await journalEntry(p, ASAKUSA)
       const grove = await filesImageFixture('arashiyama')
-      await answer(await p.request.post(`/api/journeys/entries/${entry.id}/photos`, {
-        headers: { Origin: E2E_BASE_URL },
+      await answer(await postFromApp(p.request, `/api/journeys/entries/${entry.id}/photos`, {
         multipart: { photos: { name: 'morning-light.jpg', mimeType: 'image/jpeg', buffer: readFileSync(grove) } },
       }), `add a second photo to "${ASAKUSA}"`)
       await openJournal(p)

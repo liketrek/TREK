@@ -1,8 +1,9 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { PICTURE_DAY_ISO } from '../dates'
 import { mkdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import type { HelpGuide } from '../../src/help/types'
+import { E2E_BASE_URL } from '../../playwright.config'
 
 /**
  * Runner for the help-center media (`npm run help:media`).
@@ -600,4 +601,11 @@ async function showLoadedTiles(page: Page): Promise<void> {
       if (img.complete && img.naturalWidth > 0) img.classList.add('leaflet-tile-loaded')
     }
   })
+}
+
+type PostOptions = NonNullable<Parameters<APIRequestContext['post']>[1]>
+
+/** Posts as the app does: the server refuses cookie form writes that name no origin of its own. */
+export function postFromApp(api: APIRequestContext, url: string, options: PostOptions = {}) {
+  return api.post(url, { ...options, headers: { ...options.headers, Origin: E2E_BASE_URL } })
 }
