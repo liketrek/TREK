@@ -10,6 +10,7 @@
 import { buildApp } from '../../src/bootstrap';
 import { AuditLog } from '../../src/db/entities/AuditLog.entity';
 import { TripFiles } from '../../src/db/entities/TripFiles.entity';
+import { TripMembers } from '../../src/db/entities/TripMembers.entity';
 import { StorageService } from '../../src/nest/storage/storage.service';
 import { authCookie, authHeader, generateToken, withSameOrigin } from '../helpers/auth';
 import type { FactoryOrm } from '../helpers/factories/context';
@@ -187,5 +188,109 @@ describe('File download path traversal', () => {
     // gets. Pinned exactly: a 500 from a thrown guard would also be "not 200".
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: 'File not found' });
+  });
+});
+
+describe('Cookie writes from another origin', () => {
+  const ATTACKER_ORIGIN = 'https://attacker.example';
+
+  async function seedTrip() {
+    const { user: owner } = await makeUser(orm);
+    const { user: attacker } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id, { title: 'Private Trip' });
+    return { owner, attacker, trip };
+  }
+
+  async function memberIds(tripId: number): Promise<number[]> {
+    return (await findRows(orm, TripMembers, { trip: tripId })).map((row) => row.user_id);
+  }
+
+  it('refuses a form posted from a sibling origin with the owner cookie, and the trip stays private', async () => {
+    const { owner, attacker, trip } = await seedTrip();
+
+    const res = await request(app)
+      .post(`/api/trips/${trip.id}/members`)
+      .set('Cookie', authCookie(owner.id))
+      .set('Origin', ATTACKER_ORIGIN)
+      .set('Referer', `${ATTACKER_ORIGIN}/csrf.html`)
+      .type('form')
+      .send({ identifier: attacker.username });
+
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ error: 'Request origin is not allowed', code: 'ORIGIN_NOT_ALLOWED' });
+    expect(await memberIds(trip.id)).not.toContain(attacker.id);
+    const read = await request(app).get(`/api/trips/${trip.id}`).set('Cookie', authCookie(attacker.id));
+    expect(read.status).toBe(404);
+  });
+
+  it('refuses the other form media types too, and a form that sends no Origin at all', async () => {
+    const { owner, attacker, trip } = await seedTrip();
+    const post = () => request(app).post(`/api/trips/${trip.id}/members`).set('Cookie', authCookie(owner.id));
+
+    const asText = await post()
+      .set('Origin', ATTACKER_ORIGIN)
+      .set('Content-Type', 'text/plain')
+      .send(JSON.stringify({ identifier: attacker.username }));
+    const asMultipart = await post().set('Origin', ATTACKER_ORIGIN).field('identifier', attacker.username);
+    const withoutOrigin = await post().type('form').send({ identifier: attacker.username });
+
+    expect([asText.status, asMultipart.status, withoutOrigin.status]).toEqual([403, 403, 403]);
+    expect(await memberIds(trip.id)).not.toContain(attacker.id);
+  });
+
+  it('still lets the same form through from the instance itself', async () => {
+    const { owner, attacker, trip } = await seedTrip();
+
+    const res = await request(app)
+      .post(`/api/trips/${trip.id}/members`)
+      .set('Cookie', authCookie(owner.id))
+      .use(withSameOrigin)
+      .type('form')
+      .send({ identifier: attacker.username });
+
+    expect(res.status).toBe(201);
+    expect(await memberIds(trip.id)).toContain(attacker.id);
+  });
+
+  it('accepts an https page origin when TLS ends at a proxy in front', async () => {
+    const { owner, attacker, trip } = await seedTrip();
+
+    const res = await request(app)
+      .post(`/api/trips/${trip.id}/members`)
+      .set('Cookie', authCookie(owner.id))
+      .set({ Host: 'trek.test', Origin: 'https://trek.test' })
+      .send({ identifier: attacker.username });
+
+    expect(res.status).toBe(201);
+  });
+
+  it('leaves bearer clients and native JSON clients without browser headers alone', async () => {
+    const { owner, attacker, trip } = await seedTrip();
+    const { user: other } = await makeUser(orm);
+
+    const bearer = await request(app)
+      .post(`/api/trips/${trip.id}/members`)
+      .set(authHeader(owner.id))
+      .set('Origin', ATTACKER_ORIGIN)
+      .send({ identifier: attacker.username });
+    const nativeJson = await request(app)
+      .post(`/api/trips/${trip.id}/members`)
+      .set('Cookie', authCookie(owner.id))
+      .send({ identifier: other.username });
+
+    expect([bearer.status, nativeJson.status]).toEqual([201, 201]);
+    expect(await memberIds(trip.id)).toEqual(expect.arrayContaining([attacker.id, other.id]));
+  });
+
+  it('answers a cross-origin form without any session with the usual 401', async () => {
+    const { attacker, trip } = await seedTrip();
+
+    const res = await request(app)
+      .post(`/api/trips/${trip.id}/members`)
+      .set('Origin', ATTACKER_ORIGIN)
+      .type('form')
+      .send({ identifier: attacker.username });
+
+    expect(res.status).toBe(401);
   });
 });

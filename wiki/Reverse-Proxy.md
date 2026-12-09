@@ -157,6 +157,8 @@ Five variables control how TREK behaves behind a proxy. They work as a group:
 
 > **Note on `FORCE_HTTPS` and proxy headers:** The HTTPS redirect reads `X-Forwarded-Proto` directly from the incoming headers; it does not depend on Express's `trust proxy` setting. If you set `FORCE_HTTPS=true` and your reverse proxy correctly sends `X-Forwarded-Proto: https`, the redirect will work regardless of `TRUST_PROXY`. However, you still need `TRUST_PROXY` set so Express resolves the correct client IP from `X-Forwarded-For`.
 
+> **Note on the `Host` header:** A signed-in browser can only change data when the page it comes from is the address TREK was reached under (the `Host` header the proxy passes on), `APP_URL` or an `ALLOWED_ORIGINS` entry. This keeps other sites, including sibling subdomains on the same domain, from acting with your session. If your proxy replaces the `Host` header with its upstream name (nginx does this unless you set `proxy_set_header Host $host;`), set `APP_URL` or `ALLOWED_ORIGINS` to the public address, otherwise saving anything fails with `403 Request origin is not allowed` and the log shows a `Refused a signed-in ...` line naming the origin. The native apps, MCP clients and API tokens are not affected.
+
 If you access TREK directly on `http://<host>:3000` without a proxy, leave `FORCE_HTTPS` unset and do not set `TRUST_PROXY`.
 
 See [Environment-Variables](Environment-Variables) for full documentation of these and all other variables.

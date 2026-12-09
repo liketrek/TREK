@@ -1,3 +1,5 @@
+import type { IncomingHttpHeaders } from 'node:http';
+
 /**
  * Whether a browser `Origin` names the very host the request was sent to.
  *
@@ -37,4 +39,73 @@ export function isSameHostOrigin(origin: string | undefined, hostHeader: string 
   } catch {
     return false;
   }
+}
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const FORM_CONTENT_TYPES = new Set(['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain']);
+const BROWSER_HEADERS = ['origin', 'referer', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest', 'sec-fetch-user'];
+const ORIGIN_HEADER = /^https?:\/\/[^\s,\\/?#@%]+$/i;
+
+function httpOrigin(value: string | undefined): URL | null {
+  const url = value ? URL.parse(value) : null;
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) return null;
+  return url.username || url.password ? null : url;
+}
+
+/**
+ * The origins a cookie write may come from besides the instance's own host:
+ * every `ALLOWED_ORIGINS` entry and the origin of `APP_URL`. Entries are
+ * reduced to their origin, so a trailing slash or a path does not matter.
+ */
+export function trustedWriteOrigins(allowedOrigins: readonly string[], appUrl: string | undefined): Set<string> {
+  const origins = new Set<string>();
+  for (const entry of [...allowedOrigins, appUrl]) {
+    const origin = httpOrigin(entry)?.origin;
+    if (origin) origins.add(origin);
+  }
+  return origins;
+}
+
+interface CookieWrite {
+  method: string;
+  headers: IncomingHttpHeaders;
+  hasSessionCookie: boolean;
+}
+
+function hasBrowserContext(headers: IncomingHttpHeaders): boolean {
+  // The three media types a plain HTML form can send count as a browser even
+  // without any Origin or Fetch Metadata header, which older browsers omit.
+  const contentType = headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase();
+  if (contentType && FORM_CONTENT_TYPES.has(contentType)) return true;
+  return BROWSER_HEADERS.some((name) => headers[name] !== undefined);
+}
+
+/**
+ * Decides whether a state-changing request that carries the session cookie
+ * came from a page TREK trusts. Returns null when it may go on, otherwise the
+ * source it came from (for the log line).
+ *
+ * The session cookie is SameSite=Lax, which keeps it off cross-site requests
+ * but not off requests from a sibling origin on the same site, and CORS only
+ * hides the response of a simple form post, it never stops the write. So a
+ * browser write needs an Origin (or, when the browser sent none, a Referer)
+ * that is the host the request was sent to, `APP_URL` or an `ALLOWED_ORIGINS`
+ * entry. The host comparison ignores the scheme like {@link isSameHostOrigin},
+ * because TLS usually ends at a reverse proxy.
+ *
+ * Reads, requests without the session cookie (bearer tokens, MCP, webhooks)
+ * and native clients that send the cookie without any browser header are left
+ * to their regular authentication.
+ */
+export function refusedCookieWriteSource(write: CookieWrite, trustedOrigins: ReadonlySet<string>): string | null {
+  const { method, headers, hasSessionCookie } = write;
+  if (SAFE_METHODS.has(method) || !hasSessionCookie || !hasBrowserContext(headers)) return null;
+
+  // A supplied Origin is authoritative, even when it is opaque or malformed.
+  const { origin, referer } = headers;
+  let source = httpOrigin(referer);
+  if (origin !== undefined) source = ORIGIN_HEADER.test(origin) ? httpOrigin(origin) : null;
+
+  if (source && (trustedOrigins.has(source.origin) || isSameHostOrigin(source.origin, headers.host))) return null;
+  return (source?.origin ?? origin ?? '(none)').slice(0, 200);
 }

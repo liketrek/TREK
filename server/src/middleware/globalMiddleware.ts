@@ -9,8 +9,7 @@ import {
   newCorrelationId,
   runWithCorrelation,
 } from '../nest/common/request-correlation';
-import { isSameHostOrigin } from '../nest/common/same-origin';
-import { requireCookieWriteOrigin } from './cookie-write-origin';
+import { isSameHostOrigin, refusedCookieWriteSource, trustedWriteOrigins } from '../nest/common/same-origin';
 import type { ConfigType } from '@nestjs/config';
 import { OPENFREEMAP_HOST, RASTER_TILE_HOSTS } from '@trek/shared';
 
@@ -440,6 +439,27 @@ export function applyGlobalMiddleware(
     );
     next();
   });
-  // CORS can suppress response access without stopping the request itself.
-  app.use('/api', requireCookieWriteOrigin(allowedOrigins ?? [], appUrl));
+
+  // CORS only hides a response, it never stops a simple form post from running.
+  // Cookie-authenticated writes therefore have to come from a trusted page:
+  // see refusedCookieWriteSource. Each refused source is logged once (capped
+  // like the CORS warning), so an install whose proxy rewrites the Host header
+  // can tell what to put into APP_URL or ALLOWED_ORIGINS.
+  const writeOrigins = trustedWriteOrigins(allowedOrigins ?? [], appUrl);
+  const warnedWriteSources = new Set<string>();
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const cookies = req.cookies as Record<string, unknown> | undefined;
+    const refused = refusedCookieWriteSource(
+      { method: req.method, headers: req.headers, hasSessionCookie: Boolean(cookies?.trek_session) },
+      writeOrigins,
+    );
+    if (refused === null) return next();
+    if (!warnedWriteSources.has(refused) && warnedWriteSources.size < 50) {
+      warnedWriteSources.add(refused);
+      logWarn(
+        `Refused a signed-in ${req.method} from origin ${refused} for host ${req.headers.host ?? '(none)'}; if this is your own address, set APP_URL or add it to ALLOWED_ORIGINS`,
+      );
+    }
+    res.status(403).json({ error: 'Request origin is not allowed', code: 'ORIGIN_NOT_ALLOWED' });
+  });
 }
