@@ -240,6 +240,12 @@
   html:not([data-native-app]) .trek-dialog-footer [data-dialog-icon-action] {
     width: 40px;
     height: 40px;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+
+  html:not([data-native-app]) .trek-dialog-footer [data-dialog-icon-action]:not(:hover) {
+    background: var(--bg-secondary);
   }
 
   html:not([data-native-app]) .trek-dialog-footer > [data-dialog-action='secondary'] {
