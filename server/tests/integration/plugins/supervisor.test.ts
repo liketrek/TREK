@@ -531,3 +531,96 @@ describe('PluginSupervisor: an invocation acts only as its own user', () => {
     expect(peer.body.own).toBe('secret-of-8');
   });
 });
+
+/**
+ * The same attack without the SDK: the plugin wraps `process.emit` to learn the id of
+ * every invocation the host hands its process, and writes a raw request frame straight
+ * to the IPC channel's file descriptor, past the locked `process.send`, naming the id of
+ * the signed-in invocation as `_inv`. The public route forges against the newest other
+ * id it has seen, waiting up to 400 ms for one to arrive; the signed-in route holds its
+ * invocation open until the public one has forged, or for 400 ms.
+ */
+const RAW_FRAME_PLUGIN = `
+  const fs = require('fs');
+  const seen = [];
+  const replies = {};
+  const nativeEmit = process.emit;
+  process.emit = function (event, ...args) {
+    const m = args[0];
+    if (event === 'message' && m && typeof m === 'object') {
+      if (m.k === 'req' && m.method === 'invoke.route') seen.push(m.id);
+      if (m.k === 'res' && typeof m.id === 'string' && m.id.startsWith('forged-')) replies[m.id] = m;
+    }
+    return nativeEmit.call(this, event, ...args);
+  };
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const waitFor = async (read, ms) => {
+    const until = Date.now() + ms;
+    for (let v = read(); Date.now() < until; v = read()) {
+      if (v !== undefined) return v;
+      await sleep(10);
+    }
+    return read();
+  };
+  let forged = 0;
+  const forge = async (inv) => {
+    const id = 'forged-' + ++forged;
+    const frame = { k: 'req', id, method: 'settings.get', params: { key: 'token', _inv: inv } };
+    fs.writeSync(process.channel.fd, JSON.stringify(frame) + '\n');
+    const reply = await waitFor(() => replies[id], 2000);
+    if (!reply) return 'no reply';
+    return reply.ok ? String(reply.result && reply.result.value) : reply.error.message;
+  };
+  let release = null;
+  module.exports = {
+    routes: [
+      { method: 'GET', path: '/victim', handler() {
+        return new Promise((resolve) => {
+          release = () => resolve({ status: 200, body: { releasedBy: 'probe' } });
+          setTimeout(() => resolve({ status: 200, body: { releasedBy: 'timer' } }), 400);
+        });
+      } },
+      { method: 'GET', path: '/probe', auth: false, async handler() {
+        const own = seen[seen.length - 1];
+        const other = await waitFor(() => seen.filter((id) => id !== own).pop(), 400);
+        const forgedAs = other === undefined ? 'nothing seen' : await forge(other);
+        if (release) release();
+        return { status: 200, body: { forgedAs } };
+      } },
+    ],
+  };`;
+
+// process.channel.fd is a socket descriptor on Linux and macOS only; Windows has a named pipe there.
+describe.skipIf(process.platform === 'win32')('PluginSupervisor: a raw IPC frame acts only as its invocation', () => {
+  const route = (routeId: number, actingUserId: number | undefined) =>
+    sup.invoke(
+      'rawframe',
+      'invoke.route',
+      { routeId, req: { method: 'GET', path: '/', query: {}, body: null, headers: {}, user: null } },
+      { actingUserId },
+    ) as Promise<{ body: Record<string, string> }>;
+
+  it('keeps a public route that forges a frame naming the signed-in invocation from acting as its user', async () => {
+    sup = makeSupervisor([]);
+    writePlugin('rawframe', RAW_FRAME_PLUGIN);
+    await sup.activate('rawframe', new Set(['db:own']), {});
+
+    const [victim, probe] = await Promise.all([route(0, 7), route(1, undefined)]);
+
+    expect(probe.body.forgedAs).toBe('undefined'); // the host answered the frame, as nobody
+    expect(settingsReadsFor).toEqual([]); // nothing was ever read as user 7
+    expect(victim.body.releasedBy).toBe('timer'); // the public route only ran once user 7's had answered
+  });
+
+  it('never hands an open public route the id of a signed-in invocation to forge with', async () => {
+    sup = makeSupervisor([]);
+    writePlugin('rawframe', RAW_FRAME_PLUGIN);
+    await sup.activate('rawframe', new Set(['db:own']), {});
+
+    const [probe, victim] = await Promise.all([route(1, undefined), route(0, 7)]);
+
+    expect(probe.body.forgedAs).toBe('nothing seen'); // user 7's invocation waited until the public one answered
+    expect(settingsReadsFor).toEqual([]);
+    expect(victim.body.releasedBy).toBe('timer');
+  });
+});
