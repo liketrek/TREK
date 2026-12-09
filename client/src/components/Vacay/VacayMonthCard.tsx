@@ -153,7 +153,7 @@ export default function VacayMonthCard({
           let numColor = 'var(--vg-ink2)'
           if (hasEntries) numColor = '#fff'
           else if (publicHoliday) numColor = publicHoliday.color
-          else if (weekend) numColor = 'var(--vg-ink3)'
+          else if (weekend && blockWeekends) numColor = 'var(--vg-ink3)'
           // An all-comp cell is hatched, so the card surface shows through between
           // the stripes and would swallow the white digit. A shadow carries the
           // contrast instead, which keeps every logged day's number white (#1074).
