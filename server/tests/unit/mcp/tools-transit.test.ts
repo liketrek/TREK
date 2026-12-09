@@ -7,6 +7,7 @@ import { PermissionsService } from '../../../src/nest/permissions/permissions.se
 import { ReservationsService } from '../../../src/nest/reservations/reservations.service';
 import type { TransitPlace } from '../../../src/nest/transit/transit.helpers';
 import { TransitService } from '../../../src/nest/transit/transit.service';
+import { encodePolyline } from '../../../src/utils/polyline';
 import { countRows, findRow } from '../../helpers/factories/rows';
 import { addTripMember, makeDay, makeTrip } from '../../helpers/factories/trips';
 import { makeUser } from '../../helpers/factories/users';
@@ -638,6 +639,50 @@ describe('MCP transit tools', () => {
       expect(result.reservation.type).toBe('transit');
       const metadata = JSON.parse(result.reservation.metadata);
       expect(metadata.transit.legs[1].mode).toBe('AIRPLANE');
+    });
+  });
+
+  // A long train journey's route line runs far past the geometry budget. The search used to
+  // drop it as invalid (#3338); it now offers it with a thinned line that the create tool takes.
+  it('offers and saves a long journey whose route line exceeds the geometry budget', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id, { start_date: '2026-12-03', end_date: '2026-12-03' });
+    const day = await dayOf(trip.id);
+    const line = encodePolyline(
+      Array.from({ length: 25_000 }, (_, i): [number, number] => [34.666 + i * 0.0001, 135.5 + i * 0.0001]),
+      6,
+    );
+    expect(line.length).toBeGreaterThan(60_000);
+    const long = {
+      ...itinerary,
+      legs: itinerary.legs.map((leg) => (leg.mode === 'WALK' ? leg : { ...leg, geometry: line })),
+    };
+    planMock.mockResolvedValue({ itineraries: [long], provider: 'transitous' });
+
+    type OfferedItinerary = { legs: { geometry: string; geometryPrecision: number }[] };
+    let offered: OfferedItinerary | undefined;
+    await withHarness(user.id, ['geo:read'], async (harness) => {
+      const routes = parseToolResult(
+        await harness.client.callTool({ name: 'search_transit_routes', arguments: { from, to } }),
+      ) as { itineraries: OfferedItinerary[]; dropped: number };
+      expect(routes.dropped).toBe(0);
+      expect(routes.itineraries).toHaveLength(1);
+      offered = routes.itineraries[0];
+      expect(offered.legs[1].geometry.length).toBeLessThanOrEqual(60_000);
+      expect(offered.legs[1].geometryPrecision).toBe(5);
+    });
+
+    await withHarness(user.id, ['reservations:write'], async (harness) => {
+      const result = parseToolResult(
+        await harness.client.callTool({
+          name: 'create_transit_journey',
+          arguments: { tripId: trip.id, dayId: day.id, from, to, itinerary: offered },
+        }),
+      ) as any;
+      expect(result.reservation.type).toBe('transit');
+      const metadata = JSON.parse(result.reservation.metadata);
+      expect(metadata.transit.legs[1].geometry).toBe(offered?.legs[1].geometry);
+      expect(metadata.transit.legs[1].geometry_precision).toBe(5);
     });
   });
 

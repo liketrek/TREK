@@ -7,6 +7,7 @@
  * transit.mcp.ts's @Tool inputSchema decorators, which evaluate at module
  * load — before any DI container exists — so they must stay module-level.
  */
+import { decodePolyline, encodePolyline, thinLine } from '../../utils/polyline';
 import { haversineKm } from '../common/geo';
 import { localParts, resolveTimeZone } from '../common/timezoneService';
 import type { EndpointInput } from '../reservations/reservations.service';
@@ -21,6 +22,11 @@ const TIME_TOLERANCE_MS = 60_000;
 // One budget for both limits: a single leg's geometry and the combined
 // geometry of all legs share the same ceiling.
 const MAX_GEOMETRY_CHARS = 60_000;
+// A line shortened to fit is written back at five decimals: about a metre,
+// plenty for drawing it on the map, and fewer characters per point.
+const FITTED_GEOMETRY_PRECISION = 5;
+// How many times a line is thinned further before the journey goes without one.
+const MAX_FIT_ROUNDS = 8;
 
 export const transitCoordinatesSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -102,8 +108,7 @@ export const transitItinerarySchema = z
         path: ['transfers'],
       });
     }
-    const geometrySize = itinerary.legs.reduce((total, leg) => total + (leg.geometry?.length ?? 0), 0);
-    if (geometrySize > MAX_GEOMETRY_CHARS) {
+    if (geometrySizeOf(itinerary.legs) > MAX_GEOMETRY_CHARS) {
       context.addIssue({ code: 'custom', message: 'Combined transit geometry is too large', path: ['legs'] });
     }
     itinerary.legs.forEach((leg, index) => {
@@ -171,6 +176,42 @@ export const transitItinerarySchema = z
       });
     }
   });
+
+function geometrySizeOf(legs: readonly { geometry?: string | null }[]): number {
+  return legs.reduce((total, leg) => total + (leg.geometry?.length ?? 0), 0);
+}
+
+/**
+ * Brings an itinerary's route lines within the geometry budget the schema
+ * enforces. A long train journey (an overnight run, a trip across a country)
+ * carries far more line than that, and refusing it would lose a valid
+ * connection. Each line is thinned evenly, keeping its first and last point,
+ * until the lines together fit. An itinerary already within budget is
+ * returned as it is. Should even two points a leg be too much, the journey
+ * stays and only its lines are dropped.
+ */
+export function fitTransitGeometry(itinerary: TransitItinerary): TransitItinerary {
+  const size = geometrySizeOf(itinerary.legs);
+  if (size <= MAX_GEOMETRY_CHARS) return itinerary;
+  const lines = itinerary.legs.map((leg) =>
+    leg.geometry ? decodePolyline(leg.geometry, leg.geometryPrecision) : null,
+  );
+  let share = MAX_GEOMETRY_CHARS / size;
+  for (let round = 0; round < MAX_FIT_ROUNDS; round++) {
+    const legs = itinerary.legs.map((leg, index) => {
+      const points = lines[index];
+      if (!points) return leg;
+      // A line that does not decode to two points draws nothing; drop it rather than keep its bulk.
+      if (points.length < 2) return { ...leg, geometry: null };
+      const precision = Math.min(leg.geometryPrecision, FITTED_GEOMETRY_PRECISION);
+      const kept = thinLine(points, Math.max(2, Math.floor(points.length * share)));
+      return { ...leg, geometry: encodePolyline(kept, precision), geometryPrecision: precision };
+    });
+    if (geometrySizeOf(legs) <= MAX_GEOMETRY_CHARS) return { ...itinerary, legs };
+    share /= 2;
+  }
+  return { ...itinerary, legs: itinerary.legs.map((leg) => ({ ...leg, geometry: null })) };
+}
 
 export type TransitPlaceInput = z.infer<typeof transitPlaceSchema>;
 

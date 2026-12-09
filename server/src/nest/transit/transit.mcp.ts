@@ -15,6 +15,7 @@ import { TripAccessService } from '../trip-membership/trip-access.service';
 import {
   buildTransitReservationParts,
   cleanTransitItineraryNames,
+  fitTransitGeometry,
   transitCoordinatesMatch,
   transitCoordinatesSchema,
   transitItinerarySchema,
@@ -116,7 +117,7 @@ export class TransitMcp {
   @Tool({
     name: 'search_transit_routes',
     description:
-      'Search scheduled public-transit routes between two coordinates, via the backend the instance is configured for, falling back to the other backend when it finds no route. Returns itineraries that can be passed unchanged to create_transit_journey, and `provider`, the backend that answered. `dropped` counts provider itineraries that failed validation and are therefore absent from the results — a non-zero value means the provider offered routes this tool could not represent.',
+      'Search scheduled public-transit routes between two coordinates, via the backend the instance is configured for, falling back to the other backend when it finds no route. Returns itineraries that can be passed unchanged to create_transit_journey, and `provider`, the backend that answered. `dropped` counts provider itineraries that failed validation and are therefore absent from the results — a non-zero value means the provider offered routes this tool could not represent. A very long route line comes back simplified so the itinerary stays within what create_transit_journey accepts.',
     inputSchema: {
       from: transitPlaceInput,
       to: transitPlaceInput,
@@ -166,7 +167,10 @@ export class TransitMcp {
         ctx.userId,
       );
       const itineraries = result.itineraries.flatMap((itinerary) => {
-        const parsed = transitItinerarySchema.safeParse(cleanTransitItineraryNames(itinerary, from.name, to.name));
+        // A long journey's route lines are thinned to the budget create_transit_journey
+        // accepts, so it is offered (and can be saved) instead of being dropped.
+        const fitted = fitTransitGeometry(cleanTransitItineraryNames(itinerary, from.name, to.name));
+        const parsed = transitItinerarySchema.safeParse(fitted);
         if (!parsed.success) return [];
         const firstStop = parsed.data.legs[0].from;
         const lastStop = parsed.data.legs[parsed.data.legs.length - 1].to;

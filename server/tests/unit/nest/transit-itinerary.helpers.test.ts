@@ -13,10 +13,12 @@ import {
   buildTransitReservationParts,
   cleanTransitItineraryNames,
   effectiveTransitStopTime,
+  fitTransitGeometry,
   transitCoordinatesMatch,
   transitItinerarySchema,
 } from '../../../src/nest/transit/transit-itinerary.helpers';
 import type { TransitItinerary, TransitLeg, TransitLegStop } from '../../../src/nest/transit/transit.helpers';
+import { decodePolyline, encodePolyline } from '../../../src/utils/polyline';
 
 import { describe, it, expect, vi } from 'vitest';
 
@@ -235,6 +237,71 @@ describe('transitItinerarySchema', () => {
     const result = transitItinerarySchema.safeParse(lowercase);
     expect(result.success).toBe(false);
     expect(result.error!.issues.some((issue) => issue.path.join('.') === 'legs.0.mode')).toBe(true);
+  });
+});
+
+/** A line of `count` points heading north-east from `start`, `step` degrees apart. */
+const longLine = (start: [number, number], count: number, precision = 6, step = 0.0001): string =>
+  encodePolyline(
+    Array.from({ length: count }, (_, i): [number, number] => [start[0] + i * step, start[1] + i * step]),
+    precision,
+  );
+
+describe('fitTransitGeometry', () => {
+  it('TRANSIT-ITIN-023: returns an itinerary within the geometry budget untouched', () => {
+    const small = twoLegs();
+    small.legs = [{ ...small.legs[0], geometry: longLine([34.667, 135.501], 50) }, small.legs[1]];
+    expect(fitTransitGeometry(small)).toBe(small);
+  });
+
+  it('TRANSIT-ITIN-024: thins a long journey until the schema accepts it, keeping the ends of each line', () => {
+    const long = twoLegs();
+    long.legs = [
+      { ...long.legs[0], geometry: longLine([34.667, 135.501], 12_000) },
+      { ...long.legs[1], geometry: longLine([34.702, 135.496], 12_000) },
+    ];
+    // Without fitting, the schema refuses the journey outright.
+    expect(issuesOf(long)).toContainEqual({ message: 'Combined transit geometry is too large', path: ['legs'] });
+
+    const fitted = fitTransitGeometry(long);
+    expect(transitItinerarySchema.safeParse(fitted).success).toBe(true);
+    for (const [index, leg] of fitted.legs.entries()) {
+      expect(leg.geometryPrecision).toBe(5);
+      const original = decodePolyline(long.legs[index].geometry!, 6);
+      const points = decodePolyline(leg.geometry!, leg.geometryPrecision);
+      expect(points.length).toBeGreaterThan(2);
+      expect(points.length).toBeLessThan(original.length);
+      expect(points[0][0]).toBeCloseTo(original[0][0], 5);
+      expect(points[0][1]).toBeCloseTo(original[0][1], 5);
+      expect(points[points.length - 1][0]).toBeCloseTo(original[original.length - 1][0], 4);
+      expect(points[points.length - 1][1]).toBeCloseTo(original[original.length - 1][1], 4);
+    }
+    // Times, stops and the rest of the journey stay as the provider gave them.
+    expect(fitted.legs.map((leg) => ({ ...leg, geometry: null, geometryPrecision: 6 }))).toEqual(
+      long.legs.map((leg) => ({ ...leg, geometry: null })),
+    );
+  });
+
+  it('TRANSIT-ITIN-025: keeps a lower provider precision and leaves legs without a line alone', () => {
+    const google = twoLegs();
+    google.legs = [
+      { ...google.legs[0], geometry: longLine([34.667, 135.501], 16_000, 5, 0.001), geometryPrecision: 5 },
+      { ...google.legs[1], geometry: null },
+    ];
+    expect(google.legs[0].geometry!.length).toBeGreaterThan(60_000);
+    const fitted = fitTransitGeometry(google);
+    expect(transitItinerarySchema.safeParse(fitted).success).toBe(true);
+    expect(fitted.legs[0].geometryPrecision).toBe(5);
+    expect(decodePolyline(fitted.legs[0].geometry!, 5).length).toBeGreaterThan(2);
+    expect(fitted.legs[1].geometry).toBeNull();
+  });
+
+  it('TRANSIT-ITIN-026: drops an oversized line that decodes to nothing instead of refusing the journey', () => {
+    const garbled = singleLeg();
+    garbled.legs = [{ ...garbled.legs[0], geometry: 'x'.repeat(70_000) }];
+    const fitted = fitTransitGeometry(garbled);
+    expect(fitted.legs[0].geometry).toBeNull();
+    expect(transitItinerarySchema.safeParse(fitted).success).toBe(true);
   });
 });
 
