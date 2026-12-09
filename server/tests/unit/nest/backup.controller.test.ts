@@ -499,7 +499,7 @@ describe('BackupModule', () => {
     }
   });
 
-  it.skipIf(process.platform === 'win32')('keeps the restore upload folder owner-only, also one left behind open', async () => {
+  it.skipIf(process.platform === 'win32')('tightens a restore upload folder left open', async () => {
     const { buildBackupUploadOptions } = await import('../../../src/nest/backup/backup.module');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trek-restore-upload-'));
     const uploads = path.join(tmpDir, 'restore-uploads');
