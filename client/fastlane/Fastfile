@@ -62,7 +62,7 @@ platform :ios do
     import_certificate(
       certificate_path: ENV.fetch("CERT_P12_PATH"),
       certificate_password: ENV.fetch("CERT_P12_PASSWORD"),
-      keychain_name: keychain_name,
+      # fastlane 2.242 refuses a name and a path together; the path names the keychain.
       keychain_path: keychain_path,
       keychain_password: keychain_password,
     )
