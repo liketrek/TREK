@@ -768,8 +768,10 @@ export function seatCarrierStops(
   const out: RoadtripStop[] = [];
   const offsets = waypointOffsets(seams);
   const emit = (slot: (typeof slots)[number]): void => {
-    // The index of the stored stop that follows the one the terminal is seated behind.
-    const insertAt = slot.after + 1;
+    // The index of the stored stop that follows the one the terminal is seated behind:
+    // that stop's own index plus one, not its position here, because a stop left out of
+    // the route is counted by the index but not driven, so the two part ways behind it.
+    const insertAt = slot.after < 0 ? 0 : stops[slot.after]!.ownerIndex + 1;
     out.push(terminalStop(slot.seam, slot.role, dayId, insertAt));
     // The places the booking is driven through follow its pick-up, in its own order, as
     // stops of the drive: the road leaves that desk and runs over them, whether the car

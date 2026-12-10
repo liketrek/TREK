@@ -278,6 +278,15 @@ describe('a day that starts or ends on a ride or at a hire car desk', () => {
     // Counted by stored stops, not by terminals.
     expect(day!.stops[4]!.ownerIndex).toBe(1);
   });
+
+  it('ROADTRIP-BOOKENDS-041: the evening takes the index after the last stored stop, past one left out of the route', () => {
+    // The stop at index 1 is walked to, so the drive has 0 and 2 only.
+    const [day] = seatNightBookends([planDay(D2, [visit(D2, 0, { name: 'P' }), visit(D2, 2, { name: 'Q' })])], days, [
+      hotel,
+    ]);
+    expect(shape(day)).toEqual(['morning:5', 'P', 'Q', 'evening:5']);
+    expect(day!.stops[3]!.ownerIndex).toBe(3);
+  });
 });
 
 describe('what a stay without the facts gets', () => {

@@ -435,6 +435,27 @@ describe('seatCarrierStops', () => {
     expect(arr.ownerIndex).toBe(2);
   });
 
+  it('ROADTRIP-CARRIERS-044: a terminal takes the index after the stop it follows, past a stop left out of the route', () => {
+    // Stop 1 is walked to, so it is not in the drive, but it keeps its index.
+    const gapped = [
+      stop({ ownerIndex: 0, time: '09:00' }),
+      stop({ ownerIndex: 2, time: '10:00' }),
+      stop({ ownerIndex: 3 }),
+      stop({ ownerIndex: 4, time: '17:00' }),
+    ];
+    const seated = seatCarrierStops(1, gapped, [0, 2, 3, 4], [carrierSeam(flight())!]);
+    expect(seated.map((s) => s.carrier?.role ?? s.name)).toEqual([
+      'Stop 0',
+      'Stop 2',
+      'departure',
+      'arrival',
+      'Stop 3',
+      'Stop 4',
+    ]);
+    expect(seated[2]!.ownerIndex).toBe(3);
+    expect(seated[3]!.ownerIndex).toBe(3);
+  });
+
   it('ROADTRIP-CARRIERS-009: a dragged position decides among untimed stops, and a ride before every timed stop opens the day', () => {
     // Three stops without a clock: the ride would close the day, but somebody dragged
     // the booking behind the first stop in the day plan, and that is where it sits.

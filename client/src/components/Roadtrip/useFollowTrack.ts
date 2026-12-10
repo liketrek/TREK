@@ -109,11 +109,17 @@ export function useFollowTrack(
    * shift every via behind it one leg on. Read across every card because a night drive
    * draws some of them on the next one.
    */
-  const stops = useMemo<LatLng[]>(() => routes.days
+  const driven = useMemo(() => routes.days
     .flatMap(d => d.stops)
     .filter(s => isStoredStop(s) && s.ownerDayId === dayId)
-    .sort((a, b) => a.ownerIndex - b.ownerIndex)
-    .map(s => ({ lat: s.lat, lng: s.lng })), [routes.days, dayId])
+    .sort((a, b) => a.ownerIndex - b.ownerIndex), [routes.days, dayId])
+  const stops = useMemo<LatLng[]>(() => driven.map(s => ({ lat: s.lat, lng: s.lng })), [driven])
+  /**
+   * A via is filed by the stop's index among ALL the day's stops, and the plan counts
+   * the driven ones only: a stop left out of the route is not in `stops`, so a leg's
+   * position has to be read back to the index of the stop it leaves before it is saved.
+   */
+  const ownerIndexAt = useCallback((k: number) => driven[k]?.ownerIndex ?? k, [driven])
 
   /**
    * Parsed only while the dialog is open.
@@ -210,14 +216,15 @@ export function useFollowTrack(
     try {
       // The chain and the name it came from, in one write: a day claiming to follow a
       // road whose vias never landed would be worse than a day claiming nothing.
-      await vias.addMany(dayId, plan.vias, plan.legs, { place_id: trackId, stray_km: plan.strayKm })
+      const filed = plan.vias.map(via => ({ ...via, after_order_index: ownerIndexAt(via.after_order_index) }))
+      await vias.addMany(dayId, filed, plan.legs.map(ownerIndexAt), { place_id: trackId, stray_km: plan.strayKm })
       setOutcome({ vias: plan.vias.length, strayKm: plan.strayKm, capped: plan.capped })
     } catch {
       setError('save')
     } finally {
       setBusy(false)
     }
-  }, [tracks, dayId, stops, busy, tripId, vias])
+  }, [tracks, dayId, stops, busy, tripId, vias, ownerIndexAt])
 
   const viaCount = dayId === null ? 0 : (vias.byDay[dayId]?.length ?? 0)
 
@@ -252,8 +259,10 @@ export function useFollowTrack(
     setBusy(true)
     setError(null)
     try {
-      // Every leg of the day, so nothing is left behind on a leg the track never reached.
-      const legs = Array.from({ length: Math.max(0, stops.length - 1) }, (_, i) => i)
+      // Every leg of the day, so nothing is left behind on a leg the track never reached,
+      // counted up to the last stop's own index so a stop left out of the route is covered.
+      const last = driven[driven.length - 1]?.ownerIndex ?? 0
+      const legs = Array.from({ length: Math.max(0, last) }, (_, i) => i)
       // null rather than nothing: dropping the points is also dropping the claim.
       await vias.addMany(dayId, [], legs, null)
       setOutcome({ vias: 0, strayKm: 0, capped: false })
@@ -262,7 +271,7 @@ export function useFollowTrack(
     } finally {
       setBusy(false)
     }
-  }, [dayId, busy, stops.length, vias])
+  }, [dayId, busy, driven, vias])
 
   return { dayId, open, close, tracks, busy, round, error, outcome, apply, clear, viaCount, available, current, namesByDay }
 }

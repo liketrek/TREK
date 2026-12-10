@@ -295,7 +295,9 @@ export function seatNightBookends(
     const { head, tail } = edges(stops);
     if (!head && !tail) return day;
     changed = true;
-    const stored = day.stops.filter((stop) => !stop.carrier).length;
+    // The index the next stored stop would have: one past the last stored stop's own
+    // index rather than a count, since a stop left out of the route keeps its index.
+    const stored = day.stops.reduce((next, stop) => (stop.carrier ? next : Math.max(next, stop.ownerIndex + 1)), 0);
     return {
       ...day,
       stops: [
