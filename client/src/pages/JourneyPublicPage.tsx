@@ -29,7 +29,7 @@ import PhotoLightbox from '../components/Journey/PhotoLightbox';
 import EmptyState from '../components/shared/EmptyState';
 import { PAGE_WIDTH, SharedFooter, SharedHero, SharedLoading, SharedTabBar, SharedTopBar } from './sharedTrip/SharedChrome';
 import { useParams } from 'react-router';
-import { useTranslation } from '../i18n';
+import { getIntlLanguage, useTranslation } from '../i18n';
 import { formatLocationName } from '../utils/formatters';
 import { posterlessVideo } from './journeyDetail/JourneyDetailPage.helpers';
 import { useJourneyPublic } from './journeyPublic/useJourneyPublic';
@@ -241,7 +241,7 @@ function JourneyPublicContent() {
       )}
       {displayDates.map((date) => {
         const dayEntries = groupedEntries.get(date)!;
-        const fd = formatDate(date, locale);
+        const fd = formatDate(date, getIntlLanguage(locale));
         // Day index stays chronological even when the feed reads newest-first, so a
         // day keeps its colour and its number whichever way round it is shown.
         const dayIdx = sortedDates.indexOf(date);

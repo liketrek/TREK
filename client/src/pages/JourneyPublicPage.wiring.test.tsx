@@ -146,6 +146,16 @@ describe('JourneyPublicPage wiring', () => {
     expect(screen.getByTestId('shared-hero').querySelector('img[src="/uploads/covers/j.jpg"]')).toBeInTheDocument();
   });
 
+  it.each([
+    { language: 'br', weekday: 'quinta-feira' },
+    { language: 'gr', weekday: 'Πέμπτη' },
+  ])('formats $language weekdays using their Intl language', ({ language, weekday }) => {
+    setup({ locale: language, timelineEntries: [buildEntry({ entry_date: '2026-12-03' })] });
+    const day = document.querySelector<HTMLElement>('[data-day="2026-12-03"]');
+    if (!day) throw new Error('Missing timeline day');
+    expect(within(day).getByText(weekday)).toBeInTheDocument();
+  });
+
   it('FE-JRN-PUBWIRE-005: hovering an entry in two-column mode highlights its marker', () => {
     const { hook } = setup();
     fireEvent.mouseEnter(document.querySelector('[data-entry-id="1"]')!);
