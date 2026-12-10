@@ -62,7 +62,7 @@
     "qs": "^6.15.2",
     "source-map-js": "^1.2.2",
     "undici@^8.0.0": "^8.12.2",
-    "ws": "^8.21.3",
+    "ws": "^8.23.2",
     "zod": "^4.6.7"
   },
   "comment:optionalDependencies": "The lockfile is generated on glibc, so the musl builds the Alpine image needs never land in it on their own. Keep the @img/* pins on the same version as client's sharp — a mismatch nests the binary away from libvips and the image build dies in generate-icons.",
