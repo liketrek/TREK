@@ -183,13 +183,13 @@ function JourneyPageDesktop() {
                           style={{ gap: 40, padding: '14px 28px', borderRadius: 16, background: 'rgba(255,255,255,0.14)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.2)' }}
                         >
                           {[
-                            { val: (activeJourney as any).entry_count ?? '--', label: t('journey.stats.entries') },
-                            { val: (activeJourney as any).photo_count ?? '--', label: t('journey.stats.photos') },
-                            { val: (activeJourney as any).place_count ?? '--', label: t('journey.stats.places') },
+                            { val: (activeJourney as any).entry_count ?? '--', key: 'journey.stats.entries' },
+                            { val: (activeJourney as any).photo_count ?? '--', key: 'journey.stats.photos' },
+                            { val: (activeJourney as any).place_count ?? '--', key: 'journey.stats.places' },
                           ].map(s => (
-                            <div key={s.label} className="flex flex-col gap-1">
+                            <div key={s.key} className="flex flex-col gap-1">
                               <span style={{ fontFamily: 'var(--font-subtext)', fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{s.val}</span>
-                              <span className="uppercase font-semibold" style={{ fontSize: 9.5, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.75)' }}>{s.label}</span>
+                              <span className="uppercase font-semibold" style={{ fontSize: 9.5, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.75)' }}>{t(s.key, { count: s.val })}</span>
                             </div>
                           ))}
                         </div>
@@ -459,9 +459,9 @@ function JourneyCard({ journey, onClick }: { journey: Journey & { entry_count?: 
       <div className="px-[18px] pt-[11px] pb-[13px]">
         <div className="flex gap-[26px]">
           {[
-            { val: entryCount, label: t('journey.stats.entries') },
-            { val: photoCount, label: t('journey.stats.photos') },
-            { val: placeCount, label: t('journey.stats.places') },
+            { val: entryCount, label: t('journey.stats.entries', { count: entryCount }) },
+            { val: photoCount, label: t('journey.stats.photos', { count: photoCount }) },
+            { val: placeCount, label: t('journey.stats.places', { count: placeCount }) },
           ].map(s => (
             <div key={s.label} className="flex flex-col gap-0.5">
               <span className="text-[16px] font-bold leading-none tracking-[-0.01em]"

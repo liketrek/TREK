@@ -51,7 +51,7 @@ export function MapView({ entries, mapEntries, sortedDates, activeLocationId, fu
         {mapEntries.length > 0 && (
           <div className="mx-5 mt-4 mb-2 grid grid-cols-3 gap-2">
             {[
-              { value: mapEntries.length, label: t('journey.stats.places') },
+              { value: mapEntries.length, label: t('journey.stats.places', { count: mapEntries.length }) },
               { value: dates.length, label: t('journey.stats.days') },
               { value: entries.filter(e => e.type === 'entry').length, label: 'Stories' },
             ].map(s => (

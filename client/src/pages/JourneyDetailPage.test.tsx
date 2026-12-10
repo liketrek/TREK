@@ -235,7 +235,8 @@ describe('JourneyDetailPage', () => {
       await renderAndWait();
       expect(screen.getAllByText('Days').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Entries').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText('Photos').length).toBeGreaterThanOrEqual(1);
+      // The journey holds one photo, so its stat reads in the singular.
+      expect(screen.getAllByText('Photo').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Places').length).toBeGreaterThanOrEqual(1);
     });
 

@@ -405,9 +405,9 @@ export function JourneyDetailPageDesktop({ journeyId, embedded = false }: Journe
                       // timeline: "11 days" for a trip of 7 counts somebody else's data as
                       // the journey.
                       { value: dayGroups.size, label: t('journey.stats.days') },
-                      { value: current.stats.places, label: t('journey.stats.places') },
-                      { value: current.stats.entries, label: t('journey.stats.entries') },
-                      { value: current.stats.photos, label: t('journey.stats.photos') },
+                      { value: current.stats.places, label: t('journey.stats.places', { count: current.stats.places }) },
+                      { value: current.stats.entries, label: t('journey.stats.entries', { count: current.stats.entries }) },
+                      { value: current.stats.photos, label: t('journey.stats.photos', { count: current.stats.photos }) },
                     ].map(s => (
                       <div key={s.label} className="flex flex-col gap-0.5">
                         <span style={{ fontFamily: 'var(--font-subtext)', fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{s.value}</span>
