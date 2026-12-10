@@ -18,6 +18,7 @@ const inspector: TranslationStrings = {
   'inspector.openWith': 'Buka dengan',
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.saveToCollection': 'Simpan ke Koleksi',
+  'inspector.saveToCollectionShort': 'Koleksi',
   'inspector.savedToCollection': 'Tersimpan',
   'inspector.website': 'Buka Situs Web',
   'inspector.addRes': 'Reservasi',

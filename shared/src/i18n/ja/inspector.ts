@@ -19,6 +19,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': 'Webサイトを開く',
   'inspector.saveToCollection': 'コレクションに保存',
+  'inspector.saveToCollectionShort': 'コレクション',
   'inspector.savedToCollection': '保存済み',
   'inspector.addRes': '予約',
   'inspector.editRes': '予約を編集',

@@ -6,7 +6,7 @@
   min-height: 0;
   height: min(640px, calc(100dvh - 80px));
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
   background: var(--surface);
 }
 

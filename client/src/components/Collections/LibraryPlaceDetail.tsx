@@ -147,8 +147,13 @@ function DetailFooter({
         </>
       )}
       {trip && !list && (
-        <button type="button" className="col-detail-btn" onClick={() => onSaveToList(trip.origin, trip.detail)}>
-          <BookmarkPlus size={14} /> {t('inspector.saveToCollection')}
+        <button
+          type="button"
+          className="col-detail-btn"
+          aria-label={t('inspector.saveToCollection')}
+          onClick={() => onSaveToList(trip.origin, trip.detail)}
+        >
+          <BookmarkPlus size={14} /> {t('inspector.saveToCollectionShort')}
         </button>
       )}
       {list && (

@@ -21,6 +21,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': 'Otevřít webové stránky',
   'inspector.saveToCollection': 'Uložit do sbírky',
+  'inspector.saveToCollectionShort': 'Sbírka',
   'inspector.savedToCollection': 'Uloženo',
   'inspector.addRes': 'Rezervace',
   'inspector.editRes': 'Upravit rezervaci',

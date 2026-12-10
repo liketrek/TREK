@@ -20,6 +20,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': 'Veb-saytı aç',
   'inspector.saveToCollection': 'Kolleksiyada yadda saxla',
+  'inspector.saveToCollectionShort': 'Kolleksiya',
   'inspector.savedToCollection': 'Yadda saxlanıldı',
   'inspector.addRes': 'Rezervasiya',
   'inspector.editRes': 'Rezervasiyanı redaktə et',
