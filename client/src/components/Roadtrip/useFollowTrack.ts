@@ -217,7 +217,7 @@ export function useFollowTrack(
       // The chain and the name it came from, in one write: a day claiming to follow a
       // road whose vias never landed would be worse than a day claiming nothing.
       const filed = plan.vias.map(via => ({ ...via, after_order_index: ownerIndexAt(via.after_order_index) }))
-      await vias.addMany(dayId, filed, plan.legs.map(ownerIndexAt), { place_id: trackId, stray_km: plan.strayKm })
+      await vias.addMany(dayId, filed, plan.legs.map(leg => ownerIndexAt(leg)), { place_id: trackId, stray_km: plan.strayKm })
       setOutcome({ vias: plan.vias.length, strayKm: plan.strayKm, capped: plan.capped })
     } catch {
       setError('save')
