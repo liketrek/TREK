@@ -1,4 +1,4 @@
-// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-025
+// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-026
 import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render'
 import type { Collection, CollectionDetailResponse, CollectionPlace } from '@trek/shared'
@@ -389,5 +389,21 @@ describe('CollectionPicker with All places', () => {
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Visited/ }))
 
     expect(screen.getAllByText('Belem Tower')).toHaveLength(1)
+  })
+
+  it('FE-COMP-COLPICKER-026: a filter list opens over the column instead of inside it, and closes on a click outside', async () => {
+    const { container } = setup()
+    await screen.findByText('Zebra Cafe')
+    fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+
+    // Hung on the page, so the column's clipped edge cannot cut it off.
+    const menu = screen.getByRole('listbox')
+    expect(container.contains(menu)).toBe(false)
+    expect(document.body.contains(menu)).toBe(true)
+
+    fireEvent.mouseDown(within(menu).getByRole('option', { name: /Rome/ }))
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    fireEvent.mouseDown(document.body)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 })
