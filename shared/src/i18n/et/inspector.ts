@@ -20,6 +20,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': 'Ava veebisait',
   'inspector.saveToCollection': 'Salvesta kogumikku',
+  'inspector.saveToCollectionShort': 'Kogumik',
   'inspector.savedToCollection': 'Salvestatud',
   'inspector.addRes': 'Broneering',
   'inspector.editRes': 'Muuda broneeringut',

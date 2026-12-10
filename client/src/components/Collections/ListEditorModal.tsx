@@ -1,7 +1,7 @@
 import React, { createElement, useId } from 'react'
-import { Image, Link, ImagePlus, Trash2, Search, Loader2 } from 'lucide-react'
+import { AlignLeft, Image, Link, ImagePlus, Palette, Shapes, Trash2, Search, Loader2 } from 'lucide-react'
 import { DeleteButton, DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, fs } from '../shared/DialogShell'
-import { AddRowButton, EditorField, INPUT, TEXTAREA } from '../shared/dialogParts'
+import { AddRowButton, INPUT, TEXTAREA } from '../shared/dialogParts'
 import { Tooltip } from '../shared/Tooltip'
 import { normalizeLinkUrl } from '../../pages/collections/collectionsModel'
 import type { TranslationFn } from '../../types'
@@ -141,7 +141,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
         )}
       </DialogSection>
 
-      <EditorField label={t('collections.listColor')}>
+      <DialogSection icon={Palette} label={t('collections.listColor')}>
         <div role="group" aria-label={t('collections.listColor')} className="flex flex-wrap gap-2">
           {SWATCHES.map(col => (
             <button
@@ -150,14 +150,14 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
               onClick={() => setColor(col)}
               aria-label={col}
               aria-pressed={color === col}
-              className={`h-7 w-7 rounded-full transition-transform hover:scale-110 ${color === col ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface-card' : ''}`}
+              className={`h-7 w-7 rounded-full transition-transform hover:scale-110 ${color === col ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface-secondary' : ''}`}
               style={{ background: col }}
             />
           ))}
         </div>
-      </EditorField>
+      </DialogSection>
 
-      <EditorField label={t('collections.listIcon')}>
+      <DialogSection icon={Shapes} label={t('collections.listIcon')}>
         <div role="group" aria-label={t('collections.listIcon')} className="flex flex-wrap gap-1.5">
           {LIST_ICON_NAMES.map(name => {
             const Icon = LIST_ICONS[name]
@@ -169,7 +169,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
                 onClick={() => setIcon(name)}
                 aria-label={name}
                 aria-pressed={on}
-                className={`grid h-9 w-9 place-items-center rounded-[10px] transition-colors ${on ? '' : 'text-content-muted hover:bg-surface-secondary hover:text-content'}`}
+                className={`grid h-9 w-9 place-items-center rounded-[10px] transition-colors ${on ? '' : 'text-content-muted hover:bg-surface-card hover:text-content'}`}
                 // The list's own colour on the picked symbol, the one data-driven value here.
                 style={on ? { color, background: `color-mix(in srgb, ${color} 16%, transparent)` } : undefined}
               >
@@ -178,9 +178,9 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
             )
           })}
         </div>
-      </EditorField>
+      </DialogSection>
 
-      <EditorField label={t('collections.description')} htmlFor={`${labelId}-description`}>
+      <DialogSection icon={AlignLeft} label={<label htmlFor={`${labelId}-description`}>{t('collections.description')}</label>}>
         <textarea
           id={`${labelId}-description`}
           value={description}
@@ -189,7 +189,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
           placeholder={t('collections.descriptionPlaceholder')}
           className={`${TEXTAREA} resize-y`}
         />
-      </EditorField>
+      </DialogSection>
 
       <DialogSection icon={Link} label={t('collections.links')}>
         <div className="flex flex-col gap-2">

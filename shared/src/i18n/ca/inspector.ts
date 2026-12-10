@@ -28,6 +28,7 @@ const inspector: TranslationStrings = {
 
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.saveToCollection': 'Desar a la col·lecció',
+  'inspector.saveToCollectionShort': 'Col·lecció',
   'inspector.savedToCollection': 'Desat',
 };
 export default inspector;

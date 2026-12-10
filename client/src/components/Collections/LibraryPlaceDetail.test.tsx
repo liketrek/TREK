@@ -205,7 +205,10 @@ describe('LibraryPlaceDetail: what to do with it', () => {
 
     const tripOnly = libraryDetail(libraryEntry({ origins: [tripOrigin()] }), [tripDetail()]);
     const trip = setup({ data: tripOnly });
-    fireEvent.click(screen.getByRole('button', { name: /inspector\.saveToCollection/ }));
+    // The footer row is narrow, so the button shows the short word and keeps the full name for screen readers.
+    const save = screen.getByRole('button', { name: 'inspector.saveToCollection' });
+    expect(save).toHaveTextContent('inspector.saveToCollectionShort');
+    fireEvent.click(save);
     expect(trip.props.onSaveToList).toHaveBeenCalledWith(tripOnly.entry?.origins[0], tripOnly.details[0]);
     expect(screen.queryByRole('button', { name: /collections\.copyToTrip/ })).toBeNull();
   });
