@@ -180,6 +180,13 @@ describe('JourneyPublicPage wiring', () => {
     expect(highlightMarker).not.toHaveBeenCalled();
   });
 
+  it('capitalizes only the first letter of a standalone weekday heading', () => {
+    setup({ locale: 'fr' });
+    const day = document.querySelector<HTMLElement>('[data-day="2026-05-01"]');
+    if (!day) throw new Error('Missing timeline day');
+    expect(within(day).getByText('vendredi')).toHaveClass('first-letter:uppercase');
+  });
+
   it('FE-JRN-PUBWIRE-007: an active entry gets the day-colour outline', () => {
     setup({ activeEntryId: '1' });
     expect(document.querySelector('[data-entry-id="1"]')).toHaveStyle({ borderRadius: '16px' });

@@ -256,7 +256,7 @@ function JourneyPublicContent() {
                 {dayIdx + 1}
               </div>
               <div>
-                <div className="text-[14px] font-semibold text-zinc-900 dark:text-white">{fd.weekday}</div>
+                <div className="text-[14px] font-semibold text-zinc-900 first-letter:uppercase dark:text-white">{fd.weekday}</div>
                 <div className="text-[11px] text-zinc-500">
                   {fd.monthDay}
                 </div>
