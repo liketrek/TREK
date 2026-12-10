@@ -29,21 +29,30 @@ jobs:
               return;
             }
 
-            // Wiki-only PRs are exempt from branch enforcement
-            const files = [];
-            for (let page = 1; ; page++) {
-              const { data } = await github.rest.pulls.listFiles({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: prNumber,
-                per_page: 100,
-                page,
-              });
-              files.push(...data);
-              if (data.length < 100) break;
+            // Wiki-only PRs are exempt from branch enforcement. One file outside wiki/
+            // settles it, so the listing stops there: the release PR changes more files
+            // than the API lists, and asking for a page past that limit answers 422.
+            // A listing that fails counts as not wiki-only, so enforcement still runs.
+            let allWiki = true;
+            let listed = 0;
+            try {
+              for (let page = 1; allWiki; page++) {
+                const { data } = await github.rest.pulls.listFiles({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: prNumber,
+                  per_page: 100,
+                  page,
+                });
+                listed += data.length;
+                if (data.some(f => !f.filename.startsWith('wiki/'))) allWiki = false;
+                if (data.length < 100) break;
+              }
+            } catch (err) {
+              console.log(`Could not list the changed files (${err.status}), enforcing as usual.`);
+              allWiki = false;
             }
-            const allWiki = files.length > 0 && files.every(f => f.filename.startsWith('wiki/'));
-            if (allWiki) {
+            if (allWiki && listed > 0) {
               console.log('All changed files are under wiki/ — skipping enforcement.');
               if (labels.includes('wrong-base-branch')) {
                 await github.rest.issues.removeLabel({
