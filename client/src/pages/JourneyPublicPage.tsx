@@ -102,12 +102,11 @@ function ClipTile() {
   return <span className="block h-full w-full bg-black" />;
 }
 
-function formatDate(d: string, locale?: string): { weekday: string; month: string; day: number } {
+function formatDate(d: string, locale?: string): { weekday: string; monthDay: string } {
   const date = new Date(d + 'T00:00:00');
   return {
     weekday: date.toLocaleDateString(locale || 'en', { weekday: 'long' }),
-    month: date.toLocaleDateString(locale || 'en', { month: 'long' }),
-    day: date.getDate(),
+    monthDay: date.toLocaleDateString(locale || 'en', { month: 'long', day: 'numeric' }),
   };
 }
 
@@ -259,7 +258,7 @@ function JourneyPublicContent() {
               <div>
                 <div className="text-[14px] font-semibold text-zinc-900 dark:text-white">{fd.weekday}</div>
                 <div className="text-[11px] text-zinc-500">
-                  {fd.month} {fd.day}
+                  {fd.monthDay}
                 </div>
               </div>
             </div>

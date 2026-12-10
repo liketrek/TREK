@@ -163,6 +163,16 @@ describe('JourneyPublicPage wiring', () => {
     expect(highlightMarker).toHaveBeenCalledWith('1');
   });
 
+  it.each([
+    { locale: 'en', monthDay: 'May 1' },
+    { locale: 'de', monthDay: '1. Mai' },
+  ])('formats month and day in $locale order', ({ locale, monthDay }) => {
+    setup({ locale });
+    const day = document.querySelector<HTMLElement>('[data-day="2026-05-01"]');
+    if (!day) throw new Error('Missing timeline day');
+    expect(within(day).getByText(monthDay)).toBeInTheDocument();
+  });
+
   it('FE-JRN-PUBWIRE-006: in single-column mode hovering does nothing', () => {
     const { hook } = setup({ desktopTwoColumn: false });
     fireEvent.mouseEnter(document.querySelector('[data-entry-id="1"]')!);
