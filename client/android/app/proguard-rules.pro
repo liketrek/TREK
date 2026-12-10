@@ -35,7 +35,15 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep public class * extends com.getcapacitor.Plugin
+-keep public class * extends com.getcapacitor.Plugin {
+    public <init>();
+}
+
+# Room creates every database from its generated _Impl class by reflection,
+# WorkManager's own WorkDatabase included, which starts with the app.
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
 
 # The stored copy of the server's UI gets Capacitor's bridge the way the
 # server's own page does (TrekOfflineShell.withBridge reads it by reflection).
