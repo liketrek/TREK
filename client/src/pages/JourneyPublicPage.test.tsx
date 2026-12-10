@@ -291,7 +291,7 @@ describe('JourneyPublicPage', () => {
     // The hero lists the counts as glass pills: 2 entries, 1 photo, 2 places
     const hero = within(screen.getByTestId('shared-hero'));
     expect(hero.getByText('Entries').previousSibling?.textContent).toBe('2');
-    expect(hero.getByText('Photos').previousSibling?.textContent).toBe('1');
+    expect(hero.getByText('Photo').previousSibling?.textContent).toBe('1');
     expect(hero.getByText('Places').previousSibling?.textContent).toBe('2');
   });
 

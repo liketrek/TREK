@@ -106,8 +106,11 @@ const journey: TranslationStrings = {
   'journey.stats.days': 'Jours',
   'journey.stats.cities': 'Villes',
   'journey.stats.entries': 'Entrées',
+  'journey.stats.entries.one': 'Entrée',
   'journey.stats.photos': 'Photos', // same-as-en
+  'journey.stats.photos.one': 'Photo', // same-as-en
   'journey.stats.places': 'Lieux',
+  'journey.stats.places.one': 'Lieu',
   'journey.skeletons.show': 'Afficher les suggestions',
   'journey.skeletons.hide': 'Masquer les suggestions',
   'journey.verdict.lovedIt': 'Adoré',

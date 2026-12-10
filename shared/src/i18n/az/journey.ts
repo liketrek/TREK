@@ -116,8 +116,11 @@ const journey: TranslationStrings = {
   'journey.stats.days': 'Günlər',
   'journey.stats.cities': 'Şəhərlər',
   'journey.stats.entries': 'Qeydlər',
+  'journey.stats.entries.one': 'Qeyd',
   'journey.stats.photos': 'Fotolar',
+  'journey.stats.photos.one': 'Foto',
   'journey.stats.places': 'Məkanlar',
+  'journey.stats.places.one': 'Məkan',
 
   'journey.skeletons.show': 'Təklifləri göstər',
   'journey.skeletons.hide': 'Təklifləri gizlət',

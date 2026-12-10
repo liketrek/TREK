@@ -625,9 +625,9 @@ function JourneyPublicContent() {
   const firstDate = sortedDates[0];
   const lastDate = sortedDates[sortedDates.length - 1];
   const heroStats = [
-    { key: 'entries', value: stats.entries, label: t('journey.stats.entries') },
-    { key: 'photos', value: stats.photos, label: t('journey.stats.photos') },
-    { key: 'places', value: stats.places, label: t('journey.stats.places') },
+    { key: 'entries', value: stats.entries, label: t('journey.stats.entries', { count: stats.entries }) },
+    { key: 'photos', value: stats.photos, label: t('journey.stats.photos', { count: stats.photos }) },
+    { key: 'places', value: stats.places, label: t('journey.stats.places', { count: stats.places }) },
   ].filter(st => st.value > 0);
   const floatingSwitch = isMobile && view === 'timeline' && perms.share_timeline && perms.share_map;
 

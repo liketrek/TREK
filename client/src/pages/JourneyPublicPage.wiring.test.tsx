@@ -141,6 +141,20 @@ describe('JourneyPublicPage wiring', () => {
     expect(screen.getByTestId('public-map')).toBeInTheDocument();
   });
 
+  it.each([
+    { language: 'en', count: 1, labels: ['Entry', 'Photo', 'Place'] },
+    { language: 'en', count: 2, labels: ['Entries', 'Photos', 'Places'] },
+    { language: 'br', count: 1, labels: ['Entrada', 'Foto', 'Lugar'] },
+    { language: 'br', count: 2, labels: ['Entradas', 'Fotos', 'Lugares'] },
+  ])('renders $language journey statistics for $count', async ({ language, count, labels }) => {
+    useSettingsStore.setState({ settings: { ...settingsInitial.settings, language } });
+    setup({ locale: language, stats: { entries: count, photos: count, places: count } });
+    const hero = within(screen.getByTestId('shared-hero'));
+    for (const label of labels) {
+      expect((await hero.findByText(label)).previousSibling?.textContent).toBe(String(count));
+    }
+  });
+
   it('FE-JRN-PUBWIRE-004: the cover image is layered into the hero when present', () => {
     setup({ journey: { title: 'Japan 2026', cover_image: 'covers/j.jpg' } });
     expect(screen.getByTestId('shared-hero').querySelector('img[src="/uploads/covers/j.jpg"]')).toBeInTheDocument();
