@@ -86,6 +86,39 @@ describe('via change cards', () => {
     expect(route.vias).toEqual([{ lat: 47.35, lng: 11.2, after: 1, state: 'added', from: null }]);
   });
 
+  it('ASTRT-045: a stop left out of the route under Days is passed by, and the vias still count it', () => {
+    const walkedCard = buildTripCard(
+      1,
+      7,
+      {
+        trip: { title: 'Alps' },
+        days: [
+          {
+            id: 31,
+            day_number: 2,
+            assignments: [
+              { id: 301, place: place(1, 'Munich', 48.137, 11.575) },
+              { id: 302, place: place(2, 'Garmisch', 47.49, 11.09), route_excluded: true },
+              { id: 303, place: place(3, 'Innsbruck', 47.26, 11.39) },
+            ],
+          },
+        ],
+      },
+      { places: [] },
+      null,
+    );
+    const shown = describeToolCall(
+      'add_route_via',
+      'call_9',
+      { dayId: 31, after_order_index: 2, lat: 47.3, lng: 11.3 },
+      { ...ctx, card: walkedCard },
+      null,
+    );
+    const route = shown.card as DayRouteCard;
+    expect(route.stops.map((stop) => stop.name)).toEqual(['Munich', 'Innsbruck']);
+    expect(route.afterName).toBe('Innsbruck');
+  });
+
   it('ASTRT-021: a chain names its track and the vias of the legs it clears first', () => {
     const args = {
       dayId: 31,

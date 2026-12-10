@@ -169,4 +169,23 @@ describe('the road trip reads a day the way the Days list does (#2455)', () => {
     expect(cardOf(result.current.days, 2)).toEqual(['Stralsund', 'Greifswald'])
     expect(result.current.quietDays.map(d => d.dayId)).toEqual([])
   })
+
+  it('FE-ROADTRIP-ORDER-004: a stop left out of the route under Days is not driven to', async () => {
+    const days = [day(1, 1)]
+    const assignments = stored(1, [
+      { id: 1, name: 'Lübeck', at: [53.87, 10.69] },
+      { id: 2, name: 'Holstentor', at: [53.866, 10.679] },
+      { id: 3, name: 'Wismar', at: [53.89, 11.46] },
+    ])
+    assignments['1'][1].route_excluded = true
+
+    const { result } = renderHook(() => useRoadtripRoutes(7, days, assignments))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(cardOf(result.current.days, 1)).toEqual(['Lübeck', 'Wismar'])
+    // The vias are anchored by the index over every stop, so Wismar keeps its own.
+    expect(result.current.days[0].stops.map(s => s.ownerIndex)).toEqual([0, 2])
+    const asked = calculateRouteWithLegs.mock.calls.flatMap(([waypoints]) => waypoints as { lat: number }[])
+    expect(asked.some(w => w.lat === 53.866)).toBe(false)
+  })
 })

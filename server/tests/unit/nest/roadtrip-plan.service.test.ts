@@ -217,6 +217,20 @@ describe('a visit end time on the road trip', () => {
   });
 });
 
+describe('a visit left out of the route under Days', () => {
+  it('is not driven to, and the stops after it keep the index their vias are anchored by', async () => {
+    const { user, trip, visits, plans } = await setup();
+    await updateRows(await sharedTestOrm(db), DayAssignments, { id: visits[1].id }, { route_excluded: 1 });
+
+    const { calculated } = await plans.calculate(trip.id, user.id);
+
+    expect(calculated.days[0].stops.map((s) => [s.name, s.ownerIndex])).toEqual([
+      ['Hamburg', 0],
+      ['Celle', 2],
+    ]);
+  });
+});
+
 describe('a booked night on the road trip (#2410)', () => {
   // The night flag comes off the planning SELECT (stay.id), not off a row the tests
   // hand the service, so a column dropped from the statement would flip every stop

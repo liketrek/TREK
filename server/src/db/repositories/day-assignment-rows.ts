@@ -177,6 +177,8 @@ export interface RoadtripVisitRow {
   /** The visit's own stay where it has one (#3092), else the place's. */
   duration_minutes: number | null;
   end_day: number;
+  /** 1 when the visit is left out of the route under Days: the drive passes it by. */
+  route_excluded: number;
   leg_transport_mode: string | null;
   incoming_leg_transport_mode: string | null;
   stop_type: string | null;

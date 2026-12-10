@@ -1104,7 +1104,7 @@ const LEGACY_LIST_ROADTRIP_VISITS = `
   SELECT a.id, a.day_id, a.order_index, a.place_id, p.name, p.lat, p.lng,
     COALESCE(a.assignment_time, p.place_time) AS time,
     COALESCE(a.assignment_end_time, p.end_time) AS end_time,
-    COALESCE(a.stay_minutes, p.duration_minutes) AS duration_minutes, a.end_day,
+    COALESCE(a.stay_minutes, p.duration_minutes) AS duration_minutes, a.end_day, a.route_excluded,
     a.leg_transport_mode, a.incoming_leg_transport_mode, p.stop_type, p.fill_percent,
     a.accommodation_id, stay.id AS stay_id, stay.check_in, stay.check_out, checkout.day_number AS checkout_day
   FROM day_assignments a
@@ -1220,6 +1220,29 @@ describe('DayAssignmentsRepository.listRoadtripVisits (RPL2, roadtrip-plan.servi
     const { user } = createUser(testDb);
     const trip = createTrip(testDb, user.id);
     expect(await assignments.listRoadtripVisits(trip.id)).toEqual([]);
+  });
+
+  it('ASSIGNREPO-049: a visit left out of the route under Days is listed with its flag, in its place', async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id);
+    const day = createDay(testDb, trip.id);
+    const town = createDayAssignment(testDb, day.id, createPlace(testDb, trip.id, { name: 'Town' }).id, {
+      order_index: 0,
+    });
+    const walked = createDayAssignment(testDb, day.id, createPlace(testDb, trip.id, { name: 'Gate' }).id, {
+      order_index: 1,
+    });
+    const next = createDayAssignment(testDb, day.id, createPlace(testDb, trip.id, { name: 'Coast' }).id, {
+      order_index: 2,
+    });
+
+    await withRequestContext(t.orm, () => assignments.setRouteExcluded(walked.id, 1));
+
+    expect((await assignments.listRoadtripVisits(trip.id)).map((v) => [v.id, v.route_excluded])).toEqual([
+      [town.id, 0],
+      [walked.id, 1],
+      [next.id, 0],
+    ]);
   });
 });
 

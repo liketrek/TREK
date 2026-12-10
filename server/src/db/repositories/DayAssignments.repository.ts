@@ -659,6 +659,7 @@ export class DayAssignmentsRepository extends TrekRepository<DayAssignments> {
         // on a day can be stood at for two different lengths.
         eb.fn.coalesce('a.stay_minutes', 'p.duration_minutes').as('duration_minutes'),
         'a.end_day as end_day',
+        'a.route_excluded as route_excluded',
         'a.leg_transport_mode as leg_transport_mode',
         'a.incoming_leg_transport_mode as incoming_leg_transport_mode',
         'p.stop_type as stop_type',

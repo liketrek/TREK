@@ -66,7 +66,10 @@ export async function loadDayVias(args: ToolArgs, read: CardReader): Promise<Day
 function dayOf(ctx: PreviewContext, dayId: number | null) {
   const day = dayId === null ? undefined : ctx.card.days.find((d) => d.id === dayId);
   const stops: DayRouteCard['stops'] = [];
-  for (const placeId of day?.placeIds ?? []) {
+  // A stop left out of the route under Days is not driven to, so the sketch passes it by.
+  const walked = new Set(day?.routeExcluded ?? []);
+  for (const [position, placeId] of (day?.placeIds ?? []).entries()) {
+    if (walked.has(position)) continue;
     const place = ctx.card.places.get(placeId);
     const name = clipped(place?.name, 80);
     const lat = finite(place?.lat);

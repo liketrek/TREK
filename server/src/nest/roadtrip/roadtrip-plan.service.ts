@@ -148,13 +148,16 @@ export class RoadtripPlanService {
       .filter((seam): seam is CarrierSeam => seam !== null);
     const dayNumberOf = (dayId: number): number => context.days.find((d) => d.id === dayId)?.day_number ?? 0;
     const stored: PlanDay[] = context.days.map((day) => {
-      const visits = context.visits.filter((v) => v.day_id === day.id && v.lat !== null && v.lng !== null);
+      const located = context.visits.filter((v) => v.day_id === day.id && v.lat !== null && v.lng !== null);
+      // A visit left out of the route under Days is not driven to, and is dropped only
+      // after the count: the vias are anchored by this index, the way the browser reads it.
+      const visits = located.map((v, index) => ({ ...v, index })).filter((v) => v.route_excluded !== 1);
       // One night per hotel (oneNightPerStay), the way the browser reads the day.
       const stops = oneNightPerStay(
-        visits.map((v, index): RoadtripStop => ({
+        visits.map((v): RoadtripStop => ({
           assignmentId: v.id,
           ownerDayId: day.id,
-          ownerIndex: index,
+          ownerIndex: v.index,
           placeId: v.place_id,
           name: v.name,
           lat: v.lat!,

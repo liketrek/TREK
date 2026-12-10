@@ -347,13 +347,20 @@ export function useRoadtripRoutes(
         // list: an assignment whose place has no coordinates never becomes a stop, and
         // counting before the filter would name a row the rail does not draw. A hotel
         // visited twice on its check-in day is the night at one visit only.
-        const stops = oneNightPerStay(located.map((x, i) => ({ ...x.stop, ownerIndex: i })))
+        // A stop left out of the route under Days (walked to, say) is not driven to,
+        // the way the day's own route on the map passes it by (dayRoutePlan). It is
+        // dropped only after the count: the vias are anchored by this index
+        // (roadtripStopList), and leaving a stop out must not move them.
+        const driven = located
+          .map((x, i) => ({ ...x, stop: { ...x.stop, ownerIndex: i } }))
+          .filter(x => !x.assignment.route_excluded)
+        const stops = oneNightPerStay(driven.map(x => x.stop))
         return {
           dayId: d.id,
           dayNumber: d.day_number ?? 0,
           date: d.date ?? null,
           title: d.title ?? null,
-          stops: seatCarrierStops(d.id, stops, located.map((x, i) => x.assignment.order_index ?? i), rideSeams),
+          stops: seatCarrierStops(d.id, stops, driven.map(x => x.assignment.order_index ?? x.stop.ownerIndex), rideSeams),
         }
       })
   }, [days, assignments, accommodations, rideSeams])

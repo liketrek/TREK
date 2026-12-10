@@ -16,6 +16,8 @@ interface CardDay {
   title: string | null;
   /** The places on the day, in the day's order. */
   placeIds: number[];
+  /** The positions in `placeIds` left out of the route under Days: the drive passes them by. */
+  routeExcluded?: number[];
 }
 
 export interface CardPlace {
@@ -183,10 +185,12 @@ export function buildTripCard(
     const id = num(day.id);
     if (id === null) continue;
     const placeIds: number[] = [];
+    const routeExcluded: number[] = [];
     for (const assignment of rowsOf(day.assignments)) {
       const assignmentId = num(assignment.id);
       const place = placeOf(recordOf(assignment.place));
       if (assignmentId === null || !place) continue;
+      if (assignment.route_excluded === true) routeExcluded.push(placeIds.length);
       placeIds.push(place.id);
       card.assignments.set(assignmentId, { dayId: id, placeId: place.id });
       if (!card.places.has(place.id)) card.places.set(place.id, place);
@@ -208,6 +212,7 @@ export function buildTripCard(
       date: str(day.date),
       title: str(day.title),
       placeIds,
+      ...(routeExcluded.length ? { routeExcluded } : {}),
     });
   }
   for (const item of rowsOf(recordOf(root.packing).items)) {
