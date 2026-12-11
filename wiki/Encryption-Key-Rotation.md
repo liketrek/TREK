@@ -66,7 +66,7 @@ The script works on the database TREK runs on. Without `TREK_DB_URL` that is the
 docker exec -it -u node -w /app/server trek node --import tsx scripts/migrate-encryption.ts
 ```
 
-Run it as `node`; a plain `docker exec` runs as root, which the shipped compose file (`cap_drop: ALL`) stops from writing `/app/data`.
+Run it as `node`, the user that owns `/app/data`. Current images run every `docker exec` as `node` already; `-u node` keeps the command right on images before 5.4, where a plain `docker exec` ran as root, which the shipped compose file (`cap_drop: ALL`) stopped from writing `/app/data`.
 
 **Host (run from the `server/` directory):**
 

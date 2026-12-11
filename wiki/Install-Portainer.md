@@ -87,6 +87,8 @@ When the new container starts, TREK first copies the database to `data/pre-migra
 
 Portainer resolves `./` relative to the stack's working directory. Confirm the paths under **Stack details** after deploying.
 
+TREK runs as uid 1000 and cannot change the owner of these directories itself. Give them to that user on the host before the first start (`sudo chown -R 1000:1000 <path>/data <path>/uploads`), or use named volumes, below, which need nothing.
+
 Installed plugins live under `data` by default, so they persist with it. If you move them with `TREK_PLUGINS_DIR`, give that directory a volume of its own as well, or they are gone after the container is recreated.
 
 ### Named Volumes

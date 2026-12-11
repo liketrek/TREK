@@ -174,17 +174,35 @@ docker inspect <container> --format '{{json .Mounts}}'
 
 Keep only `./data:/app/data` and `./uploads:/app/uploads`, then recreate the container. Your data in those two directories is preserved when you switch.
 
-> **Note:** Unwritable `data`/`uploads` directories are a *different* failure — they abort with a permission error (`EACCES`), not with `Cannot find module`. TREK creates the subdirectories it needs on startup (`data/logs`, `data/backups`, `data/tmp`, `uploads/files`, `uploads/covers`, `uploads/avatars`, `uploads/photos`, `uploads/journey`, `uploads/places`). The container's `chown` step (which runs as root before dropping to `node`) normally corrects ownership, but if your host filesystem is read-only or permissions are locked down, grant write access manually:
->
-> ```bash
-> sudo chown -R 1000:1000 ./data ./uploads
-> ```
->
-> The start-up step only looks at `data`, `uploads` and what sits directly in them. Files copied in as root further down, into a subdirectory that already belongs to `node` (for example a restore with `docker cp ./photos/. trek:/app/uploads/photos/` or with `sudo cp` on the bind mount), stay root-owned across restarts. Hand them over once:
->
-> ```bash
-> docker exec trek chown -R node:node /app/uploads /app/data
-> ```
+> **Note:** Unwritable `data`/`uploads` directories are a *different* failure, covered in the next section.
+
+---
+
+## Startup fails: "/app/data is not writable by the user TREK runs as"
+
+```
+FATAL: /app/data is not writable by the user TREK runs as (uid 1000, gid 1000).
+```
+
+or, from a file deeper down, a permission error (`EACCES`) in the log.
+
+**Cause:** The image runs TREK as uid 1000 from the first process on, with no capability to change file ownership (see [Install-Docker-Compose](Install-Docker-Compose#security-hardening-explained)). A directory it has to write to belongs to another user. The usual reasons:
+
+- Docker created a missing bind-mount directory (`./data`, `./uploads`) as root on the first start.
+- The host directory comes with its own owner, for example Unraid's `appdata` share.
+- Files were copied in as root later, for example a restore with `sudo cp` onto the bind mount or with `docker cp`.
+
+Images before 5.4 started as root and handed these directories to uid 1000 on every start, so an install that ran an older image has already been corrected, apart from files copied in as root since then.
+
+**Fix:** Give both directories, and everything in them, to uid and gid 1000 on the host, then start the container again:
+
+```bash
+sudo chown -R 1000:1000 ./data ./uploads
+```
+
+TREK creates the subdirectories it needs on startup (`data/logs`, `data/backups`, `data/tmp`, `uploads/files`, `uploads/covers`, `uploads/avatars`, `uploads/photos`, `uploads/journey`, `uploads/places`). Named volumes need nothing: Docker gives a new named volume the ownership the image sets. On Kubernetes, `fsGroup` in the chart's `podSecurityContext` takes care of it on storage that supports it; give an NFS export to uid 1000 yourself.
+
+To run TREK as a different user, for example one that already owns your directories, set `user: "<uid>:<gid>"` in the compose file (`--user` with `docker run`) instead. The app files in the image are readable by every user.
 
 ---
 
@@ -298,7 +316,7 @@ Versions 4.3.0 to 4.3.2 also failed like that when the provider's hostname had a
 docker logs <container> 2>&1 | grep "OIDC"
 ```
 
-- **The container cannot reach the issuer.** Test from inside it, not from your desktop — the container has its own DNS and its own network: `docker exec <container> wget -qO- https://<issuer>/.well-known/openid-configuration`. A `Could not resolve hostname` in the log is this.
+- **The container cannot reach the issuer.** Test from inside it, not from your desktop — the container has its own DNS and its own network: `docker exec <container> node -e "fetch('https://<issuer>/.well-known/openid-configuration').then((r) => console.log(r.status))"` (the image has no shell tools, so Node makes the request). A `Could not resolve hostname` in the log is this.
 - **The issuer is not HTTPS.** In production TREK refuses a plain-HTTP issuer up front with `400 { "error": "OIDC issuer must use HTTPS in production" }`, before any request goes out.
 - **The provider's certificate is not trusted by the container.** A self-signed certificate on an internal Keycloak fails the TLS handshake; issue it from a CA the container trusts.
 
@@ -319,7 +337,7 @@ docker logs <container> 2>&1 | grep -E "SMTP test email (sent|failed)|SMTP test 
 | `rejected the credentials` (`code=EAUTH`) | Wrong SMTP user or password. Mailboxes with 2FA normally need an app-specific password, not the account one. |
 | `refused the connection` | Nothing is listening on that port, or a firewall closed it. |
 | `did not answer in time` | The port is filtered, or 465 and 587 are swapped: TREK dials 465 with implicit TLS and every other port in plain mode with STARTTLS. |
-| `could not be resolved` | The container's DNS cannot resolve the host. Test with `docker exec <container> nc -zv <SMTP_HOST> <SMTP_PORT>`. |
+| `could not be resolved` | The container's DNS cannot resolve the host. Test with `docker run --rm --network container:<container> busybox nc -zv <SMTP_HOST> <SMTP_PORT>`, which runs `nc` in the container's network. |
 | `TLS certificate ... was not accepted` | Turn on **Skip TLS certificate check** (or `SMTP_SKIP_TLS_VERIFY=true`) for an internal relay carrying its own certificate. |
 | `rejected the envelope` | The from address usually has to belong to the authenticated mailbox. |
 | `SMTP not configured: ...` | The named field is empty, or the port is not a number. Host, port and from address are all required. |
@@ -346,7 +364,7 @@ docker logs <container> 2>&1 | grep -E "SMTP test email (sent|failed)|SMTP test 
 3. Verify the port: `587` for STARTTLS, `465` for implicit TLS, `25` for plain SMTP.
 4. Test connectivity from the container:
    ```bash
-   docker exec <container> nc -zv <SMTP_HOST> <SMTP_PORT>
+   docker run --rm --network container:<container> busybox nc -zv <SMTP_HOST> <SMTP_PORT>
    ```
 
 > **Note:** If no SMTP is configured at all, TREK prints the reset link directly to the server logs (`===== PASSWORD RESET LINK =====`). This is useful for initial setup or self-hosted installs without email.

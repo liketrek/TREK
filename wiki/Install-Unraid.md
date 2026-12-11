@@ -30,6 +30,15 @@ The Unraid template exposes the following fields in the container UI:
 | Data | `/app/data` | `/mnt/user/appdata/trek/data` |
 | Uploads | `/app/uploads` | `/mnt/user/appdata/trek/uploads` |
 
+TREK runs as uid 1000 and cannot change the owner of these folders itself. Before the first start, create them and give them to that user in the Unraid terminal:
+
+```bash
+mkdir -p /mnt/user/appdata/trek/data /mnt/user/appdata/trek/uploads
+chown -R 1000:1000 /mnt/user/appdata/trek
+```
+
+Without this the container stops with `FATAL: /app/data is not writable`; see [Troubleshooting](Troubleshooting#startup-fails-appdata-is-not-writable-by-the-user-trek-runs-as).
+
 ### Core Variables (always visible)
 
 | Variable | Default | Notes |
