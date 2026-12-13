@@ -1556,5 +1556,29 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGapLarge':
     "Buit llarg de {distance} entre {from} i {to}. L'enrutador l'omple pels camins que troba, i això pot ser una gran volta. Revisa aquest tram al mapa abans d'adoptar l'excursió.",
   'tours.conversion.mergeFull': 'No hi caben més traces: una excursió no es pot planificar amb més punts de control.',
+  'tours.stages.suggest.title': 'Suggereix etapes',
+  'tours.stages.suggest.by': 'Divideix per',
+  'tours.stages.suggest.byDistance': 'Distància',
+  'tours.stages.suggest.byGain': 'Desnivell',
+  'tours.stages.suggest.perStage': 'Per etapa com a màxim',
+  'tours.stages.suggest.action': 'Suggereix',
+  'tours.stages.suggest.hint':
+    "Divideix la ruta de manera uniforme. Cada etapa acaba en una parada propera o en una parada nova posada allà. Primer veus les etapes, i no canvia res fins que les apliques. Els finals d'etapa marcats fins ara se substitueixen; Desfés els recupera.",
+  'tours.stages.suggest.noRoute': 'Les etapes es poden suggerir quan la ruta estigui planificada.',
+  'tours.stages.suggest.tooShort': "Tota l'excursió cap en una etapa.",
+  'tours.stages.suggest.preview': 'Etapes suggerides',
+  'tours.stages.suggest.newStop': 'Parada nova',
+  'tours.stages.suggest.newStopsNote':
+    "On cap parada no queda a prop del final d'una etapa, s'hi posa una parada nova. Després la ruta es torna a planificar passant per les parades noves i pot canviar una mica; els finals d'etapa es marquen quan estigui planificada.",
+  'tours.stages.suggest.atStops': 'Totes les etapes acaben en parades que la ruta ja té. La ruta es queda com està.',
+  'tours.stages.suggest.apply': 'Aplica',
+  'tours.stages.suggest.outcome.settling':
+    "Les parades noves ja hi són i s'està tornant a planificar la ruta; els finals d'etapa vindran després.",
+  'tours.stages.suggest.outcome.set': 'Les etapes estan marcades.',
+  'tours.stages.suggest.outcome.measured': 'Les etapes estan marcades. Les parades noves canvien la ruta en:',
+  'tours.stages.suggest.outcome.unchanged':
+    'Les etapes estan marcades. Les parades noves deixen la ruta gairebé com era.',
+  'tours.stages.suggest.outcome.unmeasured':
+    "Les etapes estan marcades. No s'ha pogut calcular quant canvien la ruta les parades noves.",
 };
 export default tours;

@@ -1598,5 +1598,28 @@ const tours: TranslationStrings = {
     'Długa przerwa {distance} między {from} a {to}. Router wypełnia ją drogami, które znajdzie, co może oznaczać długi objazd. Sprawdź ten odcinek na mapie, zanim przyjmiesz wycieczkę.',
   'tours.conversion.mergeFull':
     'Więcej śladów się nie zmieści: wycieczki nie da się zaplanować przez więcej punktów kontrolnych.',
+  'tours.stages.suggest.title': 'Zaproponuj etapy',
+  'tours.stages.suggest.by': 'Podziel według',
+  'tours.stages.suggest.byDistance': 'Dystans',
+  'tours.stages.suggest.byGain': 'Podejście',
+  'tours.stages.suggest.perStage': 'Na etap najwyżej',
+  'tours.stages.suggest.action': 'Zaproponuj',
+  'tours.stages.suggest.hint':
+    'Dzieli trasę równomiernie. Każdy etap kończy się na pobliskim przystanku albo na nowym przystanku ustawionym w tym miejscu. Najpierw widzisz etapy i nic się nie zmienia, dopóki ich nie zastosujesz. Dotychczasowe końce etapów zostają zastąpione; Cofnij je przywraca.',
+  'tours.stages.suggest.noRoute': 'Etapy można zaproponować, gdy trasa zostanie zaplanowana.',
+  'tours.stages.suggest.tooShort': 'Cała wycieczka mieści się w jednym etapie.',
+  'tours.stages.suggest.preview': 'Proponowane etapy',
+  'tours.stages.suggest.newStop': 'Nowy przystanek',
+  'tours.stages.suggest.newStopsNote':
+    'Tam, gdzie przy końcu etapu nie ma żadnego przystanku, zostaje dodany nowy. Potem trasa jest wyznaczana od nowa przez nowe przystanki i może się nieco zmienić; końce etapów są ustawiane, gdy będzie gotowa.',
+  'tours.stages.suggest.atStops': 'Każdy etap kończy się na przystanku, który trasa już ma. Trasa zostaje bez zmian.',
+  'tours.stages.suggest.apply': 'Zastosuj',
+  'tours.stages.suggest.outcome.settling':
+    'Nowe przystanki są dodane, a trasa jest wyznaczana od nowa; końce etapów pojawią się potem.',
+  'tours.stages.suggest.outcome.set': 'Etapy są ustawione.',
+  'tours.stages.suggest.outcome.measured': 'Etapy są ustawione. Nowe przystanki zmieniają trasę o:',
+  'tours.stages.suggest.outcome.unchanged': 'Etapy są ustawione. Nowe przystanki pozostawiają trasę prawie bez zmian.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etapy są ustawione. Nie udało się obliczyć, o ile nowe przystanki zmieniają trasę.',
 };
 export default tours;

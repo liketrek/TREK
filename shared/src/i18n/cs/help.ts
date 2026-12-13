@@ -5421,6 +5421,8 @@ const help: TranslationStrings = {
     'V části „Dny“ klikněte na „Vícedenní“. Poznámka ukáže, kam se umístil první konec etapy.',
   'help.guide.tour-multi-day.tip.4':
     'Etapy se uloží po kliknutí na „Uložit“. Pokud změna odstraní etapu, která je zařazená v některém dni cesty, upozorní vás oznámení, že ji uložení z tohoto dne odebere.',
+  'help.guide.tour-multi-day.tip.5':
+    'U dlouhé trasy nastaví „Navrhnout etapy“ pod „Vícedenní“ všechny konce etap najednou: zadejte, kolik má jeden den nejvýš zabrat, klikněte na „Navrhnout“, zkontrolujte etapy a klikněte na „Použít“. Každý konec etapy pak můžete dál posouvat ručně.',
   'help.guide.tour-stages-on-days.step.5':
     'U každé etapy vidíte, ve kterém je dni. Kliknutím na den ji přesunete na jiný den, volbou „Bez dne“ ji ze dne odeberete.',
   'help.ctx.trip-tour-hike.summary':
@@ -6921,6 +6923,8 @@ const help: TranslationStrings = {
     'Přepínač sjezdovek je k dispozici i bez otevřeného výletu, takže si můžete lyžařský areál prohlédnout dřív, než začnete plánovat. U túry nabízí pilulka místo toho „Ferraty“ s počtem tras ve výřezu.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Plus na řádku výletu, „Přidat ke dni“, rozvrhne etapy do cesty po jedné na den od zvoleného dne, nebo zařadí celý výlet do jednoho dne.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '„Navrhnout etapy“ pod „Vícedenní“ rozdělí trasu podle vzdálenosti nebo stoupání, každou etapu nejvýš na zadanou hodnotu. „Navrhnout“ nejdřív ukáže etapy a nic nezmění; „Použít“ je nastaví. Etapa končí na existující zastávce, pokud je nějaká poblíž, jinak na nové zastávce. Nové zastávky trasu znovu naplánují a upozornění pak řekne, o kolik se změnila. Stoupání se nabízí, jen když má trasa výškové údaje. „Zpět“ vrátí celý návrh jedním krokem.',
   'help.guide.tour-multi-day.step.6':
     'Pokud z něj chcete zase jednodenní výlet, klikněte na „Jednodenní“ a potvrďte dotaz „Udělat z ní jednodenní túru?“ tlačítkem „Odebrat konce etap“. Trasa zůstane beze změny.',
   'help.guide.tour-stages-on-days.step.1':

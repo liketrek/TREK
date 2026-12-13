@@ -262,15 +262,22 @@ export function useTourPlanner({ tripId, active = true, onSaved, canEdit: editPe
   // Detail laid in after the step that asked for it (a portage's way on land), with no step of its own.
   const amendWaypoints = useCallback((change: (current: TourPlannerWaypoint[]) => TourPlannerWaypoint[]) => {
     if (!editPermissionRef.current || saveInFlightRef.current) return
-    const changed = change(waypointsRef.current)
-    if (changed === waypointsRef.current) return
+    const current = waypointsRef.current
+    const changed = change(current)
+    if (changed === current) return
+    const next = normalizePlannerWaypoints(changed, tourTypeRef.current)
+    waypointsRef.current = next
+    setWaypoints(next)
+    // MDT-03: detail the route does not depend on (a stage end) keeps the route planned.
+    if (routeInputsKey(current) === routeInputsKey(next)) {
+      markEdited()
+      return
+    }
     interruptRouting()
     draftRevisionRef.current += 1
-    waypointsRef.current = normalizePlannerWaypoints(changed, tourTypeRef.current)
-    setWaypoints(waypointsRef.current)
     setHasUnsavedChanges(true)
     setStatus('dirty')
-  }, [interruptRouting])
+  }, [interruptRouting, markEdited])
 
   /**
    * The routing choices, as one step of the history: a hike's limit and its
@@ -402,7 +409,13 @@ export function useTourPlanner({ tripId, active = true, onSaved, canEdit: editPe
     : null, [effectiveSpeedKmh, isPaddle, paddleSpeedInvalid, portageSpeedKmh, routedLegLengths])
   const stages = useTourStages({
     waypoints, line: routeCurrent ? (enrichedGeometry ?? route) : null, tourType, routerSeconds: durationSeconds,
-    paddle: stagePaddle, runPaceSecondsPerKm, commit: commitWaypoints, mayEdit: mayEditPoints,
+    paddle: stagePaddle, runPaceSecondsPerKm, commit: commitWaypoints, amend: amendWaypoints, mayEdit: mayEditPoints,
+    routing: {
+      current: routeCurrent,
+      settled: routeCurrent && (status === 'ready' || status === 'saved' || status === 'elevation-failed'),
+      failed: status === 'routing-failed', distanceM: distanceMeters ?? null,
+    },
+    historyMark: history.mark,
     draftKey: `${editingPlaceId ?? 'new'}:${newDraftGeneration}`,
     lost: stageLoss,
   })
@@ -740,7 +753,7 @@ export function useTourPlanner({ tripId, active = true, onSaved, canEdit: editPe
 
   // CW-12: a city walk's crossings by boat; one the travellers have not taken on purpose holds the save.
   const walkFerries = useWalkFerries({ tourType, ferries: routing.ferries, routeCurrent, walkGap: routing.walkGap, waypoints, editWaypoints: commitWaypoints })
-  const canSave = canEdit && !isSaving && hasUnsavedChanges && name.trim().length > 0 && status === 'ready'
+  const canSave = canEdit && !isSaving && hasUnsavedChanges && name.trim().length > 0 && status === 'ready' && !stages.settling
     && routeCurrent && hasCompleteElevation(enrichedGeometry) && !walkFerries.blocksSave
     && description.length <= 2000 && !websiteInvalid && !plannedDurationInvalid && !breakAdditionalInvalid && !plannedTotalInvalid
     && !paddleIncomplete && !(isPaddle && paddleSpeedInvalid) && !runPaceMissing && !runPaceInvalid && !skiMissing

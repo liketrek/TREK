@@ -1,5 +1,5 @@
 import { haversineMetres } from '../geo/haversine';
-import { computeTourMetrics, elevationGainLoss } from './tours.metrics';
+import { computeTourMetrics, elevationGainAlong, elevationGainLoss } from './tours.metrics';
 
 import { describe, expect, it } from 'vitest';
 
@@ -50,6 +50,19 @@ describe('elevationGainLoss', () => {
 
   it('reads nothing into an empty run', () => {
     expect(elevationGainLoss([])).toEqual({ gain: 0, loss: 0 });
+  });
+});
+
+describe('elevationGainAlong', () => {
+  it('tells the ascent so far at every height, as elevationGainLoss counts it', () => {
+    const heights = [100, 102, 104, 106, 108, 110, 112, 105, 130];
+    const along = elevationGainAlong(heights);
+    expect(along).toEqual([0, 0, 0, 6, 6, 6, 12, 12, 37]);
+    expect(along[along.length - 1]).toBe(elevationGainLoss(heights).gain);
+  });
+
+  it('reads nothing into an empty run', () => {
+    expect(elevationGainAlong([])).toEqual([]);
   });
 });
 

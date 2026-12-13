@@ -1417,5 +1417,26 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGapLarge':
     'ช่องว่างยาว {distance} ระหว่าง {from} กับ {to} ตัวหาเส้นทางจะเติมด้วยเส้นทางที่หาได้ ซึ่งอาจเป็นทางอ้อมที่ไกล ตรวจดูช่วงนั้นบนแผนที่ก่อนรับทัวร์นี้',
   'tours.conversion.mergeFull': 'เพิ่มแทร็กไม่ได้อีกแล้ว: ทัวร์หนึ่งวางแผนผ่านจุดควบคุมมากกว่านี้ไม่ได้',
+  'tours.stages.suggest.title': 'แนะนำช่วงการเดินทาง',
+  'tours.stages.suggest.by': 'แบ่งตาม',
+  'tours.stages.suggest.byDistance': 'ระยะทาง',
+  'tours.stages.suggest.byGain': 'ระยะไต่ขึ้น',
+  'tours.stages.suggest.perStage': 'สูงสุดต่อช่วง',
+  'tours.stages.suggest.action': 'แนะนำ',
+  'tours.stages.suggest.hint':
+    'แบ่งเส้นทางเท่า ๆ กัน แต่ละช่วงจะจบที่จุดแวะใกล้ ๆ หรือที่จุดแวะใหม่ที่วางไว้ตรงนั้น คุณจะเห็นช่วงต่าง ๆ ก่อน และจะไม่มีอะไรเปลี่ยนจนกว่าคุณจะนำไปใช้ จุดจบช่วงที่ตั้งไว้ก่อนหน้าจะถูกแทนที่ และเลิกทำจะนำกลับมา',
+  'tours.stages.suggest.noRoute': 'แนะนำช่วงได้เมื่อวางแผนเส้นทางแล้ว',
+  'tours.stages.suggest.tooShort': 'ทั้งทัวร์อยู่ในช่วงเดียวได้',
+  'tours.stages.suggest.preview': 'ช่วงที่แนะนำ',
+  'tours.stages.suggest.newStop': 'จุดแวะใหม่',
+  'tours.stages.suggest.newStopsNote':
+    'ตรงที่ไม่มีจุดแวะใกล้จุดจบของช่วง จะวางจุดแวะใหม่ไว้ตรงนั้น จากนั้นเส้นทางจะถูกวางแผนใหม่ผ่านจุดแวะใหม่และอาจเปลี่ยนไปเล็กน้อย จุดจบช่วงจะถูกตั้งเมื่อวางแผนเส้นทางเสร็จ',
+  'tours.stages.suggest.atStops': 'ทุกช่วงจบที่จุดแวะที่ทัวร์มีอยู่แล้ว เส้นทางยังเหมือนเดิม',
+  'tours.stages.suggest.apply': 'นำไปใช้',
+  'tours.stages.suggest.outcome.settling': 'เพิ่มจุดแวะใหม่แล้ว กำลังวางแผนเส้นทางใหม่ จุดจบช่วงจะตามมา',
+  'tours.stages.suggest.outcome.set': 'ตั้งช่วงแล้ว',
+  'tours.stages.suggest.outcome.measured': 'ตั้งช่วงแล้ว จุดแวะใหม่ทำให้เส้นทางเปลี่ยนไป:',
+  'tours.stages.suggest.outcome.unchanged': 'ตั้งช่วงแล้ว จุดแวะใหม่แทบไม่ทำให้เส้นทางเปลี่ยน',
+  'tours.stages.suggest.outcome.unmeasured': 'ตั้งช่วงแล้ว คำนวณไม่ได้ว่าจุดแวะใหม่ทำให้เส้นทางเปลี่ยนไปเท่าไร',
 };
 export default tours;

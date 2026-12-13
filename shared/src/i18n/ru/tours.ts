@@ -1606,5 +1606,29 @@ const tours: TranslationStrings = {
     'Длинный разрыв {distance} между {from} и {to}. Маршрутизатор закрывает его по тем дорогам, которые найдёт, и это может быть большой крюк. Проверьте этот участок на карте, прежде чем принять тур.',
   'tours.conversion.mergeFull':
     'Больше треков не поместится: тур нельзя спланировать через большее число контрольных точек.',
+  'tours.stages.suggest.title': 'Предложить этапы',
+  'tours.stages.suggest.by': 'Делить по',
+  'tours.stages.suggest.byDistance': 'Расстояние',
+  'tours.stages.suggest.byGain': 'Набор высоты',
+  'tours.stages.suggest.perStage': 'Не больше на этап',
+  'tours.stages.suggest.action': 'Предложить',
+  'tours.stages.suggest.hint':
+    'Делит маршрут равномерно. Каждый этап заканчивается на ближайшей остановке или на новой остановке, поставленной в этом месте. Сначала вы видите этапы, и ничего не меняется, пока вы их не примените. Уже заданные концы этапов заменяются; Отменить возвращает их.',
+  'tours.stages.suggest.noRoute': 'Этапы можно предложить, когда маршрут будет спланирован.',
+  'tours.stages.suggest.tooShort': 'Весь тур умещается в один этап.',
+  'tours.stages.suggest.preview': 'Предлагаемые этапы',
+  'tours.stages.suggest.newStop': 'Новая остановка',
+  'tours.stages.suggest.newStopsNote':
+    'Где рядом с концом этапа нет остановки, там ставится новая. Затем маршрут строится заново через новые остановки и может немного измениться; концы этапов задаются, когда он построен.',
+  'tours.stages.suggest.atStops':
+    'Каждый этап заканчивается на остановке, которая уже есть в маршруте. Маршрут остаётся как есть.',
+  'tours.stages.suggest.apply': 'Применить',
+  'tours.stages.suggest.outcome.settling':
+    'Новые остановки добавлены, маршрут строится заново; концы этапов появятся следом.',
+  'tours.stages.suggest.outcome.set': 'Этапы заданы.',
+  'tours.stages.suggest.outcome.measured': 'Этапы заданы. Новые остановки меняют маршрут на:',
+  'tours.stages.suggest.outcome.unchanged': 'Этапы заданы. Новые остановки почти не меняют маршрут.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Этапы заданы. Не удалось рассчитать, насколько новые остановки меняют маршрут.',
 };
 export default tours;

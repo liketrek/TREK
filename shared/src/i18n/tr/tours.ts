@@ -1535,5 +1535,28 @@ const tours: TranslationStrings = {
     '{from} ile {to} arasında {distance} uzun boşluk. Yönlendirici onu bulduğu yollarla doldurur; bu uzun bir dolambaç olabilir. Turu benimsemeden önce bu bölümü haritada kontrol et.',
   'tours.conversion.mergeFull':
     'Daha fazla iz sığmıyor: bir tur bundan fazla kontrol noktasından geçecek şekilde planlanamaz.',
+  'tours.stages.suggest.title': 'Etap öner',
+  'tours.stages.suggest.by': 'Şuna göre böl',
+  'tours.stages.suggest.byDistance': 'Mesafe',
+  'tours.stages.suggest.byGain': 'Tırmanış',
+  'tours.stages.suggest.perStage': 'Etap başına en fazla',
+  'tours.stages.suggest.action': 'Öner',
+  'tours.stages.suggest.hint':
+    'Rotayı eşit böler. Her etap yakındaki bir durakta ya da oraya konan yeni bir durakta biter. Önce etapları görürsünüz; uygulayana kadar hiçbir şey değişmez. Şimdiye kadar belirlenen etap sonları değiştirilir; Geri al onları geri getirir.',
+  'tours.stages.suggest.noRoute': 'Rota planlandığında etap önerilebilir.',
+  'tours.stages.suggest.tooShort': 'Turun tamamı tek bir etaba sığıyor.',
+  'tours.stages.suggest.preview': 'Önerilen etaplar',
+  'tours.stages.suggest.newStop': 'Yeni durak',
+  'tours.stages.suggest.newStopsNote':
+    'Bir etabın sonuna yakın durak yoksa oraya yeni bir durak konur. Ardından rota yeni duraklardan geçecek şekilde yeniden planlanır ve biraz değişebilir; etap sonları rota planlanınca belirlenir.',
+  'tours.stages.suggest.atStops': 'Her etap turun zaten sahip olduğu bir durakta biter. Rota olduğu gibi kalır.',
+  'tours.stages.suggest.apply': 'Uygula',
+  'tours.stages.suggest.outcome.settling':
+    'Yeni duraklar eklendi ve rota yeniden planlanıyor; etap sonları ardından gelecek.',
+  'tours.stages.suggest.outcome.set': 'Etaplar belirlendi.',
+  'tours.stages.suggest.outcome.measured': 'Etaplar belirlendi. Yeni duraklar rotayı şu kadar değiştiriyor:',
+  'tours.stages.suggest.outcome.unchanged': 'Etaplar belirlendi. Yeni duraklar rotayı neredeyse olduğu gibi bırakıyor.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etaplar belirlendi. Yeni durakların rotayı ne kadar değiştirdiği hesaplanamadı.',
 };
 export default tours;

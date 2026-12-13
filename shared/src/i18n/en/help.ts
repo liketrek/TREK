@@ -6358,6 +6358,8 @@ const help: TranslationStrings = {
     'In Tours of this trip, a multi-day tour shows a moon with its number of stages. That button, Show stages, expands the list of stages with the day each one is on and the Whole tour totals.',
   'help.ctx.trip-tour-stages.bullet.5':
     'The plus on a tour’s row, Add to day, puts the stages on the trip one a day from the day you pick, or the whole tour on that one day.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    'Suggest stages, under Multi-day tour, splits the route by distance or by climb, each stage at most the value you type. Suggest shows the stages first and changes nothing; Apply sets them. A stage ends at a stop the tour already has where one lies near, otherwise at a new stop. New stops plan the route again, and a note then says by how much it changed. Climb is offered only when the route has elevation data. Undo takes the whole suggestion back in one step.',
   'help.guide.tour-multi-day.title': 'Plan a tour over several days',
   'help.guide.tour-multi-day.goal': 'Split one route into stages, one for each day you are on the move.',
   'help.guide.tour-multi-day.step.1': 'In Tours of this trip, click the tour to open it in the editor.',
@@ -6379,6 +6381,8 @@ const help: TranslationStrings = {
     'A stage’s time does not include breaks. A time in the warning colour, More than a day on the move, is longer than one day.',
   'help.guide.tour-multi-day.tip.4':
     'Stages are saved when you click Save. When a change removes a stage that is on a day of the trip, a notice says that saving removes it from that day.',
+  'help.guide.tour-multi-day.tip.5':
+    'For a long route, Suggest stages under Multi-day tour sets every stage end at once: type the most one day should take, click Suggest, check the stages and click Apply. You can still move each stage end by hand afterwards.',
   'help.guide.tour-multi-day.result': 'One route with its stages, each measured on its own. Click Save to keep them.',
   'help.guide.tour-stages-on-days.title': 'Put a multi-day tour on the trip’s days',
   'help.guide.tour-stages-on-days.goal': 'Put each stage on a day of its own, or the whole tour on one day.',

@@ -1574,6 +1574,31 @@ const tours: TranslationStrings = {
     'Lange Lücke von {distance} zwischen {from} und {to}. Der Router füllt sie über die Wege, die er findet, und das kann ein langer Umweg sein. Prüfe diesen Abschnitt auf der Karte, bevor du die Tour übernimmst.',
   'tours.conversion.mergeFull':
     'Mehr Strecken passen nicht: Durch mehr Kontrollpunkte lässt sich eine Tour nicht planen.',
+  'tours.stages.suggest.title': 'Etappen vorschlagen',
+  'tours.stages.suggest.by': 'Aufteilen nach',
+  'tours.stages.suggest.byDistance': 'Distanz',
+  'tours.stages.suggest.byGain': 'Anstieg',
+  'tours.stages.suggest.perStage': 'Pro Etappe höchstens',
+  'tours.stages.suggest.action': 'Vorschlagen',
+  'tours.stages.suggest.hint':
+    'Teilt die Route gleichmäßig auf. Jede Etappe endet an einem Stopp in der Nähe oder an einem neuen Stopp, der dort gesetzt wird. Du siehst die Etappen zuerst; geändert wird erst, wenn du sie übernimmst. Bisher gesetzte Etappenenden werden ersetzt; Rückgängig holt sie zurück.',
+  'tours.stages.suggest.noRoute': 'Etappen lassen sich vorschlagen, sobald die Route geplant ist.',
+  'tours.stages.suggest.tooShort': 'Die ganze Tour passt in eine Etappe.',
+  'tours.stages.suggest.preview': 'Vorgeschlagene Etappen',
+  'tours.stages.suggest.newStop': 'Neuer Stopp',
+  'tours.stages.suggest.newStopsNote':
+    'Wo kein Stopp nahe am Ende einer Etappe liegt, kommt dort ein neuer Stopp hin. Dann wird die Route durch die neuen Stopps neu geplant und kann sich etwas ändern; die Etappenenden werden gesetzt, sobald sie geplant ist.',
+  'tours.stages.suggest.atStops':
+    'Jede Etappe endet an einem Stopp, den die Tour schon hat. Die Route bleibt, wie sie ist.',
+  'tours.stages.suggest.apply': 'Übernehmen',
+  'tours.stages.suggest.outcome.settling':
+    'Die neuen Stopps sind gesetzt, die Route wird neu geplant; die Etappenenden folgen.',
+  'tours.stages.suggest.outcome.set': 'Die Etappen sind gesetzt.',
+  'tours.stages.suggest.outcome.measured': 'Die Etappen sind gesetzt. Die neuen Stopps ändern die Route um:',
+  'tours.stages.suggest.outcome.unchanged':
+    'Die Etappen sind gesetzt. Die neuen Stopps lassen die Route fast unverändert.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Die Etappen sind gesetzt. Wie stark die neuen Stopps die Route ändern, ließ sich nicht berechnen.',
 };
 
 export default tours;

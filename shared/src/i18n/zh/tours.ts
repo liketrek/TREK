@@ -1415,5 +1415,26 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGapLarge':
     '{from} 与 {to} 之间有 {distance} 的较长空隙。路线规划会用它找到的道路补上，可能绕很远的路。采用这条游览路线前，请在地图上检查这一段。',
   'tours.conversion.mergeFull': '无法再添加轨迹：一条游览路线无法经过更多的控制点来规划。',
+  'tours.stages.suggest.title': '建议阶段',
+  'tours.stages.suggest.by': '划分依据',
+  'tours.stages.suggest.byDistance': '距离',
+  'tours.stages.suggest.byGain': '爬升',
+  'tours.stages.suggest.perStage': '每阶段最多',
+  'tours.stages.suggest.action': '建议',
+  'tours.stages.suggest.hint':
+    '将路线均匀划分。每个阶段在附近的停靠点或在该处新设的停靠点结束。你会先看到各阶段，应用之前不会有任何改动。之前设定的阶段终点会被替换；撤销可恢复。',
+  'tours.stages.suggest.noRoute': '路线规划完成后即可建议阶段。',
+  'tours.stages.suggest.tooShort': '整个游览一个阶段就能完成。',
+  'tours.stages.suggest.preview': '建议的阶段',
+  'tours.stages.suggest.newStop': '新停靠点',
+  'tours.stages.suggest.newStopsNote':
+    '如果某个阶段终点附近没有停靠点，就在那里新设一个。随后路线会经过新停靠点重新规划，可能略有变化；路线规划完成后再设定阶段终点。',
+  'tours.stages.suggest.atStops': '每个阶段都在路线已有的停靠点结束。路线保持不变。',
+  'tours.stages.suggest.apply': '应用',
+  'tours.stages.suggest.outcome.settling': '新停靠点已加入，正在重新规划路线；阶段终点随后设定。',
+  'tours.stages.suggest.outcome.set': '阶段已设定。',
+  'tours.stages.suggest.outcome.measured': '阶段已设定。新停靠点使路线变化：',
+  'tours.stages.suggest.outcome.unchanged': '阶段已设定。新停靠点几乎没有改变路线。',
+  'tours.stages.suggest.outcome.unmeasured': '阶段已设定。无法计算新停靠点使路线变化了多少。',
 };
 export default tours;

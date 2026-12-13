@@ -1524,5 +1524,27 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGapLarge':
     'Lång lucka på {distance} mellan {from} och {to}. Routern fyller den med de vägar den hittar, vilket kan bli en lång omväg. Kontrollera den sträckan på kartan innan du tar över turen.',
   'tours.conversion.mergeFull': 'Inga fler spår får plats: en tur kan inte planeras genom fler kontrollpunkter.',
+  'tours.stages.suggest.title': 'Föreslå etapper',
+  'tours.stages.suggest.by': 'Dela efter',
+  'tours.stages.suggest.byDistance': 'Distans',
+  'tours.stages.suggest.byGain': 'Stigning',
+  'tours.stages.suggest.perStage': 'Högst per etapp',
+  'tours.stages.suggest.action': 'Föreslå',
+  'tours.stages.suggest.hint':
+    'Delar rutten jämnt. Varje etapp slutar vid ett stopp i närheten eller vid ett nytt stopp som sätts där. Du ser etapperna först, och inget ändras förrän du tillämpar dem. De etappslut som satts hittills ersätts; Ångra tar tillbaka dem.',
+  'tours.stages.suggest.noRoute': 'Etapper kan föreslås när rutten är planerad.',
+  'tours.stages.suggest.tooShort': 'Hela turen ryms i en etapp.',
+  'tours.stages.suggest.preview': 'Föreslagna etapper',
+  'tours.stages.suggest.newStop': 'Nytt stopp',
+  'tours.stages.suggest.newStopsNote':
+    'Där inget stopp ligger nära slutet av en etapp sätts ett nytt stopp. Sedan planeras rutten om genom de nya stoppen och kan ändras lite; etappsluten sätts när den är planerad.',
+  'tours.stages.suggest.atStops': 'Varje etapp slutar vid ett stopp som turen redan har. Rutten förblir som den är.',
+  'tours.stages.suggest.apply': 'Tillämpa',
+  'tours.stages.suggest.outcome.settling': 'De nya stoppen är satta och rutten planeras om; etappsluten följer.',
+  'tours.stages.suggest.outcome.set': 'Etapperna är satta.',
+  'tours.stages.suggest.outcome.measured': 'Etapperna är satta. De nya stoppen ändrar rutten med:',
+  'tours.stages.suggest.outcome.unchanged': 'Etapperna är satta. De nya stoppen lämnar rutten nästan som den var.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etapperna är satta. Hur mycket de nya stoppen ändrar rutten gick inte att räkna ut.',
 };
 export default tours;

@@ -1488,5 +1488,29 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGapLarge':
     '{from} と {to} の間に {distance} の長い隙間があります。ルーターは見つかった道で埋めるため、大きな遠回りになることがあります。ツアーを採用する前に、その区間を地図で確認してください。',
   'tours.conversion.mergeFull': 'これ以上トラックを追加できません。1つのツアーはこれ以上の制御点では計画できません。',
+  'tours.stages.suggest.title': 'ステージを提案',
+  'tours.stages.suggest.by': '分け方',
+  'tours.stages.suggest.byDistance': '距離',
+  'tours.stages.suggest.byGain': '登り',
+  'tours.stages.suggest.perStage': '1ステージの上限',
+  'tours.stages.suggest.action': '提案',
+  'tours.stages.suggest.hint':
+    'ルートを均等に分けます。各ステージは近くの立ち寄り地点、またはそこに置く新しい地点で終わります。まずステージを確認でき、適用するまで何も変わりません。これまでのステージの終点は置き換えられ、元に戻すで復元できます。',
+  'tours.stages.suggest.noRoute': 'ルートが計画されると、ステージを提案できます。',
+  'tours.stages.suggest.tooShort': 'ツアー全体が1つのステージに収まります。',
+  'tours.stages.suggest.preview': '提案されたステージ',
+  'tours.stages.suggest.newStop': '新しい地点',
+  'tours.stages.suggest.newStopsNote':
+    'ステージの終わり近くに地点がない場所には、新しい地点を置きます。その後、新しい地点を通るようにルートを再計算するため、ルートが少し変わることがあります。ステージの終点は再計算の後に設定されます。',
+  'tours.stages.suggest.atStops': 'すべてのステージがツアーにある既存の地点で終わります。ルートはそのままです。',
+  'tours.stages.suggest.apply': '適用',
+  'tours.stages.suggest.outcome.settling':
+    '新しい地点を追加し、ルートを再計算しています。ステージの終点はその後に設定されます。',
+  'tours.stages.suggest.outcome.set': 'ステージを設定しました。',
+  'tours.stages.suggest.outcome.measured': 'ステージを設定しました。新しい地点によるルートの変化:',
+  'tours.stages.suggest.outcome.unchanged':
+    'ステージを設定しました。新しい地点によるルートの変化はほとんどありません。',
+  'tours.stages.suggest.outcome.unmeasured':
+    'ステージを設定しました。新しい地点でルートがどれだけ変わるかは計算できませんでした。',
 };
 export default tours;

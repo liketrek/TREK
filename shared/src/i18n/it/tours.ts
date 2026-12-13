@@ -1569,5 +1569,29 @@ const tours: TranslationStrings = {
     "Vuoto lungo di {distance} tra {from} e {to}. Il router lo colma con le strade che trova, e può diventare una lunga deviazione. Controlla quel tratto sulla mappa prima di adottare l'escursione.",
   'tours.conversion.mergeFull':
     "Non entrano altre tracce: un'escursione non può essere pianificata con più punti di controllo.",
+  'tours.stages.suggest.title': 'Suggerisci tappe',
+  'tours.stages.suggest.by': 'Dividi per',
+  'tours.stages.suggest.byDistance': 'Distanza',
+  'tours.stages.suggest.byGain': 'Dislivello',
+  'tours.stages.suggest.perStage': 'Per tappa al massimo',
+  'tours.stages.suggest.action': 'Suggerisci',
+  'tours.stages.suggest.hint':
+    'Divide il percorso in modo uniforme. Ogni tappa termina a una sosta vicina o a una nuova sosta posta lì. Prima vedi le tappe, e nulla cambia finché non le applichi. Le fine tappa impostate finora vengono sostituite; Annulla le ripristina.',
+  'tours.stages.suggest.noRoute': 'Le tappe si possono suggerire quando il percorso è pianificato.',
+  'tours.stages.suggest.tooShort': "L'intera escursione sta in una tappa.",
+  'tours.stages.suggest.preview': 'Tappe suggerite',
+  'tours.stages.suggest.newStop': 'Nuova sosta',
+  'tours.stages.suggest.newStopsNote':
+    'Dove nessuna sosta si trova vicino alla fine di una tappa, lì viene posta una nuova sosta. Poi il percorso viene ripianificato passando per le nuove soste e può cambiare un po’; le fine tappa vengono impostate quando è pianificato.',
+  'tours.stages.suggest.atStops': 'Ogni tappa termina a una sosta che il percorso ha già. Il percorso resta com’è.',
+  'tours.stages.suggest.apply': 'Applica',
+  'tours.stages.suggest.outcome.settling':
+    'Le nuove soste sono state aggiunte e il percorso viene ripianificato; le fine tappa seguono.',
+  'tours.stages.suggest.outcome.set': 'Le tappe sono impostate.',
+  'tours.stages.suggest.outcome.measured': 'Le tappe sono impostate. Le nuove soste cambiano il percorso di:',
+  'tours.stages.suggest.outcome.unchanged':
+    'Le tappe sono impostate. Le nuove soste lasciano il percorso quasi com’era.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Le tappe sono impostate. Non è stato possibile calcolare quanto le nuove soste cambiano il percorso.',
 };
 export default tours;

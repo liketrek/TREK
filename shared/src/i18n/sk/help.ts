@@ -5434,6 +5434,8 @@ const help: TranslationStrings = {
     'Pod Dni kliknite na Viacdňová. Poznámka uvádza, kde sa umiestni koniec prvej etapy.',
   'help.guide.tour-multi-day.tip.4':
     'Etapy sa uložia po kliknutí na Uložiť. Ak zmena odstráni etapu, ktorá je v dni cesty, oznámenie upozorní, že uloženie ju z tohto dňa odstráni.',
+  'help.guide.tour-multi-day.tip.5':
+    'Pri dlhej trase nastaví „Navrhnúť etapy“ pod „Viacdňová“ všetky konce etáp naraz: zadajte, koľko má jeden deň najviac zabrať, kliknite na „Navrhnúť“, skontrolujte etapy a kliknite na „Použiť“. Každý koniec etapy potom môžete ďalej posúvať ručne.',
   'help.guide.tour-stages-on-days.step.5':
     'Každá etapa ukazuje deň, v ktorom je. Kliknutím na jej deň etapu presuniete na iný deň, alebo vyberte Bez dňa a etapu z dňa odoberiete.',
   'help.ctx.trip-tour-hike.summary':
@@ -6928,6 +6930,8 @@ const help: TranslationStrings = {
     'Prepínač zjazdoviek je dostupný aj bez otvorenej túry, takže si lyžiarsku oblasť môžete pozrieť skôr, než niečo naplánujete. Pri pešej túre pilulka namiesto toho ponúka Ferraty s počtom trás v zábere.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Plus na riadku túry, Pridať k dňu, rozloží etapy do cesty po jednej na deň od dňa, ktorý vyberiete, alebo dá celú túru na ten jeden deň.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '„Navrhnúť etapy“ pod „Viacdňová“ rozdelí trasu podľa vzdialenosti alebo stúpania, každú etapu najviac na zadanú hodnotu. „Navrhnúť“ najprv ukáže etapy a nič nezmení; „Použiť“ ich nastaví. Etapa končí na existujúcej zastávke, ak je nejaká nablízku, inak na novej zastávke. Nové zastávky trasu znova naplánujú a upozornenie potom povie, o koľko sa zmenila. Stúpanie sa ponúka, len keď má trasa výškové údaje. „Späť“ vráti celý návrh jedným krokom.',
   'help.guide.tour-multi-day.step.6':
     'Ak z nej chcete znova urobiť jednodňovú túru, kliknite na Jednodňová a potvrďte Urobiť z nej jednodňovú túru? tlačidlom Odobrať konce etáp. Trasa zostane taká, aká je.',
   'help.guide.tour-stages-on-days.step.1':

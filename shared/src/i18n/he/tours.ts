@@ -1531,6 +1531,27 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGapLarge':
     'פער ארוך של {distance} בין {from} ל-{to}. מנוע הניווט ממלא אותו בדרכים שהוא מוצא, וזה עלול להיות עיקוף ארוך. בדקו את הקטע הזה במפה לפני שאתם מאמצים את המסלול.',
   'tours.conversion.mergeFull': 'אין מקום למסלולים נוספים: אי אפשר לתכנן מסלול אחד דרך יותר נקודות בקרה.',
+  'tours.stages.suggest.title': 'הצעת מקטעים',
+  'tours.stages.suggest.by': 'חלוקה לפי',
+  'tours.stages.suggest.byDistance': 'מרחק',
+  'tours.stages.suggest.byGain': 'עלייה',
+  'tours.stages.suggest.perStage': 'לכל מקטע לכל היותר',
+  'tours.stages.suggest.action': 'הצעה',
+  'tours.stages.suggest.hint':
+    'מחלק את המסלול באופן שווה. כל מקטע מסתיים בעצירה קרובה או בעצירה חדשה שמוצבת שם. קודם רואים את המקטעים, ושום דבר לא משתנה עד שמחילים אותם. סופי המקטעים שהוגדרו עד כה מוחלפים; ביטול מחזיר אותם.',
+  'tours.stages.suggest.noRoute': 'אפשר להציע מקטעים אחרי שהמסלול מתוכנן.',
+  'tours.stages.suggest.tooShort': 'כל המסלול נכנס במקטע אחד.',
+  'tours.stages.suggest.preview': 'מקטעים מוצעים',
+  'tours.stages.suggest.newStop': 'עצירה חדשה',
+  'tours.stages.suggest.newStopsNote':
+    'במקום שאין עצירה ליד סוף מקטע, מוצבת שם עצירה חדשה. אחר כך התוואי מתוכנן מחדש דרך העצירות החדשות ועשוי להשתנות מעט; סופי המקטעים נקבעים כשהתכנון מסתיים.',
+  'tours.stages.suggest.atStops': 'כל מקטע מסתיים בעצירה שכבר קיימת בסיור. התוואי נשאר כפי שהוא.',
+  'tours.stages.suggest.apply': 'החלה',
+  'tours.stages.suggest.outcome.settling': 'העצירות החדשות נוספו והתוואי מתוכנן מחדש; סופי המקטעים יבואו אחר כך.',
+  'tours.stages.suggest.outcome.set': 'המקטעים הוגדרו.',
+  'tours.stages.suggest.outcome.measured': 'המקטעים הוגדרו. העצירות החדשות משנות את המסלול ב:',
+  'tours.stages.suggest.outcome.unchanged': 'המקטעים הוגדרו. העצירות החדשות כמעט לא משנות את המסלול.',
+  'tours.stages.suggest.outcome.unmeasured': 'המקטעים הוגדרו. לא ניתן היה לחשב כמה העצירות החדשות משנות את המסלול.',
 };
 
 export default tours;

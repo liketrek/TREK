@@ -5588,6 +5588,8 @@ const help: TranslationStrings = {
     'Sotto «Giorni», clicca su «Più giorni». Una nota indica dove viene posizionata la fine della prima tappa.',
   'help.guide.tour-multi-day.tip.4':
     'Le tappe vengono salvate quando clicchi su «Salva». Se una modifica elimina una tappa assegnata a un giorno del viaggio, un avviso ti segnala che salvando verrà tolta da quel giorno.',
+  'help.guide.tour-multi-day.tip.5':
+    'Su un percorso lungo, «Suggerisci tappe» sotto «Più giorni» imposta tutte le fine tappa in una volta: inserisci il massimo di una giornata, fai clic su «Suggerisci», controlla le tappe e fai clic su «Applica». Dopo puoi ancora spostare a mano ogni fine tappa.',
   'help.guide.tour-stages-on-days.step.5':
     'Ogni tappa mostra il giorno a cui è assegnata. Clicca sul giorno per spostare la tappa a un altro giorno, oppure scegli «Nessun giorno» per toglierla.',
   'help.ctx.trip-tour-hike.summary':
@@ -7136,6 +7138,8 @@ const help: TranslationStrings = {
     "L'interruttore delle piste c'è anche senza escursioni aperte, così puoi guardare un comprensorio prima di pianificare. In un'escursione a piedi, la pillola offre invece «Vie ferrate», con il numero di itinerari visibili.",
   'help.ctx.trip-tour-stages.bullet.5':
     "Il più sulla riga di un'escursione, «Aggiungi al giorno», assegna le tappe al viaggio una al giorno a partire dal giorno che scegli, oppure mette l'intera escursione in quel solo giorno.",
+  'help.ctx.trip-tour-stages.bullet.6':
+    '«Suggerisci tappe», sotto «Più giorni», divide il percorso per distanza o per dislivello, ogni tappa al massimo il valore inserito. «Suggerisci» mostra prima le tappe senza cambiare nulla; «Applica» le imposta. Una tappa termina a una sosta già presente se ce n’è una vicina, altrimenti a una nuova sosta. Le nuove soste fanno ripianificare il percorso, e poi un avviso dice di quanto è cambiato. Il dislivello è offerto solo se il percorso ha dati di altitudine. «Annulla» ritira l’intero suggerimento in un passo.',
   'help.guide.tour-multi-day.step.6':
     "Per tornare a un'escursione di un giorno, clicca su «Un giorno» e conferma «Farne un giro di un giorno?» con «Togli le fini tappa». Il percorso resta invariato.",
   'help.guide.tour-stages-on-days.step.1':

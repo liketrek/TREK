@@ -1540,5 +1540,28 @@ const tours: TranslationStrings = {
     '{from} və {to} arasında {distance} uzun boşluq. Marşrutlaşdırıcı onu tapdığı yollarla doldurur, bu isə uzun dolama ola bilər. Turu qəbul etməzdən əvvəl bu hissəni xəritədə yoxla.',
   'tours.conversion.mergeFull':
     'Daha çox iz sığmır: bir tur bundan çox nəzarət nöqtəsindən keçməklə planlaşdırıla bilməz.',
+  'tours.stages.suggest.title': 'Mərhələ təklif et',
+  'tours.stages.suggest.by': 'Bölgü əsası',
+  'tours.stages.suggest.byDistance': 'Məsafə',
+  'tours.stages.suggest.byGain': 'Qalxış',
+  'tours.stages.suggest.perStage': 'Mərhələ üçün ən çox',
+  'tours.stages.suggest.action': 'Təklif et',
+  'tours.stages.suggest.hint':
+    'Marşrutu bərabər bölür. Hər mərhələ yaxındakı dayanacaqda və ya orada qoyulan yeni dayanacaqda bitir. Əvvəlcə mərhələləri görürsünüz; tətbiq edənədək heç nə dəyişmir. İndiyədək qoyulmuş mərhələ sonları əvəz olunur; Geri al onları qaytarır.',
+  'tours.stages.suggest.noRoute': 'Marşrut planlaşdırıldıqdan sonra mərhələ təklif etmək olar.',
+  'tours.stages.suggest.tooShort': 'Bütün tur bir mərhələyə sığır.',
+  'tours.stages.suggest.preview': 'Təklif olunan mərhələlər',
+  'tours.stages.suggest.newStop': 'Yeni dayanacaq',
+  'tours.stages.suggest.newStopsNote':
+    'Mərhələnin sonuna yaxın dayanacaq yoxdursa, ora yeni dayanacaq qoyulur. Sonra marşrut yeni dayanacaqlardan keçməklə yenidən planlaşdırılır və bir az dəyişə bilər; mərhələ sonları marşrut planlaşdırılanda qoyulur.',
+  'tours.stages.suggest.atStops': 'Hər mərhələ turda artıq olan dayanacaqda bitir. Marşrut olduğu kimi qalır.',
+  'tours.stages.suggest.apply': 'Tətbiq et',
+  'tours.stages.suggest.outcome.settling':
+    'Yeni dayanacaqlar qoyuldu və marşrut yenidən planlaşdırılır; mərhələ sonları ardınca gələcək.',
+  'tours.stages.suggest.outcome.set': 'Mərhələlər qoyuldu.',
+  'tours.stages.suggest.outcome.measured': 'Mərhələlər qoyuldu. Yeni dayanacaqlar marşrutu bu qədər dəyişir:',
+  'tours.stages.suggest.outcome.unchanged': 'Mərhələlər qoyuldu. Yeni dayanacaqlar marşrutu demək olar ki, dəyişmir.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Mərhələlər qoyuldu. Yeni dayanacaqların marşrutu nə qədər dəyişdiyi hesablana bilmədi.',
 };
 export default tours;

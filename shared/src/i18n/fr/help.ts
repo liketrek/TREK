@@ -5660,6 +5660,8 @@ const help: TranslationStrings = {
     'Sous « Jours », cliquez sur « Plusieurs jours ». Une remarque indique où se place la première fin d’étape.',
   'help.guide.tour-multi-day.tip.4':
     'Les étapes sont enregistrées quand vous cliquez sur « Enregistrer ». Si une modification supprime une étape placée sur un jour du voyage, un message vous prévient que l’enregistrement la retirera de ce jour.',
+  'help.guide.tour-multi-day.tip.5':
+    "Sur un long itinéraire, « Proposer des étapes » sous « Plusieurs jours » pose toutes les fins d'étape d'un coup : saisissez le maximum d'une journée, cliquez sur « Proposer », vérifiez les étapes et cliquez sur « Appliquer ». Vous pouvez ensuite encore déplacer chaque fin d'étape à la main.",
   'help.guide.tour-stages-on-days.step.5':
     'Chaque étape affiche le jour où elle est placée. Cliquez sur ce jour pour déplacer l’étape sur un autre jour, ou choisissez « Sans jour » pour l’en retirer.',
   'help.ctx.trip-tour-hike.summary':
@@ -7223,6 +7225,8 @@ const help: TranslationStrings = {
     'Sans sortie ouverte, l’interrupteur des pistes est aussi disponible, pour consulter un domaine skiable avant de planifier quoi que ce soit. Sur une randonnée, la pastille propose plutôt « Via ferrata », avec le nombre d’itinéraires visibles.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Le plus sur la ligne d’une sortie, « Ajouter au jour », place les étapes sur le voyage, une par jour à partir du jour choisi, ou toute la sortie sur ce seul jour.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    "« Proposer des étapes », sous « Plusieurs jours », découpe l'itinéraire selon la distance ou le dénivelé, chaque étape au plus la valeur saisie. « Proposer » montre d'abord les étapes sans rien changer ; « Appliquer » les pose. Une étape se termine à un arrêt existant s'il y en a un à proximité, sinon à un nouvel arrêt. Les nouveaux arrêts font recalculer l'itinéraire, et une note indique ensuite de combien il a changé. Le dénivelé n'est proposé que si l'itinéraire a des données d'altitude. « Annuler » retire toute la proposition en une étape.",
   'help.guide.tour-multi-day.step.6':
     'Pour revenir à une sortie d’une journée, cliquez sur « Une journée » et confirmez « En faire une sortie d’une journée ? » avec « Retirer les fins d’étape ». L’itinéraire reste inchangé.',
   'help.guide.tour-stages-on-days.step.1':
