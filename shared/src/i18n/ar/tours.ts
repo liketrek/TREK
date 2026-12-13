@@ -1565,5 +1565,26 @@ const tours: TranslationStrings = {
   'tours.ski.drawStraight': 'ارسم خطًا مستقيمًا',
   'tours.horse.routes.stale': 'تعرض القائمة المنطقة التي بحثت فيها. ابحث مجددًا في هذه المنطقة.',
   'tours.horse.dialog.adoptGapHint': 'صِل الفجوة أولًا بمقطع يدوي، أو اختر مقطعًا يبدأ حيث تنتهي رحلتك.',
+  'tours.stages.suggest.title': 'اقتراح المراحل',
+  'tours.stages.suggest.by': 'التقسيم حسب',
+  'tours.stages.suggest.byDistance': 'المسافة',
+  'tours.stages.suggest.byGain': 'الصعود',
+  'tours.stages.suggest.perStage': 'بحد أقصى لكل مرحلة',
+  'tours.stages.suggest.action': 'اقتراح',
+  'tours.stages.suggest.hint':
+    'يقسّم المسار بالتساوي. تنتهي كل مرحلة عند محطة قريبة أو عند محطة جديدة توضع هناك. ترى المراحل أولًا، ولا يتغيّر شيء حتى تطبّقها. تُستبدل نهايات المراحل المحددة حتى الآن، والتراجع يعيدها.',
+  'tours.stages.suggest.noRoute': 'يمكن اقتراح المراحل بعد تخطيط المسار.',
+  'tours.stages.suggest.tooShort': 'الجولة كلها تتسع في مرحلة واحدة.',
+  'tours.stages.suggest.preview': 'المراحل المقترحة',
+  'tours.stages.suggest.newStop': 'محطة جديدة',
+  'tours.stages.suggest.newStopsNote':
+    'حيث لا توجد محطة قرب نهاية مرحلة، توضع هناك محطة جديدة. ثم يُعاد تخطيط المسار عبر المحطات الجديدة وقد يتغيّر قليلًا؛ وتُحدَّد نهايات المراحل بعد اكتمال التخطيط.',
+  'tours.stages.suggest.atStops': 'تنتهي كل مرحلة عند محطة موجودة في الجولة. يبقى المسار كما هو.',
+  'tours.stages.suggest.apply': 'تطبيق',
+  'tours.stages.suggest.outcome.settling': 'أُضيفت المحطات الجديدة ويُعاد تخطيط المسار؛ تتبعها نهايات المراحل.',
+  'tours.stages.suggest.outcome.set': 'حُدّدت المراحل.',
+  'tours.stages.suggest.outcome.measured': 'حُدّدت المراحل. تغيّر المحطات الجديدة المسار بمقدار:',
+  'tours.stages.suggest.outcome.unchanged': 'حُدّدت المراحل. تترك المحطات الجديدة المسار كما كان تقريبًا.',
+  'tours.stages.suggest.outcome.unmeasured': 'حُدّدت المراحل. تعذّر حساب مقدار تغيير المحطات الجديدة للمسار.',
 };
 export default tours;

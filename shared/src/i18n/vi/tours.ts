@@ -1487,5 +1487,28 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Danh sách hiển thị khung nhìn bạn đã tìm. Hãy tìm lại cho khung nhìn này.',
   'tours.horse.dialog.adoptGapHint':
     'Hãy nối khoảng trống bằng một đoạn thủ công trước, hoặc chọn đoạn bắt đầu ở nơi chuyến đi của bạn kết thúc.',
+  'tours.stages.suggest.title': 'Gợi ý chặng',
+  'tours.stages.suggest.by': 'Chia theo',
+  'tours.stages.suggest.byDistance': 'Quãng đường',
+  'tours.stages.suggest.byGain': 'Độ cao leo',
+  'tours.stages.suggest.perStage': 'Tối đa mỗi chặng',
+  'tours.stages.suggest.action': 'Gợi ý',
+  'tours.stages.suggest.hint':
+    'Chia lộ trình đều nhau. Mỗi chặng kết thúc tại một điểm dừng gần đó hoặc tại một điểm dừng mới đặt ở đó. Bạn xem các chặng trước, và không có gì thay đổi cho đến khi bạn áp dụng. Các điểm kết thúc chặng đã đặt trước đó sẽ được thay thế; Hoàn tác sẽ khôi phục chúng.',
+  'tours.stages.suggest.noRoute': 'Có thể gợi ý chặng khi lộ trình đã được lên kế hoạch.',
+  'tours.stages.suggest.tooShort': 'Toàn bộ chuyến đi nằm gọn trong một chặng.',
+  'tours.stages.suggest.preview': 'Các chặng được gợi ý',
+  'tours.stages.suggest.newStop': 'Điểm dừng mới',
+  'tours.stages.suggest.newStopsNote':
+    'Nơi không có điểm dừng nào gần cuối một chặng, một điểm dừng mới sẽ được đặt ở đó. Sau đó lộ trình được lập lại qua các điểm dừng mới và có thể thay đổi một chút; điểm kết thúc chặng được đặt khi lộ trình đã lập xong.',
+  'tours.stages.suggest.atStops': 'Mọi chặng đều kết thúc tại điểm dừng mà chuyến đi đã có. Lộ trình giữ nguyên.',
+  'tours.stages.suggest.apply': 'Áp dụng',
+  'tours.stages.suggest.outcome.settling':
+    'Các điểm dừng mới đã được thêm và lộ trình đang được lập lại; điểm kết thúc chặng sẽ theo sau.',
+  'tours.stages.suggest.outcome.set': 'Các chặng đã được đặt.',
+  'tours.stages.suggest.outcome.measured': 'Các chặng đã được đặt. Các điểm dừng mới thay đổi lộ trình:',
+  'tours.stages.suggest.outcome.unchanged': 'Các chặng đã được đặt. Các điểm dừng mới gần như không thay đổi lộ trình.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Các chặng đã được đặt. Không tính được các điểm dừng mới thay đổi lộ trình bao nhiêu.',
 };
 export default tours;

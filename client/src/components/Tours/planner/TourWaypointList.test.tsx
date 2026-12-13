@@ -416,6 +416,11 @@ describe('TourWaypointList', () => {
       setMultiDay: vi.fn(),
       toggleStageEnd: vi.fn(),
       canEnd: vi.fn((id: string) => id === 'b'),
+      suggest: vi.fn(() => false),
+      suggestable: { route: false, gain: false },
+      preview: vi.fn(() => ({ kind: 'no-route' as const })),
+      suggestion: { outcome: null, dismiss: vi.fn(), undoable: false },
+      settling: false,
     };
     const controller = planner({
       waypoints: [START, SHAPE, { ...STOP, stageEnd: true }, END],

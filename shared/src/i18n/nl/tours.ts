@@ -1538,5 +1538,30 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'De lijst toont het kaartbeeld dat je doorzocht. Zoek opnieuw voor dit beeld.',
   'tours.horse.dialog.adoptGapHint':
     'Overbrug de opening eerst met een handmatig deel, of kies een deel dat begint waar je rit eindigt.',
+  'tours.stages.suggest.title': 'Etappes voorstellen',
+  'tours.stages.suggest.by': 'Verdelen op',
+  'tours.stages.suggest.byDistance': 'Afstand',
+  'tours.stages.suggest.byGain': 'Klim',
+  'tours.stages.suggest.perStage': 'Per etappe hoogstens',
+  'tours.stages.suggest.action': 'Voorstellen',
+  'tours.stages.suggest.hint':
+    'Verdeelt de route gelijkmatig. Elke etappe eindigt bij een stop in de buurt of bij een nieuwe stop die daar wordt gezet. Je ziet de etappes eerst, en er verandert niets tot je ze toepast. De tot nu toe gezette etappe-eindes worden vervangen; Ongedaan maken haalt ze terug.',
+  'tours.stages.suggest.noRoute': 'Etappes kunnen worden voorgesteld zodra de route is gepland.',
+  'tours.stages.suggest.tooShort': 'De hele tocht past in één etappe.',
+  'tours.stages.suggest.preview': 'Voorgestelde etappes',
+  'tours.stages.suggest.newStop': 'Nieuwe stop',
+  'tours.stages.suggest.newStopsNote':
+    'Waar geen stop dicht bij het einde van een etappe ligt, komt daar een nieuwe stop. Daarna wordt de route opnieuw gepland via de nieuwe stops en kan ze iets veranderen; de etappe-eindes worden gezet zodra ze gepland is.',
+  'tours.stages.suggest.atStops':
+    'Elke etappe eindigt bij een stop die de tocht al heeft. De route blijft zoals ze is.',
+  'tours.stages.suggest.apply': 'Toepassen',
+  'tours.stages.suggest.outcome.settling':
+    'De nieuwe stops staan erin en de route wordt opnieuw gepland; de etappe-eindes volgen.',
+  'tours.stages.suggest.outcome.set': 'De etappes zijn gezet.',
+  'tours.stages.suggest.outcome.measured': 'De etappes zijn gezet. De nieuwe stops veranderen de route met:',
+  'tours.stages.suggest.outcome.unchanged':
+    'De etappes zijn gezet. De nieuwe stops laten de route vrijwel zoals ze was.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'De etappes zijn gezet. Hoeveel de nieuwe stops de route veranderen, kon niet worden berekend.',
 };
 export default tours;

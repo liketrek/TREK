@@ -1502,5 +1502,28 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Loend näitab vaadet, mida otsisid. Otsi selle jaoks uuesti.',
   'tours.horse.dialog.adoptGapHint':
     'Ühenda lünk esmalt käsitsi lõiguga või vali lõik, mis algab sealt, kus sinu retk lõpeb.',
+  'tours.stages.suggest.title': 'Paku etapid',
+  'tours.stages.suggest.by': 'Jaga järgi',
+  'tours.stages.suggest.byDistance': 'Vahemaa',
+  'tours.stages.suggest.byGain': 'Tõus',
+  'tours.stages.suggest.perStage': 'Etapi kohta kõige rohkem',
+  'tours.stages.suggest.action': 'Paku',
+  'tours.stages.suggest.hint':
+    'Jagab marsruudi ühtlaselt. Iga etapp lõpeb lähedal oleva peatuse juures või sinna pandud uues peatuses. Esmalt näed etappe ja midagi ei muutu enne, kui need rakendad. Seni määratud etapi lõpud asendatakse; Võta tagasi toob need tagasi.',
+  'tours.stages.suggest.noRoute': 'Etappe saab pakkuda, kui marsruut on planeeritud.',
+  'tours.stages.suggest.tooShort': 'Kogu retk mahub ühte etappi.',
+  'tours.stages.suggest.preview': 'Soovitatud etapid',
+  'tours.stages.suggest.newStop': 'Uus peatus',
+  'tours.stages.suggest.newStopsNote':
+    'Kus etapi lõpu lähedal pole ühtegi peatust, pannakse sinna uus. Seejärel planeeritakse marsruut uute peatuste kaudu uuesti ja see võib veidi muutuda; etapi lõpud määratakse, kui see on planeeritud.',
+  'tours.stages.suggest.atStops': 'Iga etapp lõpeb peatuses, mis matkal juba on. Marsruut jääb samaks.',
+  'tours.stages.suggest.apply': 'Rakenda',
+  'tours.stages.suggest.outcome.settling':
+    'Uued peatused on lisatud ja marsruuti planeeritakse uuesti; etapi lõpud tulevad järgmisena.',
+  'tours.stages.suggest.outcome.set': 'Etapid on määratud.',
+  'tours.stages.suggest.outcome.measured': 'Etapid on määratud. Uued peatused muudavad marsruudi pikkust:',
+  'tours.stages.suggest.outcome.unchanged': 'Etapid on määratud. Uued peatused jätavad marsruudi peaaegu samaks.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etapid on määratud. Kui palju uued peatused marsruuti muudavad, ei õnnestunud arvutada.',
 };
 export default tours;

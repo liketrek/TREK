@@ -1562,5 +1562,30 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La liste montre la vue que vous avez cherchée. Relancez la recherche pour celle-ci.',
   'tours.horse.dialog.adoptGapHint':
     "Comblez d'abord l'écart avec une section manuelle, ou choisissez une section qui commence là où votre balade se termine.",
+  'tours.stages.suggest.title': 'Proposer des étapes',
+  'tours.stages.suggest.by': 'Répartir selon',
+  'tours.stages.suggest.byDistance': 'Distance', // same-as-en
+  'tours.stages.suggest.byGain': 'Dénivelé',
+  'tours.stages.suggest.perStage': 'Par étape au plus',
+  'tours.stages.suggest.action': 'Proposer',
+  'tours.stages.suggest.hint':
+    "Répartit l'itinéraire de façon égale. Chaque étape se termine à un arrêt proche ou à un nouvel arrêt placé à cet endroit. Vous voyez d'abord les étapes, et rien ne change avant que vous les appliquiez. Les fins d'étape déjà posées sont remplacées ; Annuler les rétablit.",
+  'tours.stages.suggest.noRoute': "Les étapes peuvent être proposées une fois l'itinéraire planifié.",
+  'tours.stages.suggest.tooShort': 'Toute la sortie tient en une seule étape.',
+  'tours.stages.suggest.preview': 'Étapes proposées',
+  'tours.stages.suggest.newStop': 'Nouvel arrêt',
+  'tours.stages.suggest.newStopsNote':
+    "Là où aucun arrêt ne se trouve près de la fin d'une étape, un nouvel arrêt y est placé. L'itinéraire est ensuite recalculé en passant par les nouveaux arrêts et peut changer un peu ; les fins d'étape sont posées une fois qu'il est calculé.",
+  'tours.stages.suggest.atStops':
+    "Chaque étape se termine à un arrêt que l'itinéraire a déjà. L'itinéraire reste tel quel.",
+  'tours.stages.suggest.apply': 'Appliquer',
+  'tours.stages.suggest.outcome.settling':
+    "Les nouveaux arrêts sont placés et l'itinéraire est recalculé ; les fins d'étape suivent.",
+  'tours.stages.suggest.outcome.set': 'Les étapes sont posées.',
+  'tours.stages.suggest.outcome.measured': "Les étapes sont posées. Les nouveaux arrêts modifient l'itinéraire de :",
+  'tours.stages.suggest.outcome.unchanged':
+    "Les étapes sont posées. Les nouveaux arrêts laissent l'itinéraire presque inchangé.",
+  'tours.stages.suggest.outcome.unmeasured':
+    "Les étapes sont posées. L'effet des nouveaux arrêts sur l'itinéraire n'a pas pu être calculé.",
 };
 export default tours;

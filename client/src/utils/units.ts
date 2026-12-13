@@ -7,6 +7,11 @@ export function getDistanceUnitLabel(unit: DistanceUnit): 'km' | 'mi' {
   return unit === 'imperial' ? 'mi' : 'km'
 }
 
+/** The unit an elevation is read in, as {@link formatElevation} writes it. */
+export function getElevationUnitLabel(unit: DistanceUnit): 'm' | 'ft' {
+  return unit === 'imperial' ? 'ft' : 'm'
+}
+
 /** Formats an elevation in metres as feet for imperial, so it doesn't mix with mi distances. */
 export function formatElevation(meters: number, unit: DistanceUnit): string {
   const safe = Number.isFinite(meters) ? meters : 0

@@ -1521,5 +1521,28 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Zoznam ukazuje výrez, ktorý ste prehľadali. Hľadajte znova v tomto.',
   'tours.horse.dialog.adoptGapHint':
     'Najprv preklenite medzeru ručným úsekom, alebo vyberte úsek, ktorý začína tam, kde vaša jazda končí.',
+  'tours.stages.suggest.title': 'Navrhnúť etapy',
+  'tours.stages.suggest.by': 'Rozdeliť podľa',
+  'tours.stages.suggest.byDistance': 'Vzdialenosť',
+  'tours.stages.suggest.byGain': 'Stúpanie',
+  'tours.stages.suggest.perStage': 'Na etapu najviac',
+  'tours.stages.suggest.action': 'Navrhnúť',
+  'tours.stages.suggest.hint':
+    'Rozdelí trasu rovnomerne. Každá etapa končí na zastávke nablízku alebo na novej zastávke, ktorá sa tam umiestni. Etapy najprv uvidíte a nič sa nezmení, kým ich nepoužijete. Doterajšie konce etáp sa nahradia; Späť ich vráti.',
+  'tours.stages.suggest.noRoute': 'Etapy možno navrhnúť, keď je trasa naplánovaná.',
+  'tours.stages.suggest.tooShort': 'Celá túra sa zmestí do jednej etapy.',
+  'tours.stages.suggest.preview': 'Navrhnuté etapy',
+  'tours.stages.suggest.newStop': 'Nová zastávka',
+  'tours.stages.suggest.newStopsNote':
+    'Kde pri konci etapy nie je žiadna zastávka, umiestni sa tam nová. Potom sa trasa naplánuje znova cez nové zastávky a môže sa trochu zmeniť; konce etáp sa nastavia, keď bude naplánovaná.',
+  'tours.stages.suggest.atStops': 'Každá etapa končí na zastávke, ktorú túra už má. Trasa zostane taká, aká je.',
+  'tours.stages.suggest.apply': 'Použiť',
+  'tours.stages.suggest.outcome.settling':
+    'Nové zastávky sú vložené a trasa sa plánuje znova; konce etáp budú nasledovať.',
+  'tours.stages.suggest.outcome.set': 'Etapy sú nastavené.',
+  'tours.stages.suggest.outcome.measured': 'Etapy sú nastavené. Nové zastávky menia trasu o:',
+  'tours.stages.suggest.outcome.unchanged': 'Etapy sú nastavené. Nové zastávky nechávajú trasu takmer bez zmeny.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etapy sú nastavené. O koľko nové zastávky menia trasu, sa nepodarilo vypočítať.',
 };
 export default tours;
