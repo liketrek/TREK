@@ -1569,5 +1569,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Список показує ділянку, у якій ви шукали. Повторіть пошук для поточної.',
   'tours.horse.dialog.adoptGapHint':
     "Спершу з'єднайте розрив ділянкою, намальованою вручну, або виберіть ділянку, що починається там, де закінчується ваш маршрут.",
+  'tours.conversion.mergeTitle': 'Спланувати разом з іншими треками',
+  'tours.conversion.mergeHint':
+    'Додайте інші імпортовані треки цієї подорожі. Вони плануються як один тур, а маршрутизатор закриває розриви між ними.',
+  'tours.conversion.mergeAddTrack': 'Додати {name}',
+  'tours.conversion.mergeUp': 'Перемістити трек вгору',
+  'tours.conversion.mergeDown': 'Перемістити трек вниз',
+  'tours.conversion.mergeRemove': 'Прибрати трек',
+  'tours.conversion.mergePieces': 'Треки',
+  'tours.conversion.mergeGaps': 'Закриті розриви',
+  'tours.conversion.adoptHintMerged': 'Планує новий тур через усі треки; імпорти залишаються без змін.',
 };
 export default tours;

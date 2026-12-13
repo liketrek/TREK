@@ -1,6 +1,7 @@
 import type { TourListItem } from '@trek/shared';
 import { useCallback } from 'react';
 import { useGpxConversion } from '../../components/Tours/conversion/useGpxConversion';
+import { useMergeSource } from '../../components/Tours/conversion/useMergePieces';
 import { usePaddleChecklist } from '../../components/Tours/paddle/usePaddleChecklist';
 import { useTrackPaddlePlan } from '../../components/Tours/paddle/useTrackPaddlePlan';
 import { useTourPlanner } from '../../components/Tours/planner/useTourPlanner';
@@ -124,8 +125,10 @@ export function useTourWorkspace(planner: TripPlanner, canPlaceEdit: boolean, ca
     onOpenTour: openTourInPlanner,
   });
 
-  // An import planned as an editable tour: analysed on request, adopted over itself or as a new draft.
-  const tourConversion = useGpxConversion(tourPlanner);
+  // An import planned as an editable tour: analysed on request, adopted over itself or as a new draft;
+  // other imports of the trip can be planned together with it as one tour.
+  const mergeSource = useMergeSource(tours, places);
+  const tourConversion = useGpxConversion(tourPlanner, mergeSource);
   // The way back from an import planned over in place to its recorded track.
   const recordedTrack = useRecordedTrack({
     tripId,

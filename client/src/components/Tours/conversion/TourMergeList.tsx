@@ -1,0 +1,87 @@
+import { ArrowDown, ArrowLeftRight, ArrowUp, Plus, X } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
+import { fs } from '../../shared/DialogShell';
+import { WaypointAction } from '../planner/TourWaypointList';
+import { CardAction } from '../tourParts';
+import type { MergePieces } from './useMergePieces';
+
+/**
+ * In an import's editable-version card: the other imports of the trip that can
+ * be planned together with it, and those chosen so far, in the order the tour
+ * runs through them. The first is the import shown; it can move but not leave.
+ */
+export default function TourMergeList({ merge }: { merge: MergePieces }) {
+  const { t } = useTranslation();
+  if (!merge.merging && merge.candidates.length === 0) return null;
+  const last = merge.pieces.length - 1;
+  return (
+    <section
+      aria-label={t('tours.conversion.mergeTitle')}
+      className="flex w-full flex-col gap-2 border-t border-edge-faint pt-2.5"
+    >
+      <p className="m-0 font-semibold text-content" style={fs(12, 'body')}>
+        {t('tours.conversion.mergeTitle')}
+      </p>
+      <p className="m-0 leading-snug text-content-muted" style={fs(11, 'body')}>
+        {t('tours.conversion.mergeHint')}
+      </p>
+      {merge.merging && (
+        <ol className="m-0 flex list-none flex-col gap-1 p-0" data-testid="merge-pieces">
+          {merge.pieces.map((piece, index) => (
+            <li
+              key={piece.placeId}
+              className="flex items-center gap-1.5 rounded-md bg-surface-secondary px-2 py-1"
+              style={fs(12, 'body')}
+            >
+              <span className="w-4 flex-none text-content-faint">{index + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-content">{piece.name}</span>
+              <WaypointAction
+                label={t('tours.conversion.mergeUp')}
+                disabled={index === 0}
+                onAct={() => merge.move(piece.placeId, -1)}
+              >
+                <ArrowUp size={13} strokeWidth={2} />
+              </WaypointAction>
+              <WaypointAction
+                label={t('tours.conversion.mergeDown')}
+                disabled={index === last}
+                onAct={() => merge.move(piece.placeId, 1)}
+              >
+                <ArrowDown size={13} strokeWidth={2} />
+              </WaypointAction>
+              <WaypointAction
+                label={t('tours.planner.reverse')}
+                disabled={false}
+                active={piece.reversed}
+                onAct={() => merge.flip(piece.placeId)}
+              >
+                <ArrowLeftRight size={13} strokeWidth={2} />
+              </WaypointAction>
+              <WaypointAction
+                label={t('tours.conversion.mergeRemove')}
+                disabled={piece.placeId === merge.ownerPlaceId}
+                danger
+                onAct={() => merge.remove(piece.placeId)}
+              >
+                <X size={13} strokeWidth={2} />
+              </WaypointAction>
+            </li>
+          ))}
+        </ol>
+      )}
+      {merge.candidates.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" data-testid="merge-candidates">
+          {merge.candidates.map((tour) => (
+            <CardAction
+              key={tour.place_id}
+              onClick={() => merge.add(tour.place_id)}
+              icon={<Plus size={12} strokeWidth={2.2} />}
+            >
+              {t('tours.conversion.mergeAddTrack', { name: tour.name })}
+            </CardAction>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

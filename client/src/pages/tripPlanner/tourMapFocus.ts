@@ -32,7 +32,7 @@ export function offeredWaysOf(tourPlanner: TourPlanner, offering: boolean) {
   };
 }
 
-/** What frames the map: a picked wanderer trail itself, else round hikes being framed, else the planner. */
+/** What frames the map: a picked wanderer trail itself, else round hikes or imports planned together being framed, else the planner. */
 export function mapFocusKeyOf(
   wandererBrowser: Workspace['wandererBrowser'],
   frame: ReturnType<typeof offeredWaysOf>['frame'],

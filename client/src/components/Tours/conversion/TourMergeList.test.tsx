@@ -1,0 +1,195 @@
+import { act, renderHook } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { TourListItem } from '@trek/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '../../../../tests/helpers/render';
+import { resetAllStores, seedStore } from '../../../../tests/helpers/store';
+import { useSettingsStore } from '../../../store/settingsStore';
+import type { TourPlannerController } from '../planner/useTourPlanner';
+import type { TrackPoint } from './gpxConversion';
+import TourConversionSection from './TourConversionSection';
+import { useGpxConversion } from './useGpxConversion';
+import type { MergeSource } from './useMergePieces';
+
+const routing = vi.hoisted(() => ({ route: vi.fn(), bike: vi.fn() }));
+vi.mock('../planner/tourRouting', () => ({ routeWalkingTour: routing.route, routeBikeTour: routing.bike }));
+vi.mock('../../shared/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }));
+
+function importOf(placeId: number, name: string, extra: Partial<TourListItem> = {}): TourListItem {
+  return {
+    place_id: placeId,
+    name,
+    description: null,
+    website: null,
+    tour_type: 'hike',
+    distance: 2,
+    elevation_gain: 0,
+    elevation_loss: 0,
+    duration: null,
+    difficulty: null,
+    max_hiking_difficulty: 2,
+    planned: false,
+    caution: false,
+    has_waypoints: false,
+    ...extra,
+  } as TourListItem;
+}
+
+/** Two kilometres north from `fromLat`, a point every ~11 m. */
+function northFrom(fromLat: number): [number, number][] {
+  return Array.from({ length: 181 }, (_, i) => [fromLat + (i * 2) / 180 / 111.2, 11]);
+}
+
+const shown = importOf(14, 'Recorded ridge');
+const second = importOf(15, 'Second day');
+const ownTrack = northFrom(47);
+/** Recorded the other way round, starting 300 m past where the shown one ends. */
+const secondTrack = northFrom(47 + 2.3 / 111.2).reverse();
+
+const asPoints = (line: [number, number][]): TrackPoint[] => line.map(([lat, lng]) => ({ lat, lng }));
+
+const source: MergeSource = {
+  tours: [
+    shown,
+    second,
+    importOf(16, 'Planned already', { has_waypoints: true }),
+    importOf(17, 'A ride', { tour_type: 'bike' }),
+  ],
+  trackOf: (placeId) => (placeId === 15 ? asPoints(secondTrack) : null),
+};
+
+function planner(tour: TourListItem = shown): TourPlannerController {
+  return {
+    canEdit: true,
+    mode: { type: 'view-gpx', placeId: tour.place_id, tour },
+    readOnlyGpxTour: { tour, routeGeometry: null },
+    readOnlyGpxAnalysis: { routeCoordinates: ownTrack },
+    startDerivedTour: vi.fn().mockReturnValue(true),
+  } as unknown as TourPlannerController;
+}
+
+beforeEach(() => {
+  resetAllStores();
+  vi.clearAllMocks();
+  seedStore(useSettingsStore, { settings: { distance_unit: 'metric' } });
+  routing.route.mockImplementation(async (points: TrackPoint[]) => ({
+    coordinates: points.map((point) => [point.lat, point.lng]),
+    distanceMeters: 4300,
+    durationSeconds: 3600,
+  }));
+});
+
+describe('useGpxConversion with several imports', () => {
+  it('MRG-10: offers only the other imports of the same kind of tour', () => {
+    const { result } = renderHook(() => useGpxConversion(planner(), source));
+    expect(result.current.merge.candidates.map((tour) => tour.place_id)).toEqual([15]);
+    expect(result.current.merge.merging).toBe(false);
+    expect(result.current.importLines).toBeNull();
+    expect(result.current.merge.frame).toBeNull();
+  });
+
+  it('MRG-11: turns an added import to run on from where the shown one ends', () => {
+    const { result } = renderHook(() => useGpxConversion(planner(), source));
+    act(() => result.current.merge.add(15));
+    expect(result.current.merge.pieces.map((piece) => [piece.placeId, piece.reversed])).toEqual([
+      [14, false],
+      [15, true],
+    ]);
+    expect(result.current.merge.candidates).toEqual([]);
+    expect(result.current.merge.gapsM[0]).toBeGreaterThan(280);
+    expect(result.current.importLines).toHaveLength(2);
+    expect(result.current.merge.frame?.key).toBe('merge:14,15');
+  });
+
+  it('MRG-12: routes through the points of every piece and compares the route to all of them', async () => {
+    const { result } = renderHook(() => useGpxConversion(planner(), source));
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    const asked = routing.route.mock.calls[0][0] as TrackPoint[];
+    expect(asked[0]).toEqual({ lat: ownTrack[0][0], lng: ownTrack[0][1] });
+    expect(asked[asked.length - 1]).toEqual({ lat: secondTrack[0][0], lng: secondTrack[0][1] });
+    expect(result.current.status).toBe('ready');
+    expect(result.current.comparison?.originalKm).toBeGreaterThan(3.9);
+  });
+
+  it('MRG-13: opens a merge only as a new tour, named after its pieces and tied to none of them', async () => {
+    const plan = planner();
+    const { result } = renderHook(() => useGpxConversion(plan, source));
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    expect(result.current.adopt('replace')).toBe(false);
+    act(() => {
+      result.current.adopt('new');
+    });
+    const draft = vi.mocked(plan.startDerivedTour).mock.calls[0][0];
+    expect(draft.name).toBe('Recorded ridge + Second day');
+    expect(draft.inPlace).toBe(false);
+    expect(draft).not.toHaveProperty('sourcePlaceId');
+  });
+
+  it('MRG-14: lets a suggestion go once the pieces change', async () => {
+    const { result } = renderHook(() => useGpxConversion(planner(), source));
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    expect(result.current.status).toBe('ready');
+    act(() => result.current.merge.flip(15));
+    expect(result.current.status).toBe('idle');
+    act(() => result.current.merge.remove(15));
+    expect(result.current.merge.merging).toBe(false);
+  });
+
+  it('MRG-15: puts no paddle track together with another', () => {
+    const paddle = importOf(14, 'River', { tour_type: 'kayak' });
+    const { result } = renderHook(() =>
+      useGpxConversion(planner(paddle), {
+        ...source,
+        tours: [paddle, importOf(18, 'More river', { tour_type: 'kayak' })],
+      })
+    );
+    expect(result.current.merge.candidates).toEqual([]);
+  });
+});
+
+function Card() {
+  const conversion = useGpxConversion(planner(), source);
+  return <TourConversionSection conversion={conversion} />;
+}
+
+describe('TourMergeList', () => {
+  it('MRG-20: adds an import, lists both in order and keeps the shown one from leaving', async () => {
+    const user = userEvent.setup();
+    render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Add Second day' }));
+    const rows = within(screen.getByTestId('merge-pieces')).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Recorded ridge'),
+      expect.stringContaining('Second day'),
+    ]);
+    expect(within(rows[0]).getByRole('button', { name: 'Remove track' })).toBeDisabled();
+    expect(within(rows[0]).getByRole('button', { name: 'Move track up' })).toBeDisabled();
+    expect(within(rows[1]).getByRole('button', { name: 'Reverse direction' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('MRG-21: moves an import up and takes it out again', async () => {
+    const user = userEvent.setup();
+    render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Add Second day' }));
+    const list = screen.getByTestId('merge-pieces');
+    await user.click(within(within(list).getAllByRole('listitem')[1]).getByRole('button', { name: 'Move track up' }));
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Second day');
+    await user.click(within(within(list).getAllByRole('listitem')[0]).getByRole('button', { name: 'Remove track' }));
+    expect(screen.queryByTestId('merge-pieces')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add Second day' })).toBeInTheDocument();
+  });
+
+  it('MRG-22: shows the pieces and the closed gaps, and offers no replacing for a merge', async () => {
+    const user = userEvent.setup();
+    render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Add Second day' }));
+    await user.click(screen.getByRole('button', { name: 'Plan an editable version' }));
+    expect(await screen.findByText('Gaps closed')).toBeInTheDocument();
+    expect(screen.getByText('Tracks')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Replace the import' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Plan as new tour' })).toBeInTheDocument();
+  });
+});

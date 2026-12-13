@@ -1553,6 +1553,16 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Die Liste zeigt den Kartenausschnitt, den du durchsucht hast. Suche für diesen erneut.',
   'tours.horse.dialog.adoptGapHint':
     'Schließe die Lücke zuerst mit einem manuellen Abschnitt oder wähle einen Abschnitt, der dort beginnt, wo dein Ritt endet.',
+  'tours.conversion.mergeTitle': 'Mit anderen Strecken zusammen planen',
+  'tours.conversion.mergeHint':
+    'Füge weitere importierte Strecken dieses Trips hinzu. Sie werden als eine Tour geplant, und der Router schließt die Lücken dazwischen.',
+  'tours.conversion.mergeAddTrack': '{name} hinzufügen',
+  'tours.conversion.mergeUp': 'Strecke nach oben',
+  'tours.conversion.mergeDown': 'Strecke nach unten',
+  'tours.conversion.mergeRemove': 'Strecke entfernen',
+  'tours.conversion.mergePieces': 'Strecken',
+  'tours.conversion.mergeGaps': 'Geschlossene Lücken',
+  'tours.conversion.adoptHintMerged': 'Plant eine neue Tour durch alle Strecken; die Importe bleiben, wie sie sind.',
 };
 
 export default tours;

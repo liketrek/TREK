@@ -1519,5 +1519,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Siyahı axtardığınız görünüşü göstərir. Bu görünüş üçün yenidən axtarın.',
   'tours.horse.dialog.adoptGapHint':
     'Əvvəlcə boşluğu əllə çəkilən bir hissə ilə birləşdirin və ya gəzintinizin bitdiyi yerdən başlayan hissə seçin.',
+  'tours.conversion.mergeTitle': 'Digər izlərlə birlikdə planlaşdır',
+  'tours.conversion.mergeHint':
+    'Bu səyahətin başqa idxal edilmiş izlərini əlavə et. Onlar bir tur kimi planlaşdırılır, marşrutlaşdırıcı isə aralarındakı boşluqları bağlayır.',
+  'tours.conversion.mergeAddTrack': '{name} əlavə et',
+  'tours.conversion.mergeUp': 'İzi yuxarı köçür',
+  'tours.conversion.mergeDown': 'İzi aşağı köçür',
+  'tours.conversion.mergeRemove': 'İzi sil',
+  'tours.conversion.mergePieces': 'İzlər',
+  'tours.conversion.mergeGaps': 'Bağlanmış boşluqlar',
+  'tours.conversion.adoptHintMerged': 'Bütün izlərdən keçən yeni tur planlaşdırır; idxallar olduğu kimi qalır.',
 };
 export default tours;
