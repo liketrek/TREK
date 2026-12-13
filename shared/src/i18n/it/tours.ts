@@ -1545,5 +1545,16 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': "L'elenco mostra la vista cercata. Cerca di nuovo in questa.",
   'tours.horse.dialog.adoptGapHint':
     'Colma prima il vuoto con una sezione manuale, oppure scegli una sezione che inizia dove finisce il tuo percorso.',
+  'tours.conversion.mergeTitle': 'Pianifica insieme ad altre tracce',
+  'tours.conversion.mergeHint':
+    "Aggiungi altre tracce importate di questo viaggio. Vengono pianificate come un'unica escursione e il router colma i vuoti tra di esse.",
+  'tours.conversion.mergeAddTrack': 'Aggiungi {name}',
+  'tours.conversion.mergeUp': 'Sposta traccia in alto',
+  'tours.conversion.mergeDown': 'Sposta traccia in basso',
+  'tours.conversion.mergeRemove': 'Rimuovi traccia',
+  'tours.conversion.mergePieces': 'Tracce',
+  'tours.conversion.mergeGaps': 'Vuoti colmati',
+  'tours.conversion.adoptHintMerged':
+    "Pianifica una nuova escursione attraverso tutte le tracce; le importazioni restano com'erano.",
 };
 export default tours;

@@ -1502,5 +1502,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Loend näitab vaadet, mida otsisid. Otsi selle jaoks uuesti.',
   'tours.horse.dialog.adoptGapHint':
     'Ühenda lünk esmalt käsitsi lõiguga või vali lõik, mis algab sealt, kus sinu retk lõpeb.',
+  'tours.conversion.mergeTitle': 'Planeeri koos teiste radadega',
+  'tours.conversion.mergeHint':
+    'Lisa selle reisi teisi imporditud radu. Need planeeritakse üheks retkeks ja marsruutija sulgeb nendevahelised tühimikud.',
+  'tours.conversion.mergeAddTrack': 'Lisa {name}',
+  'tours.conversion.mergeUp': 'Liiguta rada üles',
+  'tours.conversion.mergeDown': 'Liiguta rada alla',
+  'tours.conversion.mergeRemove': 'Eemalda rada',
+  'tours.conversion.mergePieces': 'Rajad',
+  'tours.conversion.mergeGaps': 'Suletud tühimikud',
+  'tours.conversion.adoptHintMerged': 'Planeerib uue retke läbi kõigi radade; impordid jäävad muutmata.',
 };
 export default tours;

@@ -1563,5 +1563,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Η λίστα δείχνει την προβολή που αναζητήσατε. Αναζητήστε ξανά για αυτήν.',
   'tours.horse.dialog.adoptGapHint':
     'Συνδέστε πρώτα το κενό με ένα χειροκίνητο τμήμα ή επιλέξτε τμήμα που ξεκινά εκεί όπου τελειώνει η διαδρομή σας.',
+  'tours.conversion.mergeTitle': 'Σχεδιασμός μαζί με άλλα ίχνη',
+  'tours.conversion.mergeHint':
+    'Προσθέστε κι άλλα εισαγόμενα ίχνη αυτού του ταξιδιού. Σχεδιάζονται ως μία εκδρομή και η δρομολόγηση κλείνει τα κενά ανάμεσά τους.',
+  'tours.conversion.mergeAddTrack': 'Προσθήκη {name}',
+  'tours.conversion.mergeUp': 'Μετακίνηση ίχνους πάνω',
+  'tours.conversion.mergeDown': 'Μετακίνηση ίχνους κάτω',
+  'tours.conversion.mergeRemove': 'Αφαίρεση ίχνους',
+  'tours.conversion.mergePieces': 'Ίχνη',
+  'tours.conversion.mergeGaps': 'Κενά που έκλεισαν',
+  'tours.conversion.adoptHintMerged': 'Σχεδιάζει μια νέα εκδρομή μέσα από όλα τα ίχνη· οι εισαγωγές μένουν ως έχουν.',
 };
 export default tours;

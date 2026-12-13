@@ -1562,5 +1562,16 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La liste montre la vue que vous avez cherchée. Relancez la recherche pour celle-ci.',
   'tours.horse.dialog.adoptGapHint':
     "Comblez d'abord l'écart avec une section manuelle, ou choisissez une section qui commence là où votre balade se termine.",
+  'tours.conversion.mergeTitle': "Planifier avec d'autres traces",
+  'tours.conversion.mergeHint':
+    "Ajoutez d'autres traces importées de ce voyage. Elles sont planifiées comme une seule sortie, et le calcul d'itinéraire comble les écarts entre elles.",
+  'tours.conversion.mergeAddTrack': 'Ajouter {name}',
+  'tours.conversion.mergeUp': 'Monter la trace',
+  'tours.conversion.mergeDown': 'Descendre la trace',
+  'tours.conversion.mergeRemove': 'Retirer la trace',
+  'tours.conversion.mergePieces': 'Traces',
+  'tours.conversion.mergeGaps': 'Écarts comblés',
+  'tours.conversion.adoptHintMerged':
+    'Planifie une nouvelle sortie passant par toutes les traces ; les imports restent tels quels.',
 };
 export default tours;

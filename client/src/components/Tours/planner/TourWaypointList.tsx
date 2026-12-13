@@ -68,7 +68,7 @@ const ROLE_KEY = {
 } as const;
 
 /** A quiet icon control on a waypoint row; it stops the click so the row is not selected too. */
-function WaypointAction({
+export function WaypointAction({
   label,
   disabled,
   danger = false,

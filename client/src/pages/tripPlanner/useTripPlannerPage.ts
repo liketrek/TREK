@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useLayoutEffect } from 'react'
 import { usePoiExplore, type Bbox } from '../../components/Map/usePoiExplore'
 import { placeActions } from '../../components/Planner/usePlaceActions'
 import { tourRouteStyle } from '../../components/Tours/planner/tourRouteStyle'
+import { conversionPreview } from '../../components/Tours/conversion/mergeTracks'
 import { usePaddlePaint } from '../../components/Tours/paddle/paddlePaint'
 import { useWalkRoutePaint } from '../../components/Tours/walk/walkRoutePaint'
 import { useTrackPortageParts } from '../../components/Tours/paddle/useTrackPortageParts'
@@ -68,8 +69,8 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
     if (tourPlanner.mode.type === 'view-gpx') {
       const coordinates = tourPlanner.readOnlyGpxAnalysis?.routeCoordinates
       if (!coordinates?.length) return null
-      // While an editable version is previewed, the import (dashed) and the suggestion side by side.
-      if (tourConversion.line) return [coordinates, tourConversion.line]
+      // While an editable version is previewed, the import(s) (dashed) and the suggestion side by side.
+      if (tourConversion.line || tourConversion.importLines) return conversionPreview(coordinates, tourConversion.line, tourConversion.importLines)
       // A paddle track with portages marked on it: the carried stretches as their own lines.
       return trackParts ? trackParts.map(part => part.coordinates) : [coordinates]
     }
@@ -83,7 +84,7 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
     wandererBrowser.open,
     wandererBrowser.line,
     tourPlanner.mode.type, tourPlanner.readOnlyGpxAnalysis?.routeCoordinates, tourPlanner.route, tourPlanner.routeParts,
-    tourConversion.line, trackParts,
+    tourConversion.line, tourConversion.importLines, trackParts,
   ])
   const editingRoute = tourPlanner.mode.type === 'new-draft' || tourPlanner.mode.type === 'edit-saved'
   // What no router planned is dotted; a paddle tour's portages brown, whitewater amber, gaps red, a walk's ferry blue.
@@ -97,13 +98,15 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
     { portage: paddlePaint.portage, rapids: paddlePaint.rapids, gap: paddlePaint.gap, casing: paddlePaint.disc, ...walkPaint },
     staleRoute,
   )
-  const routeWalking = partStyle.walking ?? (route && route.length === 2 && tourConversion.line ? [true, false] : null)
+  const routeWalking = partStyle.walking ?? (route && tourConversion.line ? route.map((_, index) => index < route.length - 1) : null)
   // BIK-01 to BIK-05 and MAP-03: the stretches a tour's card points at, over the tour's own line,
   // the one being edited or an import being viewed, never over a preview beside it.
   const ownLine = editingRoute || (tourPlanner.mode.type === 'view-gpx' && !tourConversion.line)
   const highlighted = useHighlightedRoute(ownLine && !wandererBrowser.open, route, routeWalking, partStyle.colors)
   // RTE-02, RTE-03: the ways of a section being compared, or the round hikes offered, over the route being edited.
   const offered = offeredWaysOf(tourPlanner, editingRoute && !wandererBrowser.open)
+  // Imports planned together are framed as a whole, not as the one that was open.
+  const frame = offered.frame ?? tourConversion.merge.frame
   const drawn = useLegVariantLines(highlighted.route, highlighted.walking, highlighted.colors, offered.ways, offered.focus)
 
   const { closeGpxTour } = tourPlanner
@@ -168,8 +171,8 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
       routeColors: drawn.colors,
       variantLines: drawn.overlays,
       previewPoints: tourConversion.status === 'idle' ? null : tourConversion.points,
-      focusPoints: offered.frame?.points ?? mapFocusPoints,
-      focusKey: mapFocusKeyOf(wandererBrowser, offered.frame, mapFocusKey) + tourOverview.focusSuffix,
+      focusPoints: frame?.points ?? mapFocusPoints,
+      focusKey: mapFocusKeyOf(wandererBrowser, frame, mapFocusKey) + tourOverview.focusSuffix,
       overviewPlaces: tourOverview.tourPlaces,
       openOverviewTour: workspace.openTourInPlanner,
       captureViewport,

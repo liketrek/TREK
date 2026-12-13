@@ -1528,5 +1528,16 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La lista muestra la vista que buscaste. Busca de nuevo en esta.',
   'tours.horse.dialog.adoptGapHint':
     'Une primero el tramo con una sección manual, o elige una sección que empiece donde termina tu ruta.',
+  'tours.conversion.mergeTitle': 'Planificar junto con otros tracks',
+  'tours.conversion.mergeHint':
+    'Añade más tracks importados de este viaje. Se planifican como una sola excursión y el enrutador cierra los huecos entre ellos.',
+  'tours.conversion.mergeAddTrack': 'Añadir {name}',
+  'tours.conversion.mergeUp': 'Subir track',
+  'tours.conversion.mergeDown': 'Bajar track',
+  'tours.conversion.mergeRemove': 'Quitar track',
+  'tours.conversion.mergePieces': 'Tracks', // same-as-en
+  'tours.conversion.mergeGaps': 'Huecos cerrados',
+  'tours.conversion.adoptHintMerged':
+    'Planifica una excursión nueva por todos los tracks; las importaciones se quedan como están.',
 };
 export default tours;

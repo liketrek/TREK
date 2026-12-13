@@ -1538,5 +1538,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'De lijst toont het kaartbeeld dat je doorzocht. Zoek opnieuw voor dit beeld.',
   'tours.horse.dialog.adoptGapHint':
     'Overbrug de opening eerst met een handmatig deel, of kies een deel dat begint waar je rit eindigt.',
+  'tours.conversion.mergeTitle': 'Samen met andere tracks plannen',
+  'tours.conversion.mergeHint':
+    'Voeg meer geïmporteerde tracks van deze reis toe. Ze worden als één tocht gepland en de router sluit de gaten ertussen.',
+  'tours.conversion.mergeAddTrack': '{name} toevoegen',
+  'tours.conversion.mergeUp': 'Track omhoog verplaatsen',
+  'tours.conversion.mergeDown': 'Track omlaag verplaatsen',
+  'tours.conversion.mergeRemove': 'Track verwijderen',
+  'tours.conversion.mergePieces': 'Tracks', // same-as-en
+  'tours.conversion.mergeGaps': 'Gesloten gaten',
+  'tours.conversion.adoptHintMerged': 'Plant een nieuwe tocht door alle tracks; de imports blijven zoals ze zijn.',
 };
 export default tours;

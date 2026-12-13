@@ -1532,5 +1532,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'A lista a keresett nézetet mutatja. Keress újra ezen a nézeten.',
   'tours.horse.dialog.adoptGapHint':
     'Először zárd le a hézagot egy kézi szakasszal, vagy válassz olyan szakaszt, amely ott kezdődik, ahol a lovaglásod véget ér.',
+  'tours.conversion.mergeTitle': 'Tervezés más nyomvonalakkal együtt',
+  'tours.conversion.mergeHint':
+    'Adj hozzá további importált nyomvonalakat ebből az utazásból. Egy túraként tervezzük őket, a hézagokat pedig az útvonaltervező zárja be.',
+  'tours.conversion.mergeAddTrack': '{name} hozzáadása',
+  'tours.conversion.mergeUp': 'Nyomvonal feljebb',
+  'tours.conversion.mergeDown': 'Nyomvonal lejjebb',
+  'tours.conversion.mergeRemove': 'Nyomvonal eltávolítása',
+  'tours.conversion.mergePieces': 'Nyomvonalak',
+  'tours.conversion.mergeGaps': 'Bezárt hézagok',
+  'tours.conversion.adoptHintMerged': 'Új túrát tervez az összes nyomvonalon át; az importok változatlanok maradnak.',
 };
 export default tours;

@@ -8,6 +8,7 @@ import { useToast } from '../../shared/Toast';
 import { Tooltip } from '../../shared/Tooltip';
 import { CardAction, RailCard, RailFacts, type TourMetricField } from '../tourParts';
 import { CORRIDOR_M, FAITHFUL_SHARE } from './gpxConversion';
+import TourMergeList from './TourMergeList';
 import type { GpxConversion } from './useGpxConversion';
 
 /** The two lines of the comparison as the map draws them: the import dotted, the suggestion solid. */
@@ -88,6 +89,7 @@ export default function TourConversionSection({ conversion }: { conversion: GpxC
         <CardAction onClick={() => void conversion.analyze()} icon={<Route size={12} strokeWidth={2.2} />}>
           {t('tours.conversion.analyze')}
         </CardAction>
+        <TourMergeList merge={conversion.merge} />
       </div>
     );
   }
@@ -120,6 +122,7 @@ export default function TourConversionSection({ conversion }: { conversion: GpxC
 
   const { comparison } = conversion;
   const faithful = comparison.withinCorridor >= FAITHFUL_SHARE;
+  const merged = conversion.merge.merging;
   const facts: TourMetricField[] = [
     { label: t('tours.conversion.importLength'), value: formatDistance(comparison.originalKm, unit) },
     { label: t('tours.conversion.suggestionLength'), value: formatDistance(comparison.suggestionKm, unit) },
@@ -129,6 +132,15 @@ export default function TourConversionSection({ conversion }: { conversion: GpxC
     },
     { label: t('tours.conversion.maxDeviation'), value: `${Math.round(comparison.maxDeviationM)} m` },
     { label: t('tours.conversion.controlPoints'), value: String(conversion.points.length) },
+    ...(merged
+      ? [
+          { label: t('tours.conversion.mergePieces'), value: String(conversion.merge.pieces.length) },
+          {
+            label: t('tours.conversion.mergeGaps'),
+            value: formatDistance(conversion.merge.gapsM.reduce((sum, gap) => sum + gap, 0) / 1000, unit),
+          },
+        ]
+      : []),
   ];
   return card(
     <div className="flex flex-col gap-3">
@@ -153,19 +165,21 @@ export default function TourConversionSection({ conversion }: { conversion: GpxC
         )}
       </StatusLine>
       <div className="flex flex-col gap-2 border-t border-edge-faint pt-3">
-        <Tooltip label={t('tours.conversion.replaceHint')}>
-          <span className="flex [&>button]:flex-1">
-            <DialogButton
-              variant="primary"
-              onClick={() => adopt('replace')}
-              icon={<Replace size={14} strokeWidth={2} />}
-            >
-              {t('tours.conversion.replace')}
-            </DialogButton>
-          </span>
-        </Tooltip>
+        {!merged && (
+          <Tooltip label={t('tours.conversion.replaceHint')}>
+            <span className="flex [&>button]:flex-1">
+              <DialogButton
+                variant="primary"
+                onClick={() => adopt('replace')}
+                icon={<Replace size={14} strokeWidth={2} />}
+              >
+                {t('tours.conversion.replace')}
+              </DialogButton>
+            </span>
+          </Tooltip>
+        )}
         <div className="flex gap-2">
-          <Tooltip label={t('tours.conversion.adoptHint')}>
+          <Tooltip label={t(merged ? 'tours.conversion.adoptHintMerged' : 'tours.conversion.adoptHint')}>
             <span className="flex flex-1 [&>button]:flex-1">
               <DialogButton onClick={() => adopt('new')} icon={<CopyPlus size={14} strokeWidth={2} />}>
                 {t('tours.conversion.adopt')}

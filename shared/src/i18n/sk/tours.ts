@@ -1521,5 +1521,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Zoznam ukazuje výrez, ktorý ste prehľadali. Hľadajte znova v tomto.',
   'tours.horse.dialog.adoptGapHint':
     'Najprv preklenite medzeru ručným úsekom, alebo vyberte úsek, ktorý začína tam, kde vaša jazda končí.',
+  'tours.conversion.mergeTitle': 'Naplánovať spolu s ďalšími stopami',
+  'tours.conversion.mergeHint':
+    'Pridajte ďalšie importované stopy z tejto cesty. Naplánujú sa ako jedna túra a router prepojí medzery medzi nimi.',
+  'tours.conversion.mergeAddTrack': 'Pridať {name}',
+  'tours.conversion.mergeUp': 'Posunúť stopu nahor',
+  'tours.conversion.mergeDown': 'Posunúť stopu nadol',
+  'tours.conversion.mergeRemove': 'Odobrať stopu',
+  'tours.conversion.mergePieces': 'Stopy',
+  'tours.conversion.mergeGaps': 'Prepojené medzery',
+  'tours.conversion.adoptHintMerged': 'Naplánuje novú túru cez všetky stopy; importy zostanú nezmenené.',
 };
 export default tours;

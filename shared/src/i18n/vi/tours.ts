@@ -1487,5 +1487,16 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Danh sách hiển thị khung nhìn bạn đã tìm. Hãy tìm lại cho khung nhìn này.',
   'tours.horse.dialog.adoptGapHint':
     'Hãy nối khoảng trống bằng một đoạn thủ công trước, hoặc chọn đoạn bắt đầu ở nơi chuyến đi của bạn kết thúc.',
+  'tours.conversion.mergeTitle': 'Lên kế hoạch cùng các vệt hành trình khác',
+  'tours.conversion.mergeHint':
+    'Thêm các vệt hành trình đã nhập khác của chuyến đi này. Chúng được lên kế hoạch thành một chuyến tham quan, và bộ định tuyến nối các khoảng trống giữa chúng.',
+  'tours.conversion.mergeAddTrack': 'Thêm {name}',
+  'tours.conversion.mergeUp': 'Di chuyển vệt lên trên',
+  'tours.conversion.mergeDown': 'Di chuyển vệt xuống dưới',
+  'tours.conversion.mergeRemove': 'Gỡ vệt',
+  'tours.conversion.mergePieces': 'Vệt hành trình',
+  'tours.conversion.mergeGaps': 'Khoảng trống đã nối',
+  'tours.conversion.adoptHintMerged':
+    'Lên kế hoạch một chuyến tham quan mới qua tất cả các vệt; các bản nhập vẫn giữ nguyên.',
 };
 export default tours;

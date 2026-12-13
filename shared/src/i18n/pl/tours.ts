@@ -1575,5 +1575,15 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Lista pokazuje widok, który przeszukano. Wyszukaj ponownie w tym widoku.',
   'tours.horse.dialog.adoptGapHint':
     'Najpierw połącz lukę odcinkiem ręcznym albo wybierz odcinek, który zaczyna się tam, gdzie kończy się twoja trasa.',
+  'tours.conversion.mergeTitle': 'Zaplanuj razem z innymi śladami',
+  'tours.conversion.mergeHint':
+    'Dodaj kolejne zaimportowane ślady z tej podróży. Zostaną zaplanowane jako jedna wycieczka, a router połączy przerwy między nimi.',
+  'tours.conversion.mergeAddTrack': 'Dodaj {name}',
+  'tours.conversion.mergeUp': 'Przesuń ślad w górę',
+  'tours.conversion.mergeDown': 'Przesuń ślad w dół',
+  'tours.conversion.mergeRemove': 'Usuń ślad',
+  'tours.conversion.mergePieces': 'Ślady',
+  'tours.conversion.mergeGaps': 'Połączone przerwy',
+  'tours.conversion.adoptHintMerged': 'Planuje nową wycieczkę przez wszystkie ślady; importy pozostają bez zmian.',
 };
 export default tours;
