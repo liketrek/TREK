@@ -77,6 +77,7 @@ const reqCb = (state = 's') => ({ query: {}, headers: {}, cookies: { trek_oidc_s
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => {
   delete process.env.NODE_ENV;
+  delete process.env.ALLOWED_ORIGINS;
 });
 
 describe('OidcController /login', () => {
@@ -101,6 +102,27 @@ describe('OidcController /login', () => {
     expect(res.redirectedTo).toContain('https://idp/auth?');
     expect(res.redirectedTo).toContain('code_challenge=cc');
     expect(res.redirectedTo).toContain('code_challenge_method=S256');
+  });
+
+  const origins = 'https://public.example,https://internal.example';
+  it.each([
+    ['allowed host', origins, 'internal.example', 'internal.example'],
+    ['unlisted host', origins, 'other.example', 'public.example'],
+    ['no allowlist', undefined, 'internal.example', 'public.example'],
+    ['default port and trailing slash', 'https://internal.example:443/', 'internal.example', 'internal.example'],
+    ['different scheme', 'http://internal.example', 'internal.example', 'public.example'],
+    ['different port', origins, 'internal.example:8443', 'public.example'],
+    ['malformed host', origins, 'internal.example:bad', 'public.example'],
+  ])('uses the same callback for state and authorization with %s', async (_, allowed, host, expectedHost) => {
+    if (allowed) process.env.ALLOWED_ORIGINS = allowed;
+    else delete process.env.ALLOWED_ORIGINS;
+    const oidc = svc({ getAppUrl: vi.fn().mockReturnValue('https://public.example') });
+    const res = makeRes();
+    await ctl(oidc).login({ query: {}, protocol: 'https', headers: { host } } as Request, res);
+
+    const callback = `https://${expectedHost}/api/auth/oidc/callback`;
+    expect(oidc.createState).toHaveBeenCalledWith(callback, undefined, undefined);
+    expect(new URL(res.redirectedTo).searchParams.get('redirect_uri')).toBe(callback);
   });
 
   it('binds the state cookie with a maxAge matching the server-side state TTL', async () => {

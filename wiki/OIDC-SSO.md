@@ -36,7 +36,7 @@ Set the following environment variables before starting the server:
 
 | Variable | Required | Description |
 |---|---|---|
-| `APP_URL` | Yes | Base URL of your TREK instance (e.g. `https://trek.example.com`). Used to build the redirect URI. **Env var only, not configurable via the admin panel.** If it is unset, TREK falls back to the first `ALLOWED_ORIGINS` entry, and only if that one is missing or unparseable to `http://localhost:{PORT}`, which produces a redirect URI your IdP will reject. A scheme-less `ALLOWED_ORIGINS=trek.example.com` does not parse, so it ends up on localhost too. A set but unparseable `APP_URL` does not fall back: the server refuses to start with `Invalid environment configuration` naming `APP_URL`. |
+| `APP_URL` | Yes | Default base URL for the OIDC redirect URI (e.g. `https://trek.example.com`). **Env var only, not configurable via the admin panel.** If it is unset, TREK falls back to the first `ALLOWED_ORIGINS` entry, and only if that one is missing or unparseable to `http://localhost:{PORT}`, which produces a redirect URI your IdP will reject. A scheme-less `ALLOWED_ORIGINS=trek.example.com` does not parse, so it ends up on localhost too. A set but unparseable `APP_URL` does not fall back: the server refuses to start with `Invalid environment configuration` naming `APP_URL`. |
 | `OIDC_ISSUER` | Yes | Issuer URL of your identity provider. Must use HTTPS in production. |
 | `OIDC_CLIENT_ID` | Yes | OAuth 2.0 client ID registered with your IdP. |
 | `OIDC_CLIENT_SECRET` | Yes | OAuth 2.0 client secret. |
@@ -47,7 +47,13 @@ Register the following **redirect URI** with your identity provider:
 <APP_URL>/api/auth/oidc/callback
 ```
 
-For example: `https://trek.example.com/api/auth/oidc/callback`
+For example, register `https://trek.example.com/api/auth/oidc/callback` for `APP_URL=https://trek.example.com`.
+
+### Signing in from multiple hosts
+
+If the native app connects over a LAN hostname, include both addresses in `ALLOWED_ORIGINS`, for example `ALLOWED_ORIGINS=https://trek.example.com,https://trek.lan`. Register `https://trek.lan/api/auth/oidc/callback` with the same IdP client as well. The IdP will reject sign-in from any host whose callback URI you haven't registered.
+
+TREK uses the origin where sign-in started when its scheme, hostname and port match an entry in `ALLOWED_ORIGINS`. Otherwise it uses `APP_URL`. Returning to the same origin keeps the state cookie and the native app's saved return path available. If a reverse proxy terminates TLS, preserve the original `Host` header and forward `X-Forwarded-Proto: https`. TREK trusts one proxy hop by default in production.
 
 ## Optional environment variables
 

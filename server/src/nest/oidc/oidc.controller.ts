@@ -19,6 +19,22 @@ import type { Request, Response } from 'express';
 const OIDC_STATE_COOKIE = 'trek_oidc_state';
 const OIDC_EXCHANGE_COOKIE = 'trek_oidc_exchange';
 
+function requestOrigin(req: Request): string | null {
+  const { host } = req.headers;
+  if (!host || /[\s/\\@?#]/.test(host)) return null;
+  const { protocol } = req;
+  if (protocol !== 'http' && protocol !== 'https') return null;
+  return URL.parse(`${protocol}://${host}`)?.origin ?? null;
+}
+
+// Keep the callback on the host that received the state cookie only if the operator allows that origin.
+function redirectBase(req: Request, appUrl: string): string {
+  const origin = requestOrigin(req);
+  if (!origin) return appUrl;
+  const allowed = readEnv().http.corsOrigins;
+  return allowed?.some((entry) => URL.parse(entry)?.origin === origin) ? origin : appUrl;
+}
+
 /**
  * /api/auth/oidc — OIDC SSO login flow (Authorization Code + PKCE).
  *
@@ -65,7 +81,7 @@ export class OidcController {
       }
       // `(?<!\/)` as in oidc.service.ts: it pins the run to its own start so a trailing
       // run that does not end the string is not rescanned from every slash in it.
-      const redirectUri = `${appUrl.replace(/(?<!\/)\/+$/, '')}/api/auth/oidc/callback`;
+      const redirectUri = `${redirectBase(req, appUrl).replace(/(?<!\/)\/+$/, '')}/api/auth/oidc/callback`;
       // Lenient parse: a malformed query must never 400 a login redirect, so
       // unknown values simply fall back to the raw invite + default duration.
       const query = oidcLoginQuerySchema.safeParse(req.query);

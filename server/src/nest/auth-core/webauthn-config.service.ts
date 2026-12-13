@@ -97,8 +97,8 @@ export function passkeyVerificationOrigins(config: WebauthnConfig, clientOrigin:
  * the matching env vars), falling back to APP_URL. They are NEVER taken from the
  * request `Host` / `X-Forwarded-Host` header: a forged forwarded host would
  * otherwise let an attacker bind credentials to a domain they control, or brick
- * every enrolled user. This mirrors how OIDC derives its redirect URI from
- * APP_URL (oidc.controller.ts) rather than from request input.
+ * every enrolled user. OIDC may use a request origin listed in ALLOWED_ORIGINS
+ * for its redirect URI, but that choice never changes the WebAuthn RP ID.
  *
  * Nothing is cached: `readEnv()` and the app-settings row are read on every
  * resolve so an operator flipping the RP ID at runtime takes effect on the next

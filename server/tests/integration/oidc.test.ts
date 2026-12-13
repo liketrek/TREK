@@ -89,6 +89,7 @@ afterEach(() => {
   delete process.env.OIDC_CLIENT_ID;
   delete process.env.OIDC_CLIENT_SECRET;
   delete process.env.APP_URL;
+  delete process.env.ALLOWED_ORIGINS;
 });
 
 afterAll(async () => {
@@ -109,6 +110,18 @@ describe('GET /api/auth/oidc/login', () => {
     expect(res.headers.location).toContain('response_type=code');
     expect(res.headers.location).toContain('redirect_uri=');
     expect(res.headers.location).toContain('state=');
+  });
+
+  it('OIDC-001b: returns to the allowed host that received the state cookie', async () => {
+    process.env.ALLOWED_ORIGINS = 'http://b.example.com';
+    mockDiscover.mockResolvedValueOnce(MOCK_DISCOVERY_DOC);
+
+    const res = await request(app).get('/api/auth/oidc/login').set('Host', 'b.example.com');
+
+    expect(res.status).toBe(302);
+    const params = new URL(res.headers.location!).searchParams;
+    expect(params.get('redirect_uri')).toBe('http://b.example.com/api/auth/oidc/callback');
+    expect(readCookie(res, 'trek_oidc_state')).toBe(params.get('state'));
   });
 
   it('OIDC-002: returns 400 when OIDC is not configured', async () => {
