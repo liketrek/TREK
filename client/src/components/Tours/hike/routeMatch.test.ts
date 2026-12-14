@@ -18,6 +18,7 @@ const edge = (from: number, to: number, wayId = 1): RouteWayEdge => ({
   surface: 'unknown',
   way: 'path',
   sac: 'none',
+  network: 'none',
   wayId,
 });
 

@@ -7569,7 +7569,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     "I segni vengono salvati per giorno: apri la passeggiata dal suo giorno nel programma, non dall'elenco delle escursioni.",
   'help.ctx.trip-tour-bike.bullet.3':
-    'La scheda «Fondo e percorsi» sotto «Waypoint» mostra il terreno del percorso: i tipi di fondo, i tipi di via e la quota che risulta non asfaltata. Clicca su una riga per evidenziarne i tratti sulla mappa.',
+    'La scheda «Fondo e percorsi» sotto «Waypoint» mostra il terreno del percorso: i tipi di fondo, i tipi di via e la quota che risulta non asfaltata. Clicca su una riga per evidenziarne i tratti sulla mappa. In Percorsi ciclabili segnalati mostra quanta parte del percorso segue itinerari nazionali, regionali, locali o MTB.',
   'help.guide.tour-bike-profile.step.5':
     "Leggi «Tempo in bici» nel «Riepilogo dell'escursione» a destra. Passa con il mouse sul pallino informativo per vedere come viene calcolato.",
   'help.guide.tour-bike-surfaces.title': 'Vedere i tipi di fondo di un giro in bici',

@@ -7384,7 +7384,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Markeringarna sparas per dag: öppna promenaden från sin dag i planen, inte från turlistan.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Kortet Underlag och vägar under Vägpunkter visar vad rutten går på: underlagen, vägtyperna och andelen som är känd som ohårdgjord. Klicka på en rad för att lysa upp dess sträckor på kartan.',
+    'Kortet Underlag och vägar under Vägpunkter visar vad rutten går på: underlagen, vägtyperna och andelen som är känd som ohårdgjord. Klicka på en rad för att lysa upp dess sträckor på kartan. Under Skyltade cykelleder visas hur mycket av rutten som följer nationella, regionala, lokala eller MTB-leder.',
   'help.guide.tour-bike-profile.step.5':
     'Läs Cykeltid i Turöversikt till höger. Håll pekaren över infoprickarna för att se hur den beräknas.',
   'help.guide.tour-bike-surfaces.title': 'Se underlagen på en cykeltur',

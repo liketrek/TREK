@@ -7564,7 +7564,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Las marcas se guardan por día: abre el paseo desde su día en el plan, no desde la lista de excursiones.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'La tarjeta «Firme y vías», bajo «Puntos de ruta», muestra por dónde va la ruta: los tipos de firme, los tipos de vía y la parte que se sabe sin asfaltar. Haz clic en una fila para resaltar sus tramos en el mapa.',
+    'La tarjeta «Firme y vías», bajo «Puntos de ruta», muestra por dónde va la ruta: los tipos de firme, los tipos de vía y la parte que se sabe sin asfaltar. Haz clic en una fila para resaltar sus tramos en el mapa. En Rutas ciclistas señalizadas muestra qué parte de la ruta sigue rutas nacionales, regionales, locales o de BTT.',
   'help.guide.tour-bike-profile.step.5':
     'Consulta el «Tiempo en bici» en el «Resumen de la excursión», a la derecha. Pasa el cursor por su punto de información para ver cómo se calcula.',
   'help.guide.tour-bike-surfaces.title': 'Ver los tipos de firme de una ruta en bici',

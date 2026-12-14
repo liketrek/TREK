@@ -7339,7 +7339,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Označení se ukládá pro každý den zvlášť: otevřete procházku z jejího dne v plánu, ne ze seznamu výletů.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Karta „Povrch a cesty“ pod „Trasové body“ ukazuje, po čem trasa vede: povrchy, druhy cest a podíl, o kterém je známo, že je nezpevněný. Kliknutím na řádek zvýrazníte jeho úseky na mapě.',
+    'Karta „Povrch a cesty“ pod „Trasové body“ ukazuje, po čem trasa vede: povrchy, druhy cest a podíl, o kterém je známo, že je nezpevněný. Kliknutím na řádek zvýrazníte jeho úseky na mapě. V části Značené cyklotrasy ukazuje, jaká část trasy vede po národních, regionálních, místních nebo MTB trasách.',
   'help.guide.tour-bike-profile.step.5':
     'V „Přehled výletu“ vpravo najděte „Doba jízdy“. Když najedete myší na informační tečku u ní, uvidíte, jak se počítá.',
   'help.guide.tour-bike-surfaces.title': 'Povrchy na trase cyklovýletu',

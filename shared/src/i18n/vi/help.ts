@@ -7388,7 +7388,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Dấu được lưu theo từng ngày: hãy mở chuyến đi bộ từ ngày của nó trong kế hoạch, không mở từ danh sách chuyến tham quan.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Thẻ “Mặt đường và loại đường” dưới “Điểm tham chiếu” cho thấy nền đường của lộ trình: các loại mặt đường, các loại đường và tỷ lệ đoạn biết là chưa lát. Bấm vào một hàng để làm nổi bật các đoạn đó trên bản đồ.',
+    'Thẻ “Mặt đường và loại đường” dưới “Điểm tham chiếu” cho thấy nền đường của lộ trình: các loại mặt đường, các loại đường và tỷ lệ đoạn biết là chưa lát. Bấm vào một hàng để làm nổi bật các đoạn đó trên bản đồ. Mục Tuyến xe đạp có biển báo cho biết bao nhiêu phần lộ trình đi theo tuyến quốc gia, vùng, địa phương hoặc xe đạp địa hình.',
   'help.guide.tour-bike-profile.step.5':
     'Xem “Thời gian đạp xe” trong “Tóm tắt chuyến tham quan” ở bên phải. Rê chuột lên chấm thông tin của nó để xem cách tính.',
   'help.guide.tour-bike-surfaces.title': 'Xem mặt đường của chuyến đạp xe',
