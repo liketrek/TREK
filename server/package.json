@@ -97,7 +97,7 @@
     "express": "^5.3.0",
     "fast-xml-parser": "^5.12.1",
     "helmet": "^8.3.0",
-    "imapflow": "^1.0.0",
+    "imapflow": "^2.12.2",
     "jimp": "^2.3.0",
     "json5": "^2.2.3",
     "jsonwebtoken": "^9.0.3",
