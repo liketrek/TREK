@@ -119,7 +119,9 @@ describe('GET /api/auth/oidc/login', () => {
     const res = await request(app).get('/api/auth/oidc/login').set('Host', 'b.example.com');
 
     expect(res.status).toBe(302);
-    const params = new URL(res.headers.location!).searchParams;
+    const location = res.headers.location;
+    if (!location) throw new Error('Expected a Location header on the login redirect');
+    const params = new URL(location).searchParams;
     expect(params.get('redirect_uri')).toBe('http://b.example.com/api/auth/oidc/callback');
     expect(readCookie(res, 'trek_oidc_state')).toBe(params.get('state'));
   });
