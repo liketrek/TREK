@@ -16,6 +16,7 @@ const edge = (from: number, wayId: number | null, lengthM = 100): RouteWayEdge =
   surface: 'paved',
   way: 'path',
   sac: 'none',
+  network: 'none',
   wayId,
 });
 

@@ -9,6 +9,7 @@ import { ReadStatusNotice } from '../ReadStatusNotice';
 import { InfoDot } from '../tourParts';
 import { bikePaintCss, surfacePaintKey, type BikePaintKey } from './bikePaint';
 import {
+  networkSharesOf,
   percent,
   sharesBy,
   stretchesOf,
@@ -162,6 +163,7 @@ export function WaysSection({
 
 const surfaceOf = (edge: RouteWayEdge) => edge.surface;
 const wayClassOf = (edge: RouteWayEdge) => edge.way;
+const networkOf = (edge: RouteWayEdge) => edge.network;
 
 /** The surfaces under the route, the unknown named as such. */
 export function SurfaceSection({ ways }: { ways: RouteWays }) {
@@ -194,6 +196,31 @@ export function WaySection({ ways }: { ways: RouteWays }) {
         idPrefix="way"
         classOf={wayClassOf}
         labelOf={(key) => t(`tours.bike.ways.way.${key}`)}
+      />
+    </WaysSection>
+  );
+}
+
+/**
+ * How much of the route runs on signed cycle routes, by their highest level.
+ * Left out where the router says nothing of them along the whole route, so a
+ * router that does not read them shows no route as off every signed one.
+ */
+export function NetworkSection({ ways }: { ways: RouteWays }) {
+  const { t } = useTranslation();
+  const rows = useMemo(() => networkSharesOf(ways), [ways]);
+  if (!rows) return null;
+  return (
+    <WaysSection
+      label={t('tours.bike.ways.network')}
+      info={{ label: t('tours.bike.ways.network.infoLabel'), description: t('tours.bike.ways.network.info') }}
+    >
+      <ShareList
+        ways={ways}
+        rows={rows}
+        idPrefix="network"
+        classOf={networkOf}
+        labelOf={(key) => t(`tours.bike.ways.network.${key}`)}
       />
     </WaysSection>
   );

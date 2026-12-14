@@ -733,7 +733,7 @@ const TRACE_COSTING = {
 export type TraceMatching = keyof typeof TRACE_COSTING
 
 const TRACE_ATTRIBUTES = ['shape', 'edge.surface', 'edge.use', 'edge.road_class', 'edge.cycle_lane', 'edge.length',
-  'edge.way_id', 'edge.begin_shape_index', 'edge.end_shape_index']
+  'edge.way_id', 'edge.begin_shape_index', 'edge.end_shape_index', 'edge.bicycle_network']
 
 /** The router's hiking grade is asked along a bike tour's and a run's line, never a hike's (MAP-03 reads OpenStreetMap). */
 function traceAttributesFor(matching: TraceMatching): string[] {
@@ -743,7 +743,7 @@ function traceAttributesFor(matching: TraceMatching): string[] {
 /**
  * BIK-01, RUN-02 and MAP-03: how the router describes the ways under a line
  * (`trace_attributes`): the surface, the use and road class, the cycle lane,
- * the OpenStreetMap way of every edge and, but for a hike, the router's
+ * the signed cycle routes, the OpenStreetMap way of every edge and, but for a hike, the router's
  * hiking grade (`sac_scale`, 0 where the way has none), with the line as
  * matched. A run's grade shares (RUN-02) read the router's grade; the grade a
  * hike shows (MAP-03) comes from OpenStreetMap itself, since the router's

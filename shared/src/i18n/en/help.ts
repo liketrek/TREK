@@ -6674,7 +6674,7 @@ const help: TranslationStrings = {
   'help.ctx.trip-tour-bike.bullet.2':
     'The Tour summary on the right gives Riding time, the router’s estimate for the profile, including the climbs. Breaks are not included.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'The Surface and ways card under Waypoints shows the ground of the route: the surfaces, the kinds of way and the share known to be unpaved. Click a row to highlight its stretches on the map.',
+    'The Surface and ways card under Waypoints shows the ground of the route: the surfaces, the kinds of way and the share known to be unpaved. Click a row to highlight its stretches on the map. Under Signed cycle routes it shows how much of the route follows national, regional, local or mountain bike routes.',
   'help.ctx.trip-tour-bike.bullet.4':
     'On the MTB profile the same card shows the trail grades (mtb:scale) where mappers added them. A way without a grade is unknown, not easy.',
   'help.guide.tour-bike-profile.title': 'Plan a bike tour for your kind of riding',

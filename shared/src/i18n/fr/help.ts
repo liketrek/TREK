@@ -7660,7 +7660,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Les marquages sont enregistrés par jour : ouvrez la balade depuis son jour dans le programme, et non depuis la liste des sorties.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'La carte « Revêtement et voies », sous « Points de passage », indique sur quoi roule l’itinéraire : les revêtements, les types de voie et la part connue comme non revêtue. Cliquez sur une ligne pour mettre ses portions en évidence sur la carte.',
+    "La carte « Revêtement et voies », sous « Points de passage », indique sur quoi roule l’itinéraire : les revêtements, les types de voie et la part connue comme non revêtue. Cliquez sur une ligne pour mettre ses portions en évidence sur la carte. Sous Itinéraires cyclables balisés, elle indique quelle part de l'itinéraire suit des itinéraires nationaux, régionaux, locaux ou VTT.",
   'help.guide.tour-bike-profile.step.5':
     'Consultez « Temps à vélo » dans le « Résumé de la sortie », à droite. Survolez son point d’information pour voir comment il est calculé.',
   'help.guide.tour-bike-surfaces.title': 'Voir les revêtements d’une sortie à vélo',

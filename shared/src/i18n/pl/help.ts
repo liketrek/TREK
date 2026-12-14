@@ -7455,7 +7455,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Oznaczenia zapisują się osobno dla każdego dnia: otwórz spacer z jego dnia w planie, a nie z listy wycieczek.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Karta Nawierzchnia i drogi pod Punkty trasy pokazuje, po czym prowadzi trasa: nawierzchnie, rodzaje dróg i znany udział odcinków nieutwardzonych. Kliknij wiersz, aby podświetlić jego odcinki na mapie.',
+    'Karta Nawierzchnia i drogi pod Punkty trasy pokazuje, po czym prowadzi trasa: nawierzchnie, rodzaje dróg i znany udział odcinków nieutwardzonych. Kliknij wiersz, aby podświetlić jego odcinki na mapie. W sekcji Oznakowane szlaki rowerowe widać, jaka część trasy biegnie szlakami krajowymi, regionalnymi, lokalnymi lub MTB.',
   'help.guide.tour-bike-profile.step.5':
     'Przeczytaj „Czas jazdy” w „Podsumowanie wycieczki” po prawej. Najedź na jego kropkę informacyjną, aby zobaczyć, jak jest obliczany.',
   'help.guide.tour-bike-surfaces.title': 'Zobacz nawierzchnie trasy rowerowej',

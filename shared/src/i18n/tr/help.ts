@@ -7405,7 +7405,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'İşaretler güne göre kaydedilir: yürüyüşü tur listesinden değil, planda kendi gününden aç.',
   'help.ctx.trip-tour-bike.bullet.3':
-    '“Ara noktalar” altındaki “Zemin ve yollar” kartı rotanın hangi zeminde ilerlediğini gösterir: zeminler, yol türleri ve asfaltsız olduğu bilinen pay. Kesimlerini haritada vurgulamak için bir satıra tıkla.',
+    '“Ara noktalar” altındaki “Zemin ve yollar” kartı rotanın hangi zeminde ilerlediğini gösterir: zeminler, yol türleri ve asfaltsız olduğu bilinen pay. Kesimlerini haritada vurgulamak için bir satıra tıkla. İşaretli bisiklet rotaları bölümünde rotanın ne kadarının ulusal, bölgesel, yerel veya dağ bisikleti rotalarından geçtiği görünür.',
   'help.guide.tour-bike-profile.step.5':
     'Sağdaki “Tur özeti” içinde “Sürüş süresi”ni oku. Nasıl hesaplandığını görmek için bilgi simgesinin üzerine gel.',
   'help.guide.tour-bike-surfaces.title': 'Bir bisiklet turunun zeminlerini gör',
