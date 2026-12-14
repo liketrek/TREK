@@ -106,6 +106,7 @@ interface GooglePlaceResult {
   formattedAddress?: string;
   location?: { latitude: number; longitude: number };
   rating?: number;
+  userRatingCount?: number;
   websiteUri?: string;
   nationalPhoneNumber?: string;
   types?: string[];
@@ -123,7 +124,6 @@ interface GoogleAutocompleteSuggestion {
 }
 
 interface GooglePlaceDetails extends GooglePlaceResult {
-  userRatingCount?: number;
   regularOpeningHours?: GoogleOpeningHours;
   editorialSummary?: { text: string };
   reviews?: {
@@ -146,6 +146,7 @@ function googlePlaceRecord(p: GooglePlaceResult): Record<string, unknown> {
     lat: p.location?.latitude ?? null,
     lng: p.location?.longitude ?? null,
     rating: p.rating || null,
+    rating_count: p.userRatingCount || null,
     website: normalizePlaceWebsite(p.websiteUri),
     phone: p.nationalPhoneNumber || null,
     types: p.types || [],

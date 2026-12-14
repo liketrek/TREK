@@ -282,7 +282,7 @@ export type PlaceHours = z.infer<typeof placeHoursSchema>;
 
 export const placeRatingSchema = z.object({
   value: z.number(),
-  /** Google's search results carry a rating but no count, so this is often null. */
+  /** A provider that answers a rating without a count leaves this null. */
   count: z.number().int().nullable(),
 });
 export type PlaceRating = z.infer<typeof placeRatingSchema>;
