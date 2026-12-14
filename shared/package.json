@@ -106,7 +106,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.3",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.11.0",
     "eslint-config-flat-gitignore": "^2.4.0",
