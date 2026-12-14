@@ -143,7 +143,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.3",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@types/geojson": "^7946.0.16",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",

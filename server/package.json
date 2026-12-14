@@ -129,7 +129,7 @@
     "@mikro-orm/entity-generator": "^7.2.13",
     "@nestjs/testing": "^11.2.12",
     "@swc/core": "^1.16.22",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.3",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@types/archiver": "^7.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/compression": "^1.8.1",
