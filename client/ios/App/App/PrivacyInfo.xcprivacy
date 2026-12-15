@@ -33,17 +33,16 @@
 		</dict>
 	</array>
 	<!-- No trackers and no advertising. Trip data goes to the server the user
-	     connects; with TREK Cloud that server is ours, and buying TREK Cloud in
-	     the app sends the email, the chosen address and the store's purchase to
-	     liketrek.com. That is what is declared below, all for the app to work,
-	     linked to the account, never for tracking. -->
+	     connects; with TREK Cloud or the demo that server is ours. That is what
+	     is declared below, all for the app to work, linked to the account,
+	     never for tracking. -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
-		<!-- The account and contract email, given when buying TREK Cloud and when signing up. -->
+		<!-- The account email, given when signing up. -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
@@ -60,19 +59,6 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeName</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-			</array>
-		</dict>
-		<!-- The App Store purchase of TREK Cloud, verified and kept with the contract. -->
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

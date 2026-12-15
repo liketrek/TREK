@@ -97,16 +97,13 @@ class TrekWebViewClient extends BridgeWebViewClient {
         onErrorPage.accept(error);
     }
 
-    /** After the server's first page, a pending welcome code opens the welcome page once (TrekServerStore.takeWelcomeUrl). */
     @Override
     public void onPageFinished(WebView view, String url) {
         super.onPageFinished(view, url);
         // The error page of a load that is about to be retried: not the server's
-        // first page, so no welcome page and no learning of sign-in hosts yet.
+        // first page, so no learning of sign-in hosts yet.
         if (retryUrl != null) return;
         if (SignInRedirect.onServer(TrekServerStore.getUrl(view.getContext()), url)) serverShown = true;
-        String welcome = TrekServerStore.takeWelcomeUrl(view.getContext());
-        if (welcome != null) view.loadUrl(welcome);
     }
 
     private boolean isSignInHost(Uri url) {

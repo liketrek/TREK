@@ -1,8 +1,6 @@
 package com.liketrek.trek
 
 import android.view.KeyEvent
-import com.android.billingclient.api.Purchase
-import com.liketrek.trek.billing.TrekBilling
 import com.liketrek.trek.screen.TrekKeyCommands
 import com.liketrek.trek.screen.TrekWindowLayout
 import com.liketrek.trek.share.ShareHandoff
@@ -11,7 +9,6 @@ import com.liketrek.trek.share.ShareLoader
 import com.liketrek.trek.tiles.TrekTileStore
 import java.time.LocalDate
 import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -126,30 +123,6 @@ class NativeLogicTest {
     }
 
     @Test
-    fun aRestoreTakesTheNewestActiveCloudSubscription() {
-        fun purchase(product: String, time: Long, state: Int) = Purchase(
-            JSONObject()
-                .put("productIds", JSONArray().put(product))
-                .put("purchaseTime", time)
-                .put("purchaseState", state)
-                .put("purchaseToken", "token-$product-$time")
-                .toString(),
-            "sig",
-        )
-        val found = TrekBilling.newest(
-            listOf(
-                purchase("cloud.start.monthly", 1000, 0),
-                purchase("cloud.plus.yearly", 2000, 0),
-                purchase("cloud.pro.yearly", 3000, 4),
-                purchase("other.thing", 4000, 0),
-            ),
-            "cloud.",
-        )
-        assertEquals("token-cloud.plus.yearly-2000", found?.purchaseToken)
-        assertNull(TrekBilling.newest(emptyList(), "cloud."))
-    }
-
-    @Test
     fun mapboxRequestsKeepTheWebViewsHeaders() {
         val forwarded = TrekTileStore.forwardedHeaders(
             mapOf(
@@ -171,23 +144,5 @@ class NativeLogicTest {
         assertNull(forwarded["Connection"])
         assertNull(forwarded["Host"])
         assertEquals(emptyMap<String, String>(), TrekTileStore.forwardedHeaders(null))
-    }
-
-    @Test
-    fun aPaymentThatClearedLaterIsTheUndeliveredOne() {
-        fun purchase(product: String, time: Long, acknowledged: Boolean) = Purchase(
-            JSONObject()
-                .put("productIds", JSONArray().put(product))
-                .put("purchaseTime", time)
-                .put("purchaseState", 0)
-                .put("acknowledged", acknowledged)
-                .put("purchaseToken", "token-$time")
-                .toString(),
-            "sig",
-        )
-        val renewed = purchase("cloud.plus.yearly", 3000, acknowledged = true)
-        val cleared = purchase("cloud.start.monthly", 2000, acknowledged = false)
-        assertEquals("token-2000", TrekBilling.undelivered(listOf(renewed, cleared), "cloud.")?.purchaseToken)
-        assertNull(TrekBilling.undelivered(listOf(renewed), "cloud."))
     }
 }
