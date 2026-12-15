@@ -164,6 +164,16 @@ export default function TourConversionSection({ conversion }: { conversion: GpxC
             : 'tours.conversion.different'
         )}
       </StatusLine>
+      {merged &&
+        conversion.merge.largeGaps.map((gap) => (
+          <StatusLine key={gap.before} tone="warning" icon={<AlertTriangle size={13} strokeWidth={2.2} />}>
+            {t('tours.conversion.mergeGapLarge', {
+              distance: formatDistance(gap.metres / 1000, unit),
+              from: conversion.merge.pieces[gap.before - 1]?.name ?? '',
+              to: conversion.merge.pieces[gap.before]?.name ?? '',
+            })}
+          </StatusLine>
+        ))}
       <div className="flex flex-col gap-2 border-t border-edge-faint pt-3">
         {!merged && (
           <Tooltip label={t('tours.conversion.replaceHint')}>

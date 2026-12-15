@@ -1542,5 +1542,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Nyomvonalak',
   'tours.conversion.mergeGaps': 'Bezárt hézagok',
   'tours.conversion.adoptHintMerged': 'Új túrát tervez az összes nyomvonalon át; az importok változatlanok maradnak.',
+  'tours.conversion.mergeGap': '{distance} hézag e nyomvonal előtt',
+  'tours.conversion.mergeGapLarge':
+    'Hosszú, {distance} hézag {from} és {to} között. Az útvonaltervező a talált utakon tölti ki, ami hosszú kerülő lehet. Mielőtt átveszed a túrát, nézd meg ezt a szakaszt a térképen.',
+  'tours.conversion.mergeFull': 'Több nyomvonal nem fér el: egy túra nem tervezhető ennél több ellenőrzőponton át.',
 };
 export default tours;

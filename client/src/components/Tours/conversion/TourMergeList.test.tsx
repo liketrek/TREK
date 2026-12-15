@@ -192,4 +192,74 @@ describe('TourMergeList', () => {
     expect(screen.queryByRole('button', { name: 'Replace the import' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Plan as new tour' })).toBeInTheDocument();
   });
+
+  it('MRG-23: shows each gap under the piece it leads into, flagged only where it is long', async () => {
+    const user = userEvent.setup();
+    render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Add Second day' }));
+    const gap = screen.getByTestId('merge-gap');
+    expect(gap).toHaveTextContent('300 m gap before this track');
+    expect(gap).not.toHaveAttribute('data-large');
+    await user.click(screen.getByRole('button', { name: 'Plan an editable version' }));
+    await screen.findByText('Gaps closed');
+    expect(screen.queryByText(/Long gap of/)).toBeNull();
+  });
+});
+
+describe('a long gap between two imports', () => {
+  /** Starts 5 km past where the shown one ends. */
+  const farTrack = northFrom(47 + 7 / 111.2);
+  const far: MergeSource = { ...source, trackOf: (placeId) => (placeId === 15 ? asPoints(farTrack) : null) };
+  function FarCard() {
+    const conversion = useGpxConversion(planner(), far);
+    return <TourConversionSection conversion={conversion} />;
+  }
+
+  it('MRG-24: is flagged in the list and again above the buttons that adopt the tour', async () => {
+    const user = userEvent.setup();
+    render(<FarCard />);
+    await user.click(screen.getByRole('button', { name: 'Add Second day' }));
+    expect(screen.getByTestId('merge-gap')).toHaveAttribute('data-large', 'true');
+    await user.click(screen.getByRole('button', { name: 'Plan an editable version' }));
+    const warning = await screen.findByText(/Long gap of 5(\.0)? km between Recorded ridge and Second day/);
+    expect(warning).toBeInTheDocument();
+    const buttons = screen.getByRole('button', { name: 'Plan as new tour' });
+    expect(warning.compareDocumentPosition(buttons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('the control point budget', () => {
+  it('MRG-25: offers no more imports once every piece would not get its start and end', () => {
+    const many = Array.from({ length: 14 }, (_, n) => importOf(20 + n, `Day ${n + 2}`));
+    const budgeted: MergeSource = {
+      tours: [shown, ...many],
+      trackOf: (placeId) => asPoints(northFrom(47 + ((placeId - 19) * 2.3) / 111.2)),
+    };
+    const { result } = renderHook(() => useGpxConversion(planner(), budgeted));
+    for (let n = 0; n < 11; n += 1) act(() => result.current.merge.add(20 + n));
+    expect(result.current.merge.pieces).toHaveLength(12);
+    expect(result.current.merge.candidates).toEqual([]);
+    expect(result.current.merge.budgetSpent).toBe(true);
+    act(() => result.current.merge.add(31));
+    expect(result.current.merge.pieces).toHaveLength(12);
+  });
+
+  it('MRG-26: says so in the list instead of offering the imports that no longer fit', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 12 }, (_, n) => importOf(20 + n, `Day ${n + 2}`));
+    const budgeted: MergeSource = {
+      tours: [shown, ...many],
+      trackOf: (placeId) => asPoints(northFrom(47 + ((placeId - 19) * 2.3) / 111.2)),
+    };
+    function Full() {
+      const conversion = useGpxConversion(planner(), budgeted);
+      return <TourConversionSection conversion={conversion} />;
+    }
+    render(<Full />);
+    expect(screen.queryByTestId('merge-full')).toBeNull();
+    for (let n = 0; n < 11; n += 1) await user.click(screen.getByRole('button', { name: `Add Day ${n + 2}` }));
+    expect(within(screen.getByTestId('merge-pieces')).getAllByRole('listitem')).toHaveLength(12);
+    expect(screen.getByTestId('merge-full')).toHaveTextContent('No more tracks fit');
+    expect(screen.queryByRole('button', { name: 'Add Day 13' })).toBeNull();
+  });
 });

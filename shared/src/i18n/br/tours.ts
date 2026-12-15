@@ -1541,5 +1541,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGaps': 'Lacunas fechadas',
   'tours.conversion.adoptHintMerged':
     'Planeja um novo passeio por todos os traçados; as importações continuam como estão.',
+  'tours.conversion.mergeGap': 'Lacuna de {distance} antes deste traçado',
+  'tours.conversion.mergeGapLarge':
+    'Lacuna longa de {distance} entre {from} e {to}. O roteador a preenche pelos caminhos que encontrar, o que pode ser um grande desvio. Confira esse trecho no mapa antes de adotar o passeio.',
+  'tours.conversion.mergeFull':
+    'Não cabem mais traçados: um passeio não pode ser planejado com mais pontos de controle.',
 };
 export default tours;

@@ -1531,5 +1531,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Stopy',
   'tours.conversion.mergeGaps': 'Prepojené medzery',
   'tours.conversion.adoptHintMerged': 'Naplánuje novú túru cez všetky stopy; importy zostanú nezmenené.',
+  'tours.conversion.mergeGap': 'Medzera {distance} pred touto stopou',
+  'tours.conversion.mergeGapLarge':
+    'Dlhá medzera {distance} medzi {from} a {to}. Router ju vyplní cestami, ktoré nájde, a to môže byť dlhá obchádzka. Skôr ako túru prevezmete, skontrolujte tento úsek na mape.',
+  'tours.conversion.mergeFull': 'Ďalšie stopy sa nezmestia: túru nemožno naplánovať cez viac kontrolných bodov.',
 };
 export default tours;

@@ -1,9 +1,30 @@
-import { ArrowDown, ArrowLeftRight, ArrowUp, Plus, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeftRight, ArrowUp, Plus, X } from 'lucide-react';
 import { useTranslation } from '../../../i18n';
+import { useSettingsStore } from '../../../store/settingsStore';
+import { formatDistance } from '../../../utils/units';
 import { fs } from '../../shared/DialogShell';
 import { WaypointAction } from '../planner/TourWaypointList';
 import { CardAction } from '../tourParts';
+import { LARGE_GAP_M } from './mergeTracks';
 import type { MergePieces } from './useMergePieces';
+
+/** Under a piece: how far its start lies from where the piece before ends, flagged where that is long. */
+function GapNote({ metres }: { metres: number }) {
+  const { t } = useTranslation();
+  const unit = useSettingsStore((state) => state.settings.distance_unit) ?? 'metric';
+  const large = metres > LARGE_GAP_M;
+  return (
+    <span
+      className={`flex items-center gap-1 ps-5 ${large ? 'text-warning' : 'text-content-faint'}`}
+      style={fs(11, 'body')}
+      data-testid="merge-gap"
+      data-large={large || undefined}
+    >
+      {large && <AlertTriangle size={11} strokeWidth={2.2} aria-hidden="true" />}
+      {t('tours.conversion.mergeGap', { distance: formatDistance(metres / 1000, unit) })}
+    </span>
+  );
+}
 
 /**
  * In an import's editable-version card: the other imports of the trip that can
@@ -12,7 +33,7 @@ import type { MergePieces } from './useMergePieces';
  */
 export default function TourMergeList({ merge }: { merge: MergePieces }) {
   const { t } = useTranslation();
-  if (!merge.merging && merge.candidates.length === 0) return null;
+  if (!merge.merging && merge.candidates.length === 0 && !merge.budgetSpent) return null;
   const last = merge.pieces.length - 1;
   return (
     <section
@@ -28,46 +49,53 @@ export default function TourMergeList({ merge }: { merge: MergePieces }) {
       {merge.merging && (
         <ol className="m-0 flex list-none flex-col gap-1 p-0" data-testid="merge-pieces">
           {merge.pieces.map((piece, index) => (
-            <li
-              key={piece.placeId}
-              className="flex items-center gap-1.5 rounded-md bg-surface-secondary px-2 py-1"
-              style={fs(12, 'body')}
-            >
-              <span className="w-4 flex-none text-content-faint">{index + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-content">{piece.name}</span>
-              <WaypointAction
-                label={t('tours.conversion.mergeUp')}
-                disabled={index === 0}
-                onAct={() => merge.move(piece.placeId, -1)}
+            <li key={piece.placeId} className="flex flex-col gap-0.5">
+              {index > 0 && merge.gapsM[index - 1] !== undefined && <GapNote metres={merge.gapsM[index - 1]} />}
+              <div
+                className="flex items-center gap-1.5 rounded-md bg-surface-secondary px-2 py-1"
+                style={fs(12, 'body')}
               >
-                <ArrowUp size={13} strokeWidth={2} />
-              </WaypointAction>
-              <WaypointAction
-                label={t('tours.conversion.mergeDown')}
-                disabled={index === last}
-                onAct={() => merge.move(piece.placeId, 1)}
-              >
-                <ArrowDown size={13} strokeWidth={2} />
-              </WaypointAction>
-              <WaypointAction
-                label={t('tours.planner.reverse')}
-                disabled={false}
-                active={piece.reversed}
-                onAct={() => merge.flip(piece.placeId)}
-              >
-                <ArrowLeftRight size={13} strokeWidth={2} />
-              </WaypointAction>
-              <WaypointAction
-                label={t('tours.conversion.mergeRemove')}
-                disabled={piece.placeId === merge.ownerPlaceId}
-                danger
-                onAct={() => merge.remove(piece.placeId)}
-              >
-                <X size={13} strokeWidth={2} />
-              </WaypointAction>
+                <span className="w-4 flex-none text-content-faint">{index + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-content">{piece.name}</span>
+                <WaypointAction
+                  label={t('tours.conversion.mergeUp')}
+                  disabled={index === 0}
+                  onAct={() => merge.move(piece.placeId, -1)}
+                >
+                  <ArrowUp size={13} strokeWidth={2} />
+                </WaypointAction>
+                <WaypointAction
+                  label={t('tours.conversion.mergeDown')}
+                  disabled={index === last}
+                  onAct={() => merge.move(piece.placeId, 1)}
+                >
+                  <ArrowDown size={13} strokeWidth={2} />
+                </WaypointAction>
+                <WaypointAction
+                  label={t('tours.planner.reverse')}
+                  disabled={false}
+                  active={piece.reversed}
+                  onAct={() => merge.flip(piece.placeId)}
+                >
+                  <ArrowLeftRight size={13} strokeWidth={2} />
+                </WaypointAction>
+                <WaypointAction
+                  label={t('tours.conversion.mergeRemove')}
+                  disabled={piece.placeId === merge.ownerPlaceId}
+                  danger
+                  onAct={() => merge.remove(piece.placeId)}
+                >
+                  <X size={13} strokeWidth={2} />
+                </WaypointAction>
+              </div>
             </li>
           ))}
         </ol>
+      )}
+      {merge.budgetSpent && (
+        <p className="m-0 leading-snug text-content-muted" style={fs(11, 'body')} data-testid="merge-full">
+          {t('tours.conversion.mergeFull')}
+        </p>
       )}
       {merge.candidates.length > 0 && (
         <div className="flex flex-wrap gap-1.5" data-testid="merge-candidates">

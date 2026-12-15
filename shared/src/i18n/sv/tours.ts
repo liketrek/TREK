@@ -1512,5 +1512,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Spår',
   'tours.conversion.mergeGaps': 'Stängda luckor',
   'tours.conversion.adoptHintMerged': 'Planerar en ny tur genom alla spår; importerna förblir som de är.',
+  'tours.conversion.mergeGap': 'Lucka på {distance} före det här spåret',
+  'tours.conversion.mergeGapLarge':
+    'Lång lucka på {distance} mellan {from} och {to}. Routern fyller den med de vägar den hittar, vilket kan bli en lång omväg. Kontrollera den sträckan på kartan innan du tar över turen.',
+  'tours.conversion.mergeFull': 'Inga fler spår får plats: en tur kan inte planeras genom fler kontrollpunkter.',
 };
 export default tours;

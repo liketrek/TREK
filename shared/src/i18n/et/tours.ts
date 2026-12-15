@@ -1512,5 +1512,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Rajad',
   'tours.conversion.mergeGaps': 'Suletud tühimikud',
   'tours.conversion.adoptHintMerged': 'Planeerib uue retke läbi kõigi radade; impordid jäävad muutmata.',
+  'tours.conversion.mergeGap': '{distance} tühimik enne seda rada',
+  'tours.conversion.mergeGapLarge':
+    'Pikk tühimik {distance} radade {from} ja {to} vahel. Marsruutija täidab selle teedega, mis ta leiab, ja see võib olla pikk ümbersõit. Kontrolli seda lõiku kaardil enne, kui retke üle võtad.',
+  'tours.conversion.mergeFull': 'Rohkem radu ei mahu: retke ei saa planeerida rohkemate kontrollpunktide kaudu.',
 };
 export default tours;

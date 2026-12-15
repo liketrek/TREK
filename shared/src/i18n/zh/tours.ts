@@ -1403,5 +1403,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': '轨迹',
   'tours.conversion.mergeGaps': '已补上的空隙',
   'tours.conversion.adoptHintMerged': '规划一条经过所有轨迹的新游览路线；导入的内容保持不变。',
+  'tours.conversion.mergeGap': '此轨迹前有 {distance} 空隙',
+  'tours.conversion.mergeGapLarge':
+    '{from} 与 {to} 之间有 {distance} 的较长空隙。路线规划会用它找到的道路补上，可能绕很远的路。采用这条游览路线前，请在地图上检查这一段。',
+  'tours.conversion.mergeFull': '无法再添加轨迹：一条游览路线无法经过更多的控制点来规划。',
 };
 export default tours;

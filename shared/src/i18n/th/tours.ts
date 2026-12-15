@@ -1405,5 +1405,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'แทร็ก',
   'tours.conversion.mergeGaps': 'ช่องว่างที่เชื่อมแล้ว',
   'tours.conversion.adoptHintMerged': 'วางแผนทัวร์ใหม่ผ่านทุกแทร็ก รายการนำเข้ายังคงเหมือนเดิม',
+  'tours.conversion.mergeGap': 'ช่องว่าง {distance} ก่อนแทร็กนี้',
+  'tours.conversion.mergeGapLarge':
+    'ช่องว่างยาว {distance} ระหว่าง {from} กับ {to} ตัวหาเส้นทางจะเติมด้วยเส้นทางที่หาได้ ซึ่งอาจเป็นทางอ้อมที่ไกล ตรวจดูช่วงนั้นบนแผนที่ก่อนรับทัวร์นี้',
+  'tours.conversion.mergeFull': 'เพิ่มแทร็กไม่ได้อีกแล้ว: ทัวร์หนึ่งวางแผนผ่านจุดควบคุมมากกว่านี้ไม่ได้',
 };
 export default tours;

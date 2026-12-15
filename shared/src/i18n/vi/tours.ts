@@ -1498,5 +1498,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGaps': 'Khoảng trống đã nối',
   'tours.conversion.adoptHintMerged':
     'Lên kế hoạch một chuyến tham quan mới qua tất cả các vệt; các bản nhập vẫn giữ nguyên.',
+  'tours.conversion.mergeGap': 'Khoảng trống {distance} trước vệt này',
+  'tours.conversion.mergeGapLarge':
+    'Khoảng trống dài {distance} giữa {from} và {to}. Bộ định tuyến lấp nó bằng những con đường tìm được, có thể thành một đoạn đi vòng xa. Hãy kiểm tra đoạn đó trên bản đồ trước khi nhận chuyến tham quan.',
+  'tours.conversion.mergeFull':
+    'Không thể thêm vệt nữa: một chuyến tham quan không thể lên kế hoạch qua nhiều điểm kiểm soát hơn.',
 };
 export default tours;

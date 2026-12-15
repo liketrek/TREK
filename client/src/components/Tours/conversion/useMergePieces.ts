@@ -4,7 +4,16 @@ import { useTripStore } from '../../../store/tripStore';
 import type { Place } from '../../../types';
 import { analyzeRouteGeometry } from '../../../utils/routeGeometry';
 import type { TrackPoint } from './gpxConversion';
-import { gapsBetween, mergeFrame, pieceTrack, shouldReverse, withPieceMoved, type TrackPiece } from './mergeTracks';
+import {
+  gapsBetween,
+  largeGaps,
+  maxPiecesFor,
+  mergeFrame,
+  pieceTrack,
+  shouldReverse,
+  withPieceMoved,
+  type TrackPiece,
+} from './mergeTracks';
 
 /** Where the other imports of the trip and their tracks come from. */
 export interface MergeSource {
@@ -63,18 +72,32 @@ function candidatesOf(source: MergeSource | undefined, owner: TourListItem | nul
 /**
  * Several imports of a trip put together to be planned as one tour, behind
  * the import shown. The pieces are only a choice: nothing is stored, and any
- * change to them (`onChange`) makes an analysis made before stale.
+ * change to them (`onChange`) makes an analysis made before stale. `budget`
+ * is the control points the whole tour may have; no more pieces join than it
+ * gives two points each.
  */
-export function useMergePieces(owner: MergeOwner, source: MergeSource | undefined, onChange: () => void) {
+export function useMergePieces(
+  owner: MergeOwner,
+  source: MergeSource | undefined,
+  onChange: () => void,
+  budget: number
+) {
   const [state, setState] = useState<PieceState | null>(null);
   const ownerTour = owner.tour;
   const current = state && ownerTour && state.ownerPlaceId === ownerTour.place_id ? state : null;
   const pieces = useMemo(() => current?.pieces ?? [], [current]);
   const merging = pieces.length > 1;
+  /** No further piece fits the budget: the import shown counts as one before any joins it. */
+  const full = Math.max(pieces.length, 1) >= maxPiecesFor(budget);
 
   const candidates = useMemo(
-    () => candidatesOf(source, ownerTour, new Set(pieces.map((piece) => piece.placeId))),
-    [source, ownerTour, pieces]
+    () => (full ? [] : candidatesOf(source, ownerTour, new Set(pieces.map((piece) => piece.placeId)))),
+    [full, source, ownerTour, pieces]
+  );
+  /** Whether other imports could join but the budget is spent: the list says so instead of offering them. */
+  const budgetSpent = useMemo(
+    () => full && candidatesOf(source, ownerTour, new Set(pieces.map((piece) => piece.placeId))).length > 0,
+    [full, source, ownerTour, pieces]
   );
 
   const change = useCallback(
@@ -121,6 +144,8 @@ export function useMergePieces(owner: MergeOwner, source: MergeSource | undefine
   );
 
   const gapsM = useMemo(() => (merging ? gapsBetween(pieces) : []), [merging, pieces]);
+  /** The gaps over LARGE_GAP_M, longest first, by the piece they lead into. */
+  const large = useMemo(() => largeGaps(gapsM), [gapsM]);
   /** The pieces' lines for the map, in the order planned; null for one import. */
   const lines = useMemo(
     () =>
@@ -136,7 +161,9 @@ export function useMergePieces(owner: MergeOwner, source: MergeSource | undefine
     pieces: merging ? pieces : [],
     merging,
     candidates,
+    budgetSpent,
     gapsM,
+    largeGaps: large,
     lines,
     frame,
     add,

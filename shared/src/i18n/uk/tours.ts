@@ -1577,5 +1577,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Треки',
   'tours.conversion.mergeGaps': 'Закриті розриви',
   'tours.conversion.adoptHintMerged': 'Планує новий тур через усі треки; імпорти залишаються без змін.',
+  'tours.conversion.mergeGap': 'Розрив {distance} перед цим треком',
+  'tours.conversion.mergeGapLarge':
+    'Довгий розрив {distance} між {from} і {to}. Маршрутизатор закриває його тими дорогами, які знайде, і це може бути великий гак. Перевірте цю ділянку на мапі, перш ніж прийняти тур.',
+  'tours.conversion.mergeFull':
+    'Більше треків не вміститься: тур не можна спланувати через більшу кількість контрольних точок.',
 };
 export default tours;

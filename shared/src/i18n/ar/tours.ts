@@ -1574,5 +1574,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'المسارات',
   'tours.conversion.mergeGaps': 'الفجوات المسدودة',
   'tours.conversion.adoptHintMerged': 'يخطط جولة جديدة عبر كل المسارات؛ تبقى الاستيرادات كما هي.',
+  'tours.conversion.mergeGap': 'فجوة {distance} قبل هذا المسار',
+  'tours.conversion.mergeGapLarge':
+    'فجوة طويلة {distance} بين {from} و{to}. يسدّها الموجّه بالطرق التي يجدها، وقد يكون ذلك التفافًا طويلًا. تحقّق من هذا الجزء على الخريطة قبل اعتماد الجولة.',
+  'tours.conversion.mergeFull': 'لا تتسع مسارات أخرى: لا يمكن تخطيط جولة واحدة عبر نقاط تحكم أكثر.',
 };
 export default tours;
