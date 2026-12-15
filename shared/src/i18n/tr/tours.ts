@@ -1524,5 +1524,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'İzler',
   'tours.conversion.mergeGaps': 'Kapatılan boşluklar',
   'tours.conversion.adoptHintMerged': 'Tüm izlerden geçen yeni bir tur planlar; içe aktarımlar olduğu gibi kalır.',
+  'tours.conversion.mergeGap': 'Bu izden önce {distance} boşluk',
+  'tours.conversion.mergeGapLarge':
+    '{from} ile {to} arasında {distance} uzun boşluk. Yönlendirici onu bulduğu yollarla doldurur; bu uzun bir dolambaç olabilir. Turu benimsemeden önce bu bölümü haritada kontrol et.',
+  'tours.conversion.mergeFull':
+    'Daha fazla iz sığmıyor: bir tur bundan fazla kontrol noktasından geçecek şekilde planlanamaz.',
 };
 export default tours;

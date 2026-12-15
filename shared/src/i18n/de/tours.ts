@@ -1563,6 +1563,11 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Strecken',
   'tours.conversion.mergeGaps': 'Geschlossene Lücken',
   'tours.conversion.adoptHintMerged': 'Plant eine neue Tour durch alle Strecken; die Importe bleiben, wie sie sind.',
+  'tours.conversion.mergeGap': '{distance} Lücke vor dieser Strecke',
+  'tours.conversion.mergeGapLarge':
+    'Lange Lücke von {distance} zwischen {from} und {to}. Der Router füllt sie über die Wege, die er findet, und das kann ein langer Umweg sein. Prüfe diesen Abschnitt auf der Karte, bevor du die Tour übernimmst.',
+  'tours.conversion.mergeFull':
+    'Mehr Strecken passen nicht: Durch mehr Kontrollpunkte lässt sich eine Tour nicht planen.',
 };
 
 export default tours;

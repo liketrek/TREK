@@ -1558,5 +1558,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGaps': 'Vuoti colmati',
   'tours.conversion.adoptHintMerged':
     "Pianifica una nuova escursione attraverso tutte le tracce; le importazioni restano com'erano.",
+  'tours.conversion.mergeGap': 'Vuoto di {distance} prima di questa traccia',
+  'tours.conversion.mergeGapLarge':
+    "Vuoto lungo di {distance} tra {from} e {to}. Il router lo colma con le strade che trova, e può diventare una lunga deviazione. Controlla quel tratto sulla mappa prima di adottare l'escursione.",
+  'tours.conversion.mergeFull':
+    "Non entrano altre tracce: un'escursione non può essere pianificata con più punti di controllo.",
 };
 export default tours;

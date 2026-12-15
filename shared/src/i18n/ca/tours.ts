@@ -1546,5 +1546,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGaps': 'Buits tancats',
   'tours.conversion.adoptHintMerged':
     'Planifica una excursió nova per totes les traces; les importacions es queden tal com són.',
+  'tours.conversion.mergeGap': 'Buit de {distance} abans d’aquesta traça',
+  'tours.conversion.mergeGapLarge':
+    "Buit llarg de {distance} entre {from} i {to}. L'enrutador l'omple pels camins que troba, i això pot ser una gran volta. Revisa aquest tram al mapa abans d'adoptar l'excursió.",
+  'tours.conversion.mergeFull': 'No hi caben més traces: una excursió no es pot planificar amb més punts de control.',
 };
 export default tours;

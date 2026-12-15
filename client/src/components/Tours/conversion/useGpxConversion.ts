@@ -6,8 +6,14 @@ import { routeBikeTour, routeRun, routeWalkingTour } from '../planner/tourRoutin
 import { paddleFieldsOf } from '../planner/usePaddleFields';
 import type { TourPlannerController } from '../planner/useTourPlanner';
 import { skiChoiceOf } from '../ski/skiChoice';
-import { compareRoutes, deriveControlPoints, type RouteComparison, type TrackPoint } from './gpxConversion';
-import { mergedControlPoints, mergedName, mergedTrack, type TrackPiece } from './mergeTracks';
+import {
+  compareRoutes,
+  CONTROL_POINTS_MAX,
+  deriveControlPoints,
+  type RouteComparison,
+  type TrackPoint,
+} from './gpxConversion';
+import { controlPointBudget, mergedControlPoints, mergedName, mergedTrack, type TrackPiece } from './mergeTracks';
 import { useMergePieces, type MergeSource } from './useMergePieces';
 
 /** The grade a planned version routes with when the import carries none: the paths a T3 walk may take. */
@@ -39,6 +45,16 @@ const IDLE: ConversionState = {
   error: null,
   routedDifficulty: null,
 };
+
+/**
+ * The control points to route through, within the tour's budget, and the
+ * track the route is compared with: the import's own, or every piece's joined.
+ */
+function planOf(pieces: readonly TrackPiece[] | null, track: readonly TrackPoint[], budget: number) {
+  return pieces
+    ? { points: mergedControlPoints(pieces, budget), compared: mergedTrack(pieces) }
+    : { points: deriveControlPoints(track, { maxPoints: Math.min(CONTROL_POINTS_MAX, budget) }), compared: [...track] };
+}
 
 /**
  * What a draft planned from imports starts as: the one import's own name and
@@ -91,7 +107,8 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
     setState(IDLE);
   }, []);
   // Several imports planned as one tour; a drawn tour (paddle, ski) joins none, its gaps would be straight lines.
-  const merge = useMergePieces({ tour, track: trackPoints }, drawn ? undefined : source, cancel);
+  const budget = controlPointBudget(tour?.tour_type);
+  const merge = useMergePieces({ tour, track: trackPoints }, drawn ? undefined : source, cancel, budget);
 
   const analyze = useCallback(async () => {
     if (!tour || !trackPoints) return;
@@ -99,8 +116,7 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
     const controller = new AbortController();
     abort.current = controller;
     const pieces = merge.merging ? merge.pieces : null;
-    const points = pieces ? mergedControlPoints(pieces) : deriveControlPoints(trackPoints);
-    const compared = pieces ? mergedTrack(pieces) : trackPoints;
+    const { points, compared } = planOf(pieces, trackPoints, budget);
     const base = { ...IDLE, placeId: tour.place_id, points };
     if (points.length < 2) {
       setState({ ...base, status: 'failed', error: 'track' });
@@ -145,7 +161,7 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
       comparison: compareRoutes(compared, suggestion),
       routedDifficulty,
     });
-  }, [bikeProfile, difficulty, drawn, merge.merging, merge.pieces, runProfile, tour, trackPoints]);
+  }, [bikeProfile, budget, difficulty, drawn, merge.merging, merge.pieces, runProfile, tour, trackPoints]);
 
   const { startDerivedTour } = planner;
   /**

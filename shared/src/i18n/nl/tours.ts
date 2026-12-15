@@ -1550,5 +1550,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Tracks', // same-as-en
   'tours.conversion.mergeGaps': 'Gesloten gaten',
   'tours.conversion.adoptHintMerged': 'Plant een nieuwe tocht door alle tracks; de imports blijven zoals ze zijn.',
+  'tours.conversion.mergeGap': 'Gat van {distance} vóór deze track',
+  'tours.conversion.mergeGapLarge':
+    'Lang gat van {distance} tussen {from} en {to}. De router vult het met de wegen die hij vindt, en dat kan een lange omweg zijn. Bekijk dat stuk op de kaart voordat je de tocht overneemt.',
+  'tours.conversion.mergeFull':
+    'Er passen geen tracks meer bij: een tocht kan niet door meer controlepunten worden gepland.',
 };
 export default tours;

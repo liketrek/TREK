@@ -1,12 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import type { TrackPoint } from './gpxConversion';
 import {
+  cityWalkCreateRequestSchema,
+  hikeCreateRequestSchema,
+  paddleTourCreateRequestSchema,
+  skiTourCreateRequestSchema,
+  tourPlanCreateRequestSchema,
+} from '@trek/shared';
+import { describe, expect, it } from 'vitest';
+import type { ZodTypeAny } from 'zod';
+import { CONTROL_POINTS_MAX, type TrackPoint } from './gpxConversion';
+import {
+  controlPointBudget,
   gapsBetween,
-  mergeFrame,
+  LARGE_GAP_M,
+  largeGaps,
+  maxPiecesFor,
   mergedControlPoints,
   mergedTrack,
+  mergeFrame,
   pieceTrack,
   shouldReverse,
+  splitBudget,
   withPieceMoved,
   type TrackPiece,
 } from './mergeTracks';
@@ -92,5 +105,65 @@ describe('mergeTracks', () => {
     expect(mergeFrame([piece(1, east), piece(2, firstLeg), piece(3, secondLeg)])?.key).not.toBe(frame?.key);
     expect(mergeFrame([piece(1, firstLeg)])).toBeNull();
     expect(mergeFrame([piece(1, []), piece(2, [])])).toBeNull();
+  });
+
+  /** Whether a schema calls this many points too many, whatever else of the request it refuses. */
+  function tooMany(schema: ZodTypeAny, field: string, extra: Record<string, unknown>, count: number): boolean {
+    const points = Array.from({ length: count }, (_, i) => ({ lat: 47 + i / 1000, lng: 11, name: `Point ${i}` }));
+    const result = schema.safeParse({ ...extra, [field]: points });
+    return !result.success && result.error.issues.some((issue) => issue.path[0] === field && issue.code === 'too_big');
+  }
+
+  it.each([
+    ['hike', hikeCreateRequestSchema, 'waypoints', { name: 'Hike' }],
+    ['bike', tourPlanCreateRequestSchema, 'waypoints', { name: 'Ride', activity: 'bike' }],
+    ['run', tourPlanCreateRequestSchema, 'waypoints', { name: 'Run', activity: 'run' }],
+    ['walk', cityWalkCreateRequestSchema, 'stations', { name: 'Walk' }],
+    ['kayak', paddleTourCreateRequestSchema, 'waypoints', { name: 'River', water_context: 'river' }],
+    ['ski', skiTourCreateRequestSchema, 'waypoints', { name: 'Ski', discipline: 'touring' }],
+  ] as const)(
+    "MRG-30: plans a merged %s through no more points than the type's own schema takes",
+    (type, schema, field, extra) => {
+      const budget = controlPointBudget(type);
+      expect(tooMany(schema, field, extra, budget)).toBe(false);
+      expect(tooMany(schema, field, extra, budget + 1)).toBe(true);
+    }
+  );
+
+  it('MRG-34: keeps what one import gets for a type without a cap', () => {
+    expect(controlPointBudget('horse')).toBe(CONTROL_POINTS_MAX);
+    expect(controlPointBudget(null)).toBe(CONTROL_POINTS_MAX);
+    expect(controlPointBudget('toString')).toBe(CONTROL_POINTS_MAX);
+    expect(maxPiecesFor(25)).toBe(12);
+  });
+
+  it('MRG-31: splits one budget by length, two points each at least, adding up to the budget', () => {
+    const [long, middle, short] = splitBudget([9000, 3000, 1000], 25) ?? [];
+    expect(long + middle + short).toBe(25);
+    expect(long).toBeGreaterThan(middle);
+    expect(middle).toBeGreaterThan(short);
+    expect(short).toBeGreaterThanOrEqual(2);
+    expect(splitBudget([0, 0], 7)?.reduce((sum, share) => sum + share, 0)).toBe(7);
+    expect(splitBudget([1000, 1000, 1000], 5)).toBeNull();
+    expect(splitBudget([], 25)).toBeNull();
+  });
+
+  it('MRG-32: keeps five long pieces within one budget, each still from its start to its end', () => {
+    const pieces = [0, 1, 2, 3, 4].map((n) => piece(n + 1, northFrom(47 + (n * 21) / 111.2, 20, 11 + n * 0.01)));
+    const points = mergedControlPoints(pieces, 25);
+    expect(points.length).toBeLessThanOrEqual(25);
+    for (const own of pieces.map(pieceTrack)) {
+      expect(points).toContainEqual({ lat: own[0].lat, lng: own[0].lng });
+      expect(points).toContainEqual({ lat: own[own.length - 1].lat, lng: own[own.length - 1].lng });
+    }
+    expect(mergedControlPoints(pieces, 9)).toEqual([]);
+  });
+
+  it('MRG-33: flags the gaps longer than the limit, longest first, by the piece they lead into', () => {
+    expect(largeGaps([300, LARGE_GAP_M + 500, LARGE_GAP_M, 2500])).toEqual([
+      { before: 4, metres: 2500 },
+      { before: 2, metres: LARGE_GAP_M + 500 },
+    ]);
+    expect(largeGaps([])).toEqual([]);
   });
 });

@@ -1471,5 +1471,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': '트랙',
   'tours.conversion.mergeGaps': '이어진 빈 구간',
   'tours.conversion.adoptHintMerged': '모든 트랙을 지나는 새 투어를 계획합니다. 가져온 항목은 그대로 유지됩니다.',
+  'tours.conversion.mergeGap': '이 트랙 앞 {distance} 빈 구간',
+  'tours.conversion.mergeGapLarge':
+    '{from}와(과) {to} 사이에 {distance}의 긴 빈 구간이 있습니다. 경로 탐색기가 찾은 길로 채우므로 먼 우회가 될 수 있습니다. 투어를 채택하기 전에 지도에서 그 구간을 확인하세요.',
+  'tours.conversion.mergeFull':
+    '더 이상 트랙을 추가할 수 없습니다. 하나의 투어는 이보다 많은 제어 지점으로 계획할 수 없습니다.',
 };
 export default tours;

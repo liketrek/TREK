@@ -1575,5 +1575,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGaps': 'Écarts comblés',
   'tours.conversion.adoptHintMerged':
     'Planifie une nouvelle sortie passant par toutes les traces ; les imports restent tels quels.',
+  'tours.conversion.mergeGap': 'Écart de {distance} avant cette trace',
+  'tours.conversion.mergeGapLarge':
+    "Long écart de {distance} entre {from} et {to}. Le calcul d'itinéraire le comble par les chemins qu'il trouve, ce qui peut faire un long détour. Vérifiez ce tronçon sur la carte avant d'adopter la sortie.",
+  'tours.conversion.mergeFull':
+    'Aucune autre trace ne tient : une sortie ne peut pas être planifiée par plus de points de contrôle.',
 };
 export default tours;

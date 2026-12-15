@@ -1587,5 +1587,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Ślady',
   'tours.conversion.mergeGaps': 'Połączone przerwy',
   'tours.conversion.adoptHintMerged': 'Planuje nową wycieczkę przez wszystkie ślady; importy pozostają bez zmian.',
+  'tours.conversion.mergeGap': 'Przerwa {distance} przed tym śladem',
+  'tours.conversion.mergeGapLarge':
+    'Długa przerwa {distance} między {from} a {to}. Router wypełnia ją drogami, które znajdzie, co może oznaczać długi objazd. Sprawdź ten odcinek na mapie, zanim przyjmiesz wycieczkę.',
+  'tours.conversion.mergeFull':
+    'Więcej śladów się nie zmieści: wycieczki nie da się zaplanować przez więcej punktów kontrolnych.',
 };
 export default tours;

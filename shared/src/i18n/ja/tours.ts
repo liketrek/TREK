@@ -1478,5 +1478,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGaps': 'つないだ隙間',
   'tours.conversion.adoptHintMerged':
     'すべてのトラックを通る新しいツアーを計画します。インポートしたものはそのまま残ります。',
+  'tours.conversion.mergeGap': 'このトラックの前に {distance} の隙間',
+  'tours.conversion.mergeGapLarge':
+    '{from} と {to} の間に {distance} の長い隙間があります。ルーターは見つかった道で埋めるため、大きな遠回りになることがあります。ツアーを採用する前に、その区間を地図で確認してください。',
+  'tours.conversion.mergeFull': 'これ以上トラックを追加できません。1つのツアーはこれ以上の制御点では計画できません。',
 };
 export default tours;

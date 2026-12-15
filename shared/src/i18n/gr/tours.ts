@@ -1575,5 +1575,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'Ίχνη',
   'tours.conversion.mergeGaps': 'Κενά που έκλεισαν',
   'tours.conversion.adoptHintMerged': 'Σχεδιάζει μια νέα εκδρομή μέσα από όλα τα ίχνη· οι εισαγωγές μένουν ως έχουν.',
+  'tours.conversion.mergeGap': 'Κενό {distance} πριν από αυτό το ίχνος',
+  'tours.conversion.mergeGapLarge':
+    'Μεγάλο κενό {distance} ανάμεσα σε {from} και {to}. Η δρομολόγηση το καλύπτει από όποιους δρόμους βρει, κάτι που μπορεί να σημαίνει μεγάλη παράκαμψη. Ελέγξτε αυτό το τμήμα στον χάρτη πριν υιοθετήσετε την εκδρομή.',
+  'tours.conversion.mergeFull':
+    'Δεν χωρούν άλλα ίχνη: μια εκδρομή δεν μπορεί να σχεδιαστεί μέσα από περισσότερα σημεία ελέγχου.',
 };
 export default tours;

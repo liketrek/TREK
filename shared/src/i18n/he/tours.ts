@@ -1521,6 +1521,10 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': 'מסלולים',
   'tours.conversion.mergeGaps': 'פערים שנסגרו',
   'tours.conversion.adoptHintMerged': 'תכנון מסלול חדש דרך כל המסלולים; המסלולים שיובאו נשארים כפי שהם.',
+  'tours.conversion.mergeGap': 'פער של {distance} לפני מסלול זה',
+  'tours.conversion.mergeGapLarge':
+    'פער ארוך של {distance} בין {from} ל-{to}. מנוע הניווט ממלא אותו בדרכים שהוא מוצא, וזה עלול להיות עיקוף ארוך. בדקו את הקטע הזה במפה לפני שאתם מאמצים את המסלול.',
+  'tours.conversion.mergeFull': 'אין מקום למסלולים נוספים: אי אפשר לתכנן מסלול אחד דרך יותר נקודות בקרה.',
 };
 
 export default tours;

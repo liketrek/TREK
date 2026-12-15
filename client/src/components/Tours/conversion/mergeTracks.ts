@@ -1,13 +1,70 @@
-import { deriveControlPoints, lineLengthMeters, type ControlPointOptions, type TrackPoint } from './gpxConversion';
+import { CITY_WALK_MAX_STATIONS, HIKE_MAX_WAYPOINTS, MAX_PADDLE_ROUTE_LEGS, MAX_SKI_ROUTE_LEGS } from '@trek/shared';
+import { CONTROL_POINTS_MAX, deriveControlPoints, lineLengthMeters, type TrackPoint } from './gpxConversion';
 
 /**
- * Several imported tracks planned as one tour. Each piece keeps the control
- * points its own track needs, and they are joined end to start: the last point
- * of a piece and the first of the next are both control points, so the router
- * closes the gap between two pieces the way it routes any other leg. Nothing
- * here claims the gaps were ridden; they are measured so the card can say how
- * far was filled in.
+ * Several imported tracks planned as one tour. The pieces share the control
+ * points one tour may have, each its share by length, and they are joined end
+ * to start: the last point of a piece and the first of the next are both
+ * control points, so the router closes the gap between two pieces the way it
+ * routes any other leg. Nothing here claims the gaps were ridden; they are
+ * measured so the card can say how far was filled in, and flag a long one.
  */
+
+/**
+ * The waypoint cap each tour type already has in the shared schemas, start and
+ * end included: a hike's points (`hikeWaypointsSchema`), which a bike tour's
+ * and a run's plan uses too (`tourPlanCreateRequestSchema`), a city walk's
+ * stations, and one more point than a paddle or ski tour's legs. A horse tour
+ * has none.
+ */
+const WAYPOINT_CAPS: Readonly<Record<string, number>> = {
+  hike: HIKE_MAX_WAYPOINTS,
+  bike: HIKE_MAX_WAYPOINTS,
+  run: HIKE_MAX_WAYPOINTS,
+  walk: CITY_WALK_MAX_STATIONS,
+  kayak: MAX_PADDLE_ROUTE_LEGS + 1,
+  ski: MAX_SKI_ROUTE_LEGS + 1,
+};
+
+/**
+ * The control points a whole merged tour of this type may be planned through,
+ * shared by its pieces: its type's cap; a type without one keeps what one
+ * import gets.
+ */
+export function controlPointBudget(tourType: string | null | undefined): number {
+  return tourType != null && Object.prototype.hasOwnProperty.call(WAYPOINT_CAPS, tourType)
+    ? WAYPOINT_CAPS[tourType]
+    : CONTROL_POINTS_MAX;
+}
+
+/** Every piece needs its start and its end. */
+const POINTS_PER_PIECE_MIN = 2;
+
+/** The most pieces one budget takes: each needs its start and its end. */
+export function maxPiecesFor(budget: number): number {
+  return Math.floor(budget / POINTS_PER_PIECE_MIN);
+}
+
+/**
+ * The budget split between pieces by their length: each its start and end,
+ * the rest by largest remainder of its share, so the parts always add up to
+ * the budget. Null where the budget cannot give every piece two points.
+ */
+export function splitBudget(lengthsM: readonly number[], budget: number): number[] | null {
+  const n = lengthsM.length;
+  if (n === 0 || budget < n * POINTS_PER_PIECE_MIN) return null;
+  const spare = budget - n * POINTS_PER_PIECE_MIN;
+  const total = lengthsM.reduce((sum, length) => sum + Math.max(0, length), 0);
+  const exact = lengthsM.map((length) => (total > 0 ? (Math.max(0, length) / total) * spare : spare / n));
+  const parts = exact.map(Math.floor);
+  const order = exact
+    .map((value, index) => ({ index, rest: value - Math.floor(value) }))
+    .sort((a, b) => b.rest - a.rest || a.index - b.index);
+  for (let left = spare - parts.reduce((sum, part) => sum + part, 0), k = 0; left > 0; left -= 1, k += 1) {
+    parts[order[k % n].index] += 1;
+  }
+  return parts.map((part) => part + POINTS_PER_PIECE_MIN);
+}
 
 /** One imported track in the order it is planned in, run backwards where `reversed`. */
 export interface TrackPiece {
@@ -63,18 +120,38 @@ export function gapsBetween(pieces: readonly TrackPiece[]): number[] {
   return gaps;
 }
 
+/**
+ * A gap longer than this, in metres, is flagged before the merge is adopted:
+ * the router bridges it on whatever ways it finds, and a missing piece of track
+ * then comes back as a long detour on roads.
+ */
+export const LARGE_GAP_M = 1_000;
+
+/** The gaps worth a look, by the piece they lead into (its place in the order), longest first. */
+export function largeGaps(gapsM: readonly number[]): { before: number; metres: number }[] {
+  return gapsM
+    .map((metres, index) => ({ before: index + 1, metres }))
+    .filter((gap) => gap.metres > LARGE_GAP_M)
+    .sort((a, b) => b.metres - a.metres);
+}
+
 /** Closer than this, in metres, the end of a piece and the start of the next are one point. */
 const SAME_POINT_M = 1;
 
 /**
- * The control points of every piece, joined in order. A piece too short to
- * plan from makes the whole set empty, as one track too short does, so the
- * caller says so rather than planning a tour that leaves a piece out.
+ * The control points of every piece, joined in order, within one budget for
+ * the whole tour (`controlPointBudget`), split by length. A piece too short to
+ * plan from, or more pieces than the budget gives two points each, make the
+ * whole set empty, as one track too short does, so the caller says so rather
+ * than planning a tour that leaves a piece out.
  */
-export function mergedControlPoints(pieces: readonly TrackPiece[], options?: ControlPointOptions): TrackPoint[] {
+export function mergedControlPoints(pieces: readonly TrackPiece[], budget = CONTROL_POINTS_MAX): TrackPoint[] {
+  const tracks = pieces.map(pieceTrack);
+  const shares = splitBudget(tracks.map(lineLengthMeters), budget);
+  if (!shares) return [];
   const joined: TrackPoint[] = [];
-  for (const piece of pieces) {
-    const points = deriveControlPoints(pieceTrack(piece), options);
+  for (const [index, track] of tracks.entries()) {
+    const points = deriveControlPoints(track, { maxPoints: shares[index] });
     if (points.length < 2) return [];
     const end = last(joined);
     const start = points[0];

@@ -1404,5 +1404,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergePieces': '軌跡',
   'tours.conversion.mergeGaps': '已補上的空隙',
   'tours.conversion.adoptHintMerged': '規劃一個經過所有軌跡的新遊程；匯入的內容會保持原樣。',
+  'tours.conversion.mergeGap': '此軌跡前有 {distance} 空隙',
+  'tours.conversion.mergeGapLarge':
+    '{from} 與 {to} 之間有 {distance} 的較長空隙。路線規劃會用它找到的道路補上，可能繞很遠的路。採用這個遊程前，請在地圖上檢查這一段。',
+  'tours.conversion.mergeFull': '無法再加入軌跡：一個遊程無法經過更多控制點來規劃。',
 };
 export default tours;

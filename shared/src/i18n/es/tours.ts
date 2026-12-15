@@ -1541,5 +1541,9 @@ const tours: TranslationStrings = {
   'tours.conversion.mergeGaps': 'Huecos cerrados',
   'tours.conversion.adoptHintMerged':
     'Planifica una excursión nueva por todos los tracks; las importaciones se quedan como están.',
+  'tours.conversion.mergeGap': 'Hueco de {distance} antes de este track',
+  'tours.conversion.mergeGapLarge':
+    'Hueco largo de {distance} entre {from} y {to}. El enrutador lo rellena por los caminos que encuentre, lo que puede suponer un gran rodeo. Revisa ese tramo en el mapa antes de adoptar la excursión.',
+  'tours.conversion.mergeFull': 'No caben más tracks: una excursión no se puede planificar con más puntos de control.',
 };
 export default tours;
