@@ -337,7 +337,9 @@ body.trek-ui {
 [data-form-factor="phone"] .trek-muted { color: var(--m-muted, var(--text-muted)); }
 
 /* A filling surface owns its own scrolling: the host will not scroll for it, and
-   a height report is discarded. Anchor the body and scroll the content. */
+   a height report is discarded. Anchor the body and scroll the content. The root
+   needs a height too, or the body's 100% resolves against its content. */
+html[data-fill] { height: 100%; }
 [data-fill] .trek-ui, [data-fill] body.trek-ui { height: 100%; overflow: hidden; }
 [data-fill] .trek-scroll {
   height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;

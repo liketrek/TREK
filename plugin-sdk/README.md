@@ -76,6 +76,18 @@ const data = await trek.invoke('/status')   // calls your own route, host-proxie
 trek.notify('success', 'Saved')
 ```
 
+### Scroll a frame that fills the surface
+
+When the host renders your page or trip tab in fill mode, the kit sets `data-fill` on
+`<html>` and anchors `html` and `body` to the frame's height: the host does not scroll
+for you. Put your content in a `.trek-scroll` element, and give every element between
+`body` and it (typically your mount point) `height: 100%`:
+
+```html
+<style>html[data-fill] #app { height: 100%; }</style>
+<div id="app"><div class="trek-scroll"><!-- your UI --></div></div>
+```
+
 ### Keep UI state for this browser tab
 
 The opaque frame cannot use browser storage directly. The bridge provides
