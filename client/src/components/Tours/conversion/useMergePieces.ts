@@ -70,6 +70,43 @@ function candidatesOf(source: MergeSource | undefined, owner: TourListItem | nul
 }
 
 /**
+ * The pieces as the trip holds them now: an import that left the trip, or is
+ * no import of this kind any more, drops out, and the others take their
+ * current name and track. The import shown is the owner's, as it is shown.
+ */
+function livePieces(stored: readonly TrackPiece[], owner: MergeOwner, source: MergeSource | undefined): TrackPiece[] {
+  const ownerTour = owner.tour;
+  if (!ownerTour || !owner.track || !source) return [];
+  const live: TrackPiece[] = [];
+  for (const piece of stored) {
+    if (piece.placeId === ownerTour.place_id) {
+      live.push({ ...piece, name: ownerTour.name, track: owner.track });
+      continue;
+    }
+    const tour = source.tours.find(
+      (item) =>
+        item.place_id === piece.placeId && item.has_waypoints === false && item.tour_type === ownerTour.tour_type
+    );
+    const track = tour ? source.trackOf(piece.placeId) : null;
+    if (tour && track && track.length >= 2) live.push({ ...piece, name: tour.name, track });
+  }
+  return live;
+}
+
+/**
+ * What an analysis was made of: the pieces in order, their direction and
+ * where each track ends. Another key means the analysis no longer fits.
+ */
+function piecesKey(pieces: readonly TrackPiece[]): string {
+  return pieces
+    .map(({ placeId, reversed, track }) => {
+      const [first, last] = [track[0], track[track.length - 1]];
+      return `${placeId}${reversed ? 'r' : ''}:${track.length}:${first?.lat},${first?.lng}:${last?.lat},${last?.lng}`;
+    })
+    .join('|');
+}
+
+/**
  * Several imports of a trip put together to be planned as one tour, behind
  * the import shown. The pieces are only a choice: nothing is stored, and any
  * change to them (`onChange`) makes an analysis made before stale. `budget`
@@ -85,8 +122,14 @@ export function useMergePieces(
   const [state, setState] = useState<PieceState | null>(null);
   const ownerTour = owner.tour;
   const current = state && ownerTour && state.ownerPlaceId === ownerTour.place_id ? state : null;
-  const pieces = useMemo(() => current?.pieces ?? [], [current]);
-  const merging = pieces.length > 1;
+  // Read anew from the trip on every change to it, so a deleted or changed import never stays in.
+  const ownerTrack = owner.track;
+  const live = useMemo(
+    () => (current ? livePieces(current.pieces, { tour: ownerTour, track: ownerTrack }, source) : []),
+    [current, ownerTour, ownerTrack, source]
+  );
+  const merging = live.length > 1;
+  const pieces = useMemo(() => (merging ? live : []), [live, merging]);
   /** No further piece fits the budget: the import shown counts as one before any joins it. */
   const full = Math.max(pieces.length, 1) >= maxPiecesFor(budget);
 
@@ -155,22 +198,30 @@ export function useMergePieces(
   /** Where the map looks while imports are planned together; null for one import. */
   const frame = useMemo(() => (merging ? mergeFrame(pieces) : null), [merging, pieces]);
 
-  return {
-    /** The import shown, which is always the first piece and never leaves. */
-    ownerPlaceId: ownerTour?.place_id ?? null,
-    pieces: merging ? pieces : [],
-    merging,
-    candidates,
-    budgetSpent,
-    gapsM,
-    largeGaps: large,
-    lines,
-    frame,
-    add,
-    remove,
-    move,
-    flip,
-  };
+  /** What an analysis of these pieces is made of; empty for one import. */
+  const key = useMemo(() => (merging ? piecesKey(pieces) : ''), [merging, pieces]);
+  const ownerPlaceId = ownerTour?.place_id ?? null;
+
+  return useMemo(
+    () => ({
+      /** The import shown, which is always the first piece and never leaves. */
+      ownerPlaceId,
+      pieces,
+      merging,
+      key,
+      candidates,
+      budgetSpent,
+      gapsM,
+      largeGaps: large,
+      lines,
+      frame,
+      add,
+      remove,
+      move,
+      flip,
+    }),
+    [ownerPlaceId, pieces, merging, key, candidates, budgetSpent, gapsM, large, lines, frame, add, remove, move, flip]
+  );
 }
 
 export type MergePieces = ReturnType<typeof useMergePieces>;

@@ -108,14 +108,25 @@ export default function TourConversionSection({ conversion }: { conversion: GpxC
         <StatusLine tone="warning" icon={<AlertTriangle size={13} strokeWidth={2.2} />}>
           {t(conversion.error === 'track' ? 'tours.conversion.failedTrack' : 'tours.conversion.failedRouting')}
         </StatusLine>
-        <button
-          type="button"
-          onClick={() => void conversion.analyze()}
-          className="font-semibold text-content underline"
-          style={fs(12, 'body')}
-        >
-          {t('tours.planner.retry')}
-        </button>
+        {/* Retry, or back to the card before the analysis: there a merged piece the router cannot reach can leave. */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void conversion.analyze()}
+            className="font-semibold text-content underline"
+            style={fs(12, 'body')}
+          >
+            {t('tours.planner.retry')}
+          </button>
+          <button
+            type="button"
+            onClick={conversion.cancel}
+            className="font-semibold text-content-secondary underline"
+            style={fs(12, 'body')}
+          >
+            {t('tours.conversion.discard')}
+          </button>
+        </div>
       </div>
     );
   }

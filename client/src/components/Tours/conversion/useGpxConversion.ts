@@ -13,7 +13,14 @@ import {
   type RouteComparison,
   type TrackPoint,
 } from './gpxConversion';
-import { controlPointBudget, mergedControlPoints, mergedName, mergedTrack, type TrackPiece } from './mergeTracks';
+import {
+  controlPointBudget,
+  mergedControlPoints,
+  mergedName,
+  mergedTrack,
+  recordedKm,
+  type TrackPiece,
+} from './mergeTracks';
 import { useMergePieces, type MergeSource } from './useMergePieces';
 
 /** The grade a planned version routes with when the import carries none: the paths a T3 walk may take. */
@@ -34,6 +41,8 @@ interface ConversionState {
   error: 'track' | 'routing' | null;
   /** The hiking grade the suggestion was routed with; null until it was. */
   routedDifficulty: TourMaxHikingDifficulty | null;
+  /** The merged pieces the analysis was made of (`MergePieces.key`); empty for one import. */
+  mergeKey: string;
 }
 
 const IDLE: ConversionState = {
@@ -44,6 +53,7 @@ const IDLE: ConversionState = {
   comparison: null,
   error: null,
   routedDifficulty: null,
+  mergeKey: '',
 };
 
 /**
@@ -52,8 +62,20 @@ const IDLE: ConversionState = {
  */
 function planOf(pieces: readonly TrackPiece[] | null, track: readonly TrackPoint[], budget: number) {
   return pieces
-    ? { points: mergedControlPoints(pieces, budget), compared: mergedTrack(pieces) }
-    : { points: deriveControlPoints(track, { maxPoints: Math.min(CONTROL_POINTS_MAX, budget) }), compared: [...track] };
+    ? { points: mergedControlPoints(pieces, budget), compared: mergedTrack(pieces), recorded: recordedKm(pieces) }
+    : {
+        points: deriveControlPoints(track, { maxPoints: Math.min(CONTROL_POINTS_MAX, budget) }),
+        compared: [...track],
+        recorded: null,
+      };
+}
+
+/** The type the draft opens as (`adopt`): a paddle, bike, run or ski import as its own type, any other as a hike. */
+function draftTypeOf(paddle: boolean, bikeProfile: unknown, runProfile: unknown, ski: unknown): string {
+  if (paddle) return 'kayak';
+  if (bikeProfile) return 'bike';
+  if (runProfile) return 'run';
+  return ski ? 'ski' : 'hike';
 }
 
 /**
@@ -87,7 +109,6 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
   const tour = planner.mode.type === 'view-gpx' ? (planner.readOnlyGpxTour?.tour ?? null) : null;
   const track = planner.readOnlyGpxAnalysis?.routeCoordinates ?? null;
   const trackPoints = useMemo(() => track?.map(([lat, lng]) => ({ lat, lng })) ?? null, [track]);
-  const current = tour !== null && state.placeId === tour.place_id ? state : IDLE;
   const difficulty = (tour?.max_hiking_difficulty ?? DEFAULT_DIFFICULTY) as TourMaxHikingDifficulty;
   // A paddle import is planned as a paddle tour is: every leg drawn by hand, no router asked.
   const paddle = tour?.tour_type === 'kayak';
@@ -107,8 +128,11 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
     setState(IDLE);
   }, []);
   // Several imports planned as one tour; a drawn tour (paddle, ski) joins none, its gaps would be straight lines.
-  const budget = controlPointBudget(tour?.tour_type);
+  // The budget is the cap of the type the draft opens as: an import of another type (a city walk) opens as a hike.
+  const budget = controlPointBudget(draftTypeOf(paddle, bikeProfile, runProfile, ski));
   const merge = useMergePieces({ tour, track: trackPoints }, drawn ? undefined : source, cancel, budget);
+  // An analysis holds only for the import it was made for and, merged, for the pieces it was made of.
+  const current = tour !== null && state.placeId === tour.place_id && state.mergeKey === merge.key ? state : IDLE;
 
   const analyze = useCallback(async () => {
     if (!tour || !trackPoints) return;
@@ -116,8 +140,8 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
     const controller = new AbortController();
     abort.current = controller;
     const pieces = merge.merging ? merge.pieces : null;
-    const { points, compared } = planOf(pieces, trackPoints, budget);
-    const base = { ...IDLE, placeId: tour.place_id, points };
+    const { points, compared, recorded } = planOf(pieces, trackPoints, budget);
+    const base = { ...IDLE, placeId: tour.place_id, points, mergeKey: merge.key };
     if (points.length < 2) {
       setState({ ...base, status: 'failed', error: 'track' });
       return;
@@ -158,10 +182,11 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
       ...base,
       status: 'ready',
       line: routed.coordinates,
-      comparison: compareRoutes(compared, suggestion),
+      // Merged, the import's length is what was recorded: the gaps are the router's, and shown apart.
+      comparison: { ...compareRoutes(compared, suggestion), ...(recorded === null ? {} : { originalKm: recorded }) },
       routedDifficulty,
     });
-  }, [bikeProfile, budget, difficulty, drawn, merge.merging, merge.pieces, runProfile, tour, trackPoints]);
+  }, [bikeProfile, budget, difficulty, drawn, merge.key, merge.merging, merge.pieces, runProfile, tour, trackPoints]);
 
   const { startDerivedTour } = planner;
   /**
