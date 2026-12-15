@@ -263,3 +263,89 @@ describe('the control point budget', () => {
     expect(screen.queryByRole('button', { name: 'Add Day 13' })).toBeNull();
   });
 });
+
+describe('review follow-ups', () => {
+  /** A straight line north from `fromLat`, `km` long, a point every ~110 m. */
+  function longNorth(fromLat: number, km: number): [number, number][] {
+    const steps = Math.round(km * 9);
+    return Array.from({ length: steps + 1 }, (_, i) => [fromLat + (i * km) / steps / 111.2, 11]);
+  }
+
+  it('MRG-40: plans a merged city walk within the cap of the hike draft it opens as', async () => {
+    const walk = importOf(14, 'Old town', { tour_type: 'walk' });
+    const tracks: Record<number, [number, number][]> = {
+      15: longNorth(47 + 20.2 / 111.2, 20),
+      16: longNorth(47 + 40.4 / 111.2, 20),
+    };
+    const walks: MergeSource = {
+      tours: [walk, importOf(15, 'Harbour', { tour_type: 'walk' }), importOf(16, 'Hills', { tour_type: 'walk' })],
+      trackOf: (placeId) => (tracks[placeId] ? asPoints(tracks[placeId]) : null),
+    };
+    const plan = {
+      ...planner(walk),
+      readOnlyGpxAnalysis: { routeCoordinates: longNorth(47, 20) },
+    } as unknown as TourPlannerController;
+    const { result } = renderHook(() => useGpxConversion(plan, walks));
+    act(() => result.current.merge.add(15));
+    act(() => result.current.merge.add(16));
+    await act(() => result.current.analyze());
+    const asked = routing.route.mock.calls[0][0] as TrackPoint[];
+    expect(asked.length).toBeLessThanOrEqual(25);
+    act(() => {
+      result.current.adopt('new');
+    });
+    const draft = vi.mocked(plan.startDerivedTour).mock.calls[0][0];
+    expect(draft.points.length).toBeLessThanOrEqual(25);
+    expect(draft).not.toHaveProperty('tourType');
+  });
+
+  it('MRG-41: lets a failed merge go back to the list, where the piece the router cannot reach can leave', async () => {
+    routing.route.mockResolvedValue(null);
+    const user = userEvent.setup();
+    render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Add Second day' }));
+    await user.click(screen.getByRole('button', { name: 'Plan an editable version' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    const rows = within(screen.getByTestId('merge-pieces')).getAllByRole('listitem');
+    await user.click(within(rows[1]).getByRole('button', { name: 'Remove track' }));
+    expect(screen.queryByTestId('merge-pieces')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Plan an editable version' })).toBeInTheDocument();
+  });
+
+  it('MRG-42: gives a merge the length of what was recorded, the gaps left out', async () => {
+    const farTrack = northFrom(47 + 7 / 111.2);
+    const far: MergeSource = { ...source, trackOf: (placeId) => (placeId === 15 ? asPoints(farTrack) : null) };
+    const { result } = renderHook(() => useGpxConversion(planner(), far));
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    expect(result.current.comparison?.originalKm).toBeGreaterThan(3.9);
+    expect(result.current.comparison?.originalKm).toBeLessThan(4.1);
+  });
+
+  it('MRG-43: drops an import that left the trip, and the analysis made with it', async () => {
+    const plan = planner();
+    const { result, rerender } = renderHook(({ from }) => useGpxConversion(plan, from), {
+      initialProps: { from: source },
+    });
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    expect(result.current.status).toBe('ready');
+    rerender({ from: { ...source, tours: source.tours.filter((tour) => tour.place_id !== 15) } });
+    expect(result.current.merge.merging).toBe(false);
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('MRG-44: takes an added import with its current name, and keeps the merge the same object while nothing changes', () => {
+    const plan = planner();
+    const { result, rerender } = renderHook(({ from }) => useGpxConversion(plan, from), {
+      initialProps: { from: source },
+    });
+    act(() => result.current.merge.add(15));
+    const merge = result.current.merge;
+    rerender({ from: source });
+    expect(result.current.merge).toBe(merge);
+    const renamed = source.tours.map((tour) => (tour.place_id === 15 ? { ...tour, name: 'Day two' } : tour));
+    rerender({ from: { ...source, tours: renamed } });
+    expect(result.current.merge.pieces.map((piece) => piece.name)).toEqual(['Recorded ridge', 'Day two']);
+  });
+});

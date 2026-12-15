@@ -109,6 +109,11 @@ export function mergedTrack(pieces: readonly TrackPiece[]): TrackPoint[] {
   return pieces.flatMap(pieceTrack);
 }
 
+/** The length of what was recorded, in kilometres: every piece's own track, the gaps between them left out. */
+export function recordedKm(pieces: readonly TrackPiece[]): number {
+  return pieces.reduce((sum, piece) => sum + lineLengthMeters(piece.track), 0) / 1000;
+}
+
 /** The straight distance, in metres, between the end of each piece and the start of the next. */
 export function gapsBetween(pieces: readonly TrackPiece[]): number[] {
   const gaps: number[] = [];
