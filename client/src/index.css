@@ -1759,6 +1759,17 @@ html.dark .collab-note-md a, html.dark .collab-note-md-full a,
 
 /* Day-plan header ⋯ overflow menu — reveal on row hover (pointer devices). */
 .dp-day-header-content { padding-right: 36px; }
+.dp-day-cost {
+  float: inline-end;
+  max-width: 48%;
+  margin-inline-start: 6px;
+  overflow-wrap: anywhere;
+  text-align: end;
+  font-size: calc(12px * var(--fs-scale-caption, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
 .dp-day-actions button {
   color: var(--text-secondary);
   transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;

@@ -414,12 +414,10 @@ export default function TripPlannerPage(): React.ReactElement | null {
         position: 'fixed', top: 'var(--nav-h)', left: 0, right: 0, zIndex: 40,
         display: 'flex', alignItems: 'center',
         padding: '0 8px',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
         height: 44,
         overflow: 'hidden',
       }}>
-        <div style={{ width: '100%', minWidth: 0, overflowX: 'auto', display: 'flex', justifyContent: 'center' }}>
+        <div style={{ width: '100%', minWidth: 0, overflowX: 'auto', display: 'flex', justifyContent: 'safe center' }}>
         <SlidingTabs
           tabs={TRIP_TABS.map(tab => ({
             id: tab.id,
@@ -550,9 +548,7 @@ export default function TripPlannerPage(): React.ReactElement | null {
 
               <div id="trip-itinerary-panel" inert={leftCollapsed} style={{
                 width: leftCollapsed ? 0 : leftWidth, height: '100%',
-                background: 'var(--sidebar-bg)',
-                backdropFilter: 'blur(24px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                background: 'var(--bg-card)',
                 boxShadow: leftCollapsed ? 'none' : 'var(--sidebar-shadow)',
                 borderRadius: 16,
                 overflow: 'hidden', display: 'flex', flexDirection: 'column',
@@ -643,9 +639,7 @@ export default function TripPlannerPage(): React.ReactElement | null {
 
               <div id="trip-places-panel" inert={rightCollapsed} style={{
                 width: rightCollapsed ? 0 : rightWidth, height: '100%',
-                background: 'var(--sidebar-bg)',
-                backdropFilter: 'blur(24px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                background: 'var(--bg-card)',
                 boxShadow: rightCollapsed ? 'none' : 'var(--sidebar-shadow)',
                 borderRadius: 16,
                 overflow: 'hidden', display: 'flex', flexDirection: 'column',

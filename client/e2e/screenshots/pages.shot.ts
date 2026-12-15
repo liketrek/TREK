@@ -1,7 +1,9 @@
 import { test, clearNotices, loadSeed, expect } from './shot'
 import { stubSeasonalClimate } from './seasonalClimate'
+import { setThemeViaSettings } from '../helpers'
 
 test.beforeEach(async ({ page }, testInfo) => {
+  if (['dashboard', 'trip planner'].includes(testInfo.title)) await setThemeViaSettings(page, 'light')
   if (testInfo.title.includes('trip list failure and retry') || testInfo.title.includes('trip list delayed loading')) return
   await page.goto('/dashboard')
   await clearNotices(page)

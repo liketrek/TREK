@@ -1504,6 +1504,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                     />
                   ) : (<>
                     <div style={{ minWidth: 0, width: '100%' }}>
+                      {cost && <span className="dp-day-cost">{cost}</span>}
                       <span style={{ display: '-webkit-box', minWidth: 0, fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, lineHeight: 1.25 }}>
                         {day.title || t('dayplan.dayN', { n: index + 1 })}
                       </span>
@@ -1557,11 +1558,6 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                         ))
                       })()}
                     </div>
-                    {cost && (
-                      <div style={{ marginTop: 2 }}>
-                        <span className="text-[#059669]" style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))' }}>{cost}</span>
-                      </div>
-                    )}
                   </>
                   )}
                 </div>

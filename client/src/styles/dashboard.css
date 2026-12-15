@@ -249,14 +249,7 @@
 .trek-dash .hero-trip:hover img.bg { transform: scale(1.04); }
 .trek-dash .hero-trip .scrim {
   position: absolute; inset: 0; z-index: 1;
-  background:
-    linear-gradient(180deg, oklch(0 0 0 / .35) 0%, oklch(0 0 0 / 0) 28%, oklch(0 0 0 / 0) 55%, oklch(0 0 0 / .45) 100%),
-    linear-gradient(90deg, oklch(0 0 0 / .25) 0%, oklch(0 0 0 / 0) 55%);
-}
-.dark .trek-dash .hero-trip .scrim {
-  background:
-    linear-gradient(180deg, oklch(0 0 0 / .24) 0%, oklch(0 0 0 / 0) 28%, oklch(0 0 0 / 0) 55%, oklch(0 0 0 / .42) 100%),
-    linear-gradient(90deg, oklch(0 0 0 / .18) 0%, oklch(0 0 0 / 0) 55%);
+  background: linear-gradient(180deg, rgb(4 12 24 / .46), transparent 25%, rgb(4 12 24 / .68) 62%, rgb(4 12 24 / .82));
 }
 .trek-dash .hero-content {
   position: absolute; inset: 0; z-index: 2; padding: 24px 24px 20px;
@@ -299,7 +292,7 @@
   opacity: .88; margin-bottom: 16px; font-weight: 500;
 }
 .trek-dash .hero-eyebrow::before { content: ""; width: 28px; height: 1px; background: oklch(1 0 0 / .6); }
-.trek-dash .hero-title { font-size: 80px; font-weight: 600; line-height: 0.9; letter-spacing: -0.045em; margin: 0; text-shadow: 0 1px 12px oklch(0 0 0 / .32), 0 1px 3px oklch(0 0 0 / .4); }
+.trek-dash .hero-title { font-size: clamp(36px, 4.6vw, 64px); font-weight: 600; line-height: 1.04; letter-spacing: -0.04em; margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
 
 /* ----------------- boarding pass ----------------- */
 /* The pass is split into an outer wrapper (left notch) and an inner glass panel
@@ -317,10 +310,7 @@
   transform: translateZ(0);
 }
 .trek-dash .hero-pass-inner {
-  background: linear-gradient(135deg,
-    oklch(0.99 0.006 75 / .75) 0%, oklch(0.985 0.008 70 / .85) 50%, oklch(0.98 0.01 65 / .8) 100%);
-  backdrop-filter: blur(40px) saturate(1.8) brightness(1.1);
-  -webkit-backdrop-filter: blur(40px) saturate(1.8) brightness(1.1);
+  background: var(--bg-card);
   border-radius: 24px; border: 1px solid oklch(0.92 0.008 70 / .35);
   display: grid; grid-template-columns: 1fr 1.5fr 1fr 1fr; align-items: stretch;
   padding: 18px 14px 18px 22px; gap: 0;
@@ -332,7 +322,7 @@
           mask-image: radial-gradient(circle 8px at 100% 50%, transparent 8px, black 8px);
 }
 .dark .trek-dash .hero-pass-inner {
-  background: linear-gradient(135deg, oklch(0.28 0 0 / .8) 0%, oklch(0.25 0 0 / .85) 50%, oklch(0.23 0 0 / .8) 100%);
+  background: var(--bg-card);
   border: 1px solid oklch(1 0 0 / .22);
   box-shadow:
     0 2px 8px -2px oklch(0 0 0 / .3), 0 8px 24px -6px oklch(0 0 0 / .4),
@@ -888,7 +878,7 @@
   .trek-dash .page { padding-left: 24px; padding-right: 24px; grid-template-columns: 1fr; }
   .trek-dash .page-sidebar { position: static; flex-direction: row; flex-wrap: wrap; }
   .trek-dash .page-sidebar .tool { flex: 1 1 300px; }
-  .trek-dash .hero-title { font-size: 72px; }
+  .trek-dash .hero-title { font-size: clamp(32px, 4.6vw, 52px); }
   .trek-dash .trips { grid-template-columns: repeat(2, 1fr); }
   .trek-dash .atlas { grid-template-columns: repeat(2, 1fr); }
 }
@@ -901,7 +891,7 @@
   .trek-dash .hello { font-size: 40px; }
 
   /* Hero — immersive cover, title only (the pass is its own card below) */
-  .trek-dash .hero-trip { height: 340px; margin-bottom: 16px; border-radius: var(--r-xl); }
+  .trek-dash .hero-trip { height: clamp(200px, 54vw, 280px); margin-bottom: 12px; border-radius: var(--r-xl); }
   .trek-dash .dash-hero-skeleton .hero-skeleton-badge { top: 18px; left: 18px; width: 90px; height: 26px; }
   .trek-dash .dash-hero-skeleton .hero-skeleton-title { left: 18px; bottom: 24px; width: 70%; height: 44px; }
   .trek-dash .hero-skeleton-pass { display: none; }
@@ -911,25 +901,27 @@
   .trek-dash .hero-content { padding: 18px; }
   /* the page already opens with the notification/profile strip, trim its top gap */
   .trek-dash .page { padding-top: 4px; }
-  .trek-dash .hero-title { font-size: 48px; }
+  .trek-dash .hero-title { font-size: clamp(28px, 7vw, 42px); }
 
   /* Boarding pass — separate 2×2 glass card under the hero (mockup) */
   .trek-dash .pass-card {
-    display: grid; grid-template-columns: 1fr 1fr;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(100px, auto);
     background: var(--glass-bg);
     backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
     border: 1px solid var(--glass-border); border-radius: 20px; overflow: hidden;
     box-shadow: var(--glass-shadow), var(--glass-highlight);
-    margin-bottom: 22px; cursor: pointer;
+    margin-bottom: 12px; cursor: pointer;
   }
   .trek-dash .pass-card .pass-cell {
-    padding: 14px 12px; gap: 8px; flex: none;
+    padding: 10px 8px; gap: 5px; flex: none;
     border-right: 1px dashed var(--line-2); border-bottom: 1px dashed var(--line-2);
   }
   .trek-dash .pass-card .pass-cell:nth-child(2n) { border-right: 0; }
   .trek-dash .pass-card .pass-cell:nth-last-child(-n+2) { border-bottom: 0; }
   .trek-dash .pass-card .pass-cell + .pass-cell::before { display: none; }
   .trek-dash .pass-card .date-num { font-size: 22px; }
+  .trek-dash .pass-card .date-month { font-size: 11px; letter-spacing: .04em; }
+  .trek-dash .pass-card .date-arrow { width: 16px; margin: 0; }
   /* Buddies + places circles: identical size, ring and overlap */
   .trek-dash .pass-card .buddies-avatars,
   .trek-dash .pass-card .places-preview { display: flex; justify-content: center; align-items: center; }
@@ -945,20 +937,24 @@
   .trek-dash .pass-card .buddy-avatar:first-child,
   .trek-dash .pass-card .place-av:first-child { margin-left: 0; }
 
-  /* Atlas → single row of stat cards. Passport (countries) and distance are
-     hidden on mobile; only Trips total + Days traveled remain. */
-  .trek-dash .atlas { display: grid; grid-template-columns: var(--atlas-template-m, 1fr 1fr); gap: 10px; margin: 0 0 26px; }
-  .trek-dash .atlas-card.passport,
-  .trek-dash .atlas-card:last-child { display: none; }
+  .trek-dash .atlas { display: grid; grid-template-columns: var(--atlas-template-m, 1fr 1fr); gap: 10px; margin: 0 0 18px; }
+  .trek-dash .atlas-card { min-width: 0; padding: 12px 14px; }
+  .trek-dash .atlas-card .label { font-size: 11px; letter-spacing: .08em; }
+  .trek-dash .atlas-card .delta { margin-top: 6px; }
   .trek-dash .atlas .spark { display: none; }
   .trek-dash .atlas-card .value { font-size: 30px; margin-top: 10px; }
 
   /* Trips — stacked header + full-width cards */
-  .trek-dash .sec-head { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 16px; }
+  .trek-dash .sec-head { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 16px; }
   .trek-dash .sec-title { font-size: 24px; }
-  .trek-dash .sec-tools { gap: 8px; }
-  .trek-dash .trip-view-select { flex: 1; }
-  .trek-dash .trip-view-select button { justify-content: center; padding: 8px 5px; }
+  .trek-dash .dashboard-trip-list .sec-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; align-items: center; }
+  .trek-dash .sec-tools { display: contents; }
+  .trek-dash .sec-tools .trip-sort { grid-column: 1 / -1; }
+  .trek-dash .sec-tools .seg[role="tablist"] { grid-column: 1 / 3; }
+  .trek-dash .sec-tools .seg button { min-height: 40px; padding-inline: 4px; overflow-wrap: anywhere; }
+  .trek-dash .sec-tools .tool-action { justify-self: end; grid-column: 3; }
+  .trek-dash .trip-view-select { grid-area: 1 / 2 / 2 / 4; justify-self: end; }
+  .trek-dash .sec-tools .trip-view-select button { flex: none; white-space: nowrap; justify-content: center; padding: 8px; }
   .trek-dash .trip-seasons-heading { align-items: stretch; flex-direction: column; }
   .trek-dash .trip-seasons-heading input { width: min(100%, 360px); }
   .trek-dash .trip-seasons-table { min-width: 820px; }
