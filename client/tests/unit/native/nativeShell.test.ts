@@ -51,7 +51,7 @@ describe('native shell', () => {
   it('FE-NATIVE-SHELL-002: the first screens speak without dashes as punctuation', () => {
     for (const code of ['en', 'de']) {
       const t = translator(code);
-      for (const key of ['native.welcome.lead', 'native.plans.yearlyIs', 'native.provisioning.readySub']) {
+      for (const key of ['native.welcome.lead', 'native.connect.hint', 'native.offline.hint']) {
         expect(t(key)).not.toMatch(/[\u2013\u2014]| - /);
       }
     }
@@ -90,7 +90,6 @@ describe('native shell', () => {
 
   it('FE-NATIVE-SHELL-006: in Arabic and Hebrew the layout mirrors through logical sides only', () => {
     expect(find(":root[dir='rtl'] .back svg")[0]?.body).toMatch(/transform:\s*scaleX\(-1\)/);
-    expect(find(":root[dir='rtl'] .cycle[data-year='true'] .thumb")[0]?.body).toMatch(/translateX\(-100%\)/);
     expect(find('.fld .edge')[0]?.body).toMatch(/inset-inline-end:\s*14px/);
     expect(find('.card')[0]?.body).toMatch(/inset-inline:/);
     expect(css).not.toMatch(

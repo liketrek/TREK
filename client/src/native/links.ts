@@ -14,18 +14,3 @@ export const CLIENT_CERT_DOCS_URL = 'https://github.com/liketrek/TREK/wiki/Nativ
 
 /** The public demo the address screen offers to someone without a server. */
 export const DEMO_SERVER_URL = 'https://demo.liketrek.com';
-
-/** TREK Cloud, for someone who wants a hosted TREK rather than running their own. */
-export const CLOUD_URL = 'https://liketrek.com';
-
-/**
- * The terms an in-app subscription is sold under: Apple's standard licence
- * agreement, which the App Store applies when an app names no own EULA. The
- * store rules ask for it next to the purchase, together with the privacy policy.
- */
-export const STORE_TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-/** Where the App Store and Google Play let someone manage or end a subscription. */
-export const APP_STORE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
-export const PLAY_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions?package=com.liketrek.trek';
-/** Our terms for TREK Cloud (§ 5a covers a purchase in the app), as the app opens them: without the site's sales header. */
-export const CLOUD_TERMS_URL = 'https://liketrek.com/terms?app=1';
