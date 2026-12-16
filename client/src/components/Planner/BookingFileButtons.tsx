@@ -68,7 +68,7 @@ export function BookingFileButtons({ canAttach, uploading, onAttach, linkable, o
                     borderRadius: 8, textAlign: 'start',
                   }}>
                   <FileText size={13} className="text-content-faint" style={{ flexShrink: 0 }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.original_name}</span>
+                  <span className="min-w-0 truncate" title={f.original_name}>{f.original_name}</span>
                 </button>
               ))}
             </div>

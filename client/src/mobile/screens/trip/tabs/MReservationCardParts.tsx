@@ -218,7 +218,7 @@ export function CardFiles({
               <FileText size={16} strokeWidth={1.8} className="shrink-0 text-m-muted" aria-hidden />
               <span
                 dir="auto"
-                className={`min-w-0 font-medium text-m-ink ${detail ? 'truncate text-caption' : '[overflow-wrap:anywhere]'}`}
+                className={`min-w-0 font-medium text-m-ink [overflow-wrap:anywhere] ${detail ? 'text-caption' : ''}`}
               >
                 {file.original_name}
               </span>
