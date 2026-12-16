@@ -43,6 +43,7 @@ const KIND_BY_TITLE: Record<string, NotificationKind> = {
   'notif.flight_landed.title': 'flight',
   'notif.mail_booking_added.title': 'booking',
   'notif.mail_booking_pending.title': 'booking',
+  'notif.gmail_discovery_complete.title': 'booking',
   'notif.mail_ingest_paused.title': 'alert',
   'notif.packing_tagged.title': 'packing',
   'notif.todo_due.title': 'todo',

@@ -1,0 +1,49 @@
+.thinking-block ol {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  block-size: 15rem;
+  overflow: hidden;
+  padding-block-end: 2rem;
+  padding-inline: .75rem;
+  mask-image: linear-gradient(transparent, currentColor 24%, currentColor 86%, transparent);
+}
+
+.thinking-block ol > li {
+  flex: none;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.thinking-block ol > li > div {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.thinking-block ol > li:not(:last-child) { opacity: .7; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .thinking-spinner { animation: thinking-spin 1s linear infinite; }
+  :root:not([data-reduce-motion]) .thinking-block ol > li {
+    animation: thinking-arrive 460ms cubic-bezier(.22,.8,.28,1);
+    transition: opacity 400ms ease;
+  }
+
+  @media (forced-colors: none) {
+    :root:not([data-reduce-motion]) .thinking-label {
+      background: linear-gradient(110deg, var(--text-primary) 36%, var(--text-secondary) 50%, var(--text-primary) 64%) 200% 0 / 200% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: thinking-shimmer 3.6s linear infinite, thinking-phase 320ms ease-out;
+    }
+    .thinking-label:dir(rtl) { animation-direction: reverse, normal; }
+  }
+}
+
+@keyframes thinking-spin { to { transform: rotate(1turn); } }
+@keyframes thinking-shimmer { to { background-position: 0 0; } }
+@keyframes thinking-phase { from { opacity: 0; } }
+@keyframes thinking-arrive {
+  from { grid-template-rows: 0fr; opacity: 0; transform: translateY(2rem); }
+  to { grid-template-rows: 1fr; opacity: 1; transform: none; }
+}

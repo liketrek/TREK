@@ -1,4 +1,12 @@
 import {
+  gmailCallbackSchema,
+  gmailDiscoveryEventSchema,
+  type GmailDiscoveryEvent,
+  gmailConnectSchema,
+  gmailHistoryCreatedSchema,
+  gmailHistoryDiscoverySchema,
+  gmailHistoryPreviewSchema,
+  gmailStatusSchema,
   mailIngestAddressResponseSchema,
   mailIngestAdminStatusResponseSchema,
   mailIngestAdminTestResponseSchema,
@@ -9,7 +17,9 @@ import {
   mailIngestPrefillResponseSchema,
   mailIngestSettingsResponseSchema,
   mailIngestUploadResponseSchema,
+  type gmailHistoryConfirmSchema,
 } from '@trek/shared';
+import type { z } from 'zod';
 import { mailIngestApi, type MailIngestAction } from '../api/mailIngest';
 import { requireOnline } from './onlineOnly';
 
@@ -25,6 +35,47 @@ import { requireOnline } from './onlineOnly';
  * server that answered something else fails here, naming the field.
  */
 export const mailIngestRepo = {
+  async gmailDiscover(onEvent: (event: GmailDiscoveryEvent) => void, signal?: AbortSignal, month?: string, mode?: 'full' | 'gaps' | 'background' | 'stop', discoveryId?: string) {
+    requireOnline();
+    let result: import('@trek/shared').GmailDiscoveryEvent & { type: 'complete' } | undefined;
+    await mailIngestApi.gmailDiscover((value) => {
+      const event = gmailDiscoveryEventSchema.parse(value);
+      if (event.type === 'error') throw new Error('Gmail discovery failed');
+      if (event.type === 'complete') result = event;
+      onEvent(event);
+    }, signal, month, mode, discoveryId);
+    if (!result) throw new Error('Gmail discovery ended before completion');
+    return gmailHistoryDiscoverySchema.parse(result.result);
+  },
+  async gmailHistory(country: string, month: string) {
+    requireOnline();
+    return gmailHistoryPreviewSchema.parse(await mailIngestApi.gmailHistory(country, month));
+  },
+  async gmailConfirm(body: z.infer<typeof gmailHistoryConfirmSchema>) {
+    requireOnline();
+    return gmailHistoryCreatedSchema.parse(await mailIngestApi.gmailConfirm(body));
+  },
+  async gmailStatus() {
+    requireOnline();
+    return gmailStatusSchema.parse(await mailIngestApi.gmailStatus());
+  },
+  async gmailConnect(native = false) {
+    requireOnline();
+    return gmailConnectSchema.parse(await mailIngestApi.gmailConnect(native));
+  },
+  async gmailComplete(params: URLSearchParams) {
+    requireOnline();
+    const body = gmailCallbackSchema.parse(Object.fromEntries(params));
+    return gmailStatusSchema.parse(await mailIngestApi.gmailComplete(body));
+  },
+  async gmailScan() {
+    requireOnline();
+    return gmailStatusSchema.parse(await mailIngestApi.gmailScan());
+  },
+  async gmailDisconnect() {
+    requireOnline();
+    return gmailStatusSchema.parse(await mailIngestApi.gmailDisconnect());
+  },
   async settings() {
     requireOnline();
     return mailIngestSettingsResponseSchema.parse(await mailIngestApi.settings());

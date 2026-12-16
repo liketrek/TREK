@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Inni uczestnicy podróży mogą widzieć wybrane załączniki.',
+  'mailInbox.discover.fileFailure': 'Podróż zapisana. Liczba niezapisanych zdjęć i załączników',
+  'mailInbox.discover.illustration': 'Zdjęcie poglądowe',
+  'mailInbox.discover.title': 'Poprzednie i trwające podróże',
+  'mailInbox.discover.search': 'Synchronizuj',
+  'mailInbox.discover.flights': 'Wyszukiwanie e-maili o lotach',
+  'mailInbox.discover.dates': 'Dopasowywanie dat podróży',
+  'mailInbox.discover.related': 'Wyszukiwanie rezerwacji i rachunków',
+  'mailInbox.discover.review': 'Przygotowywanie podróży do weryfikacji',
+  'mailInbox.discover.checked': 'Sprawdzone e-maile',
+  'mailInbox.discover.matches': 'E-maile o lotach',
+  'mailInbox.discover.truncated': 'Niepełne wyniki. Niektóre e-maile lub rezerwacje zostały pominięte.',
+  'mailInbox.discover.empty': 'Nie znaleziono nowych rezerwacji ani paragonów pasujących do Twoich podróży.',
+  'mailInbox.discover.currency': 'Wybierz wydatki w jednej walucie na podróż.',
   'mailInbox.title': 'Rezerwacje do zatwierdzenia',
   'mailInbox.pendingCount': '{count} rezerwacji czeka na Ciebie',
   'mailInbox.pendingCount.one': '{count} rezerwacja czeka na Ciebie',

@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Mitreisende können die ausgewählten Anhänge möglicherweise sehen.',
+  'mailInbox.discover.fileFailure': 'Reise gespeichert. Nicht gespeicherte Fotos oder Anhänge',
+  'mailInbox.discover.illustration': 'Beispielfoto',
+  'mailInbox.discover.title': 'Vergangene und laufende Reisen',
+  'mailInbox.discover.search': 'Synchronisieren',
+  'mailInbox.discover.flights': 'Flugmails suchen',
+  'mailInbox.discover.dates': 'Reisedaten abgleichen',
+  'mailInbox.discover.related': 'Buchungen und Belege suchen',
+  'mailInbox.discover.review': 'Reisen zur Prüfung vorbereiten',
+  'mailInbox.discover.checked': 'Geprüfte E-Mails',
+  'mailInbox.discover.matches': 'Flugmails',
+  'mailInbox.discover.truncated': 'Suche unvollständig. Einige E-Mails oder Buchungen fehlen.',
+  'mailInbox.discover.empty': 'Keine neuen Buchungen oder Belege für deine Reisen gefunden.',
+  'mailInbox.discover.currency': 'Wähle je Reise Ausgaben in nur einer Währung.',
   'mailInbox.title': 'Offene Buchungen',
   'mailInbox.pendingCount': '{count} Buchungen warten auf dich',
   'mailInbox.pendingCount.one': '{count} Buchung wartet auf dich',

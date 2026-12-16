@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Səfərin digər iştirakçıları seçilmiş qoşmaları görə bilər.',
+  'mailInbox.discover.fileFailure': 'Səfər yadda saxlanıldı. Saxlanılmayan foto və qoşmaların sayı',
+  'mailInbox.discover.illustration': 'Nümunə şəkil',
+  'mailInbox.discover.title': 'Keçmiş və cari səfərlər',
+  'mailInbox.discover.search': 'Sinxronlaşdır',
+  'mailInbox.discover.flights': 'Uçuş məktubları axtarılır',
+  'mailInbox.discover.dates': 'Səfər tarixləri uyğunlaşdırılır',
+  'mailInbox.discover.related': 'Rezervasiyalar və qəbzlər axtarılır',
+  'mailInbox.discover.review': 'Səfərlər yoxlama üçün hazırlanır',
+  'mailInbox.discover.checked': 'Yoxlanmış məktublar',
+  'mailInbox.discover.matches': 'Uçuş məktubları',
+  'mailInbox.discover.truncated': 'Axtarış natamamdır. Bəzi məktublar və ya rezervasiyalar daxil edilmədi.',
+  'mailInbox.discover.empty': 'Səfərlərinizə uyğun yeni rezervasiya və ya qəbz tapılmadı.',
+  'mailInbox.discover.currency': 'Hər səfər üçün bir valyutada xərclər seçin.',
   'mailInbox.title': 'Gözləyən rezervasiyalar',
   'mailInbox.pendingCount': '{count} rezervasiya səni gözləyir',
   'mailInbox.pendingCount.one': '{count} rezervasiya səni gözləyir',

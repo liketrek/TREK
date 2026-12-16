@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Altres participants del viatge poden veure els fitxers adjunts seleccionats.',
+  'mailInbox.discover.fileFailure': 'Viatge desat. Fotos o adjunts que no s’han pogut desar',
+  'mailInbox.discover.illustration': 'Foto il·lustrativa',
+  'mailInbox.discover.title': 'Viatges anteriors i en curs',
+  'mailInbox.discover.search': 'Sincronitza',
+  'mailInbox.discover.flights': 'Cercant correus de vols',
+  'mailInbox.discover.dates': 'Comparant dates de viatge',
+  'mailInbox.discover.related': 'Cercant reserves i rebuts',
+  'mailInbox.discover.review': 'Preparant viatges per revisar',
+  'mailInbox.discover.checked': 'Correus revisats',
+  'mailInbox.discover.matches': 'Correus de vols',
+  'mailInbox.discover.truncated': 'Cerca parcial. Falten alguns correus o reserves.',
+  'mailInbox.discover.empty': 'No s’han trobat reserves ni rebuts nous per als teus viatges.',
+  'mailInbox.discover.currency': 'Tria despeses en una sola moneda per viatge.',
   'mailInbox.title': 'Reserves pendents',
   'mailInbox.pendingCount': '{count} reserves t’esperen',
   'mailInbox.pendingCount.one': '{count} reserva t’espera',

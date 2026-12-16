@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Az út többi résztvevője is láthatja a kijelölt mellékleteket.',
+  'mailInbox.discover.fileFailure': 'Az utazás mentve. A nem mentett fotók és mellékletek száma',
+  'mailInbox.discover.illustration': 'A kép illusztráció',
+  'mailInbox.discover.title': 'Korábbi és folyamatban lévő utazások',
+  'mailInbox.discover.search': 'Szinkronizálás',
+  'mailInbox.discover.flights': 'Repülési e-mailek keresése',
+  'mailInbox.discover.dates': 'Utazási dátumok egyeztetése',
+  'mailInbox.discover.related': 'Foglalások és nyugták keresése',
+  'mailInbox.discover.review': 'Utazások előkészítése ellenőrzésre',
+  'mailInbox.discover.checked': 'Ellenőrzött levelek',
+  'mailInbox.discover.matches': 'Repülési e-mailek',
+  'mailInbox.discover.truncated': 'Részleges keresés. Néhány levél vagy foglalás kimaradt.',
+  'mailInbox.discover.empty': 'Nem találtunk az utazásaidhoz illő új foglalást vagy nyugtát.',
+  'mailInbox.discover.currency': 'Utazásonként egy pénznemben válassz kiadásokat.',
   'mailInbox.title': 'Függőben lévő foglalások',
   'mailInbox.pendingCount': '{count} foglalás vár rád',
   'mailInbox.pendingCount.one': '{count} foglalás vár rád',

@@ -3,6 +3,7 @@ import type { MailIngestPersonRow } from '../../db/repositories/MailIngestCandid
 import type { MailIngestMessagesRepository } from '../../db/repositories/MailIngestMessages.repository';
 import { dbNow } from '../../db/types';
 import { BookingImportService } from '../booking-import/booking-import.service';
+import { UnitOfWork } from '../database/unit-of-work';
 import { MailReadService } from '../llm-parse/mail-read.service';
 import type { MailReadBooking, MailReadTrip, WalkedMail } from '../llm-parse/mail-read.types';
 import { bookingStart, dateOf, normalizeReference, type MailDraft, type TripOption } from './mail-ingest-checks';
@@ -52,13 +53,52 @@ export class MailIngestReadingService {
     private readonly reader: MailReadService,
     private readonly settings: MailIngestSettingsService,
     private readonly trips: MailIngestTripsService,
+    private readonly uow: UnitOfWork,
     @InjectRepository(MailIngestMessages) private readonly messages: MailIngestMessagesRepository,
   ) {}
+
+  walk(raw: Buffer, onHtml?: (html: string) => void): WalkedMail | null {
+    return this.reader.walk(raw, onHtml);
+  }
 
   /** The bookings the machine-readable parts of the mail name. */
   async readMachine(raw: Buffer, mail: WalkedMail, userId: number): Promise<BookingImportPreviewItem[]> {
     const attachments = mail.attachments.map(({ fileName, data }) => ({ fileName, data }));
     return this.bookingImport.readMailBookings(raw, attachments, userId);
+  }
+
+  /**
+   * @txIndependent Reserve before provider network I/O, then independently release unused allowance afterward.
+   * @txStandalone Each reading owns its accounting transactions independently of scan callers.
+   */
+  async readHistoricalExpenses(mail: WalkedMail, userId: number) {
+    const now = new Date();
+    const prefs = await this.settings.prefsOf(userId);
+    if (!prefs.enabled || (await this.aiSkipped(userId, prefs, now))) return { expenses: [], incomplete: true };
+    const allowance = await this.uow.transactional(async () =>
+      this.messages.reserveAiRead(userId, now, await this.settings.aiDailyCap()),
+    );
+    if (allowance === null) return { expenses: [], incomplete: true };
+    const result = await this.reader.readExpenses(mail, userId);
+    if (NOT_SENT.has(result.outcome) || result.transient) await this.messages.releaseAiRead(allowance, userId);
+    return {
+      expenses: result.expenses,
+      incomplete: result.incomplete === true || (result.outcome !== 'ok' && result.outcome !== 'empty'),
+    };
+  }
+
+  async readHistoricalBookings(raw: Buffer, mail: WalkedMail, userId: number) {
+    const machine = await this.readMachine(raw, mail, userId);
+    const prefs = await this.settings.prefsOf(userId);
+    if (!prefs.enabled) return { items: machine, incomplete: true };
+    const result = await this.read({ mail, machine, person: { id: userId }, prefs, trips: [], now: new Date() });
+    return {
+      items: result.drafts.map((draft) => ({
+        ...draft.item,
+        needs_review: draft.item.needs_review || draft.disagrees || draft.uncertainFields.length > 0,
+      })),
+      incomplete: result.transientFailure || (result.emptyReason !== null && result.emptyReason !== 'not_a_booking'),
+    };
   }
 
   /** The dates the mail names: they rank the trips the AI is offered. */
@@ -68,17 +108,27 @@ export class MailIngestReadingService {
     return [...new Set([...read, ...named])];
   }
 
+  /**
+   * @txIndependent Reserve before provider network I/O, then independently release unused allowance afterward.
+   * @txStandalone Each reading owns its accounting transactions independently of scan callers.
+   */
   async read(args: {
     mail: WalkedMail;
     machine: BookingImportPreviewItem[];
-    person: MailIngestPersonRow;
+    person: Pick<MailIngestPersonRow, 'id'>;
     prefs: MailIngestPrefs;
     trips: readonly TripOption[];
     now: Date;
   }): Promise<MailReading> {
     const { mail, person, prefs, trips, now } = args;
     const machine = args.machine.map(withTextReference);
-    const skipped = await this.aiSkipped(person.id, prefs, now);
+    let skipped = await this.aiSkipped(person.id, prefs, now);
+    const allowance = skipped
+      ? null
+      : await this.uow.transactional(async () =>
+          this.messages.reserveAiRead(person.id, now, await this.settings.aiDailyCap()),
+        );
+    if (!skipped && allowance === null) skipped = 'ai_user_cap';
     const refs = trips.map((trip, i) => ({ trip, ref: `t${i + 1}` }));
     const reading = skipped
       ? null
@@ -98,7 +148,8 @@ export class MailIngestReadingService {
     const transient = reading?.transient === true;
     // A request the provider failed in passing does not count against the person's daily limit.
     const aiUsed = reading !== null && !NOT_SENT.has(reading.outcome) && !transient;
-    const read = { aiUsed, documentText, transientFailure: false };
+    if (!aiUsed && allowance !== null) await this.messages.releaseAiRead(allowance, person.id);
+    const read = { aiUsed: false, documentText, transientFailure: false };
 
     if (reading && reading.bookings.length > 0) {
       const tripIdOf = new Map(refs.map(({ trip, ref }) => [ref, trip.id]));

@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Vybrané přílohy mohou vidět i ostatní účastníci cesty.',
+  'mailInbox.discover.fileFailure': 'Cesta uložena. Počet neuložených fotek a příloh',
+  'mailInbox.discover.illustration': 'Ilustrační foto',
+  'mailInbox.discover.title': 'Minulé a probíhající cesty',
+  'mailInbox.discover.search': 'Synchronizovat',
+  'mailInbox.discover.flights': 'Hledání e-mailů o letech',
+  'mailInbox.discover.dates': 'Porovnávání dat cesty',
+  'mailInbox.discover.related': 'Hledání rezervací a účtenek',
+  'mailInbox.discover.review': 'Příprava cest ke kontrole',
+  'mailInbox.discover.checked': 'Zkontrolované e-maily',
+  'mailInbox.discover.matches': 'E-maily o letech',
+  'mailInbox.discover.truncated': 'Neúplné hledání. Některé e-maily nebo rezervace chybí.',
+  'mailInbox.discover.empty': 'K vašim cestám jsme nenašli žádné nové rezervace ani účtenky.',
+  'mailInbox.discover.currency': 'Pro každou cestu vyberte výdaje v jedné měně.',
   'mailInbox.title': 'Rezervace čekající na schválení',
   'mailInbox.pendingCount': '{count} rezervací čeká na tebe',
   'mailInbox.pendingCount.one': '{count} rezervace čeká na tebe',

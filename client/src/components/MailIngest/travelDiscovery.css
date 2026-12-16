@@ -1,0 +1,109 @@
+.travel-sync {
+  overflow-wrap: anywhere;
+  padding-block-start: max(env(safe-area-inset-top), 1rem);
+  padding-block-end: calc(4rem + env(safe-area-inset-bottom));
+}
+
+.sync-postmark {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--accent-on);
+}
+
+.sync-postmark::after {
+  content: '';
+  order: -1;
+  width: 3rem;
+  height: .8rem;
+  border-block-start: 1px dashed currentColor;
+  border-radius: 50%;
+  transform: rotate(-12deg);
+}
+
+.sync-track > li { display: flex; align-items: center; flex: 1; }
+.sync-track > li:last-child { flex: none; }
+.sync-track > li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  margin-inline: .35rem;
+  background: repeating-linear-gradient(90deg, var(--border-primary) 0 4px, transparent 4px 8px);
+}
+.sync-track > li[data-step='done']::after { background: var(--accent); }
+.sync-track > li[data-step='active']::after {
+  background: linear-gradient(90deg, var(--border-primary), var(--accent), var(--border-primary)) 0 0 / 200% 100%;
+}
+.sync-track span {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+}
+.sync-track [data-step='active'] span { background: var(--accent); color: var(--accent-text); }
+.sync-track [data-step='done'] span { background: var(--accent-subtle); color: var(--accent-on); }
+
+.sync-wait { block-size: 15rem; }
+.sync-wait span { height: .375rem; border-radius: .25rem; background: var(--border-primary); }
+.sync-feed > li + li article { border-block-start: 1px solid var(--border-primary); }
+.sync-feed article > .sync-service { width: 4rem; height: 3.25rem; }
+.sync-booking:has(input:checked) { border-color: var(--accent); }
+.sync-booking:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sync-booking:has(input:disabled) { cursor: default; }
+.sync-service {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border-primary);
+  border-radius: .5rem;
+  color: var(--accent-on);
+  background: var(--accent-subtle);
+}
+.sync-service[data-brand] { color-scheme: light; background: Canvas; }
+.sync-ticket .sync-service { width: 100%; height: calc(100% - 1.6rem); border-radius: .45rem .45rem 0 0; }
+.sync-ticket .sync-service svg { width: 2.25rem; height: 2.25rem; }
+.sync-ticket {
+  position: relative;
+  flex: none;
+  width: 4rem;
+  height: 5rem;
+  overflow: hidden;
+  border-radius: .45rem;
+  background: linear-gradient(165deg, var(--accent-subtle), var(--bg-secondary));
+  color: var(--accent-on);
+}
+.sync-mountains { position: absolute; bottom: -.15rem; inset-inline-start: -.65rem; opacity: .38; }
+.sync-plane { position: absolute; top: .55rem; inset-inline-end: .6rem; }
+.sync-destination {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  place-items: center;
+  height: 1.6rem;
+  border-block-start: 1px dashed var(--accent-text);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .sync-activity > li:first-child { animation: sync-arrive .24s ease-out; }
+  :root:not([data-reduce-motion]) .sync-track > li[data-step='active']::after { animation: sync-sweep 1.6s linear infinite; }
+  .sync-track:dir(rtl) > li[data-step='active']::after { animation-direction: reverse; }
+}
+
+.sync-months span { flex: 1; height: .35rem; background: var(--surface-hover); border-radius: .15rem; }
+.sync-months [data-stage='searching'] { background: var(--accent-subtle); }
+.sync-months [data-stage='done'], .sync-months [data-current='true'] { background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .sync-month { animation: sync-arrive .24s ease-out; }
+  :root:not([data-reduce-motion]) .sync-months [data-current='true']:not([data-stage='done']) { animation: sync-pulse .9s ease-in-out infinite alternate; }
+}
+@keyframes sync-pulse { to { opacity: .45; } }
+
+@keyframes sync-sweep { to { background-position: -200% 0; } }
+@keyframes sync-arrive { from { transform: translateY(-.35rem); opacity: .65; } }

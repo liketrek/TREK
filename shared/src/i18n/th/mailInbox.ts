@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'ผู้ร่วมทริปคนอื่นอาจเห็นไฟล์แนบที่เลือก',
+  'mailInbox.discover.fileFailure': 'บันทึกทริปแล้ว จำนวนรูปภาพหรือไฟล์แนบที่บันทึกไม่สำเร็จ',
+  'mailInbox.discover.illustration': 'ภาพประกอบ',
+  'mailInbox.discover.title': 'การเดินทางที่ผ่านมาและที่กำลังดำเนินอยู่',
+  'mailInbox.discover.search': 'ซิงค์',
+  'mailInbox.discover.flights': 'กำลังค้นหาอีเมลเที่ยวบิน',
+  'mailInbox.discover.dates': 'กำลังจับคู่วันที่เดินทาง',
+  'mailInbox.discover.related': 'กำลังค้นหาการจองและใบเสร็จ',
+  'mailInbox.discover.review': 'กำลังเตรียมการเดินทางเพื่อตรวจสอบ',
+  'mailInbox.discover.checked': 'อีเมลที่ตรวจสอบแล้ว',
+  'mailInbox.discover.matches': 'อีเมลเที่ยวบิน',
+  'mailInbox.discover.truncated': 'ตรวจสอบได้บางส่วน อีเมลหรือการจองบางรายการไม่ถูกรวมไว้',
+  'mailInbox.discover.empty': 'ไม่พบการจองหรือใบเสร็จใหม่ที่ตรงกับการเดินทางของคุณ',
+  'mailInbox.discover.currency': 'เลือกค่าใช้จ่ายสกุลเดียวกันต่อการเดินทางหนึ่งครั้ง',
   'mailInbox.title': 'การจองที่รอดำเนินการ',
   'mailInbox.pendingCount': 'มี {count} การจองรอให้คุณตรวจสอบ',
   'mailInbox.empty': 'ไม่มีรายการที่รออยู่',

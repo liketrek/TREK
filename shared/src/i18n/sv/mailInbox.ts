@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Andra resenärer på resan kan se de valda bilagorna.',
+  'mailInbox.discover.fileFailure': 'Resan har sparats. Antal foton eller bilagor som inte kunde sparas',
+  'mailInbox.discover.illustration': 'Exempelbild',
+  'mailInbox.discover.title': 'Tidigare och pågående resor',
+  'mailInbox.discover.search': 'Synkronisera',
+  'mailInbox.discover.flights': 'Söker efter flygmejl',
+  'mailInbox.discover.dates': 'Matchar resedatum',
+  'mailInbox.discover.related': 'Söker efter bokningar och kvitton',
+  'mailInbox.discover.review': 'Förbereder resor för granskning',
+  'mailInbox.discover.checked': 'Granskade mejl',
+  'mailInbox.discover.matches': 'Flygmejl',
+  'mailInbox.discover.truncated': 'Ofullständig sökning. Vissa mejl eller bokningar saknas.',
+  'mailInbox.discover.empty': 'Inga nya bokningar eller kvitton matchade dina resor.',
+  'mailInbox.discover.currency': 'Välj utgifter i en valuta per resa.',
   'mailInbox.title': 'Väntande bokningar',
   'mailInbox.pendingCount': '{count} bokningar väntar på dig',
   'mailInbox.pendingCount.one': '{count} bokning väntar på dig',

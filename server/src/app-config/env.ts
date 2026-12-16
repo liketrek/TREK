@@ -38,6 +38,7 @@ export const SECRET_ENV_KEYS: ReadonlySet<string> = new Set([
   'TREK_DB_URL',
   'MAIL_INGEST_IMAP_PASS',
   'MAIL_INGEST_WEBHOOK_SECRET',
+  'GMAIL_CLIENT_SECRET',
 ]);
 
 /** How a variable's value appears in the boot report. */

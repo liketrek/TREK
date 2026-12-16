@@ -482,6 +482,36 @@ export class FilesService {
     await this.storage.delete('files', path.basename(filename));
   }
 
+  async createLinkedFileFromBytes(
+    tripId: number, upload: { originalname: string; mimetype: string; bytes: Buffer }, uploadedBy: number,
+    reservations: number[], expenses: number[], description: string | null,
+  ) {
+    const filename = await this.storeBytes(upload);
+    try {
+      return await this.createLinkedStoredFile(tripId, {
+        filename, originalname: upload.originalname, size: upload.bytes.length, mimetype: upload.mimetype,
+      }, uploadedBy, reservations, expenses, description);
+    } catch (error) {
+      await this.discardBytes(filename);
+      throw error;
+    }
+  }
+
+  async createLinkedStoredFile(
+    tripId: number, stored: { filename: string; originalname: string; size: number; mimetype: string }, uploadedBy: number,
+    reservations: number[], expenses: number[], description: string | null,
+  ) {
+    return this.uow.transactional(async () => {
+      const file = await this.createFile(tripId, stored, uploadedBy, {
+        reservation_id: reservations[0], budget_item_id: expenses[0], description,
+      });
+      const linked = reservations.slice(1);
+      for (const reservation_id of linked) await this.fileLinksRepo.insertIgnore({ file_id: file.id, reservation_id });
+      for (const budget_item_id of expenses.slice(1)) await this.fileLinksRepo.insertIgnore({ file_id: file.id, budget_item_id });
+      return { ...file, linked_reservation_ids: linked, linked_budget_item_ids: expenses };
+    });
+  }
+
   /** R2: `updateFile`'s field update and its conditional `file_links` insert/delete (FL12+FL13+FL14) run inside one transaction. */
   async updateFile(
     id: string | number,

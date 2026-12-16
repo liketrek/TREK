@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Andere reizigers kunnen de geselecteerde bijlagen mogelijk zien.',
+  'mailInbox.discover.fileFailure': 'Reis opgeslagen. Niet-opgeslagen foto’s of bijlagen',
+  'mailInbox.discover.illustration': 'Voorbeeldfoto',
+  'mailInbox.discover.title': 'Eerdere en lopende reizen',
+  'mailInbox.discover.search': 'Synchroniseren',
+  'mailInbox.discover.flights': 'Vluchtmails zoeken',
+  'mailInbox.discover.dates': 'Reisdatums vergelijken',
+  'mailInbox.discover.related': 'Boekingen en bonnen zoeken',
+  'mailInbox.discover.review': 'Reizen voorbereiden voor controle',
+  'mailInbox.discover.checked': 'Gecontroleerde e-mails',
+  'mailInbox.discover.matches': 'Vluchtmails',
+  'mailInbox.discover.truncated': 'Onvolledige scan. Sommige e-mails of boekingen ontbreken.',
+  'mailInbox.discover.empty': 'Geen nieuwe boekingen of bonnen gevonden die bij je reizen passen.',
+  'mailInbox.discover.currency': 'Kies per reis uitgaven in één valuta.',
   'mailInbox.title': 'Boekingen in afwachting',
   'mailInbox.pendingCount': '{count} boekingen wachten op je',
   'mailInbox.pendingCount.one': '{count} boeking wacht op je',

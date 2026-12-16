@@ -34,6 +34,16 @@ export class MailIngestTripsService {
     return this.reads.findPerson(userId);
   }
 
+  async historicalTrips(person: MailIngestPersonRow, today: string) {
+    const rows = await this.reads.listOpenTrips(person.id, '0001-01-01', TRIPS_READ + 1);
+    const dated = rows.slice(0, TRIPS_READ).filter(({ start_date, end_date }) =>
+      start_date && end_date && start_date <= today && start_date <= end_date,
+    );
+    const allowed = await Promise.all(dated.map((row) => this.mayEdit(person, row)));
+    const trips = await this.withDaysAndPlaces(dated.filter((_, index) => allowed[index]));
+    return { trips, truncated: rows.length > TRIPS_READ };
+  }
+
   /**
    * The trips the person may add a booking to, those whose dates hold one of
    * `hintDates` first (the dates the mail names), then by start, newest first.

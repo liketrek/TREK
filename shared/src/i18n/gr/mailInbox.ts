@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Τα επιλεγμένα συνημμένα ενδέχεται να είναι ορατά σε άλλους συμμετέχοντες του ταξιδιού.',
+  'mailInbox.discover.fileFailure': 'Το ταξίδι αποθηκεύτηκε. Φωτογραφίες ή συνημμένα που δεν αποθηκεύτηκαν',
+  'mailInbox.discover.illustration': 'Ενδεικτική φωτογραφία',
+  'mailInbox.discover.title': 'Προηγούμενα και τρέχοντα ταξίδια',
+  'mailInbox.discover.search': 'Συγχρονισμός',
+  'mailInbox.discover.flights': 'Αναζήτηση μηνυμάτων πτήσεων',
+  'mailInbox.discover.dates': 'Αντιστοίχιση ημερομηνιών ταξιδιού',
+  'mailInbox.discover.related': 'Αναζήτηση κρατήσεων και αποδείξεων',
+  'mailInbox.discover.review': 'Προετοιμασία ταξιδιών για έλεγχο',
+  'mailInbox.discover.checked': 'Μηνύματα που ελέγχθηκαν',
+  'mailInbox.discover.matches': 'Μηνύματα πτήσεων',
+  'mailInbox.discover.truncated': 'Μερική σάρωση. Ορισμένα μηνύματα ή κρατήσεις δεν συμπεριλήφθηκαν.',
+  'mailInbox.discover.empty': 'Δεν βρέθηκαν νέες κρατήσεις ή αποδείξεις για τα ταξίδια σας.',
+  'mailInbox.discover.currency': 'Επιλέξτε έξοδα σε ένα νόμισμα ανά ταξίδι.',
   'mailInbox.title': 'Κρατήσεις σε αναμονή',
   'mailInbox.pendingCount': '{count} κρατήσεις σε περιμένουν',
   'mailInbox.pendingCount.one': '{count} κράτηση σε περιμένει',

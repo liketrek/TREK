@@ -108,6 +108,9 @@ export function deriveMailIngest(raw: RawEnv) {
     imapMailbox: read(raw.MAIL_INGEST_IMAP_MAILBOX),
     addressTemplate: read(raw.MAIL_INGEST_ADDRESS_TEMPLATE),
     webhookSecret: read(raw.MAIL_INGEST_WEBHOOK_SECRET),
+    gmailClientId: read(raw.GMAIL_CLIENT_ID),
+    gmailClientSecret: read(raw.GMAIL_CLIENT_SECRET),
+    gmailRedirectUri: read(raw.GMAIL_REDIRECT_URI),
   };
 }
 

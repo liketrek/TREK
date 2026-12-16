@@ -133,6 +133,11 @@ export const envSchema = z.object({
   ),
   MAIL_INGEST_WEBHOOK_SECRET: optionalWith((v) => v.length >= 32, 'must be at least 32 characters'),
 
+  // Gmail OAuth integration
+  GMAIL_CLIENT_ID: anyString,
+  GMAIL_CLIENT_SECRET: anyString,
+  GMAIL_REDIRECT_URI: url,
+
   // WebAuthn
   WEBAUTHN_RP_ID: anyString,
   WEBAUTHN_ORIGINS: anyString,

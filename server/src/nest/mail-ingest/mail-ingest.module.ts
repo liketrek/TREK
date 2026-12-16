@@ -10,6 +10,7 @@ import { BookingImportModule } from '../booking-import/booking-import.module';
 import { BudgetModule } from '../budget/budget.module';
 import { DemoModule } from '../common/demo.module';
 import { RateLimitModule } from '../common/rate-limit.module';
+import { DaysModule } from '../days/days.module';
 import { FilesModule } from '../files/files.module';
 import { LlmParseModule } from '../llm-parse/llm-parse.module';
 import { MapsModule } from '../maps/maps.module';
@@ -19,6 +20,12 @@ import { PlacesModule } from '../places/places.module';
 import { ReservationsModule } from '../reservations/reservations.module';
 import { SchedulingModule } from '../scheduling/scheduling.module';
 import { SettingsModule } from '../settings/settings.module';
+import { TripsModule } from '../trips/trips.module';
+import { GmailHistoryService } from './gmail-history.service';
+import { GmailHistoryStore, InMemoryGmailHistoryStore } from './gmail-history.store';
+import { GmailClient } from './gmail.client';
+import { GmailController } from './gmail.controller';
+import { GmailService } from './gmail.service';
 import { MailIngestActionsService } from './mail-ingest-actions.service';
 import { MailIngestAddressService } from './mail-ingest-address.service';
 import { MailIngestAdminController } from './mail-ingest-admin.controller';
@@ -44,6 +51,7 @@ import { MailIngestTripsService } from './mail-ingest-trips.service';
 import { MailIngestWebhookService } from './mail-ingest-webhook.service';
 import { MailIngestController } from './mail-ingest.controller';
 import { MailIngestMcp } from './mail-ingest.mcp';
+import { MailLodgingService } from './mail-lodging.service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 
@@ -59,6 +67,8 @@ import { Module } from '@nestjs/common';
  */
 @Module({
   imports: [
+    TripsModule,
+    DaysModule,
     AppConfigModule,
     DemoModule,
     SettingsModule,
@@ -83,14 +93,25 @@ import { Module } from '@nestjs/common';
       MailIngestCandidates,
     ]),
   ],
-  controllers: [MailIngestController, MailIngestTripController, MailIngestAdminController, MailIngestInboundController],
+  controllers: [
+    GmailController,
+    MailIngestController,
+    MailIngestTripController,
+    MailIngestAdminController,
+    MailIngestInboundController,
+  ],
   providers: [
+    GmailClient,
+    GmailService,
+    GmailHistoryService,
+    { provide: GmailHistoryStore, useClass: InMemoryGmailHistoryStore },
     MailIngestSettingsService,
     MailIngestTripsService,
     MailIngestAddressService,
     MailIngestIntakeService,
     MailIngestReadingService,
     MailIngestApplyService,
+    MailLodgingService,
     MailIngestNotifyService,
     MailIngestProcessService,
     MailIngestActionsService,

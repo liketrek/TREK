@@ -1,5 +1,6 @@
 import { Copy, FileUp, Inbox, Loader2, Mail, RefreshCw } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from '../../i18n';
 import { openMailInbox } from '../MailIngest/mailInboxOpener';
 import { useMailImportSettings } from '../MailIngest/useMailImportSettings';
@@ -23,12 +24,21 @@ import {
  */
 export default function MailImportSection(): ReactElement | null {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const s = useMailImportSettings();
   const file = useRef<HTMLInputElement>(null);
-  if (!s.settings) return null;
+  const discovery = (
+    <Section id="gmail-import" title={t('mailInbox.discover.title')} icon={Mail}>
+      <button type="button" className={SETTINGS_BUTTON} onClick={() => void navigate('/travel-discovery')}>
+        <Mail size={16} aria-hidden /> Gmail
+      </button>
+    </Section>
+  );
+  if (!s.settings) return discovery;
   const { address, prefs, ai_available: aiAvailable, pending } = s.settings;
 
   return (
+    <>{discovery}
     <Section
       id="mail-import"
       title={t('mailInbox.settings.title')}
@@ -174,5 +184,6 @@ export default function MailImportSection(): ReactElement | null {
 
       <SettingsHint>{t('mailInbox.settings.privacy')}</SettingsHint>
     </Section>
+    </>
   );
 }

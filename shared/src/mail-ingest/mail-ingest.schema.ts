@@ -10,6 +10,132 @@ import {
 
 import { z } from 'zod';
 
+export const gmailStatusSchema = z.object({
+  discovery_id: z.uuid().optional(),
+  configured: z.boolean(),
+  connected: z.boolean(),
+  email: z.string().nullable(),
+  last_scan: z.string().nullable(),
+  error: z.string().nullable(),
+});
+export const gmailConnectSchema = z.object({ url: z.url() });
+export const gmailConnectRequestSchema = z.strictObject({ native: z.boolean().optional() });
+export const gmailHistoryRequestSchema = z.strictObject({
+  country: z.string().regex(/^[A-Z]{2}$/),
+  month: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),
+});
+export const gmailHistoryExpenseSchema = z.object({
+  kind: z.enum(['charge', 'deposit', 'settlement', 'refund', 'baggage', 'insurance', 'daily', 'fare']).optional(),
+  merchant: z.string().trim().min(1).max(200),
+  date: z.iso.date(),
+  amount: z.number().positive().max(100000000),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  country: z.string().regex(/^[A-Z]{2}$/),
+  reference: z.string().max(200).nullable(),
+  category: z.enum(['transport', 'food', 'shopping', 'other']),
+});
+const historyIndexes = z.array(z.number().int().min(0).max(499)).max(500);
+export const gmailHistoryDocumentSchema = z.object({
+  file_name: z.string().min(1).max(120),
+  size: z.number().int().positive(),
+  indexes: historyIndexes,
+  expense_indexes: historyIndexes,
+});
+export const gmailHistoryPreviewSchema = z.object({
+  evidence: z.object({
+    review: historyIndexes, total: z.number(), covered: z.number(), unmatched: z.number(),
+    duplicateExpenses: historyIndexes.optional(),
+    gaps: z.array(z.object({ start: z.iso.date(), end: z.iso.date() })),
+    timeline: z.array(z.object({ date: z.string(), label: z.string(), reason: z.string() })),
+  }).optional(),
+  preview_id: z.string().uuid(),
+  existing_trip: z.object({
+    id: idSchema,
+    title: z.string(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    rates: z.record(z.string(), z.number().positive()),
+  }).optional(),
+  country: z.string(),
+  start_date: z.iso.date(),
+  end_date: z.iso.date(),
+  truncated: z.boolean(),
+  items: z.array(bookingImportPreviewItemSchema),
+  expenses: z.array(gmailHistoryExpenseSchema).max(500).default([]),
+  documents: z.array(gmailHistoryDocumentSchema).max(500).optional(),
+});
+export const gmailHistoryDiscoverySchema = z.object({
+  previews: z.array(gmailHistoryPreviewSchema),
+  truncated: z.boolean(),
+  issues: z.partialRecord(z.enum([
+    'flightLimit', 'relatedLimit', 'savedLimit', 'tripLimit', 'itemLimit', 'fileLimit',
+    'unreadable', 'bookingParse', 'receiptParse', 'ambiguous', 'budgetAccess', 'missingRate',
+  ]), z.number().int().positive()).optional(),
+});
+export const gmailDiscoveryRequestSchema = z.object({
+  discovery_id: z.uuid().optional(),
+  background: z.boolean().optional(),
+  stop: z.boolean().optional(),
+  full: z.boolean().optional(),
+  gaps: z.boolean().optional(),
+  month: gmailHistoryRequestSchema.shape.month.optional(),
+});
+export const gmailDiscoveryEventSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('phase'),
+    discovery_id: z.uuid().optional(),
+    phase: z.enum(['flights', 'dates', 'related', 'review']),
+    checked: z.number().int().nonnegative().optional(),
+    destinations: z.number().int().nonnegative().optional(),
+    period: z.strictObject({
+      month: gmailHistoryRequestSchema.shape.month,
+      earlier: z.boolean(),
+      index: z.number().int().positive(),
+      total: z.number().int().positive(),
+      stage: z.enum(['searching', 'reading', 'done']),
+      checked: z.number().int().nonnegative(),
+      limited: z.boolean(),
+    }).optional(),
+    message: z.strictObject({
+      number: z.number().int().positive(),
+      subject: z.string().max(100),
+      stage: z.enum(['bookings', 'receipts', 'done', 'partial', 'unreadable']),
+      bookings: z.number().int().nonnegative(),
+      receipts: z.number().int().nonnegative(),
+      files: z.number().int().nonnegative(),
+    }).optional(),
+  }),
+  z.object({
+    type: z.literal('booking'),
+    item: bookingImportPreviewItemSchema,
+    mail: z.strictObject({ subject: z.string().max(100), snippet: z.string().max(180) }).optional(),
+  }),
+  z.object({ type: z.literal('preview'), preview: gmailHistoryPreviewSchema }),
+  z.object({ type: z.literal('complete'), result: gmailHistoryDiscoverySchema }),
+  z.object({ type: z.literal('error') }),
+]);
+export type GmailDiscoveryEvent = z.infer<typeof gmailDiscoveryEventSchema>;
+export const gmailHistoryConfirmSchema = z.strictObject({
+  preview_id: z.string().uuid(),
+  existing_trip_id: idSchema.optional(),
+  title: z.string().trim().min(1).max(120),
+  indexes: historyIndexes,
+  expense_indexes: historyIndexes.default([]),
+  document_indexes: historyIndexes.optional(),
+}).refine((body) => body.indexes.length > 0 || (body.existing_trip_id !== undefined && body.expense_indexes.length > 0));
+export const gmailHistoryCreatedSchema = z.object({
+  trip_id: idSchema,
+  files_failed: z.number().int().nonnegative().optional(),
+});
+export const gmailCallbackSchema = z.strictObject({
+  state: z.string().min(1).max(512),
+  iss: z.literal('https://accounts.google.com').optional(),
+  code: z.string().max(4096).optional(),
+  error: z.string().max(512).optional(),
+  scope: z.string().max(4096).optional(),
+  authuser: z.string().max(32).optional(),
+  prompt: z.string().max(64).optional(),
+});
+
 /**
  * Booking mail import contract: the /api/mail-ingest endpoints, the trip
  * address under /api/trips/:tripId/mail-ingest, and the admin status card.

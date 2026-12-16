@@ -33,9 +33,12 @@ export const ENCRYPTED_SETTING_KEYS = new Set([
   'mapbox_access_token',
   'carto_api_key',
   'llm_api_key',
+  'gmail_connection',
+  'gmail_discovery_reads',
+  'gmail_discovery_choices',
 ]);
 // Encrypted keys that are masked (••••••••) when returned to the client.
-// Keys not in this set but in ENCRYPTED_SETTING_KEYS are decrypted and returned.
+// Server-only Gmail settings are excluded from client-facing reads entirely.
 export const MASKED_SETTING_KEYS = new Set(['webhook_url', 'ntfy_token', 'llm_api_key']);
 
 export const DEFAULTABLE_USER_SETTING_KEYS = [
@@ -132,8 +135,22 @@ export const MAP_PROVIDER_CHOSEN_KEY = 'map_provider_chosen';
 /** The admin default's counterpart of {@link MAP_PROVIDER_CHOSEN_KEY}, in app_settings. */
 const MAP_PROVIDER_DEFAULT_CHOSEN_KEY: AppSettingKey = 'map_provider_default_chosen';
 
+/** Gmail settings that must never be exposed through user-facing settings APIs. */
+const GMAIL_SETTING_KEYS = [
+  'gmail_connection',
+  'gmail_discovery_reads',
+  'gmail_discovery_choices',
+] as const;
+
+type GmailSettingKey = (typeof GMAIL_SETTING_KEYS)[number];
+
+const GMAIL_SETTING_KEY_SET = new Set<string>(GMAIL_SETTING_KEYS);
+
 /** User settings only the server writes. */
-const SERVER_OWNED_SETTING_KEYS = new Set<string>([MAP_PROVIDER_CHOSEN_KEY]);
+const SERVER_OWNED_SETTING_KEYS = new Set<string>([
+  MAP_PROVIDER_CHOSEN_KEY,
+  ...GMAIL_SETTING_KEYS,
+]);
 
 /** Whether `key` is written by the server alone, never from a client's patch. */
 export function isServerOwnedSetting(key: string): boolean {
@@ -256,6 +273,7 @@ export class SettingsService {
     const defaults: Record<string, unknown> = {};
     for (const row of rows) {
       const settingKey = (row.key ?? '').slice('default_user_setting_'.length);
+      if (GMAIL_SETTING_KEY_SET.has(settingKey)) continue;
       if (ENCRYPTED_SETTING_KEYS.has(settingKey)) {
         defaults[settingKey] = row.value ? (decrypt_api_key(row.value) ?? '') : '';
       } else {
@@ -315,6 +333,9 @@ export class SettingsService {
     const rows = await this.settings.getForUser(userId);
     const userSettings: Record<string, unknown> = {};
     for (const row of rows) {
+      // Gmail credentials and discovery state are strictly server-side.
+      // Exclude them before masking, decrypting, or parsing stored values.
+      if (GMAIL_SETTING_KEY_SET.has(row.key)) continue;
       if (MASKED_SETTING_KEYS.has(row.key)) {
         userSettings[row.key] = row.value ? MASKED_SETTING_VALUE : '';
         continue;
@@ -345,6 +366,7 @@ export class SettingsService {
     // getAdminUserDefaults / getDecryptedUserSetting, which don't mask.
     const merged: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(adminDefaults)) {
+      if (GMAIL_SETTING_KEY_SET.has(key)) continue;
       merged[key] = MASKED_SETTING_KEYS.has(key) ? (value ? MASKED_SETTING_VALUE : '') : value;
     }
     for (const [key, value] of Object.entries(userSettings)) {
@@ -460,6 +482,96 @@ export class SettingsService {
     if (!planner) return entries;
     const views = await this.prepareValue(userId, PLANNER_TRIP_VIEWS_KEY, planner[1]);
     return entries.map(([key, value]) => [key, key === PLANNER_TRIP_VIEWS_KEY ? views : value]);
+  }
+
+  /** Reads encrypted Gmail state for trusted server-side callers only. */
+  private async readGmailSetting(userId: number, key: GmailSettingKey): Promise<unknown | null> {
+    const raw = await this.getDecryptedUserSetting(userId, key);
+    if (raw === null || raw === '') return null;
+    return JSON.parse(raw);
+  }
+
+  /**
+   * Persists Gmail state as encrypted JSON. Never fall back to storing
+   * plaintext when encryption is unavailable. Null clears the stored value.
+   */
+  private async writeGmailSetting(userId: number, key: GmailSettingKey, value: unknown): Promise<void> {
+    let stored = '';
+    if (value !== null && value !== undefined) {
+      const raw = JSON.stringify(value);
+      if (raw === undefined) throw new Error('Gmail setting must be JSON serializable');
+      const encrypted = maybe_encrypt_api_key(raw);
+      if (!encrypted || encrypted === raw) {
+        throw new Error('Gmail settings require encryption at rest');
+      }
+      stored = encrypted;
+    }
+    await this.uow.transactional(async () => {
+      await this.settings.upsertForUser(userId, key, stored);
+    });
+  }
+
+  /** Returns the user's Gmail connection credentials for server-side use only. */
+  async getGmailConnection(userId: number): Promise<unknown | null> {
+    return await this.readGmailSetting(userId, 'gmail_connection');
+  }
+
+  /** Stores encrypted Gmail connection credentials. */
+  async setGmailConnection(userId: number, connection: unknown): Promise<void> {
+    await this.writeGmailSetting(userId, 'gmail_connection', connection);
+  }
+
+  /** Returns the user's encrypted Gmail discovery read state. */
+  async getGmailDiscoveryReads(userId: number): Promise<unknown | null> {
+    return await this.readGmailSetting(userId, 'gmail_discovery_reads');
+  }
+
+  /** Stores encrypted Gmail discovery read state. */
+  async setGmailDiscoveryReads(userId: number, reads: unknown): Promise<void> {
+    await this.writeGmailSetting(userId, 'gmail_discovery_reads', reads);
+  }
+
+  /** Returns the user's encrypted Gmail discovery choices. */
+  async getGmailDiscoveryChoices(userId: number): Promise<unknown | null> {
+    return await this.readGmailSetting(userId, 'gmail_discovery_choices');
+  }
+
+  /** Stores encrypted Gmail discovery choices. */
+  async setGmailDiscoveryChoices(userId: number, choices: unknown): Promise<void> {
+    await this.writeGmailSetting(userId, 'gmail_discovery_choices', choices);
+  }
+
+  /** Clears credentials and discovery state together when Gmail is disconnected. */
+  async clearGmailConnection(userId: number): Promise<void> {
+    await this.uow.transactional(async () => {
+      for (const key of GMAIL_SETTING_KEYS) {
+        await this.settings.upsertForUser(userId, key, '');
+      }
+    });
+  }
+
+  async readDiscoveryData(userId: number, kind: 'reads' | 'choices'): Promise<string | null> {
+    const row = await this.settings.getOne(userId, `gmail_discovery_${kind}`);
+    return row?.value ? decrypt_api_key(row.value) : null;
+  }
+
+  async writeDiscoveryData(userId: number, kind: 'reads' | 'choices', value: string): Promise<void> {
+    const encrypted = value ? maybe_encrypt_api_key(value) : '';
+    if (value && value === encrypted) return;
+    await this.settings.upsertForUser(userId, `gmail_discovery_${kind}`, encrypted);
+  }
+
+  async readGmailConnection(userId: number): Promise<string | null> {
+    const row = await this.settings.getOne(userId, 'gmail_connection');
+    return row?.value ? decrypt_api_key(row.value) : null;
+  }
+
+  async writeGmailConnection(userId: number, value: string): Promise<void> {
+    await this.settings.upsertForUser(userId, 'gmail_connection', maybe_encrypt_api_key(value));
+  }
+
+  async gmailConnectionUsers(): Promise<number[]> {
+    return this.settings.gmailConnectionUsers();
   }
 
   /**

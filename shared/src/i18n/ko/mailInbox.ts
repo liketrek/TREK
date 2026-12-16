@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': '다른 여행 참여자가 선택한 첨부 파일을 볼 수 있습니다.',
+  'mailInbox.discover.fileFailure': '여행을 저장했습니다. 저장하지 못한 사진 또는 첨부 파일 수',
+  'mailInbox.discover.illustration': '예시 사진',
+  'mailInbox.discover.title': '지난 여행 및 진행 중인 여행',
+  'mailInbox.discover.search': '동기화',
+  'mailInbox.discover.flights': '항공편 이메일 검색 중',
+  'mailInbox.discover.dates': '여행 날짜 대조 중',
+  'mailInbox.discover.related': '예약 및 영수증 검색 중',
+  'mailInbox.discover.review': '검토할 여행 준비 중',
+  'mailInbox.discover.checked': '확인한 이메일',
+  'mailInbox.discover.matches': '항공편 이메일',
+  'mailInbox.discover.truncated': '일부 이메일 또는 예약을 포함하지 못했습니다.',
+  'mailInbox.discover.empty': '여행과 일치하는 새 예약이나 영수증이 없습니다.',
+  'mailInbox.discover.currency': '여행마다 같은 통화의 지출을 선택하세요.',
   'mailInbox.title': '대기 중인 예약',
   'mailInbox.pendingCount': '확인을 기다리는 예약이 {count}건 있습니다',
   'mailInbox.empty': '대기 중인 항목이 없습니다',

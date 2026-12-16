@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Teised reisil osalejad võivad valitud manuseid näha.',
+  'mailInbox.discover.fileFailure': 'Reis salvestatud. Salvestamata fotode ja manuste arv',
+  'mailInbox.discover.illustration': 'Illustratiivne foto',
+  'mailInbox.discover.title': 'Varasemad ja käimasolevad reisid',
+  'mailInbox.discover.search': 'Sünkrooni',
+  'mailInbox.discover.flights': 'Otsin lennukirju',
+  'mailInbox.discover.dates': 'Võrdlen reisikuupäevi',
+  'mailInbox.discover.related': 'Otsin broneeringuid ja kviitungeid',
+  'mailInbox.discover.review': 'Valmistan reisid ülevaatuseks ette',
+  'mailInbox.discover.checked': 'Kontrollitud kirjad',
+  'mailInbox.discover.matches': 'Lennukirjad',
+  'mailInbox.discover.truncated': 'Otsing oli osaline. Mõned kirjad või broneeringud jäid välja.',
+  'mailInbox.discover.empty': 'Sinu reisidega ei sobinud ükski uus broneering ega kviitung.',
+  'mailInbox.discover.currency': 'Vali iga reisi kohta kulud ühes valuutas.',
   'mailInbox.title': 'Ootel broneeringud',
   'mailInbox.pendingCount': '{count} broneeringut ootab sind',
   'mailInbox.pendingCount.one': '{count} broneering ootab sind',

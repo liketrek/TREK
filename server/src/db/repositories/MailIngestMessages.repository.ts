@@ -1,6 +1,6 @@
 import type { MailIngestMessages } from '../entities/MailIngestMessages.entity';
 import type { DB } from '../kysely/db';
-import type { DbTimestamp } from '../types';
+import { dbNow, type DbTimestamp } from '../types';
 import type { AssertRowKeys } from './_shared/rows';
 import { TrekRepository } from './_shared/trek-repository';
 
@@ -156,6 +156,7 @@ export class MailIngestMessagesRepository extends TrekRepository<MailIngestMessa
       .select((eb) => ['status', 'reason', eb.fn.countAll<number>().as('n')])
       .where('received_at', '>=', since)
       .groupBy(['status', 'reason'])
+      .where((eb) => eb.or([eb('message_id_hdr', 'is', null), eb('message_id_hdr', '!=', 'trek-ai-usage')]))
       .execute();
     return rows.map((row) => ({ status: row.status, reason: row.reason, n: Number(row.n) }));
   }
@@ -192,6 +193,43 @@ export class MailIngestMessagesRepository extends TrekRepository<MailIngestMessa
       .where('received_at', '>=', since)
       .executeTakeFirstOrThrow();
     return Number(row.n);
+  }
+
+  async reserveAiRead(userId: number, now: Date, cap: number): Promise<number | null> {
+    const day = now.toISOString().slice(0, 10);
+    const since = dbNow(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+    const used = await this.countAiReadSince(userId, since);
+    if (used >= cap) return null;
+    for (let slot = 0; slot < cap; slot++) {
+      const row = await this.db()
+        .insertInto('mail_ingest_messages')
+        .values({
+          transport: 'upload',
+          message_id_hdr: 'trek-ai-usage',
+          user_id: userId,
+          size: 0,
+          status: 'discarded',
+          dedupe_hash: `ai-usage:${userId}:${day}:${slot}`,
+          received_at: dbNow(now),
+          processed_at: dbNow(now),
+          ai_used: 1,
+        })
+        .onConflict((conflict) => conflict.column('dedupe_hash').doNothing())
+        .returning('id')
+        .executeTakeFirst();
+      if (row) return row.id;
+    }
+    return null;
+  }
+
+  /** @txStandalone Releasing an unused allowance is an independent cleanup after provider network I/O. */
+  async releaseAiRead(id: number, userId: number): Promise<void> {
+    await this.db()
+      .deleteFrom('mail_ingest_messages')
+      .where('id', '=', id)
+      .where('user_id', '=', userId)
+      .where('message_id_hdr', '=', 'trek-ai-usage')
+      .execute();
   }
 
   /**

@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Các thành viên khác của chuyến đi có thể thấy tệp đính kèm đã chọn.',
+  'mailInbox.discover.fileFailure': 'Đã lưu chuyến đi. Số ảnh hoặc tệp đính kèm không lưu được',
+  'mailInbox.discover.illustration': 'Ảnh minh họa',
+  'mailInbox.discover.title': 'Chuyến đi trước đây và hiện tại',
+  'mailInbox.discover.search': 'Đồng bộ',
+  'mailInbox.discover.flights': 'Đang tìm email chuyến bay',
+  'mailInbox.discover.dates': 'Đang đối chiếu ngày đi',
+  'mailInbox.discover.related': 'Đang tìm đặt chỗ và biên lai',
+  'mailInbox.discover.review': 'Đang chuẩn bị chuyến đi để xem lại',
+  'mailInbox.discover.checked': 'Email đã kiểm tra',
+  'mailInbox.discover.matches': 'Email chuyến bay',
+  'mailInbox.discover.truncated': 'Quét chưa hoàn tất. Một số email hoặc đặt chỗ đã bị bỏ qua.',
+  'mailInbox.discover.empty': 'Không tìm thấy đặt chỗ hoặc biên lai mới phù hợp với chuyến đi của bạn.',
+  'mailInbox.discover.currency': 'Chọn chi phí theo một loại tiền tệ cho mỗi chuyến đi.',
   'mailInbox.title': 'Đặt chỗ đang chờ',
   'mailInbox.pendingCount': '{count} đặt chỗ đang chờ bạn xử lý',
   'mailInbox.empty': 'Không có gì đang chờ',

@@ -333,6 +333,13 @@ const EVENT_NOTIFICATION_CONFIG: Record<string, EventNotifConfig> = {
   },
   // The import stopped (a plan without it, or an admin switched it off): every
   // person with an address hears it once, with nothing to open.
+  gmail_discovery_complete: {
+    inAppType: 'navigate',
+    titleKey: 'notif.gmail_discovery_complete.title',
+    textKey: 'notif.gmail_discovery_complete.text',
+    navigateTextKey: 'notif.action.review',
+    navigateTarget: () => '/travel-discovery',
+  },
   mail_ingest_paused: {
     inAppType: 'simple',
     titleKey: 'notif.mail_ingest_paused.title',

@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': '其他行程成员可能会看到所选附件。',
+  'mailInbox.discover.fileFailure': '行程已保存。未能保存的照片或附件数量',
+  'mailInbox.discover.illustration': '示意图',
+  'mailInbox.discover.title': '过往和当前的行程',
+  'mailInbox.discover.search': '同步',
+  'mailInbox.discover.flights': '正在查找航班邮件',
+  'mailInbox.discover.dates': '正在匹配旅行日期',
+  'mailInbox.discover.related': '正在查找预订和收据',
+  'mailInbox.discover.review': '正在整理行程以供核对',
+  'mailInbox.discover.checked': '已检查邮件',
+  'mailInbox.discover.matches': '航班邮件',
+  'mailInbox.discover.truncated': '扫描不完整，部分邮件或预订未能包含在内。',
+  'mailInbox.discover.empty': '未找到与行程匹配的新预订或收据。',
+  'mailInbox.discover.currency': '每次旅行只能选择同一货币的支出。',
   'mailInbox.title': '待处理的预订',
   'mailInbox.pendingCount': '有 {count} 个预订等你处理',
   'mailInbox.empty': '没有待处理的内容',

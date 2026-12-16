@@ -6,6 +6,10 @@ import {
   mailIngestReasonSchema,
 } from './mail-ingest-reason.schema';
 import {
+  gmailCallbackSchema,
+  gmailDiscoveryEventSchema,
+  gmailHistoryConfirmSchema,
+  gmailConnectRequestSchema,
   mailIngestAddressSchema,
   mailIngestAdminStatusResponseSchema,
   mailIngestAdminTestResponseSchema,
@@ -26,6 +30,76 @@ import {
 import { describe, expect, it } from 'vitest';
 
 const NOW = '2026-11-13T09:00:00.000Z';
+
+describe('Gmail discovery events', () => {
+  it('accepts reviewed file indexes without accepting Gmail identifiers or arbitrary files', () => {
+    const input = { preview_id: '10e7e848-78fb-46a2-a221-e09052e2f933', title: 'Manila', indexes: [0] };
+    expect(gmailHistoryConfirmSchema.safeParse({ ...input, document_indexes: [0, 3] }).success).toBe(true);
+    expect(gmailHistoryConfirmSchema.safeParse({ ...input, document_indexes: [500] }).success).toBe(false);
+    expect(gmailHistoryConfirmSchema.safeParse({ ...input, message_id: 'mail' }).success).toBe(false);
+    expect(gmailHistoryConfirmSchema.safeParse({ ...input, documents: ['receipt.pdf'] }).success).toBe(false);
+  });
+
+  it('allows receipt-only additions to a saved trip and rejects empty selections', () => {
+    const selection = {
+      preview_id: '10e7e848-78fb-46a2-a221-e09052e2f933', title: 'Manila', indexes: [], expense_indexes: [0],
+    };
+    expect(gmailHistoryConfirmSchema.safeParse(selection).success).toBe(false);
+    expect(gmailHistoryConfirmSchema.safeParse({ ...selection, existing_trip_id: 42 }).success).toBe(true);
+    expect(gmailHistoryConfirmSchema.safeParse({ ...selection, existing_trip_id: 42, expense_indexes: [] }).success).toBe(false);
+  });
+
+  it('limits transient mail text and accepts counts from the current sync', () => {
+    const booking = { type: 'booking', item: { type: 'flight', title: 'Flight', source: { fileName: 'mail', index: 0 } } };
+    const mail = { subject: 'Flight confirmed', snippet: 'Departing on Friday' };
+    expect(gmailDiscoveryEventSchema.safeParse(booking).success).toBe(true);
+    expect(gmailDiscoveryEventSchema.safeParse({ ...booking, mail }).success).toBe(true);
+    expect(gmailDiscoveryEventSchema.safeParse({ ...booking, mail: { ...mail, snippet: 'x'.repeat(181) } }).success).toBe(false);
+    expect(gmailDiscoveryEventSchema.safeParse({ type: 'phase', phase: 'flights', checked: 4 }).success).toBe(true);
+    expect(gmailDiscoveryEventSchema.safeParse({ type: 'phase', phase: 'flights', checked: -1 }).success).toBe(false);
+    const period = { month: '2025-11', earlier: false, index: 1, total: 25, stage: 'reading', checked: 0, limited: false };
+    const search = { type: 'phase', phase: 'flights', period };
+    expect(gmailDiscoveryEventSchema.parse(search)).toEqual(search);
+    expect(gmailDiscoveryEventSchema.safeParse({ ...search, period: { ...period, month: '2025-13' } }).success).toBe(false);
+    expect(gmailDiscoveryEventSchema.safeParse({ ...search, period: { ...period, query: 'private' } }).success).toBe(false);
+    const message = { number: 1, subject: 'Itinerary', stage: 'bookings', bookings: 0, receipts: 0, files: 1 };
+    const progress = { type: 'phase', phase: 'flights', message };
+    expect(gmailDiscoveryEventSchema.safeParse(progress).success).toBe(true);
+    expect(gmailDiscoveryEventSchema.safeParse({ ...progress, message: { ...message, body: 'private' } }).success).toBe(false);
+    expect(gmailDiscoveryEventSchema.safeParse({ ...progress, message: { ...message, subject: 'x'.repeat(101) } }).success).toBe(false);
+  });
+
+  it('validates phases and rejects malformed booking events', () => {
+    expect(gmailDiscoveryEventSchema.safeParse({ type: 'phase', phase: 'related' }).success).toBe(true);
+    expect(gmailDiscoveryEventSchema.safeParse({ type: 'phase', phase: 'unknown' }).success).toBe(false);
+    expect(gmailDiscoveryEventSchema.safeParse({ type: 'booking', item: {} }).success).toBe(false);
+    expect(gmailDiscoveryEventSchema.safeParse({ type: 'complete', result: { previews: [], truncated: false } }).success).toBe(true);
+  });
+});
+
+describe('Gmail authorization callback', () => {
+  it('accepts Google issuer metadata and callbacks without issuer metadata', () => {
+    expect(
+      gmailCallbackSchema.safeParse({ state: 'test-state', code: 'test-code', iss: 'https://accounts.google.com' })
+        .success,
+    ).toBe(true);
+    expect(gmailCallbackSchema.safeParse({ state: 'test-state', error: 'access_denied' }).success).toBe(true);
+  });
+
+  it('rejects another issuer and unexpected callback fields', () => {
+    expect(gmailCallbackSchema.safeParse({ state: 'test-state', iss: 'https://other.example' }).success).toBe(false);
+    expect(gmailCallbackSchema.safeParse({ state: 'test-state', unexpected: true }).success).toBe(false);
+  });
+});
+
+describe('Gmail connection request', () => {
+  it('accepts browser defaults and an explicit native handoff', () => {
+    expect(gmailConnectRequestSchema.parse({})).toEqual({});
+    expect(gmailConnectRequestSchema.parse({ native: true })).toEqual({ native: true });
+    expect(gmailConnectRequestSchema.safeParse({ native: 'true' }).success).toBe(false);
+    expect(gmailConnectRequestSchema.safeParse({ returnUrl: 'https://other.example' }).success).toBe(false);
+  });
+});
 
 const message = {
   id: 4,

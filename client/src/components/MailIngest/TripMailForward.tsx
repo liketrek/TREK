@@ -6,6 +6,7 @@ import { mailIngestRepo } from '../../repo/mailIngestRepo';
 import { useMailIngestStore } from '../../store/mailIngestStore';
 import { copyText } from '../../utils/clipboard';
 import { useToast } from '../shared/Toast';
+import GmailConnection from './GmailConnection';
 
 /**
  * The trip's own forwarding address, under the file drop of the import dialog
@@ -69,6 +70,7 @@ export default function TripMailForward({
 
   return (
     <div className={`mt-1 flex flex-col gap-2 rounded-xl px-3.5 py-3 ${mobile ? 'bg-m-ic' : 'bg-surface-tertiary'}`}>
+      <GmailConnection />
       <div className="flex items-center gap-2 text-body font-semibold text-content">
         <Mail size={15} strokeWidth={2} className="text-content-muted" />
         {t('mailInbox.trip.title')}

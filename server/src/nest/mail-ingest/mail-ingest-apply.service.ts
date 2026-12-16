@@ -6,7 +6,7 @@ import { AddonsService } from '../addons/addons.service';
 import { logWarn } from '../audit/audit-log.logger';
 import { BookingImportService } from '../booking-import/booking-import.service';
 import { BudgetService } from '../budget/budget.service';
-import { isUploadTypeAllowed } from '../files/files.constants';
+import { isUploadTypeAllowed, MAX_FILE_SIZE } from '../files/files.constants';
 import { FilesService } from '../files/files.service';
 import type { WalkedMail } from '../llm-parse/mail-read.types';
 import { MapsService } from '../maps/maps.service';
@@ -16,6 +16,7 @@ import { ReservationsService, type CostEvent, type CreateReservationData } from 
 import { contentHash, dateOf, type TripOption } from './mail-ingest-checks';
 import { MailIngestSettingsService } from './mail-ingest-settings.service';
 import { MAIL_EXTERNAL_SOURCE } from './mail-ingest.constants';
+import { MailLodgingService } from './mail-lodging.service';
 import { parsePriceMinor } from './mail-money';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
@@ -86,6 +87,7 @@ export class MailIngestApplyService {
     private readonly addons: AddonsService,
     private readonly files: FilesService,
     private readonly maps: MapsService,
+    private readonly lodging: MailLodgingService,
     private readonly realtime: RealtimeService,
     private readonly bookingImport: BookingImportService,
     private readonly settings: MailIngestSettingsService,
@@ -95,6 +97,33 @@ export class MailIngestApplyService {
   /** The key a mail booking is stored under: its reference, or, without one, what it says. */
   externalKey(item: BookingImportPreviewItem): string {
     return this.bookingImport.externalKey(item) ?? `content:${contentHash(item)}`;
+  }
+
+  async saveHistoricalFile(
+    tripId: number, userId: number, upload: { originalname: string; mimetype: string; bytes: Buffer },
+    reservations: number[], expenses: number[], listing = false,
+  ) {
+    if (!reservations.length && !expenses.length) throw new Error('Missing file target');
+    if (!reservations.length && !(await this.addons.isEnabledForTrip(tripId, ADDON_IDS.DOCUMENTS)))
+      throw new Error('Trip documents unavailable');
+    if (!upload.bytes.length || upload.bytes.length > MAX_FILE_SIZE ||
+      !isUploadTypeAllowed(upload.originalname, upload.mimetype, await this.settings.allowedFileTypes()))
+      throw new Error('Unsupported trip file');
+    if (!(await this.files.verifyTripAccess(tripId, userId))) throw new Error('Trip unavailable');
+    const file = await this.files.createLinkedFileFromBytes(tripId, upload, userId, reservations, expenses,
+      listing ? 'TREK Sync' : null);
+    this.realtime.broadcast(tripId, 'file:created', { file });
+  }
+
+  async historicalVenue(item: BookingImportPreviewItem): Promise<PlaceCreateInput | null> {
+    return this.venueOf(item);
+  }
+
+  bindHistorical(item: BookingImportPreviewItem, trip: TripOption, venue: PlaceCreateInput | null): PreparedBooking {
+    const marked = new Set<MailIngestField>();
+    if (item.metadata?.price) marked.add('price');
+    const data = this.reservationData(item, trip, marked);
+    return { tripId: trip.id, data, venue, cost: undefined, travelerIds: [], uncertain: [...marked] };
   }
 
   /** The network half of a write: locate the venue and freeze the cost's rate. Writes nothing. */
@@ -337,14 +366,14 @@ export class MailIngestApplyService {
       const query = venue.address ? `${venue.name} ${venue.address}` : venue.name;
       position = await this.maps.geocodeQuery(query).catch(() => null);
     }
-    return {
+    return this.lodging.enrich(item, {
       name: venue.name,
       lat: position?.lat,
       lng: position?.lng,
       address: venue.address,
       website: normalizePlaceWebsite(venue.website) ?? undefined,
       phone: venue.phone,
-    };
+    });
   }
 }
 

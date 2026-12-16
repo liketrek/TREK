@@ -102,6 +102,12 @@ export class MailIngestNotifyService {
     );
   }
 
+  async discoveryComplete(userId: number): Promise<void> {
+    await this.quietly(this.notifications.send({
+      event: 'gmail_discovery_complete', actorId: null, scope: 'user', targetId: userId, params: {},
+    }));
+  }
+
   private async quietly(sent: Promise<unknown>): Promise<void> {
     try {
       await sent;

@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Peserta perjalanan lain mungkin dapat melihat lampiran yang dipilih.',
+  'mailInbox.discover.fileFailure': 'Perjalanan tersimpan. Foto atau lampiran yang gagal disimpan',
+  'mailInbox.discover.illustration': 'Foto ilustrasi',
+  'mailInbox.discover.title': 'Perjalanan terdahulu dan saat ini',
+  'mailInbox.discover.search': 'Sinkronkan',
+  'mailInbox.discover.flights': 'Mencari email penerbangan',
+  'mailInbox.discover.dates': 'Mencocokkan tanggal perjalanan',
+  'mailInbox.discover.related': 'Mencari pemesanan dan tanda terima',
+  'mailInbox.discover.review': 'Menyiapkan perjalanan untuk ditinjau',
+  'mailInbox.discover.checked': 'Email diperiksa',
+  'mailInbox.discover.matches': 'Email penerbangan',
+  'mailInbox.discover.truncated': 'Pemindaian belum lengkap. Beberapa email atau pemesanan tidak disertakan.',
+  'mailInbox.discover.empty': 'Tidak ada pemesanan atau struk baru yang cocok dengan perjalanan Anda.',
+  'mailInbox.discover.currency': 'Pilih pengeluaran dalam satu mata uang per perjalanan.',
   'mailInbox.title': 'Pemesanan tertunda',
   'mailInbox.pendingCount': '{count} pemesanan menunggu Anda',
   'mailInbox.empty': 'Tidak ada yang menunggu',

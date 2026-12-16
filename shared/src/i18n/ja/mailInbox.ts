@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': '選択した添付ファイルは旅行の他の参加者にも表示される場合があります。',
+  'mailInbox.discover.fileFailure': '旅行を保存しました。保存できなかった写真や添付ファイルの数',
+  'mailInbox.discover.illustration': 'イメージ写真',
+  'mailInbox.discover.title': '過去と現在の旅行',
+  'mailInbox.discover.search': '同期',
+  'mailInbox.discover.flights': 'フライトのメールを検索中',
+  'mailInbox.discover.dates': '旅行日程を照合中',
+  'mailInbox.discover.related': '予約と領収書を検索中',
+  'mailInbox.discover.review': '旅行の確認画面を準備中',
+  'mailInbox.discover.checked': '確認したメール',
+  'mailInbox.discover.matches': 'フライトのメール',
+  'mailInbox.discover.truncated': '一部のメールや予約を処理できませんでした。',
+  'mailInbox.discover.empty': '旅行に一致する新しい予約や領収書は見つかりませんでした。',
+  'mailInbox.discover.currency': '旅行ごとに同じ通貨の支出を選択してください。',
   'mailInbox.title': '確認待ちの予約',
   'mailInbox.pendingCount': '確認待ちの予約が{count}件あります',
   'mailInbox.empty': '確認待ちはありません',

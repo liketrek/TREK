@@ -147,7 +147,7 @@ interface WalkState {
  * Walk a raw mail. Returns null when the bytes are not a mail, so the caller
  * can refuse them instead of reading a stray file as one.
  */
-export function walkMail(buffer: Buffer): WalkedMail | null {
+export function walkMail(buffer: Buffer, onHtml?: (html: string) => void): WalkedMail | null {
   const raw = buffer.toString('latin1').replace(/^\u00ef\u00bb\u00bf/, '');
   const message = splitMessage(raw);
   if (!looksLikeMail(raw, message.headers)) return null;
@@ -159,6 +159,7 @@ export function walkMail(buffer: Buffer): WalkedMail | null {
   let forwardLayers = state.sections.length - 1;
   const bodies: string[] = [];
   for (const section of state.sections) {
+    if (section.html) onHtml?.(section.html);
     const unwrapped = unwrapForwards(sectionText(section));
     forwardLayers += unwrapped.layers;
     if (unwrapped.text) bodies.push(unwrapped.text);

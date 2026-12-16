@@ -43,6 +43,7 @@ export const EVENT_LABEL_KEYS: Record<string, string> = {
   flight_landed: 'settings.notifyFlightLanded',
   mail_booking_added: 'settings.notifyMailBookingAdded',
   mail_booking_pending: 'settings.notifyMailBookingPending',
+  gmail_discovery_complete: 'notif.gmail_discovery_complete.title',
   mail_ingest_paused: 'settings.notifyMailIngestPaused',
 }
 

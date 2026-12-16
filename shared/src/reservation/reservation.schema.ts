@@ -360,6 +360,35 @@ const bookingImportAccommodationSchema = z.object({
   confirmation: z.string().optional(),
 });
 
+const listingPhotoPaths = new Map<string, RegExp>([
+  ['a0.muscache.com', /^\/im\/pictures\//],
+  ['a1.muscache.com', /^\/im\/pictures\//],
+  ['cf.bstatic.com', /^\/xdata\/images\/(hotel|room)\//],
+  ['q-xx.bstatic.com', /^\/xdata\/images\/(hotel|room)\//],
+  ['pix8.agoda.net', /^\/hotelImages\//],
+  ['images.trvl-media.com', /^\/lodging\//],
+  ['res.klook.com', /^\/image\/upload\//],
+  ['cdn.getyourguide.com', /^\/img\/tour\//],
+  ['media.tacdn.com', /^\/media\/attractions-splice-spp-\d+\//],
+  ['images.otstatic.com', /^\/prod\d+\/photos\//],
+]);
+
+export function bookingListingPhoto(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.length > 2048) return;
+  let url: URL;
+  try { url = new URL(value); } catch { return; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return;
+  if (!listingPhotoPaths.get(url.hostname)?.test(url.pathname)) return;
+  if (!/\.(?:jpe?g|png|webp|avif)$/i.test(url.pathname) || /(?:avatar|profile|logo|pixel|spacer|tracking)/i.test(url.pathname)) return;
+  const image = new URL(url.pathname, url.origin);
+  if (url.hostname.endsWith('.muscache.com')) image.searchParams.set('im_w', '960');
+  if (url.hostname.endsWith('.bstatic.com')) {
+    const hash = url.searchParams.get('k');
+    if (hash && /^[a-f\d]{64}$/i.test(hash)) image.searchParams.set('k', hash);
+  }
+  return image.href;
+}
+
 export const bookingImportPreviewItemSchema = z.object({
   type: z.string(),
   /**
@@ -374,6 +403,7 @@ export const bookingImportPreviewItemSchema = z.object({
   confirmation_number: z.string().nullable().optional(),
   location: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
+  _listing_photo: z.string().transform(bookingListingPhoto).optional().catch(undefined),
   endpoints: z.array(bookingImportEndpointSchema).optional(),
   needs_review: z.boolean().optional(),
   _venue: bookingImportVenueSchema.optional(),

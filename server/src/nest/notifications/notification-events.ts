@@ -51,6 +51,7 @@ export type NotifEventType =
   | 'wanderer_source_hint'
   | 'mail_booking_added'
   | 'mail_booking_pending'
+  | 'gmail_discovery_complete'
   | 'mail_ingest_paused'
   | 'plugin_notification';
 
@@ -79,6 +80,7 @@ export const ALL_EVENT_TYPES: NotifEventType[] = [
   'wanderer_source_hint',
   'mail_booking_added',
   'mail_booking_pending',
+  'gmail_discovery_complete',
   'mail_ingest_paused',
   'plugin_notification',
 ];

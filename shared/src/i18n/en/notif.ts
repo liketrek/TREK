@@ -65,6 +65,8 @@ const notif: TranslationStrings = {
   'notif.mail_booking_added.title': 'Booking added from a mail',
   'notif.mail_booking_added.text': '{booking} was added to {trip}',
   'notif.mail_booking_added.shared': '{actor} added {booking} to {trip} from a forwarded mail',
+  'notif.gmail_discovery_complete.title': 'Gmail scan finished',
+  'notif.gmail_discovery_complete.text': 'Open Travel Discovery to check the results.',
   'notif.mail_booking_pending.title': 'Forwarded bookings to review',
   'notif.mail_booking_pending.text': '{count} forwarded bookings are waiting for you',
   'notif.mail_booking_pending.text.one': '{count} forwarded booking is waiting for you',

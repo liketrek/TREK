@@ -13,6 +13,11 @@ export interface SettingRow {
 const _settingRowKeys: AssertRowKeys<SettingRow, Settings> = true;
 
 export class SettingsRepository extends TrekRepository<Settings> {
+  async gmailConnectionUsers(): Promise<number[]> {
+    const rows = await this.find({ key: 'gmail_connection' });
+    return rows.map((row) => (toRow(row) as SettingRow).user_id);
+  }
+
   /**
    * `SELECT key, value FROM settings WHERE user_id = ?`
    *

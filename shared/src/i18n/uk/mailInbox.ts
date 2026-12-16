@@ -1,6 +1,20 @@
 import type { TranslationStrings } from '../types';
 
 const mailInbox: TranslationStrings = {
+  'mailInbox.discover.filePrivacy': 'Інші учасники подорожі можуть бачити вибрані вкладення.',
+  'mailInbox.discover.fileFailure': 'Подорож збережено. Кількість незбережених фото або вкладень',
+  'mailInbox.discover.illustration': 'Фото для прикладу',
+  'mailInbox.discover.title': 'Минулі й поточні подорожі',
+  'mailInbox.discover.search': 'Синхронізувати',
+  'mailInbox.discover.flights': 'Пошук листів про рейси',
+  'mailInbox.discover.dates': 'Зіставлення дат подорожі',
+  'mailInbox.discover.related': 'Пошук бронювань і чеків',
+  'mailInbox.discover.review': 'Підготовка подорожей до перевірки',
+  'mailInbox.discover.checked': 'Перевірено листів',
+  'mailInbox.discover.matches': 'Листи про рейси',
+  'mailInbox.discover.truncated': 'Пошук неповний. Деякі листи або бронювання пропущено.',
+  'mailInbox.discover.empty': 'Для ваших подорожей не знайдено нових бронювань або чеків.',
+  'mailInbox.discover.currency': 'Оберіть витрати в одній валюті для кожної подорожі.',
   'mailInbox.title': 'Бронювання на перевірці',
   'mailInbox.pendingCount': '{count} бронювання чекає на вас',
   'mailInbox.pendingCount.one': '{count} бронювання чекає на вас',
