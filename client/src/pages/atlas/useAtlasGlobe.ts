@@ -8,9 +8,11 @@ import type { GlobePin } from '../../components/AtlasGlobe/GlobePins';
 import type { ArcLayer } from '../../components/AtlasGlobe/GlobeRenderer';
 import type { GlobeSkyHandle } from '../../components/AtlasGlobe/GlobeSky';
 import { useToast } from '../../components/shared/Toast';
+import { getCurrentPositionOnce } from '../../hooks/useGeolocation';
 import { useIsDark } from '../../hooks/useIsDark';
 import { usePlaceLanguage } from '../../hooks/usePlaceLanguage';
 import { useTranslation } from '../../i18n';
+import { atlasBucketRepo } from '../../repo/atlasBucketRepo';
 import { atlasPluginLayersRepo, type PluginAtlasLayer } from '../../repo/atlasPluginLayersRepo';
 import { atlasRepo, type AtlasFlights, type AtlasPerson } from '../../repo/atlasRepo';
 import { useAddonStore } from '../../store/addonStore';
@@ -252,6 +254,31 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   }, []);
 
   const engine = useCallback((): GlobeEngine | null => globeRef.current?.engine ?? null, [globeRef]);
+
+  const positionRequest = useRef<ReturnType<typeof getCurrentPositionOnce> | null>(null);
+  const [locationCountry, setLocationCountry] = useState<string | null>(null);
+  useEffect(() => {
+    // Share the browser request across StrictMode's effect replay so opening Atlas prompts once.
+    const position = (positionRequest.current ??= getCurrentPositionOnce({ timeout: 5000, maximumAge: 60000 }));
+    const controller = new AbortController();
+    const { signal } = controller;
+    void position
+      .then(({ lat, lng }) => {
+        if (!signal.aborted) return atlasBucketRepo.locate(lat, lng, signal);
+      })
+      .then((location) => {
+        if (!signal.aborted && location?.country_code) setLocationCountry(location.country_code);
+      })
+      .catch(() => {
+        if (!signal.aborted) setLocationCountry(null);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (manifest && locationCountry) engine()?.centerInitiallyOnCountry(locationCountry);
+  }, [engine, locationCountry, manifest]);
+
   // Which countries the engine keeps their regions up for; the manifest marks the engine as ready.
   const pinnedCountries = useMemo(() => (regionView ? regionViewCountries(regions) : []), [regionView, regions]);
   useEffect(() => {

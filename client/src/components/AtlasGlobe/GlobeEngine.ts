@@ -112,6 +112,7 @@ export class GlobeEngine {
   insetBottom = 0;
 
   private opts: GlobeEngineOptions;
+  private canSetInitialCenter = true;
   private dpr = 1;
   private targetZoom = 1;
   private vx = 0;
@@ -411,7 +412,20 @@ export class GlobeEngine {
     this.kick();
   }
 
+  /** Set the starting orientation while the user has yet to take control of the view. */
+  centerInitiallyOnCountry(a2: string): void {
+    if (!this.canSetInitialCenter) return;
+    const anchor = this.manifest?.countries.find((country) => country.a2 === a2)?.anchor;
+    if (!anchor) return;
+    this.canSetInitialCenter = false;
+    this.cam.lon = anchor[0];
+    this.cam.lat = this.clampLat(anchor[1]);
+    this.clearHover();
+    this.kick();
+  }
+
   flyTo(lon: number, lat: number, zoom = Math.max(this.cam.zoom, 1), dur = 1100): void {
+    this.canSetInitialCenter = false;
     let dl = lon - this.cam.lon;
     dl = ((dl + 540) % 360) - 180;
     this.fly = {
@@ -433,6 +447,7 @@ export class GlobeEngine {
   }
 
   zoomBy(f: number): void {
+    this.canSetInitialCenter = false;
     this.targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.targetZoom * f));
     this.kick();
   }
@@ -485,6 +500,7 @@ export class GlobeEngine {
   }
 
   private onDown = (e: PointerEvent): void => {
+    this.canSetInitialCenter = false;
     this.opts.canvas.setPointerCapture(e.pointerId);
     const p = this.local(e);
     this.pointers.set(e.pointerId, p);
@@ -568,6 +584,7 @@ export class GlobeEngine {
   }
 
   private onWheel = (e: WheelEvent): void => {
+    this.canSetInitialCenter = false;
     e.preventDefault();
     this.clearHover();
     const before = this.targetZoom;

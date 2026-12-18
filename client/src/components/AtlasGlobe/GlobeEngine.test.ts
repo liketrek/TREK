@@ -1086,6 +1086,35 @@ describe('GlobeEngine pinch and wheel', () => {
   });
 });
 
+describe('GlobeEngine initial location', () => {
+  it('centers once at the country anchor at the initial zoom', async () => {
+    const ctx = await start();
+    await boot(ctx);
+    const { engine } = ctx;
+
+    engine.centerInitiallyOnCountry('XX');
+    expect(engine.cam).toEqual({ lon: 10, lat: 30, zoom: 1 });
+    engine.centerInitiallyOnCountry('AU');
+    engine.centerInitiallyOnCountry('FR');
+    expect(engine.cam).toEqual({ lon: 134, lat: -25, zoom: 1 });
+  });
+
+  it.each([
+    ['a pointer gesture', ({ canvas }: Ctx) => pointer(canvas, 'pointerdown', 1, 400, 300)],
+    ['wheel zoom', ({ canvas }: Ctx) => wheel(canvas, -100)],
+    ['a zoom control', ({ engine }: Ctx) => engine.zoomBy(1.6)],
+    ['search navigation', ({ engine }: Ctx) => engine.flyTo(2, 46)],
+  ])('ignores a late country after %s', async (_label, interact) => {
+    const ctx = await start();
+    await boot(ctx);
+    interact(ctx);
+    const before = { ...ctx.engine.cam };
+
+    ctx.engine.centerInitiallyOnCountry('AU');
+    expect(ctx.engine.cam).toEqual(before);
+  });
+});
+
 describe('GlobeEngine flights', () => {
   it('FE-ATLAS2-ENGINE-080: flyTo takes the short way round and holds the target latitude within 70', async () => {
     const ctx = await start();

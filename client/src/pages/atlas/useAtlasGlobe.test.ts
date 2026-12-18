@@ -11,6 +11,7 @@ import type { AtlasGlobeHandle } from '../../components/AtlasGlobe/AtlasGlobe';
 import type { AtlasMeshManifest, GlobeEngine, GlobeHit, RegionIndex } from '../../components/AtlasGlobe/GlobeEngine';
 import type { ArcLayer } from '../../components/AtlasGlobe/GlobeRenderer';
 import type { GlobeSkyHandle } from '../../components/AtlasGlobe/GlobeSky';
+import { GeoOnceError, getCurrentPositionOnce, type GeoPosition } from '../../hooks/useGeolocation';
 import { atlasBucketRepo } from '../../repo/atlasBucketRepo';
 import { atlasPluginLayersRepo, type PluginAtlasLayer } from '../../repo/atlasPluginLayersRepo';
 import { atlasRepo, type AtlasFlights, type AtlasRegionRow } from '../../repo/atlasRepo';
@@ -41,6 +42,7 @@ vi.mock('../../repo/atlasPluginLayersRepo', () => ({ atlasPluginLayersRepo: { la
 vi.mock('../../repo/atlasBucketRepo', () => ({
   atlasBucketRepo: { searchPlaces: vi.fn(), locate: vi.fn(), clearVisit: vi.fn() },
 }));
+vi.mock('../../hooks/useGeolocation', { spy: true });
 vi.mock('../../sync/useServerPing', () => ({ useServerPing: vi.fn() }));
 // One toast object for the life of the test, as the real hook keeps one per component.
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }));
@@ -126,6 +128,7 @@ function fakeEngine() {
     setArcs: vi.fn<(layers: ArcLayer[]) => void>(),
     prefetchRegions: vi.fn<(codes: string[]) => void>(),
     setSelected: vi.fn<(id: number, hover: number | null) => void>(),
+    centerInitiallyOnCountry: vi.fn<(a2: string) => void>(),
     flyTo: vi.fn<(lon: number, lat: number, zoom: number) => void>(),
     flyToBox: vi.fn<(bbox: number[], minZoom: number, maxZoom: number) => void>(),
     loadRegionIndex: vi.fn<(a2: string) => Promise<RegionIndex | null>>(() => Promise.resolve(null)),
@@ -136,12 +139,12 @@ function fakeEngine() {
   };
 }
 
-function mount() {
+function mount(reactStrictMode = false) {
   const engine = fakeEngine();
   const sky = { layout: vi.fn<(e: GlobeEngine) => void>(), shootingStar: vi.fn<() => void>() };
   const globeRef: RefObject<AtlasGlobeHandle | null> = { current: { engine: engine as unknown as GlobeEngine } };
   const skyRef: RefObject<GlobeSkyHandle | null> = { current: sky };
-  const view = renderHook(() => useAtlasGlobe({ globeRef, skyRef }));
+  const view = renderHook(() => useAtlasGlobe({ globeRef, skyRef }), { reactStrictMode });
   return { ...view, engine, sky, globeRef, asEngine: engine as unknown as GlobeEngine };
 }
 
@@ -188,11 +191,42 @@ beforeEach(() => {
   vi.mocked(atlasPluginLayersRepo.layers).mockResolvedValue([]);
   vi.mocked(atlasBucketRepo.searchPlaces).mockResolvedValue([]);
   vi.mocked(atlasBucketRepo.locate).mockResolvedValue({ country_code: null, region_code: null, region_name: null });
+  vi.mocked(getCurrentPositionOnce).mockRejectedValue(new GeoOnceError('unsupported'));
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
+});
+
+describe('useAtlasGlobe: initial location', () => {
+  const position: GeoPosition = { lat: 35.68, lng: 139.69, accuracy: 50, heading: null, speed: null, timestamp: 0 };
+
+  it('requests permission once in StrictMode and centers when the geometry is ready with an empty Atlas', async () => {
+    vi.mocked(atlasRepo.stats).mockResolvedValue(buildAtlasData({ countries: [] }));
+    vi.mocked(getCurrentPositionOnce).mockResolvedValue(position);
+    vi.mocked(atlasBucketRepo.locate).mockResolvedValue({ country_code: 'JP', region_code: null, region_name: null });
+    const { result, engine } = mount(true);
+
+    await waitFor(() => expect(result.current.data?.countries).toEqual([]));
+    expect(getCurrentPositionOnce).toHaveBeenCalledTimes(1);
+    expect(atlasBucketRepo.locate).toHaveBeenCalledExactlyOnceWith(position.lat, position.lng, expect.any(AbortSignal));
+    expect(engine.centerInitiallyOnCountry).not.toHaveBeenCalled();
+
+    act(() => result.current.onReady(MANIFEST));
+    expect(engine.centerInitiallyOnCountry).toHaveBeenCalledExactlyOnceWith('JP');
+    expect(engine.setSelected).not.toHaveBeenCalled();
+  });
+
+  it('discards a position that arrives after leaving Atlas', async () => {
+    const pending = deferred<GeoPosition>();
+    vi.mocked(getCurrentPositionOnce).mockReturnValue(pending.promise);
+    const { unmount } = await mountReady();
+    unmount();
+
+    await act(async () => pending.resolve(position));
+    expect(atlasBucketRepo.locate).not.toHaveBeenCalled();
+  });
 });
 
 describe('useAtlasGlobe: loading', () => {
