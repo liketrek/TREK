@@ -83,7 +83,58 @@ const ROUTED_TYPES = new Set(['flight', 'train', 'bus', 'ferry', 'cruise']);
 const REFERENCE_TYPES = new Set(['flight', 'train', 'bus', 'ferry', 'cruise', 'car', 'hotel']);
 const MAX_HOURS: Readonly<Record<string, number>> = { flight: 20, train: 48, bus: 48 };
 const MAX_STAY_NIGHTS = 60;
+/** The largest plausible total in a currency worth about a euro or a dollar per unit. */
 const MAX_PRICE = 100_000;
+/**
+ * How many times MAX_PRICE a currency with a small unit may reach. A stay of a
+ * few nights in yen or won is already six or seven digits, so the limit is
+ * scaled by the size of the unit rather than applied to the raw number.
+ */
+const PRICE_SCALE: Readonly<Record<string, number>> = {
+  JPY: 200,
+  KRW: 2000,
+  VND: 30_000,
+  IDR: 20_000,
+  HUF: 500,
+  CLP: 1000,
+  COP: 5000,
+  PYG: 10_000,
+  UGX: 5000,
+  TZS: 3000,
+  IQD: 2000,
+  KHR: 5000,
+  LAK: 30_000,
+  MMK: 5000,
+  MNT: 5000,
+  UZS: 15_000,
+  GNF: 15_000,
+  IRR: 50_000,
+  LBP: 100_000,
+  SYP: 100_000,
+  XAF: 1000,
+  XOF: 1000,
+  CRC: 1000,
+  ISK: 200,
+  INR: 100,
+  PKR: 300,
+  LKR: 400,
+  RSD: 200,
+  CZK: 30,
+  ALL: 150,
+  AMD: 500,
+  KZT: 600,
+  NGN: 2000,
+  BDT: 150,
+  NPR: 200,
+  MWK: 2000,
+  MGA: 5000,
+  RWF: 1500,
+  BIF: 3000,
+  DJF: 200,
+  KMF: 500,
+  XPF: 150,
+  SOS: 600,
+};
 const REFERENCE_RE = /^[A-Z0-9-]{3,40}$/;
 const CURRENCY_RE = /^[A-Z]{3}$/;
 /**
@@ -155,8 +206,9 @@ function plausibleMoney(metadata: Record<string, unknown> | undefined): boolean 
   const price = metadata?.price;
   if (price == null || price === '') return true;
   const amount = Number(price);
+  const limit = MAX_PRICE * (PRICE_SCALE[typeof currency === 'string' ? currency.toUpperCase() : ''] ?? 1);
   // A price written with separators is left to the money parser, which marks rather than refuses it.
-  return !Number.isFinite(amount) || (amount > 0 && amount < MAX_PRICE);
+  return !Number.isFinite(amount) || (amount > 0 && amount < limit);
 }
 
 /** G8: the booking, or the mail it came in, is a cancellation. */

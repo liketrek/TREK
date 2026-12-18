@@ -127,6 +127,17 @@ describe('the single checks', () => {
     expect(implausible(longStay, NOW, known)).toBe(true);
   });
 
+  it('scales the price limit by the size of the currency unit', () => {
+    const known = () => true;
+    const priced = (price: number, priceCurrency: string) => ({ ...HOTEL, metadata: { price, priceCurrency } });
+    expect(implausible(priced(120_000, 'JPY'), NOW, known)).toBe(false);
+    expect(implausible(priced(5_000_000, 'KRW'), NOW, known)).toBe(false);
+    expect(implausible(priced(150_000_000, 'vnd'), NOW, known)).toBe(false);
+    expect(implausible(priced(120_000, 'EUR'), NOW, known)).toBe(true);
+    expect(implausible(priced(120_000, 'USD'), NOW, known)).toBe(true);
+    expect(implausible(priced(1e12, 'JPY'), NOW, known)).toBe(true);
+  });
+
   it('vetoes a cancellation by kind, status or subject (G8)', () => {
     const cancelled = { ...FLIGHT, metadata: { reservationStatus: 'ReservationCancelled' } };
     expect(isCancellation(FLIGHT, 'cancellation', null)).toBe(true);
