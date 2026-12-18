@@ -152,7 +152,7 @@ export function MPlaceMediaView({
                 <FileText size={15} />
               </span>
               <span className="min-w-0 flex-1">
-                <span dir="auto" className="block truncate text-body font-bold text-m-ink">
+                <span dir="auto" className="block text-body font-bold text-m-ink [overflow-wrap:anywhere]">
                   {f.original_name}
                 </span>
                 <span className="block truncate text-caption text-m-muted">{f.trip_title}</span>

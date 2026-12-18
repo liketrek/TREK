@@ -595,7 +595,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                             className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-start"
                           >
                             <FileText size={16} strokeWidth={1.8} className="shrink-0 text-m-muted" aria-hidden />
-                            <span dir="auto" className="min-w-0 flex-1 truncate text-caption font-medium">{f.original_name}</span>
+                            <span dir="auto" className="min-w-0 flex-1 text-caption font-medium [overflow-wrap:anywhere]">{f.original_name}</span>
                             <ExternalLink size={14} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
                           </button>
                         </li>

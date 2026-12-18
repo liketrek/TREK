@@ -567,10 +567,10 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                 key={file.id}
                 type="button"
                 onClick={() => { handleLinkReceipt(file); setLinkingReceipt(false) }}
-                className={`${ROW_CLS} text-start`}
+                className={`${ROW_CLS} shrink-0 text-start`}
               >
                 <FileText size={14} className="flex-none text-m-faint" />
-                <span dir="auto" className="min-w-0 flex-1 truncate text-body font-medium text-m-ink">{file.original_name}</span>
+                <span dir="auto" className="min-w-0 flex-1 text-body font-medium text-m-ink [overflow-wrap:anywhere]">{file.original_name}</span>
                 <Link2 size={13} strokeWidth={2.2} className="flex-none text-m-faint" />
               </button>
             ))}
@@ -587,7 +587,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                   className="flex min-w-0 flex-1 items-center gap-2 text-start"
                 >
                   <Receipt size={14} className="flex-none text-m-faint" />
-                  <span dir="auto" className="truncate text-[0.8125rem] font-medium text-m-ink">{r.original_name}</span>
+                  <span dir="auto" className="min-w-0 text-[0.8125rem] font-medium text-m-ink [overflow-wrap:anywhere]">{r.original_name}</span>
                 </button>
                 <button
                   type="button"
@@ -603,7 +603,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
               <div key={idx} className={ROW_CLS}>
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <Paperclip size={14} className="flex-none text-m-faint" />
-                  <span dir="auto" className="truncate text-[0.8125rem] font-medium text-m-ink">{file.name}</span>
+                  <span dir="auto" className="min-w-0 text-[0.8125rem] font-medium text-m-ink [overflow-wrap:anywhere]">{file.name}</span>
                 </div>
                 <button
                   type="button"

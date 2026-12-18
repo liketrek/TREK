@@ -791,6 +791,21 @@ describe('MCostSheet', () => {
     expect(addBudgetItem.mock.calls[0][1]).toMatchObject({ receipt_file_ids: [51] })
   })
 
+  it('FE-MOB-COSTSH-043: long file names wrap, and the scrolling link list keeps each row at its full height', () => {
+    const linked = `hotel-${'a'.repeat(64)}.pdf`
+    const candidate = `flight-${'a'.repeat(64)}.pdf`
+    useTripStore.setState({ files: [buildTripFile({ id: 51, original_name: linked }), buildTripFile({ id: 52, original_name: candidate })] } as unknown as Partial<TripStoreState>)
+    renderSheet({ prefill: { receiptFiles: [new File(['x'], 'bill.jpg', { type: 'image/jpeg' })] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    fireEvent.click(screen.getByRole('button', { name: linked }))
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    expect(screen.getByRole('button', { name: candidate })).toHaveClass('shrink-0')
+    for (const name of [candidate, linked, 'bill.jpg']) {
+      expect(screen.getByText(name)).toHaveClass('min-w-0', '[overflow-wrap:anywhere]')
+      expect(screen.getByText(name)).not.toHaveClass('truncate')
+    }
+  })
+
   it('FE-MOB-COSTSH-042: on a trip of one the sheet asks for no payer or split, and saves the expense as mine (#2689)', async () => {
     renderSheet({ people: [PEOPLE[0]] })
     expect(screen.queryByText(/Who paid/i)).not.toBeInTheDocument()
