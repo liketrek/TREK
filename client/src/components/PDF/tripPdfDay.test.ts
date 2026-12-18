@@ -107,6 +107,17 @@ describe('placeItem', () => {
     expect(doc.querySelector('.coords')).not.toBeNull();
   });
 
+  it('FE-PDFDAY-012: the duration chip is the visit\'s own stay, not the place default', () => {
+    const chip = (stay: number | null) =>
+      texts(
+        parse(placeItem({ ...assignment({ duration_minutes: 90 }), stay_minutes: stay }, 1, day, context())),
+        '.facts .chip'
+      ).filter((t) => /\d (min|h)\b/.test(t))[0];
+    expect(chip(170)).toBe('2 h 50 min');
+    expect(chip(0)).toBeUndefined();
+    expect(chip(null)).toBe('1 h 30 min');
+  });
+
   it('FE-PDFDAY-002: reads the rating, e-mail, hours and reservation note off the trip place', () => {
     const doc = parse(placeItem(assignment(), 1, day, context()));
 
