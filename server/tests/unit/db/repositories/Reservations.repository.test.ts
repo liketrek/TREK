@@ -828,6 +828,7 @@ describe('ReservationsRepository — share.service.ts reads (SH-family)', () => 
       notes: 'note',
       url: 'https://example.com',
       metadata: '{"k":"v"}',
+      day_plan_position: 1.5,
     });
     const staged = createReservation(testDb, trip.id, { title: 'Staged', type: 'flight' });
     await setReservation(staged.id, { ingest_state: 'staged' });
@@ -837,7 +838,7 @@ describe('ReservationsRepository — share.service.ts reads (SH-family)', () => 
       .prepare(
         `
       SELECT id, trip_id, day_id, end_day_id, place_id, accommodation_id, title, type, status, location,
-             reservation_time, reservation_end_time, notes, url, metadata, created_at
+             reservation_time, reservation_end_time, notes, url, metadata, created_at, day_plan_position
       FROM reservations WHERE trip_id = ? AND ${publicReservationSql('reservations')}
       ORDER BY reservation_time ASC`,
       )

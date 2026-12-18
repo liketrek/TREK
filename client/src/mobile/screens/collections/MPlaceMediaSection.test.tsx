@@ -1,4 +1,4 @@
-// FE-M-PLACEMEDIASECTION-001 to FE-M-PLACEMEDIASECTION-004: the pictures and trip files of
+// FE-M-PLACEMEDIASECTION-001 to FE-M-PLACEMEDIASECTION-005: the pictures and trip files of
 // a place on the phone (PLC-19, PLC-20), against a mocked hook.
 import { mediaFile, mediaState, photos } from '../../../../tests/helpers/placeExtras';
 import { libraryEntry } from '../../../../tests/helpers/placesLibrary';
@@ -54,6 +54,13 @@ describe('MPlaceMediaSection', () => {
     const file = screen.getByRole('link', { name: /tickets\.pdf/ });
     expect(file).toHaveAttribute('href', '/trips/5/files?file=31');
     expect(file).toHaveTextContent('Rome 2026');
+  });
+
+  it('FE-M-PLACEMEDIASECTION-005: a long file name wraps instead of being cut', () => {
+    const name = `tickets-${'a'.repeat(64)}.pdf`;
+    show(mediaState({ files: [mediaFile({ original_name: name })] }));
+    expect(screen.getByText(name)).toHaveClass('[overflow-wrap:anywhere]');
+    expect(screen.getByText(name)).not.toHaveClass('truncate');
   });
 
   it('FE-M-PLACEMEDIASECTION-004: the open picture shows in the lightbox, which closes again', () => {

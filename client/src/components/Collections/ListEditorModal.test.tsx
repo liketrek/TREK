@@ -1,4 +1,4 @@
-// FE-COMP-LISTEDITOR-001 to FE-COMP-LISTEDITOR-025
+// FE-COMP-LISTEDITOR-001 to FE-COMP-LISTEDITOR-027
 import React from 'react'
 import type { Mock } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '../../../tests/helpers/render'
@@ -365,5 +365,13 @@ describe('ListEditorModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(props.onClose).toHaveBeenCalledTimes(1)
     expect(actions.updateCollection).not.toHaveBeenCalled()
+  })
+
+  it('FE-COMP-LISTEDITOR-027: colour, symbol and description sit in titled cards like the cover and the links', () => {
+    setup({ target: existing })
+    for (const name of ['Cover image', 'Colour', 'Symbol', 'Description', 'Links']) {
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByLabelText('Description')).toHaveDisplayValue('Ramen shortlist')
   })
 })

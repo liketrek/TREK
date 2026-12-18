@@ -28,9 +28,6 @@ export interface TrekShellPlugin {
    * Remembers the server and loads it. The current page is gone afterwards.
    * `signInHosts` are the hosts of a proxy's sign-in page in front of it
    * (authGate.ts): only they may load in the web view besides the server.
-   * `welcome` is the one-time code of a TREK Cloud purchase: the first load
-   * opens the server's welcome page with it, which signs the buyer in. A build
-   * without this option ignores it and opens the server as usual.
    * `labels` are the words of the bar the app shows over a proxy's sign-in page,
    * or over an error page in place of the server's (a proxy's block page), in the
    * user's language: the server's UI is not there to say them.
@@ -38,7 +35,6 @@ export interface TrekShellPlugin {
   setServer(options: {
     url: string;
     signInHosts?: string[];
-    welcome?: string;
     labels?: { signInHint: string; changeServer: string; errorPageHint?: string };
   }): Promise<void>;
   /** Forgets the server and returns to the address screen. */
@@ -125,24 +121,6 @@ export interface TrekShellPlugin {
     };
   }): Promise<{ running: boolean }>;
   endTripDay(): Promise<void>;
-  /** Feature storeKit (iOS) or playBilling (Android): the store's price strings for the products it knows. */
-  storeProducts(options: {
-    ids: string[];
-  }): Promise<{ products: { id: string; displayPrice: string; freeTrial?: boolean }[]; sandbox?: boolean }>;
-  /**
-   * The purchase sheet. Set when bought: on iOS `jws`, the signed transaction; on
-   * Android `purchaseToken`, which the control plane verifies with Google Play.
-   */
-  storePurchase(options: { productId: string; trialRenewalPrice?: string }): Promise<{
-    /** `subscribed`: this store account already holds a delivered subscription, so nothing was bought. */
-    kind: 'bought' | 'cancelled' | 'pending' | 'failed' | 'subscribed' | 'offer-changed';
-    jws?: string;
-    purchaseToken?: string;
-    productId?: string;
-    transactionId?: string;
-  }>;
-  /** Marks a purchase delivered once its instance exists (Android: acknowledges it with Google Play). */
-  storeFinish(options: { transactionId: string }): Promise<void>;
   /** iOS, feature wallet: adds a .pkpass (base64) to Apple Wallet, or opens it there when it is already in. */
   addToWallet(options: { data: string }): Promise<{ result: 'added' | 'opened' | 'cancelled' }>;
   /**
@@ -155,13 +133,6 @@ export interface TrekShellPlugin {
     mimeType: string;
     title?: string;
   }): Promise<{ result: 'shown' | 'unsupported' }>;
-  /** iOS, feature storeKit: the newest active subscription under `prefix` on this Apple ID, if any. */
-  storeRestore(options: { prefix: string }): Promise<{ jws?: string; transactionId?: string }>;
-  /**
-   * Whether this Apple ID or Google account holds a delivered subscription under
-   * `prefix`, read without asking for a password. Not in builds before 5.1.4.
-   */
-  storeHeld(options: { prefix: string }): Promise<{ held: boolean }>;
   /** Feature watch: what the Apple Watch app shows (native/watch.ts), as JSON, sent on through WatchConnectivity. */
   setWatchSnapshot(options: { json: string }): Promise<void>;
   /** Feature watch: the ticks the watch sent since the last call, oldest first (parsed by parseWatchActions). */
@@ -207,13 +178,6 @@ export interface TrekShellPlugin {
     event: 'windowLayout',
     listener: (payload: NativeWindowLayout) => void
   ): Promise<{ remove: () => Promise<void> }>;
-  /** Android, feature playBilling: a paid subscription never delivered (cleared while the app was closed). */
-  storeUnfinished(options: { prefix: string }): Promise<StoreRestoreResult>;
-  /** Android, feature playBilling: a pending payment cleared while the app runs. */
-  addListener(
-    event: 'storeTransaction',
-    listener: (payload: StoreRestoreResult) => void
-  ): Promise<{ remove: () => Promise<void> }>;
   /**
    * Feature keyCommands (iOS, Android): the shortcuts a hardware keyboard has right now,
    * with their names in the UI's language. The app lists them in the overlay a
@@ -250,14 +214,6 @@ export interface NativeQuickAction {
   icon: 'add' | 'trip';
   /** A path of this server's UI, starting with "/". */
   path: string;
-}
-
-/** What Google Play Billing answers a restore with (Android, feature playBilling), beside iOS's `jws`. */
-export interface StoreRestoreResult {
-  jws?: string;
-  purchaseToken?: string;
-  productId?: string;
-  transactionId?: string;
 }
 
 /** A keyboard shortcut as the app registers it (UIKeyCommand on iOS, a KeyboardShortcutInfo on Android). */

@@ -19,6 +19,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': '웹사이트 열기',
   'inspector.saveToCollection': '컬렉션에 저장',
+  'inspector.saveToCollectionShort': '컬렉션',
   'inspector.savedToCollection': '저장됨',
   'inspector.addRes': '예약',
   'inspector.editRes': '예약 편집',

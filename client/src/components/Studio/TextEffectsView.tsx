@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 
 import type { BookTextElement } from '@trek/shared';
 import { bookDrawnLines, bookTextCurvePath, bookTextIsDrawn, bookTextPaintFill } from '@trek/shared';
 
 import { fontStack } from './bookFonts';
-import { photoSrc } from './bookRender';
+import { DeferPrintPhotos, PRINT_SRC_ATTR, photoSrc } from './bookRender';
 import { paintParts, type PaintParts } from './paint/paintParts';
 import {
   caseStyle,
@@ -174,6 +174,25 @@ function PatternLetters({ parts, w, h, clipId }: { parts: PaintParts; w: number;
   );
 }
 
+/** A photo filling the letters. In the book's print view its source waits to be shrunk to print size (#3431). */
+function PhotoFillImage({
+  photoId,
+  big,
+  cover,
+  clipId,
+}: {
+  photoId: Parameters<typeof photoSrc>[0];
+  big: boolean;
+  cover: ReturnType<typeof photoCover>;
+  clipId: string;
+}) {
+  const source = photoSrc(photoId, big);
+  const deferred = useContext(DeferPrintPhotos) && big;
+  return (
+    <image {...(deferred ? { [PRINT_SRC_ATTR]: source } : { href: source })} {...cover} clipPath={`url(#${clipId})`} />
+  );
+}
+
 function DrawnText({ el, frameStyle, big }: { el: BookTextElement; frameStyle: CSSProperties; big: boolean }) {
   const reactId = useId();
   const pathId = svgId('tp-', reactId);
@@ -242,7 +261,7 @@ function DrawnText({ el, frameStyle, big }: { el: BookTextElement; frameStyle: C
   }
   if (photo) {
     const cover = photoCover(w, h, photo);
-    layers.push(<image key="photo" href={photoSrc(photo.photoId, big)} {...cover} clipPath={`url(#${clipId})`} />);
+    layers.push(<PhotoFillImage key="photo" photoId={photo.photoId} big={big} cover={cover} clipId={clipId} />);
   } else if (pattern && letterPaint) {
     layers.push(<PatternLetters key="pattern" parts={letterPaint} w={w} h={h} clipId={clipId} />);
   } else {

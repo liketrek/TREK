@@ -39,6 +39,12 @@ describe('design kit', () => {
     expect(TREK_THEME_JS.toLowerCase()).not.toContain('</style');
   });
 
+  it('gives the root a height in fill mode so the body and .trek-scroll can resolve 100%', () => {
+    // Without it the body's height: 100% resolves against the content, the body grows
+    // to the full content height and .trek-scroll never scrolls.
+    expect(TREK_UI_CSS).toMatch(/html\[data-fill\]\s*\{[^}]*height:\s*100%/);
+  });
+
   it('injectTrekUi expands the marker into an inline style + script block', () => {
     const html = `<!doctype html><html><head></head><body>${TREK_UI_MARKER}</body></html>`;
     const out = injectTrekUi(html);

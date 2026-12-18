@@ -39,7 +39,9 @@ export function PendingFiles({
               style={fs(12, 'body')}
             >
               <Paperclip size={11} className="flex-none text-content-faint" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-content-secondary">{file.name}</span>
+              <Tooltip label={file.name}>
+                <span className="min-w-0 flex-1 truncate text-content-secondary">{file.name}</span>
+              </Tooltip>
               <Tooltip label={t('common.delete')}>
                 <button
                   type="button"

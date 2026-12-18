@@ -1,4 +1,5 @@
-// FE-PLANNER-BKPARTS-001 to FE-PLANNER-BKPARTS-006
+// FE-PLANNER-BKPARTS-001 to FE-PLANNER-BKPARTS-007
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '../../../../tests/helpers/render';
 
@@ -82,6 +83,14 @@ describe('FileRows', () => {
     expect(downloadFile).toHaveBeenCalledWith('/uploads/f/5', 'ticket.pdf');
     expect(openFile).toHaveBeenCalledOnce();
     expect(onCard).not.toHaveBeenCalled();
+  });
+
+  it('FE-PLANNER-BKPARTS-007: a long file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const name = `ticket-${'a'.repeat(64)}.pdf`;
+    render(<FileRows files={[buildTripFile({ id: 6, original_name: name })]} />);
+    await user.hover(screen.getByText(name));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
   });
 
   it('FE-PLANNER-BKPARTS-004: no files render nothing', () => {

@@ -374,6 +374,13 @@ describe('MPlaceSheet', () => {
     expect(openFile).toHaveBeenCalledWith('/uploads/files/ticket.pdf', 'ticket.pdf')
   })
 
+  it('FE-MOB-PLSH-038: a file name wraps instead of being cut', () => {
+    renderSheet()
+    fireEvent.click(screen.getByText('2 files'))
+    expect(screen.getByText('ticket.pdf')).toHaveClass('min-w-0', '[overflow-wrap:anywhere]')
+    expect(screen.getByText('ticket.pdf')).not.toHaveClass('truncate')
+  })
+
   it('FE-MOB-PLSH-017: uploads every picked file against the place and expands the list', async () => {
     const planner = makePlanner({ files: [] })
     renderSheet(planner)

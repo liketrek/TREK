@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type RouteProfileKey } from './RouteCalculator'
 import {
-  assembleTripRoute, emptyAnswers, planTripRoute, routeTripLegs, summariseTripRoute,
+  assembleTripRoute, keptTripAnswers, planTripRoute, routeTripLegs, summariseTripRoute,
   type TripRouteAnswers, type TripRouteSummary,
 } from './tripRouteGeometry'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -98,16 +98,10 @@ export function useTripRouteOverview(
     const controller = new AbortController()
     abortRef.current = controller
 
-    // Straight lines first so the shape of the trip is on screen immediately, then the
-    // real roads replace them — the same two-step the single-day route draws with.
-    const first = summariseTripRoute(assembleTripRoute(plan, emptyAnswers(plan)))
     // Reframe only on activation or a trip switch, never on a content edit (see
     // frameRef above).
     const reframe = frameRef.current === null || frameRef.current.tripId !== tripId || !wasEnabled.current
-    if (reframe) frameRef.current = { tripId, points: first.focusPoints }
     wasEnabled.current = true
-    const frame = frameRef.current!.points
-    setResult({ ...first, focusPoints: frame, loading: true })
 
     // Published leg by leg: the legs go to the router one at a time with a pause between
     // them, so a cold trip takes a second per leg, and roads that fill in as they answer
@@ -119,14 +113,33 @@ export function useTripRouteOverview(
     // the round answers; a reframe round ends on the routed roads (the two fits the
     // overview has always made on activation), an edit round ends on the frame it
     // started with and the camera never moves.
+    let frame: [number, number][] = []
     const publish = (routed: TripRouteAnswers, loading: boolean): void => {
       if (controller.signal.aborted) return
       const next = summariseTripRoute(assembleTripRoute(plan, routed))
       if (!loading && reframe) frameRef.current = { tripId, points: next.focusPoints }
       setResult({ ...next, focusPoints: loading ? frame : frameRef.current!.points, loading })
     }
-    void routeTripLegs(plan, { tripId, signal: controller.signal, unit: distanceUnit, onAnswer: routed => publish(routed, true) })
-      .then(routed => publish(routed, false))
+
+    // The roads this tab or the device already holds first, then straight lines for the
+    // rest so the shape of the trip is on screen at once, then the router fills those in.
+    // Drawn straight and read back one leg after another, a reopened trip filled in over
+    // seconds as if it were routed again (#3228). The round counts as loading from the
+    // start, while what is on screen stays until the kept roads are read.
+    setResult(current => (current.loading ? current : { ...current, loading: true }))
+    void keptTripAnswers(plan, { tripId, unit: distanceUnit }).then(kept => {
+      if (controller.signal.aborted) return
+      if (kept.every(runs => runs.every(chunks => chunks.every(Boolean)))) {
+        publish(kept, false)
+        return
+      }
+      const first = summariseTripRoute(assembleTripRoute(plan, kept))
+      if (reframe) frameRef.current = { tripId, points: first.focusPoints }
+      frame = frameRef.current!.points
+      setResult({ ...first, focusPoints: frame, loading: true })
+      return routeTripLegs(plan, { tripId, signal: controller.signal, unit: distanceUnit, kept, onAnswer: routed => publish(routed, true) })
+        .then(routed => publish(routed, false))
+    })
 
     return () => controller.abort()
     // planKey is derived from the same inputs as plan, so keying on the string is

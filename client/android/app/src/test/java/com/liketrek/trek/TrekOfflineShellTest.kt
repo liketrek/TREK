@@ -1,10 +1,13 @@
 package com.liketrek.trek
 
 import java.io.File
+import java.net.ServerSocket
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,5 +90,64 @@ class TrekOfflineShellTest {
         assertFalse(TrekOfflineShell.saveFile(root, "../escape.js", byteArrayOf(1)))
         assertFalse(TrekOfflineShell.saveFile(root, "assets/index.js?v=1", byteArrayOf(1)))
         assertFalse(TrekOfflineShell.hasFile(root, ""))
+    }
+
+    @Test
+    fun aServerThatDoesNotAnswerHandsOverToTheCopyInsteadOfAWhitePage() {
+        // A network, but the server behind a VPN that is off: its first page runs
+        // against the deadline as soon as there is a copy to fall back on.
+        assertTrue(OfflineTakeover.watchStart(true, false))
+        assertFalse(OfflineTakeover.watchStart(false, false))
+        assertFalse(OfflineTakeover.watchStart(true, true))
+        // No longer than the address screen gives a server before it calls it out of reach.
+        assertTrue(OfflineTakeover.START_DEADLINE_MS in 6000L..8000L)
+    }
+
+    @Test
+    fun aFailedFirstPageGoesStraightToTheCopyWithoutWaitingForARetry() {
+        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, false, true, false))
+        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, true, true, false))
+        // Without a copy the page is loaded once more, then the address screen says why.
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, false))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, false))
+        // The copy already in front fails too: as before, once more and then the address screen.
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, true))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, true))
+        // Anything but the network (a broken certificate): the address screen at once.
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(false, false, true, false))
+    }
+
+    @Test
+    fun aServerThatTakesTheConnectionButAnswersSlowlyKeepsItsPage() {
+        // A cold start: the server takes the connection at once but sends its page
+        // only after the deadline. It is there, so the copy does not take over.
+        ServerSocket(0).use { slow ->
+            val address = OfflineTakeover.serverAddress("http://127.0.0.1:${slow.localPort}")
+            val connected = OfflineTakeover.reaches(address, 2000)
+            assertTrue(connected)
+            assertFalse(OfflineTakeover.takeOverAtDeadline(connected))
+        }
+    }
+
+    @Test
+    fun aServerThatTakesNoConnectionHandsOverToTheCopyAtTheDeadline() {
+        val port = ServerSocket(0).use { it.localPort }
+        val connected = OfflineTakeover.reaches(OfflineTakeover.serverAddress("http://127.0.0.1:$port"), 2000)
+        assertFalse(connected)
+        assertTrue(OfflineTakeover.takeOverAtDeadline(connected))
+        // Nothing to knock at counts as no connection, as before.
+        assertFalse(OfflineTakeover.reaches(null, 2000))
+    }
+
+    @Test
+    fun theServerAddressNamesItsHostAndPort() {
+        val https = OfflineTakeover.serverAddress("https://trek.example.com/trek")!!
+        assertEquals("trek.example.com", https.hostString)
+        assertEquals(443, https.port)
+        assertEquals(80, OfflineTakeover.serverAddress("http://192.168.1.20")!!.port)
+        assertEquals(3000, OfflineTakeover.serverAddress("http://192.168.1.20:3000/")!!.port)
+        assertEquals("::1", OfflineTakeover.serverAddress("http://[::1]:8080")!!.hostString)
+        assertNull(OfflineTakeover.serverAddress("not a url"))
+        assertNull(OfflineTakeover.serverAddress(null))
     }
 }

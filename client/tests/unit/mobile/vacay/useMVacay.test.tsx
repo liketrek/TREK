@@ -150,7 +150,6 @@ describe('useMVacay', () => {
 
     expect(result.current.blockWeekends).toBe(true);
     expect(result.current.companyHolidaysEnabled).toBe(true);
-    expect(result.current.holidaysEnabled).toBe(false);
     expect(result.current.weekStart).toBe(1);
     expect(result.current.weekendDays).toEqual([0, 6]);
   });
@@ -159,7 +158,7 @@ describe('useMVacay', () => {
     mocks.vacay = buildVacay({
       plan: buildPlan({
         weekend_days: '5,6', week_start: 0, block_weekends: false,
-        company_holidays_enabled: false, holidays_enabled: true,
+        company_holidays_enabled: false,
       }),
     });
     const { result } = await mount();
@@ -168,7 +167,6 @@ describe('useMVacay', () => {
     expect(result.current.weekStart).toBe(0);
     expect(result.current.blockWeekends).toBe(false);
     expect(result.current.companyHolidaysEnabled).toBe(false);
-    expect(result.current.holidaysEnabled).toBe(true);
   });
 
   it('FE-MOB-MVAC-006b: updates the weekend shading and logging together when the lock changes', async () => {

@@ -83,7 +83,58 @@ const ROUTED_TYPES = new Set(['flight', 'train', 'bus', 'ferry', 'cruise']);
 const REFERENCE_TYPES = new Set(['flight', 'train', 'bus', 'ferry', 'cruise', 'car', 'hotel']);
 const MAX_HOURS: Readonly<Record<string, number>> = { flight: 20, train: 48, bus: 48 };
 const MAX_STAY_NIGHTS = 60;
+/** The largest plausible total in a currency worth about a euro or a dollar per unit. */
 const MAX_PRICE = 100_000;
+/**
+ * How many times MAX_PRICE a currency with a small unit may reach. A stay of a
+ * few nights in yen or won is already six or seven digits, so the limit is
+ * scaled by the size of the unit rather than applied to the raw number.
+ */
+const PRICE_SCALE: Readonly<Record<string, number>> = {
+  JPY: 200,
+  KRW: 2000,
+  VND: 30_000,
+  IDR: 20_000,
+  HUF: 500,
+  CLP: 1000,
+  COP: 5000,
+  PYG: 10_000,
+  UGX: 5000,
+  TZS: 3000,
+  IQD: 2000,
+  KHR: 5000,
+  LAK: 30_000,
+  MMK: 5000,
+  MNT: 5000,
+  UZS: 15_000,
+  GNF: 15_000,
+  IRR: 50_000,
+  LBP: 100_000,
+  SYP: 100_000,
+  XAF: 1000,
+  XOF: 1000,
+  CRC: 1000,
+  ISK: 200,
+  INR: 100,
+  PKR: 300,
+  LKR: 400,
+  RSD: 200,
+  CZK: 30,
+  ALL: 150,
+  AMD: 500,
+  KZT: 600,
+  NGN: 2000,
+  BDT: 150,
+  NPR: 200,
+  MWK: 2000,
+  MGA: 5000,
+  RWF: 1500,
+  BIF: 3000,
+  DJF: 200,
+  KMF: 500,
+  XPF: 150,
+  SOS: 600,
+};
 const REFERENCE_RE = /^[A-Z0-9-]{3,40}$/;
 const CURRENCY_RE = /^[A-Z]{3}$/;
 /**
@@ -131,6 +182,7 @@ export function implausible(
   item: BookingImportPreviewItem,
   now: Date,
   knownAirport: (code: string) => boolean,
+  tripCurrency?: string | null,
 ): boolean {
   const start = Date.parse(bookingStart(item) ?? '');
   if (!Number.isFinite(start)) return true;
@@ -140,7 +192,7 @@ export function implausible(
   if (item.type === 'flight' && (item.endpoints ?? []).some((e) => e.code && !knownAirport(e.code))) return true;
   const reference = normalizeReference(item.confirmation_number);
   if (reference && !REFERENCE_RE.test(reference)) return true;
-  return !plausibleMoney(item.metadata);
+  return !plausibleMoney(item.metadata, tripCurrency);
 }
 
 function tooLong(type: string, ms: number): boolean {
@@ -149,14 +201,17 @@ function tooLong(type: string, ms: number): boolean {
   return hours !== undefined && ms > hours * 60 * 60 * 1000;
 }
 
-function plausibleMoney(metadata: Record<string, unknown> | undefined): boolean {
+/** A price without a currency of its own is read in the trip currency, so the limit follows that one. */
+function plausibleMoney(metadata: Record<string, unknown> | undefined, tripCurrency?: string | null): boolean {
   const currency = metadata?.priceCurrency;
   if (currency != null && !(typeof currency === 'string' && CURRENCY_RE.test(currency.toUpperCase()))) return false;
   const price = metadata?.price;
   if (price == null || price === '') return true;
   const amount = Number(price);
+  const unit = typeof currency === 'string' ? currency.toUpperCase() : (tripCurrency ?? '').toUpperCase();
+  const limit = MAX_PRICE * (PRICE_SCALE[unit] ?? 1);
   // A price written with separators is left to the money parser, which marks rather than refuses it.
-  return !Number.isFinite(amount) || (amount > 0 && amount < MAX_PRICE);
+  return !Number.isFinite(amount) || (amount > 0 && amount < limit);
 }
 
 /** G8: the booking, or the mail it came in, is a cancellation. */
@@ -273,6 +328,7 @@ export function chooseTrip(item: BookingImportPreviewItem, aiTripId: number | nu
 export function judgeBooking(draft: MailDraft, context: CheckContext): BookingVerdict {
   const { item } = draft;
   const choice = chooseTrip(item, draft.aiTripId, context);
+  const costTrip = context.trips.find((trip) => trip.id === (choice.tripId ?? choice.suggestedTripId));
   const fromAi = draft.source === 'ai';
   const inText = fromAi ? checkInText(item, context.documentText) : { ok: true, uncertain: [] };
   const checks: BookingVerdict['checks'] = {
@@ -280,7 +336,7 @@ export function judgeBooking(draft: MailDraft, context: CheckContext): BookingVe
     trip: choice.reason === 'no_edit_permission' ? 'fail' : 'pass',
     dates: choice.tripId !== null || choice.reason === 'trip_ambiguous' ? 'pass' : 'fail',
     agreement: draft.disagrees ? 'fail' : fromAi ? 'pass' : 'skipped',
-    plausible: implausible(item, context.now, context.knownAirport) ? 'fail' : 'pass',
+    plausible: implausible(item, context.now, context.knownAirport, costTrip?.currency) ? 'fail' : 'pass',
     in_text: !fromAi ? 'skipped' : inText.ok && !draft.imageOnly ? 'pass' : 'fail',
     assignment: choice.tripId !== null ? 'pass' : 'fail',
     cancellation: isCancellation(item, draft.kind, context.subject) ? 'fail' : 'pass',

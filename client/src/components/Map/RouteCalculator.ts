@@ -323,6 +323,75 @@ async function valhallaOrOsrmDay(
   return drawn
 }
 
+/** Where a request's answer is kept, and which engine plans it. One place, so a read of the cache alone finds what a request keeps. */
+function routeKeys(
+  waypoints: Waypoint[],
+  profile: RouteProfileKey,
+  tripId: number | string | null | undefined,
+  dayId: number | null | undefined,
+  avoid: readonly AvoidClass[],
+) {
+  const valhallaDay = valhallaProfile(profile, avoid)
+  const avoiding = avoidedClasses(profile, avoid)
+  const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(';')
+  // The cached result carries formatted leg distances, so the active distance unit is
+  // part of the key, otherwise switching km↔mi would return stale text (#1300).
+  // A plugin route is trip-/day-specific (it may return different charging stops for
+  // the same coordinates on a different day), so its key includes tripId/dayId;
+  // the built-in profiles are context-free and leave those out.
+  //
+  // The engine belongs in the key because the two price roads differently: a day OSRM
+  // drew handed out as Valhalla's after the admin switched engines would keep the old
+  // times on every device that held it, and the other way round. An OSRM answer keeps
+  // the key it always had, so the routes already kept on a device stay good.
+  //
+  // The avoidance belongs in the key for two reasons pointing opposite ways. Without it
+  // turning the switch on returns the tolled route out of cache in under a millisecond,
+  // so nothing on screen changes and it reads as a broken toggle. And the leak the other
+  // way is worse: this Map is shared with the ordinary day planner, the studio and the
+  // booking geometry, none of which ask for avoidance, so an avoid-routed answer stored
+  // under the plain key would hand them a road nobody drives. So the Valhalla keys only
+  // ever hold a Valhalla answer: when Valhalla cannot answer and OSRM drives the request
+  // after all, that answer is filed under the OSRM key, where it is exactly what an
+  // ordinary caller would have got. Filed under the Valhalla key it stood in for the
+  // weighed road until the next reload, however soon Valhalla came back.
+  const pluginScope = profile.startsWith('plugin:') ? `:${tripId ?? ''}:${dayId ?? ''}` : ''
+  const plainKey = `${profile}:${getDistanceUnit()}:${coords}${pluginScope}`
+  // Which engine the day is planned with does not follow the relay's rest, so a day kept
+  // from Valhalla is still found while the relay rests, offline above all.
+  const cacheKey = valhallaDay ? valhallaKey(plainKey, avoiding) : plainKey
+  return { valhallaDay, avoiding, coords, pluginScope, plainKey, cacheKey }
+}
+
+/**
+ * The answer `calculateRouteWithLegs` would give from what this tab or the device already
+ * holds, without asking any router; null where it would have to ask.
+ *
+ * A trip reopened after a reload has its roads on the device, but read leg by leg behind
+ * straight lines it filled in as if it were routed again (#3228). The rounds read every
+ * leg through here first, all at once, and draw the roads they find straight away.
+ */
+export async function keptRouteWithLegs(
+  waypoints: Waypoint[],
+  { profile = 'driving', tripId, dayId, avoid = [] }: {
+    profile?: RouteProfileKey
+    tripId?: number | string | null
+    dayId?: number | null
+    avoid?: readonly AvoidClass[]
+  } = {}
+): Promise<RouteWithLegs | null> {
+  if (!waypoints || waypoints.length < 2) return null
+  const { valhallaDay, avoiding, pluginScope, plainKey, cacheKey } = routeKeys(waypoints, profile, tripId, dayId, avoid)
+  const cached = pluginScope ? routeInMemory(cacheKey) : await storedRoute(cacheKey)
+  if (cached) return withEngine(cached, routeEngineFor(profile, avoid))
+  // The same fallbacks `valhallaOrOsrmDay` reads before it asks anything.
+  if (!valhallaDay || avoiding.length) return null
+  const stoodIn = await standIn(`${cacheKey}:standin`)
+  if (stoodIn || valhallaRoutesDays()) return stoodIn
+  const plain = await storedRoute(plainKey)
+  return plain ? withFallbackNoted(plain, avoiding) : null
+}
+
 /** Fetches a full route via OSRM and returns coordinates, distance, and duration estimates for driving/walking. */
 export async function calculateRoute(
   waypoints: Waypoint[],
@@ -590,36 +659,7 @@ export async function calculateRouteWithLegs(
     return { coordinates: [], distance: 0, duration: 0, legs: [] }
   }
 
-  const valhallaDay = valhallaProfile(profile, avoid)
-  const avoiding = avoidedClasses(profile, avoid)
-
-  const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(';')
-  // The cached result carries formatted leg distances, so the active distance unit is
-  // part of the key — otherwise switching km↔mi would return stale text (#1300).
-  // A plugin route is trip-/day-specific (it may return different charging stops for
-  // the same coordinates on a different day), so its key includes tripId/dayId;
-  // the built-in profiles are context-free and leave those out.
-  //
-  // The engine belongs in the key because the two price roads differently: a day OSRM
-  // drew handed out as Valhalla's after the admin switched engines would keep the old
-  // times on every device that held it, and the other way round. An OSRM answer keeps
-  // the key it always had, so the routes already kept on a device stay good.
-  //
-  // The avoidance belongs in the key for two reasons pointing opposite ways. Without it
-  // turning the switch on returns the tolled route out of cache in under a millisecond,
-  // so nothing on screen changes and it reads as a broken toggle. And the leak the other
-  // way is worse: this Map is shared with the ordinary day planner, the studio and the
-  // booking geometry, none of which ask for avoidance, so an avoid-routed answer stored
-  // under the plain key would hand them a road nobody drives. So the Valhalla keys only
-  // ever hold a Valhalla answer: when Valhalla cannot answer and OSRM drives the request
-  // after all, that answer is filed under the OSRM key, where it is exactly what an
-  // ordinary caller would have got. Filed under the Valhalla key it stood in for the
-  // weighed road until the next reload, however soon Valhalla came back.
-  const pluginScope = profile.startsWith('plugin:') ? `:${tripId ?? ''}:${dayId ?? ''}` : ''
-  const plainKey = `${profile}:${getDistanceUnit()}:${coords}${pluginScope}`
-  // Which engine the day is planned with does not follow the relay's rest, so a day kept
-  // from Valhalla is still found while the relay rests, offline above all.
-  const cacheKey = valhallaDay ? valhallaKey(plainKey, avoiding) : plainKey
+  const { valhallaDay, avoiding, coords, pluginScope, plainKey, cacheKey } = routeKeys(waypoints, profile, tripId, dayId, avoid)
   // A plugin route stays in memory: its answer depends on the trip and the day,
   // and may carry live data such as charging stops. The rest is kept on the device
   // too, so a trip that shows its whole route opens drawn (#2794).

@@ -743,16 +743,20 @@ export function getMergedItems(opts: {
       continue
     }
 
-    // Time-based fallback: insert after the last item whose time <= this transport's time
+    // Time-based fallback: insert after the last item in day order whose time <= this
+    // transport's time. Last by key, not by the loop: the bookings placed so far sit at
+    // the end of `result`, so the last match of the loop could be a booking near the top
+    // of the day, and the untimed stops behind it then took this booking's later time and
+    // were drawn at the end of the day (#3441). A booking counts with the time it shows
+    // on this day, not its raw start: a rental's pickup two days ago is no time today.
     let insertAfterKey = -Infinity
     for (const item of result) {
-      if (item.type === 'place') {
-        const pm = parseTimeToMinutes(item.data?.place?.place_time)
-        if (pm !== null && pm <= minutes) insertAfterKey = item.sortKey
-      } else if (item.type === 'transport') {
-        const tm = parseTimeToMinutes(item.data?.reservation_time)
-        if (tm !== null && tm <= minutes) insertAfterKey = item.sortKey
-      }
+      const at = item.type === 'place'
+        ? parseTimeToMinutes(item.data?.place?.place_time)
+        : item.type === 'transport'
+          ? parseTimeToMinutes(getDisplayTime(item.data, dayId))
+          : null
+      if (at !== null && at <= minutes && item.sortKey > insertAfterKey) insertAfterKey = item.sortKey
     }
     // A ride that lands today may sit elsewhere between the same clocks, where it adds
     // the least road. Without that, a ferry between two untimed stops closed the day and

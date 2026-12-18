@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '../../../tests/helpers/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TourListItem } from '@trek/shared'
-import { buildAssignment, buildDay, buildPlace } from '../../../tests/helpers/factories'
+import { buildAssignment, buildDay, buildPlace, buildTripFile } from '../../../tests/helpers/factories'
+import userEvent from '@testing-library/user-event'
 import { paddleBench } from '../../../tests/helpers/paddleCheck'
 import { resetAllStores, seedStore } from '../../../tests/helpers/store'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -428,6 +429,15 @@ describe('TourDetailDialog', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Google Maps' }))
     // The ride goes by bike, with the stops along the line between its ends.
     expect(open).toHaveBeenCalledWith(expect.stringContaining('&travelmode=bicycling'), '_blank', 'noopener,noreferrer')
+  })
+
+  it('a long file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup()
+    const name = `track-${'a'.repeat(64)}.gpx`
+    render(<TourDetailDialog {...defaultProps} files={[buildTripFile({ id: 7, place_id: place.id, original_name: name })]} />)
+    fireEvent.click(screen.getByRole('button', { name: '1 file' }))
+    await user.hover(screen.getByText(name))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name)
   })
 
   it('#2812: a paddle tour is not handed to a map app, which would route it by road', () => {

@@ -19,6 +19,7 @@ const inspector: TranslationStrings = {
   'inspector.openWith': 'Abrir com',
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.saveToCollection': 'Salvar na Coleção',
+  'inspector.saveToCollectionShort': 'Coleção',
   'inspector.savedToCollection': 'Salvo',
   'inspector.website': 'Abrir site',
   'inspector.addRes': 'Reserva',

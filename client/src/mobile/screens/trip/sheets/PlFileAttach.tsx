@@ -22,8 +22,9 @@ interface PlFileAttachProps {
   grouped?: boolean
 }
 
-const ITEM_CLS = 'flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-start'
-const ITEM_NAME = 'min-w-0 flex-1 break-words text-control font-medium text-m-ink'
+// The picker scrolls at 200px. Keep each row tall enough for every line of its name.
+const ITEM_CLS = 'flex min-h-11 w-full min-w-0 shrink-0 items-center gap-2.5 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-start'
+const ITEM_NAME = 'min-w-0 flex-1 whitespace-normal text-control font-medium text-m-ink [overflow-wrap:anywhere]'
 
 /**
  * Files row of the place and booking forms: picker pill plus the pending

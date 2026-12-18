@@ -118,4 +118,20 @@ describe('keepFieldInView', () => {
     expect(scroller.scrollBy).toHaveBeenCalledTimes(1);
     expect(scroller.style.paddingBottom).toBe('');
   });
+
+  it('FE-NATIVE-KBFIELD-006: a field low in a scrolling pane whose content still fits gets room in that pane, not in the page', () => {
+    // A short packing list: the tab scrolls by its CSS, but the list leaves nothing to scroll by.
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1000 });
+    const scroller = pane();
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 800 });
+    field(scroller, 'input', 760, 800);
+
+    revealFocusedField(KEYBOARD);
+    expect(scroller.style.paddingBottom).toBe('300px');
+    expect(scroller.scrollBy).toHaveBeenCalledWith({ top: 800 - (700 - 24), behavior: 'smooth' });
+    expect(document.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
+
+    releaseRoom();
+    expect(scroller.style.paddingBottom).toBe('');
+  });
 });

@@ -18,6 +18,7 @@ const inspector: TranslationStrings = {
   'inspector.openWith': 'Mở bằng',
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.saveToCollection': 'Lưu vào Bộ sưu tập',
+  'inspector.saveToCollectionShort': 'Bộ sưu tập',
   'inspector.savedToCollection': 'Đã lưu',
   'inspector.website': 'Mở trang web',
   'inspector.addRes': 'Sự đặt chỗ',

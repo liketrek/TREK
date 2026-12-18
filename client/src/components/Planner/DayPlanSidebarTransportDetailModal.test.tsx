@@ -1,4 +1,4 @@
-// FE-PLANNER-DPTRANSPORT-001 to FE-PLANNER-DPTRANSPORT-024
+// FE-PLANNER-DPTRANSPORT-001 to FE-PLANNER-DPTRANSPORT-025
 import { render, screen, fireEvent, within } from '../../../tests/helpers/render'
 import userEvent from '@testing-library/user-event'
 import { resetAllStores, seedStore } from '../../../tests/helpers/store'
@@ -257,6 +257,15 @@ describe('DayPlanSidebarTransportDetailModal', () => {
     await user.click(screen.getByRole('button', { name: 'boarding.pdf' }))
     expect(setTransportDetail).toHaveBeenCalledWith(null)
     expect(onNavigateToFiles).toHaveBeenCalledTimes(1)
+  })
+
+  it('FE-PLANNER-DPTRANSPORT-025: a long file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup()
+    const name = `boarding-${'a'.repeat(64)}.pdf`
+    seedStore(useTripStore, { files: [buildTripFile({ id: 1, original_name: name, reservation_id: 41 })] })
+    render(<DayPlanSidebarTransportDetailModal {...makeProps({ transportDetail: flight() })} />)
+    await user.hover(screen.getByText(name))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name)
   })
 
   it('FE-PLANNER-DPTRANSPORT-016: the edit action hands the reservation back to the caller', async () => {

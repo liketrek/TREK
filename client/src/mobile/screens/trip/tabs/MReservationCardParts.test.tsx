@@ -1,4 +1,4 @@
-// FE-COMP-MRESCARD-001 to FE-COMP-MRESCARD-010
+// FE-COMP-MRESCARD-001 to FE-COMP-MRESCARD-013
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Plane } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
@@ -162,6 +162,16 @@ describe('MReservationCardParts', () => {
     fireEvent.click(download);
     expect(card.downloadFile).toHaveBeenCalledWith(files[0]);
     expect(card.openFile).toHaveBeenCalledOnce();
+  });
+
+  it('FE-COMP-MRESCARD-013: a long file name wraps instead of being cut, on the card and in the detail', () => {
+    const name = `ticket-${'a'.repeat(64)}.pdf`;
+    const files = [{ id: 5, original_name: name, url: '/uploads/f/5' }] as Parameters<typeof CardFiles>[0]['files'];
+    const { rerender } = render(<CardFiles files={files} card={cardState()} t={t} />);
+    expect(screen.getByText(name)).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+    rerender(<CardFiles files={files} card={cardState()} t={t} detail />);
+    expect(screen.getByText(name)).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+    expect(screen.getByText(name)).not.toHaveClass('truncate');
   });
 
   it('FE-COMP-MRESCARD-007: the delete sheet names the reservation and confirms through the card', () => {

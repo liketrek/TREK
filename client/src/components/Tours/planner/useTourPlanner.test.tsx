@@ -1545,9 +1545,7 @@ describe('useTourPlanner', () => {
     expect(result.current.hasUnsavedChanges).toBe(true)
     expect(result.current.mode).toEqual({ type: 'new-draft' })
     expect(result.current.status).toBe('empty')
-    expect(JSON.parse(draftStore.getItem('tour-draft-16') || 'null')).toMatchObject({
-      name: '', waypoints: [], maxHikingDifficulty: 2, editingPlaceId: null,
-    })
+    expect(draftStore.getItem('tour-draft-16')).toBeNull()
 
     act(() => result.current.addWaypoint(47, 10))
     expect(draftStore.length).toBe(1)
@@ -1627,9 +1625,7 @@ describe('useTourPlanner', () => {
     expect(result.current.newTourConfirmationOpen).toBe(false)
     expect(result.current.maxHikingDifficulty).toBe(2)
     expect(result.current.waypoints).toEqual([])
-    expect(JSON.parse(draftStore.getItem('tour-draft-20') || 'null')).toMatchObject({
-      name: '', waypoints: [], maxHikingDifficulty: 2,
-    })
+    expect(draftStore.getItem('tour-draft-20')).toBeNull()
   })
 
   it('TOUR-PLANNER-015: starting new before any edits does not ask for confirmation', () => {
@@ -1653,19 +1649,53 @@ describe('useTourPlanner', () => {
     expect(draftStore.getItem('tour-draft-22')).toBeNull()
   })
 
-  it('TOUR-PLANNER-017: starting new derives new-draft and persists its blank T2 draft', () => {
+  it('TOUR-PLANNER-017: starting new derives new-draft and keeps its draft only once something is in it', () => {
     const { result } = renderHook(() => useTourPlanner({ tripId: 23 }))
     act(() => result.current.startNewTour())
 
     expect(result.current.mode).toEqual({ type: 'new-draft' })
+    expect(draftStore.getItem('tour-draft-23')).toBeNull()
+
+    act(() => result.current.setMaxHikingDifficulty(3))
     expect(JSON.parse(draftStore.getItem('tour-draft-23') || 'null')).toMatchObject({
       version: 11,
       tourType: 'hike',
       name: '',
       waypoints: [],
-      maxHikingDifficulty: 2,
+      maxHikingDifficulty: 3,
       editingPlaceId: null,
     })
+
+    // Back where it started, the draft holds nothing again and the account drops it.
+    act(() => result.current.setMaxHikingDifficulty(2))
+    expect(draftStore.getItem('tour-draft-23')).toBeNull()
+  })
+
+  it('TOUR-PLANNER-017a: a new tour nobody has begun does not warn on leaving the page, one with a name does', () => {
+    const leave = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const { result } = renderHook(() => useTourPlanner({ tripId: 28 }))
+    act(() => result.current.startNewTour())
+    expect(result.current.hasUnsavedChanges).toBe(true)
+    expect(leave()).toBe(false)
+
+    act(() => result.current.setName('Ridge'))
+    expect(leave()).toBe(true)
+  })
+
+  it('TOUR-PLANNER-017b: a blank new-tour draft left on the account is dropped, not restored as unsaved changes', async () => {
+    draftStore.setItem('tour-draft-29', JSON.stringify({ version: 11, name: '', waypoints: [] }))
+    const { result } = renderHook(() => useTourPlanner({ tripId: 29 }))
+
+    await act(async () => {})
+
+    expect(result.current.mode).toEqual({ type: 'neutral' })
+    expect(result.current.hasUnsavedChanges).toBe(false)
+    expect(result.current.draftRestored).toBe(false)
+    expect(draftStore.getItem('tour-draft-29')).toBeNull()
   })
 
   it('TOUR-PLANNER-018: restores new and saved drafts into their derived modes', async () => {

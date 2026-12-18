@@ -9,6 +9,7 @@
  * The end-to-end upgrade of real legacy databases is
  * `tests/integration/legacy-upgrade-v*.test.ts`.
  */
+import { readTsconfig, swcOptionsFrom } from '../../../scripts/build-options.mjs';
 import { buildLegacyStepMap, migrateToHead, planLegacyBaseline } from '../../../src/db/legacy-baseline';
 import {
   createMigrationOrm,
@@ -20,6 +21,7 @@ import {
 } from '../../helpers/migration-step';
 import type { MigrationInfo } from '@mikro-orm/core';
 import type { MikroORM } from '@mikro-orm/sqlite';
+import { transformFileSync } from '@swc/core';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -185,6 +187,22 @@ describe('the legacy step map', () => {
     try {
       const map = buildLegacyStepMap(await migratorOf(orm).getPending());
       expect(new Map([...map.steps].map(([step, name]) => [name, step]))).toEqual(onDisk);
+    } finally {
+      await orm.close(true);
+    }
+  });
+
+  it('LEGACYMAP-007: the map survives the build, read from the compiled migrations the image boots', async () => {
+    // The image runs dist/, not src/: a build that strips comments leaves no
+    // step marker to read, and every 4.x database then refuses to boot (5.3.0).
+    const options = swcOptionsFrom(readTsconfig(path.join(__dirname, '../../../tsconfig.build.json')).options);
+    const compiled = (file: string) => transformFileSync(file, options).code;
+    const orm = await createMigrationOrm();
+    try {
+      const pending = await migratorOf(orm).getPending();
+      const fromBuild = buildLegacyStepMap(pending, compiled);
+      expect(fromBuild).toEqual(buildLegacyStepMap(pending));
+      expect(fromBuild.finalStep).toBe(LEGACY_FINAL_STEP);
     } finally {
       await orm.close(true);
     }

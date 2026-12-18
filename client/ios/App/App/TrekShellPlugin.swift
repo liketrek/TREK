@@ -3,7 +3,6 @@ import Capacitor
 import CoreLocation
 import CryptoKit
 import Security
-import StoreKit
 import UserNotifications
 import WidgetKit
 #if canImport(ActivityKit)
@@ -42,11 +41,6 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
         CAPPluginMethod(name: "setWidgetSnapshot", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "syncTripDay", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endTripDay", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "storeProducts", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "storePurchase", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "storeFinish", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "storeRestore", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "storeHeld", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "addToWallet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWatchSnapshot", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeWatchActions", returnType: CAPPluginReturnPromise),
@@ -69,7 +63,7 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
     /// builds a snapshot for nothing; "wallet" only where Wallet can take a pass (an
     /// iPhone: an iPad has no Wallet app), so the UI offers no button that does nothing.
     static var features: [String] {
-        var names = ["capabilities", "edgeBack", "tileCache", "biometricLock", "geolocation", "sharedFiles", "nativePush", "widgets", "liveActivity", "widgetTrips", "storeKit", "shareSheet", "keyCommands", "quickActions", "appLinks", "clientCertificate", "filePreview"]
+        var names = ["capabilities", "edgeBack", "tileCache", "biometricLock", "geolocation", "sharedFiles", "nativePush", "widgets", "liveActivity", "widgetTrips", "shareSheet", "keyCommands", "quickActions", "appLinks", "clientCertificate", "filePreview"]
         if canAddWalletPasses { names.append("wallet") }
         if TrekWatchLink.isAvailable { names.append("watch") }
         return names
@@ -89,7 +83,6 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
         TrekPush.shared.onOpen = { [weak self] url in
             DispatchQueue.main.async { self?.notifyListeners("pushOpened", data: ["url": url]) }
         }
-        TrekStore.watchUpdates()
         TrekWatchLink.shared.onAction = { [weak self] in self?.notifyListeners("watchAction", data: [:]) }
         TrekKeyCommands.onPress = { [weak self] id in
             self?.notifyListeners("keyCommand", data: ["id": id])
@@ -382,9 +375,6 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
         // After the URL: setting it clears the hosts of the server before.
         let hosts = (call.getArray("signInHosts", String.self) ?? []).filter { $0.range(of: "^[A-Za-z0-9.-]+(:[0-9]+)?$", options: .regularExpression) != nil }
         TrekServerStore.signInHosts = Set(hosts.map { $0.lowercased() })
-        // A TREK Cloud purchase: the code that signs the buyer in, opened once after the first page.
-        let welcome = call.getString("welcome") ?? ""
-        TrekServerStore.pendingWelcome = welcome.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil ? welcome : nil
         call.resolve()
         restartBridge()
     }
@@ -489,11 +479,7 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
             }
             return
         }
-        // With the trailing slash, like the bridge's serverURL: Capacitor only
-        // keeps a navigation in the app when it starts with that exact string,
-        // and hands anything else to Safari.
-        guard let raw = TrekServerStore.url, let url = URL(string: raw.hasSuffix("/") ? raw : raw + "/"),
-              let html = try? Data(contentsOf: TrekServerStore.offlineCopyURL) else {
+        guard let copy = TrekServerStore.offlineCopy() else {
             call.resolve(["opened": false])
             return
         }
@@ -502,9 +488,8 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
                 call.resolve(["opened": false])
                 return
             }
-            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8"])!
             call.resolve(["opened": true])
-            webView.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: html)
+            webView.loadSimulatedRequest(copy.request, response: copy.response, responseData: copy.html)
         }
     }
 }
@@ -675,262 +660,6 @@ final class TrekWalletSheet: NSObject, PKAddPassesViewControllerDelegate {
     func addPassesViewControllerDidFinish(_ controller: PKAddPassesViewController) {
         done()
         TrekWalletSheet.current = nil
-    }
-}
-
-// MARK: - In-app purchase
-
-extension TrekShellPlugin {
-    /// Feature storeKit: the App Store's own price strings for the given products,
-    /// already in the buyer's currency and format. Products the store does not
-    /// know are left out, so the shell offers only what can really be bought.
-    @objc func storeProducts(_ call: CAPPluginCall) {
-        let ids = call.getArray("ids", String.self) ?? []
-        Task {
-            let sandbox = await Self.buysInSandbox()
-            guard !ids.isEmpty, AppStore.canMakePayments, let products = try? await Product.products(for: ids) else {
-                call.resolve(["products": [], "sandbox": sandbox])
-                return
-            }
-            var canStartTrial = false
-            if products.contains(where: Self.hasSevenDayFreeTrial) {
-                canStartTrial = await TrekStore.currentEntitlement(prefix: "cloud.") == nil
-            }
-            var groupEligibility: [String: Bool] = [:]
-            var rows: [[String: Any]] = []
-            for product in products {
-                var freeTrial = false
-                if canStartTrial, Self.hasSevenDayFreeTrial(product), let subscription = product.subscription {
-                    let group = subscription.subscriptionGroupID
-                    if let cached = groupEligibility[group] {
-                        freeTrial = cached
-                    } else {
-                        freeTrial = await subscription.isEligibleForIntroOffer
-                        groupEligibility[group] = freeTrial
-                    }
-                }
-                rows.append(["id": product.id, "displayPrice": product.displayPrice, "freeTrial": freeTrial])
-            }
-            call.resolve(["products": rows, "sandbox": sandbox])
-        }
-    }
-
-    private static func hasSevenDayFreeTrial(_ product: Product) -> Bool {
-        guard let offer = product.subscription?.introductoryOffer,
-              offer.paymentMode == .freeTrial, offer.price == 0, offer.periodCount == 1 else { return false }
-        return (offer.period.unit == .week && offer.period.value == 1)
-            || (offer.period.unit == .day && offer.period.value == 7)
-    }
-
-    /// Whether this build buys in the App Store sandbox: TestFlight, App Review and
-    /// Xcode builds do, and while TREK Cloud's orders are closed only they may buy.
-    /// The signed app transaction names its environment; the receipt's file name,
-    /// which App Review builds do not always carry, is only the fallback where the
-    /// app transaction cannot be read.
-    static func buysInSandbox() async -> Bool {
-        let receiptSaysSandbox = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
-        guard let result = try? await AppTransaction.shared else {
-            return receiptSaysSandbox
-        }
-        // An unverified transaction still names the environment it was signed in;
-        // it only decides whether the button shows, the cloud checks every purchase itself.
-        let transaction: AppTransaction
-        switch result {
-        case .verified(let signed), .unverified(let signed, _):
-            transaction = signed
-        }
-        return transaction.environment != .production || receiptSaysSandbox
-    }
-
-    /// Feature storeKit: runs the App Store purchase sheet. Resolves with `kind`
-    /// bought (with the signed transaction the control plane verifies), cancelled,
-    /// pending (Ask to Buy, a payment the bank still has to approve) or failed.
-    /// The transaction stays unfinished until storeFinish, so a purchase whose
-    /// instance was never set up is delivered again rather than lost.
-    @objc func storePurchase(_ call: CAPPluginCall) {
-        guard let id = call.getString("productId") else {
-            call.reject("productId is required")
-            return
-        }
-        let trialRenewalPrice = call.getString("trialRenewalPrice")
-        Task {
-            // One subscription per Apple ID: another plan would change it, not add one.
-            // A held one that was delivered stops the purchase here. One that was paid
-            // but never set up is handed back as bought, so its instance is set up now.
-            if let held = await TrekStore.currentEntitlement(prefix: "cloud.") {
-                if await TrekStore.awaitingSetup(held) {
-                    call.resolve(["kind": "bought", "jws": held.jws, "transactionId": String(held.id), "productId": held.productId])
-                } else {
-                    call.resolve(["kind": "subscribed"])
-                }
-                return
-            }
-            do {
-                guard let product = try await Product.products(for: [id]).first else {
-                    call.resolve(["kind": trialRenewalPrice == nil ? "failed" : "offer-changed"])
-                    return
-                }
-                if let trialRenewalPrice {
-                    guard product.displayPrice == trialRenewalPrice, Self.hasSevenDayFreeTrial(product),
-                          let subscription = product.subscription,
-                          await subscription.isEligibleForIntroOffer else {
-                        call.resolve(["kind": "offer-changed"])
-                        return
-                    }
-                }
-                // StoreKit applies an eligible introductory offer in its purchase sheet.
-                switch try await product.purchase() {
-                case .success(let verification):
-                    guard case .verified(let transaction) = verification else {
-                        call.resolve(["kind": "failed"])
-                        return
-                    }
-                    call.resolve([
-                        "kind": "bought",
-                        "jws": verification.jwsRepresentation,
-                        "transactionId": String(transaction.id),
-                    ])
-                case .userCancelled:
-                    call.resolve(["kind": "cancelled"])
-                case .pending:
-                    call.resolve(["kind": "pending"])
-                @unknown default:
-                    call.resolve(["kind": "failed"])
-                }
-            } catch {
-                call.resolve(["kind": "failed"])
-            }
-        }
-    }
-
-    /// Feature storeKit: marks a purchase as delivered, once its instance exists.
-    @objc func storeFinish(_ call: CAPPluginCall) {
-        guard let raw = call.getString("transactionId"), let id = UInt64(raw) else {
-            call.reject("transactionId is required")
-            return
-        }
-        Task {
-            await TrekStore.finish(id)
-            call.resolve()
-        }
-    }
-
-    /// Feature storeKit: the newest active subscription on this Apple ID among
-    /// products starting with `prefix`, after syncing with the App Store. Resolves
-    /// without `jws` when there is none.
-    @objc func storeRestore(_ call: CAPPluginCall) {
-        let prefix = call.getString("prefix") ?? "cloud."
-        Task {
-            // Asks for the Apple ID password when needed; a cancel still leaves the local entitlements to check.
-            try? await AppStore.sync()
-            guard let found = await TrekStore.currentEntitlement(prefix: prefix) else {
-                call.resolve([:])
-                return
-            }
-            call.resolve(["jws": found.jws, "transactionId": String(found.id)])
-        }
-    }
-
-    /// Feature storeKit: whether this Apple ID holds a delivered subscription under
-    /// `prefix`. Read from the entitlements on the device, so no password is asked;
-    /// while one runs, the shell offers no purchase.
-    @objc func storeHeld(_ call: CAPPluginCall) {
-        let prefix = call.getString("prefix") ?? "cloud."
-        Task {
-            guard let held = await TrekStore.currentEntitlement(prefix: prefix) else {
-                call.resolve(["held": false])
-                return
-            }
-            let awaiting = await TrekStore.awaitingSetup(held)
-            call.resolve(["held": !awaiting])
-        }
-    }
-}
-
-enum TrekStore {
-    private static var updates: Task<Void, Never>?
-
-    /// Listens for transactions that arrive outside a purchase sheet. Renewals are
-    /// finished at once: the control plane learns of them from Apple's server
-    /// notifications. A first purchase that lands here (Ask to Buy approved later,
-    /// a purchase interrupted by the app closing) stays unfinished for the shell
-    /// to redeem through a restore.
-    static func watchUpdates() {
-        guard updates == nil else { return }
-        updates = Task.detached {
-            for await result in Transaction.updates {
-                guard case .verified(let transaction) = result else { continue }
-                if transaction.originalID != transaction.id {
-                    await transaction.finish()
-                }
-            }
-        }
-    }
-
-    static func finish(_ id: UInt64) async {
-        for await result in Transaction.unfinished {
-            if case .verified(let transaction) = result, transaction.id == id {
-                await transaction.finish()
-            }
-        }
-    }
-
-    typealias Held = (jws: String, id: UInt64, productId: String, firstPurchase: Bool)
-
-    /// The subscription this Apple ID holds under `prefix`, newest first. The
-    /// entitlements on the device come first; on a fresh install they can still
-    /// be empty while the subscription runs, so the status of the subscription
-    /// group, which StoreKit asks the App Store for, decides then.
-    static func currentEntitlement(prefix: String) async -> Held? {
-        var newest: (date: Date, held: Held)?
-        for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result,
-                  transaction.productID.hasPrefix(prefix),
-                  transaction.revocationDate == nil else { continue }
-            if newest == nil || transaction.purchaseDate > newest!.date {
-                newest = (transaction.purchaseDate, held(result.jwsRepresentation, transaction))
-            }
-        }
-        if let newest { return newest.held }
-        return await subscriptionGroupHeld(prefix: prefix)
-    }
-
-    /// The plans the control plane sells (`cloud.<plan>.<monthly|yearly>`, as
-    /// productIdFor in iap.ts); one of them is enough to find their group.
-    private static let plans = ["start", "basis", "plus", "pro"]
-
-    private static func subscriptionGroupHeld(prefix: String) async -> Held? {
-        let ids = plans.flatMap { ["\(prefix)\($0).monthly", "\(prefix)\($0).yearly"] }
-        guard let products = try? await Product.products(for: ids),
-              let group = products.compactMap({ $0.subscription?.subscriptionGroupID }).first,
-              let statuses = try? await Product.SubscriptionInfo.status(for: group) else { return nil }
-        let running: [Product.SubscriptionInfo.RenewalState] = [.subscribed, .inGracePeriod, .inBillingRetryPeriod]
-        for status in statuses where running.contains(status.state) {
-            if case .verified(let transaction) = status.transaction, transaction.revocationDate == nil {
-                return held(status.transaction.jwsRepresentation, transaction)
-            }
-        }
-        return nil
-    }
-
-    private static func held(_ jws: String, _ transaction: Transaction) -> Held {
-        (jws: jws, id: transaction.id, productId: transaction.productID, firstPurchase: transaction.originalID == transaction.id)
-    }
-
-    /// A first purchase that was paid but whose instance was never set up: handed
-    /// back as bought so it is set up now. A renewal the device has not finished
-    /// yet is no such purchase; its subscription is running and counts as held.
-    static func awaitingSetup(_ held: Held) async -> Bool {
-        guard held.firstPurchase else { return false }
-        return await isUnfinished(held.id)
-    }
-
-    /// Paid but not delivered yet: the shell finishes a transaction once its instance exists.
-    static func isUnfinished(_ id: UInt64) async -> Bool {
-        for await result in Transaction.unfinished {
-            if case .verified(let transaction) = result, transaction.id == id { return true }
-        }
-        return false
     }
 }
 

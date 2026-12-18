@@ -21,6 +21,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': 'פתיחת האתר',
   'inspector.saveToCollection': 'שמירה לאוסף',
+  'inspector.saveToCollectionShort': 'אוסף',
   'inspector.savedToCollection': 'נשמר',
   'inspector.addRes': 'הזמנה',
   'inspector.editRes': 'עריכת הזמנה',

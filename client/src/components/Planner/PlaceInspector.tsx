@@ -938,7 +938,7 @@ function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpand
                     {(f.mime_type || '').startsWith('image/')
                       ? <FileImage size={12} strokeWidth={2} className="flex-none text-content-muted" />
                       : <File size={12} strokeWidth={2} className="flex-none text-content-muted" />}
-                    <span className="min-w-0 flex-1 truncate text-content-secondary" style={fs(12, 'body')}>{f.original_name}</span>
+                    <Tooltip label={f.original_name}><span className="min-w-0 flex-1 truncate text-content-secondary" style={fs(12, 'body')}>{f.original_name}</span></Tooltip>
                     {f.file_size ? <span className="flex-none tabular-nums text-content-faint" style={fs(11)}>{formatFileSize(f.file_size)}</span> : null}
                   </button>
                 ))}

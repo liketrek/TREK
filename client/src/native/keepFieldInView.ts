@@ -36,12 +36,22 @@ let padded: { pane: HTMLElement; before: string } | null = null;
  */
 let pageRoom: HTMLElement | null = null;
 
+/**
+ * The pane the field scrolls in: the nearest ancestor that scrolls and already
+ * has more content than room. A pane that scrolls by its CSS but whose content
+ * fits (a short packing list inside a screen-high tab) has nothing to scroll by
+ * yet, so it is the fallback: the room added for the keyboard is what makes it
+ * scrollable, and without it the field would stay under the keyboard.
+ */
 function scrollingPane(field: HTMLElement): HTMLElement | null {
+  let idle: HTMLElement | null = null;
   for (let node = field.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;
-    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+    if (overflow !== 'auto' && overflow !== 'scroll') continue;
+    if (node.scrollHeight > node.clientHeight) return node;
+    if (!idle && node !== node.ownerDocument.body && node !== node.ownerDocument.documentElement) idle = node;
   }
-  return null;
+  return idle;
 }
 
 /** Gives the field's pane room for the keyboard and scrolls the field above it. */

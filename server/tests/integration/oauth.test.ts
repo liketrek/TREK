@@ -1095,6 +1095,50 @@ describe('Sessions — /api/oauth/sessions', () => {
     expect(deleteRes.body.success).toBe(true);
   });
 
+  it('OAUTH-042B — DELETE /sessions/:id withdraws the consent, so the next authorize asks again (#3404)', async () => {
+    const { user } = await makeUser(orm);
+    const r = await createOAuthClient(user.id, 'App', ['https://app.example.com/cb'], ['trips:read']);
+    const clientId = r.client?.client_id as string;
+    const { verifier, challenge } = makePkce();
+    const authorize = {
+      client_id: clientId,
+      redirect_uri: 'https://app.example.com/cb',
+      scope: 'trips:read',
+      code_challenge_method: 'S256',
+    };
+    const validate = async () =>
+      request(app)
+        .get('/api/oauth/authorize/validate')
+        .set('Cookie', authCookie(user.id))
+        .query({ ...authorize, response_type: 'code', code_challenge: makePkce().challenge });
+
+    const approved = await request(app)
+      .post('/api/oauth/authorize')
+      .set('Cookie', authCookie(user.id))
+      .send({ ...authorize, approved: true, code_challenge: challenge });
+    const code = new URL(approved.body.redirect as string).searchParams.get('code');
+    await request(app).post('/oauth/token').send({
+      grant_type: 'authorization_code',
+      client_id: clientId,
+      client_secret: r.client?.client_secret,
+      code,
+      redirect_uri: 'https://app.example.com/cb',
+      code_verifier: verifier,
+    });
+    expect((await validate()).body.consentRequired).toBe(false);
+
+    const sessionsRes = await request(app).get('/api/oauth/sessions').set('Cookie', authCookie(user.id));
+    expect(sessionsRes.body.sessions).toHaveLength(1);
+    const deleteRes = await request(app)
+      .delete(`/api/oauth/sessions/${sessionsRes.body.sessions[0].id}`)
+      .set('Cookie', authCookie(user.id));
+    expect(deleteRes.body).toEqual({ success: true });
+
+    const after = await validate();
+    expect(after.body.valid).toBe(true);
+    expect(after.body.consentRequired).toBe(true);
+  });
+
   it('OAUTH-043 — DELETE /sessions/:id returns 404 for non-existent', async () => {
     const { user } = await makeUser(orm);
 

@@ -7,7 +7,7 @@ import { buildTripFile } from '../../../helpers/factories'
 import { buildPlanner } from '../../../helpers/mobileTrip'
 import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
 
-// FE-MOB-PLFILE-001 to FE-MOB-PLFILE-017
+// FE-MOB-PLFILE-001 to FE-MOB-PLFILE-018
 
 vi.mock('../../../../src/utils/fileDownload', () => ({ openFile: vi.fn(async () => undefined) }))
 
@@ -162,5 +162,21 @@ describe('PlFileAttach', () => {
     setup({ linkable: [ticket], onLink: vi.fn(async () => true) })
     const buttons = screen.getAllByRole('button').map(b => b.textContent)
     expect(buttons).toEqual(['files.link', 'files.attach'])
+  })
+
+  it('FE-MOB-PLFILE-018: long names wrap and the scrolling picker keeps each row at its full height', () => {
+    const name = `ticket-${'a'.repeat(64)}-1234.pdf`
+    setup({
+      grouped: true,
+      linkable: [buildTripFile({ id: 4, original_name: name }), ticket, map],
+      attached: [voucher],
+      files: [file('fresh.pdf')],
+      onLink: vi.fn(async () => true),
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'files.link' }))
+    expect(screen.getByRole('button', { name })).toHaveClass('shrink-0')
+    for (const label of [name, 'voucher.pdf', 'fresh.pdf']) {
+      expect(screen.getByText(label)).toHaveClass('min-w-0', '[overflow-wrap:anywhere]')
+    }
   })
 })

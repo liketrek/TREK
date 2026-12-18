@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { DEFAULT_SKI_ROUTE_OPTIONS } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
-import { draftChoices, draftFromText } from './tourPlannerDraft';
+import { draftChoices, draftFromText, draftIsBlank } from './tourPlannerDraft';
 import { openedTourFields, tourPlannerFacts, type TourPlannerFactsInput } from './tourPlannerFacts';
 import { usePlannerHistory } from './usePlannerHistory';
 
@@ -288,6 +288,128 @@ describe('tourPlannerFacts', () => {
     expect(tourPlannerFacts({ ...long, stageCount: 2 }).plannedTotalInvalid).toBe(false);
     const withBreaks = { ...long, stageCount: 2, breakAdditionalMinutes: 19 * 60 };
     expect(tourPlannerFacts(withBreaks).plannedTotalInvalid).toBe(true);
+  });
+});
+
+describe('draftIsBlank', () => {
+  const draft = (overrides: Record<string, unknown> = {}) =>
+    draftFromText(JSON.stringify({ version: 11, name: '', waypoints: [], ...overrides }));
+
+  it('treats the blank new tour "Plan new tour" leaves behind as nothing to restore', () => {
+    const blank = draft();
+    if (!blank) throw new Error('expected a draft');
+    expect(draftIsBlank(blank)).toBe(true);
+    expect(
+      draftIsBlank({
+        ...blank,
+        paddle: { boatType: null, waterContext: null, speedKmh: null, portageSpeedKmh: null, lakeStyle: 'direct' },
+      })
+    ).toBe(true);
+    // An older draft, written before the later paddle and ski fields, is just as blank.
+    expect(
+      draftIsBlank({
+        ...blank,
+        paddle: { boatType: null, waterContext: null, speedKmh: null },
+        ski: { discipline: null, technique: null, options: null },
+      })
+    ).toBe(true);
+    expect(draftIsBlank({ ...blank, name: '  ', description: ' ' })).toBe(true);
+  });
+
+  it('keeps a draft with any point, text or changed choice', () => {
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['name', { name: 'Ridge' }],
+      ['description', { description: 'A walk' }],
+      ['website', { website: 'https://example.org' }],
+      ['planned duration', { plannedDurationMinutes: 90 }],
+      ['break time', { breakAdditionalMinutes: 15 }],
+      ['waypoint', { waypoints: [{ id: 'a', lat: 47, lng: 11, role: 'start' }] }],
+      ['editing a saved tour', { editingPlaceId: 42 }],
+      ['derived from an import', { derivedFromPlaceId: 42 }],
+      ['imported draft source', { draftSource: 'google_maps' }],
+      ['base revision', { baseRevision: 3 }],
+      ['difficulty', { maxHikingDifficulty: 4 }],
+      ['hiking preferences', { hikingPreferences: { avoid_steps: true } }],
+      ['bike profile', { bikeProfile: 'mtb' }],
+      ['tour type', { tourType: 'bike' }],
+      ['run profile', { runProfile: 'trail' }],
+      ['run pace', { runPaceSecondsPerKm: 345 }],
+      ['ski choice', { tourType: 'ski', ski: { discipline: 'winter_hike', technique: null } }],
+      [
+        'paddle boat',
+        {
+          tourType: 'kayak',
+          paddle: { boatType: 'kayak', waterContext: null, speedKmh: null, portageSpeedKmh: null, lakeStyle: 'direct' },
+        },
+      ],
+      [
+        'paddle water',
+        {
+          tourType: 'kayak',
+          paddle: { boatType: null, waterContext: 'lake', speedKmh: null, portageSpeedKmh: null, lakeStyle: 'direct' },
+        },
+      ],
+      [
+        'paddle speed',
+        {
+          tourType: 'kayak',
+          paddle: { boatType: null, waterContext: null, speedKmh: 6, portageSpeedKmh: null, lakeStyle: 'direct' },
+        },
+      ],
+      [
+        'portage speed',
+        {
+          tourType: 'kayak',
+          paddle: { boatType: null, waterContext: null, speedKmh: null, portageSpeedKmh: 2, lakeStyle: 'direct' },
+        },
+      ],
+      [
+        'lake style',
+        {
+          tourType: 'kayak',
+          paddle: { boatType: null, waterContext: null, speedKmh: null, portageSpeedKmh: null, lakeStyle: 'shore' },
+        },
+      ],
+    ];
+    for (const [what, overrides] of cases) {
+      const one = draft(overrides);
+      if (!one) throw new Error(`expected a draft for ${what}`);
+      expect(draftIsBlank(one), what).toBe(false);
+    }
+  });
+  it('reads a changed ski or paddle field even while the type is still hike', () => {
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['ski choice', { ski: { discipline: 'winter_hike', technique: null } }],
+      [
+        'paddle boat',
+        {
+          paddle: { boatType: 'kayak', waterContext: null, speedKmh: null, portageSpeedKmh: null, lakeStyle: 'direct' },
+        },
+      ],
+      [
+        'paddle water',
+        {
+          paddle: { boatType: null, waterContext: 'lake', speedKmh: null, portageSpeedKmh: null, lakeStyle: 'direct' },
+        },
+      ],
+      [
+        'paddle speed',
+        { paddle: { boatType: null, waterContext: null, speedKmh: 6, portageSpeedKmh: null, lakeStyle: 'direct' } },
+      ],
+      [
+        'portage speed',
+        { paddle: { boatType: null, waterContext: null, speedKmh: null, portageSpeedKmh: 2, lakeStyle: 'direct' } },
+      ],
+      [
+        'lake style',
+        { paddle: { boatType: null, waterContext: null, speedKmh: null, portageSpeedKmh: null, lakeStyle: 'shore' } },
+      ],
+    ];
+    for (const [what, overrides] of cases) {
+      const one = draft(overrides);
+      if (!one) throw new Error(`expected a draft for ${what}`);
+      expect(draftIsBlank(one), what).toBe(false);
+    }
   });
 });
 

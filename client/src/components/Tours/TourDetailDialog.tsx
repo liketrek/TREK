@@ -935,9 +935,11 @@ function TourFilesSection({
                 ) : (
                   <File size={12} strokeWidth={2} className="flex-none text-content-muted" />
                 )}
-                <span className="min-w-0 flex-1 truncate text-content-secondary" style={fs(12, 'body')}>
-                  {file.original_name}
-                </span>
+                <Tooltip label={file.original_name}>
+                  <span className="min-w-0 flex-1 truncate text-content-secondary" style={fs(12, 'body')}>
+                    {file.original_name}
+                  </span>
+                </Tooltip>
                 {file.file_size ? (
                   <span className="flex-none tabular-nums text-content-faint" style={fs(11)}>
                     {formatFileSize(file.file_size)}

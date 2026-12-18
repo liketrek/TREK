@@ -98,7 +98,6 @@ function buildV(over: Record<string, unknown> = {}): Record<string, unknown> {
     legendMarks: [],
     blockWeekends: true,
     companyHolidaysEnabled: true,
-    holidaysEnabled: false,
     weekStart: 1,
     weekendDays: [0, 6],
     dayCtx,
@@ -275,9 +274,9 @@ describe('MVacay', () => {
 
   it('FE-MOB-MVACSCR-012: the legend waits behind its pill and lists the company days and every holiday calendar', async () => {
     const holidays = {
-      holidaysEnabled: true,
       plan: {
         id: 1,
+        holidays_enabled: true,
         holiday_calendars: [
           { id: 1, region: 'DE', label: 'Germany', color: '#fecaca' },
           { id: 2, region: 'NL', label: null, color: '#bbf7d0' },
@@ -298,6 +297,40 @@ describe('MVacay', () => {
     expect(within(sheet).getByText('Company days')).toBeInTheDocument();
     expect(within(sheet).getByText('Germany')).toBeInTheDocument();
     expect(within(sheet).getByText('NL')).toBeInTheDocument();
+  });
+
+  it.each([
+    { publicEnabled: false, schoolEnabled: true },
+    { publicEnabled: true, schoolEnabled: false },
+    { publicEnabled: true, schoolEnabled: true },
+    { publicEnabled: false, schoolEnabled: false },
+  ])('FE-MOB-MVACSCR-012c: the legend lists each calendar type only while its own toggle is on (public=$publicEnabled, school=$schoolEnabled)', async ({ publicEnabled, schoolEnabled }) => {
+    const plan = {
+      id: 1,
+      holidays_enabled: publicEnabled,
+      school_holidays_enabled: schoolEnabled,
+      holiday_calendars: [
+        { id: 1, region: 'DE', label: 'Public calendar', color: '#fecaca', type: 'public_holiday' },
+        { id: 2, region: 'NL', label: 'Legacy public calendar', color: '#bbf7d0' },
+        { id: 3, region: 'DE-BY', label: 'School calendar', color: '#a5f3fc', type: 'school_holiday' },
+      ],
+    };
+    mocks.v = buildV({ plan, companyHolidaysEnabled: false });
+    const { rerender } = render(<MVacay />);
+
+    if (publicEnabled || schoolEnabled) {
+      expect(screen.getByRole('button', { name: /Legend/ })).toBeInTheDocument();
+      mocks.v = { ...mocks.v, sheet: 'legend' };
+      rerender(<MVacay />);
+      const sheet = await screen.findByRole('dialog', { name: 'Legend' });
+      const expectedLabels = [
+        ...(publicEnabled ? ['Public calendar', 'Legacy public calendar'] : []),
+        ...(schoolEnabled ? ['School calendar'] : []),
+      ];
+      expect(within(sheet).getAllByText(/calendar$/).map(item => item.textContent)).toEqual(expectedLabels);
+    } else {
+      expect(screen.queryByRole('button', { name: /Legend/ })).not.toBeInTheDocument();
+    }
   });
 
   it('FE-MOB-MVACSCR-012b: the legend sheet explains half days, comp days, half company holidays and trips (#3354)', async () => {

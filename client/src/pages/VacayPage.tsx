@@ -14,6 +14,7 @@ import HelpAnchor from '../components/Help/HelpAnchor'
 import { useVacay } from './vacay/useVacay'
 import { VACAY_LEGEND_MARK_TEXT, type VacayLegendMark } from '../components/Vacay/vacayLegend'
 import { COMPANY_HALF_TINT, COMPANY_HOLIDAY_TINT } from '../components/Vacay/holidayVisual'
+import { enabledHolidayCalendars, isPublicHolidayCalendar } from '../vacay/holidayCalendars'
 
 export default function VacayPage(): React.ReactElement {
   // ViewportRoute in App.tsx picks the branch now, so the phone screen is a
@@ -44,6 +45,9 @@ function VacayPageDesktop(): React.ReactElement {
       </PageShell>
     )
   }
+
+  // The same calendars the month view marks and the phone legend lists, in the plan's order.
+  const holidayCalendars = enabledHolidayCalendars(plan)
 
   // Sidebar content (shared between desktop sidebar and mobile drawer)
   const sidebarContent = (
@@ -102,17 +106,14 @@ function VacayPageDesktop(): React.ReactElement {
       <VacaySharedCalendars />
 
       {/* Legend */}
-      {(plan?.holidays_enabled || plan?.school_holidays_enabled || plan?.company_holidays_enabled || legendMarks.length > 0) && (
+      {(plan?.holidays_enabled || holidayCalendars.length > 0 || plan?.company_holidays_enabled || legendMarks.length > 0) && (
         <div className="vg-card rounded-[22px]" style={{ padding: '14px 18px' }}>
           <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'var(--vg-ink3)' }}>{t('vacay.legend')}</span>
           <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-2.5">
-            {plan?.holidays_enabled && (plan?.holiday_calendars ?? []).filter(cal => (cal.type ?? 'public_holiday') === 'public_holiday').length === 0 && (
+            {plan?.holidays_enabled && !holidayCalendars.some(isPublicHolidayCalendar) && (
               <LegendItem color="#fecaca" label={t('vacay.publicHoliday')} />
             )}
-            {plan?.holidays_enabled && (plan?.holiday_calendars ?? []).filter(cal => (cal.type ?? 'public_holiday') === 'public_holiday').map(cal => (
-              <LegendItem key={cal.id} color={cal.color} label={cal.label || cal.region} />
-            ))}
-            {plan?.school_holidays_enabled && (plan?.holiday_calendars ?? []).filter(cal => cal.type === 'school_holiday').map(cal => (
+            {holidayCalendars.map(cal => (
               <LegendItem key={cal.id} color={cal.color} label={cal.label || cal.region} />
             ))}
             {plan?.company_holidays_enabled && <LegendItem color={COMPANY_HOLIDAY_TINT} label={t('vacay.companyHoliday')} />}

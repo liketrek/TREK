@@ -60,7 +60,6 @@ export function useMVacay() {
   // Default the active person to the current user (same as the persons panel).
   useDefaultVacayPerson()
 
-  const holidaysEnabled = plan?.holidays_enabled === true
   const weekStart = plan?.week_start ?? 1
 
   const todayStr = useMemo(() => {
@@ -169,7 +168,7 @@ export function useMVacay() {
     months, monthSlot, activeMonth, isShiftedYear: yearSettings.year_type !== 'calendar',
     mode, halfDay, setHalfDay, compDay, setCompDay, sheet, setSheet, setMode, setMonthSlot,
     tripDates, tripDotColor, legendMarks,
-    blockWeekends, companyHolidaysEnabled, holidaysEnabled, weekStart, weekendDays,
+    blockWeekends, companyHolidaysEnabled, weekStart, weekendDays,
     dayCtx, monthNamesShort, monthNameLong,
     selectedUser, selectedColor, selectedStat, selectedUserId, selectPerson,
     handleDayTap: logDay, allowInc, allowDec,

@@ -94,15 +94,17 @@ public class MainActivity extends BridgeActivity {
         }
         // Set before any WebView callback can run: they are posted to this thread.
         if (onServer) {
-            bridge.setWebViewClient(
-                new TrekWebViewClient(
-                    bridge,
-                    this::showAddressScreen,
-                    this::showSignInBar,
-                    this::showErrorPageBar,
-                    TrekServerStore.getSignInHosts(this)
-                )
+            TrekWebViewClient client = new TrekWebViewClient(
+                bridge,
+                this::showAddressScreen,
+                this::showSignInBar,
+                this::showErrorPageBar,
+                TrekServerStore.getSignInHosts(this)
             );
+            bridge.setWebViewClient(client);
+            // With a network the server may still be out of reach: a copy of its
+            // UI then takes over after a few seconds instead of a white page.
+            client.watchStart(bridge.getWebView(), server);
         }
         TrekSharedFiles.receive(this, getIntent());
         // Android 15's widget picker draws the widgets live from a sample trip.

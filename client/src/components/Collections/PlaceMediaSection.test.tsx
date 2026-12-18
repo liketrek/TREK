@@ -1,5 +1,6 @@
-// FE-COMP-PLACEMEDIASECTION-001 to FE-COMP-PLACEMEDIASECTION-004: the pictures and trip files
+// FE-COMP-PLACEMEDIASECTION-001 to FE-COMP-PLACEMEDIASECTION-005: the pictures and trip files
 // of a place in the desktop sheet of All places (PLC-19, PLC-20), against a mocked hook.
+import userEvent from '@testing-library/user-event';
 import { mediaFile, mediaState, photos } from '../../../tests/helpers/placeExtras';
 import { libraryEntry } from '../../../tests/helpers/placesLibrary';
 import { fireEvent, render, screen } from '../../../tests/helpers/render';
@@ -61,5 +62,13 @@ describe('PlaceMediaSection', () => {
     expect(file).toHaveAttribute('href', '/trips/5/files?file=31');
     expect(file).toHaveAttribute('target', '_blank');
     expect(file).toHaveTextContent('Rome 2026');
+  });
+
+  it('FE-COMP-PLACEMEDIASECTION-005: a long file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const name = `tickets-${'a'.repeat(64)}.pdf`;
+    show(mediaState({ files: [mediaFile({ original_name: name })] }));
+    await user.hover(screen.getByText(name));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
   });
 });

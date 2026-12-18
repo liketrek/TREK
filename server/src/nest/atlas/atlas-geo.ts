@@ -435,6 +435,125 @@ function packRegionGeometry(geometry: { type: string; coordinates: unknown }): {
 }
 
 /**
+ * Official and long-form English names that geocoders such as Nominatim and Dawarich
+ * write but that are neither the short common name above nor an ICU display name
+ * ("United States of America", "Russian Federation", "Republic of Korea", ...).
+ */
+const OFFICIAL_NAME_TO_CODE: Record<string, string> = {
+  'united states of america': 'US',
+  'united states america': 'US',
+  'u.s.a.': 'US',
+  'u.s.': 'US',
+  'united kingdom of great britain and northern ireland': 'GB',
+  'great britain': 'GB',
+  'russian federation': 'RU',
+  'republic of korea': 'KR',
+  'korea, republic of': 'KR',
+  "democratic people's republic of korea": 'KP',
+  "korea, democratic people's republic of": 'KP',
+  'north korea': 'KP',
+  'viet nam': 'VN',
+  'socialist republic of vietnam': 'VN',
+  turkiye: 'TR',
+  'republic of turkiye': 'TR',
+  'islamic republic of iran': 'IR',
+  'iran, islamic republic of': 'IR',
+  'syrian arab republic': 'SY',
+  "lao people's democratic republic": 'LA',
+  'lao pdr': 'LA',
+  "people's republic of china": 'CN',
+  'hong kong sar china': 'HK',
+  'taiwan, province of china': 'TW',
+  'republic of china': 'TW',
+  'netherlands (kingdom of the)': 'NL',
+  'the netherlands': 'NL',
+  holland: 'NL',
+  'kingdom of the netherlands': 'NL',
+  'united republic of tanzania': 'TZ',
+  'tanzania, united republic of': 'TZ',
+  'bolivarian republic of venezuela': 'VE',
+  'plurinational state of bolivia': 'BO',
+  'bolivia, plurinational state of': 'BO',
+  'federated states of micronesia': 'FM',
+  'micronesia, federated states of': 'FM',
+  'republic of moldova': 'MD',
+  'moldova, republic of': 'MD',
+  'republic of north macedonia': 'MK',
+  'republic of ireland': 'IE',
+  'republic of the congo': 'CG',
+  'democratic republic of the congo': 'CD',
+  'congo, the democratic republic of the': 'CD',
+  "cote d'ivoire": 'CI',
+  'ivory coast': 'CI',
+  'cabo verde': 'CV',
+  'cape verde': 'CV',
+  eswatini: 'SZ',
+  swaziland: 'SZ',
+  burma: 'MM',
+  myanmar: 'MM',
+  'state of palestine': 'PS',
+  'palestinian territories': 'PS',
+  'brunei darussalam': 'BN',
+  'timor-leste': 'TL',
+  'east timor': 'TL',
+  'holy see (vatican city state)': 'VA',
+  'vatican city': 'VA',
+  'the bahamas': 'BS',
+  'the gambia': 'GM',
+  'commonwealth of the bahamas': 'BS',
+  'united arab emirates': 'AE',
+  uae: 'AE',
+};
+
+const stripMarks = (value: string): string => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+let intlNameToCode: Map<string, string> | null = null;
+
+/** Every country's English and German ICU display name, mapped back to its code. */
+function getIntlNameToCode(): Map<string, string> {
+  if (intlNameToCode) return intlNameToCode;
+  const map = new Map<string, string>();
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (const locale of ['en', 'de']) {
+    let display: Intl.DisplayNames;
+    try {
+      display = new Intl.DisplayNames([locale], { type: 'region', fallback: 'none' });
+    } catch {
+      continue;
+    }
+    for (const a of letters) {
+      for (const b of letters) {
+        const code = a + b;
+        const name = display.of(code);
+        if (name && name !== code && !map.has(stripMarks(name))) map.set(stripMarks(name), code);
+      }
+    }
+  }
+  intlNameToCode = map;
+  return map;
+}
+
+/**
+ * The ISO code for a country name as a geocoder or a hand-typed address writes it:
+ * the short names in NAME_TO_CODE, official long forms, and any English or German
+ * name the platform knows. Case and diacritics do not matter.
+ */
+export function countryCodeFromName(name: string | null | undefined): string | null {
+  if (!name) return null;
+  const lower = name.trim().toLowerCase();
+  if (!lower) return null;
+  const stripped = stripMarks(name);
+  return (
+    NAME_TO_CODE[lower] ??
+    NAME_TO_CODE[stripped] ??
+    OFFICIAL_NAME_TO_CODE[lower] ??
+    OFFICIAL_NAME_TO_CODE[stripped] ??
+    getIntlNameToCode().get(stripped) ??
+    null
+  );
+}
+
+/**
  * `allowBareCode` decides whether a trailing two-letter uppercase segment counts as
  * a country. It only does when the caller can sanity-check the answer against
  * coordinates, because that segment is far more often a state or province than a
@@ -452,9 +571,8 @@ export function getCountryFromAddress(address: string | null, allowBareCode = tr
     .filter(Boolean);
   if (parts.length === 0) return null;
   const last = parts[parts.length - 1];
-  const normalized = last.toLowerCase();
-  if (NAME_TO_CODE[normalized]) return NAME_TO_CODE[normalized];
-  if (NAME_TO_CODE[last]) return NAME_TO_CODE[last];
+  const byName = countryCodeFromName(last);
+  if (byName) return byName;
   if (allowBareCode && last.length === 2 && last === last.toUpperCase()) return last;
   return null;
 }

@@ -20,6 +20,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': 'Open Website',
   'inspector.saveToCollection': 'Save to Collection',
+  'inspector.saveToCollectionShort': 'Collection',
   'inspector.savedToCollection': 'Saved',
   'inspector.addRes': 'Reservation',
   'inspector.editRes': 'Edit Reservation',
