@@ -728,7 +728,7 @@ export class OauthService {
     const row = await this.tokens.findOwnedById(id, userId);
     if (!row) return { error: 'Session not found', status: 404 };
 
-    await this.tokens.revokeById(id);
+    await this.revokeTokenAndConsent(id, userId, row.client_id);
 
     revokeUserSessionsForClient(userId, row.client_id);
 
@@ -941,8 +941,24 @@ export class OauthService {
 
     const row = await this.tokens.findById(tokenId);
     if (!row) throw new DomainError(404, 'Session not found');
-    await this.tokens.revokeById(tokenId);
+    await this.revokeTokenAndConsent(tokenId, row.user_id, row.client_id);
     revokeUserSessionsForClient(row.user_id, row.client_id);
     return {};
+  }
+
+  /**
+   * Revokes one session's token and withdraws its owner's consent for that
+   * client, so connecting the client again shows the consent screen instead of
+   * approving the old scopes on its own. Without this a client whose client_id
+   * never changes (a metadata-document client) kept its consent forever: the
+   * user cannot delete its shared row. Only this user's grant goes; the client
+   * row and other users' grants stay, and the user's other sessions keep
+   * refreshing because a refresh does not read the consent.
+   */
+  private async revokeTokenAndConsent(tokenId: number, userId: number, clientId: string): Promise<void> {
+    await this.uow.transactional(async () => {
+      await this.tokens.revokeById(tokenId);
+      await this.consents.removeGrant(clientId, userId);
+    });
   }
 }
