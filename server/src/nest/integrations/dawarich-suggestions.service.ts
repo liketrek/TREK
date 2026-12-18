@@ -13,7 +13,7 @@ import { PlacesRepository } from '../../db/repositories/Places.repository';
 import { TripsRepository } from '../../db/repositories/Trips.repository';
 import { UsersRepository } from '../../db/repositories/Users.repository';
 import { AssignmentsService } from '../assignments/assignments.service';
-import { NAME_TO_CODE } from '../atlas/atlas-geo';
+import { countryCodeFromName } from '../atlas/atlas-geo';
 import { AtlasWritesService } from '../atlas/atlas-writes.service';
 import { AtlasService } from '../atlas/atlas.service';
 import { UnitOfWork } from '../database/unit-of-work';
@@ -581,7 +581,7 @@ export class DawarichSuggestionsService {
     for (const entry of countries) {
       const name = (entry?.country ?? '').trim();
       if (!name) continue;
-      const code = NAME_TO_CODE[name.toLowerCase()];
+      const code = countryCodeFromName(name);
       if (!code) {
         unresolved.push(name);
         continue;
