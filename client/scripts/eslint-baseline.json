@@ -3,7 +3,7 @@
     "@typescript-eslint/no-non-null-assertion": 332,
     "@typescript-eslint/no-misused-promises": 747,
     "no-console": 81,
-    "complexity": 213,
+    "complexity": 212,
     "@typescript-eslint/no-explicit-any": 113,
     "trek/no-swallowed-catch": 124,
     "max-params": 31,
