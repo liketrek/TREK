@@ -1,4 +1,4 @@
-// FE-FILES-ROW-001 to FE-FILES-ROW-007
+// FE-FILES-ROW-001 to FE-FILES-ROW-008
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
@@ -58,6 +58,14 @@ describe('FileRow', () => {
     const user = userEvent.setup();
     const name = `ticket-${'a'.repeat(64)}.pdf`;
     renderRow(buildTripFile({ original_name: name }));
+    await user.hover(screen.getByText(name));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
+  });
+
+  it('FE-FILES-ROW-008: in the trash a long file name still shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const name = `ticket-${'a'.repeat(64)}.pdf`;
+    renderRow(buildTripFile({ original_name: name }), { isTrash: true });
     await user.hover(screen.getByText(name));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
   });

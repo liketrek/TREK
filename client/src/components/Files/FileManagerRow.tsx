@@ -53,15 +53,13 @@ export function FileRow(p: FileManagerState & { file: TripFile; isTrash?: boolea
             <AvatarChip name={file.uploaded_by_name} avatarUrl={file.uploaded_by_avatar} size={20} />
           )}
           {!isTrash && file.starred ? <Star size={12} fill="#facc15" color="#facc15" style={{ flexShrink: 0 }} /> : null}
+          {/* A disabled button gets no hover, so in the trash the name is plain text and its tooltip still opens. */}
           <Tooltip label={file.original_name}>
-            <button
-              type="button"
-              disabled={isTrash}
-              onClick={() => !isTrash && openFile(file)}
-              style={{ fontWeight: 500, fontSize: 'calc(13px * var(--fs-scale-body, 1))', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: isTrash ? 'default' : 'pointer', textAlign: 'start', minWidth: 0 }}
-            >
-              {file.original_name}
-            </button>
+            {isTrash
+              ? <span style={FILE_NAME_STYLE}>{file.original_name}</span>
+              : <button type="button" onClick={() => openFile(file)} style={{ ...FILE_NAME_STYLE, cursor: 'pointer', textAlign: 'start' }}>
+                  {file.original_name}
+                </button>}
           </Tooltip>
         </div>
 
@@ -109,6 +107,11 @@ export function FileRow(p: FileManagerState & { file: TripFile; isTrash?: boolea
     </div>
   )
 }
+
+const FILE_NAME_STYLE = {
+  fontWeight: 500, fontSize: 'calc(13px * var(--fs-scale-body, 1))', color: 'var(--text-primary)',
+  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
+} as const
 
 const STAR_ON = 'text-[#facc15]' // theme-lint-disable: the star keeps its gold
 const TONE_HOVER = { plain: 'hover:text-content', success: 'hover:text-success', danger: 'hover:text-danger', star: 'hover:text-[#facc15]' } as const // theme-lint-disable: the star keeps its gold
