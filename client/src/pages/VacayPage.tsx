@@ -106,7 +106,7 @@ function VacayPageDesktop(): React.ReactElement {
       <VacaySharedCalendars />
 
       {/* Legend */}
-      {(plan?.holidays_enabled || plan?.school_holidays_enabled || plan?.company_holidays_enabled || legendMarks.length > 0) && (
+      {(plan?.holidays_enabled || holidayCalendars.length > 0 || plan?.company_holidays_enabled || legendMarks.length > 0) && (
         <div className="vg-card rounded-[22px]" style={{ padding: '14px 18px' }}>
           <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'var(--vg-ink3)' }}>{t('vacay.legend')}</span>
           <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-2.5">

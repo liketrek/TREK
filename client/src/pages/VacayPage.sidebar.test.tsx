@@ -164,6 +164,13 @@ describe('VacayPage sidebar', () => {
     expect(screen.queryByText('Legend')).not.toBeInTheDocument()
   })
 
+  it('FE-PAGE-VCY-005a: school holidays switched on without a school calendar leave no empty legend card', () => {
+    seedStore(useVacayStore, baseState({ plan: buildPlan({ school_holidays_enabled: true }) }))
+    render(<VacayPage />)
+
+    expect(screen.queryByText('Legend')).not.toBeInTheDocument()
+  })
+
   it('FE-PAGE-VCY-005b: half days, comp days, half company holidays and trips get their own legend entries (#3354)', async () => {
     seedStore(useVacayStore, baseState({
       plan: buildPlan({ company_holidays_enabled: true }),
