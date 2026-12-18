@@ -107,7 +107,7 @@ describe('placeItem', () => {
     expect(doc.querySelector('.coords')).not.toBeNull();
   });
 
-  it('FE-PDFDAY-012: the duration chip is the visit\'s own stay, not the place default', () => {
+  it("FE-PDFDAY-012: the duration chip is the visit's own stay, not the place default", () => {
     const chip = (stay: number | null) =>
       texts(
         parse(placeItem({ ...assignment({ duration_minutes: 90 }), stay_minutes: stay }, 1, day, context())),

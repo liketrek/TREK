@@ -4,8 +4,8 @@ import type { Accommodation, Assignment, Category, Day, DayNote, Place, Reservat
 import { getDisplayTimeForDay, getSpanPhase } from '../../utils/dayMerge';
 import { getFlightLegs, getTrainLegs, usesStationRoute } from '../../utils/flightLegs';
 import { formatMoney, splitReservationDateTime } from '../../utils/formatters';
-import { stayOf } from '../Roadtrip/stayReading';
 import type { TransportLegDetail } from '../Planner/transportDetailModel';
+import { stayOf } from '../Roadtrip/stayReading';
 import { escHtml, hexColour, safeImg, shortDate, websiteHost } from './tripPdfHtml';
 import { bookingIcon, bookingTint, categoryIcon, glyph, noteIcon } from './tripPdfIcons';
 
@@ -258,11 +258,7 @@ function hoursOnDay(place: Partial<Place>, day: Day, ctx: PdfDayContext): string
   return [ctx.fmtTime(hours.open), ctx.fmtTime(hours.close)].filter(Boolean).join(' – ');
 }
 
-function placeFacts(
-  place: Assignment['place'] & Partial<Place>,
-  stay: number | null,
-  ctx: PdfDayContext
-): string[] {
+function placeFacts(place: Assignment['place'] & Partial<Place>, stay: number | null, ctx: PdfDayContext): string[] {
   const facts: string[] = [];
   const duration = durationLabel(stay);
   if (duration) facts.push(`<span class="chip">${glyph('duration', 9)}${escHtml(duration)}</span>`);
