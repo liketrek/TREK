@@ -1,5 +1,5 @@
-import { keptRouteWithLegs, type RouteProfileKey } from './RouteCalculator'
-import { calculateRouteWithRetries, sleepUnlessAborted as sleep } from './routeRetry'
+import type { RouteProfileKey } from './RouteCalculator'
+import { calculateRouteWithRetries, keptRouteOrNull, sleepUnlessAborted as sleep } from './routeRetry'
 import { routerAsks } from './routerAsks'
 import { buildDayRouteRuns, type DayRouteInputs, type DayRoutePoint } from './dayRoutePlan'
 import { dayViaLookup, foldViaLegs, threadVias, viasOnDayLeg, type DayViaLookup } from '../../utils/dayRouteVias'
@@ -206,7 +206,7 @@ export async function keptTripAnswers(
   { tripId, unit }: { tripId: number | null; unit?: DistanceUnit },
 ): Promise<TripRouteAnswers> {
   return Promise.all(plan.map(({ day, runs }) => Promise.all(runs.map(chunks => Promise.all(chunks.map(async (chunk): Promise<Answer> => {
-    const answer = await keptRouteWithLegs(chunk.waypoints, { profile: chunk.mode, tripId, dayId: day.id }).catch(() => null)
+    const answer = await keptRouteOrNull(chunk.waypoints, { profile: chunk.mode, tripId, dayId: day.id })
     return answer ? { coordinates: answer.coordinates, legs: foldViaLegs(answer.legs, chunk.stopAt, unit) } : null
   }))))))
 }

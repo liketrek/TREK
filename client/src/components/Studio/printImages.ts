@@ -115,7 +115,7 @@ function loadOne(img: HTMLImageElement, src: string, timeoutMs: number): Promise
 
 /** Swap a loaded photo for its print-size JPEG; the original stays if anything goes wrong. */
 async function shrink(img: HTMLImageElement, original: string, timeoutMs: number): Promise<void> {
-  let small: string | null = null;
+  let small: string | null;
   try {
     small = downsampleForPrint(img);
   } catch {

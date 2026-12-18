@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { useTripStore } from '../store/tripStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useTripAddonEnabled } from '../store/tripAddonsStore'
-import { calculateRouteWithRetries, keptRouteWithLegs, type RouteProfileKey } from '../components/Map/routeRetry'
+import { calculateRouteWithRetries, keptChunkRoutes, type RouteProfileKey } from '../components/Map/routeRetry'
 import { buildDayRouteRuns, hotelBookendOf, TRANSPORT_TYPES, type DayRouteInputs } from '../components/Map/dayRoutePlan'
 import { dayViaLookup, foldViaLegs, threadVias, viaKeyOf, viasOnDayLeg } from '../utils/dayRouteVias'
 import { resolveLegMode } from '../components/Planner/legMode'
@@ -14,6 +14,32 @@ import type { RouteSegment, RouteResult, RouteVia, Accommodation } from '../type
 
 const NO_ACCOMMODATIONS: Accommodation[] = []
 const NO_VIAS: Record<number, RoadtripVia[]> = {}
+
+type DayRun = ReturnType<typeof buildDayRouteRuns>[number]
+
+/**
+ * Neighbouring legs that resolve to the SAME mode travel as one
+ * multi-waypoint request: the router answers with one leg per pair, so
+ * the per-connector segments stay exactly as they were, and a day without
+ * per-leg overrides is back to a single call per run.
+ */
+function chunkRunsByMode(
+  runs: DayRun[], dayDefaultMode: string, viaLookup: ReturnType<typeof dayViaLookup>, dayId: number,
+) {
+  return runs.map(run => {
+    const chunks: { chunk: DayRun; mode: string; waypoints: { lat: number; lng: number }[]; stopAt: number[] }[] = []
+    let i = 0
+    while (i < run.length - 1) {
+      const mode = resolveLegMode(run[i], run[i + 1], dayDefaultMode)
+      let end = i + 1
+      while (end < run.length - 1 && resolveLegMode(run[end], run[end + 1], dayDefaultMode) === mode) end++
+      const chunk = run.slice(i, end + 1)
+      chunks.push({ chunk, mode, ...threadVias(chunk, (from, to) => viasOnDayLeg(viaLookup, dayId, mode, from, to)) })
+      i = end
+    }
+    return chunks
+  })
+}
 
 /**
  * Manages route calculation state for a selected day. Extracts geo-coded waypoints from
@@ -96,27 +122,8 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
     // one polyline per run, and each segment is tagged with the mode it drew in so
     // the connector shows the matching icon and duration.
     const dayDefaultMode = day?.default_transport_mode || profile
-    // Neighbouring legs that resolve to the SAME mode travel as one
-    // multi-waypoint request: the router answers with one leg per pair, so
-    // the per-connector segments stay exactly as they were, and a day without
-    // per-leg overrides is back to a single call per run.
-    const chunkedRuns = runsWithHotel.map(run => {
-      const chunks: { chunk: typeof run; mode: string; waypoints: { lat: number; lng: number }[]; stopAt: number[] }[] = []
-      let i = 0
-      while (i < run.length - 1) {
-        const mode = resolveLegMode(run[i], run[i + 1], dayDefaultMode)
-        let end = i + 1
-        while (end < run.length - 1 && resolveLegMode(run[end], run[end + 1], dayDefaultMode) === mode) end++
-        const chunk = run.slice(i, end + 1)
-        chunks.push({ chunk, mode, ...threadVias(chunk, (from, to) => viasOnDayLeg(viaLookup, dayId, mode, from, to)) })
-        i = end
-      }
-      return chunks
-    })
-    // The roads this tab or the device already holds, read all at once. A day reopened
-    // after a reload used to flash straight lines and fill in leg by leg (#3228).
-    const kept = await Promise.all(chunkedRuns.map(chunks => Promise.all(chunks.map(({ waypoints, mode }) =>
-      keptRouteWithLegs(waypoints, { profile: mode, tripId, dayId }).catch(() => null)))))
+    const chunkedRuns = chunkRunsByMode(runsWithHotel, dayDefaultMode, viaLookup, dayId)
+    const kept = await keptChunkRoutes(chunkedRuns, { tripId, dayId })
     if (controller.signal.aborted) return
 
     // Straight lines for whatever the cache does not hold, so the day is on screen at

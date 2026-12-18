@@ -614,6 +614,7 @@ describe('getSharedTripData redaction (#2320)', () => {
       'accommodation_id',
       'created_at',
       'day_id',
+      'day_plan_position',
       'day_positions',
       'end_day_id',
       'endpoints',
