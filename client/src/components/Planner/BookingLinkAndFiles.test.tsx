@@ -235,7 +235,7 @@ describe('BookingLinkAndFiles', () => {
     expect(props.onRemovePending).toHaveBeenCalledWith(1);
   });
 
-  it('FE-PLANNER-LINKFILES-015: the picker, attached and pending rows expose full filenames on hover', async () => {
+  it('FE-PLANNER-LINKFILES-015: the picker, attached and pending rows show the full file name in a tooltip on hover', async () => {
     const user = userEvent.setup();
     const suffix = `${'a'.repeat(64)}.pdf`;
     const attached = buildTripFile({ id: 1, original_name: `attached-${suffix}` });
@@ -245,7 +245,10 @@ describe('BookingLinkAndFiles', () => {
 
     await user.click(screen.getByRole('button', { name: /Link existing file/ }));
     for (const name of [candidate.original_name, attached.original_name, pending.name]) {
-      expect(screen.getByText(name)).toHaveAttribute('title', name);
+      const label = screen.getByText(name);
+      await user.hover(label);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
+      await user.unhover(label);
     }
   });
 });

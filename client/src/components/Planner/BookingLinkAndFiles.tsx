@@ -3,6 +3,7 @@ import { ExternalLink, FileText, Link2, X } from 'lucide-react'
 import { useTripStore } from '../../store/tripStore'
 import { translateApiError, useTranslation } from '../../i18n'
 import { useToast } from '../shared/Toast'
+import { Tooltip } from '../shared/Tooltip'
 import { openFile } from '../../utils/fileDownload'
 import { BookingFileButtons } from './BookingFileButtons'
 import { useFileLinker } from './useRecordLinks'
@@ -82,7 +83,9 @@ export function BookingLinkAndFiles({
           {attachedFiles.map(f => (
             <div key={f.id} className="bg-surface-secondary" style={FILE_ROW_STYLE}>
               <FileText size={12} className="text-content-muted" style={{ flexShrink: 0 }} />
-              <span className="text-content-secondary" style={FILE_NAME_STYLE} title={f.original_name}>{f.original_name}</span>
+              <Tooltip label={f.original_name}>
+                <span className="text-content-secondary" style={FILE_NAME_STYLE}>{f.original_name}</span>
+              </Tooltip>
               <button type="button" onClick={() => { openFile(f.url).catch(() => toast.error(t('common.unknownError'))) }} aria-label={t('common.open')}
                 className="text-content-faint" style={FILE_ICON_BUTTON_STYLE}><ExternalLink size={11} /></button>
               <button type="button" onClick={() => { void detach(f) }} aria-label={t('files.unlink')} className="text-content-faint" style={FILE_ICON_BUTTON_STYLE}>
@@ -93,7 +96,9 @@ export function BookingLinkAndFiles({
           {pendingFiles.map((f, i) => (
             <div key={`${f.name}-${i}`} className="bg-surface-secondary" style={FILE_ROW_STYLE}>
               <FileText size={12} className="text-content-muted" style={{ flexShrink: 0 }} />
-              <span className="text-content-secondary" style={FILE_NAME_STYLE} title={f.name}>{f.name}</span>
+              <Tooltip label={f.name}>
+                <span className="text-content-secondary" style={FILE_NAME_STYLE}>{f.name}</span>
+              </Tooltip>
               <button type="button" onClick={() => onRemovePending(i)} aria-label={t('common.delete')} className="text-content-faint" style={FILE_ICON_BUTTON_STYLE}>
                 <X size={11} />
               </button>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Paperclip, Link2, FileText } from 'lucide-react'
 import { useTranslation } from '../../i18n'
+import { Tooltip } from '../shared/Tooltip'
 import type { TripFile } from '../../types'
 
 /**
@@ -68,7 +69,9 @@ export function BookingFileButtons({ canAttach, uploading, onAttach, linkable, o
                     borderRadius: 8, textAlign: 'start',
                   }}>
                   <FileText size={13} className="text-content-faint" style={{ flexShrink: 0 }} />
-                  <span className="min-w-0 truncate" title={f.original_name}>{f.original_name}</span>
+                  <Tooltip label={f.original_name}>
+                    <span className="min-w-0 truncate">{f.original_name}</span>
+                  </Tooltip>
                 </button>
               ))}
             </div>
