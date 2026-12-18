@@ -479,11 +479,7 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
             }
             return
         }
-        // With the trailing slash, like the bridge's serverURL: Capacitor only
-        // keeps a navigation in the app when it starts with that exact string,
-        // and hands anything else to Safari.
-        guard let raw = TrekServerStore.url, let url = URL(string: raw.hasSuffix("/") ? raw : raw + "/"),
-              let html = try? Data(contentsOf: TrekServerStore.offlineCopyURL) else {
+        guard let copy = TrekServerStore.offlineCopy() else {
             call.resolve(["opened": false])
             return
         }
@@ -492,9 +488,8 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
                 call.resolve(["opened": false])
                 return
             }
-            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8"])!
             call.resolve(["opened": true])
-            webView.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: html)
+            webView.loadSimulatedRequest(copy.request, response: copy.response, responseData: copy.html)
         }
     }
 }

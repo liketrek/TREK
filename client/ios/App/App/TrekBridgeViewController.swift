@@ -45,6 +45,7 @@ class TrekBridgeViewController: CAPBridgeViewController {
             proxy.onPageShown = { [weak self] in self?.publishSafeArea(force: true) }
             navigationProxy = proxy
             webView.navigationDelegate = proxy
+            watchStart(proxy)
         }
         guardBridgeMessages()
         watchSignInPages()
@@ -58,6 +59,31 @@ class TrekBridgeViewController: CAPBridgeViewController {
         // which no native list does; the press means "drag" or nothing here.
         webView?.allowsLinkPreview = false
         paintBehindWebView()
+    }
+
+    // MARK: - A server that does not answer
+
+    /// How long the server's first page may take to answer while a copy of
+    /// its start page waits. The address screen gives a server as long
+    /// (PROBE_TIMEOUT_MS in native-shell/main.ts) before it calls it out of reach.
+    static let startDeadline: TimeInterval = 8
+
+    /// With a network the server can still be out of reach (a home server
+    /// while the VPN is off): the connection then hangs until the system gives
+    /// up, a minute or more on a white page, before the address screen and
+    /// its check lead to the copy. With a copy the copy takes over once the
+    /// server has had its time. A server that answers afterwards serves the
+    /// API to the copy as usual, and the next launch loads it again.
+    private func watchStart(_ proxy: TrekNavigationProxy) {
+        guard TrekServerStore.offlineCopy() != nil else { return }
+        let deadline = DispatchWorkItem { [weak self, weak proxy] in
+            proxy?.startDeadline = nil
+            guard let webView = self?.webView, let copy = TrekServerStore.offlineCopy() else { return }
+            webView.stopLoading()
+            webView.loadSimulatedRequest(copy.request, response: copy.response, responseData: copy.html)
+        }
+        proxy.startDeadline = deadline
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.startDeadline, execute: deadline)
     }
 
     // MARK: - What shows where the web view does not reach
@@ -588,6 +614,18 @@ enum TrekServerStore {
         return false
     }
 
+    /// The stored start page as the server's own answer at its address (with
+    /// the trailing slash, like the bridge's serverURL: Capacitor only keeps a
+    /// navigation in the app when it starts with that exact string). Its
+    /// scripts then come from WebKit's cache. Nil without a server or a copy.
+    static func offlineCopy() -> (request: URLRequest, response: HTTPURLResponse, html: Data)? {
+        guard let raw = url, let address = URL(string: raw.hasSuffix("/") ? raw : raw + "/"),
+              let html = try? Data(contentsOf: offlineCopyURL),
+              let response = HTTPURLResponse(url: address, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8"])
+        else { return nil }
+        return (URLRequest(url: address), response, html)
+    }
+
     static var offlineCopyURL: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return support.appendingPathComponent("offline-start-page.html")
@@ -851,6 +889,14 @@ final class TrekNavigationProxy: NSObject, WKNavigationDelegate {
     var onErrorPage: ((Bool) -> Void)?
     /// Told when a page has finished loading: a new document starts without the safe area the controller handed the last one.
     var onPageShown: (() -> Void)?
+    /// Hands the server's first page to the stored copy once it has had its time
+    /// (TrekBridgeViewController.watchStart). Over once the server answers or the load fails.
+    var startDeadline: DispatchWorkItem?
+
+    private func endStartDeadline() {
+        startDeadline?.cancel()
+        startDeadline = nil
+    }
 
     init(inner: WKNavigationDelegate) {
         self.inner = inner
@@ -940,6 +986,7 @@ final class TrekNavigationProxy: NSObject, WKNavigationDelegate {
     /// refused): it stays up with the bar and its way out to another server.
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
                  decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.isForMainFrame { endStartDeadline() }
         if navigationResponse.isForMainFrame, let http = navigationResponse.response as? HTTPURLResponse,
            http.statusCode >= 400, http.statusCode < 500, let asked = TrekClientIdentity.lastRequest, !asked.served,
            let url = http.url, url.host?.lowercased() == asked.host, (url.port ?? 443) == asked.port {
@@ -962,12 +1009,14 @@ final class TrekNavigationProxy: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         if Self.isReplaced(error) { return }
+        endStartDeadline()
         TrekServerStore.noteFailure(error)
         inner.webView?(webView, didFail: navigation, withError: error)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if Self.isReplaced(error) { return }
+        endStartDeadline()
         TrekServerStore.noteFailure(error)
         inner.webView?(webView, didFailProvisionalNavigation: navigation, withError: error)
     }

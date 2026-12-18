@@ -40,6 +40,10 @@ class TrekWebViewClient extends BridgeWebViewClient {
     private boolean retriedMainFrame;
     /** The page loaded again after a network error, until that load starts: its error page counts for nothing. */
     private String retryUrl;
+    /** Hands the server's first page to the stored copy once it has had its time (OfflineTakeover). */
+    private Runnable startDeadline;
+    /** The copy took over from a load still under way: that load's own failure counts for nothing. */
+    private boolean abandonedLoad;
     private final Bridge bridge;
 
     TrekWebViewClient(
@@ -84,10 +88,42 @@ class TrekWebViewClient extends BridgeWebViewClient {
         return super.shouldOverrideUrlLoading(view, request);
     }
 
+    /**
+     * The server's first page, already loading when this client is set: with a
+     * copy of the UI to fall back on, a server that has not answered within
+     * the deadline is taken as out of reach. A connection to an address that
+     * nothing answers (a home server while the VPN is off) otherwise hangs
+     * until the system gives up, minutes later, on a white page. A server
+     * that answers afterwards serves the API to the copy as usual, and the
+     * next launch loads it again.
+     */
+    void watchStart(WebView view, String url) {
+        String server = TrekServerStore.getUrl(view.getContext());
+        if (!OfflineTakeover.watchStart(TrekOfflineShell.hasCopy(view.getContext(), server), TrekOfflineShell.isActive())) return;
+        startDeadline = () -> {
+            startDeadline = null;
+            if (TrekOfflineShell.isActive() || !TrekOfflineShell.hasCopy(view.getContext(), server)) return;
+            Log.w("TrekShell", "Server did not answer within " + OfflineTakeover.START_DEADLINE_MS + " ms, starting on the stored copy");
+            TrekOfflineShell.activate(server);
+            abandonedLoad = true;
+            view.stopLoading();
+            view.loadUrl(url);
+        };
+        view.postDelayed(startDeadline, OfflineTakeover.START_DEADLINE_MS);
+    }
+
+    /** The server answered, or its page failed and the failure decides: the deadline is over. */
+    private void endStartDeadline(WebView view) {
+        if (startDeadline == null) return;
+        view.removeCallbacks(startDeadline);
+        startDeadline = null;
+    }
+
     /** Every page the main frame shows, pushState included: is it a proxy's sign-in page? */
     @Override
     public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
         super.doUpdateVisitedHistory(view, url, isReload);
+        endStartDeadline(view);
         if (retryUrl != null) return;
         onSignInPage.accept(url != null && isSignInHost(Uri.parse(url)));
         // The 4xx answer arrives before this commit or after it; either way the
@@ -160,34 +196,45 @@ class TrekWebViewClient extends BridgeWebViewClient {
      * the server is unreachable. Started from the background, as when the
      * browser hands a sign-in back to an app Android had ended, a Samsung phone
      * may hold its network back for a moment, and the first load fails with the
-     * server there all along. The error is logged, as a report has nothing else.
+     * server there all along. With a copy of the UI the copy takes over at once
+     * instead (OfflineTakeover). The error is logged, as a report has nothing else.
      */
     @Override
     public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
         if (request.isForMainFrame()) {
             Log.w("TrekShell", "Page failed: " + error.getErrorCode() + " " + error.getDescription());
-            if (!retriedMainFrame && isNetworkError(error.getErrorCode())) {
-                retriedMainFrame = true;
-                retryUrl = request.getUrl().toString();
-                view.postDelayed(() -> {
-                    String url = retryUrl;
-                    retryUrl = null;
-                    view.loadUrl(url);
-                }, 1500);
-                return;
-            }
-            // Out of reach for good (a trip without reception, a server at home):
-            // the stored copy of the UI takes over, with the app's own offline data.
+            endStartDeadline(view);
+            boolean networkError = isNetworkError(error.getErrorCode());
             String server = TrekServerStore.getUrl(view.getContext());
-            if (isNetworkError(error.getErrorCode()) && !TrekOfflineShell.isActive() && TrekOfflineShell.hasCopy(view.getContext(), server)) {
-                TrekOfflineShell.activate(server);
-                String url = request.getUrl().toString();
-                view.post(() -> view.loadUrl(url));
+            // The load the copy took over from, stopped on the way.
+            if (abandonedLoad && networkError && TrekOfflineShell.isActiveFor(server)) {
+                abandonedLoad = false;
                 return;
             }
-            TrekServerStore.setFailure(view.getContext(), error.getDescription() + " (" + error.getErrorCode() + ")");
-            onUnreachable.run();
-            return;
+            boolean copyActive = TrekOfflineShell.isActive();
+            boolean hasCopy = !copyActive && TrekOfflineShell.hasCopy(view.getContext(), server);
+            switch (OfflineTakeover.afterPageFailed(networkError, retriedMainFrame, hasCopy, copyActive)) {
+                case RETRY:
+                    retriedMainFrame = true;
+                    retryUrl = request.getUrl().toString();
+                    view.postDelayed(() -> {
+                        String url = retryUrl;
+                        retryUrl = null;
+                        view.loadUrl(url);
+                    }, 1500);
+                    return;
+                case COPY:
+                    // Out of reach (a trip without reception, a server at home):
+                    // the stored copy of the UI takes over, with the app's own offline data.
+                    TrekOfflineShell.activate(server);
+                    String page = request.getUrl().toString();
+                    view.post(() -> view.loadUrl(page));
+                    return;
+                default:
+                    TrekServerStore.setFailure(view.getContext(), error.getDescription() + " (" + error.getErrorCode() + ")");
+                    onUnreachable.run();
+                    return;
+            }
         }
         super.onReceivedError(view, request, error);
     }
@@ -209,6 +256,7 @@ class TrekWebViewClient extends BridgeWebViewClient {
             super.onReceivedHttpError(view, request, errorResponse);
             return;
         }
+        endStartDeadline(view);
         Log.w("TrekShell", PageErrorLog.describe(
             request.getUrl().toString(),
             status,

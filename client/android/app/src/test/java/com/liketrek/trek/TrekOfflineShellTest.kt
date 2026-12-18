@@ -4,6 +4,7 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -87,5 +88,30 @@ class TrekOfflineShellTest {
         assertFalse(TrekOfflineShell.saveFile(root, "../escape.js", byteArrayOf(1)))
         assertFalse(TrekOfflineShell.saveFile(root, "assets/index.js?v=1", byteArrayOf(1)))
         assertFalse(TrekOfflineShell.hasFile(root, ""))
+    }
+
+    @Test
+    fun aServerThatDoesNotAnswerHandsOverToTheCopyInsteadOfAWhitePage() {
+        // A network, but the server behind a VPN that is off: its first page runs
+        // against the deadline as soon as there is a copy to fall back on.
+        assertTrue(OfflineTakeover.watchStart(true, false))
+        assertFalse(OfflineTakeover.watchStart(false, false))
+        assertFalse(OfflineTakeover.watchStart(true, true))
+        // No longer than the address screen gives a server before it calls it out of reach.
+        assertTrue(OfflineTakeover.START_DEADLINE_MS in 6000L..8000L)
+    }
+
+    @Test
+    fun aFailedFirstPageGoesStraightToTheCopyWithoutWaitingForARetry() {
+        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, false, true, false))
+        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, true, true, false))
+        // Without a copy the page is loaded once more, then the address screen says why.
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, false))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, false))
+        // The copy already in front fails too: as before, once more and then the address screen.
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, true))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, true))
+        // Anything but the network (a broken certificate): the address screen at once.
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(false, false, true, false))
     }
 }
