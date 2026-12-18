@@ -4,6 +4,7 @@ import apiClient from '../../api/client';
 import { getIntlLanguage, useTranslation } from '../../i18n';
 import { useVacayStore } from '../../store/vacayStore';
 import type { VacayYearSettings } from '../../types';
+import { isPublicHolidayCalendar } from '../../vacay/holidayCalendars';
 import { windowMonths } from '../../vacay/yearWindow';
 import { useToast } from '../shared/Toast';
 import { fetchRegionOptions, fetchSchoolHolidayRegionOptions } from './holidayRegions';
@@ -53,10 +54,9 @@ export function useVacaySettings({ language, loadCountries }: { language: string
       .catch(() => {});
   }, [loadCountries, language]);
 
-  // Public and school calendars live in the same holiday_calendars list, split by type
-  // (a null type predates the school-holiday feature, so it counts as a public holiday).
+  // Public and school calendars live in the same holiday_calendars list, split by type.
   const calendars = plan?.holiday_calendars ?? [];
-  const publicHolidayCalendars = calendars.filter((cal) => (cal.type ?? 'public_holiday') === 'public_holiday');
+  const publicHolidayCalendars = calendars.filter(isPublicHolidayCalendar);
   const schoolHolidayCalendars = calendars.filter((cal) => cal.type === 'school_holiday');
 
   const weekendDays: number[] = plan?.weekend_days ? String(plan.weekend_days).split(',').map(Number) : [0, 6];
