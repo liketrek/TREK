@@ -105,6 +105,44 @@ describe('VacayPage sidebar', () => {
     expect(screen.queryByText('Public Holiday')).not.toBeInTheDocument()
   })
 
+  it('FE-PAGE-VCY-003b: the legend lists the enabled calendars in the plan order, like the phone legend', async () => {
+    seedStore(useVacayStore, baseState({
+      plan: buildPlan({
+        holidays_enabled: true,
+        school_holidays_enabled: true,
+        holiday_calendars: [
+          { id: 2, plan_id: 1, region: 'NL', label: 'Schoolvakantie', color: '#bbf7d0', sort_order: 0, type: 'school_holiday' },
+          { id: 1, plan_id: 1, region: 'DE', label: 'Feiertage', color: '#fecaca', sort_order: 1 },
+        ],
+      }),
+    }))
+    render(<VacayPage />)
+
+    await waitFor(() => expect(screen.getAllByText('Feiertage')[0]).toBeInTheDocument())
+    const school = screen.getAllByText('Schoolvakantie')[0]
+    const publicHoliday = screen.getAllByText('Feiertage')[0]
+    expect(school.compareDocumentPosition(publicHoliday) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('FE-PAGE-VCY-003c: a calendar whose own toggle is off stays out of the legend', async () => {
+    seedStore(useVacayStore, baseState({
+      plan: buildPlan({
+        holidays_enabled: false,
+        school_holidays_enabled: true,
+        company_holidays_enabled: true,
+        holiday_calendars: [
+          { id: 1, plan_id: 1, region: 'DE', label: 'Feiertage', color: '#fecaca', sort_order: 0 },
+          { id: 2, plan_id: 1, region: 'NL', label: 'Schoolvakantie', color: '#bbf7d0', sort_order: 1, type: 'school_holiday' },
+        ],
+      }),
+    }))
+    render(<VacayPage />)
+
+    await waitFor(() => expect(screen.getAllByText('Schoolvakantie')[0]).toBeInTheDocument())
+    expect(screen.queryByText('Feiertage')).not.toBeInTheDocument()
+    expect(screen.queryByText('Public Holiday')).not.toBeInTheDocument()
+  })
+
   it('FE-PAGE-VCY-004: a visible shared calendar adds the ring legend entry', async () => {
     const sharedCalendars: SharedVacayCalendar[] = [
       { share_id: 1, owner_id: 3, owner_name: 'carol', color: '#f59e0b', hidden: false, entries: [], companyHolidays: [] },
