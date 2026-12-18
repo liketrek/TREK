@@ -11,6 +11,7 @@ import android.webkit.WebViewClient;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeWebViewClient;
 import com.liketrek.trek.clientcert.TrekClientIdentity;
+import java.net.InetSocketAddress;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -44,6 +45,8 @@ class TrekWebViewClient extends BridgeWebViewClient {
     private Runnable startDeadline;
     /** The copy took over from a load still under way: that load's own failure counts for nothing. */
     private boolean abandonedLoad;
+    /** The server took a connection while its first page loads: it is there, only slow. Set off the main thread. */
+    private volatile boolean serverConnected;
     private final Bridge bridge;
 
     TrekWebViewClient(
@@ -90,20 +93,31 @@ class TrekWebViewClient extends BridgeWebViewClient {
 
     /**
      * The server's first page, already loading when this client is set: with a
-     * copy of the UI to fall back on, a server that has not answered within
-     * the deadline is taken as out of reach. A connection to an address that
-     * nothing answers (a home server while the VPN is off) otherwise hangs
-     * until the system gives up, minutes later, on a white page. A server
-     * that answers afterwards serves the API to the copy as usual, and the
-     * next launch loads it again.
+     * copy of the UI to fall back on, a server that has not even taken a
+     * connection within the deadline is taken as out of reach. A connection to
+     * an address that nothing answers (a home server while the VPN is off)
+     * otherwise hangs until the system gives up, minutes later, on a white
+     * page. A server that took the connection is only slow (a cold start, weak
+     * mobile data), and its page is waited for as before.
      */
     void watchStart(WebView view, String url) {
         String server = TrekServerStore.getUrl(view.getContext());
         if (!OfflineTakeover.watchStart(TrekOfflineShell.hasCopy(view.getContext(), server), TrekOfflineShell.isActive())) return;
+        serverConnected = false;
+        InetSocketAddress address = OfflineTakeover.serverAddress(server);
+        Thread knock = new Thread(() -> {
+            if (OfflineTakeover.reaches(address, (int) OfflineTakeover.START_DEADLINE_MS)) serverConnected = true;
+        }, "TrekStartKnock");
+        knock.setDaemon(true);
+        knock.start();
         startDeadline = () -> {
             startDeadline = null;
             if (TrekOfflineShell.isActive() || !TrekOfflineShell.hasCopy(view.getContext(), server)) return;
-            Log.w("TrekShell", "Server did not answer within " + OfflineTakeover.START_DEADLINE_MS + " ms, starting on the stored copy");
+            if (!OfflineTakeover.takeOverAtDeadline(serverConnected)) {
+                Log.i("TrekShell", "Server took the connection but has not answered yet, waiting for its page");
+                return;
+            }
+            Log.w("TrekShell", "Server took no connection within " + OfflineTakeover.START_DEADLINE_MS + " ms, starting on the stored copy");
             TrekOfflineShell.activate(server);
             abandonedLoad = true;
             view.stopLoading();

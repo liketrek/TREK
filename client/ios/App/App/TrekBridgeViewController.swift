@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import CryptoKit
+import Network
 import WebKit
 
 /// Points the WebView at the TREK server the user picked instead of the bundled
@@ -72,18 +73,49 @@ class TrekBridgeViewController: CAPBridgeViewController {
     /// while the VPN is off): the connection then hangs until the system gives
     /// up, a minute or more on a white page, before the address screen and
     /// its check lead to the copy. With a copy the copy takes over once the
-    /// server has had its time. A server that answers afterwards serves the
-    /// API to the copy as usual, and the next launch loads it again.
+    /// server has had its time without even taking a connection. A server
+    /// that took one is there, only slow (a cold start, weak mobile data),
+    /// and its page is waited for as before.
     private func watchStart(_ proxy: TrekNavigationProxy) {
         guard TrekServerStore.offlineCopy() != nil else { return }
+        var serverConnected = false
+        let knock = Self.knock(TrekServerStore.url) { serverConnected = true }
         let deadline = DispatchWorkItem { [weak self, weak proxy] in
             proxy?.startDeadline = nil
+            proxy?.startKnock = nil
+            knock?.cancel()
+            guard !serverConnected else { return }
             guard let webView = self?.webView, let copy = TrekServerStore.offlineCopy() else { return }
             webView.stopLoading()
             webView.loadSimulatedRequest(copy.request, response: copy.response, responseData: copy.html)
         }
         proxy.startDeadline = deadline
+        proxy.startKnock = knock
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.startDeadline, execute: deadline)
+    }
+
+    /// A connection to the server's host and port, no request: a slow server
+    /// takes it at once, an address nothing answers never does. Tells the main
+    /// queue once it stands, and ends itself then or on failure.
+    private static func knock(_ server: String?, onConnected: @escaping () -> Void) -> NWConnection? {
+        guard let raw = server, let url = URL(string: raw), let host = url.host, !host.isEmpty,
+              let number = UInt16(exactly: url.port ?? (url.scheme?.lowercased() == "http" ? 80 : 443)),
+              let port = NWEndpoint.Port(rawValue: number)
+        else { return nil }
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp)
+        connection.stateUpdateHandler = { [weak connection] state in
+            switch state {
+            case .ready:
+                onConnected()
+                connection?.cancel()
+            case .failed, .waiting:
+                connection?.cancel()
+            default:
+                break
+            }
+        }
+        connection.start(queue: .main)
+        return connection
     }
 
     // MARK: - What shows where the web view does not reach
@@ -892,10 +924,14 @@ final class TrekNavigationProxy: NSObject, WKNavigationDelegate {
     /// Hands the server's first page to the stored copy once it has had its time
     /// (TrekBridgeViewController.watchStart). Over once the server answers or the load fails.
     var startDeadline: DispatchWorkItem?
+    /// The connection that tells a slow server from one out of reach, open until the deadline.
+    var startKnock: NWConnection?
 
     private func endStartDeadline() {
         startDeadline?.cancel()
         startDeadline = nil
+        startKnock?.cancel()
+        startKnock = nil
     }
 
     init(inner: WKNavigationDelegate) {

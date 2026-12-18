@@ -1,11 +1,13 @@
 package com.liketrek.trek
 
 import java.io.File
+import java.net.ServerSocket
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -113,5 +115,39 @@ class TrekOfflineShellTest {
         assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, true))
         // Anything but the network (a broken certificate): the address screen at once.
         assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(false, false, true, false))
+    }
+
+    @Test
+    fun aServerThatTakesTheConnectionButAnswersSlowlyKeepsItsPage() {
+        // A cold start: the server takes the connection at once but sends its page
+        // only after the deadline. It is there, so the copy does not take over.
+        ServerSocket(0).use { slow ->
+            val address = OfflineTakeover.serverAddress("http://127.0.0.1:${slow.localPort}")
+            val connected = OfflineTakeover.reaches(address, 2000)
+            assertTrue(connected)
+            assertFalse(OfflineTakeover.takeOverAtDeadline(connected))
+        }
+    }
+
+    @Test
+    fun aServerThatTakesNoConnectionHandsOverToTheCopyAtTheDeadline() {
+        val port = ServerSocket(0).use { it.localPort }
+        val connected = OfflineTakeover.reaches(OfflineTakeover.serverAddress("http://127.0.0.1:$port"), 2000)
+        assertFalse(connected)
+        assertTrue(OfflineTakeover.takeOverAtDeadline(connected))
+        // Nothing to knock at counts as no connection, as before.
+        assertFalse(OfflineTakeover.reaches(null, 2000))
+    }
+
+    @Test
+    fun theServerAddressNamesItsHostAndPort() {
+        val https = OfflineTakeover.serverAddress("https://trek.example.com/trek")!!
+        assertEquals("trek.example.com", https.hostString)
+        assertEquals(443, https.port)
+        assertEquals(80, OfflineTakeover.serverAddress("http://192.168.1.20")!!.port)
+        assertEquals(3000, OfflineTakeover.serverAddress("http://192.168.1.20:3000/")!!.port)
+        assertEquals("::1", OfflineTakeover.serverAddress("http://[::1]:8080")!!.hostString)
+        assertNull(OfflineTakeover.serverAddress("not a url"))
+        assertNull(OfflineTakeover.serverAddress(null))
     }
 }
