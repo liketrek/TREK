@@ -26,4 +26,9 @@ describe('countryCodeFromName (#3394)', () => {
   it('the address fallback understands official names too', () => {
     expect(getCountryFromAddress('1600 Pennsylvania Ave, Washington, United States of America', false)).toBe('US');
   });
+
+  it('a bare two-letter segment still needs coordinates to count as a country', () => {
+    expect(getCountryFromAddress('Main St, Springfield, US', false)).toBeNull();
+    expect(getCountryFromAddress('Main St, Springfield, US', true)).toBe('US');
+  });
 });

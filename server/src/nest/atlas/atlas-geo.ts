@@ -444,7 +444,6 @@ const OFFICIAL_NAME_TO_CODE: Record<string, string> = {
   'united states america': 'US',
   'u.s.a.': 'US',
   'u.s.': 'US',
-  us: 'US',
   'united kingdom of great britain and northern ireland': 'GB',
   'great britain': 'GB',
   'russian federation': 'RU',
