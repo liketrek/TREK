@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { tourDraftRepo } from '../../../repo/tourDraftRepo';
-import { draftFromText, type DraftPayload } from './tourPlannerDraft';
+import { draftFromText, draftIsBlank, type DraftPayload } from './tourPlannerDraft';
 
 /**
  * The planner's draft kept on the account between visits, one per trip, so a
@@ -32,6 +32,20 @@ export function useTourDraftStorage(tripId: number | string, onRestored: (draft:
         if (cancelled || touchedRef.current) return;
         heldRef.current = text !== null;
         const draft = draftFromText(text);
+        // The blank new tour "Plan new tour" leaves behind: nothing to restore, and
+        // left on the account it would come back as unsaved changes on every visit.
+        if (draft && draftIsBlank(draft)) {
+          touchedRef.current = true;
+          heldRef.current = false;
+          void tourDraftRepo.forget(tripId).then(
+            () => true,
+            () => {
+              heldRef.current = true;
+              return false;
+            }
+          );
+          return;
+        }
         if (draft) restoreRef.current(draft);
       },
       // Not readable now (offline with nothing cached, or refused): the planner starts empty,

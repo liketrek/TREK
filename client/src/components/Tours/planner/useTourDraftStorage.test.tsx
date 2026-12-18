@@ -62,6 +62,28 @@ describe('useTourDraftStorage', () => {
     expect(onRestored).not.toHaveBeenCalled();
   });
 
+  it('drops a blank new-tour draft instead of handing it back, so it cannot come back as unsaved changes', async () => {
+    repo.read.mockResolvedValue(JSON.stringify({ version: 11, name: '', waypoints: [] }));
+    const onRestored = vi.fn();
+    renderHook(() => useTourDraftStorage(4, onRestored));
+
+    await act(async () => {});
+
+    expect(onRestored).not.toHaveBeenCalled();
+    expect(repo.forget).toHaveBeenCalledExactlyOnceWith(4);
+  });
+
+  it('hands back a draft that has only a name, since someone typed it', async () => {
+    repo.read.mockResolvedValue(JSON.stringify({ version: 11, name: 'Ridge', waypoints: [] }));
+    const onRestored = vi.fn();
+    renderHook(() => useTourDraftStorage(4, onRestored));
+
+    await act(async () => {});
+
+    expect(onRestored).toHaveBeenCalledOnce();
+    expect(repo.forget).not.toHaveBeenCalled();
+  });
+
   it('a read that comes back after the planner kept or forgot a draft is not laid over it', async () => {
     const late = deferred<string | null>();
     repo.read.mockReturnValue(late.promise);

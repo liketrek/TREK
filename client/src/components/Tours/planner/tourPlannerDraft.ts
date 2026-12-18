@@ -193,6 +193,74 @@ export function draftFromText(text: string | null): DraftPayload | null {
     : null;
 }
 
+/** The text and planned-time fields of a draft, all untouched when blank. */
+function blankText(draft: DraftPayload): boolean {
+  return (
+    draft.name.trim() === '' &&
+    (draft.description ?? '').trim() === '' &&
+    (draft.website ?? '').trim() === '' &&
+    draft.plannedDurationMinutes == null &&
+    draft.breakAdditionalMinutes == null
+  );
+}
+
+/** A value as JSON with object keys in a fixed order, so two equal choices compare equal. */
+function stableJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'undefined';
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`)
+    .join(',')}}`;
+}
+
+/** A draft's type and routing choices, all at the planner's defaults when blank. */
+function blankChoices(draft: DraftPayload): boolean {
+  const choices = draftChoices(draft);
+  const ski = draft.ski;
+  return (
+    (draft.tourType ?? 'hike') === 'hike' &&
+    choices.difficulty === DEFAULT_ROUTING_CHOICES.difficulty &&
+    stableJson(choices.preferences) === stableJson(DEFAULT_ROUTING_CHOICES.preferences) &&
+    choices.bikeProfile === DEFAULT_ROUTING_CHOICES.bikeProfile &&
+    choices.runProfile === DEFAULT_ROUTING_CHOICES.runProfile &&
+    draft.runPaceSecondsPerKm == null &&
+    (!ski || ((ski.discipline ?? null) === null && (ski.technique ?? null) === null && (ski.options ?? null) == null))
+  );
+}
+
+/** A paddle draft's boat, water and speeds, all unchosen when blank. */
+function blankPaddle(paddle: PaddleFieldValues | undefined): boolean {
+  return (
+    !paddle ||
+    (paddle.boatType == null &&
+      paddle.waterContext == null &&
+      paddle.speedKmh == null &&
+      (paddle.portageSpeedKmh ?? null) == null &&
+      (paddle.lakeStyle ?? 'direct') === 'direct')
+  );
+}
+
+/**
+ * Whether a draft is the blank new tour that "Plan new tour" leaves behind before
+ * a point or a field is touched: no waypoints, no text, every choice at its
+ * default and no tour being edited. There is nothing in it to restore, so the
+ * planner does not take it back: restoring it as unsaved changes armed the
+ * leave-page warning for a tour nobody had started, on every visit.
+ */
+export function draftIsBlank(draft: DraftPayload): boolean {
+  return (
+    draft.waypoints.length === 0 &&
+    draft.editingPlaceId == null &&
+    draft.derivedFromPlaceId == null &&
+    draft.draftSource == null &&
+    draft.baseRevision == null &&
+    blankText(draft) &&
+    blankChoices(draft) &&
+    blankPaddle(draft.paddle)
+  );
+}
+
 /** The routing choices a draft was planned with, each one it lacks at its default. */
 export function draftChoices(draft: DraftPayload): RoutingChoices {
   return {

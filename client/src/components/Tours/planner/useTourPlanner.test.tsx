@@ -1668,6 +1668,18 @@ describe('useTourPlanner', () => {
     })
   })
 
+  it('TOUR-PLANNER-017b: a blank new-tour draft left on the account is dropped, not restored as unsaved changes', async () => {
+    draftStore.setItem('tour-draft-29', JSON.stringify({ version: 11, name: '', waypoints: [] }))
+    const { result } = renderHook(() => useTourPlanner({ tripId: 29 }))
+
+    await act(async () => {})
+
+    expect(result.current.mode).toEqual({ type: 'neutral' })
+    expect(result.current.hasUnsavedChanges).toBe(false)
+    expect(result.current.draftRestored).toBe(false)
+    expect(draftStore.getItem('tour-draft-29')).toBeNull()
+  })
+
   it('TOUR-PLANNER-018: restores new and saved drafts into their derived modes', async () => {
     draftStore.setItem('tour-draft-24', JSON.stringify({
       version: 2,
