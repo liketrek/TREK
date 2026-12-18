@@ -400,7 +400,7 @@ const REVALIDATE = 'no-cache, must-revalidate';
 
 /** Cache-Control for an unhashed file of the PWA shell, or undefined for any other file. */
 function unhashedShellCacheControl(filePath: string): string | undefined {
-  const name = filePath.split(/[\/]/).at(-1) ?? '';
+  const name = filePath.split(/[\\/]/).at(-1) ?? '';
   if (/\.(?:html|webmanifest)$/i.test(name)) return NO_STORE;
   if (/^(?:sw|sw-push|registerSW)\.m?js$|^workbox-[\w-]+\.m?js$/i.test(name)) return NO_STORE;
   if (/\.m?js$|^asset-manifest\.json$/i.test(name)) return REVALIDATE;

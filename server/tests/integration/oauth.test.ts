@@ -1098,7 +1098,7 @@ describe('Sessions — /api/oauth/sessions', () => {
   it('OAUTH-042B — DELETE /sessions/:id withdraws the consent, so the next authorize asks again (#3404)', async () => {
     const { user } = await makeUser(orm);
     const r = await createOAuthClient(user.id, 'App', ['https://app.example.com/cb'], ['trips:read']);
-    const clientId = r.client!.client_id as string;
+    const clientId = r.client?.client_id as string;
     const { verifier, challenge } = makePkce();
     const authorize = {
       client_id: clientId,
@@ -1120,7 +1120,7 @@ describe('Sessions — /api/oauth/sessions', () => {
     await request(app).post('/oauth/token').send({
       grant_type: 'authorization_code',
       client_id: clientId,
-      client_secret: r.client!.client_secret,
+      client_secret: r.client?.client_secret,
       code,
       redirect_uri: 'https://app.example.com/cb',
       code_verifier: verifier,

@@ -730,7 +730,7 @@ describe('listOAuthSessions + revokeSession', () => {
     const { user } = createUser(testDb);
     const { user: other } = createUser(testDb);
     const created = await makeClient(user.id);
-    const clientId = created.client!.client_id as string;
+    const clientId = created.client?.client_id as string;
     await saveConsent(clientId, user.id, ['trips:read']);
     await saveConsent(clientId, other.id, ['trips:read']);
     await issueTokens(clientId, user.id, ['trips:read']);
@@ -747,7 +747,7 @@ describe('listOAuthSessions + revokeSession', () => {
     const { user } = createUser(testDb);
     const { user: other } = createUser(testDb);
     const created = await makeClient(user.id);
-    const clientId = created.client!.client_id as string;
+    const clientId = created.client?.client_id as string;
     await saveConsent(clientId, user.id, ['trips:read']);
     await issueTokens(clientId, user.id, ['trips:read']);
     const [session] = await listOAuthSessions(user.id);
@@ -1769,7 +1769,7 @@ describe('admin OAuth sessions', () => {
   it("adminRevokeOAuthSession withdraws the session owner's consent for the client (#3404)", async () => {
     const { user } = createUser(testDb);
     const created = await makeClient(user.id);
-    const clientId = created.client!.client_id as string;
+    const clientId = created.client?.client_id as string;
     await saveConsent(clientId, user.id, ['trips:read']);
     await issueTokens(clientId, user.id, ['trips:read']);
     const [session] = await listOAuthSessions(user.id);
