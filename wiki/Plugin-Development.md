@@ -508,6 +508,7 @@ The scaffold seeds a working example. A minimal client:
 | `.trek-row` | a hover-highlight list row |
 | `.trek-title` / `.trek-muted` / `.trek-faint` | text helpers |
 | `.trek-stack` / `.trek-cluster` | vertical / horizontal flex with gap |
+| `.trek-scroll` | the scrolling element of a page or tab that fills its surface (see [On a phone](#on-a-phone)) |
 | `.trek-menu-enter` / `.trek-menu-enter-left` | dropdown enter (scales from its trigger corner) |
 | `.trek-popover-enter` / `.trek-modal-enter` / `.trek-backdrop-enter` / `.trek-toast-enter` | the host's enter animations (`trek-modal-enter` becomes a bottom drawer below 640px) |
 | `.trek-page-enter` | subtle fade-up on mount |
@@ -689,7 +690,15 @@ This matters because the contract differs: on a **filling** surface your `trek:r
 height is deliberately ignored, so give your document `height: 100%` and put the
 scrolling on an inner element. On a **reporting** surface let the content decide the
 height and never set `100%`, or the host reserves a screenful for two lines of text.
-The design kit does both for you when it sees `viewport.fill`.
+The design kit does both for you when it sees `viewport.fill`: on a filling surface it
+sets `data-fill` on `<html>`, anchors `html` and `body` to the frame's height and makes
+`.trek-scroll` the element that scrolls. Put your content in a `.trek-scroll` element and
+give every element between `body` and it (typically your mount point) `height: 100%`:
+
+```html
+<style>html[data-fill] #app { height: 100%; }</style>
+<div id="app"><div class="trek-scroll"><!-- your UI --></div></div>
+```
 
 ### `insets` is not padding you have to add
 
