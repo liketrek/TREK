@@ -96,7 +96,9 @@ export function ExpenseReceiptsSection({
               style={fs(12.5, 'body')}
             >
               <FileText size={13} className="flex-shrink-0 text-content-faint" />
-              <span className="truncate">{file.original_name}</span>
+              <Tooltip label={file.original_name}>
+                <span className="truncate">{file.original_name}</span>
+              </Tooltip>
             </button>
           ))}
         </div>
@@ -121,7 +123,9 @@ export function ExpenseReceiptsSection({
                 style={fs(13, 'body')}
               >
                 <Receipt size={14} className="flex-shrink-0 text-content-faint" />
-                <span className="truncate">{r.original_name}</span>
+                <Tooltip label={r.original_name}>
+                  <span className="truncate">{r.original_name}</span>
+                </Tooltip>
               </button>
               <Tooltip label={t('costs.deleteReceipt')}>
                 <button
@@ -139,7 +143,9 @@ export function ExpenseReceiptsSection({
             <div key={index} className={ROW}>
               <div className="inline-flex min-w-0 items-center gap-2" style={fs(13, 'body')}>
                 <Paperclip size={14} className="flex-shrink-0 text-content-faint" />
-                <span className="truncate text-content">{file.name}</span>
+                <Tooltip label={file.name}>
+                  <span className="truncate text-content">{file.name}</span>
+                </Tooltip>
               </div>
               <Tooltip label={t('costs.deleteReceipt')}>
                 <button

@@ -126,7 +126,9 @@ export function PlaceMediaView({
                   <FileText size={16} />
                 </span>
                 <span className="col-origin-title">
-                  <span className="nm">{f.original_name}</span>
+                  <Tooltip label={f.original_name}>
+                    <span className="nm">{f.original_name}</span>
+                  </Tooltip>
                   <span className="sub">{f.trip_title}</span>
                 </span>
               </span>

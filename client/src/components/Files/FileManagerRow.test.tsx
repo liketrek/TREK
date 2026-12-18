@@ -1,4 +1,4 @@
-// FE-FILES-ROW-001 to FE-FILES-ROW-006
+// FE-FILES-ROW-001 to FE-FILES-ROW-007
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
@@ -52,6 +52,14 @@ describe('FileRow', () => {
     await user.click(screen.getAllByRole('button', { name: 'ticket.pdf' })[0]);
     expect(handlers.openFile).toHaveBeenCalledTimes(2);
     expect(handlers.openFile).toHaveBeenCalledWith(file);
+  });
+
+  it('FE-FILES-ROW-007: a long file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const name = `ticket-${'a'.repeat(64)}.pdf`;
+    renderRow(buildTripFile({ original_name: name }));
+    await user.hover(screen.getByText(name));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
   });
 
   it('FE-FILES-ROW-002: Download fetches the file under its own name', async () => {

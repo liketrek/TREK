@@ -1,6 +1,6 @@
 import { render, screen, waitFor, fireEvent, act, within } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
-import { buildUser, buildTrip, buildPlace, buildCategory, buildReservation } from '../../../tests/helpers/factories';
+import { buildUser, buildTrip, buildPlace, buildCategory, buildReservation, buildTripFile } from '../../../tests/helpers/factories';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
 import { useAuthStore } from '../../store/authStore';
 import { useTripStore } from '../../store/tripStore';
@@ -1134,6 +1134,15 @@ describe('PlaceInspector', () => {
     expect(screen.getByText('2.0 KB')).toBeTruthy();
     expect(screen.getByText('3.0 MB')).toBeTruthy();
     expect(screen.getByText('unknown.bin')).toBeTruthy();
+  });
+
+  it('FE-PLANNER-INSPECTOR-115: a long attached file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const name = `map-${'a'.repeat(64)}.pdf`;
+    render(<PlaceInspector {...defaultProps} files={[buildTripFile({ place_id: defaultProps.place.id, original_name: name })]} />);
+    fireEvent.click(screen.getByText('1 file'));
+    await user.hover(await screen.findByText(name));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
   });
 
   it('FE-PLANNER-INSPECTOR-062: clicking an attached file opens it', async () => {
