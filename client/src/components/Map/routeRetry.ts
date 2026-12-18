@@ -1,6 +1,8 @@
 import { calculateRouteWithLegs, RoutingRefusedError } from './RouteCalculator';
 
-// The profile a caller hands in, so a hook routing through here needs nothing else from Map/.
+// The profile a caller hands in and the routes already kept, so a hook routing through here
+// needs nothing else from Map/.
+export { keptRouteWithLegs } from './RouteCalculator';
 export type { RouteProfileKey } from './RouteCalculator';
 
 /** How often a rate-limited route is asked for again, and how long after. */

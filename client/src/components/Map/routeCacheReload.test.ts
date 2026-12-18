@@ -1,3 +1,4 @@
+import { renderHook, waitFor } from '@testing-library/react';
 import { encodePolyline6 } from '@trek/shared';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -232,6 +233,69 @@ describe('a routed trip after a reload (#3228)', () => {
       const startedAt = performance.now();
       await page.routeTripLegs(page.planTripRoute(freshTrip(), 'driving'), { tripId: 1 });
       expect(performance.now() - startedAt).toBeLessThan(1000);
+    },
+    30_000
+  );
+});
+
+describe('a reopened trip draws its kept roads at once (#3228)', () => {
+  it.each(PROVIDERS)(
+    'RCR-006: with %s the whole trip opens on its roads, never on straight lines',
+    async (_name, settings, relay) => {
+      // The legs were on the device and no router was asked, yet the overview drew every
+      // day straight first and read the legs back one after another, so the trip still
+      // redrew itself over a few seconds after every reload.
+      const asked = listen(relay);
+      const trip = freshTrip();
+      const first = await reload(settings);
+      await first.routeTripLegs(first.planTripRoute(trip, 'driving'), { tripId: 1 });
+      await settle();
+
+      asked.length = 0;
+      await reload(settings);
+      const { useTripRouteOverview } = await import('./useTripRouteOverview');
+      const seen: { lines: number; unrouted: number; loading: boolean }[] = [];
+      const { result } = renderHook(() => {
+        const overview = useTripRouteOverview(1, trip.days, trip.assignments, [], [], 'driving', true);
+        seen.push({ lines: overview.lines.length, unrouted: overview.unroutedLegs ?? 0, loading: overview.loading });
+        return overview;
+      });
+      await waitFor(() => expect(result.current.lines.length).toBe(3));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(asked).toEqual([]);
+      expect(result.current.unroutedLegs).toBe(0);
+      expect(seen.filter((frame) => frame.lines > 0 && frame.unrouted > 0)).toEqual([]);
+    },
+    30_000
+  );
+
+  it.each(PROVIDERS)(
+    'RCR-007: with %s a day opens on its roads, never on straight lines',
+    async (_name, settings, relay) => {
+      const asked = listen(relay);
+      const trip = freshTrip();
+      const day = trip.days[1];
+      const first = await reload(settings);
+      await first.routeTripLegs(first.planTripRoute(trip, 'driving'), { tripId: 1 });
+      await settle();
+
+      asked.length = 0;
+      await reload(settings);
+      const { useTripStore } = await import('../../store/tripStore');
+      useTripStore.setState({ days: trip.days, assignments: trip.assignments, reservations: [] } as never);
+      const { useRouteCalculation } = await import('../../hooks/useRouteCalculation');
+      const seen: { drawn: boolean; legs: number }[] = [];
+      const { result } = renderHook(() => {
+        const route = useRouteCalculation({ assignments: trip.assignments }, day.id);
+        seen.push({ drawn: !!route.route?.length, legs: route.routeSegments.length });
+        return route;
+      });
+      await waitFor(() => expect(result.current.routeSegments).toHaveLength(2));
+
+      expect(asked).toEqual([]);
+      // A frame with lines but no legs is the straight-line stand-in.
+      expect(seen.filter((frame) => frame.drawn && frame.legs === 0)).toEqual([]);
     },
     30_000
   );

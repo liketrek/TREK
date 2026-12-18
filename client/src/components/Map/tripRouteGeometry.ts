@@ -1,4 +1,4 @@
-import type { RouteProfileKey } from './RouteCalculator'
+import { keptRouteWithLegs, type RouteProfileKey } from './RouteCalculator'
 import { calculateRouteWithRetries, sleepUnlessAborted as sleep } from './routeRetry'
 import { routerAsks } from './routerAsks'
 import { buildDayRouteRuns, type DayRouteInputs, type DayRoutePoint } from './dayRoutePlan'
@@ -193,6 +193,24 @@ const REQUEST_SPACING_MS = 1100
  */
 const LEG_TIMEOUT_MS = 30_000
 
+/**
+ * Every leg of the plan this tab or the device already holds, read all at once and without
+ * asking any router; null for a leg that has to be routed.
+ *
+ * A reopened trip keeps its roads on the device. Drawn as straight lines first and read
+ * back one leg after another, it filled in over seconds as if it were routed again
+ * (#3228). With these answers the overview opens on its roads and only routes the rest.
+ */
+export async function keptTripAnswers(
+  plan: TripRoutePlanDay[],
+  { tripId, unit }: { tripId: number | null; unit?: DistanceUnit },
+): Promise<TripRouteAnswers> {
+  return Promise.all(plan.map(({ day, runs }) => Promise.all(runs.map(chunks => Promise.all(chunks.map(async (chunk): Promise<Answer> => {
+    const answer = await keptRouteWithLegs(chunk.waypoints, { profile: chunk.mode, tripId, dayId: day.id }).catch(() => null)
+    return answer ? { coordinates: answer.coordinates, legs: foldViaLegs(answer.legs, chunk.stopAt, unit) } : null
+  }))))))
+}
+
 /** How far a routing round has got: legs answered or given up on, out of all it asks. */
 export type TripRouteProgress = (done: number, total: number) => void
 
@@ -214,7 +232,7 @@ export type TripRouteProgress = (done: number, total: number) => void
  */
 export async function routeTripLegs(
   plan: TripRoutePlanDay[],
-  { tripId, signal, onAnswer, onProgress, unit }: {
+  { tripId, signal, onAnswer, onProgress, unit, kept }: {
     tripId: number | null
     signal?: AbortSignal
     /** The unit a leg bent through vias has its text written again in. */
@@ -223,15 +241,17 @@ export async function routeTripLegs(
     onAnswer?: (routed: Answer[][][]) => void
     /** Called once before the first leg and again after every leg, answered or not. */
     onProgress?: TripRouteProgress
+    /** Legs already read from the cache by `keptTripAnswers`; those are not asked again. */
+    kept?: TripRouteAnswers
   },
 ): Promise<Answer[][][]> {
-  const routed = emptyAnswers(plan)
+  const routed = kept ? kept.map(runs => runs.map(chunks => [...chunks])) : emptyAnswers(plan)
   const tasks: (() => Promise<void>)[] = []
   plan.forEach(({ day, runs }, d) => {
     runs.forEach((chunks, r) => {
       chunks.forEach((chunk, c) => {
         tasks.push(async () => {
-          if (signal?.aborted) return
+          if (signal?.aborted || routed[d]?.[r]?.[c]) return
           const leg = new AbortController()
           const abortLeg = () => leg.abort()
           const timer = setTimeout(abortLeg, LEG_TIMEOUT_MS)

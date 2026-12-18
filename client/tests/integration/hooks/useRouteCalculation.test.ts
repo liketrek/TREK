@@ -12,6 +12,8 @@ vi.mock('../../../src/components/Map/RouteCalculator', async (importActual) => {
   return {
     ...actual,
     calculateRouteWithLegs: vi.fn(),
+    // Nothing kept on the device: every leg is routed through calculateRouteWithLegs.
+    keptRouteWithLegs: vi.fn(async () => null),
     calculateRoute: vi.fn(),
     optimizeRoute: vi.fn((waypoints: unknown[]) => waypoints),
     generateGoogleMapsUrl: vi.fn(),
