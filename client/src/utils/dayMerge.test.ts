@@ -355,6 +355,41 @@ describe('getMergedItems', () => {
     expect(types).toEqual(['place', 'transport', 'place'])
   })
 
+  // #3441: the flight placed by its slot sits at the end of the list being built, so the
+  // last match of a walk in that order put the 13:15 booking right behind the flight. The
+  // two untimed stops after it then took 13:15 and were drawn behind the 13:00 stop.
+  it('inserts a booking by time behind the latest stop in day order, not the last one placed', () => {
+    const dayAssignments = [
+      { id: 1, order_index: 0, place: { place_time: '09:30' } },
+      { id: 2, order_index: 1, place: { place_time: null } },
+      { id: 3, order_index: 2, place: { place_time: null } },
+      { id: 4, order_index: 3, place: { place_time: '13:00' } },
+      { id: 5, order_index: 4, place: { place_time: null } },
+    ]
+    const dayTransports = [
+      { id: 20, type: 'flight', day_id: 5, end_day_id: 5, reservation_time: '2026-03-10T11:55', day_positions: { 5: 0.5 } },
+      { id: 21, type: 'activity', day_id: 5, end_day_id: 5, reservation_time: '2026-03-10T13:15' },
+    ]
+    const result = getMergedItems({ dayAssignments, dayNotes: [], dayTransports, dayId: 5 })
+    expect(result.map(i => i.data.id)).toEqual([1, 20, 2, 3, 4, 21, 5])
+  })
+
+  it('reads a booking already on the day by the time it shows that day, not by its raw start', () => {
+    const dayAssignments = [
+      { id: 1, order_index: 0, place: { place_time: '09:00' } },
+      { id: 2, order_index: 1, place: { place_time: null } },
+    ]
+    const dayTransports = [
+      // Picked up at 08:00 two days ago and held today: no time on this day.
+      { id: 20, type: 'car', day_id: 3, end_day_id: 7, reservation_time: '2026-03-08T08:00', day_plan_position: -1 },
+      { id: 21, type: 'train', day_id: 5, end_day_id: 5, reservation_time: '2026-03-10T10:00' },
+    ]
+    const days = [3, 4, 5, 6, 7].map((id, i) => ({ id, day_number: i + 1 }))
+    const transports = getTransportForDay({ reservations: dayTransports, dayId: 5, dayAssignmentIds: [], days })
+    const result = getMergedItems({ dayAssignments, dayNotes: [], dayTransports: transports, dayId: 5 })
+    expect(result.map(i => i.data.id)).toEqual([20, 1, 21, 2])
+  })
+
   it('orders a timed transport chronologically regardless of a stale per-day position', () => {
     const dayAssignments = [
       { id: 1, order_index: 0, place: { place_time: '08:00' } },

@@ -293,8 +293,10 @@ type ShareDayPositionsKyselyDB = Pick<DB, 'reservation_day_positions' | 'reserva
  * `PUBLIC_RESERVATION_COLUMNS` is `id, trip_id, day_id, end_day_id,
  * place_id, accommodation_id, title, type, status, location,
  * reservation_time, reservation_end_time, notes, url, metadata,
- * created_at`, the allow-list a public link may see (never the
- * confirmation number, the import trail or who is travelling).
+ * created_at, day_plan_position`, the allow-list a public link may see (never
+ * the confirmation number, the import trail or who is travelling). The slot the
+ * planner stored for a booking rides along, or the page drew the day by the clock
+ * where the planner draws it by that slot (#3441).
  */
 export interface SharePublicReservationRow {
   id: number;
@@ -313,6 +315,7 @@ export interface SharePublicReservationRow {
   url: string | null;
   metadata: string | null;
   created_at: string | null;
+  day_plan_position: number | null;
 }
 
 type SharePublicReservationKyselyDB = Pick<DB, 'reservations'>;
@@ -1137,7 +1140,7 @@ export class ReservationsRepository extends TrekRepository<Reservations> {
       .select([
         'r.id', 'r.trip_id', 'r.day_id', 'r.end_day_id', 'r.place_id', 'r.accommodation_id',
         'r.title', 'r.type', 'r.status', 'r.location', 'r.reservation_time', 'r.reservation_end_time',
-        'r.notes', 'r.url', 'r.metadata', 'r.created_at',
+        'r.notes', 'r.url', 'r.metadata', 'r.created_at', 'r.day_plan_position',
       ])
       .where('r.trip_id', '=', trip_id as number)
       .where((eb) => publicReservationExpr(eb, 'r.ingest_state'))

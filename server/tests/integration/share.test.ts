@@ -467,6 +467,41 @@ describe('Shared trip — ordering parity (issue #981)', () => {
     expect(reservation.day_positions).toBeDefined();
     expect(reservation.day_positions[day.id]).toBe(1.5);
   });
+
+  it('SHARE-015b — reservations carry the day_plan_position the planner orders them by (#3441)', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const day = await makeDay(orm, trip.id, { date: '2025-09-01' });
+
+    const placed = await insertRow(orm, Reservations, {
+      trip: trip.id,
+      title: 'Placed flight',
+      type: 'flight',
+      day: day.id,
+      reservation_time: '2025-09-01T11:55:00',
+      day_plan_position: 2.5,
+    });
+    const unplaced = await insertRow(orm, Reservations, {
+      trip: trip.id,
+      title: 'Unplaced train',
+      type: 'train',
+      day: day.id,
+      reservation_time: '2025-09-01T15:00:00',
+    });
+
+    const {
+      body: { token },
+    } = await request(app)
+      .post(`/api/trips/${trip.id}/share-link`)
+      .set('Cookie', authCookie(user.id))
+      .send({ share_bookings: true });
+
+    const shareRes = await request(app).get(`/api/shared/${token}`);
+    expect(shareRes.status).toBe(200);
+    const byId = (id: number) => shareRes.body.reservations.find((r: { id: number }) => r.id === id);
+    expect(byId(placed).day_plan_position).toBe(2.5);
+    expect(byId(unplaced).day_plan_position).toBeNull();
+  });
 });
 
 describe('Shared trip — display currency (issue #1361)', () => {
