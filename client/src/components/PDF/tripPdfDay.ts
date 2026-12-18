@@ -5,7 +5,7 @@ import { getDisplayTimeForDay, getSpanPhase } from '../../utils/dayMerge';
 import { getFlightLegs, getTrainLegs, usesStationRoute } from '../../utils/flightLegs';
 import { formatMoney, splitReservationDateTime } from '../../utils/formatters';
 import type { TransportLegDetail } from '../Planner/transportDetailModel';
-import { stayOf } from '../Roadtrip/stayReading';
+import { plannedStayOf } from '../Roadtrip/stayReading';
 import { escHtml, hexColour, safeImg, shortDate, websiteHost } from './tripPdfHtml';
 import { bookingIcon, bookingTint, categoryIcon, glyph, noteIcon } from './tripPdfIcons';
 
@@ -320,7 +320,7 @@ export function placeItem(assignment: Assignment, number: number, day: Day, ctx:
   const media = photo
     ? `<img class="place-thumb" src="${escHtml(photo)}" alt="" />`
     : `<div class="place-thumb-fallback">${categoryIcon(category?.icon)}</div>`;
-  const facts = placeFacts(place, stayOf({ stay_minutes: assignment.stay_minutes, place }), ctx);
+  const facts = placeFacts(place, plannedStayOf({ ...assignment, place }), ctx);
   const details = placeDetails(place, assignment, day, ctx);
   const hasPosition = place.lat != null && place.lng != null;
   const notes = [place.notes, place.reservation_notes, assignment.notes].filter(
