@@ -4,10 +4,10 @@
  * The print view hands a book's photographs their sources a few at a time, so
  * a large journey does not ask for every original at once (#3102).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PRINT_SRC_ATTR } from './bookRender';
-import { loadPrintImages } from './printImages';
+import { downsampleForPrint, loadPrintImages, printTargetSize } from './printImages';
 
 /** A print document with `count` deferred photos. */
 function printDoc(count: number): { doc: Document; imgs: HTMLImageElement[] } {
@@ -82,5 +82,67 @@ describe('loadPrintImages', () => {
   it('FE-STUDIO-PRINTIMG-004: a book without photos is ready at once', async () => {
     const { doc } = printDoc(0);
     await expect(loadPrintImages(doc)).resolves.toBeUndefined();
+  });
+});
+
+describe('printTargetSize', () => {
+  // A 210 mm page is 794 CSS px wide.
+  it('FE-STUDIO-PRINTIMG-005: a 24 MP photo on a full page is cut to about 300 ppi', () => {
+    expect(printTargetSize(6000, 4000, 794, 529, 'cover')).toEqual({ width: 2481, height: 1654 });
+  });
+
+  it('FE-STUDIO-PRINTIMG-006: a photo that needs all its pixels is left alone', () => {
+    expect(printTargetSize(1200, 800, 794, 530, 'cover')).toBeNull();
+    expect(printTargetSize(0, 0, 794, 530, 'cover')).toBeNull();
+    expect(printTargetSize(6000, 4000, 0, 0, 'cover')).toBeNull();
+  });
+
+  it('FE-STUDIO-PRINTIMG-007: contain scales by the smaller side', () => {
+    expect(printTargetSize(6000, 4000, 400, 400, 'contain')).toEqual({ width: 1250, height: 833 });
+  });
+});
+
+describe('downsampleForPrint', () => {
+  it('FE-STUDIO-PRINTIMG-008: a large photo is redrawn smaller and encoded as JPEG', () => {
+    const doc = document.implementation.createHTMLDocument('print');
+    const img = doc.createElement('img');
+    Object.defineProperties(img, {
+      naturalWidth: { value: 6000 },
+      naturalHeight: { value: 4000 },
+      offsetWidth: { value: 794 },
+      offsetHeight: { value: 1123 },
+    });
+    const drawn: number[][] = [];
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        fillRect: () => {},
+        drawImage: (_i: unknown, _x: number, _y: number, w: number, h: number) => drawn.push([w, h]),
+      }),
+      toDataURL: (type: string) => `data:${type};base64,AAAA`,
+    };
+    vi.spyOn(doc, 'createElement').mockImplementation(() => canvas as unknown as HTMLElement);
+    expect(downsampleForPrint(img)).toBe('data:image/jpeg;base64,AAAA');
+    expect(canvas.width).toBeLessThan(6000);
+    expect(drawn).toEqual([[canvas.width, canvas.height]]);
+  });
+
+  it('FE-STUDIO-PRINTIMG-009: loadPrintImages swaps a large photo for the smaller one', async () => {
+    const { doc, imgs } = printDoc(1);
+    answer(imgs);
+    Object.defineProperties(imgs[0], {
+      naturalWidth: { value: 6000 },
+      naturalHeight: { value: 4000 },
+      offsetWidth: { value: 794 },
+      offsetHeight: { value: 530 },
+    });
+    const canvas = {
+      getContext: () => ({ fillRect: () => {}, drawImage: () => {} }),
+      toDataURL: () => 'data:image/jpeg;base64,AAAA',
+    };
+    vi.spyOn(doc, 'createElement').mockImplementation(() => canvas as unknown as HTMLElement);
+    await loadPrintImages(doc);
+    expect(imgs[0].getAttribute('src')).toBe('data:image/jpeg;base64,AAAA');
   });
 });

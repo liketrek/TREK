@@ -16,7 +16,72 @@ const PRINT_IMAGES = {
   concurrency: 4,
   timeoutMs: 60_000,
   retries: 1,
+  /** Pixels per inch a printed photo needs; more is dead weight in the PDF (#3431). */
+  targetPpi: 300,
+  /** CSS pixels per inch, which is how the print view measures a photo's box. */
+  cssPpi: 96,
+  jpegQuality: 0.9,
 } as const;
+
+/**
+ * The pixel size a photo should be resampled to so it prints at about 300 ppi,
+ * or null when it already has no more pixels than that needs.
+ *
+ * `boxW`/`boxH` is the size of the `<img>` box in CSS pixels; `fit` is how the
+ * picture fills it. A photo that fills or crops the box is scaled to cover it,
+ * so the side that decides the resolution is the one with the larger scale.
+ */
+export function printTargetSize(
+  naturalW: number,
+  naturalH: number,
+  boxW: number,
+  boxH: number,
+  fit: string = 'fill'
+): { width: number; height: number } | null {
+  if (!(naturalW > 0 && naturalH > 0 && boxW > 0 && boxH > 0)) return null;
+  const scaleX = boxW / naturalW;
+  const scaleY = boxH / naturalH;
+  // CSS pixels the picture covers per source pixel; fill stretches each axis on its own.
+  const cover = fit === 'contain' || fit === 'scale-down' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
+  const sx = fit === 'fill' ? scaleX : cover;
+  const sy = fit === 'fill' ? scaleY : cover;
+  const need = PRINT_IMAGES.targetPpi / PRINT_IMAGES.cssPpi;
+  const factorX = Math.min(1, need * sx);
+  const factorY = Math.min(1, need * sy);
+  // Only worth redrawing when it saves a good share of the pixels.
+  if (factorX * factorY > 0.8) return null;
+  return {
+    width: Math.max(1, Math.round(naturalW * factorX)),
+    height: Math.max(1, Math.round(naturalH * factorY)),
+  };
+}
+
+/**
+ * Redraw a loaded photo at its print size as a JPEG and return it as a data
+ * URL, or null when it is not larger than needed or cannot be redrawn. The
+ * print engine otherwise re-rasterises a cropped or shaped photo losslessly at
+ * camera resolution, tens of megabytes each (#3431).
+ */
+export function downsampleForPrint(img: HTMLImageElement): string | null {
+  const size = printTargetSize(
+    img.naturalWidth,
+    img.naturalHeight,
+    img.offsetWidth,
+    img.offsetHeight,
+    img.ownerDocument.defaultView?.getComputedStyle(img).objectFit || 'fill'
+  );
+  if (!size) return null;
+  const canvas = img.ownerDocument.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  // JPEG has no alpha: paper is white behind a transparent PNG.
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size.width, size.height);
+  ctx.drawImage(img, 0, 0, size.width, size.height);
+  return canvas.toDataURL('image/jpeg', PRINT_IMAGES.jpegQuality);
+}
 
 export interface PrintImageOptions {
   concurrency?: number;
@@ -43,6 +108,18 @@ function loadOne(img: HTMLImageElement, src: string, timeoutMs: number): Promise
   });
 }
 
+/** Swap a loaded photo for its print-size JPEG; the original stays if anything goes wrong. */
+async function shrink(img: HTMLImageElement, original: string, timeoutMs: number): Promise<void> {
+  let small: string | null = null;
+  try {
+    small = downsampleForPrint(img);
+  } catch {
+    // A canvas that cannot be read back leaves the photo as it loaded.
+    small = null;
+  }
+  if (small && !(await loadOne(img, small, timeoutMs))) await loadOne(img, original, timeoutMs);
+}
+
 /** What `loadPrintImages` reads off the print document, as `whenReady` does. */
 interface PrintDocument {
   querySelectorAll?: (selector: string) => ArrayLike<Element>;
@@ -63,7 +140,10 @@ export async function loadPrintImages(doc: PrintDocument, options: PrintImageOpt
       const src = img.getAttribute(PRINT_SRC_ATTR) ?? '';
       img.removeAttribute(PRINT_SRC_ATTR);
       for (let attempt = 0; attempt <= PRINT_IMAGES.retries; attempt++) {
-        if (await loadOne(img, src, timeoutMs)) break;
+        if (await loadOne(img, src, timeoutMs)) {
+          await shrink(img, src, timeoutMs);
+          break;
+        }
         // A second request for the same URL needs the attribute to change to fire again.
         img.removeAttribute('src');
       }
