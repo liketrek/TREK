@@ -145,4 +145,36 @@ describe('downsampleForPrint', () => {
     await loadPrintImages(doc);
     expect(imgs[0].getAttribute('src')).toBe('data:image/jpeg;base64,AAAA');
   });
+
+  it('FE-STUDIO-PRINTIMG-010: a photo that fills letters (SVG image) is swapped for the smaller one too', async () => {
+    const doc = document.implementation.createHTMLDocument('print');
+    doc.body.innerHTML = `<svg><image ${PRINT_SRC_ATTR}="/api/photos/7/original"></image></svg>`;
+    const node = doc.querySelector('image') as unknown as SVGImageElement;
+    node.getBoundingClientRect = () => ({ width: 400, height: 200 }) as DOMRect;
+    const canvas = {
+      getContext: () => ({ fillRect: () => {}, drawImage: () => {} }),
+      toDataURL: () => 'data:image/jpeg;base64,AAAA',
+    };
+    const probe = document.createElement('img');
+    Object.defineProperties(probe, {
+      naturalWidth: { value: 6000 },
+      naturalHeight: { value: 4000 },
+    });
+    Object.defineProperty(probe, 'src', {
+      configurable: true,
+      get: () => probe.getAttribute('src') ?? '',
+      set: (src: string) => {
+        probe.setAttribute('src', src);
+        setTimeout(() => probe.dispatchEvent(new Event('load')), 0);
+      },
+    });
+    const make = document.createElement.bind(document);
+    vi.spyOn(doc, 'createElement').mockImplementation(() => probe);
+    vi.spyOn(document, 'createElement').mockImplementation(
+      (tag: string) => (tag === 'canvas' ? canvas : make(tag)) as unknown as HTMLElement
+    );
+    await loadPrintImages(doc);
+    expect(node.getAttribute('href')).toBe('data:image/jpeg;base64,AAAA');
+    expect(node.hasAttribute(PRINT_SRC_ATTR)).toBe(false);
+  });
 });

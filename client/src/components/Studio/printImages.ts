@@ -62,14 +62,19 @@ export function printTargetSize(
  * print engine otherwise re-rasterises a cropped or shaped photo losslessly at
  * camera resolution, tens of megabytes each (#3431).
  */
-export function downsampleForPrint(img: HTMLImageElement): string | null {
-  const size = printTargetSize(
-    img.naturalWidth,
-    img.naturalHeight,
-    img.offsetWidth,
-    img.offsetHeight,
-    img.ownerDocument.defaultView?.getComputedStyle(img).objectFit || 'fill'
-  );
+export function downsampleForPrint(
+  img: HTMLImageElement,
+  box?: { width: number; height: number; fit: string }
+): string | null {
+  const size = box
+    ? printTargetSize(img.naturalWidth, img.naturalHeight, box.width, box.height, box.fit)
+    : printTargetSize(
+        img.naturalWidth,
+        img.naturalHeight,
+        img.offsetWidth,
+        img.offsetHeight,
+        img.ownerDocument.defaultView?.getComputedStyle(img).objectFit || 'fill'
+      );
   if (!size) return null;
   const canvas = img.ownerDocument.createElement('canvas');
   canvas.width = size.width;
@@ -120,6 +125,30 @@ async function shrink(img: HTMLImageElement, original: string, timeoutMs: number
   if (small && !(await loadOne(img, small, timeoutMs))) await loadOne(img, original, timeoutMs);
 }
 
+/**
+ * A photo that fills letters is an SVG `<image>` sliced into its box, not an
+ * `<img>`. Load it through an `<img>` of its own, then point the SVG image at
+ * the print-size JPEG, or at the original when it is not larger than needed.
+ */
+async function loadSvgPhoto(node: Element, src: string, timeoutMs: number): Promise<void> {
+  const probe = node.ownerDocument.createElement('img');
+  let ok = false;
+  for (let attempt = 0; attempt <= PRINT_IMAGES.retries && !ok; attempt++) {
+    ok = await loadOne(probe, src, timeoutMs);
+    if (!ok) probe.removeAttribute('src');
+  }
+  let small: string | null = null;
+  if (ok) {
+    try {
+      const rect = node.getBoundingClientRect();
+      small = downsampleForPrint(probe, { width: rect.width, height: rect.height, fit: 'cover' });
+    } catch {
+      small = null;
+    }
+  }
+  node.setAttribute('href', small ?? src);
+}
+
 /** What `loadPrintImages` reads off the print document, as `whenReady` does. */
 interface PrintDocument {
   querySelectorAll?: (selector: string) => ArrayLike<Element>;
@@ -129,16 +158,23 @@ interface PrintDocument {
 export async function loadPrintImages(doc: PrintDocument, options: PrintImageOptions = {}): Promise<void> {
   const concurrency = Math.max(1, options.concurrency ?? PRINT_IMAGES.concurrency);
   const timeoutMs = options.timeoutMs ?? PRINT_IMAGES.timeoutMs;
-  const images = Array.from(doc.querySelectorAll?.(`img[${PRINT_SRC_ATTR}]`) ?? []) as HTMLImageElement[];
+  const images = Array.from(doc.querySelectorAll?.(`img[${PRINT_SRC_ATTR}], image[${PRINT_SRC_ATTR}]`) ?? []);
   const total = images.length;
   let next = 0;
   let done = 0;
 
   const worker = async () => {
     while (next < images.length) {
-      const img = images[next++];
-      const src = img.getAttribute(PRINT_SRC_ATTR) ?? '';
-      img.removeAttribute(PRINT_SRC_ATTR);
+      const node = images[next++];
+      const src = node.getAttribute(PRINT_SRC_ATTR) ?? '';
+      node.removeAttribute(PRINT_SRC_ATTR);
+      if (node.localName === 'image') {
+        await loadSvgPhoto(node, src, timeoutMs);
+        done++;
+        options.onProgress?.(done, total);
+        continue;
+      }
+      const img = node as HTMLImageElement;
       for (let attempt = 0; attempt <= PRINT_IMAGES.retries; attempt++) {
         if (await loadOne(img, src, timeoutMs)) {
           await shrink(img, src, timeoutMs);

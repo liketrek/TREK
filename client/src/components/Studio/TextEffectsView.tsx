@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 
 import type { BookTextElement } from '@trek/shared';
 import { bookDrawnLines, bookTextCurvePath, bookTextIsDrawn, bookTextPaintFill } from '@trek/shared';
 
 import { fontStack } from './bookFonts';
-import { photoSrc } from './bookRender';
+import { DeferPrintPhotos, PRINT_SRC_ATTR, photoSrc } from './bookRender';
 import { paintParts, type PaintParts } from './paint/paintParts';
 import {
   caseStyle,
@@ -176,6 +176,7 @@ function PatternLetters({ parts, w, h, clipId }: { parts: PaintParts; w: number;
 
 function DrawnText({ el, frameStyle, big }: { el: BookTextElement; frameStyle: CSSProperties; big: boolean }) {
   const reactId = useId();
+  const deferPhotos = useContext(DeferPrintPhotos) && big;
   const pathId = svgId('tp-', reactId);
   const clipId = svgId('tc-', reactId);
   const paintId = svgId('tf-', reactId);
@@ -242,7 +243,16 @@ function DrawnText({ el, frameStyle, big }: { el: BookTextElement; frameStyle: C
   }
   if (photo) {
     const cover = photoCover(w, h, photo);
-    layers.push(<image key="photo" href={photoSrc(photo.photoId, big)} {...cover} clipPath={`url(#${clipId})`} />);
+    // In the book's print view the source is handed over later, shrunk to print size (#3431).
+    const source = photoSrc(photo.photoId, big);
+    layers.push(
+      <image
+        key="photo"
+        {...(deferPhotos ? { [PRINT_SRC_ATTR]: source } : { href: source })}
+        {...cover}
+        clipPath={`url(#${clipId})`}
+      />
+    );
   } else if (pattern && letterPaint) {
     layers.push(<PatternLetters key="pattern" parts={letterPaint} w={w} h={h} clipId={clipId} />);
   } else {

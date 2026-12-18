@@ -7,6 +7,7 @@ import { bookTextElementSchema } from '@trek/shared';
 import { render } from '../../../tests/helpers/render';
 import { ElementView } from './SpreadView';
 import { TextEffectsView } from './TextEffectsView';
+import { DeferPrintPhotos, PRINT_SRC_ATTR } from './bookRender';
 
 /**
  * Text effects on the page: every effect a vector layer, never a blur or a
@@ -106,6 +107,18 @@ describe('a text drawn as SVG', () => {
     expect(image?.getAttribute('clip-path')).toBe(`url(#${clip?.getAttribute('id')})`);
     expect(clip?.getAttribute('clipPathUnits')).toBe('userSpaceOnUse');
     expect(Array.from(clip?.querySelectorAll('tspan') ?? []).map((t) => t.textContent)).toEqual(['LIS', 'BON']);
+  });
+
+  it('holds the photo fill back for the print loader inside the book sheets (#3431)', () => {
+    const el = text({ fillPaint: { type: 'photo', photoId: 12, focalX: 0.5, focalY: 0.5, zoom: 1 } });
+    const { container } = render(
+      <DeferPrintPhotos.Provider value>
+        <TextEffectsView el={el} frameStyle={frameStyle} big />
+      </DeferPrintPhotos.Provider>
+    );
+    const image = container.querySelector('image');
+    expect(image?.getAttribute('href')).toBeNull();
+    expect(image?.getAttribute(PRINT_SRC_ATTR)).toBe('/api/photos/12/original');
   });
 
   it('fills the letters with a gradient through a gradient of their own frame', () => {
