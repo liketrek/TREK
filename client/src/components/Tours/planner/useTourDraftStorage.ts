@@ -32,8 +32,8 @@ export function useTourDraftStorage(tripId: number | string, onRestored: (draft:
         if (cancelled || touchedRef.current) return;
         heldRef.current = text !== null;
         const draft = draftFromText(text);
-        // The blank new tour "Plan new tour" leaves behind: nothing to restore, and
-        // left on the account it would come back as unsaved changes on every visit.
+        // A blank new tour, as the planner kept them before it stopped keeping blank drafts:
+        // nothing to restore, and left on the account it would come back as unsaved changes.
         if (draft && draftIsBlank(draft)) {
           touchedRef.current = true;
           heldRef.current = false;

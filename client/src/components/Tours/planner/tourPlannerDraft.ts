@@ -239,7 +239,7 @@ const EMPTY_CONTENT = JSON.stringify(draftContent(EMPTY_DRAFT));
 /**
  * Whether a draft holds nothing beyond the empty new tour: no point, no text,
  * every choice where the planner starts it and no tour being edited. Such a
- * draft is nothing to restore as unsaved changes.
+ * draft is neither kept on the account nor restored as unsaved changes.
  */
 export function draftIsBlank(draft: DraftPayload): boolean {
   return JSON.stringify(draftContent(draft)) === EMPTY_CONTENT;
