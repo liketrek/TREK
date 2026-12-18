@@ -17,7 +17,10 @@ const stop = (id: number, order_index: number, name: string, place_time: string 
 
 // The day from #3441 as the share link sends it: the bookings carry their per-day
 // positions but no assignment_id, so the activity booked for stop 4 is a row of its own.
-const issueDay = (reservations: PlanData['reservations']): PlanData => ({
+/** A booking as the share payload sends it, with the fields the planner order reads. */
+type ShareReservation = NonNullable<PlanData['reservations']>[number] & Record<string, unknown>;
+
+const issueDay = (reservations: ShareReservation[]): PlanData => ({
   days: [
     { id: 1, day_number: 1, date: '2026-03-09' },
     { id: 2, day_number: 2, date: '2026-03-10' },
@@ -92,7 +95,7 @@ describe('SharedPlanView: a day in the planner order (#3441)', () => {
           day_positions: { 2: 0.5 },
         },
         activity,
-      ] as PlanData['reservations'])
+      ])
     );
 
     expect(rows.filter((r) => !['Rental car', 'Flight to Naha', 'Kayak tour'].includes(r))).toEqual([
@@ -119,7 +122,7 @@ describe('SharedPlanView: a day in the planner order (#3441)', () => {
           reservation_time: '2026-03-10T11:55',
           day_plan_position: 2.5,
         },
-      ] as PlanData['reservations'])
+      ])
     );
 
     expect(rows).toEqual([
@@ -134,7 +137,7 @@ describe('SharedPlanView: a day in the planner order (#3441)', () => {
   });
 
   it('opens the day with a rental car on its middle day, where the planner shows it in the day head', () => {
-    const rows = rowsOf(issueDay([{ ...rental, day_plan_position: 0.5 }, activity] as PlanData['reservations']));
+    const rows = rowsOf(issueDay([{ ...rental, day_plan_position: 0.5 }, activity]));
 
     expect(rows[0]).toBe('Rental car');
     expect(rows.slice(1)).toEqual([
