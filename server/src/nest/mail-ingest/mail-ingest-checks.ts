@@ -182,6 +182,7 @@ export function implausible(
   item: BookingImportPreviewItem,
   now: Date,
   knownAirport: (code: string) => boolean,
+  tripCurrency?: string | null,
 ): boolean {
   const start = Date.parse(bookingStart(item) ?? '');
   if (!Number.isFinite(start)) return true;
@@ -191,7 +192,7 @@ export function implausible(
   if (item.type === 'flight' && (item.endpoints ?? []).some((e) => e.code && !knownAirport(e.code))) return true;
   const reference = normalizeReference(item.confirmation_number);
   if (reference && !REFERENCE_RE.test(reference)) return true;
-  return !plausibleMoney(item.metadata);
+  return !plausibleMoney(item.metadata, tripCurrency);
 }
 
 function tooLong(type: string, ms: number): boolean {
@@ -200,13 +201,15 @@ function tooLong(type: string, ms: number): boolean {
   return hours !== undefined && ms > hours * 60 * 60 * 1000;
 }
 
-function plausibleMoney(metadata: Record<string, unknown> | undefined): boolean {
+/** A price without a currency of its own is read in the trip currency, so the limit follows that one. */
+function plausibleMoney(metadata: Record<string, unknown> | undefined, tripCurrency?: string | null): boolean {
   const currency = metadata?.priceCurrency;
   if (currency != null && !(typeof currency === 'string' && CURRENCY_RE.test(currency.toUpperCase()))) return false;
   const price = metadata?.price;
   if (price == null || price === '') return true;
   const amount = Number(price);
-  const limit = MAX_PRICE * (PRICE_SCALE[typeof currency === 'string' ? currency.toUpperCase() : ''] ?? 1);
+  const unit = typeof currency === 'string' ? currency.toUpperCase() : (tripCurrency ?? '').toUpperCase();
+  const limit = MAX_PRICE * (PRICE_SCALE[unit] ?? 1);
   // A price written with separators is left to the money parser, which marks rather than refuses it.
   return !Number.isFinite(amount) || (amount > 0 && amount < limit);
 }
@@ -325,6 +328,7 @@ export function chooseTrip(item: BookingImportPreviewItem, aiTripId: number | nu
 export function judgeBooking(draft: MailDraft, context: CheckContext): BookingVerdict {
   const { item } = draft;
   const choice = chooseTrip(item, draft.aiTripId, context);
+  const costTrip = context.trips.find((trip) => trip.id === (choice.tripId ?? choice.suggestedTripId));
   const fromAi = draft.source === 'ai';
   const inText = fromAi ? checkInText(item, context.documentText) : { ok: true, uncertain: [] };
   const checks: BookingVerdict['checks'] = {
@@ -332,7 +336,7 @@ export function judgeBooking(draft: MailDraft, context: CheckContext): BookingVe
     trip: choice.reason === 'no_edit_permission' ? 'fail' : 'pass',
     dates: choice.tripId !== null || choice.reason === 'trip_ambiguous' ? 'pass' : 'fail',
     agreement: draft.disagrees ? 'fail' : fromAi ? 'pass' : 'skipped',
-    plausible: implausible(item, context.now, context.knownAirport) ? 'fail' : 'pass',
+    plausible: implausible(item, context.now, context.knownAirport, costTrip?.currency) ? 'fail' : 'pass',
     in_text: !fromAi ? 'skipped' : inText.ok && !draft.imageOnly ? 'pass' : 'fail',
     assignment: choice.tripId !== null ? 'pass' : 'fail',
     cancellation: isCancellation(item, draft.kind, context.subject) ? 'fail' : 'pass',

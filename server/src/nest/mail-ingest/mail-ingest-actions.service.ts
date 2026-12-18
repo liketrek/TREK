@@ -143,7 +143,7 @@ export class MailIngestActionsService {
     if (target.start_date && target.end_date && !fitsTrip(item, target)) {
       throw new DomainError(422, 'This booking lies outside the dates of that trip');
     }
-    if (implausible(item, now, (code) => this.airports.findByIata(code) !== null)) {
+    if (implausible(item, now, (code) => this.airports.findByIata(code) !== null, target.currency)) {
       throw new DomainError(422, 'This booking has values that cannot be right; fill it in yourself instead');
     }
     if (await this.candidates.tripHasExternal(target.id, IMPORT_SOURCES, this.apply.externalKey(item))) {
@@ -197,7 +197,7 @@ export class MailIngestActionsService {
     if (!item) throw new DomainError(409, 'This mail holds no booking to add; file it as a document instead');
     if (await this.demo.isDemoUserId(userId)) throw new DomainError(403, 'Demo accounts cannot add bookings');
     const trip = await this.tripFor(userId, tripId ?? entry.suggested_trip_id);
-    if (implausible(item, now, (code) => this.airports.findByIata(code) !== null)) {
+    if (implausible(item, now, (code) => this.airports.findByIata(code) !== null, trip.currency)) {
       throw new DomainError(422, 'This booking has values that cannot be right; fill it in yourself instead');
     }
     if (await this.candidates.tripHasExternal(trip.id, IMPORT_SOURCES, this.apply.externalKey(item))) {

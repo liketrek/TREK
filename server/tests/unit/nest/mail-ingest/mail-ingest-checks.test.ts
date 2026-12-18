@@ -138,6 +138,16 @@ describe('the single checks', () => {
     expect(implausible(priced(1e12, 'JPY'), NOW, known)).toBe(true);
   });
 
+  it('reads a price without a currency in the trip currency', () => {
+    const known = () => true;
+    const bare = { ...HOTEL, metadata: { price: 120_000 } };
+    expect(implausible(bare, NOW, known, 'JPY')).toBe(false);
+    expect(implausible(bare, NOW, known, 'jpy')).toBe(false);
+    expect(implausible(bare, NOW, known, 'EUR')).toBe(true);
+    expect(implausible(bare, NOW, known)).toBe(true);
+    expect(implausible({ ...HOTEL, metadata: { price: 120_000, priceCurrency: 'EUR' } }, NOW, known, 'JPY')).toBe(true);
+  });
+
   it('vetoes a cancellation by kind, status or subject (G8)', () => {
     const cancelled = { ...FLIGHT, metadata: { reservationStatus: 'ReservationCancelled' } };
     expect(isCancellation(FLIGHT, 'cancellation', null)).toBe(true);
