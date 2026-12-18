@@ -196,6 +196,34 @@ export function draftFromText(text: string | null): DraftPayload | null {
 /** A draft with nothing in it: the new tour "Plan new tour" opens, before a point or a field is touched. */
 const EMPTY_DRAFT: DraftPayload = { version: 11, name: '', waypoints: [] };
 
+/** The typed text and planned times of a draft, trimmed and with each missing one empty. */
+function draftText(draft: DraftPayload) {
+  return {
+    name: draft.name.trim(),
+    description: (draft.description ?? '').trim(),
+    website: (draft.website ?? '').trim(),
+    plannedDurationMinutes: draft.plannedDurationMinutes ?? null,
+    breakAdditionalMinutes: draft.breakAdditionalMinutes ?? null,
+  };
+}
+
+/** A draft's paddle fields with each one it lacks where the planner starts it. */
+function paddleContent(paddle: PaddleFieldValues): Required<PaddleFieldValues> {
+  return {
+    boatType: paddle.boatType ?? null,
+    waterContext: paddle.waterContext ?? null,
+    speedKmh: paddle.speedKmh ?? null,
+    portageSpeedKmh: paddle.portageSpeedKmh ?? null,
+    // The planner reads a lake style it was not given as straight over, and keeps it so.
+    lakeStyle: paddle.lakeStyle ?? 'direct',
+  };
+}
+
+/** A draft's ski choice with each part it lacks unchosen. */
+function skiContent(ski: SkiChoice): Required<SkiChoice> {
+  return { discipline: ski.discipline ?? null, technique: ski.technique ?? null, options: ski.options ?? null };
+}
+
 /**
  * A draft's content with each field it lacks at the value the planner starts
  * with, so drafts of any version compare by what they hold. Typed as every
@@ -203,32 +231,19 @@ const EMPTY_DRAFT: DraftPayload = { version: 11, name: '', waypoints: [] };
  */
 function draftContent(draft: DraftPayload): Required<Omit<DraftPayload, 'version'>> {
   const choices = draftChoices(draft);
-  const paddle = draft.paddle ?? NO_PADDLE_FIELDS;
-  const ski = draft.ski ?? NO_SKI_CHOICE;
   return {
-    name: draft.name.trim(),
-    description: (draft.description ?? '').trim(),
-    website: (draft.website ?? '').trim(),
-    plannedDurationMinutes: draft.plannedDurationMinutes ?? null,
-    breakAdditionalMinutes: draft.breakAdditionalMinutes ?? null,
+    ...draftText(draft),
     waypoints: draft.waypoints,
     maxHikingDifficulty: choices.difficulty,
     editingPlaceId: draft.editingPlaceId ?? null,
     derivedFromPlaceId: draft.derivedFromPlaceId ?? null,
     draftSource: draft.draftSource ?? null,
     tourType: draft.tourType ?? 'hike',
-    paddle: {
-      boatType: paddle.boatType ?? null,
-      waterContext: paddle.waterContext ?? null,
-      speedKmh: paddle.speedKmh ?? null,
-      portageSpeedKmh: paddle.portageSpeedKmh ?? null,
-      // The planner reads a lake style it was not given as straight over, and keeps it so.
-      lakeStyle: paddle.lakeStyle ?? 'direct',
-    },
+    paddle: paddleContent(draft.paddle ?? NO_PADDLE_FIELDS),
     baseRevision: draft.baseRevision ?? null,
     hikingPreferences: choices.preferences,
     bikeProfile: choices.bikeProfile,
-    ski: { discipline: ski.discipline ?? null, technique: ski.technique ?? null, options: ski.options ?? null },
+    ski: skiContent(draft.ski ?? NO_SKI_CHOICE),
     runProfile: choices.runProfile,
     runPaceSecondsPerKm: draft.runPaceSecondsPerKm ?? null,
   };
