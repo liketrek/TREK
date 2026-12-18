@@ -14,9 +14,9 @@ import {
   type RunProfile,
   type TourMaxHikingDifficulty,
 } from '@trek/shared';
-import type { SkiChoice } from '../ski/skiChoice';
+import { NO_SKI_CHOICE, type SkiChoice } from '../ski/skiChoice';
 import { normalizePlannerWaypoints, type TourPlannerWaypoint } from './tourPlannerWaypoints';
-import type { PaddleFieldValues } from './usePaddleFields';
+import { NO_PADDLE_FIELDS, type PaddleFieldValues } from './usePaddleFields';
 import { DEFAULT_ROUTING_CHOICES, type RoutingChoices } from './useRoutingChoices';
 
 /** CW-07: where a draft's points were read from outside the trip, said in the planner until it is saved. */
@@ -193,72 +193,56 @@ export function draftFromText(text: string | null): DraftPayload | null {
     : null;
 }
 
-/** The text and planned-time fields of a draft, all untouched when blank. */
-function blankText(draft: DraftPayload): boolean {
-  return (
-    draft.name.trim() === '' &&
-    (draft.description ?? '').trim() === '' &&
-    (draft.website ?? '').trim() === '' &&
-    draft.plannedDurationMinutes == null &&
-    draft.breakAdditionalMinutes == null
-  );
-}
-
-/** A value as JSON with object keys in a fixed order, so two equal choices compare equal. */
-function stableJson(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'undefined';
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record)
-    .sort()
-    .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`)
-    .join(',')}}`;
-}
-
-/** A draft's type and routing choices, all at the planner's defaults when blank. */
-function blankChoices(draft: DraftPayload): boolean {
-  const choices = draftChoices(draft);
-  const ski = draft.ski;
-  return (
-    (draft.tourType ?? 'hike') === 'hike' &&
-    choices.difficulty === DEFAULT_ROUTING_CHOICES.difficulty &&
-    stableJson(choices.preferences) === stableJson(DEFAULT_ROUTING_CHOICES.preferences) &&
-    choices.bikeProfile === DEFAULT_ROUTING_CHOICES.bikeProfile &&
-    choices.runProfile === DEFAULT_ROUTING_CHOICES.runProfile &&
-    draft.runPaceSecondsPerKm == null &&
-    (!ski || ((ski.discipline ?? null) === null && (ski.technique ?? null) === null && (ski.options ?? null) == null))
-  );
-}
-
-/** A paddle draft's boat, water and speeds, all unchosen when blank. */
-function blankPaddle(paddle: PaddleFieldValues | undefined): boolean {
-  return (
-    !paddle ||
-    (paddle.boatType == null &&
-      paddle.waterContext == null &&
-      paddle.speedKmh == null &&
-      (paddle.portageSpeedKmh ?? null) == null &&
-      (paddle.lakeStyle ?? 'direct') === 'direct')
-  );
-}
+/** A draft with nothing in it: the new tour "Plan new tour" opens, before a point or a field is touched. */
+const EMPTY_DRAFT: DraftPayload = { version: 11, name: '', waypoints: [] };
 
 /**
- * Whether a draft is the blank new tour that "Plan new tour" leaves behind before
- * a point or a field is touched: no waypoints, no text, every choice at its
- * default and no tour being edited. There is nothing in it to restore, so the
- * planner does not take it back: restoring it as unsaved changes armed the
- * leave-page warning for a tour nobody had started, on every visit.
+ * A draft's content with each field it lacks at the value the planner starts
+ * with, so drafts of any version compare by what they hold. Typed as every
+ * field of the payload, so a field added to it has to be named here too.
+ */
+function draftContent(draft: DraftPayload): Required<Omit<DraftPayload, 'version'>> {
+  const choices = draftChoices(draft);
+  const paddle = draft.paddle ?? NO_PADDLE_FIELDS;
+  const ski = draft.ski ?? NO_SKI_CHOICE;
+  return {
+    name: draft.name.trim(),
+    description: (draft.description ?? '').trim(),
+    website: (draft.website ?? '').trim(),
+    plannedDurationMinutes: draft.plannedDurationMinutes ?? null,
+    breakAdditionalMinutes: draft.breakAdditionalMinutes ?? null,
+    waypoints: draft.waypoints,
+    maxHikingDifficulty: choices.difficulty,
+    editingPlaceId: draft.editingPlaceId ?? null,
+    derivedFromPlaceId: draft.derivedFromPlaceId ?? null,
+    draftSource: draft.draftSource ?? null,
+    tourType: draft.tourType ?? 'hike',
+    paddle: {
+      boatType: paddle.boatType ?? null,
+      waterContext: paddle.waterContext ?? null,
+      speedKmh: paddle.speedKmh ?? null,
+      portageSpeedKmh: paddle.portageSpeedKmh ?? null,
+      // The planner reads a lake style it was not given as straight over, and keeps it so.
+      lakeStyle: paddle.lakeStyle ?? 'direct',
+    },
+    baseRevision: draft.baseRevision ?? null,
+    hikingPreferences: choices.preferences,
+    bikeProfile: choices.bikeProfile,
+    ski: { discipline: ski.discipline ?? null, technique: ski.technique ?? null, options: ski.options ?? null },
+    runProfile: choices.runProfile,
+    runPaceSecondsPerKm: draft.runPaceSecondsPerKm ?? null,
+  };
+}
+
+const EMPTY_CONTENT = JSON.stringify(draftContent(EMPTY_DRAFT));
+
+/**
+ * Whether a draft holds nothing beyond the empty new tour: no point, no text,
+ * every choice where the planner starts it and no tour being edited. Such a
+ * draft is nothing to restore as unsaved changes.
  */
 export function draftIsBlank(draft: DraftPayload): boolean {
-  return (
-    draft.waypoints.length === 0 &&
-    draft.editingPlaceId == null &&
-    draft.derivedFromPlaceId == null &&
-    draft.draftSource == null &&
-    draft.baseRevision == null &&
-    blankText(draft) &&
-    blankChoices(draft) &&
-    blankPaddle(draft.paddle)
-  );
+  return JSON.stringify(draftContent(draft)) === EMPTY_CONTENT;
 }
 
 /** The routing choices a draft was planned with, each one it lacks at its default. */

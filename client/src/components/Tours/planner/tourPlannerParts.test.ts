@@ -305,6 +305,15 @@ describe('draftIsBlank', () => {
         paddle: { boatType: null, waterContext: null, speedKmh: null, portageSpeedKmh: null, lakeStyle: 'direct' },
       })
     ).toBe(true);
+    // An older draft, written before the later paddle and ski fields, is just as blank.
+    expect(
+      draftIsBlank({
+        ...blank,
+        paddle: { boatType: null, waterContext: null, speedKmh: null },
+        ski: { discipline: null, technique: null, options: null },
+      })
+    ).toBe(true);
+    expect(draftIsBlank({ ...blank, name: '  ', description: ' ' })).toBe(true);
   });
 
   it('keeps a draft with any point, text or changed choice', () => {
