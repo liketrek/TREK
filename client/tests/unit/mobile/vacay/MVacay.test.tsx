@@ -304,7 +304,7 @@ describe('MVacay', () => {
     { publicEnabled: true, schoolEnabled: false },
     { publicEnabled: true, schoolEnabled: true },
     { publicEnabled: false, schoolEnabled: false },
-  ])('shows only enabled calendars in the legend (public=$publicEnabled, school=$schoolEnabled)', async ({ publicEnabled, schoolEnabled }) => {
+  ])('FE-MOB-MVACSCR-012c: the legend lists each calendar type only while its own toggle is on (public=$publicEnabled, school=$schoolEnabled)', async ({ publicEnabled, schoolEnabled }) => {
     const plan = {
       id: 1,
       holidays_enabled: publicEnabled,
