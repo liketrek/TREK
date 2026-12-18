@@ -290,13 +290,10 @@ type ShareDayPositionsKyselyDB = Pick<DB, 'reservation_day_positions' | 'reserva
  * `share.service.ts:387` (`getSharedTripData`'s public booking read) —
  * `SELECT ${PUBLIC_RESERVATION_COLUMNS} FROM reservations r WHERE r.trip_id
  * = ? AND <RV1('r')> ORDER BY r.reservation_time ASC` —
- * `PUBLIC_RESERVATION_COLUMNS` is `id, trip_id, day_id, end_day_id,
- * place_id, accommodation_id, title, type, status, location,
- * reservation_time, reservation_end_time, notes, url, metadata,
- * created_at, day_plan_position`, the allow-list a public link may see (never
- * the confirmation number, the import trail or who is travelling). The slot the
- * planner stored for a booking rides along, or the page drew the day by the clock
- * where the planner draws it by that slot (#3441).
+ * `PUBLIC_RESERVATION_COLUMNS` is `id, trip_id, day_id, end_day_id, place_id, accommodation_id, title,
+ * type, status, location, reservation_time, reservation_end_time, notes, url, metadata, created_at,
+ * day_plan_position`, the allow-list a public link may see (never the confirmation number, the import
+ * trail or who is travelling); the stored day slot keeps a shared day in the planner's order (#3441).
  */
 export interface SharePublicReservationRow {
   id: number;
