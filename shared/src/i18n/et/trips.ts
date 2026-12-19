@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'päeva enne väljumist',
   'trips.reminderDisabledHint':
     'Reisimeeldetuletused on keelatud. Luba need jaotises Haldus > Teavitused > Reisi meeldetuletused.',
+  'trips.routeExcludedByDefault': 'Jäta kohad vaikimisi marsruudist välja',
+  'trips.routeExcludedByDefaultHint':
+    'Nüüdsest algab päevale lisatud koht marsruudist väljas; kasuta valikut Lisa tagasi marsruuti kohtade jaoks, kust sõit läbi läheb. Juba planeeritud kohad säilitavad oma seade.',
 };
 export default trips;

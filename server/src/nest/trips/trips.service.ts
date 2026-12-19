@@ -451,6 +451,7 @@ export class TripsService {
     // A stored trip is read as one of the two modes the column allows.
     const storedCostsMode = trip.costs_mode === TripsCostsMode.TOTALS ? TripsCostsMode.TOTALS : TripsCostsMode.SPLIT;
     const newCostsMode = costs_mode ?? storedCostsMode;
+    const newRouteOff = Number(data.route_excluded_by_default ?? trip.route_excluded_by_default);
     const oldReminder = (trip as any).reminder_days ?? 3;
     const newReminder = reminder_days !== undefined
       ? (Number(reminder_days) >= 0 && Number(reminder_days) <= 30 ? Number(reminder_days) : oldReminder)
@@ -488,6 +489,7 @@ export class TripsService {
         cover_image: newCover ?? null,
         reminder_days: newReminder,
         costs_mode: newCostsMode,
+        route_excluded_by_default: newRouteOff,
       });
 
       if (regenerate) {
@@ -532,6 +534,7 @@ export class TripsService {
     if (newReminder !== oldReminder) changes.reminder_days = newReminder === 0 ? 'none' : `${newReminder} days`;
     if (is_archived !== undefined && newArchived !== trip.is_archived) changes.archived = !!newArchived;
     if (newCostsMode !== trip.costs_mode) changes.costs_mode = newCostsMode;
+    if (newRouteOff !== trip.route_excluded_by_default) changes.route_excluded_by_default = !!newRouteOff;
 
     const isAdminEdit = userRole === 'admin' && trip.user_id !== userId;
     let ownerEmail: string | undefined;

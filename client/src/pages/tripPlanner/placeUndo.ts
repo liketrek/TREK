@@ -171,7 +171,8 @@ export async function restoreVisit(
   if (visit.notes) await actions.setAssignmentNotes(tripId, dayId, assignmentId, visit.notes);
   if (visit.endDay) await actions.setAssignmentEndDay(tripId, dayId, assignmentId, true);
   if (visit.stayMinutes !== null) await actions.setAssignmentStay(tripId, dayId, assignmentId, visit.stayMinutes);
-  if (visit.routeExcluded) await actions.setAssignmentRouteExcluded(tripId, dayId, assignmentId, true);
+  if (visit.routeExcluded !== !!useTripStore.getState().trip?.route_excluded_by_default)
+    await actions.setAssignmentRouteExcluded(tripId, dayId, assignmentId, visit.routeExcluded);
   if (visit.participantIds.length > 0)
     await actions.setAssignmentParticipants(tripId, dayId, assignmentId, visit.participantIds);
   if (visit.legMode) await actions.setAssignmentLegMode(tripId, dayId, assignmentId, visit.legMode);

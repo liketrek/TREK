@@ -136,7 +136,7 @@ describe('useRoadtripStopEdits', () => {
       name: 'Rasthof', lat: 50, lng: 10.5, address: 'A7', website: 'https://rasthof.example', phone: undefined,
       osm_id: 'node/1', duration_minutes: 15, stop_type: 'fuel',
     })
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 1, 900, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 1, 900, 1, { onRoute: true })
     expect(vias.reanchor).toHaveBeenCalledWith(1, {
       vias: [{ id: 8, after_order_index: 1 }, { id: 9, after_order_index: 2 }],
       remove: [],
@@ -240,7 +240,7 @@ describe('useRoadtripStopEdits', () => {
     await act(async () => { await result.current.saveStopDraftAsNight({ endDayId: 2, checkIn: '15:00', checkOut: '' }) })
 
     expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Camping Elbe', stop_type: 'campsite' }))
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 1, 900, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 1, 900, 1, { onRoute: true })
     expect(create).toHaveBeenCalledWith(42, { place_id: 900, start_day_id: 1, end_day_id: 2, check_in: '15:00' })
     expect(fixed.loadAccommodations).toHaveBeenCalled()
     expect(vias.reanchor).toHaveBeenCalledWith(1, expect.objectContaining({ remove: [] }))

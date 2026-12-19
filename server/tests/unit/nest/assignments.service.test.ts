@@ -17,6 +17,7 @@ import { RoadtripVias } from '../../../src/db/entities/RoadtripVias.entity';
 import { TourWaypoints } from '../../../src/db/entities/TourWaypoints.entity';
 import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
 import { TripPhotos } from '../../../src/db/entities/TripPhotos.entity';
+import { Trips } from '../../../src/db/entities/Trips.entity';
 import { Users } from '../../../src/db/entities/Users.entity';
 import { type TripAccess } from '../../../src/db/repositories/Trips.repository';
 import { AssignmentsService } from '../../../src/nest/assignments/assignments.service';
@@ -377,6 +378,38 @@ describe('createAssignment', () => {
       [tourPlace.id, '[[47,11],[47.5,11.5]]'],
       [null, null],
     ]);
+  });
+});
+
+// ── a trip that leaves places out of the route by default ───────────────────
+
+describe('createAssignment on a trip that leaves places out of the route by default', () => {
+  async function leaveOutByDefault(tripId: number, on: boolean) {
+    await updateRows(await orm(), Trips, { id: tripId }, { route_excluded_by_default: on ? 1 : 0 });
+  }
+
+  it('ASG-SVC-057: routes a new stop when the trip never set it', async () => {
+    const { day, place } = fixture();
+    expect(await svc.createAssignment(day.id, place.id, null)).toMatchObject({ route_excluded: false });
+  });
+
+  it('ASG-SVC-058: leaves a new stop out of the route while the setting is on', async () => {
+    const { trip, day, place } = fixture();
+    await leaveOutByDefault(trip.id, true);
+    expect(await svc.createAssignment(day.id, place.id, null)).toMatchObject({ route_excluded: true });
+    await leaveOutByDefault(trip.id, false);
+    expect(await svc.createAssignment(day.id, place.id, null)).toMatchObject({ route_excluded: false });
+  });
+
+  it('ASG-SVC-059: routes the stop of a booked night and a stop that is part of an imported drive', async () => {
+    const { trip, day, place } = fixture();
+    await leaveOutByDefault(trip.id, true);
+    const hotel = createPlace(testDb, trip.id, { name: 'Hotel' });
+    const stay = await makeDayAccommodation(await orm(), trip.id, hotel.id, day.id, day.id);
+    const night = await svc.createAssignment(day.id, hotel.id, null, { accommodationId: stay.id });
+    const imported = await svc.createAssignment(day.id, place.id, null, { onRoute: true });
+    expect(night).toMatchObject({ route_excluded: false });
+    expect(imported).toMatchObject({ route_excluded: false });
   });
 });
 

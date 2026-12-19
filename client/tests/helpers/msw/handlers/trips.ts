@@ -47,19 +47,23 @@ export const tripsHandlers = [
     return { days: [day1, day2] };
   }),
 
-  // The server stores is_archived as 0/1 and answers the stored row, whichever
-  // form the request sent; date_shift_mode steers the update and is not a column.
+  // The server stores is_archived and route_excluded_by_default as 0/1 and answers the
+  // stored row, whichever form the request sent; date_shift_mode steers the update and
+  // is not a column.
   contractHandler(
     'put',
     '/api/trips/:id',
     { request: tripUpdateRequestSchema, response: tripResponse },
     ({ params, body }) => {
-      const { is_archived, date_shift_mode: _mode, ...fields } = body;
+      const { is_archived, route_excluded_by_default, date_shift_mode: _mode, ...fields } = body;
       return {
         trip: buildTrip({
           id: Number(params.id),
           ...fields,
           ...(is_archived === undefined ? {} : { is_archived: Number(is_archived) }),
+          ...(route_excluded_by_default === undefined
+            ? {}
+            : { route_excluded_by_default: Number(route_excluded_by_default) }),
         }),
       };
     }

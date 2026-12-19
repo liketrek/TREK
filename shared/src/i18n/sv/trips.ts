@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'dagar innan avresa',
   'trips.reminderDisabledHint':
     'Resepåminnelser är inaktiverade. Aktivera dem under Admin > Meddelanden > Påminnelser inför resan.',
+  'trips.routeExcludedByDefault': 'Uteslut platser från rutten som standard',
+  'trips.routeExcludedByDefaultHint':
+    'En plats som läggs till en dag från och med nu börjar utanför rutten; använd Lägg tillbaka i rutten för platserna som körningen går förbi. Redan planerade platser behåller sin inställning.',
 };
 export default trips;

@@ -175,7 +175,7 @@ describe('the unfolded tour in the list', () => {
     const items = await screen.findAllByTestId('tour-stage-item');
     await userEvent.click(within(items[1]).getByTestId('tour-stage-day'));
     await userEvent.click(await screen.findByText('Day 2'));
-    expect(assignPlaceToDay).toHaveBeenCalledWith(9, 4, 81, null, 'stop-hut');
+    expect(assignPlaceToDay).toHaveBeenCalledWith(9, 4, 81, null, { tourStageKey: 'stop-hut' });
     await userEvent.click(within(items[1]).getByTestId('tour-stage-open'));
     expect(onOpenStage).toHaveBeenCalledWith(TOUR, 'stop-hut');
   });

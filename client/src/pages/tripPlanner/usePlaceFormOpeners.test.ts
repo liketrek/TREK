@@ -235,7 +235,8 @@ describe('usePlaceFormOpeners', () => {
 
     const fed = renderOpeners({ roadtripFeedActive: true })
     act(() => { fed.result.current.handlePoiClick(plain) })
-    expect(fed.result.current.form).toMatchObject({ placeFormDayId: 10, showPlaceForm: true })
+    // At the end of the drive, so it is saved as a stop of it and not as a place left off the route.
+    expect(fed.result.current.form).toMatchObject({ placeFormDayId: 10, placeFormPosition: 3, showPlaceForm: true })
     fed.unmount()
 
     const undrawn = renderOpeners({ roadtripFeedActive: true, roadtripRoutes: { days: [] } as unknown as RoadtripFeed['roadtripRoutes'] })
@@ -247,7 +248,7 @@ describe('usePlaceFormOpeners', () => {
     const off = renderOpeners()
     act(() => { off.result.current.handlePoiClick(hit()) })
     expect(off.result.current.stopDraft).toBeNull()
-    expect(off.result.current.form).toMatchObject({ placeFormDayId: null, showPlaceForm: true })
+    expect(off.result.current.form).toMatchObject({ placeFormDayId: null, placeFormPosition: null, showPlaceForm: true })
   })
 
   it('FE-TP-OPENERS-010: a service stop by hand opens an empty form, and the legs it can go on come with it', () => {

@@ -12,6 +12,7 @@ import { isEffectivelyOffline } from '../../sync/networkMode';
 import { type Trip } from '../../types';
 import type { ShiftMode } from '../../utils/dayImpactLines';
 import { currenciesWith, SYMBOLS } from '../Budget/BudgetPanel.constants';
+import ToggleSwitch from '../Settings/ToggleSwitch';
 import { CustomDatePicker } from '../shared/CustomDateTimePicker';
 import CustomSelect from '../shared/CustomSelect';
 import { CardHead, INPUT, LABEL, PANEL } from '../shared/dialogParts';
@@ -33,7 +34,7 @@ import { tripTagsToSave } from './tripTags';
 import { useTripCoverPicker } from './useTripCoverPicker';
 
 type DateShiftMode = ShiftMode;
-type TripPayload = TripCreateRequest & { date_shift_mode?: DateShiftMode };
+type TripPayload = TripCreateRequest & { date_shift_mode?: DateShiftMode; route_excluded_by_default?: boolean };
 const MEMBER_CHIP =
   'trek-form-chip inline-flex min-w-0 items-center gap-1.5 rounded-full border border-edge bg-surface-input px-3 font-medium text-content hover:bg-surface-hover';
 
@@ -53,7 +54,7 @@ interface TripFormModalProps {
   onClose: () => void;
   // Create returns the new trip (so we can attach members / upload the cover);
   // update resolves without a payload.
-  onSave: (data: TripCreateRequest & { date_shift_mode?: DateShiftMode }) => Promise<{ trip?: Trip } | void> | void;
+  onSave: (data: TripPayload) => Promise<{ trip?: Trip } | void> | void;
   trip: Trip | null;
   onCoverUpdate?: (tripId: number, coverUrl: string | null) => void;
   /**
@@ -96,6 +97,7 @@ export default function TripFormModal({
     currency: 'EUR',
     reminder_days: 0 as number,
     day_count: 7 as number | '',
+    route_excluded_by_default: false,
   });
   const [customReminder, setCustomReminder] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
@@ -136,6 +138,7 @@ export default function TripFormModal({
         currency: trip.currency || 'EUR',
         reminder_days: rd,
         day_count: trip.day_count || 7,
+        route_excluded_by_default: !!trip.route_excluded_by_default,
       });
       setCustomReminder(!REMINDER_PRESETS.includes(rd));
       cover.resetCover(trip.cover_image || null);
@@ -148,6 +151,7 @@ export default function TripFormModal({
         currency: defaultCurrency,
         reminder_days: tripRemindersEnabled ? 3 : 0,
         day_count: 7,
+        route_excluded_by_default: false,
       });
       setCustomReminder(false);
       cover.resetCover(null);
@@ -223,6 +227,7 @@ export default function TripFormModal({
       reminder_days: formData.reminder_days,
       ...tripTagsToSave(tags, tagDraft, trip?.tags),
       ...(sendDayCount ? { day_count: dayCount } : {}),
+      ...(isEditing ? { route_excluded_by_default: formData.route_excluded_by_default } : {}),
     };
     // Moving the start of a dated trip shifts the whole day grid, so let the user
     // choose how bookings follow before anything is saved (#1288). End-date-only
@@ -616,6 +621,24 @@ export default function TripFormModal({
                   searchable
                 />
               </div>
+
+              {isEditing && (
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-body text-content">{t('trips.routeExcludedByDefault')}</div>
+                    <p id={`${labelId}-route-hint`} className="mt-1 text-caption text-content-faint">
+                      {t('trips.routeExcludedByDefaultHint')}
+                    </p>
+                  </div>
+                  <ToggleSwitch
+                    on={formData.route_excluded_by_default}
+                    onToggle={() => update('route_excluded_by_default', !formData.route_excluded_by_default)}
+                    label={t('trips.routeExcludedByDefault')}
+                    describedBy={`${labelId}-route-hint`}
+                    disabled={!canEditTrip}
+                  />
+                </div>
+              )}
 
               {/* Reminder — only visible to owner (or when creating) */}
               {(!isEditing || trip?.user_id === currentUser?.id || currentUser?.role === 'admin') && (

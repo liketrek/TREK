@@ -12,5 +12,8 @@ const trips: TranslationStrings = {
   'trips.reminderCustom': 'Vlastní',
   'trips.reminderDaysBefore': 'dní před odjezdem',
   'trips.reminderDisabledHint': 'Připomínky výletů jsou zakázány. Povolte je v Správa > Oznámení > Připomínky výletů.',
+  'trips.routeExcludedByDefault': 'Ve výchozím stavu vynechávat místa z trasy',
+  'trips.routeExcludedByDefaultHint':
+    'Místo přidané ke dni od teď začíná mimo trasu; u míst, kudy jízda vede, použijte Vrátit do trasy. Již naplánovaná místa si ponechají své nastavení.',
 };
 export default trips;

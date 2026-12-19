@@ -278,6 +278,9 @@ export class TripsMcp {
         .describe(
           'Remove these custom tags from this trip only. Other tags stay assigned. Removals apply before additions',
         ),
+      route_excluded_by_default: tripUpdateRequestSchema.shape.route_excluded_by_default.describe(
+        "true: a place added to a day from now on starts out of the day's route (set_assignment_route_excluded false puts it on the route). Places already on a day keep their setting",
+      ),
     },
     annotations: TOOL_ANNOTATIONS_WRITE,
     access: { group: 'trips', mode: 'write' },
@@ -300,6 +303,7 @@ export class TripsMcp {
       tags,
       add_tags,
       remove_tags,
+      route_excluded_by_default,
     }: {
       tripId: number;
       title?: string;
@@ -317,6 +321,7 @@ export class TripsMcp {
       tags?: string[];
       add_tags?: string[];
       remove_tags?: string[];
+      route_excluded_by_default?: boolean;
     },
     ctx: McpContext,
   ) {
@@ -338,6 +343,7 @@ export class TripsMcp {
       day_count,
       reminder_days,
       costs_mode,
+      route_excluded_by_default,
       ...(tags ? { tags } : {}),
     };
     // The rights PUT /api/trips/:id asks for, field by field: archiving, the cover and the costs mode have their own.

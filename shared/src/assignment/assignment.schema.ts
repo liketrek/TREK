@@ -83,6 +83,8 @@ export const assignmentCreateRequestSchema = z.object({
    * `stage_stops`). A stage is on one day at most.
    */
   tour_stage_key: stationKeySchema.optional(),
+  /** A stop put on the drive itself: on the day's route whatever the trip's route_excluded_by_default. */
+  on_route: z.boolean().optional(),
 });
 export type AssignmentCreateRequest = z.infer<typeof assignmentCreateRequestSchema>;
 

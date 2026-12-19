@@ -24,4 +24,9 @@ export class TripAccessService {
   findAccessible(tripId: number | string, userId: number): Promise<TripAccess | undefined> {
     return this.trips.findAccessible(tripId, userId);
   }
+
+  /** Whether a place put on one of the trip's days starts out of that day's route. */
+  async leavesNewStopsOffRoute(tripId: number): Promise<boolean> {
+    return (await this.trips.findRaw(tripId))?.route_excluded_by_default === 1;
+  }
 }

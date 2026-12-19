@@ -86,6 +86,14 @@ describe('DayAssignmentsController (parity with the legacy day-assignments route
       expect(createAssignment).toHaveBeenCalledWith('3', 2, undefined, { tourStageKey: 'stop-hut' });
     });
 
+    it('hands a stop put on the drive to the service as one that is on the route', async () => {
+      const createAssignment = vi.fn().mockReturnValue({ id: 9 });
+      const reconcile = vi.fn().mockResolvedValue(undefined);
+      const s = svc({ createAssignment, broadcast: vi.fn(), reconcile } as Partial<AssignmentsService>);
+      await new DayAssignmentsController(s).create(user, '5', '3', { place_id: 2, on_route: true }, 'sock');
+      expect(createAssignment).toHaveBeenCalledWith('3', 2, undefined, { onRoute: true });
+    });
+
     it('409 duplicate Tour assignment propagates without announcing a new assignment', async () => {
       const broadcast = vi.fn();
       const reconcile = vi.fn();

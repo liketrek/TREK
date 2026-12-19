@@ -112,6 +112,8 @@ To take every place off a day at once, right click the day's head band and choos
 
 **Leave out of route** in a place's **…** menu keeps the place on the day and on the map, but the day's route skips it and runs from the stop before it straight to the one after. Use it for a place you only visit on foot from somewhere nearby, or one that is just a point of interest. The row then carries an **Off route** pill, and **Add back to route** in the same menu undoes it. On a phone, the route icon on the day's chip in the place sheet does the same. The setting belongs to that one visit, so the same place on another day is still routed.
 
+With **Leave places out of route by default** switched on in **Edit Trip**, a place put on a day starts out of the route, and **Add back to route** is what puts it on; see [Creating-a-Trip](Creating-a-Trip#leave-places-out-of-route-by-default).
+
 ## Multi-day reservations
 
 A booking that spans several days shows on each of them with its phase:

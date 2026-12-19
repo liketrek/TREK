@@ -13,5 +13,8 @@ const trips: TranslationStrings = {
   'trips.reminderDaysBefore': 'dies abans de la sortida',
   'trips.reminderDisabledHint':
     "Els recordatoris de viatge estan desactivats. Activa'ls a Admin > Notificacions > Recordatoris de viatge.",
+  'trips.routeExcludedByDefault': 'Deixa els llocs fora de la ruta per defecte',
+  'trips.routeExcludedByDefaultHint':
+    'A partir d’ara, un lloc afegit a un dia comença fora de la ruta; fes servir Torna a afegir a la ruta per als llocs per on passa el trajecte. Els llocs ja planificats conserven el seu ajust.',
 };
 export default trips;
