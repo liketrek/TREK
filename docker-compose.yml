@@ -5,16 +5,10 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
+    # The image runs as uid 1000 and needs no capability, not even to stop
+    # cleanly: dumb-init and node run as the same user.
     cap_drop:
       - ALL
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
-      # dumb-init runs as root and forwards SIGTERM to node, which runs as the
-      # node user; signalling another user's process needs KILL. Without it
-      # docker stop ends in SIGKILL and the graceful shutdown never runs.
-      - KILL
     tmpfs:
       - /tmp:noexec,nosuid,size=128m
     ports:
@@ -76,6 +70,9 @@ services:
 #      - VAPID_PUBLIC_KEY= # Optional. Web Push key pair, public half (base64url). Unset, TREK generates a pair on first start and keeps it in the database, so it travels with backups. Set it together with VAPID_PRIVATE_KEY to use your own, e.g. from `npx web-push generate-vapid-keys`. Changing the pair means every device has to turn push on again.
 #      - VAPID_PRIVATE_KEY= # Optional. Web Push key pair, private half (base64url). Only used together with VAPID_PUBLIC_KEY; a mismatched pair, or only one half, turns push off with an error in the log until it is fixed, and every device stays registered.
 #      - VAPID_SUBJECT=mailto:admin@example.com # Optional. The contact push services see with every message: a mailto: address or an https:// URL. Defaults to APP_URL when it is https, else the TREK project page.
+    # Both directories must belong to uid 1000 before the first start. Docker
+    # creates a missing one as root, which TREK cannot write to:
+    #   mkdir -p data uploads && sudo chown 1000:1000 data uploads
     volumes:
       - ./data:/app/data
       - ./uploads:/app/uploads
@@ -88,8 +85,8 @@ services:
         max-size: 10m
         max-file: "3"
     healthcheck:
-      # Through a shell so a changed PORT is followed.
-      test: ["CMD-SHELL", "wget -qO- http://localhost:$${PORT:-3000}/api/health || exit 1"]
+      # The image has no shell and no wget; the script follows a changed PORT.
+      test: ["CMD", "node", "/usr/local/lib/trek/container-healthcheck.cjs"]
       interval: 30s
       timeout: 10s
       retries: 3

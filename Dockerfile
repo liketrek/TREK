@@ -1,11 +1,9 @@
-# ── Stage 0: gosu ────────────────────────────────────────────────────────────
-# Rebuild gosu with a current Go toolchain so the runtime image ships no stale
-# Go stdlib (Debian's apt gosu is built with an old Go that trips CVE scanners).
-# The binary and its runtime behaviour are identical to the apt package.
-FROM golang:1.26-alpine AS gosu-build
-# Pinned to the commit of gosu's 1.19 tag: @latest made every build pick up whatever
-# was pushed last, and the tag itself is not a semver version go install accepts.
-RUN CGO_ENABLED=0 GOBIN=/out go install github.com/tianon/gosu@6456aaa0f3c854d199d0f037f068eb97515b7513
+# The image runs TREK as uid 1000 on a distroless base: no shell, no package
+# manager, no setuid binaries, nothing started as root. It needs no capability
+# at all and runs on a read-only root filesystem, with /tmp as the only
+# scratch space and /app/data and /app/uploads as the only places it writes.
+# Those two must be writable by uid 1000; the container holds no privilege to
+# change their ownership (wiki: Install-Docker-Compose, Troubleshooting).
 
 # ── Stage 1: shared ──────────────────────────────────────────────────────────
 FROM node:24-alpine AS shared-builder
@@ -46,126 +44,175 @@ COPY server/ ./server/
 RUN node server/scripts/build-atlas-mesh.mjs
 RUN npm run build --workspace=server
 
-# ── Stage 4: production runtime ──────────────────────────────────────────────
-FROM node:24-trixie-slim
+
+# ── Stage 4: runtime files ───────────────────────────────────────────────────
+# The final image is Google's distroless Node 24 on Debian 13. It has no apt,
+# so everything it needs beyond Node is installed here, on the Debian 13 image
+# of the same Node major, and laid into /rootfs, which the final stage copies
+# over its base. Keep the two on the same Debian release: the binaries copied
+# from here link against the libraries the base ships.
+# Dependabot moves the digest; the tag names the Debian release and Node major.
+FROM gcr.io/distroless/nodejs24-debian13:latest@sha256:51e7a46572a894c9c7be64145d557fc3f9ae167d52b86aa9dcf8daea99d06e55 AS distroless
+
+FROM node:24-trixie-slim AS runtime-files
 WORKDIR /app
 
-# Workspace manifests only — source never enters this stage.
+# Workspace manifests only — source never enters the runtime.
 COPY package.json package-lock.json ./
 COPY shared/package.json ./shared/
 COPY server/package.json ./server/
 
-# The trailing chown runs in this layer on purpose: it covers the manifests and
-# the freshly installed node_modules while they are already part of this layer's
-# changeset, so it costs nothing. Everything copied after this point carries
-# --chown=node:node for the same reason — a recursive chown in a later layer
-# would copy up every inode it touches and duplicate the whole tree in the image.
+# What the base already ships, so the collector leaves it out, and the base's
+# users, which the node user is added to.
+COPY --from=distroless /var/lib/dpkg/status.d /distroless/status.d
+COPY --from=distroless /etc/passwd /etc/group /distroless/etc/
+COPY server/scripts/collect-runtime-files.sh /usr/local/bin/collect-runtime-files
+
+# What the image runs besides Node, collected into /rootfs with the libraries
+# each one links against (server/scripts/collect-runtime-files.sh):
+# - kitinerary-extractor (libkitinerary-bin), which reads booking documents,
+#   with the Qt plugins it loads at runtime (the offscreen platform, the image
+#   formats, TLS) and the data it reads (the MIME database, ISO codes).
+# - pg_dump, pg_restore and psql from postgresql-client-19, in
+#   /usr/lib/postgresql/19/bin, which back up and restore an install on
+#   Postgres (TREK_DB_URL). A client handles every server up to its own major
+#   and refuses a newer one, so the image carries the newest major TREK
+#   supports (14 to 19). Debian 13 ships 17 only, so it comes from the
+#   PostgreSQL project's apt repository (PGDG): its `main` component carries
+#   every major the project supports, and the package name pins the one
+#   installed. The repository's signing key (fingerprint B97B 0AFC AA1A 47F0
+#   44F2 44A0 7FCC 7D46 ACCC 4CF8) is kept in the repository instead of fetched
+#   at build time. Raise the package together with SUPPORTED_SERVER_MAJORS in
+#   server/src/db/engine/postgres/server-checks.ts.
+# - dumb-init: PID 1, passes the stop signal on to Node and reaps children.
+# The upgrade takes the Debian security fixes the base image was built before.
 #
-# No compiler in this stage. better-sqlite3 13.x carries prebuilt binaries for
-# amd64 and arm64 inside its tarball, so there is nothing left to build: the old
-# python3 + build-essential fallback compiled it against whatever Node headers
-# the base image had that day, and 24.19+ headers give an addon that aborts with
-# "Assertion failed: (env) != nullptr" the first time a statement is collected
-# (#2421). --ignore-scripts because a lockfile-driven npm ci still synthesises
-# `node-gyp rebuild` for the binding.gyp it finds, blind to the package's
-# gypfile:false (npm/cli#9837). The only other install scripts among the runtime
-# deps are esbuild's binary check, redundant next to its optional platform
-# package, and a telemetry ping.
-# The upgrade takes the Debian security fixes the base image was built before
-# (zlib, 11/2026, failed the image scan until node:24-trixie-slim caught up).
-#
-# postgresql-client-19 brings pg_dump, pg_restore and psql to
-# /usr/lib/postgresql/19/bin, which back up and restore an install on Postgres
-# (TREK_DB_URL). A client handles every server up to its own major and refuses
-# a newer one, so the image carries the newest major TREK supports (14 to 19).
-# Debian 13 ships 17 only, so it comes from the PostgreSQL project's apt
-# repository (PGDG): its `main` component carries every major the project
-# supports, and the package name pins the one installed. The per-major
-# components can trail a new release, so the image does not rely on them. The
-# repository's signing key (fingerprint B97B 0AFC AA1A 47F0 44F2 44A0 7FCC 7D46
-# ACCC 4CF8) is kept beside the entrypoint instead of fetched at build time.
-# Raise the package together with SUPPORTED_SERVER_MAJORS in
-# server/src/db/engine/postgres/server-checks.ts.
 # Earlier images carried the version 18 tools, and installs that set
 # TREK_DB_PG_BIN_DIR=/usr/lib/postgresql/18/bin (the old .env.example value)
 # would lose backups and the pre-migrate snapshot after updating, so that path
 # stays as a link to the 19 tools, which handle every supported server.
+#
+# The node user keeps uid and gid 1000, which every existing volume already
+# belongs to; the distroless base's own nonroot user is 65532.
+#
+# No compiler. better-sqlite3 13.x carries prebuilt binaries for amd64 and
+# arm64 inside its tarball, so there is nothing left to build: compiling it
+# against whatever Node headers the image had that day gave an addon that
+# aborts with "Assertion failed: (env) != nullptr" (#2421). --ignore-scripts
+# because a lockfile-driven npm ci still synthesises `node-gyp rebuild` for the
+# binding.gyp it finds, blind to the package's gypfile:false (npm/cli#9837).
+# The only other install scripts among the runtime deps are esbuild's binary
+# check, redundant next to its optional platform package, and a telemetry ping.
 COPY server/scripts/pgdg-apt-key.asc /etc/apt/keyrings/pgdg.asc
 RUN echo 'deb [signed-by=/etc/apt/keyrings/pgdg.asc] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main' \
       > /etc/apt/sources.list.d/pgdg.list && \
     apt-get update && \
     apt-get upgrade -y --no-install-recommends && \
-    apt-get install -y --no-install-recommends tzdata dumb-init wget ca-certificates \
-    libkitinerary-bin libsqlite3-0 postgresql-client-19 && \
-    mkdir -p /usr/lib/postgresql/18 && ln -s /usr/lib/postgresql/19/bin /usr/lib/postgresql/18/bin && \
+    apt-get install -y --no-install-recommends dumb-init libkitinerary-bin postgresql-client-19 && \
+    extractor="$(find /usr/lib -name kitinerary-extractor -type f)" && \
+    qt="$(dirname "$(dirname "$(find /usr/lib -path '*/qt6/plugins/platforms/libqoffscreen.so')")")" && \
+    sh /usr/local/bin/collect-runtime-files /rootfs /distroless/status.d \
+      /usr/bin/dumb-init "$extractor" \
+      /usr/lib/postgresql/19/bin/pg_dump /usr/lib/postgresql/19/bin/pg_restore /usr/lib/postgresql/19/bin/psql \
+      "$qt/platforms/libqoffscreen.so" "$qt"/imageformats/*.so "$qt"/tls/*.so \
+      /usr/share/mime /usr/share/iso-codes /usr/lib/locale/C.utf8 && \
+    mkdir -p /rootfs/etc /rootfs/usr/local/bin /rootfs/usr/lib/postgresql/18 && \
+    ln -s "$extractor" /rootfs/usr/local/bin/kitinerary-extractor && \
+    ln -s /usr/lib/postgresql/19/bin /rootfs/usr/lib/postgresql/18/bin && \
+    ln -s /nodejs/bin/node /rootfs/usr/local/bin/node && \
+    { cat /distroless/etc/passwd; echo 'node:x:1000:1000:node:/home/node:/sbin/nologin'; } > /rootfs/etc/passwd && \
+    { cat /distroless/etc/group; echo 'node:x:1000:'; } > /rootfs/etc/group && \
     npm ci --workspace=server --omit=dev --ignore-scripts && \
-    { ln -sf "$(find /usr/lib -name kitinerary-extractor -type f | head -1)" /usr/local/bin/kitinerary-extractor || true; } && \
-    rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && \
-    chown -R node:node /app
+    rm -rf /var/lib/apt/lists/*
 
-# gosu rebuilt with a current Go toolchain (stage 0). The entrypoint drops to node
-# with setpriv since #3135; gosu stays in the image for anyone who calls it by hand.
-COPY --from=gosu-build /out/gosu /usr/local/bin/gosu
-
-ENV XDG_CACHE_HOME=/tmp/kf6-cache
-# Prevent Qt from probing for a display in headless containers.
-ENV QT_QPA_PLATFORM=offscreen
-# A UTF-8 locale, so Qt does not warn about the C locale on every extractor run.
-ENV LANG=C.UTF-8
-# Fixed path for both amd64 (static binary) and arm64 (symlink to apt binary).
-# Override with KITINERARY_EXTRACTOR_PATH if you install it elsewhere.
-ENV KITINERARY_EXTRACTOR_PATH=/usr/local/bin/kitinerary-extractor
-
-COPY --chown=node:node --from=server-builder /app/server/dist ./server/dist
-# Runtime data assets read from server/assets at runtime: airports.json (flight
-# transport search), atlas/*.geojson.gz + atlas/admin1/*.geojson.gz (Atlas
-# country/region map) and postgres/baseline.* (the schema a fresh Postgres
-# database starts from). The build
-# only emits dist, so these must be copied explicitly or the features silently
-# degrade to empty in the image.
-COPY --chown=node:node --from=server-builder /app/server/assets ./server/assets
-# The in-app help pages (/help) read this straight from disk at runtime, so the
-# docs always match the version running. Without it, wikiService falls back to
-# fetching the GitHub wiki, which tracks main and needs network access.
-COPY --chown=node:node wiki ./wiki
-# tsconfig-paths/register reads this at runtime to resolve MCP SDK paths.
-COPY --chown=node:node server/tsconfig.json ./server/
-# Encryption-key rotation is run on demand via tsx (a prod dep) straight from the
-# raw .ts source (the command and its stores module). They never enter dist, so they must be copied in explicitly or
-# `node --import tsx scripts/migrate-encryption.ts` fails with module-not-found.
-COPY --chown=node:node server/scripts/migrate-encryption.ts server/scripts/migrate-encryption-stores.ts ./server/scripts/
-# Admin recovery script (node server/reset-admin.js) for locked-out installs.
-COPY --chown=node:node server/reset-admin.js ./server/reset-admin.js
-COPY --chown=node:node --from=shared-builder /app/shared/dist ./shared/dist
-COPY --chown=node:node --from=client-builder /app/client/dist ./server/public
-COPY --chown=node:node --from=client-builder /app/client/public/fonts ./server/public/fonts
-
-# journey/ and places/ must be listed here and in server/src/index.ts (#1762) —
-# a dir created lazily on first upload needs write permission on the uploads
-# mount point itself, which fails with EACCES when the bind-mounted host dir
-# isn't writable by node. Only paths this layer creates are chowned; anything
-# already in the image arrived node-owned via --chown above.
-RUN mkdir -p /app/data/logs /app/uploads/files /app/uploads/covers /app/uploads/avatars \
-      /app/uploads/photos /app/uploads/journey /app/uploads/places && \
+# The only directories uid 1000 owns. journey/ and places/ must be listed here
+# and in server/src/index.ts (#1762): a dir created lazily on first upload
+# needs write permission on the uploads mount point itself. A named volume
+# takes this ownership from the image on first use; a bind mount keeps the
+# host's. The links keep the paths older configurations name working.
+RUN mkdir -p /owned/data/logs /owned/uploads/files /owned/uploads/covers /owned/uploads/avatars \
+      /owned/uploads/photos /owned/uploads/journey /owned/uploads/places /owned/home && \
     ln -s /app/uploads /app/server/uploads && \
-    ln -s /app/data /app/server/data && \
-    chown -R node:node /app/data /app/uploads && \
-    chown -h node:node /app/server/uploads /app/server/data
+    ln -s /app/data /app/server/data
 
-ENV NODE_ENV=production
-ENV NODE_USE_ENV_PROXY=1
-ENV PORT=3000
 # The version goes into a file, not into ENV. A container keeps its environment
 # when it is recreated on a newer image (Portainer's recreate, a copied run
 # config), so an APP_VERSION env var would keep announcing the old release and
 # the clients would never pick up the new bundle. The server reads this file
 # first (server/src/app-config/image-version.ts).
 ARG APP_VERSION=dev
-RUN if [ "$APP_VERSION" != "dev" ]; then printf '%s\n' "$APP_VERSION" > /app/server/VERSION; fi
+RUN mkdir -p /version && \
+    if [ "$APP_VERSION" != "dev" ]; then printf '%s\n' "$APP_VERSION" > /version/VERSION; fi
+
+# ── Stage 5: production runtime ──────────────────────────────────────────────
+FROM distroless
+
+COPY --from=runtime-files /rootfs/ /
+
+ENV XDG_CACHE_HOME=/tmp/kf6-cache
+# Prevent Qt from probing for a display in headless containers.
+ENV QT_QPA_PLATFORM=offscreen
+# A UTF-8 locale, so Qt does not warn about the C locale on every extractor run.
+ENV LANG=C.UTF-8
+# Override with KITINERARY_EXTRACTOR_PATH if you install it elsewhere.
+ENV KITINERARY_EXTRACTOR_PATH=/usr/local/bin/kitinerary-extractor
+
+# Every binary copied in has to load on this base: a library the collector
+# missed fails the build here rather than the feature at runtime. Exec form,
+# as there is no shell.
+RUN ["/usr/bin/dumb-init", "--version"]
+RUN ["/usr/local/bin/kitinerary-extractor", "--version"]
+RUN ["/usr/lib/postgresql/19/bin/pg_dump", "--version"]
+RUN ["/usr/lib/postgresql/19/bin/pg_restore", "--version"]
+RUN ["/usr/lib/postgresql/19/bin/psql", "--version"]
+
+# Everything below is root-owned and read-only to the user TREK runs as; only
+# the data and uploads directories and the home directory are its own.
+WORKDIR /app
+COPY --from=runtime-files /app ./
+COPY --chown=1000:1000 --from=runtime-files /owned/data ./data
+COPY --chown=1000:1000 --from=runtime-files /owned/uploads ./uploads
+COPY --chown=1000:1000 --from=runtime-files /owned/home /home/node
+COPY --from=runtime-files /version/ ./server/
+
+COPY --from=server-builder /app/server/dist ./server/dist
+# Runtime data assets read from server/assets at runtime: airports.json (flight
+# transport search), atlas/*.geojson.gz + atlas/admin1/*.geojson.gz (Atlas
+# country/region map) and postgres/baseline.* (the schema a fresh Postgres
+# database starts from). The build only emits dist, so these must be copied
+# explicitly or the features silently degrade to empty in the image.
+COPY --from=server-builder /app/server/assets ./server/assets
+# The in-app help pages (/help) read this straight from disk at runtime, so the
+# docs always match the version running. Without it, wikiService falls back to
+# fetching the GitHub wiki, which tracks main and needs network access.
+COPY wiki ./wiki
+# tsconfig-paths/register reads this at runtime to resolve MCP SDK paths.
+COPY server/tsconfig.json ./server/
+# Encryption-key rotation is run on demand via tsx (a prod dep) straight from the
+# raw .ts source (the command and its stores module). They never enter dist, so they must be copied in explicitly or
+# `node --import tsx scripts/migrate-encryption.ts` fails with module-not-found.
+COPY server/scripts/migrate-encryption.ts server/scripts/migrate-encryption-stores.ts ./server/scripts/
+# Admin recovery script (node server/reset-admin.js) for locked-out installs.
+COPY server/reset-admin.js ./server/reset-admin.js
+COPY --from=shared-builder /app/shared/dist ./shared/dist
+COPY --from=client-builder /app/client/dist ./server/public
+COPY --from=client-builder /app/client/public/fonts ./server/public/fonts
+# The start-up check and the health check, outside /app: the start-up check
+# reports a volume mounted over /app, which would hide anything inside it.
+COPY server/scripts/container-preflight.cjs server/scripts/container-healthcheck.cjs /usr/local/lib/trek/
+
+# The native addon has to load on this base too.
+WORKDIR /app/server
+RUN ["node", "-e", "require('better-sqlite3')(':memory:').prepare('select 1').get()"]
+
+ENV NODE_ENV=production
+ENV NODE_USE_ENV_PROXY=1
+ENV PORT=3000
 
 # OCI metadata: Renovate, Watchtower and the registries read the source label to
 # link an image update to its release notes (#1498). The release workflows add
 # the commit and the build time; a local build carries everything else.
+ARG APP_VERSION=dev
 LABEL org.opencontainers.image.title="TREK" \
       org.opencontainers.image.description="Self-hosted collaborative travel planner" \
       org.opencontainers.image.url="https://github.com/liketrek/TREK" \
@@ -174,19 +221,19 @@ LABEL org.opencontainers.image.title="TREK" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${APP_VERSION}"
 
+# Numeric, so Kubernetes' runAsNonRoot can verify it without reading passwd.
+USER 1000:1000
+
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget -qO- "http://localhost:${PORT:-3000}/api/health" || exit 1
+  CMD ["node", "/usr/local/lib/trek/container-healthcheck.cjs"]
 
-# Start-up lives in a script, not an inline `sh -c` string: container management
-# UIs re-tokenise Config.Cmd when you edit a container in place, and a command
-# carrying quotes does not survive that round-trip (the container then dies with
-# a shell syntax error before Node starts). A CMD of one bare token does.
-COPY server/scripts/entrypoint.sh /usr/local/bin/trek-entrypoint
-# Root-owned on purpose: it runs as root and drops to node itself, with setpriv.
-# chmod is explicit because a checkout on Windows carries no exec bit.
-RUN chmod 0755 /usr/local/bin/trek-entrypoint
-
-ENTRYPOINT ["dumb-init", "--"]
-CMD ["/usr/local/bin/trek-entrypoint"]
+# dumb-init runs as PID 1 under the same uid as Node, so passing the stop
+# signal on needs no capability. Every ENTRYPOINT and CMD element is a single
+# bare token: container management UIs re-tokenise Config.Cmd when you edit a
+# container in place, and an element carrying quotes or spaces does not survive
+# that round-trip (#2374). cwd is /app/server, so tsconfig-paths/register finds
+# tsconfig.json and ../node_modules resolves.
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["node", "--disable-sigusr1", "--require", "/usr/local/lib/trek/container-preflight.cjs", "--require", "tsconfig-paths/register", "dist/index.js"]

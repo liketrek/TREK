@@ -11,9 +11,11 @@ Get TREK running in under five minutes with a single Docker command.
 
 ## Run TREK
 
-Generate an encryption key and start the container in one step:
+Create the data directories for the user TREK runs as (uid 1000), then generate an encryption key and start the container:
 
 ```bash
+mkdir -p data uploads && sudo chown 1000:1000 data uploads
+
 docker run -d \
   --name trek \
   -p 3000:3000 \

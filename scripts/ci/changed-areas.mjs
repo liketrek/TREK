@@ -47,8 +47,8 @@ const READ_BY_TESTS = ['charts/', /^docker-compose[^/]*\.ya?ml$/, 'wiki/'];
 export const AREAS = {
   // The type, lint, test, coverage, bundle and end-to-end jobs. npm workspaces
   // hoist every dependency into the root lockfile, so a dependency bump touches
-  // none of the package directories. The Dockerfile and the entrypoint script
-  // are pinned by server/tests/unit/docker-entrypoint.test.ts. scripts/lib/
+  // none of the package directories. The Dockerfile and its start-up scripts
+  // are pinned by server/tests/unit/docker-image.test.ts. scripts/lib/
   // holds the ratchet code the server and shared gates run.
   code: [
     'server/',

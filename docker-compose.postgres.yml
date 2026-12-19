@@ -71,15 +71,9 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
+    # The image runs as uid 1000 and needs no capability; see docker-compose.yml.
     cap_drop:
       - ALL
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
-      # dumb-init runs as root and forwards SIGTERM to node, which runs as the
-      # node user; signalling another user's process needs KILL. See docker-compose.yml.
-      - KILL
     tmpfs:
       - /tmp:noexec,nosuid,size=128m
     ports:
@@ -96,6 +90,8 @@ services:
       # with sslrootcert= for a database reached over a network you do not control.
       - TREK_DB_URL=postgres://trek:${POSTGRES_PASSWORD:-}@db:5432/${POSTGRES_DB:-trek}?sslmode=disable
       # Scale-out is not supported: keep one trek container (see Database-Postgres).
+    # Both directories must belong to uid 1000 before the first start:
+    #   mkdir -p data uploads && sudo chown 1000:1000 data uploads
     volumes:
       - ./data:/app/data
       - ./uploads:/app/uploads
@@ -106,7 +102,7 @@ services:
         max-size: 10m
         max-file: "3"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:$${PORT:-3000}/api/health || exit 1"]
+      test: ["CMD", "node", "/usr/local/lib/trek/container-healthcheck.cjs"]
       interval: 30s
       timeout: 10s
       retries: 3

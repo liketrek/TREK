@@ -8,15 +8,24 @@ See https://github.com/liketrek/TREK/blob/main/docker-compose.yml
 
 ## Security Hardening Explained
 
-The compose file ships with several hardening options enabled by default:
+The image itself is built on a [distroless](https://github.com/GoogleContainerTools/distroless) base: it holds Node, TREK and the few tools TREK runs (the booking-document extractor, the PostgreSQL client tools), but no shell, no package manager and no setuid programs. It runs TREK as the `node` user (uid and gid 1000) from the first process on; nothing in it starts as root.
+
+The compose file adds several hardening options on top:
 
 | Setting | What it does |
 |---|---|
 | `read_only: true` | Mounts the container filesystem read-only; only the two mounted volumes (`/app/data`, `/app/uploads`) and `/tmp` are writable |
 | `security_opt: no-new-privileges:true` | Prevents the process from gaining additional Linux privileges via setuid/setgid executables |
-| `cap_drop: [ALL]` | Drops all Linux capabilities from the container |
-| `cap_add: [CHOWN, SETUID, SETGID, KILL]` | Adds back only what the container needs: the first three let the entrypoint drop privileges to the `node` user, `KILL` lets `dumb-init` pass the stop signal on to it, so `docker stop` shuts TREK down cleanly instead of killing it |
+| `cap_drop: [ALL]` | Drops all Linux capabilities from the container. TREK needs none: it runs as uid 1000, and `dumb-init`, which passes the stop signal on so `docker stop` shuts TREK down cleanly, runs as the same user |
 | `tmpfs: /tmp:noexec,nosuid,size=128m` | Mounts a 128 MB in-memory `/tmp`; required because the container root is read-only |
+
+Because the container holds no privilege, it cannot take over a directory that belongs to someone else. Create the two bind-mount directories and give them to uid 1000 before the first start; Docker would otherwise create them as root, and TREK stops with `FATAL: /app/data is not writable` (see [Troubleshooting](Troubleshooting#startup-fails-appdata-is-not-writable-by-the-user-trek-runs-as)):
+
+```bash
+mkdir -p data uploads && sudo chown 1000:1000 data uploads
+```
+
+An install that already ran an older image needs nothing: those images handed both directories to uid 1000 on every start.
 
 > **Note (Docker from snap):** If you installed Docker via `snap` (config under `/var/snap/docker/...`), `no-new-privileges:true` will prevent the container from starting with `exec /usr/bin/dumb-init: operation not permitted`. This is a [snap/AppArmor limitation](https://bugs.launchpad.net/snapd/+bug/1908448), not a TREK issue — install Docker from the [official apt repository](https://docs.docker.com/engine/install/ubuntu/) instead, or remove `no-new-privileges`. See [Troubleshooting](Troubleshooting#container-wont-start-exec-usrbindumb-init-operation-not-permitted).
 

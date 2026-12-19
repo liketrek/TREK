@@ -4,6 +4,12 @@ Single-container Docker run — suitable for testing or simple personal installs
 
 ## Run Command
 
+Create the two data directories first and give them to uid 1000, the user TREK runs as. The container holds no privilege to change their owner itself, and Docker would create missing ones as root:
+
+```bash
+mkdir -p data uploads && sudo chown 1000:1000 data uploads
+```
+
 ```bash
 docker run -d \
   --name trek \
@@ -82,7 +88,7 @@ docker run -d \
   mauriceboe/trek:latest
 ```
 
-Docker creates `trek_data` and `trek_uploads` automatically on first run. Named volumes are easier to manage with `docker volume` commands and work better in some NAS or container-management environments.
+Docker creates `trek_data` and `trek_uploads` automatically on first run, owned by uid 1000 as the image sets them up, so they need no `chown`. Named volumes are easier to manage with `docker volume` commands and work better in some NAS or container-management environments.
 
 ## Health Check
 

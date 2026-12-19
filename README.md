@@ -233,6 +233,7 @@ We use LLM-assisted coding tools, and nothing ships that a maintainer has not re
 ## Get started in 30 seconds
 
 ```bash
+mkdir -p data uploads && sudo chown 1000:1000 data uploads   # TREK runs as uid 1000
 ENCRYPTION_KEY=$(openssl rand -hex 32) docker run -d --name trek -p 3000:3000 \
   -e ENCRYPTION_KEY=$ENCRYPTION_KEY \
   -e COOKIE_SECURE=false \

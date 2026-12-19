@@ -18,28 +18,25 @@ updateStrategy: Recreate
 # permission walk once the volume root already matches, so a big PVC does not hold up
 # every start.
 #
-# By default the container starts as root, hands any files that are not node's yet to
-# node, and then drops to node itself. To start it as node straight away (needed under
-# the "restricted" Pod Security Standard), add the user here and lock the container
-# down below; the image then skips the ownership step and the privilege drop:
-#   podSecurityContext:
-#     fsGroup: 1000
-#     fsGroupChangePolicy: OnRootMismatch
-#     runAsUser: 1000
-#     runAsGroup: 1000
-#     runAsNonRoot: true
-#     seccompProfile:
-#       type: RuntimeDefault
-#   securityContext:
-#     allowPrivilegeEscalation: false
-#     capabilities:
-#       drop: [ALL]
+# The image runs as uid 1000 and needs no privilege, so the defaults meet the
+# "restricted" Pod Security Standard. On storage the kubelet does not relabel (NFS),
+# give the export to uid 1000 yourself: the container cannot change ownership.
 podSecurityContext:
   fsGroup: 1000
   fsGroupChangePolicy: OnRootMismatch
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
 
-# Security context of the trek container itself. Empty by default.
-securityContext: {}
+# Security context of the trek container itself. The root filesystem is read-only:
+# TREK writes only to the data and uploads volumes and to /tmp, an emptyDir.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
 
 # Optional image pull secrets for private registries
 imagePullSecrets: []
