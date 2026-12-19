@@ -252,7 +252,7 @@ function unmeasured(span: StageSpan, points: readonly TourPlannerWaypoint[]): To
 }
 
 /** Whether every vertex of the line carries a height. */
-function hasHeights(line: ReadonlyArray<readonly number[]>): boolean {
+export function hasHeights(line: ReadonlyArray<readonly number[]>): boolean {
   return line.every((vertex) => vertex.length >= 3 && Number.isFinite(vertex[2]));
 }
 

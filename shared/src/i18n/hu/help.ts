@@ -5602,6 +5602,8 @@ const help: TranslationStrings = {
     'A „Nap” alatt kattints a „Többnapos” lehetőségre. Egy megjegyzés jelzi, hová került az első szakasz vége.',
   'help.guide.tour-multi-day.tip.4':
     'A szakaszok a „Mentés” gombra kattintáskor mentődnek. Ha egy módosítás olyan szakaszt szüntet meg, amely az utazás egyik napjához van rendelve, egy értesítés jelzi, hogy a mentéssel lekerül arról a napról.',
+  'help.guide.tour-multi-day.tip.5':
+    'Hosszú útvonalnál a „Többnapos” alatti „Szakaszok javaslata” egyszerre állítja be az összes szakaszvéget: add meg, legfeljebb mennyi legyen egy nap, kattints a „Javaslat” gombra, nézd át a szakaszokat, és kattints az „Alkalmazás” gombra. Utána minden szakaszvéget továbbra is kézzel mozgathatsz.',
   'help.guide.tour-stages-on-days.step.5':
     'Minden szakasznál látod, melyik napra van rendelve. A napjára kattintva másik napra teheted, a „Nap nélkül” lehetőséggel pedig leveheted.',
   'help.ctx.trip-tour-hike.summary':
@@ -7145,6 +7147,8 @@ const help: TranslationStrings = {
     'A sípályák kapcsolója megnyitott túra nélkül is elérhető, így tervezés előtt is megnézhetsz egy síterepet. Gyalogtúránál a gomb helyette a „Vasalt utak” lehetőséget kínálja, a látható területen lévő útvonalak számával.',
   'help.ctx.trip-tour-stages.bullet.5':
     'A túra sorában lévő plusz gomb („Hozzáadás a naphoz”) a választott naptól kezdve naponta egy szakaszt tesz az utazásba, vagy a teljes túrát arra az egy napra.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    'A „Többnapos” alatti „Szakaszok javaslata” táv vagy emelkedés szerint osztja fel az útvonalat, minden szakaszt legfeljebb a megadott értékre. A „Javaslat” előbb megmutatja a szakaszokat, és semmit sem változtat; az „Alkalmazás” beállítja őket. Egy szakasz egy meglévő megállónál ér véget, ha van a közelben, különben egy új megállónál. Az új megállók miatt az útvonal újratervezése történik, majd egy értesítés megmondja, mennyit változott. Emelkedés szerint csak akkor lehet osztani, ha az útvonalnak vannak magassági adatai. A „Visszavonás” egy lépésben visszavonja az egész javaslatot.',
   'help.guide.tour-multi-day.step.6':
     'Ha újra egynapos túrát szeretnél, kattints az „Egynapos” lehetőségre, és a „Legyen egynapos túra?” kérdést erősítsd meg a „Szakaszvégek eltávolítása” gombbal. Az útvonal változatlan marad.',
   'help.guide.tour-stages-on-days.step.1':

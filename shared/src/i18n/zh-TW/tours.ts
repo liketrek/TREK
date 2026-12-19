@@ -1392,5 +1392,26 @@ const tours: TranslationStrings = {
   'tours.ski.drawStraight': '畫直線',
   'tours.horse.routes.stale': '清單顯示的是你搜尋過的檢視。請在目前檢視重新搜尋。',
   'tours.horse.dialog.adoptGapHint': '請先用手動路段連接空隙，或選擇從你的路線終點開始的路段。',
+  'tours.stages.suggest.title': '建議階段',
+  'tours.stages.suggest.by': '劃分依據',
+  'tours.stages.suggest.byDistance': '距離',
+  'tours.stages.suggest.byGain': '爬升',
+  'tours.stages.suggest.perStage': '每階段最多',
+  'tours.stages.suggest.action': '建議',
+  'tours.stages.suggest.hint':
+    '將路線平均劃分。每個階段在附近的停靠點或在該處新設的停靠點結束。你會先看到各階段，套用之前不會有任何變更。先前設定的階段終點會被取代；復原可以找回。',
+  'tours.stages.suggest.noRoute': '路線規劃完成後即可建議階段。',
+  'tours.stages.suggest.tooShort': '整個遊程一個階段就能完成。',
+  'tours.stages.suggest.preview': '建議的階段',
+  'tours.stages.suggest.newStop': '新停靠點',
+  'tours.stages.suggest.newStopsNote':
+    '如果某個階段終點附近沒有停靠點，就在那裡新設一個。接著路線會經過新停靠點重新規劃，可能略有變化；路線規劃完成後再設定階段終點。',
+  'tours.stages.suggest.atStops': '每個階段都在路線已有的停靠點結束。路線維持不變。',
+  'tours.stages.suggest.apply': '套用',
+  'tours.stages.suggest.outcome.settling': '新停靠點已加入，正在重新規劃路線；階段終點隨後設定。',
+  'tours.stages.suggest.outcome.set': '階段已設定。',
+  'tours.stages.suggest.outcome.measured': '階段已設定。新停靠點使路線變化：',
+  'tours.stages.suggest.outcome.unchanged': '階段已設定。新停靠點幾乎沒有改變路線。',
+  'tours.stages.suggest.outcome.unmeasured': '階段已設定。無法計算新停靠點使路線變化了多少。',
 };
 export default tours;

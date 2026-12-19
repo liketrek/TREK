@@ -15,13 +15,13 @@ export const { context: tripTourStagesContext, guides: tripTourStagesGuides } = 
   parent: 'trip-tour-planner',
   route: '/trips/:id?tab=tour-planner',
   icon: 'moon',
-  bullets: 5,
+  bullets: 6,
   docs: [
     { slug: TOURS, anchor: 'multi-day-tours' },
     { slug: TOURS, anchor: 'multi-day-tours-on-the-trip-days' },
   ],
   guides: [
-    ['tour-multi-day', 'moon', 'guide', 6, 4, { slug: TOURS, anchor: 'multi-day-tours' }, ['tour-stages-on-days']],
+    ['tour-multi-day', 'moon', 'guide', 6, 5, { slug: TOURS, anchor: 'multi-day-tours' }, ['tour-stages-on-days']],
     [
       'tour-stages-on-days',
       'calendarRange',

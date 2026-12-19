@@ -5579,6 +5579,8 @@ const help: TranslationStrings = {
     "A «Dies», fes clic a «Diversos dies». Una nota indica on s'ha posat el final de la primera etapa.",
   'help.guide.tour-multi-day.tip.4':
     "Les etapes es desen quan fas clic a «Desa». Si un canvi elimina una etapa que és en un dia del viatge, un avís t'indica que en desar es traurà d'aquell dia.",
+  'help.guide.tour-multi-day.tip.5':
+    "En una ruta llarga, «Suggereix etapes» a «Diversos dies» marca tots els finals d'etapa alhora: escriu el màxim que ha d'abastar un dia, fes clic a «Suggereix», revisa les etapes i fes clic a «Aplica». Després encara pots moure cada final d'etapa a mà.",
   'help.guide.tour-stages-on-days.step.5':
     "Cada etapa mostra el dia en què és. Fes clic al dia per moure l'etapa a un altre dia, o tria «Sense dia» per treure-la'n.",
   'help.ctx.trip-tour-hike.summary':
@@ -7115,6 +7117,8 @@ const help: TranslationStrings = {
     "L'interruptor de les pistes també hi és quan no hi ha cap excursió oberta, perquè puguis mirar una estació d'esquí abans de planificar res. En una caminada, la pastilla ofereix en canvi «Vies ferrades», amb el nombre de vies que hi ha a la vista.",
   'help.ctx.trip-tour-stages.bullet.5':
     "El més de la fila d'una excursió, «Afegeix al dia», posa les etapes al viatge, una per dia a partir del dia que triïs, o tota l'excursió en aquell dia.",
+  'help.ctx.trip-tour-stages.bullet.6':
+    "«Suggereix etapes», a «Diversos dies», divideix la ruta per distància o per desnivell, cada etapa com a màxim el valor que escriguis. «Suggereix» mostra primer les etapes i no canvia res; «Aplica» les marca. Una etapa acaba en una parada que la ruta ja té si n'hi ha una a prop, i si no, en una parada nova. Les parades noves fan que la ruta es torni a planificar, i després un avís diu quant ha canviat. El desnivell només s'ofereix si la ruta té dades d'altitud. «Desfés» desfà tot el suggeriment en un pas.",
   'help.guide.tour-multi-day.step.6':
     "Per tornar-la a convertir en una excursió d'un dia, fes clic a «Un dia» i confirma «Convertir-la en una ruta d’un dia?» amb «Treu els finals d’etapa». La ruta no canvia.",
   'help.guide.tour-stages-on-days.step.1':

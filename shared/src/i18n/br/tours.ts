@@ -1530,5 +1530,30 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'A lista mostra a vista que procurou. Procure de novo nesta.',
   'tours.horse.dialog.adoptGapHint':
     'Una primeiro a lacuna com uma seção manual, ou escolha uma seção que comece onde seu passeio termina.',
+  'tours.stages.suggest.title': 'Sugerir etapas',
+  'tours.stages.suggest.by': 'Dividir por',
+  'tours.stages.suggest.byDistance': 'Distância',
+  'tours.stages.suggest.byGain': 'Subida',
+  'tours.stages.suggest.perStage': 'No máximo por etapa',
+  'tours.stages.suggest.action': 'Sugerir',
+  'tours.stages.suggest.hint':
+    'Divide a rota de forma uniforme. Cada etapa termina em uma parada próxima ou em uma nova parada colocada ali. Você vê as etapas primeiro, e nada muda até aplicá-las. Os fins de etapa marcados até agora são substituídos; Desfazer os traz de volta.',
+  'tours.stages.suggest.noRoute': 'As etapas podem ser sugeridas quando a rota estiver planejada.',
+  'tours.stages.suggest.tooShort': 'O passeio inteiro cabe em uma etapa.',
+  'tours.stages.suggest.preview': 'Etapas sugeridas',
+  'tours.stages.suggest.newStop': 'Nova parada',
+  'tours.stages.suggest.newStopsNote':
+    'Onde nenhuma parada fica perto do fim de uma etapa, uma nova parada é colocada ali. Depois a rota é planejada de novo pelas novas paradas e pode mudar um pouco; os fins de etapa são marcados quando ela estiver planejada.',
+  'tours.stages.suggest.atStops':
+    'Todas as etapas terminam em paradas que o passeio já tem. A rota continua como está.',
+  'tours.stages.suggest.apply': 'Aplicar',
+  'tours.stages.suggest.outcome.settling':
+    'As novas paradas foram colocadas e a rota está sendo planejada de novo; os fins de etapa vêm em seguida.',
+  'tours.stages.suggest.outcome.set': 'As etapas estão definidas.',
+  'tours.stages.suggest.outcome.measured': 'As etapas estão definidas. As novas paradas mudam a rota em:',
+  'tours.stages.suggest.outcome.unchanged':
+    'As etapas estão definidas. As novas paradas deixam a rota quase como estava.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'As etapas estão definidas. Não foi possível calcular quanto as novas paradas mudam a rota.',
 };
 export default tours;

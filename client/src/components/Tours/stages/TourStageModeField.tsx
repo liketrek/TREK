@@ -5,6 +5,7 @@ import ConfirmDialog from '../../shared/ConfirmDialog';
 import { LABEL, Segmented } from '../../shared/dialogParts';
 import type { TourPlannerController } from '../planner/useTourPlanner';
 import { TourNotice } from '../tourParts';
+import { TourStageSuggestField } from './TourStageSuggestField';
 
 type StageMode = 'single' | 'multi';
 
@@ -46,7 +47,8 @@ export function TourStageModeField({ planner, locked }: { planner: TourPlannerCo
           ]}
         />
       </fieldset>
-      {stages.multiDay && stages.endCount === 0 && (
+      {stages.multiDay && <TourStageSuggestField planner={planner} locked={locked} />}
+      {stages.multiDay && stages.endCount === 0 && !stages.settling && (
         <TourNotice tone="warning" role="status" icon={<Moon size={13} strokeWidth={2} />}>
           {t('tours.stages.emptyHint')}
         </TourNotice>

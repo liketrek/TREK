@@ -1496,5 +1496,28 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'The list shows the view you searched. Search again for this one.',
   'tours.horse.dialog.adoptGapHint':
     'Join the gap with a manual section first, or pick a section that starts where your ride ends.',
+  'tours.stages.suggest.title': 'Suggest stages',
+  'tours.stages.suggest.by': 'Split by',
+  'tours.stages.suggest.byDistance': 'Distance',
+  'tours.stages.suggest.byGain': 'Climb',
+  'tours.stages.suggest.perStage': 'Per stage at most',
+  'tours.stages.suggest.action': 'Suggest',
+  'tours.stages.suggest.hint':
+    'Splits the route evenly. Each stage ends at a stop near the spot or at a new stop set there. You see the stages first, and nothing changes until you apply them. The stage ends set so far are replaced; undo brings them back.',
+  'tours.stages.suggest.noRoute': 'Stages can be suggested once the route is planned.',
+  'tours.stages.suggest.tooShort': 'The whole tour fits into one stage.',
+  'tours.stages.suggest.preview': 'Suggested stages',
+  'tours.stages.suggest.newStop': 'New stop',
+  'tours.stages.suggest.newStopsNote':
+    'Where no stop lies near the end of a stage, a new stop is added there. Then the route is planned again through the new stops, so it can change a little, and the stage ends are set once it is planned.',
+  'tours.stages.suggest.atStops': 'Every stage ends at a stop the tour already has. The route stays as it is.',
+  'tours.stages.suggest.apply': 'Apply',
+  'tours.stages.suggest.outcome.settling':
+    'The new stops are in and the route is being planned again; the stage ends follow.',
+  'tours.stages.suggest.outcome.set': 'The stages are set.',
+  'tours.stages.suggest.outcome.measured': 'The stages are set. The new stops change the route by:',
+  'tours.stages.suggest.outcome.unchanged': 'The stages are set. The new stops leave the route about as it was.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'The stages are set. How much the new stops change the route could not be worked out.',
 };
 export default tours;

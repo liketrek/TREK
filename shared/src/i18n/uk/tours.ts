@@ -1567,5 +1567,28 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Список показує ділянку, у якій ви шукали. Повторіть пошук для поточної.',
   'tours.horse.dialog.adoptGapHint':
     "Спершу з'єднайте розрив ділянкою, намальованою вручну, або виберіть ділянку, що починається там, де закінчується ваш маршрут.",
+  'tours.stages.suggest.title': 'Запропонувати етапи',
+  'tours.stages.suggest.by': 'Ділити за',
+  'tours.stages.suggest.byDistance': 'Відстань',
+  'tours.stages.suggest.byGain': 'Набір висоти',
+  'tours.stages.suggest.perStage': 'Не більше на етап',
+  'tours.stages.suggest.action': 'Запропонувати',
+  'tours.stages.suggest.hint':
+    'Ділить маршрут рівномірно. Кожен етап закінчується на найближчій зупинці або на новій зупинці, поставленій у цьому місці. Спочатку ви бачите етапи, і нічого не змінюється, доки ви їх не застосуєте. Вже задані кінці етапів замінюються; Скасувати повертає їх.',
+  'tours.stages.suggest.noRoute': 'Етапи можна запропонувати, коли маршрут буде сплановано.',
+  'tours.stages.suggest.tooShort': 'Увесь тур вміщається в один етап.',
+  'tours.stages.suggest.preview': 'Запропоновані етапи',
+  'tours.stages.suggest.newStop': 'Нова зупинка',
+  'tours.stages.suggest.newStopsNote':
+    'Де біля кінця етапу немає зупинки, там ставиться нова. Потім маршрут будується заново через нові зупинки й може трохи змінитися; кінці етапів задаються, коли його побудовано.',
+  'tours.stages.suggest.atStops': 'Кожен етап закінчується на зупинці, яка вже є в маршруті. Маршрут лишається як є.',
+  'tours.stages.suggest.apply': 'Застосувати',
+  'tours.stages.suggest.outcome.settling':
+    'Нові зупинки додано, маршрут будується заново; кінці етапів з’являться слідом.',
+  'tours.stages.suggest.outcome.set': 'Етапи задано.',
+  'tours.stages.suggest.outcome.measured': 'Етапи задано. Нові зупинки змінюють маршрут на:',
+  'tours.stages.suggest.outcome.unchanged': 'Етапи задано. Нові зупинки майже не змінюють маршрут.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Етапи задано. Не вдалося розрахувати, наскільки нові зупинки змінюють маршрут.',
 };
 export default tours;

@@ -1528,5 +1528,30 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La lista muestra la vista que buscaste. Busca de nuevo en esta.',
   'tours.horse.dialog.adoptGapHint':
     'Une primero el tramo con una sección manual, o elige una sección que empiece donde termina tu ruta.',
+  'tours.stages.suggest.title': 'Sugerir etapas',
+  'tours.stages.suggest.by': 'Dividir por',
+  'tours.stages.suggest.byDistance': 'Distancia',
+  'tours.stages.suggest.byGain': 'Desnivel',
+  'tours.stages.suggest.perStage': 'Por etapa como máximo',
+  'tours.stages.suggest.action': 'Sugerir',
+  'tours.stages.suggest.hint':
+    'Divide la ruta de forma uniforme. Cada etapa termina en una parada cercana o en una parada nueva colocada allí. Primero ves las etapas, y nada cambia hasta que las aplicas. Los finales de etapa marcados hasta ahora se sustituyen; Deshacer los recupera.',
+  'tours.stages.suggest.noRoute': 'Las etapas se pueden sugerir cuando la ruta esté planificada.',
+  'tours.stages.suggest.tooShort': 'Toda la excursión cabe en una etapa.',
+  'tours.stages.suggest.preview': 'Etapas sugeridas',
+  'tours.stages.suggest.newStop': 'Parada nueva',
+  'tours.stages.suggest.newStopsNote':
+    'Donde ninguna parada queda cerca del final de una etapa, se coloca allí una parada nueva. Después la ruta se planifica de nuevo pasando por las paradas nuevas y puede cambiar un poco; los finales de etapa se marcan cuando esté planificada.',
+  'tours.stages.suggest.atStops':
+    'Todas las etapas terminan en paradas que la ruta ya tiene. La ruta se queda como está.',
+  'tours.stages.suggest.apply': 'Aplicar',
+  'tours.stages.suggest.outcome.settling':
+    'Las paradas nuevas ya están y la ruta se está planificando de nuevo; los finales de etapa vienen después.',
+  'tours.stages.suggest.outcome.set': 'Las etapas están marcadas.',
+  'tours.stages.suggest.outcome.measured': 'Las etapas están marcadas. Las paradas nuevas cambian la ruta en:',
+  'tours.stages.suggest.outcome.unchanged':
+    'Las etapas están marcadas. Las paradas nuevas dejan la ruta casi como estaba.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Las etapas están marcadas. No se pudo calcular cuánto cambian la ruta las paradas nuevas.',
 };
 export default tours;

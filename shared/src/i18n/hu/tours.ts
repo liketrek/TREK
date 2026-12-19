@@ -1532,5 +1532,30 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'A lista a keresett nézetet mutatja. Keress újra ezen a nézeten.',
   'tours.horse.dialog.adoptGapHint':
     'Először zárd le a hézagot egy kézi szakasszal, vagy válassz olyan szakaszt, amely ott kezdődik, ahol a lovaglásod véget ér.',
+  'tours.stages.suggest.title': 'Szakaszok javaslata',
+  'tours.stages.suggest.by': 'Felosztás eszerint',
+  'tours.stages.suggest.byDistance': 'Távolság',
+  'tours.stages.suggest.byGain': 'Emelkedés',
+  'tours.stages.suggest.perStage': 'Szakaszonként legfeljebb',
+  'tours.stages.suggest.action': 'Javaslat',
+  'tours.stages.suggest.hint':
+    'Egyenletesen felosztja az útvonalat. Minden szakasz egy közeli megállónál vagy egy ott elhelyezett új megállónál ér véget. Előbb látod a szakaszokat, és semmi sem változik, amíg nem alkalmazod őket. Az eddig megadott szakaszvégeket lecseréli; a Visszavonás visszahozza őket.',
+  'tours.stages.suggest.noRoute': 'Szakaszokat akkor lehet javasolni, ha az útvonal már meg van tervezve.',
+  'tours.stages.suggest.tooShort': 'Az egész túra belefér egy szakaszba.',
+  'tours.stages.suggest.preview': 'Javasolt szakaszok',
+  'tours.stages.suggest.newStop': 'Új megálló',
+  'tours.stages.suggest.newStopsNote':
+    'Ahol egy szakasz végéhez közel nincs megálló, oda új megálló kerül. Ezután az útvonalat az új megállókon át újratervezi, így kissé változhat; a szakaszvégek akkor kerülnek a helyükre, amikor elkészült.',
+  'tours.stages.suggest.atStops':
+    'Minden szakasz olyan megállónál ér véget, amely már a túra része. Az útvonal változatlan marad.',
+  'tours.stages.suggest.apply': 'Alkalmazás',
+  'tours.stages.suggest.outcome.settling':
+    'Az új megállók a helyükön vannak, az útvonal újratervezése folyik; a szakaszvégek ezután következnek.',
+  'tours.stages.suggest.outcome.set': 'A szakaszok beállítva.',
+  'tours.stages.suggest.outcome.measured': 'A szakaszok beállítva. Az új megállók ennyivel változtatják az útvonalat:',
+  'tours.stages.suggest.outcome.unchanged':
+    'A szakaszok beállítva. Az új megállók szinte változatlanul hagyják az útvonalat.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'A szakaszok beállítva. Nem sikerült kiszámolni, mennyit változtatnak az új megállók az útvonalon.',
 };
 export default tours;

@@ -7,13 +7,10 @@ import {
   Landmark,
   Loader2,
   RefreshCw,
-  Route,
   Search,
   Shuffle,
   Star,
   Trees,
-  Undo2,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -23,13 +20,13 @@ import { useTourPoiStore } from '../../../store/tourPoiStore';
 import { formatDistance } from '../../../utils/units';
 import { TOUR_POI_LOOKS } from '../../Map/poiCategories';
 import { PopoverItem } from '../../Packing/PackingPopover';
-import { SoftPill, WhiteBadge } from '../../Planner/planParts';
+import { SoftPill } from '../../Planner/planParts';
 import { PopoverListPanel, Segmented } from '../../shared/dialogParts';
 import { fs } from '../../shared/DialogShell';
 import { usePopoverList } from '../../shared/usePopoverList';
 import type { TourPlannerController } from '../planner/useTourPlanner';
-import { RailCard, TourNotice } from '../tourParts';
-import { formatPlannedTourDuration } from '../tourPresentation';
+import { RouteChangeNotice } from '../RouteChangeNotice';
+import { RailCard } from '../tourParts';
 import { SearchNotices } from './TourPoiSearchNotices';
 import { usePoiInsertion, type InsertionOutcome } from './usePoiInsertion';
 import { useSelectedPoi, useTourPoiSearch, type TourPoiSearch } from './useTourPoiSearch';
@@ -221,73 +218,29 @@ function PoiRow({ poi, selected, inTour, unit }: { poi: TourPoi; selected: boole
   );
 }
 
-/**
- * What taking a place in did: being planned, the route's change, or that it
- * could not be told; with the way back while that step is the last one made.
- */
+/** What taking a place in did: being planned, the route's change, or that it could not be told. */
 function OutcomeNotice({
   outcome,
   onDismiss,
   onUndo,
-  unit,
 }: {
   outcome: InsertionOutcome;
   onDismiss: () => void;
   onUndo: (() => void) | null;
-  unit: Unit;
 }) {
   const { t } = useTranslation();
-  const signed = (value: string, negative: boolean) => `${negative ? '−' : '+'}${value}`;
+  const measured = outcome.kind === 'measured';
   return (
-    <div role="status" data-testid="tour-poi-outcome">
-      <TourNotice
-        icon={
-          outcome.kind === 'measuring' ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : (
-            <Route size={13} strokeWidth={2} />
-          )
-        }
-      >
-        <span className="flex items-start gap-2">
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-            <span>{t(`tours.poi.outcome.${outcome.kind}`, { name: outcome.name })}</span>
-            {outcome.kind === 'measured' && (
-              <>
-                <WhiteBadge>
-                  {signed(formatDistance(km(Math.abs(outcome.extraM)), unit), outcome.extraM < 0)}
-                </WhiteBadge>
-                {outcome.extraMinutes != null && (
-                  <WhiteBadge>
-                    {signed(formatPlannedTourDuration(Math.abs(outcome.extraMinutes)), outcome.extraMinutes < 0)}
-                  </WhiteBadge>
-                )}
-              </>
-            )}
-            {onUndo && (
-              <button
-                type="button"
-                onClick={onUndo}
-                data-testid="tour-poi-undo"
-                className="inline-flex flex-none items-center gap-1 rounded-full px-1.5 font-semibold text-content hover:bg-surface-hover"
-                style={fs(11.5, 'body')}
-              >
-                <Undo2 size={12} strokeWidth={2.2} aria-hidden="true" />
-                {t('undo.button')}
-              </button>
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label={t('common.close')}
-            className="flex-none rounded p-0.5 text-content-faint hover:text-content"
-          >
-            <X size={12} strokeWidth={2.4} aria-hidden="true" />
-          </button>
-        </span>
-      </TourNotice>
-    </div>
+    <RouteChangeNotice
+      message={t(`tours.poi.outcome.${outcome.kind}`, { name: outcome.name })}
+      measuring={outcome.kind === 'measuring'}
+      extraM={measured ? outcome.extraM : null}
+      extraMinutes={measured ? outcome.extraMinutes : null}
+      onDismiss={onDismiss}
+      onUndo={onUndo}
+      testId="tour-poi-outcome"
+      undoTestId="tour-poi-undo"
+    />
   );
 }
 
@@ -366,12 +319,7 @@ export function TourPoiSearchCard({ planner }: { planner: TourPlannerController 
           {search.outdated ? t('tours.poi.outdated') : ''}
         </p>
         {insertion.outcome && (
-          <OutcomeNotice
-            outcome={insertion.outcome}
-            onDismiss={insertion.dismiss}
-            onUndo={insertion.undo}
-            unit={unit}
-          />
+          <OutcomeNotice outcome={insertion.outcome} onDismiss={insertion.dismiss} onUndo={insertion.undo} />
         )}
         <SearchNotices search={search} unit={unit} />
         {pois.length > 0 && (

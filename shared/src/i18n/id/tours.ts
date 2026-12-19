@@ -1507,5 +1507,29 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Daftar menampilkan tampilan yang Anda cari. Cari lagi untuk tampilan ini.',
   'tours.horse.dialog.adoptGapHint':
     'Sambungkan celah dengan bagian manual terlebih dahulu, atau pilih bagian yang dimulai di tempat perjalanan Anda berakhir.',
+  'tours.stages.suggest.title': 'Sarankan etape',
+  'tours.stages.suggest.by': 'Bagi menurut',
+  'tours.stages.suggest.byDistance': 'Jarak',
+  'tours.stages.suggest.byGain': 'Tanjakan',
+  'tours.stages.suggest.perStage': 'Paling banyak per etape',
+  'tours.stages.suggest.action': 'Sarankan',
+  'tours.stages.suggest.hint':
+    'Membagi rute secara merata. Setiap etape berakhir di perhentian terdekat atau di perhentian baru yang dipasang di sana. Anda melihat etapenya dulu, dan tidak ada yang berubah sampai Anda menerapkannya. Akhir etape yang sudah diatur akan diganti; Urungkan mengembalikannya.',
+  'tours.stages.suggest.noRoute': 'Etape dapat disarankan setelah rute direncanakan.',
+  'tours.stages.suggest.tooShort': 'Seluruh tur muat dalam satu etape.',
+  'tours.stages.suggest.preview': 'Etape yang disarankan',
+  'tours.stages.suggest.newStop': 'Perhentian baru',
+  'tours.stages.suggest.newStopsNote':
+    'Jika tidak ada perhentian di dekat akhir sebuah etape, perhentian baru dipasang di sana. Lalu rute direncanakan ulang melalui perhentian baru dan bisa sedikit berubah; akhir etape diatur setelah rute selesai direncanakan.',
+  'tours.stages.suggest.atStops':
+    'Setiap etape berakhir di perhentian yang sudah ada di tur. Rute tetap seperti semula.',
+  'tours.stages.suggest.apply': 'Terapkan',
+  'tours.stages.suggest.outcome.settling':
+    'Perhentian baru sudah dipasang dan rute sedang direncanakan ulang; akhir etape menyusul.',
+  'tours.stages.suggest.outcome.set': 'Etape sudah diatur.',
+  'tours.stages.suggest.outcome.measured': 'Etape sudah diatur. Perhentian baru mengubah rute sebesar:',
+  'tours.stages.suggest.outcome.unchanged': 'Etape sudah diatur. Perhentian baru membuat rute hampir tidak berubah.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etape sudah diatur. Seberapa besar perhentian baru mengubah rute tidak dapat dihitung.',
 };
 export default tours;

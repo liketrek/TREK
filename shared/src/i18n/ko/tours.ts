@@ -1459,5 +1459,28 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': '목록은 검색했던 화면 기준입니다. 현재 화면에서 다시 검색하세요.',
   'tours.horse.dialog.adoptGapHint':
     '먼저 수동 구간으로 간격을 이은 뒤 진행하거나, 라이드가 끝나는 곳에서 시작하는 구간을 선택하세요.',
+  'tours.stages.suggest.title': '구간 제안',
+  'tours.stages.suggest.by': '나누는 기준',
+  'tours.stages.suggest.byDistance': '거리',
+  'tours.stages.suggest.byGain': '오르막',
+  'tours.stages.suggest.perStage': '구간당 최대',
+  'tours.stages.suggest.action': '제안',
+  'tours.stages.suggest.hint':
+    '경로를 고르게 나눕니다. 각 구간은 가까운 정류 지점이나 그 자리에 새로 놓은 지점에서 끝납니다. 먼저 구간을 미리 보고, 적용하기 전에는 아무것도 바뀌지 않습니다. 지금까지 정한 구간 끝은 바뀌며, 실행 취소로 되돌릴 수 있습니다.',
+  'tours.stages.suggest.noRoute': '경로가 계획되면 구간을 제안할 수 있습니다.',
+  'tours.stages.suggest.tooShort': '투어 전체가 한 구간에 들어갑니다.',
+  'tours.stages.suggest.preview': '제안된 구간',
+  'tours.stages.suggest.newStop': '새 지점',
+  'tours.stages.suggest.newStopsNote':
+    '구간 끝 근처에 지점이 없으면 그 자리에 새 지점을 놓습니다. 그런 다음 새 지점을 지나도록 경로를 다시 계산하므로 경로가 조금 바뀔 수 있으며, 구간 끝은 계산이 끝난 뒤에 정해집니다.',
+  'tours.stages.suggest.atStops': '모든 구간이 투어에 이미 있는 지점에서 끝납니다. 경로는 그대로입니다.',
+  'tours.stages.suggest.apply': '적용',
+  'tours.stages.suggest.outcome.settling':
+    '새 지점을 넣었고 경로를 다시 계산하는 중입니다. 구간 끝은 그다음에 정해집니다.',
+  'tours.stages.suggest.outcome.set': '구간을 정했습니다.',
+  'tours.stages.suggest.outcome.measured': '구간을 정했습니다. 새 지점으로 바뀐 경로:',
+  'tours.stages.suggest.outcome.unchanged': '구간을 정했습니다. 새 지점으로 경로가 거의 바뀌지 않았습니다.',
+  'tours.stages.suggest.outcome.unmeasured':
+    '구간을 정했습니다. 새 지점으로 경로가 얼마나 바뀌는지 계산하지 못했습니다.',
 };
 export default tours;

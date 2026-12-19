@@ -88,6 +88,11 @@ export function hikePlannerDefaults() {
       setMultiDay: vi.fn(),
       toggleStageEnd: vi.fn(),
       canEnd: vi.fn(() => false),
+      suggest: vi.fn(() => false),
+      suggestable: { route: false, gain: false },
+      preview: vi.fn(() => ({ kind: 'no-route' as const })),
+      suggestion: { outcome: null, dismiss: vi.fn(), undoable: false },
+      settling: false,
     },
     // CW-12: a walk with no crossing by boat and no leg it cannot join.
     walkFerries: {
