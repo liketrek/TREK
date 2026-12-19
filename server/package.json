@@ -106,7 +106,7 @@
     "multer": "^2.5.0",
     "nestjs-zod": "^5.6.0",
     "nodemailer": "^10.6.3",
-    "otplib": "^12.0.1",
+    "otplib": "^13.6.0",
     "pdf-parse": "^2.4.5",
     "pg-cursor": "^2.22.1",
     "qrcode": "^1.5.4",
