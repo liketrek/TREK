@@ -35,7 +35,7 @@
   "devDependencies": {
     "concurrently": "^10.1.0",
     "jsdom": "^29.1.1",
-    "knip": "^6.51.1",
+    "knip": "^6.55.0",
     "unrun": "^0.3.1"
   },
   "comment:scarfSettings": "swagger-ui-dist ships @scarf/scarf install-time analytics; TREK sends no telemetry, so it stays off.",
