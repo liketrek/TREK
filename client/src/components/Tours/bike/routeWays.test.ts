@@ -3,6 +3,8 @@ import { encodePolyline } from '../../../../tests/helpers/polyline';
 import { bikePaintCss, surfacePaintKey, trailPaintKey } from './bikePaint';
 import { withRouteHighlight } from './routeHighlight';
 import {
+  networkClassOf,
+  networkSharesOf,
   routeWaysFrom,
   sacClassOf,
   sharesBy,
@@ -10,10 +12,11 @@ import {
   trailClassOf,
   unpavedShareOf,
   wayIdsOf,
+  type RouteWayEdge,
   type RouteWays,
 } from './routeWays';
 
-// FE-TOUR-WAYS-001 to FE-TOUR-WAYS-014
+// FE-TOUR-WAYS-001 to FE-TOUR-WAYS-016
 
 const LINE: [number, number][] = [
   [47.0, 11.0],
@@ -88,6 +91,40 @@ describe('routeWaysFrom (BIK-01 to BIK-04)', () => {
     for (const value of [7, -1, 2.5, '2', null]) expect(sacClassOf(value)).toBe('none');
   });
 
+  it('FE-TOUR-WAYS-015: reads the signed cycle routes of each edge by their highest level, a missing value as unknown', () => {
+    const ways = routeWaysFrom(
+      answer([
+        edge(0, 1, { bicycle_network: 1 }),
+        edge(1, 2, { bicycle_network: 6 }),
+        edge(2, 3, { bicycle_network: 0 }),
+        edge(3, 4),
+      ])
+    );
+    expect(ways?.edges.map((e) => e.network)).toEqual(['national', 'regional', 'none', 'unknown']);
+    expect([4, 8, 12, 9, 16].map(networkClassOf)).toEqual(['local', 'mtb', 'local', 'national', 'none']);
+    for (const value of [-1, 2.5, '1', null, undefined]) expect(networkClassOf(value)).toBe('unknown');
+  });
+
+  it('FE-TOUR-WAYS-016: keeps the signed cycle route rows in one fixed order, and is null where no edge names a route', () => {
+    const at = (from: number, lengthM: number, network: RouteWayEdge['network']): RouteWayEdge => ({
+      from,
+      to: from + 1,
+      lengthM,
+      surface: 'paved',
+      way: 'road',
+      sac: 'none',
+      network,
+      wayId: null,
+    });
+    const ways = {
+      line: LINE,
+      edges: [at(0, 500, 'none'), at(1, 50, 'unknown'), at(2, 300, 'mtb'), at(3, 100, 'national'), at(4, 200, 'local')],
+    };
+    expect(networkSharesOf(ways)?.map((row) => row.key)).toEqual(['national', 'local', 'mtb', 'none', 'unknown']);
+    expect(networkSharesOf({ line: LINE, edges: [at(0, 100, 'unknown')] })).toBeNull();
+    expect(networkSharesOf({ line: LINE, edges: [] })).toBeNull();
+  });
+
   it('FE-TOUR-WAYS-003: drops an edge without its place on the line, and is null for no answer of that kind', () => {
     const ways = routeWaysFrom(
       answer([edge(0, 1), { ...edge(1, 2), end_shape_index: 9 }, { ...edge(2, 1) }, { ...edge(2, 3), length: -1 }])
@@ -103,10 +140,10 @@ describe('routeWaysFrom (BIK-01 to BIK-04)', () => {
 const WAYS: RouteWays = {
   line: LINE,
   edges: [
-    { from: 0, to: 1, lengthM: 300, surface: 'paved', way: 'road', sac: 'none', wayId: 1 },
-    { from: 1, to: 2, lengthM: 100, surface: 'gravel', way: 'track', sac: 'none', wayId: 2 },
-    { from: 2, to: 3, lengthM: 100, surface: 'gravel', way: 'track', sac: 'none', wayId: 2 },
-    { from: 3, to: 4, lengthM: 0, surface: 'ground', way: 'path', sac: 'none', wayId: null },
+    { from: 0, to: 1, lengthM: 300, surface: 'paved', way: 'road', sac: 'none', network: 'none', wayId: 1 },
+    { from: 1, to: 2, lengthM: 100, surface: 'gravel', way: 'track', sac: 'none', network: 'none', wayId: 2 },
+    { from: 2, to: 3, lengthM: 100, surface: 'gravel', way: 'track', sac: 'none', network: 'none', wayId: 2 },
+    { from: 3, to: 4, lengthM: 0, surface: 'ground', way: 'path', sac: 'none', network: 'none', wayId: null },
   ],
 };
 

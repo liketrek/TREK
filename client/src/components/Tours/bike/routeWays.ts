@@ -4,9 +4,9 @@ import { decodePolyline } from '../../Map/transitGeometry';
 /**
  * BIK-01 to BIK-05, RUN-02: what a bike tour or a run runs on, read from the
  * router's own description of the ways along its line (Valhalla's trace
- * attributes): the surface, the kind of way, the hiking grade, and the
- * OpenStreetMap way behind each stretch. Pure, so the classes and their
- * shares are tested apart from the request.
+ * attributes): the surface, the kind of way, the hiking grade, the signed
+ * cycle routes, and the OpenStreetMap way behind each stretch. Pure, so the
+ * classes and their shares are tested apart from the request.
  */
 
 /** Surfaces from smooth to rough; `unknown` where the data names none. */
@@ -29,6 +29,14 @@ export type TrailClass = 's0' | 's1' | 's2' | 's3' | 's4' | 'none' | 'unasked';
  */
 export type SacClass = 't1' | 't2' | 't3' | 't4' | 't5' | 't6' | 'none';
 
+/**
+ * The signed cycle routes a way belongs to, as OpenStreetMap's route relations
+ * give them: national (EuroVelo and national routes), regional, local, a
+ * mountain bike route; `none` where the router says the way is on no signed
+ * route, `unknown` where it says nothing (a router that does not read them).
+ */
+export type NetworkClass = 'national' | 'regional' | 'local' | 'mtb' | 'none' | 'unknown';
+
 /** Surfaces a road bike's rider calls unpaved (BIK-02): what is no paving of any kind. */
 export const UNPAVED: ReadonlySet<SurfaceClass> = new Set(['compacted', 'gravel', 'ground']);
 
@@ -40,6 +48,7 @@ export interface RouteWayEdge {
   surface: SurfaceClass;
   way: WayClass;
   sac: SacClass;
+  network: NetworkClass;
   /** The OpenStreetMap way, where the router names it. */
   wayId: number | null;
 }
@@ -99,6 +108,7 @@ interface TraceEdge {
   road_class?: unknown;
   cycle_lane?: unknown;
   sac_scale?: unknown;
+  bicycle_network?: unknown;
   length?: unknown;
   way_id?: unknown;
   begin_shape_index?: unknown;
@@ -113,6 +123,24 @@ export function sacClassOf(value: unknown): SacClass {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 6
     ? (`t${value}` as SacClass)
     : 'none';
+}
+
+/** The router's bits for the cycle route levels, the highest first, as Valhalla's `bicycle_network` sets them. */
+const NETWORK_BITS: readonly [number, Exclude<NetworkClass, 'none' | 'unknown'>][] = [
+  [1, 'national'],
+  [2, 'regional'],
+  [4, 'local'],
+  [8, 'mtb'],
+];
+
+/**
+ * The router's cycle route bits as the highest level the way is signed on: a
+ * way on a national and a local route reads national. 0 is no signed route;
+ * no value, or anything but a whole number, is unknown, never none.
+ */
+export function networkClassOf(value: unknown): NetworkClass {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return 'unknown';
+  return NETWORK_BITS.find(([bit]) => (value & bit) !== 0)?.[1] ?? 'none';
 }
 
 /**
@@ -140,6 +168,7 @@ export function routeWaysFrom(answer: unknown): RouteWays | null {
       surface,
       way: wayOf(text(raw.use), text(raw.road_class), text(raw.cycle_lane)),
       sac: sacClassOf(raw.sac_scale),
+      network: networkClassOf(raw.bicycle_network),
       wayId: wayId && wayId > 0 ? wayId : null,
     });
   }
@@ -169,6 +198,20 @@ export function sharesBy<C extends string>(ways: RouteWays, classOf: (edge: Rout
     .filter(([, lengthM]) => lengthM > 0)
     .map(([key, lengthM]) => ({ key, lengthM, share: total > 0 ? lengthM / total : 0 }))
     .sort((a, b) => b.lengthM - a.lengthM);
+}
+
+/** The order a route's signed cycle route rows keep on every tour, the highest level first; unknown last. */
+const NETWORK_ORDER: readonly NetworkClass[] = ['national', 'regional', 'local', 'mtb', 'none', 'unknown'];
+
+/**
+ * How much of the line runs on each level of signed cycle route, in the fixed
+ * NETWORK_ORDER rather than by size, so the rows stand in the same place from
+ * tour to tour. Null where no edge says anything of cycle routes at all.
+ */
+export function networkSharesOf(ways: RouteWays): ClassShare<NetworkClass>[] | null {
+  const rows = sharesBy(ways, (edge) => edge.network);
+  if (rows.every((row) => row.key === 'unknown')) return null;
+  return rows.sort((a, b) => NETWORK_ORDER.indexOf(a.key) - NETWORK_ORDER.indexOf(b.key));
 }
 
 /**

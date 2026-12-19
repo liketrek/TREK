@@ -7546,7 +7546,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     "Les marques es desen per dia: obre el passeig des del seu dia al pla, no des de la llista d'excursions.",
   'help.ctx.trip-tour-bike.bullet.3':
-    'La targeta «Ferm i camins», sota «Punts de ruta», mostra el terreny de la ruta: els ferms, els tipus de via i la proporció que se sap que no està asfaltada. Fes clic a una fila per ressaltar-ne els trams al mapa.',
+    'La targeta «Ferm i camins», sota «Punts de ruta», mostra el terreny de la ruta: els ferms, els tipus de via i la proporció que se sap que no està asfaltada. Fes clic a una fila per ressaltar-ne els trams al mapa. A Rutes ciclistes senyalitzades mostra quina part de la ruta segueix rutes nacionals, regionals, locals o de BTT.',
   'help.guide.tour-bike-profile.step.5':
     "Consulta «Temps en bici» al «Resum de l'excursió», a la dreta. Passa el ratolí pel seu punt d'informació per veure com es calcula.",
   'help.guide.tour-bike-surfaces.title': "Veure els ferms d'una ruta en bicicleta",

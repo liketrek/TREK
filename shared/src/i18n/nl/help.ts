@@ -7540,7 +7540,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Markeringen worden per dag opgeslagen: open de wandeling vanuit de dag in de planning, niet vanuit de lijst met tochten.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'De kaart ‘Ondergrond en wegen’ onder Waypoints toont waarover de route loopt: de ondergronden, de soorten wegen en het deel waarvan bekend is dat het onverhard is. Klik op een rij om die stukken op de kaart te laten oplichten.',
+    'De kaart ‘Ondergrond en wegen’ onder Waypoints toont waarover de route loopt: de ondergronden, de soorten wegen en het deel waarvan bekend is dat het onverhard is. Klik op een rij om die stukken op de kaart te laten oplichten. Onder Bewegwijzerde fietsroutes staat hoeveel van de route over nationale, regionale, lokale of mountainbikeroutes loopt.',
   'help.guide.tour-bike-profile.step.5':
     'Bekijk ‘Fietstijd’ in het Tochtoverzicht rechts. Beweeg je muis over het infopuntje om te zien hoe die wordt berekend.',
   'help.guide.tour-bike-surfaces.title': 'De ondergrond van een fietstocht bekijken',

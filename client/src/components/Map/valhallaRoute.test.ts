@@ -624,6 +624,7 @@ describe('valhallaTraceAttributes (BIK-01)', () => {
       shape_match: 'map_snap',
       filters: { action: 'include' },
     })
+    expect((bodies[0].filters as { attributes: string[] }).attributes).toContain('edge.bicycle_network')
     expect(bodies[0].shape).toEqual(SHAPE_POINTS.map(([lat, lon]) => ({ lat, lon })))
   })
 

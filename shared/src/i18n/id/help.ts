@@ -7500,7 +7500,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Tanda disimpan per hari: buka jalan-jalan dari harinya di rencana, bukan dari daftar tur.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Kartu “Permukaan dan jalan” di bawah “Titik jalan” menunjukkan permukaan rute: jenis permukaan, jenis jalan, dan porsi yang diketahui tidak beraspal. Klik baris untuk menyorot bagian-bagiannya di peta.',
+    'Kartu “Permukaan dan jalan” di bawah “Titik jalan” menunjukkan permukaan rute: jenis permukaan, jenis jalan, dan porsi yang diketahui tidak beraspal. Klik baris untuk menyorot bagian-bagiannya di peta. Di bagian Rute sepeda bertanda terlihat berapa banyak rute yang mengikuti rute nasional, regional, lokal, atau sepeda gunung.',
   'help.guide.tour-bike-profile.step.5':
     'Lihat “Waktu bersepeda” di “Ringkasan tur” di sebelah kanan. Arahkan kursor ke titik infonya untuk melihat cara menghitungnya.',
   'help.guide.tour-bike-surfaces.title': 'Melihat permukaan rute tur sepeda',

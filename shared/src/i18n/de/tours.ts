@@ -584,6 +584,16 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Pfad',
   'tours.bike.ways.way.ferry': 'Fähre',
   'tours.bike.ways.way.other': 'Sonstige',
+  'tours.bike.ways.network': 'Ausgeschilderte Radrouten',
+  'tours.bike.ways.network.national': 'National oder EuroVelo',
+  'tours.bike.ways.network.regional': 'Regionale Route',
+  'tours.bike.ways.network.local': 'Lokale Route',
+  'tours.bike.ways.network.mtb': 'Mountainbike-Route',
+  'tours.bike.ways.network.none': 'Auf keiner ausgeschilderten Route',
+  'tours.bike.ways.network.unknown': 'Nicht in den Daten',
+  'tours.bike.ways.network.infoLabel': 'Was als ausgeschilderte Radroute zählt',
+  'tours.bike.ways.network.info':
+    'Radrouten, wie Mapper sie in OpenStreetMap eingetragen haben. Teilen sich mehrere einen Weg, zählt die höchste Stufe.',
   'tours.bike.ways.loading': 'Wege entlang der Route werden gelesen…',
   'tours.bike.ways.offline': 'Belag und Trail-Schwierigkeit brauchen eine Verbindung.',
   'tours.bike.ways.failed':
