@@ -1459,5 +1459,20 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': '목록은 검색했던 화면 기준입니다. 현재 화면에서 다시 검색하세요.',
   'tours.horse.dialog.adoptGapHint':
     '먼저 수동 구간으로 간격을 이은 뒤 진행하거나, 라이드가 끝나는 곳에서 시작하는 구간을 선택하세요.',
+  'tours.conversion.mergeTitle': '다른 트랙과 함께 계획',
+  'tours.conversion.mergeHint':
+    '이 여행에서 가져온 다른 트랙을 추가하세요. 하나의 투어로 계획되며, 트랙 사이의 빈 구간은 경로 탐색기가 이어 줍니다.',
+  'tours.conversion.mergeAddTrack': '{name} 추가',
+  'tours.conversion.mergeUp': '트랙 위로 이동',
+  'tours.conversion.mergeDown': '트랙 아래로 이동',
+  'tours.conversion.mergeRemove': '트랙 제거',
+  'tours.conversion.mergePieces': '트랙',
+  'tours.conversion.mergeGaps': '이어진 빈 구간',
+  'tours.conversion.adoptHintMerged': '모든 트랙을 지나는 새 투어를 계획합니다. 가져온 항목은 그대로 유지됩니다.',
+  'tours.conversion.mergeGap': '이 트랙 앞 {distance} 빈 구간',
+  'tours.conversion.mergeGapLarge':
+    '{from}와(과) {to} 사이에 {distance}의 긴 빈 구간이 있습니다. 경로 탐색기가 찾은 길로 채우므로 먼 우회가 될 수 있습니다. 투어를 채택하기 전에 지도에서 그 구간을 확인하세요.',
+  'tours.conversion.mergeFull':
+    '더 이상 트랙을 추가할 수 없습니다. 하나의 투어는 이보다 많은 제어 지점으로 계획할 수 없습니다.',
 };
 export default tours;

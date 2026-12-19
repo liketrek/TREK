@@ -1562,5 +1562,21 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La liste montre la vue que vous avez cherchée. Relancez la recherche pour celle-ci.',
   'tours.horse.dialog.adoptGapHint':
     "Comblez d'abord l'écart avec une section manuelle, ou choisissez une section qui commence là où votre balade se termine.",
+  'tours.conversion.mergeTitle': "Planifier avec d'autres traces",
+  'tours.conversion.mergeHint':
+    "Ajoutez d'autres traces importées de ce voyage. Elles sont planifiées comme une seule sortie, et le calcul d'itinéraire comble les écarts entre elles.",
+  'tours.conversion.mergeAddTrack': 'Ajouter {name}',
+  'tours.conversion.mergeUp': 'Monter la trace',
+  'tours.conversion.mergeDown': 'Descendre la trace',
+  'tours.conversion.mergeRemove': 'Retirer la trace',
+  'tours.conversion.mergePieces': 'Traces',
+  'tours.conversion.mergeGaps': 'Écarts comblés',
+  'tours.conversion.adoptHintMerged':
+    'Planifie une nouvelle sortie passant par toutes les traces ; les imports restent tels quels.',
+  'tours.conversion.mergeGap': 'Écart de {distance} avant cette trace',
+  'tours.conversion.mergeGapLarge':
+    "Long écart de {distance} entre {from} et {to}. Le calcul d'itinéraire le comble par les chemins qu'il trouve, ce qui peut faire un long détour. Vérifiez ce tronçon sur la carte avant d'adopter la sortie.",
+  'tours.conversion.mergeFull':
+    'Aucune autre trace ne tient : une sortie ne peut pas être planifiée par plus de points de contrôle.',
 };
 export default tours;

@@ -1396,5 +1396,18 @@ const tours: TranslationStrings = {
   'tours.ski.drawStraight': 'วาดเป็นเส้นตรง',
   'tours.horse.routes.stale': 'รายการแสดงมุมมองที่ค้นหาไว้ ค้นหาอีกครั้งสำหรับมุมมองนี้',
   'tours.horse.dialog.adoptGapHint': 'เชื่อมช่องว่างด้วยช่วงที่วาดเองก่อน หรือเลือกช่วงที่เริ่มตรงจุดที่เส้นทางของคุณสิ้นสุด',
+  'tours.conversion.mergeTitle': 'วางแผนร่วมกับแทร็กอื่น',
+  'tours.conversion.mergeHint': 'เพิ่มแทร็กที่นำเข้าอื่น ๆ ของทริปนี้ ระบบจะวางแผนเป็นทัวร์เดียว และตัวหาเส้นทางจะเชื่อมช่องว่างระหว่างแทร็ก',
+  'tours.conversion.mergeAddTrack': 'เพิ่ม {name}',
+  'tours.conversion.mergeUp': 'เลื่อนแทร็กขึ้น',
+  'tours.conversion.mergeDown': 'เลื่อนแทร็กลง',
+  'tours.conversion.mergeRemove': 'นำแทร็กออก',
+  'tours.conversion.mergePieces': 'แทร็ก',
+  'tours.conversion.mergeGaps': 'ช่องว่างที่เชื่อมแล้ว',
+  'tours.conversion.adoptHintMerged': 'วางแผนทัวร์ใหม่ผ่านทุกแทร็ก รายการนำเข้ายังคงเหมือนเดิม',
+  'tours.conversion.mergeGap': 'ช่องว่าง {distance} ก่อนแทร็กนี้',
+  'tours.conversion.mergeGapLarge':
+    'ช่องว่างยาว {distance} ระหว่าง {from} กับ {to} ตัวหาเส้นทางจะเติมด้วยเส้นทางที่หาได้ ซึ่งอาจเป็นทางอ้อมที่ไกล ตรวจดูช่วงนั้นบนแผนที่ก่อนรับทัวร์นี้',
+  'tours.conversion.mergeFull': 'เพิ่มแทร็กไม่ได้อีกแล้ว: ทัวร์หนึ่งวางแผนผ่านจุดควบคุมมากกว่านี้ไม่ได้',
 };
 export default tours;

@@ -1512,5 +1512,20 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Liste, aradığınız görünümü gösteriyor. Bu görünüm için yeniden arayın.',
   'tours.horse.dialog.adoptGapHint':
     'Önce boşluğu elle çizilen bir bölümle birleştirin ya da turunuzun bittiği yerde başlayan bir bölüm seçin.',
+  'tours.conversion.mergeTitle': 'Diğer izlerle birlikte planla',
+  'tours.conversion.mergeHint':
+    'Bu seyahatten başka içe aktarılmış izler ekle. Tek bir tur olarak planlanırlar ve yönlendirici aralarındaki boşlukları kapatır.',
+  'tours.conversion.mergeAddTrack': '{name} ekle',
+  'tours.conversion.mergeUp': 'İzi yukarı taşı',
+  'tours.conversion.mergeDown': 'İzi aşağı taşı',
+  'tours.conversion.mergeRemove': 'İzi kaldır',
+  'tours.conversion.mergePieces': 'İzler',
+  'tours.conversion.mergeGaps': 'Kapatılan boşluklar',
+  'tours.conversion.adoptHintMerged': 'Tüm izlerden geçen yeni bir tur planlar; içe aktarımlar olduğu gibi kalır.',
+  'tours.conversion.mergeGap': 'Bu izden önce {distance} boşluk',
+  'tours.conversion.mergeGapLarge':
+    '{from} ile {to} arasında {distance} uzun boşluk. Yönlendirici onu bulduğu yollarla doldurur; bu uzun bir dolambaç olabilir. Turu benimsemeden önce bu bölümü haritada kontrol et.',
+  'tours.conversion.mergeFull':
+    'Daha fazla iz sığmıyor: bir tur bundan fazla kontrol noktasından geçecek şekilde planlanamaz.',
 };
 export default tours;

@@ -1393,5 +1393,19 @@ const tours: TranslationStrings = {
   'tours.ski.drawStraight': '画直线',
   'tours.horse.routes.stale': '列表显示的是你搜索过的视图。请在当前视图重新搜索。',
   'tours.horse.dialog.adoptGapHint': '请先用手动路段连接空隙，或选择从你的路线终点开始的路段。',
+  'tours.conversion.mergeTitle': '与其他轨迹一起规划',
+  'tours.conversion.mergeHint':
+    '添加本次旅行中其他已导入的轨迹。它们会被规划为一条游览路线，轨迹之间的空隙由路线规划自动补上。',
+  'tours.conversion.mergeAddTrack': '添加 {name}',
+  'tours.conversion.mergeUp': '上移轨迹',
+  'tours.conversion.mergeDown': '下移轨迹',
+  'tours.conversion.mergeRemove': '移除轨迹',
+  'tours.conversion.mergePieces': '轨迹',
+  'tours.conversion.mergeGaps': '已补上的空隙',
+  'tours.conversion.adoptHintMerged': '规划一条经过所有轨迹的新游览路线；导入的内容保持不变。',
+  'tours.conversion.mergeGap': '此轨迹前有 {distance} 空隙',
+  'tours.conversion.mergeGapLarge':
+    '{from} 与 {to} 之间有 {distance} 的较长空隙。路线规划会用它找到的道路补上，可能绕很远的路。采用这条游览路线前，请在地图上检查这一段。',
+  'tours.conversion.mergeFull': '无法再添加轨迹：一条游览路线无法经过更多的控制点来规划。',
 };
 export default tours;

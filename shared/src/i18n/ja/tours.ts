@@ -1465,5 +1465,20 @@ const tours: TranslationStrings = {
   'tours.ski.drawStraight': '直線で描く',
   'tours.horse.routes.stale': '一覧は検索した表示範囲のものです。この範囲で再検索してください。',
   'tours.horse.dialog.adoptGapHint': '先に手動の区間でつなぐか、ライドの終点から始まる区間を選んでください。',
+  'tours.conversion.mergeTitle': 'ほかのトラックとまとめて計画',
+  'tours.conversion.mergeHint':
+    'この旅行のほかのインポート済みトラックを追加します。1つのツアーとして計画され、トラック間の隙間はルーターがつなぎます。',
+  'tours.conversion.mergeAddTrack': '{name}を追加',
+  'tours.conversion.mergeUp': 'トラックを上へ移動',
+  'tours.conversion.mergeDown': 'トラックを下へ移動',
+  'tours.conversion.mergeRemove': 'トラックを外す',
+  'tours.conversion.mergePieces': 'トラック',
+  'tours.conversion.mergeGaps': 'つないだ隙間',
+  'tours.conversion.adoptHintMerged':
+    'すべてのトラックを通る新しいツアーを計画します。インポートしたものはそのまま残ります。',
+  'tours.conversion.mergeGap': 'このトラックの前に {distance} の隙間',
+  'tours.conversion.mergeGapLarge':
+    '{from} と {to} の間に {distance} の長い隙間があります。ルーターは見つかった道で埋めるため、大きな遠回りになることがあります。ツアーを採用する前に、その区間を地図で確認してください。',
+  'tours.conversion.mergeFull': 'これ以上トラックを追加できません。1つのツアーはこれ以上の制御点では計画できません。',
 };
 export default tours;

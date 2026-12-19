@@ -1392,5 +1392,19 @@ const tours: TranslationStrings = {
   'tours.ski.drawStraight': '畫直線',
   'tours.horse.routes.stale': '清單顯示的是你搜尋過的檢視。請在目前檢視重新搜尋。',
   'tours.horse.dialog.adoptGapHint': '請先用手動路段連接空隙，或選擇從你的路線終點開始的路段。',
+  'tours.conversion.mergeTitle': '與其他軌跡一起規劃',
+  'tours.conversion.mergeHint':
+    '加入這趟旅程中其他已匯入的軌跡。它們會規劃成同一個遊程，軌跡之間的空隙由路線規劃自動補上。',
+  'tours.conversion.mergeAddTrack': '加入 {name}',
+  'tours.conversion.mergeUp': '上移軌跡',
+  'tours.conversion.mergeDown': '下移軌跡',
+  'tours.conversion.mergeRemove': '移除軌跡',
+  'tours.conversion.mergePieces': '軌跡',
+  'tours.conversion.mergeGaps': '已補上的空隙',
+  'tours.conversion.adoptHintMerged': '規劃一個經過所有軌跡的新遊程；匯入的內容會保持原樣。',
+  'tours.conversion.mergeGap': '此軌跡前有 {distance} 空隙',
+  'tours.conversion.mergeGapLarge':
+    '{from} 與 {to} 之間有 {distance} 的較長空隙。路線規劃會用它找到的道路補上，可能繞很遠的路。採用這個遊程前，請在地圖上檢查這一段。',
+  'tours.conversion.mergeFull': '無法再加入軌跡：一個遊程無法經過更多控制點來規劃。',
 };
 export default tours;

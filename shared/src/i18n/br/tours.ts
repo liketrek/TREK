@@ -1530,5 +1530,21 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'A lista mostra a vista que procurou. Procure de novo nesta.',
   'tours.horse.dialog.adoptGapHint':
     'Una primeiro a lacuna com uma seção manual, ou escolha uma seção que comece onde seu passeio termina.',
+  'tours.conversion.mergeTitle': 'Planejar junto com outros traçados',
+  'tours.conversion.mergeHint':
+    'Adicione mais traçados importados desta viagem. Eles são planejados como um único passeio, e o roteador fecha as lacunas entre eles.',
+  'tours.conversion.mergeAddTrack': 'Adicionar {name}',
+  'tours.conversion.mergeUp': 'Mover traçado para cima',
+  'tours.conversion.mergeDown': 'Mover traçado para baixo',
+  'tours.conversion.mergeRemove': 'Remover traçado',
+  'tours.conversion.mergePieces': 'Traçados',
+  'tours.conversion.mergeGaps': 'Lacunas fechadas',
+  'tours.conversion.adoptHintMerged':
+    'Planeja um novo passeio por todos os traçados; as importações continuam como estão.',
+  'tours.conversion.mergeGap': 'Lacuna de {distance} antes deste traçado',
+  'tours.conversion.mergeGapLarge':
+    'Lacuna longa de {distance} entre {from} e {to}. O roteador a preenche pelos caminhos que encontrar, o que pode ser um grande desvio. Confira esse trecho no mapa antes de adotar o passeio.',
+  'tours.conversion.mergeFull':
+    'Não cabem mais traçados: um passeio não pode ser planejado com mais pontos de controle.',
 };
 export default tours;

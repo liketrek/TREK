@@ -1517,5 +1517,19 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Seznam ukazuje výřez, který jste prohledali. Hledejte znovu v tomto.',
   'tours.horse.dialog.adoptGapHint':
     'Nejdřív překlenete mezeru ručním úsekem, nebo vyberte úsek, který začíná tam, kde vaše jízda končí.',
+  'tours.conversion.mergeTitle': 'Naplánovat spolu s dalšími stopami',
+  'tours.conversion.mergeHint':
+    'Přidejte další importované stopy z této cesty. Naplánují se jako jeden výlet a router propojí mezery mezi nimi.',
+  'tours.conversion.mergeAddTrack': 'Přidat {name}',
+  'tours.conversion.mergeUp': 'Posunout stopu nahoru',
+  'tours.conversion.mergeDown': 'Posunout stopu dolů',
+  'tours.conversion.mergeRemove': 'Odebrat stopu',
+  'tours.conversion.mergePieces': 'Stopy',
+  'tours.conversion.mergeGaps': 'Propojené mezery',
+  'tours.conversion.adoptHintMerged': 'Naplánuje nový výlet přes všechny stopy; importy zůstanou beze změny.',
+  'tours.conversion.mergeGap': 'Mezera {distance} před touto stopou',
+  'tours.conversion.mergeGapLarge':
+    'Dlouhá mezera {distance} mezi {from} a {to}. Router ji vyplní cestami, které najde, a to může být dlouhá objížďka. Než výlet převezmete, zkontrolujte tento úsek na mapě.',
+  'tours.conversion.mergeFull': 'Další stopy se nevejdou: výlet nelze naplánovat přes více kontrolních bodů.',
 };
 export default tours;

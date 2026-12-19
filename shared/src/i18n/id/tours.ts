@@ -1507,5 +1507,20 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Daftar menampilkan tampilan yang Anda cari. Cari lagi untuk tampilan ini.',
   'tours.horse.dialog.adoptGapHint':
     'Sambungkan celah dengan bagian manual terlebih dahulu, atau pilih bagian yang dimulai di tempat perjalanan Anda berakhir.',
+  'tours.conversion.mergeTitle': 'Rencanakan bersama jejak lain',
+  'tours.conversion.mergeHint':
+    'Tambahkan jejak impor lain dari perjalanan ini. Semuanya direncanakan sebagai satu tur, dan router menutup celah di antaranya.',
+  'tours.conversion.mergeAddTrack': 'Tambahkan {name}',
+  'tours.conversion.mergeUp': 'Pindahkan jejak ke atas',
+  'tours.conversion.mergeDown': 'Pindahkan jejak ke bawah',
+  'tours.conversion.mergeRemove': 'Hapus jejak',
+  'tours.conversion.mergePieces': 'Jejak',
+  'tours.conversion.mergeGaps': 'Celah yang ditutup',
+  'tours.conversion.adoptHintMerged': 'Merencanakan tur baru melalui semua jejak; impor tetap seperti semula.',
+  'tours.conversion.mergeGap': 'Celah {distance} sebelum jejak ini',
+  'tours.conversion.mergeGapLarge':
+    'Celah panjang {distance} antara {from} dan {to}. Router mengisinya lewat jalan apa pun yang ditemukannya, yang bisa berupa jalan memutar yang jauh. Periksa bagian itu di peta sebelum Anda mengambil tur ini.',
+  'tours.conversion.mergeFull':
+    'Tidak ada jejak lagi yang muat: satu tur tidak dapat direncanakan melalui lebih banyak titik kontrol.',
 };
 export default tours;

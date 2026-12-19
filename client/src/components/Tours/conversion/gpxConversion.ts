@@ -15,6 +15,9 @@ export interface TrackPoint {
   lng: number;
 }
 
+/** The most control points one import is planned through, its start and end included. */
+export const CONTROL_POINTS_MAX = 25;
+
 export interface ControlPointOptions {
   /** The most control points to keep, start and end included. */
   maxPoints?: number;
@@ -135,7 +138,7 @@ function spaceOut(kept: number[], along: readonly number[], minSpacingM: number)
  * until the points fit `maxPoints`. A track with fewer than two points has none.
  */
 export function deriveControlPoints(track: readonly TrackPoint[], options: ControlPointOptions = {}): TrackPoint[] {
-  const { maxPoints = 25, maxGapM = 2_500, minSpacingM = 150 } = options;
+  const { maxPoints = CONTROL_POINTS_MAX, maxGapM = 2_500, minSpacingM = 150 } = options;
   if (track.length < 2) return [];
   const project = projector(track);
   const xy = track.map(project);

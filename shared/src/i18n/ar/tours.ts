@@ -1565,5 +1565,18 @@ const tours: TranslationStrings = {
   'tours.ski.drawStraight': 'ارسم خطًا مستقيمًا',
   'tours.horse.routes.stale': 'تعرض القائمة المنطقة التي بحثت فيها. ابحث مجددًا في هذه المنطقة.',
   'tours.horse.dialog.adoptGapHint': 'صِل الفجوة أولًا بمقطع يدوي، أو اختر مقطعًا يبدأ حيث تنتهي رحلتك.',
+  'tours.conversion.mergeTitle': 'التخطيط مع مسارات أخرى',
+  'tours.conversion.mergeHint': 'أضف مسارات مستوردة أخرى من هذه الرحلة. تُخطَّط كجولة واحدة، ويسدّ الموجّه الفجوات بينها.',
+  'tours.conversion.mergeAddTrack': 'إضافة {name}',
+  'tours.conversion.mergeUp': 'نقل المسار لأعلى',
+  'tours.conversion.mergeDown': 'نقل المسار لأسفل',
+  'tours.conversion.mergeRemove': 'إزالة المسار',
+  'tours.conversion.mergePieces': 'المسارات',
+  'tours.conversion.mergeGaps': 'الفجوات المسدودة',
+  'tours.conversion.adoptHintMerged': 'يخطط جولة جديدة عبر كل المسارات؛ تبقى الاستيرادات كما هي.',
+  'tours.conversion.mergeGap': 'فجوة {distance} قبل هذا المسار',
+  'tours.conversion.mergeGapLarge':
+    'فجوة طويلة {distance} بين {from} و{to}. يسدّها الموجّه بالطرق التي يجدها، وقد يكون ذلك التفافًا طويلًا. تحقّق من هذا الجزء على الخريطة قبل اعتماد الجولة.',
+  'tours.conversion.mergeFull': 'لا تتسع مسارات أخرى: لا يمكن تخطيط جولة واحدة عبر نقاط تحكم أكثر.',
 };
 export default tours;

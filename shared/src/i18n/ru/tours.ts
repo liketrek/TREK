@@ -1583,5 +1583,20 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Список показывает область, в которой вы искали. Повторите поиск для текущей.',
   'tours.horse.dialog.adoptGapHint':
     'Сначала соедините разрыв участком, нарисованным вручную, или выберите участок, который начинается там, где заканчивается ваш маршрут.',
+  'tours.conversion.mergeTitle': 'Спланировать вместе с другими треками',
+  'tours.conversion.mergeHint':
+    'Добавьте другие импортированные треки этой поездки. Они планируются как один тур, а маршрутизатор закрывает разрывы между ними.',
+  'tours.conversion.mergeAddTrack': 'Добавить {name}',
+  'tours.conversion.mergeUp': 'Переместить трек выше',
+  'tours.conversion.mergeDown': 'Переместить трек ниже',
+  'tours.conversion.mergeRemove': 'Убрать трек',
+  'tours.conversion.mergePieces': 'Треки',
+  'tours.conversion.mergeGaps': 'Закрытые разрывы',
+  'tours.conversion.adoptHintMerged': 'Планирует новый тур через все треки; импорты остаются без изменений.',
+  'tours.conversion.mergeGap': 'Разрыв {distance} перед этим треком',
+  'tours.conversion.mergeGapLarge':
+    'Длинный разрыв {distance} между {from} и {to}. Маршрутизатор закрывает его по тем дорогам, которые найдёт, и это может быть большой крюк. Проверьте этот участок на карте, прежде чем принять тур.',
+  'tours.conversion.mergeFull':
+    'Больше треков не поместится: тур нельзя спланировать через большее число контрольных точек.',
 };
 export default tours;

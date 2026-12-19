@@ -1563,5 +1563,20 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Η λίστα δείχνει την προβολή που αναζητήσατε. Αναζητήστε ξανά για αυτήν.',
   'tours.horse.dialog.adoptGapHint':
     'Συνδέστε πρώτα το κενό με ένα χειροκίνητο τμήμα ή επιλέξτε τμήμα που ξεκινά εκεί όπου τελειώνει η διαδρομή σας.',
+  'tours.conversion.mergeTitle': 'Σχεδιασμός μαζί με άλλα ίχνη',
+  'tours.conversion.mergeHint':
+    'Προσθέστε κι άλλα εισαγόμενα ίχνη αυτού του ταξιδιού. Σχεδιάζονται ως μία εκδρομή και η δρομολόγηση κλείνει τα κενά ανάμεσά τους.',
+  'tours.conversion.mergeAddTrack': 'Προσθήκη {name}',
+  'tours.conversion.mergeUp': 'Μετακίνηση ίχνους πάνω',
+  'tours.conversion.mergeDown': 'Μετακίνηση ίχνους κάτω',
+  'tours.conversion.mergeRemove': 'Αφαίρεση ίχνους',
+  'tours.conversion.mergePieces': 'Ίχνη',
+  'tours.conversion.mergeGaps': 'Κενά που έκλεισαν',
+  'tours.conversion.adoptHintMerged': 'Σχεδιάζει μια νέα εκδρομή μέσα από όλα τα ίχνη· οι εισαγωγές μένουν ως έχουν.',
+  'tours.conversion.mergeGap': 'Κενό {distance} πριν από αυτό το ίχνος',
+  'tours.conversion.mergeGapLarge':
+    'Μεγάλο κενό {distance} ανάμεσα σε {from} και {to}. Η δρομολόγηση το καλύπτει από όποιους δρόμους βρει, κάτι που μπορεί να σημαίνει μεγάλη παράκαμψη. Ελέγξτε αυτό το τμήμα στον χάρτη πριν υιοθετήσετε την εκδρομή.',
+  'tours.conversion.mergeFull':
+    'Δεν χωρούν άλλα ίχνη: μια εκδρομή δεν μπορεί να σχεδιαστεί μέσα από περισσότερα σημεία ελέγχου.',
 };
 export default tours;

@@ -1496,5 +1496,19 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'The list shows the view you searched. Search again for this one.',
   'tours.horse.dialog.adoptGapHint':
     'Join the gap with a manual section first, or pick a section that starts where your ride ends.',
+  'tours.conversion.mergeTitle': 'Plan together with other tracks',
+  'tours.conversion.mergeHint':
+    'Add more imported tracks of this trip. They are planned as one tour, and the router closes the gaps between them.',
+  'tours.conversion.mergeAddTrack': 'Add {name}',
+  'tours.conversion.mergeUp': 'Move track up',
+  'tours.conversion.mergeDown': 'Move track down',
+  'tours.conversion.mergeRemove': 'Remove track',
+  'tours.conversion.mergePieces': 'Tracks',
+  'tours.conversion.mergeGaps': 'Gaps closed',
+  'tours.conversion.adoptHintMerged': 'Plans a new tour through all the tracks; the imports stay as they are.',
+  'tours.conversion.mergeGap': '{distance} gap before this track',
+  'tours.conversion.mergeGapLarge':
+    'Long gap of {distance} between {from} and {to}. The router fills it on whatever ways it finds, which can be a long detour. Check that stretch on the map before you adopt the tour.',
+  'tours.conversion.mergeFull': 'No more tracks fit: one tour cannot be planned through more control points.',
 };
 export default tours;

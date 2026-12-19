@@ -1528,5 +1528,20 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La lista muestra la vista que buscaste. Busca de nuevo en esta.',
   'tours.horse.dialog.adoptGapHint':
     'Une primero el tramo con una sección manual, o elige una sección que empiece donde termina tu ruta.',
+  'tours.conversion.mergeTitle': 'Planificar junto con otros tracks',
+  'tours.conversion.mergeHint':
+    'Añade más tracks importados de este viaje. Se planifican como una sola excursión y el enrutador cierra los huecos entre ellos.',
+  'tours.conversion.mergeAddTrack': 'Añadir {name}',
+  'tours.conversion.mergeUp': 'Subir track',
+  'tours.conversion.mergeDown': 'Bajar track',
+  'tours.conversion.mergeRemove': 'Quitar track',
+  'tours.conversion.mergePieces': 'Tracks', // same-as-en
+  'tours.conversion.mergeGaps': 'Huecos cerrados',
+  'tours.conversion.adoptHintMerged':
+    'Planifica una excursión nueva por todos los tracks; las importaciones se quedan como están.',
+  'tours.conversion.mergeGap': 'Hueco de {distance} antes de este track',
+  'tours.conversion.mergeGapLarge':
+    'Hueco largo de {distance} entre {from} y {to}. El enrutador lo rellena por los caminos que encuentre, lo que puede suponer un gran rodeo. Revisa ese tramo en el mapa antes de adoptar la excursión.',
+  'tours.conversion.mergeFull': 'No caben más tracks: una excursión no se puede planificar con más puntos de control.',
 };
 export default tours;

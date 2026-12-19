@@ -1533,5 +1533,20 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La llista mostra la vista que has cercat. Torna a cercar en aquesta.',
   'tours.horse.dialog.adoptGapHint':
     'Uneix primer el tram amb una secció manual, o tria una secció que comenci on acaba la teva ruta.',
+  'tours.conversion.mergeTitle': 'Planifica juntament amb altres traces',
+  'tours.conversion.mergeHint':
+    "Afegeix més traces importades d'aquest viatge. Es planifiquen com una sola excursió i l'enrutador tanca els buits entre elles.",
+  'tours.conversion.mergeAddTrack': 'Afegeix {name}',
+  'tours.conversion.mergeUp': 'Mou la traça amunt',
+  'tours.conversion.mergeDown': 'Mou la traça avall',
+  'tours.conversion.mergeRemove': 'Treu la traça',
+  'tours.conversion.mergePieces': 'Traces',
+  'tours.conversion.mergeGaps': 'Buits tancats',
+  'tours.conversion.adoptHintMerged':
+    'Planifica una excursió nova per totes les traces; les importacions es queden tal com són.',
+  'tours.conversion.mergeGap': 'Buit de {distance} abans d’aquesta traça',
+  'tours.conversion.mergeGapLarge':
+    "Buit llarg de {distance} entre {from} i {to}. L'enrutador l'omple pels camins que troba, i això pot ser una gran volta. Revisa aquest tram al mapa abans d'adoptar l'excursió.",
+  'tours.conversion.mergeFull': 'No hi caben més traces: una excursió no es pot planificar amb més punts de control.',
 };
 export default tours;

@@ -1502,5 +1502,19 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Listan visar vyn du sökte i. Sök igen för den här.',
   'tours.horse.dialog.adoptGapHint':
     'Överbrygga först glappet med en manuell sträcka, eller välj en sträcka som börjar där din ritt slutar.',
+  'tours.conversion.mergeTitle': 'Planera tillsammans med andra spår',
+  'tours.conversion.mergeHint':
+    'Lägg till fler importerade spår från den här resan. De planeras som en tur och routern stänger luckorna mellan dem.',
+  'tours.conversion.mergeAddTrack': 'Lägg till {name}',
+  'tours.conversion.mergeUp': 'Flytta spåret uppåt',
+  'tours.conversion.mergeDown': 'Flytta spåret nedåt',
+  'tours.conversion.mergeRemove': 'Ta bort spåret',
+  'tours.conversion.mergePieces': 'Spår',
+  'tours.conversion.mergeGaps': 'Stängda luckor',
+  'tours.conversion.adoptHintMerged': 'Planerar en ny tur genom alla spår; importerna förblir som de är.',
+  'tours.conversion.mergeGap': 'Lucka på {distance} före det här spåret',
+  'tours.conversion.mergeGapLarge':
+    'Lång lucka på {distance} mellan {from} och {to}. Routern fyller den med de vägar den hittar, vilket kan bli en lång omväg. Kontrollera den sträckan på kartan innan du tar över turen.',
+  'tours.conversion.mergeFull': 'Inga fler spår får plats: en tur kan inte planeras genom fler kontrollpunkter.',
 };
 export default tours;
