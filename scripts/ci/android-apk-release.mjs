@@ -3,21 +3,15 @@
 //
 // native-release.yml uploads each Android build to Google Play, which signs it
 // with the app signing key only Google holds. Google Play also builds a
-// universal APK of that bundle, signed with the same key. This script fetches
-// that APK, so the copy published in liketrek/trek-android carries the very
-// signature of the Play install: a phone can move between the two without
-// uninstalling, and Play Billing and push work in it wherever Google Play
-// services do.
+// universal APK of that bundle, signed with the same key. android-apk.yml
+// fetches that APK of the build Google Play distributes in production, so the
+// copy published in liketrek/trek-android is the very version and signature of
+// the Play install: a phone can move between the two without uninstalling, and
+// Play Billing and push work in it wherever Google Play services do.
 //
-//   guard <features.controller.ts of the latest server release>
-//     Whether this build may go out now. The app refuses a server older than
-//     its MIN_NATIVE_API (client/src/native/serverAddress.ts), and a build can
-//     be cut from dev before the server it needs is released. It may go out
-//     once the latest server release answers a nativeApi at least that high
-//     (its server/src/nest/health/features.controller.ts, which the workflow
-//     writes out with git show). Only a release tag goes out (vX.Y.Z, pushed):
-//     a prerelease tag or a run started by hand is a testing build. Prints
-//     publish=true or publish=false, for $GITHUB_OUTPUT.
+//   production <service account json> <package>
+//     The newest version code Google Play rolls out on the production track.
+//     Prints code=<n>, for $GITHUB_OUTPUT.
 //
 //   download <service account json> <package> <version code> <out.apk>
 //     Asks the Play Developer API for the universal APK of that version code,
@@ -28,52 +22,24 @@ import { createSign } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const APP_MIN_FILE = 'client/src/native/serverAddress.ts';
-const SERVER_API_FILE = 'server/src/nest/health/features.controller.ts';
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications';
 const REQUEST_TIMEOUT_MS = 30_000;
 const APK_TIMEOUT_MS = 5 * 60_000;
 const WAIT_STEPS_MS = [15_000, 30_000, 60_000, 120_000, 240_000];
 const MAX_APK_BYTES = 400 * 1024 * 1024;
 
-/** The app's MIN_NATIVE_API in the source of serverAddress.ts; throws when it cannot be read. */
-export function appMinimumApi(source) {
-  const found = /\bconst MIN_NATIVE_API = (\d+);/.exec(source);
-  if (!found) throw new Error(`MIN_NATIVE_API not found in ${APP_MIN_FILE}`);
-  return Number(found[1]);
-}
-
-/** The nativeApi the server answers in the source of features.controller.ts; throws when it cannot be read. */
-export function serverApi(source) {
-  const found = /\bnativeApi: (\d+),/.exec(source);
-  if (!found) throw new Error(`nativeApi not found in ${SERVER_API_FILE}`);
-  return Number(found[1]);
-}
-
-/** Whether a build that needs `appMinimum` may go out while the newest server release answers `released`. */
-export function mayPublish(appMinimum, released) {
-  return released >= appMinimum;
-}
-
 /**
- * Whether the run builds a release tag: pushed, or started by hand on that tag
- * to publish an APK held back at the release. Never a prerelease tag or a branch.
+ * The newest version code a tracks.get answer rolls out to users: a completed
+ * release or a staged rollout in progress. Drafts and halted releases reach no
+ * one. Null when the track holds nothing live.
  */
-export function isReleaseRun(eventName, ref) {
-  return ['push', 'workflow_dispatch'].includes(eventName) && /^refs\/tags\/v\d+\.\d+\.\d+$/.test(ref ?? '');
-}
-
-function guard(releasedFeatures) {
-  if (!isReleaseRun(process.env.GITHUB_EVENT_NAME, process.env.GITHUB_REF)) {
-    console.error(`${process.env.GITHUB_REF} is not a release tag: hold back`);
-    console.log('publish=false');
-    return;
-  }
-  const appMinimum = appMinimumApi(readFileSync(APP_MIN_FILE, 'utf8'));
-  const released = serverApi(readFileSync(releasedFeatures, 'utf8'));
-  const publish = mayPublish(appMinimum, released);
-  console.error(`the app needs native API ${appMinimum}, the latest release answers ${released}: ${publish ? 'publish' : 'hold back'}`);
-  console.log(`publish=${publish}`);
+export function newestLiveCode(track) {
+  const codes = (track?.releases ?? [])
+    .filter((release) => release?.status === 'completed' || release?.status === 'inProgress')
+    .flatMap((release) => release.versionCodes ?? [])
+    .map(Number)
+    .filter((code) => Number.isInteger(code) && code > 0);
+  return codes.length > 0 ? Math.max(...codes) : null;
 }
 
 const b64url = (value) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
@@ -149,12 +115,33 @@ async function download(accountFile, pkg, versionCode, out) {
   console.error(`wrote ${out} (${apk.length} bytes)`);
 }
 
+async function production(accountFile, pkg) {
+  if (!/^[\w.]+$/.test(pkg)) throw new Error('package malformed');
+  const token = await accessToken(JSON.parse(readFileSync(accountFile, 'utf8')));
+  const headers = { authorization: `Bearer ${token}` };
+  // Tracks are read through an edit; it is opened only to read and deleted again.
+  const opened = await fetch(`${API}/${pkg}/edits`, { method: 'POST', headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  const edit = await opened.json();
+  if (!opened.ok || typeof edit.id !== 'string') throw new Error(`edits.insert: HTTP ${opened.status} ${edit.error?.message ?? ''}`);
+  const editUrl = `${API}/${pkg}/edits/${encodeURIComponent(edit.id)}`;
+  try {
+    const response = await fetch(`${editUrl}/tracks/production`, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const track = await response.json();
+    if (!response.ok) throw new Error(`edits.tracks.get: HTTP ${response.status} ${track.error?.message ?? ''}`);
+    const code = newestLiveCode(track);
+    if (code === null) throw new Error('the production track rolls out no build');
+    console.log(`code=${code}`);
+  } finally {
+    await fetch(editUrl, { method: 'DELETE', headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }).catch(() => undefined);
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
   try {
-    if (command === 'guard' && args.length === 1) guard(args[0]);
+    if (command === 'production' && args.length === 2) await production(...args);
     else if (command === 'download' && args.length === 4) await download(...args);
-    else throw new Error('usage: android-apk-release.mjs guard <features.controller.ts> | download <account.json> <package> <code> <out.apk>');
+    else throw new Error('usage: android-apk-release.mjs production <account.json> <package> | download <account.json> <package> <code> <out.apk>');
   } catch (err) {
     console.error(`::error::${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);

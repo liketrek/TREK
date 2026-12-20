@@ -1,0 +1,123 @@
+name: Android APK
+
+# Publishes the Android app outside Google Play: the universal APK of the build
+# Google Play rolls out in production, signed with the Play app signing key, as
+# a release of liketrek/trek-android for Obtainium (wiki/Native-Apps.md). The
+# copy there is then always the version Play users get.
+#
+# Runs when a TREK release is published and by hand after a build was promoted
+# to production in Play Console. A build already published is left alone, so a
+# run that finds nothing new changes nothing. The secrets live in the `store`
+# environment, which needs a reviewer's approval before the job starts.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Version code to publish (empty for the newest production build)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    if: github.repository == 'liketrek/TREK' && vars.NATIVE_RELEASE_ANDROID == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: store
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: The build Google Play rolls out
+        id: build
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$VERSION_CODE" ]; then
+            code="$VERSION_CODE"
+          else
+            printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+            code=$(node scripts/ci/android-apk-release.mjs production "$RUNNER_TEMP/play.json" com.liketrek.trek | sed -n 's/^code=//p')
+            rm -f "$RUNNER_TEMP/play.json"
+          fi
+          case "$code" in ''|*[!0-9]*) echo "::error::no version code"; exit 1;; esac
+          # native-release.yml numbers a build as its run number plus 1000; the
+          # version is the one client/package.json held at that run's commit.
+          sha=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/native-release.yml/runs?per_page=100" \
+            --jq ".workflow_runs[] | select(.run_number == $((code - 1000))) | .head_sha" | head -n1)
+          if [ -z "$sha" ]; then echo "::error::no native-release run built version code $code"; exit 1; fi
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/client/package.json?ref=$sha" --jq .content | base64 -d \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).version.split('-')[0]))")
+          echo "Google Play rolls out $version (build $code)"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/create-github-app-token@v3
+        id: apk-token
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: liketrek
+          repositories: trek-android
+
+      - name: Whether liketrek/trek-android has it already
+        id: published
+        env:
+          GH_TOKEN: ${{ steps.apk-token.outputs.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          BUILD: ${{ steps.build.outputs.code }}
+        run: |
+          notes=$(gh release view "v$VERSION" -R liketrek/trek-android --json body --jq .body 2>/dev/null || true)
+          case "$notes" in
+            *"(build $BUILD)"*) echo "v$VERSION build $BUILD is published already"; echo "done=true" >> "$GITHUB_OUTPUT";;
+            *) echo "done=false" >> "$GITHUB_OUTPUT";;
+          esac
+
+      - name: Universal APK from Google Play
+        if: steps.published.outputs.done != 'true'
+        env:
+          PLAY_APK_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_APK_SERVICE_ACCOUNT_JSON }}
+          APK: trek-${{ steps.build.outputs.version }}.apk
+        run: |
+          printf '%s' "$PLAY_APK_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-apk.json"
+          node scripts/ci/android-apk-release.mjs download "$RUNNER_TEMP/play-apk.json" com.liketrek.trek \
+            "${{ steps.build.outputs.code }}" "$RUNNER_TEMP/$APK"
+          rm -f "$RUNNER_TEMP/play-apk.json"
+          cd "$RUNNER_TEMP" && sha256sum "$APK" > "$APK.sha256"
+
+      # One release per app version: a newer build of the same version replaces
+      # its APK, so the release always holds what Google Play holds for it.
+      - name: Publish to liketrek/trek-android
+        if: steps.published.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ steps.apk-token.outputs.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          BUILD: ${{ steps.build.outputs.code }}
+        run: |
+          apk="$RUNNER_TEMP/trek-$VERSION.apk"
+          notes="TREK $VERSION for Android (build $BUILD): the build Google Play distributes, with the same signature. Connect it to your own TREK server; push and TREK Cloud need Google Play services. Changes: https://github.com/liketrek/TREK/releases"
+          if gh release view "v$VERSION" -R liketrek/trek-android > /dev/null 2>&1; then
+            gh release upload "v$VERSION" -R liketrek/trek-android --clobber "$apk" "$apk.sha256"
+            gh release edit "v$VERSION" -R liketrek/trek-android --notes "$notes"
+          else
+            gh release create "v$VERSION" -R liketrek/trek-android --title "TREK $VERSION" --notes "$notes" "$apk" "$apk.sha256"
+          fi
+
+      - name: Remove the service account files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play.json" "$RUNNER_TEMP/play-apk.json"
