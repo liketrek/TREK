@@ -5,6 +5,7 @@
  * progress, hand back a network, fail, die or are called off.
  */
 import {
+  importHeapMb,
   importRunner,
   InlineImportRunner,
   WorkerImportRunner,
@@ -169,5 +170,24 @@ describe('WorkerImportRunner', () => {
     const before = new AbortController();
     before.abort(new Error('already off'));
     await expect(runner.run(extract, 'x', () => undefined, before.signal)).rejects.toThrow('already off');
+  });
+});
+
+describe('the read thread heap', () => {
+  const MB = 1024 * 1024;
+  const GB = 1024 * MB;
+
+  it('PIMP-009: half the memory the container may use, at most 1536 MB', () => {
+    expect(importHeapMb(512 * MB, 16 * GB)).toBe(256);
+    expect(importHeapMb(1 * GB, 16 * GB)).toBe(512);
+    expect(importHeapMb(8 * GB, 16 * GB)).toBe(1536);
+  });
+
+  it('PIMP-010: with no container limit the machine memory counts instead', () => {
+    // 0 and undefined: no cgroup limit; above the machine: a cgroup without a limit.
+    for (const constrained of [0, undefined, 2 ** 62]) {
+      expect(importHeapMb(constrained, 1 * GB)).toBe(512);
+      expect(importHeapMb(constrained, 16 * GB)).toBe(1536);
+    }
   });
 });

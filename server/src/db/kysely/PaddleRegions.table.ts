@@ -17,4 +17,5 @@ export interface PaddleRegionsTable {
   error: InsertOptional<string | null>;
   created_at: InsertOptional<string | null>;
   origin: InsertOptional<string>;
+  import_attempts: InsertOptional<number>;
 }

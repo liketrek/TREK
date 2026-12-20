@@ -156,27 +156,52 @@ export class PaddleRegionsRepository extends TrekRepository<PaddleRegions> {
         | 'min_lng'
         | 'max_lat'
         | 'max_lng'
-      >
+      > & { import_attempts: number }
     >,
   ): Promise<void> {
     await this.db().updateTable('paddle_regions').set(patch).where('id', '=', id).execute();
+  }
+
+  /** Marks a region's read as started and counts the start, so a read that takes the server down is not run forever. */
+  async startImport(id: string): Promise<void> {
+    await this.db()
+      .updateTable('paddle_regions')
+      .set((eb) => ({
+        status: PaddleRegionsStatus.IMPORTING,
+        error: null,
+        import_attempts: eb('import_attempts', '+', 1),
+      }))
+      .where('id', '=', id)
+      .execute();
   }
 
   /** Queues every region that has data or a failed read again, for the monthly refresh; returns how many. */
   async queueReady(): Promise<number> {
     const result = await this.db()
       .updateTable('paddle_regions')
-      .set({ status: PaddleRegionsStatus.QUEUED, error: null })
+      .set({ status: PaddleRegionsStatus.QUEUED, error: null, import_attempts: 0 })
       .where('status', 'in', [PaddleRegionsStatus.READY, PaddleRegionsStatus.FAILED])
       .executeTakeFirst();
     return Number(result.numUpdatedRows ?? 0);
   }
 
-  /** A region left half read by a restart goes back to the queue. */
-  async requeueInterrupted(): Promise<void> {
+  /**
+   * A region left half read by a restart goes back to the queue once. One whose
+   * read was cut off twice, which is what a read that takes the server down
+   * looks like, fails with `failMessage` instead of running again on every boot.
+   */
+  async requeueInterrupted(failMessage: string): Promise<void> {
     await this.db()
       .updateTable('paddle_regions')
-      .set({ status: PaddleRegionsStatus.QUEUED })
+      .set((eb) => ({
+        status: eb
+          .case()
+          .when('import_attempts', '>=', 2)
+          .then(PaddleRegionsStatus.FAILED)
+          .else(PaddleRegionsStatus.QUEUED)
+          .end(),
+        error: eb.case().when('import_attempts', '>=', 2).then(failMessage).else(eb.ref('error')).end(),
+      }))
       .where('status', '=', PaddleRegionsStatus.IMPORTING)
       .execute();
   }

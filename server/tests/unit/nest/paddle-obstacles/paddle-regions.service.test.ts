@@ -16,6 +16,7 @@ import { GeofabrikClient, type GeofabrikRegion } from '../../../../src/nest/padd
 import { PaddleObstaclesModule } from '../../../../src/nest/paddle-obstacles/paddle-obstacles.module';
 import {
   CATALOG_UNAVAILABLE_MESSAGE,
+  INTERRUPTED_TWICE_MESSAGE,
   PaddleRegionsService,
   REGION_NOT_FOUND_MESSAGE,
   REGION_UNKNOWN_MESSAGE,
@@ -388,6 +389,38 @@ describe('PaddleRegionsService: restart and shutdown', () => {
 
     expect((await service.list())[0]?.status).toBe('ready');
     expect(await readdir(join(dir, 'paddle'))).toEqual([]);
+  });
+
+  it('PREG-020: a read cut off once is read again; one cut off twice fails instead of taking every boot down', async () => {
+    await service.add('oberpfalz');
+    await service.idle();
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({ import_attempts: 0 });
+
+    // One start that never finished: a restart, an update. The boot reads it again.
+    await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'importing', import_attempts: 1 });
+    await service.resumeAfterRestart();
+    await service.idle();
+    expect(download).toHaveBeenCalledTimes(2);
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'ready',
+      import_attempts: 0,
+    });
+
+    // Two starts that never finished: the read is what took the server down.
+    await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'importing', import_attempts: 2 });
+    await service.resumeAfterRestart();
+    await service.idle();
+    expect(download).toHaveBeenCalledTimes(2);
+    expect((await service.list())[0]).toMatchObject({ status: 'failed', error: INTERRUPTED_TWICE_MESSAGE });
+
+    // A retry starts the count again and reads it.
+    expect((await service.refresh('oberpfalz')).status).toBe('queued');
+    await service.idle();
+    expect(download).toHaveBeenCalledTimes(3);
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'ready',
+      import_attempts: 0,
+    });
   });
 
   it('PREG-017: a nested Geofabrik id reads into a file in the one folder', async () => {

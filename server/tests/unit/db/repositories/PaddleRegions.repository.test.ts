@@ -119,13 +119,38 @@ describe('PaddleRegionsRepository', () => {
   it('PADREGREPO-005: a cut read goes back to the queue; removing a region takes its objects', async () => {
     await add('oberpfalz');
     await regions.updateRegion('oberpfalz', { status: 'importing' });
-    await regions.requeueInterrupted();
+    await regions.requeueInterrupted('stopped twice');
     expect((await regions.findById('oberpfalz'))?.status).toBe('queued');
 
     await features.replaceRegion('oberpfalz', [feature('node/1', 49.5, 12.5)]);
     expect(await regions.deleteRegion('oberpfalz')).toBe(true);
     expect(await regions.deleteRegion('oberpfalz')).toBe(false);
     expect(await countRows(t, PaddleFeatures)).toBe(0);
+  });
+});
+
+describe('PaddleRegionsRepository: reads that take the server down', () => {
+  it('PADREGREPO-011: a start is counted; a boot queues a read cut once again and fails one cut twice', async () => {
+    await add('once');
+    await add('twice');
+    await regions.startImport('once');
+    await regions.startImport('twice');
+    await regions.startImport('twice');
+    expect(await findRow(t, PaddleRegions, { id: 'twice' })).toMatchObject({ status: 'importing', import_attempts: 2 });
+
+    await regions.requeueInterrupted('The server stopped twice during this import');
+    expect(await findRows(t, PaddleRegions, {}, { id: 'asc' })).toMatchObject([
+      { id: 'once', status: 'queued', error: null, import_attempts: 1 },
+      { id: 'twice', status: 'failed', error: 'The server stopped twice during this import', import_attempts: 2 },
+    ]);
+  });
+
+  it('PADREGREPO-012: the monthly refresh starts the count again, so an old count cannot fail a later refresh', async () => {
+    await add('bayern');
+    await regions.startImport('bayern');
+    await regions.updateRegion('bayern', { status: 'failed', error: 'kaput' });
+    expect(await regions.queueReady()).toBe(1);
+    expect(await findRow(t, PaddleRegions, { id: 'bayern' })).toMatchObject({ status: 'queued', import_attempts: 0 });
   });
 });
 

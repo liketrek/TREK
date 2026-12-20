@@ -30,6 +30,7 @@ const CATALOG_LIMIT = 25;
 export const REGION_UNKNOWN_MESSAGE = 'Geofabrik has no extract by that id';
 export const CATALOG_UNAVAILABLE_MESSAGE = 'The list of regions cannot be fetched right now';
 export const REGION_NOT_FOUND_MESSAGE = 'Region not found';
+export const INTERRUPTED_TWICE_MESSAGE = 'The server stopped twice during this import; a smaller region may fit.';
 const REMOVED_WHILE_READ = 'removed while it was read; nothing kept';
 const STOPPED_AT_SHUTDOWN = 'stopped by the shutdown; read again on the next start';
 
@@ -172,7 +173,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
         },
         origin,
       );
-      await this.regions.updateRegion(id, { status: 'queued', error: null });
+      await this.regions.updateRegion(id, { status: 'queued', error: null, import_attempts: 0 });
     });
     this.kick();
     const row = await this.regions.findById(id);
@@ -185,7 +186,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
     const row = await this.regions.findById(id);
     if (!row) throw new DomainError(404, REGION_NOT_FOUND_MESSAGE);
     if (row.status === 'queued' || row.status === 'importing') return toRegion(row, this.progressOf(id));
-    await this.regions.updateRegion(id, { status: 'queued', error: null });
+    await this.regions.updateRegion(id, { status: 'queued', error: null, import_attempts: 0 });
     this.kick();
     return toRegion({ ...row, status: 'queued', error: null });
   }
@@ -214,7 +215,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
    * was reading is cleared away, and the queue starts.
    */
   async resumeAfterRestart(): Promise<void> {
-    await this.regions.requeueInterrupted();
+    await this.regions.requeueInterrupted(INTERRUPTED_TWICE_MESSAGE);
     await rm(this.downloadDir(), { recursive: true, force: true });
     this.kick();
   }
@@ -290,7 +291,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
 
   /** @txIndependent the download and the read sit between the status writes; only the swap of rows is one transaction. */
   private async importRegion(region: PaddleRegionRow): Promise<void> {
-    await this.regions.updateRegion(region.id, { status: 'importing', error: null });
+    await this.regions.startImport(region.id);
     const abort = new AbortController();
     const current = { id: region.id, abort, progress: { phase: 'download', fraction: null } as ReadProgress };
     this.current = current;
@@ -327,6 +328,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
           source_timestamp: timestamp === null ? null : new Date(timestamp * 1000).toISOString(),
           imported_at: dbNow(),
           error: null,
+          import_attempts: 0,
           // Without a boundary the region covers what its objects span, so the map can still tell it is covered.
           ...(known.boundary ? {} : extentOf(features)),
         });

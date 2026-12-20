@@ -1,6 +1,7 @@
 import { type ImportOutcome, type ImportPhase, importExtract } from './paddle-import';
 
 import { existsSync } from 'node:fs';
+import { totalmem } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 
@@ -16,8 +17,27 @@ export interface ImportRunner {
 
 export const PADDLE_IMPORT_RUNNER = Symbol('PADDLE_IMPORT_RUNNER');
 
-/** The thread's heap: a large region's read builds its network in this much, and fails cleanly when it does not fit. */
-const IMPORT_HEAP_MB = 1536;
+/** The most heap a read gets: a large region builds its network in this much. */
+const IMPORT_HEAP_MAX_MB = 1536;
+
+/**
+ * The read thread's heap: 1536 MB, or half the memory the process may use
+ * when that is less. A fixed 1536 MB only keeps an oversized read inside its
+ * thread where the host has that much to spare; on a 512 MB-1 GB host the
+ * kernel or the container limit killed the whole server first. With the heap
+ * sized to the host, such a read runs out of heap in its thread and fails.
+ *
+ * `constrainedMemory()` is the cgroup limit. 0, undefined, or a value above the
+ * machine's memory (a cgroup without a limit) mean there is none, and the
+ * machine's memory counts instead.
+ */
+export function importHeapMb(
+  constrained: number | undefined = process.constrainedMemory?.(),
+  total: number = totalmem(),
+): number {
+  const limit = constrained && constrained > 0 && constrained <= total ? constrained : total;
+  return Math.min(IMPORT_HEAP_MAX_MB, Math.floor(limit / 2 / 1024 / 1024));
+}
 
 export class InlineImportRunner implements ImportRunner {
   async run(
@@ -54,7 +74,7 @@ export class WorkerImportRunner implements ImportRunner {
     const worker = new Worker(this.entry, {
       workerData: { path, regionId },
       execArgv,
-      resourceLimits: { maxOldGenerationSizeMb: IMPORT_HEAP_MB },
+      resourceLimits: { maxOldGenerationSizeMb: importHeapMb() },
     });
     return await new Promise<ImportOutcome>((resolve, reject) => {
       let settled = false;
