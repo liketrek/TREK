@@ -179,6 +179,15 @@ describe('PlacesSidebar', () => {
     expect(onPlaceClick).toHaveBeenCalled();
   });
 
+  it('FE-COMP-PLACES-006b: clicking the place already selected picks it again, so the map goes back', async () => {
+    const user = userEvent.setup();
+    const onPlaceClick = vi.fn();
+    const place = buildPlace({ id: 42, name: 'Notre Dame' });
+    render(<PlacesSidebar {...defaultProps} places={[place]} selectedPlaceId={42} onPlaceClick={onPlaceClick} />);
+    await user.click(screen.getByText('Notre Dame'));
+    expect(onPlaceClick).toHaveBeenCalledWith(42);
+  });
+
   it('FE-COMP-PLACES-007: search filters places by name', async () => {
     const user = userEvent.setup();
     const places = [

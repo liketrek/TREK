@@ -15,6 +15,8 @@ interface SelectionCameraMap {
 interface SelectionCameraOptions<P extends MapTarget> {
   mapRef: { readonly current: SelectionCameraMap | null | undefined };
   selectedPlaceId: number | null;
+  /** Counts the traveller's picks: a pick of the same place still flies. */
+  selectionPick?: number;
   places: P[];
   dayPlaces: P[];
   selectedPlace: P | null;
@@ -36,6 +38,7 @@ interface SelectionCameraOptions<P extends MapTarget> {
 export function useSelectionCameraGL<P extends MapTarget>({
   mapRef,
   selectedPlaceId,
+  selectionPick = 0,
   places,
   dayPlaces,
   selectedPlace,
@@ -45,14 +48,14 @@ export function useSelectionCameraGL<P extends MapTarget>({
 }: SelectionCameraOptions<P>): void {
   /** The panel geometry the last move to the selection was measured against. */
   const movedWith = useRef(padding);
-  /** The selection (and 3D mode) the camera last flew for: only a change of it flies. */
+  /** The selection (pick count, id and 3D mode) the camera last flew for: only a change of it flies. */
   const flownFor = useRef<string | null>(null);
   const target = selectedPlaceTarget(selectedPlaceId, places, dayPlaces, selectedPlace);
   const lat = target?.lat ?? null;
   const lng = target?.lng ?? null;
 
   useEffect(() => {
-    const key = `${selectedPlaceId}:${enableMapbox3d}`;
+    const key = `${selectedPlaceId}:${selectionPick}:${enableMapbox3d}`;
     if (flownFor.current === key) return;
     flownFor.current = key;
     movedWith.current = padding;
@@ -69,7 +72,7 @@ export function useSelectionCameraGL<P extends MapTarget>({
     } catch {
       /* noop */
     }
-  }, [selectedPlaceId, enableMapbox3d, follow, lat, lng, mapRef, padding]);
+  }, [selectedPlaceId, selectionPick, enableMapbox3d, follow, lat, lng, mapRef, padding]);
 
   useEffect(() => {
     if (movedWith.current === padding) return;

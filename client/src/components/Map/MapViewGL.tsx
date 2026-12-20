@@ -370,7 +370,7 @@ export function MapViewGL({
   onToggleFollow,
   routeSegments = NO_ROUTE_SEGMENTS,
   selectedPlaceId = null,
-  selectedPlace = null,
+  selectedPlace = null, selectionPick = 0,
   hoverDisabled = false,
   onMarkerClick,
   onMapClick,
@@ -1917,7 +1917,7 @@ export function MapViewGL({
     if (followSelection && selectedPlaceId != null) pendingRouteFitRef.current = null
   }, [selectedPlaceId, followSelection])
   useSelectionCameraGL({
-    mapRef, selectedPlaceId, places, dayPlaces, selectedPlace,
+    mapRef, selectedPlaceId, selectionPick, places, dayPlaces, selectedPlace,
     follow: followSelection, padding: paddingOpts, enableMapbox3d,
   })
 

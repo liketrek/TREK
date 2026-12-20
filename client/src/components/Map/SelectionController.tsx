@@ -15,6 +15,8 @@ interface SelectionControllerProps {
   selectedPlaceId: number | null;
   dayPlaces: Place[];
   selectedPlace: Place | null;
+  /** Counts the traveller's picks: a pick of the same place still moves the camera. */
+  pick: number;
   paddingBox: ViewportPadding;
   revealSelectedPlace: () => void;
 }
@@ -29,12 +31,14 @@ export function SelectionController({
   selectedPlaceId,
   dayPlaces,
   selectedPlace,
+  pick,
   paddingBox,
   revealSelectedPlace,
 }: SelectionControllerProps) {
   const map = useMap();
   const frame = useLngFrame();
-  const prev = useRef<number | null>(null);
+  /** The selection (id and pick count) the camera last moved for. */
+  const prev = useRef<{ id: number | null; pick: number }>({ id: null, pick: 0 });
   /** The panel geometry the last pan was measured against. */
   const pannedWith = useRef(paddingBox);
   const target = selectedPlaceTarget(selectedPlaceId, places, dayPlaces, selectedPlace);
@@ -56,8 +60,8 @@ export function SelectionController({
   }, [map, follow, selectedPlaceId, revealSelectedPlace]);
 
   useEffect(() => {
-    const isNew = selectedPlaceId !== prev.current;
-    prev.current = selectedPlaceId;
+    const isNew = selectedPlaceId !== prev.current.id || pick !== prev.current.pick;
+    prev.current = { id: selectedPlaceId, pick };
     if (!isNew || !follow || !selectedPlaceId || lat == null || lng == null) return;
     pannedWith.current = paddingBox;
     const zoom = map.getZoom();
@@ -68,7 +72,7 @@ export function SelectionController({
     } else {
       map.panTo(center, { animate: true });
     }
-  }, [selectedPlaceId, follow, lat, lng, map, paddingBox]);
+  }, [selectedPlaceId, pick, follow, lat, lng, map, paddingBox]);
 
   // The place card only learns its height after it laid out, and grows again when its
   // details arrive. If it grew over the pin the selection placed, bring the pin back out;

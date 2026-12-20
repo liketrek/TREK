@@ -70,6 +70,11 @@ export interface MapViewProps {
   selectedPlaceId?: number | null;
   /** The selected place itself, for when no pin on this map stands for it. */
   selectedPlace?: Place | null;
+  /**
+   * Bumped on every pick of a place, so choosing the one already selected still
+   * moves the camera back to it. Without it a selection only moves on a new id.
+   */
+  selectionPick?: number;
   onMarkerClick?: (id: number) => void;
   hoverDisabled?: boolean;
   onMapClick?: (info: { latlng: { lat: number; lng: number } }) => void;

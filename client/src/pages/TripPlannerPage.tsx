@@ -120,7 +120,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
     handleDeleteTour, handleUpdateDayTitle, deleteDayQuestion, handleDeleteDay,
     clearDayId, clearDayTitle, handleClearDay, cancelClearDay, confirmClearDay, tourDayQuestion, answerTourDay,
     handleSaveReservation, handleSaveTransport, handleDeleteReservation,
-    selectedPlace, dayOrderMap, dayPlaces,
+    placePick, selectedPlace, dayOrderMap, dayPlaces,
     toursEnabled, toursMode, setToursMode, tours, toursLoading, tourDataReady, tourPlaceIds,
     invalidateTourPlaceIds, selectedTour,
     mapTileUrl, fontStyle, slowOpen, saveTrip, assistantMap,
@@ -263,7 +263,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
           <div className={activeTab === 'plan' ? undefined : 'invisible'} style={{ position: 'absolute', inset: 0 }}>
             <PlanMapStage
               tripId={tripId} trip={trip} can={can} days={days} places={places} reservations={reservations} isMobile={isMobile}
-              selectedDayId={selectedDayId} selectedPlaceId={selectedPlaceId} selectedPlace={selectedPlace} showDayDetail={showDayDetail} handleSelectDay={handleSelectDay}
+              selectedDayId={selectedDayId} selectedPlaceId={selectedPlaceId} placePick={placePick} selectedPlace={selectedPlace} showDayDetail={showDayDetail} handleSelectDay={handleSelectDay}
               mapPlaces={mapPlaces} dayPlaces={dayPlaces} dayOrderMap={dayOrderMap} mapTileUrl={mapTileUrl} fitKey={fitKey} mapLocked={mapLocked} toggleMapLocked={toggleMapLocked} mapFocusPoints={mapFocusPoints}
               route={route} routeWalking={routeWalking} routeSegments={routeSegments} routeVias={routeVias} transitRoutesShown={transitRoutesShown}
               handleMarkerClick={handleMarkerClick} handleMapClick={handleMapClick} handleMapContextMenu={handleMapContextMenu} handlePoiClick={handlePoiClick}

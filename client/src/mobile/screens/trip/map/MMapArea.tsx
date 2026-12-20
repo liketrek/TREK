@@ -427,6 +427,10 @@ export default function MMapArea({ planner, shell }: MMapAreaProps) {
         selectedDayId={planner.selectedDayId}
         routeSegments={onStage ? undefined : planner.overviewActive ? planner.tripOverview.segments : planner.routeSegments}
         selectedPlaceId={planner.selectedPlaceId}
+        selectionPick={planner.placePick}
+        // The same fallback the desktop map gets: a selected place the filters
+        // leave out of the pins is still somewhere to fly to.
+        selectedPlace={planner.selectedPlace}
         onMarkerClick={onStage ? openStagePin : planner.handleMarkerClick}
         // Tap on empty map = deselect, same contract as desktop.
         onMapClick={planner.handleMapClick}

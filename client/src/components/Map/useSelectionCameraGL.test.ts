@@ -25,11 +25,13 @@ function padding(inspectorHeight: number) {
 function setup(selectedPlaceId: number, follow = true) {
   const map = glMap();
   const mapRef = { current: map };
+  type Props = { selected: number; pad: ReturnType<typeof padding>; pick?: number };
   const view = renderHook(
-    ({ selected, pad }) =>
+    ({ selected, pad, pick = 1 }: Props) =>
       useSelectionCameraGL({
         mapRef,
         selectedPlaceId: selected,
+        selectionPick: pick,
         places: [low, high],
         dayPlaces: [],
         selectedPlace: null,
@@ -37,7 +39,7 @@ function setup(selectedPlaceId: number, follow = true) {
         padding: pad,
         enableMapbox3d: false,
       }),
-    { initialProps: { selected: selectedPlaceId, pad: padding(0) } }
+    { initialProps: { selected: selectedPlaceId, pad: padding(0), pick: 1 } as Props }
   );
   return { map, ...view };
 }
@@ -75,5 +77,18 @@ describe('useSelectionCameraGL', () => {
     rerender({ selected: 1, pad: padding(900) });
     expect(map.flyTo).not.toHaveBeenCalled();
     expect(map.easeTo).not.toHaveBeenCalled();
+  });
+
+  it('SELCAM-GL-006: a new pick of the place already selected flies back to it', () => {
+    const { map, rerender } = setup(1);
+    expect(map.flyTo).toHaveBeenCalledTimes(1);
+    rerender({ selected: 1, pad: padding(0), pick: 2 });
+    expect(map.flyTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('SELCAM-GL-007: the same pick seen twice does not fly again', () => {
+    const { map, rerender } = setup(1);
+    rerender({ selected: 1, pad: padding(0), pick: 1 });
+    expect(map.flyTo).toHaveBeenCalledTimes(1);
   });
 });

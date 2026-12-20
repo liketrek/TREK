@@ -1305,6 +1305,18 @@ describe('MapView selection panning (#921)', () => {
     }
   })
 
+  it('FE-COMP-MAPVIEW-093: picking the place already selected pans back to it', () => {
+    mapMock.panTo.mockClear()
+    const places = [buildMapPlace({ id: 8, lat: 48, lng: 2 })]
+    const { rerender } = render(<MapView places={places} selectedPlaceId={null} selectionPick={0} />)
+    rerender(<MapView places={places} selectedPlaceId={8} selectionPick={1} />)
+    expect(mapMock.panTo).toHaveBeenCalledTimes(1)
+
+    rerender(<MapView places={places} selectedPlaceId={8} selectionPick={2} />)
+    expect(mapMock.panTo).toHaveBeenCalledTimes(2)
+    expect(mapMock.panTo).toHaveBeenLastCalledWith([48, 2], { animate: true })
+  })
+
   describe('a place card that grows over the selected pin (#2991)', () => {
     const projectable = mapMock as unknown as Record<string, unknown>
     // The flat projection of the mock puts lat 0.7 / lng 0.5 at (500, 700) in a 1000x1200 map.

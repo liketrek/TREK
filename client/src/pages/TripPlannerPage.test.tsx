@@ -205,13 +205,16 @@ const mockPlaceSelectionState: { selectedPlaceId: number | null; selectedAssignm
 };
 const mockSetSelectedPlaceId = vi.fn();
 const mockSelectAssignment = vi.fn();
+const mockPickPlace = vi.fn();
 
 vi.mock('../hooks/usePlaceSelection', () => ({
   usePlaceSelection: () => ({
     selectedPlaceId: mockPlaceSelectionState.selectedPlaceId,
     selectedAssignmentId: mockPlaceSelectionState.selectedAssignmentId,
+    placePick: 0,
     setSelectedPlaceId: mockSetSelectedPlaceId,
     selectAssignment: mockSelectAssignment,
+    pickPlace: mockPickPlace,
   }),
 }));
 

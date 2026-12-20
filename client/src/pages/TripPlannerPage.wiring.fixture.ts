@@ -179,6 +179,7 @@ function layoutState(): HookState {
     resizeMaxLeft: 520,
     resizeMaxRight: 520,
     selectedPlaceId: null,
+    placePick: 0,
     selectedAssignmentId: null,
     setSelectedPlaceId: vi.fn(),
     selectAssignment: vi.fn(),

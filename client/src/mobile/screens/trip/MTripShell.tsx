@@ -375,7 +375,9 @@ export default function MTripShell({
     // BoundsController re-fits to include the polyline once OSRM resolves.
     if (next === 'map') {
       planner.autoShowRoute()
-      if (planner.selectedDayId != null) planner.handleSelectDay(planner.selectedDayId, false)
+      // A place picked from the places browser keeps the camera: entering the map
+      // to see it must not re-fit the day over the flight to the place.
+      if (planner.selectedDayId != null) planner.handleSelectDay(planner.selectedDayId, planner.selectedPlaceId != null)
       focusMapOnDay(planner.selectedDayId)
     } else {
       // Leaving the map: nothing is filtered while the timeline is up, so the next

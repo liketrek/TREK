@@ -53,7 +53,9 @@ export const MemoPlaceRow = React.memo(function MemoPlaceRow({
     } else if (isMobile) {
       setDayPickerPlace(place)
     } else {
-      onPlaceClick(isSelected ? null : place.id)
+      // Clicking the place already open picks it again so the map goes back to
+      // it; the card's close button and a click on the map clear the selection.
+      onPlaceClick(place.id)
     }
   }
   let tone = 'hover:bg-surface-hover'

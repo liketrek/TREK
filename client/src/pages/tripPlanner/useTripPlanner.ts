@@ -333,7 +333,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     leftHidden, rightHidden, toggleLeft, toggleRight, narrow: narrowPanels,
     startResizeLeft, startResizeRight, nudgeLeft, nudgeRight, resizing, resizeMin, resizeMaxLeft, resizeMaxRight,
   } = useResizablePanels()
-  const { selectedPlaceId, selectedAssignmentId, setSelectedPlaceId, selectAssignment } = usePlaceSelection()
+  const { selectedPlaceId, selectedAssignmentId, placePick, setSelectedPlaceId, selectAssignment, pickPlace } = usePlaceSelection()
   const [toursMode, setToursMode] = useState(false)
   const previousToursModeRef = useRef(false)
   const { tours, toursLoading, tourDataReady, tourPlaceIds, reloadTourPlaceIds, invalidateTourPlaceIds, upsertTour } = useTourPlaceIds(tripId, toursEnabled)
@@ -552,13 +552,12 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   })
 
   const handlePlaceClick = useCallback((placeId: number | null, assignmentId?: number | null) => {
-    if (assignmentId) {
-      selectAssignment(assignmentId, placeId)
-    } else {
-      setSelectedPlaceId(placeId)
-    }
+    // A pick, not a plain set: clicking the place already open must fly the map
+    // back to it, which a setter with an unchanged id would swallow.
+    if (placeId == null) setSelectedPlaceId(null)
+    else pickPlace(placeId, assignmentId ?? null)
     if (placeId) { if (showDayDetailRef.current) stashedDayDetailRef.current = showDayDetailRef.current; setDayDetail(null); setLeftCollapsed(false); setRightCollapsed(false) }
-  }, [selectAssignment, setSelectedPlaceId])
+  }, [pickPlace, setSelectedPlaceId])
 
   const handleMarkerClick = useCallback((placeId?: number) => {
     if (placeId === undefined) {
@@ -579,7 +578,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
       if (selectedAssignmentId === only.id) {
         setSelectedPlaceId(null)
       } else {
-        selectAssignment(only.id, placeId)
+        pickPlace(placeId, only.id)
       }
     } else {
       const currentIdx = matching.findIndex(a => a.id === selectedAssignmentId)
@@ -589,11 +588,11 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
         // click starts fresh at occurrence 0.
         setSelectedPlaceId(null)
       } else {
-        selectAssignment(matching[nextIdx].id, placeId)
+        pickPlace(placeId, matching[nextIdx].id)
       }
     }
     setLeftCollapsed(false); setRightCollapsed(false)
-  }, [selectAssignment, selectedAssignmentId, selectedPlaceId, setSelectedPlaceId])
+  }, [pickPlace, selectedAssignmentId, selectedPlaceId, setSelectedPlaceId])
 
   const handleMapClick = useCallback(() => {
     setSelectedPlaceId(null)
@@ -790,7 +789,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     leftWidth, rightWidth, viewportWidth, leftCollapsed, rightCollapsed, setLeftCollapsed, setRightCollapsed,
     leftHidden, rightHidden, toggleLeft, toggleRight, narrowPanels,
     startResizeLeft, startResizeRight, nudgeLeft, nudgeRight, resizing, resizeMin, resizeMaxLeft, resizeMaxRight,
-    selectedPlaceId, selectedAssignmentId, setSelectedPlaceId, selectAssignment,
+    selectedPlaceId, selectedAssignmentId, placePick, setSelectedPlaceId, selectAssignment,
     toursEnabled, toursMode, setToursMode, tours, toursLoading, tourDataReady, tourPlaceIds,
     reloadTourPlaceIds, invalidateTourPlaceIds, upsertTour, selectedTour, tourStageStops,
     showDayDetail, setShowDayDetail, dayDetailCollapsed, setDayDetailCollapsed,

@@ -583,8 +583,8 @@ export const MapView = memo(function MapView({
   onToggleFollow,
   routeSegments = [],
   selectedPlaceId = null,
-  // The selected place itself, for when no pin on this map stands for it.
-  selectedPlace = null,
+  // The selected place itself (for when no pin stands for it) and the pick count.
+  selectedPlace = null, selectionPick = 0,
   hoverDisabled = false,
   onMarkerClick,
   onMapClick,
@@ -909,8 +909,8 @@ export const MapView = memo(function MapView({
       {initialView.refit && <OpeningFrameFit frame={initialView.refit} />}
       {hasViewBaseLayer && <MapCameraSnapshot onChange={saveCameraSnapshot} />}
       <BoundsController places={dayPlaces.length > 0 ? dayPlaces : places} routeCoords={dayPlaces.length > 0 ? routeCoords : []} fitKey={fitKey} paddingOpts={paddingOpts} framedOnMount={initialView.framed} focusPoints={focusPoints} focusKey={focusKey} fitPadding={fitPadding} follow={followSelection} selectedPlaceId={selectedPlaceId} />
-      <SelectionController follow={followSelection} places={places} selectedPlaceId={selectedPlaceId} dayPlaces={dayPlaces}
-        selectedPlace={selectedPlace} paddingBox={paddingBox} revealSelectedPlace={revealSelectedPlace} />
+      <SelectionController follow={followSelection} places={places} selectedPlaceId={selectedPlaceId} dayPlaces={dayPlaces} revealSelectedPlace={revealSelectedPlace}
+        selectedPlace={selectedPlace} pick={selectionPick} paddingBox={paddingBox} />
       <MapClickHandler onClick={onMapClick} />
       <MapContextMenuHandler onContextMenu={onMapContextMenu} />
       <CameraHoverGuard movingRef={mapMovingRef} onMoveStart={clearHover} onZoom={setMapZoom} />

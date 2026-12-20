@@ -22,7 +22,7 @@ type Planner = ReturnType<typeof useTripPlanner>
 type PageState = ReturnType<typeof useTripPlannerPage>
 
 // Picked per concern so the key lists stay short and typed by the hook that owns them.
-type StageTrip = Pick<Planner, 'tripId' | 'trip' | 'can' | 'days' | 'places' | 'reservations' | 'isMobile' | 'selectedDayId' | 'selectedPlaceId' | 'selectedPlace' | 'showDayDetail' | 'handleSelectDay'>
+type StageTrip = Pick<Planner, 'tripId' | 'trip' | 'can' | 'days' | 'places' | 'reservations' | 'isMobile' | 'selectedDayId' | 'selectedPlaceId' | 'placePick' | 'selectedPlace' | 'showDayDetail' | 'handleSelectDay'>
 type StageMap = Pick<Planner,
   | 'mapPlaces' | 'dayPlaces' | 'dayOrderMap' | 'mapTileUrl' | 'fitKey' | 'mapLocked' | 'toggleMapLocked' | 'mapFocusPoints'
   | 'route' | 'routeWalking' | 'routeSegments' | 'routeVias' | 'transitRoutesShown'
@@ -67,7 +67,7 @@ export interface PlanMapStageProps
  */
 export function PlanMapStage({
   tripId, trip, can, days, places, reservations, isMobile,
-  selectedDayId, selectedPlaceId, selectedPlace, showDayDetail, handleSelectDay,
+  selectedDayId, selectedPlaceId, placePick, selectedPlace, showDayDetail, handleSelectDay,
   mapPlaces, dayPlaces, dayOrderMap, mapTileUrl, fitKey, mapLocked, toggleMapLocked, mapFocusPoints,
   route, routeWalking, routeSegments, routeVias, transitRoutesShown,
   handleMarkerClick, handleMapClick, handleMapContextMenu, handlePoiClick,
@@ -120,6 +120,7 @@ export function PlanMapStage({
         selectedDayId={selectedDayId}
         routeSegments={roadtripActive ? roadtripRoutes.segments : overviewActive ? tripOverview.segments : routeSegments}
         selectedPlaceId={selectedPlaceId}
+        selectionPick={placePick}
         selectedPlace={selectedPlace}
         onMarkerClick={handleMarkerClick}
         onMapClick={handleMapClick}
