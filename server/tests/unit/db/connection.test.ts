@@ -30,6 +30,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const SERVER_ROOT = path.resolve(__dirname, '../../..');
 const MEMORY = 2; // PRAGMA temp_store: 0 default, 1 file, 2 memory
+const CACHE_4MB = -4000; // PRAGMA cache_size: negative is KiB
 
 let tmpDir: string;
 let schemaFile: string;
@@ -81,9 +82,21 @@ describe('openDatabase', () => {
     }
   });
 
+  it('holds the page cache to 4 MB on a read-write and a read-only handle', () => {
+    for (const options of [undefined, { readonly: true }]) {
+      const db = openDatabase(freshCopy('cache'), options);
+      try {
+        expect(db.pragma('cache_size', { simple: true })).toBe(CACHE_4MB);
+      } finally {
+        db.close();
+      }
+    }
+  });
+
   it('is what the server opens its main database with', async () => {
     const { db } = await import('../../../src/db/database');
     expect(db.pragma('temp_store', { simple: true })).toBe(MEMORY);
+    expect(db.pragma('cache_size', { simple: true })).toBe(CACHE_4MB);
   });
 });
 
