@@ -241,7 +241,9 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
     <>
     <MSheet open={open} onClose={close} variant="card" form covered={moreOpen} ariaLabel={place?.name}>
       {place && (
-        <>
+        // The same cap the desktop card opens at (60vh): the sheet reads in full
+        // by scrolling its body, without covering the map it was opened from.
+        <div className="flex max-h-[60dvh] min-h-0 flex-col short:max-h-full">
           <div className="m-fs-head flex-none px-[18px] pb-2 pt-4">
             <div className="flex items-start gap-3">
               {/* The picture opens the place's photos; it is changed in the editor.
@@ -714,7 +716,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
               title={t('inspector.openWith')}
             />
           )}
-        </>
+        </div>
       )}
     </MSheet>
     <MContextMenu open={moreOpen} title={place?.name ?? ''} actions={moreActions} onClose={() => setMorePlaceId(null)} />
