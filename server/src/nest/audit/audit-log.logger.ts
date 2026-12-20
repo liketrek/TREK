@@ -71,8 +71,13 @@ export function logInfo(msg: string): void {
   logFile.write(`[INFO] ${ts}${msg}`);
 }
 
-export function logDebug(msg: string): void {
+/**
+ * A debug line. Pass a function when the text costs something to build (a copy
+ * of a request body): it runs only when debug lines are written.
+ */
+export function logDebug(message: string | (() => string)): void {
   if (LOG_THRESHOLD < LEVEL_RANKS.debug) return;
+  const msg = typeof message === 'function' ? message() : message;
   const ts = prefix();
   console.log(`${C.cyan}[DEBUG]${C.reset} ${ts}${msg}`);
   logFile.write(`[DEBUG] ${ts}${msg}`);

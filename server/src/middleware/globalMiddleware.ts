@@ -432,9 +432,12 @@ export function applyGlobalMiddleware(
         } else if (res.statusCode >= 400) {
           logWarn(`${req.method} ${req.path} ${res.statusCode} ${ms}ms ip=${req.ip}`);
         }
-        const q = Object.keys(req.query).length ? ` query=${JSON.stringify(redact(req.query))}` : '';
-        const b = req.body && Object.keys(req.body).length ? ` body=${JSON.stringify(redact(req.body))}` : '';
-        logDebug(`${req.method} ${req.path} ${res.statusCode} ${ms}ms ip=${req.ip}${q}${b}`);
+        // redact() copies the whole body: built only when the debug line is written.
+        logDebug(() => {
+          const q = Object.keys(req.query).length ? ` query=${JSON.stringify(redact(req.query))}` : '';
+          const b = req.body && Object.keys(req.body).length ? ` body=${JSON.stringify(redact(req.body))}` : '';
+          return `${req.method} ${req.path} ${res.statusCode} ${ms}ms ip=${req.ip}${q}${b}`;
+        });
       }),
     );
     next();
