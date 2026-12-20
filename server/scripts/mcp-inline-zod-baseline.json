@@ -15,7 +15,7 @@
     "src/nest/integrations/airtrail.mcp.ts": 2,
     "src/nest/integrations/dawarich.mcp.ts": 13,
     "src/nest/journey/journey.mcp.ts": 28,
-    "src/nest/maps/maps.mcp.ts": 18,
+    "src/nest/maps/maps.mcp.ts": 14,
     "src/nest/memories/memories.mcp.ts": 8,
     "src/nest/notifications/notifications.mcp.ts": 2,
     "src/nest/packing/packing.mcp.ts": 15,

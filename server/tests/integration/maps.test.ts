@@ -382,4 +382,45 @@ describe('Maps autocomplete', () => {
     // Wording pinned in maps.controller.test.ts (see the e2e suite's note).
     expect(res.body).toHaveProperty('error');
   });
+
+  it('MAPS-018 — POST /maps/autocomplete with a lang over 35 characters returns 400', async () => {
+    const { user } = await makeUser(orm);
+    mapsService.autocompletePlaces.mockClear();
+
+    const res = await request(app)
+      .post('/api/maps/autocomplete')
+      .set('Cookie', authCookie(user.id))
+      .send({ input: 'test', lang: 'a'.repeat(36) });
+
+    expect(res.status).toBe(400);
+    expect(mapsService.autocompletePlaces).not.toHaveBeenCalled();
+  });
+
+  it('MAPS-019 — every /maps route that reads ?lang= refuses one over 35 characters', async () => {
+    const { user } = await makeUser(orm);
+    const lang = 'a'.repeat(36);
+    const cookie = authCookie(user.id);
+
+    const answers = await Promise.all([
+      request(app).post(`/api/maps/search?lang=${lang}`).set('Cookie', cookie).send({ query: 'Paris' }),
+      request(app).post(`/api/maps/nearby?lang=${lang}`).set('Cookie', cookie).send({ lat: 1, lng: 2 }),
+      request(app).get(`/api/maps/pois?category=cafe&south=1&west=1&north=2&east=2&lang=${lang}`).set('Cookie', cookie),
+      request(app).get(`/api/maps/details/p1?lang=${lang}`).set('Cookie', cookie),
+      request(app).get(`/api/maps/reverse?lat=1&lng=2&lang=${lang}`).set('Cookie', cookie),
+    ]);
+
+    expect(answers.map((r) => r.status)).toEqual([400, 400, 400, 400, 400]);
+  });
+
+  it('MAPS-020 — a 35-character lang still passes', async () => {
+    const { user } = await makeUser(orm);
+    mapsService.reverseGeocode.mockResolvedValueOnce({ name: 'Spot', address: null } as never);
+
+    const res = await request(app)
+      .get(`/api/maps/reverse?lat=1&lng=2&lang=${'a'.repeat(35)}`)
+      .set('Cookie', authCookie(user.id));
+
+    expect(res.status).toBe(200);
+    expect(mapsService.reverseGeocode).toHaveBeenLastCalledWith('1', '2', 'a'.repeat(35));
+  });
 });

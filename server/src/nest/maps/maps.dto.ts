@@ -3,6 +3,7 @@ import {
   mapsNearbyRequestSchema,
   mapsAutocompleteRequestSchema,
   mapsResolveUrlRequestSchema,
+  mapsLangQuerySchema,
 } from '@trek/shared';
 
 import { createZodDto } from 'nestjs-zod';
@@ -17,3 +18,4 @@ export class MapsSearchDto extends createZodDto(mapsSearchRequestSchema) {}
 export class MapsNearbyDto extends createZodDto(mapsNearbyRequestSchema) {}
 export class MapsAutocompleteDto extends createZodDto(mapsAutocompleteRequestSchema) {}
 export class MapsResolveUrlDto extends createZodDto(mapsResolveUrlRequestSchema) {}
+export class MapsLangQueryDto extends createZodDto(mapsLangQuerySchema) {}
