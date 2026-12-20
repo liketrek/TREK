@@ -48,12 +48,13 @@ export const RETIRED_NOTICE_IDS = [
 export const SYSTEM_NOTICES: SystemNotice[] = [
   // ── Release notes: what the current release brought, and a note from the maintainer ──
   // One entry for every release. Each big release swaps the copy (the release_notes
-  // keys) and the version below, and keeps this id. `recurring: 'per-version'` brings
-  // it back to every user on every upgrade, a patch release included, so nobody is
-  // ever left on a version with nothing to show. No upper bound for the same reason.
+  // keys) and the version below, and keeps this id. `recurring: 'per-minor'` brings it
+  // back to every user once per minor or major upgrade (5.3 to 5.4, 5.x to 6.0); a patch
+  // release ships fixes only and does not open it again. No upper bound, so no install
+  // is ever left on a version with nothing to show.
   {
     id: 'release-notes',
-    recurring: 'per-version',
+    recurring: 'per-minor',
     display: 'modal',
     severity: 'info',
     titleKey: 'system_notice.release_notes.headline',
