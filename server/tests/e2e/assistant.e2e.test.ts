@@ -43,7 +43,7 @@ import { makeCollabMessage } from '../helpers/factories/collab';
 import { makeDayAssignment } from '../helpers/factories/itinerary';
 import { makePlace } from '../helpers/factories/places';
 import { makeReservation } from '../helpers/factories/reservations';
-import { countRows, deleteRows, findRow, updateRows } from '../helpers/factories/rows';
+import { countRows, deleteRows, findRow, insertRows, updateRows } from '../helpers/factories/rows';
 import { setAddonEnabled, setCollabFeature } from '../helpers/factories/settings';
 import { addTripMember, makeTrip, readTripDays } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
@@ -850,6 +850,32 @@ describe('Trip assistant e2e', () => {
       slow.mockRestore();
       open.mockRestore();
     }
+  });
+
+  it('ASTE2E-027: a call id the model repeats from a change older than the history it reads is renamed, not refused (#3390)', async () => {
+    const t = await travelerWithTrip();
+    const { toolCallId, threadId } = await proposePlace(t, 'Kiyomizu-dera');
+    provider.script = [say('Added it.')];
+    await post(`${t.base}/threads/${threadId}/decisions`, t.userId, {
+      ...CTX,
+      decisions: [{ toolCallId, approved: true }],
+    });
+    // A long thread: the proposing message is no longer among the rows a turn reads back.
+    await insertRows(
+      orm,
+      AssistantMessages,
+      Array.from({ length: 130 }, () => ({ thread: threadId, role: 'assistant', parts: '[]', status: 'complete' })),
+    );
+
+    // Local servers that send no call id get one by position, so the same id comes back.
+    provider.script = [callTools({ id: 'call_Kiyomizu-dera', name: 'create_place', args: { name: 'Sanjusangen-do' } })];
+    const turn = await post(`${t.base}/chat`, t.userId, { ...CTX, threadId, text: 'Add Sanjusangen-do' });
+    expect(ofType(turn.chunks, 'error')).toEqual([]);
+    const [held] = ofType(turn.chunks, 'tool-approval-request');
+    expect(held).toBeDefined();
+    const stored = await findRow(orm, AssistantToolCalls, { id: held.toolCallId });
+    expect(stored?.provider_call_id).not.toBe('call_Kiyomizu-dera');
+    expect(await countRows(orm, AssistantToolCalls, { thread: threadId })).toBe(2);
   });
 
   it('ASTE2E-015: an attached file is refused as JSON before the stream when nothing reads it', async () => {

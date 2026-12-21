@@ -347,6 +347,18 @@ describe('proposed changes', () => {
     await expect(calls.insertProposals([proposal('x3', a.threadId, a.messageId, 'toolu_1')])).rejects.toThrow(/UNIQUE/);
   });
 
+  it('ASTREPO-025: a thread names every provider call id it stored, and none of another thread (#3390)', async () => {
+    const a = await threadWithMessage();
+    const b = await threadWithMessage();
+    await calls.insertProposals([
+      proposal('y1', a.threadId, a.messageId, 'call_0'),
+      proposal('y2', a.threadId, a.messageId, 'call_1'),
+    ]);
+    await calls.insertProposals([proposal('y3', b.threadId, b.messageId, 'call_9')]);
+    expect((await calls.listProviderCallIds(a.threadId)).sort()).toEqual(['call_0', 'call_1']);
+    expect(await calls.listProviderCallIds(b.threadId)).toEqual(['call_9']);
+  });
+
   it('ASTREPO-022: an executed change is undone once, by its owner, within its window', async () => {
     const { userId, threadId, messageId } = await threadWithMessage();
     const { user: other } = await makeUser(t);

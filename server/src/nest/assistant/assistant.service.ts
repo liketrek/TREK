@@ -788,6 +788,8 @@ export class AssistantService {
       if (groups.length) await session.call(USE_TOOLS_TOOL, { groups });
       const calls = await this.inContext(() => this.callsOf(rows));
       const providerIds = new Map([...calls.values()].map((call) => [call.id, call.provider_call_id]));
+      // The ids the thread stored reach back past its history: one the model repeats is renamed (#3390).
+      const storedCallIds = await this.inContext(() => this.toolCalls.listProviderCallIds(spec.threadId));
       const attached =
         spec.scope.kind === 'trip'
           ? await this.inContext(() => this.attachments.turnFor(spec.userId, spec.threadId, spec.connection))
@@ -833,11 +835,12 @@ export class AssistantService {
             .join('\n\n'),
           cacheKey: `trek-thread-${spec.threadId}`,
           history,
-          usedCallIds: new Set(
-            history.flatMap((message) =>
+          usedCallIds: new Set([
+            ...storedCallIds,
+            ...history.flatMap((message) =>
               message.role === 'assistant' ? message.toolCalls.map((call) => call.id) : [],
             ),
-          ),
+          ]),
         },
         w,
         signal,

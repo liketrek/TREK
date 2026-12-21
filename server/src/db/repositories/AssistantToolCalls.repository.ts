@@ -134,6 +134,20 @@ export class AssistantToolCallsRepository extends TrekRepository<AssistantToolCa
     return row ?? null;
   }
 
+  /**
+   * Every provider call id a thread stored, however old. They are unique per
+   * thread, and a turn reads back only its latest messages, so the ids of the
+   * changes held further back come from here.
+   */
+  async listProviderCallIds(threadId: number): Promise<string[]> {
+    const rows = await this.db()
+      .selectFrom('assistant_tool_calls')
+      .select('provider_call_id')
+      .where('thread_id', '=', threadId)
+      .execute();
+    return rows.map((row) => row.provider_call_id);
+  }
+
   /** The calls one message proposed, in the order they were stored. */
   async listByMessage(messageId: number): Promise<AssistantToolCallRow[]> {
     return this.db()
