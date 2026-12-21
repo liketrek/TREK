@@ -2,6 +2,8 @@ import {
   mapsSearchRequestSchema,
   mapsNearbyRequestSchema,
   mapsAutocompleteRequestSchema,
+  mapsLangQuerySchema,
+  mapsLangSchema,
   mapsReverseQuerySchema,
   mapsResolveUrlRequestSchema,
   mapsPlaceEnrichmentRequestSchema,
@@ -62,6 +64,34 @@ describe('mapsAutocompleteRequestSchema', () => {
         locationBias: { low: { lat: 1, lng: 2 }, high: { lat: 3, lng: 4 } },
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('mapsLangSchema', () => {
+  it('takes a language tag up to 35 characters and nothing longer', () => {
+    expect(mapsLangSchema.safeParse('pt-BR').success).toBe(true);
+    expect(mapsLangSchema.safeParse('a'.repeat(35)).success).toBe(true);
+    expect(mapsLangSchema.safeParse('a'.repeat(36)).success).toBe(false);
+  });
+
+  it('holds the same cap on every maps request that carries a lang', () => {
+    const lang = 'a'.repeat(36);
+    expect(mapsAutocompleteRequestSchema.safeParse({ input: 'be', lang }).success).toBe(false);
+    expect(mapsReverseQuerySchema.safeParse({ lat: '52.5', lng: '13.4', lang }).success).toBe(false);
+    expect(mapsPlaceEnrichmentRequestSchema.safeParse({ lat: 52.5, lng: 13.4, name: 'Tor', lang }).success).toBe(false);
+  });
+});
+
+describe('mapsLangQuerySchema', () => {
+  it('leaves lang optional and refuses a repeated or overlong one', () => {
+    expect(mapsLangQuerySchema.safeParse({}).success).toBe(true);
+    expect(mapsLangQuerySchema.safeParse({ lang: 'de' }).data).toEqual({ lang: 'de' });
+    expect(mapsLangQuerySchema.safeParse({ lang: ['de', 'fr'] }).success).toBe(false);
+    expect(mapsLangQuerySchema.safeParse({ lang: 'a'.repeat(36) }).success).toBe(false);
+  });
+
+  it('drops the other query parameters, which the routes read on their own', () => {
+    expect(mapsLangQuerySchema.parse({ lang: 'de', category: 'cafe' })).toEqual({ lang: 'de' });
   });
 });
 
