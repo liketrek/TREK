@@ -99,14 +99,16 @@ describe('Road trip rail badges', () => {
     expect(day.container).toBeEmptyDOMElement()
     day.unmount()
 
-    const noTime = wrap(<NightCheckIn stop={stop({ night: true })} />)
-    expect(noTime.container).toBeEmptyDOMElement()
-    noTime.unmount()
-
     settings({ time_format: '12h' })
     wrap(<NightCheckIn stop={stop({ night: true, checkInTime: '15:00' })} />)
     expect(screen.getByText('Check-in')).toBeInTheDocument()
     expect(screen.getByText('3:00 PM')).toBeInTheDocument()
+  })
+
+  it('FE-ROADTRIP-BADGES-010: a night booked with dates and no check-in hour still reads as the check-in (#3406)', () => {
+    const { container } = wrap(<NightCheckIn stop={stop({ night: true, checkInTime: null, dwellMinutes: 60 })} />)
+    expect(screen.getByText('Check-in')).toBeInTheDocument()
+    expect(container).not.toHaveTextContent(/\d/)
   })
 
   it('FE-ROADTRIP-BADGES-006: the stay reads its length and the time it ends, and only an editor sees the plus', () => {

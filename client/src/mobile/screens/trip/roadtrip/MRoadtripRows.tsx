@@ -178,9 +178,11 @@ export function RtStopRow({ row, chrome, onOpen, onPickKind, connectBefore, conn
   if (row.stop.carrier) return <RtTerminalRow row={row} chrome={chrome} onOpen={onOpen} />
   const stay = row.dwellMinutes ? formatDurationShort(row.dwellMinutes * 60) : null
   const marks: ReactNode[] = []
-  if (row.stop.night && row.stop.checkInTime) {
+  // A night booked without an hour still says so, like the desktop rail (#3406).
+  if (row.stop.night) {
+    const checkIn = row.stop.checkInTime ? formatClockTime(row.stop.checkInTime, chrome.is12h) : undefined
     marks.push(
-      <Mark key="checkin" icon={null} value={formatClockTime(row.stop.checkInTime, chrome.is12h)}>{t('roadtrip.bookend.checkIn')}</Mark>,
+      <Mark key="checkin" icon={null} value={checkIn}>{t('roadtrip.bookend.checkIn')}</Mark>,
     )
   }
   if (row.warning) marks.push(<span key="warn">{warningMark(row.warning, chrome)}</span>)

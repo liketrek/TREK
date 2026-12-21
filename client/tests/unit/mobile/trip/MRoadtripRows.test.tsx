@@ -9,7 +9,7 @@ import type { Reservation, TranslationFn } from '../../../../src/types'
 import type { RefuelSearch } from '../../../../src/components/Roadtrip/useRefuelSearch'
 import type { RefuelCandidate } from '../../../../src/components/Roadtrip/refuelSuggestion'
 
-// FE-MOB-RTROW-001 to FE-MOB-RTROW-065
+// FE-MOB-RTROW-001 to FE-MOB-RTROW-066
 
 // Same echo strategy as tests/helpers/mobileTrip: assertions stay on keys, not copy.
 const t: TranslationFn = (key, params) =>
@@ -54,6 +54,12 @@ describe('RtStopRow', () => {
 
     render(<RtStopRow row={stopRow()} chrome={chrome} onOpen={vi.fn()} />)
     expect(screen.queryByText('roadtrip.bookend.checkIn')).toBeNull()
+  })
+
+  it('FE-MOB-RTROW-066: a night booked with dates and no check-in hour still carries the check-in mark (#3406)', () => {
+    const hotel = { ...stopRow().stop, name: 'Gasthof Post', stopType: 'hotel', night: true, checkInTime: null }
+    render(<RtStopRow row={stopRow({ stop: hotel, service: true, number: null, dwellMinutes: 60 })} chrome={chrome} onOpen={vi.fn()} />)
+    expect(screen.getByText('roadtrip.bookend.checkIn').parentElement).not.toHaveTextContent(/\d{1,2}:\d{2}/)
   })
 
   it('FE-MOB-RTROW-001: gives a destination its number and no kind icon', () => {
