@@ -1,7 +1,4 @@
 import React, { useId, useRef } from 'react'
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkBreaks from 'remark-breaks'
 import { Text, Link, Bookmark, Search, MapPin, MapPinned, Loader2, Trash2, Check, X } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogSection, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { AddRowButton, EditorField, INPUT, Segmented, TEXTAREA } from '../shared/dialogParts'
@@ -189,11 +186,6 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
           placeholder={t('collections.descriptionPlaceholder')}
           className={`${TEXTAREA} resize-y`}
         />
-        {description.trim() && (
-          <div className="collab-note-md mt-2 text-content-secondary" style={fs(13, 'body')}>
-            <Markdown remarkPlugins={[remarkGfm, remarkBreaks]}>{description}</Markdown>
-          </div>
-        )}
       </DialogSection>
 
       <DialogSection icon={Link} label={t('collections.links')}>
