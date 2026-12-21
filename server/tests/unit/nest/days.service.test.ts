@@ -8,7 +8,8 @@
  * stayed behind when the accommodation CRUD moved to accommodations/ — mostly
  * the SKIP paths (booking without a day, snapshot without a date, stay that
  * must not be re-anchored), which the happy-path integration test never walks.
- * DAY-SVC-091 through DAY-SVC-097 and DAY-SVC-099 cover the dated append.
+ * DAY-SVC-091 through DAY-SVC-097 and DAY-SVC-099 cover the dated append;
+ * DAY-SVC-100 and DAY-SVC-101 pin a booking dated outside the trip (#3445).
  * Uses a real in-memory SQLite DB so SQL logic is exercised faithfully.
  */
 import { db as testDb } from '../../../src/db/database';
@@ -642,6 +643,64 @@ describe('restampReservationDates', () => {
     // A date-only end time must not grow a time suffix from the new date string.
     expect(moved.reservation_end_time).toBe('2026-01-05');
     expect(await reservationRow(openEnded)).toMatchObject({ reservation_end_time: null });
+  });
+
+  // A trip has no day for a landing after its last day (or a takeoff before its
+  // first), so the booking sits on the nearest day while its time keeps the real
+  // date (#3445). Moving that day must keep the distance, not copy the day's date.
+  it('DAY-SVC-100 an overnight flight landing after the last day keeps its night when the day moves', async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id);
+    const last = createDay(testDb, trip.id, { date: '2026-05-03' });
+    const flight = await addReservation(trip.id, {
+      day: last.id,
+      endDay: last.id,
+      title: 'Overnight flight',
+      type: 'flight',
+      reservation_time: '2026-05-03T22:00',
+      reservation_end_time: '2026-05-04T07:00',
+    });
+    const arrival = await insertRow(await orm(), ReservationEndpoints, {
+      reservation: flight,
+      role: 'to',
+      sequence: 1,
+      name: 'NRT',
+      lat: 35.76,
+      lng: 140.38,
+      local_date: '2026-05-04',
+    });
+
+    await svc.restampReservationDates(trip.id, new Map([[last.id, '2026-05-03']]), new Map([[last.id, '2026-05-10']]));
+
+    const moved = await reservationRow(flight);
+    expect(moved.reservation_time).toBe('2026-05-10T22:00');
+    expect(moved.reservation_end_time).toBe('2026-05-11T07:00');
+    const leg = await findRow(await orm(), ReservationEndpoints, { id: arrival });
+    expect(leg?.local_date).toBe('2026-05-11');
+  });
+
+  it('DAY-SVC-101 a takeoff before the first day keeps its distance to the landing when the day moves', async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id);
+    const first = createDay(testDb, trip.id, { date: '2026-05-01' });
+    const flight = await addReservation(trip.id, {
+      day: first.id,
+      endDay: first.id,
+      title: 'Red-eye in',
+      type: 'flight',
+      reservation_time: '2026-04-30T23:00',
+      reservation_end_time: '2026-05-01T06:00',
+    });
+
+    await svc.restampReservationDates(
+      trip.id,
+      new Map([[first.id, '2026-05-01']]),
+      new Map([[first.id, '2026-04-28']]),
+    );
+
+    const moved = await reservationRow(flight);
+    expect(moved.reservation_time).toBe('2026-04-27T23:00');
+    expect(moved.reservation_end_time).toBe('2026-04-28T06:00');
   });
 });
 

@@ -1,4 +1,4 @@
-// FE-PLANNER-TRANSPORTEP-001 to -022: the transport booking form both the desktop
+// FE-PLANNER-TRANSPORTEP-001 to -026: the transport booking form both the desktop
 // TransportModal and the phone's transport sheet save through.
 import { describe, expect, it } from 'vitest';
 
@@ -625,5 +625,132 @@ describe('buildTransportPayload', () => {
     expect(buildTransportPayload(draft(), days, { ...opts, reservation: buildReservation() })).not.toHaveProperty(
       'create_budget_entry'
     );
+  });
+});
+
+// A date the trip has no day for cannot be picked in the form: the booking sits on the
+// nearest day, and a plain re-save must not rewrite its own date to that day (#3445).
+describe('a booking dated outside the trip', () => {
+  const nrtEp = (extra: Partial<ReservationEndpoint> = {}) =>
+    ep('from', 0, {
+      name: 'NRT Airport',
+      code: 'NRT',
+      lat: 1,
+      lng: 2,
+      local_date: '2026-05-03',
+      local_time: '19:00',
+      ...extra,
+    });
+  const sydEp = (extra: Partial<ReservationEndpoint> = {}) =>
+    ep('to', 1, {
+      name: 'SYD Airport',
+      code: 'SYD',
+      lat: 1,
+      lng: 2,
+      local_date: '2026-05-04',
+      local_time: '07:00',
+      ...extra,
+    });
+
+  /** Seeds the form from the booking exactly as a shell does, then saves it untouched. */
+  function resave(src: Reservation, seedOpts: RouteSeedOptions, saveOpts: TransportPayloadOptions) {
+    const meta = readTransportMeta(src);
+    const type = transportTypeOf(src.type, 'transport_other');
+    const form = { ...transportFieldsFrom(src, days, type), notes: 'changed' };
+    return buildTransportPayload({ form, ...seedTransportRoute(src, meta, type, days, seedOpts) }, days, saveOpts);
+  }
+
+  const overnight = (extra: Partial<Reservation> = {}) =>
+    buildReservation({
+      type: 'flight',
+      day_id: 3,
+      // The server clamps a landing after the last day onto that day.
+      end_day_id: 3,
+      reservation_time: '2026-05-03T19:00',
+      reservation_end_time: '2026-05-04T07:00',
+      metadata: { airline: 'QF', flight_number: 'QF22' } as unknown as string,
+      endpoints: [nrtEp(), sydEp()],
+      ...extra,
+    });
+
+  it('FE-PLANNER-TRANSPORTEP-023: an edited overnight flight landing after the last day keeps its arrival date', () => {
+    for (const [seedOpts, saveOpts] of [
+      [DESKTOP, DESKTOP_SAVE],
+      [PHONE, PHONE_SAVE],
+    ] as const) {
+      const reservation = overnight();
+      const payload = resave(reservation, seedOpts, { ...saveOpts, reservation });
+      expect(payload.day_id).toBe(3);
+      expect(payload.end_day_id).toBe(3);
+      expect(payload.reservation_time).toBe('2026-05-03T19:00');
+      expect(payload.reservation_end_time).toBe('2026-05-04T07:00');
+      const eps = payload.endpoints as ReservationEndpoint[];
+      expect(eps.map((e) => [e.code, e.local_date, e.local_time])).toEqual([
+        ['NRT', '2026-05-03', '19:00'],
+        ['SYD', '2026-05-04', '07:00'],
+      ]);
+    }
+  });
+
+  it('FE-PLANNER-TRANSPORTEP-024: an imported overnight flight keeps the arrival date the mail names', () => {
+    const prefill = {
+      title: 'QF22',
+      type: 'flight',
+      reservation_time: '2026-05-03T19:00',
+      reservation_end_time: '2026-05-04T07:00',
+      metadata: { airline: 'QF', flight_number: 'QF22' },
+      endpoints: [nrtEp(), sydEp()],
+    } as BookingReviewDraft;
+    const src = prefill as unknown as Reservation;
+    const payload = resave(src, { ...DESKTOP, isEdit: false }, { ...DESKTOP_SAVE, prefill });
+    expect(payload.reservation_end_time).toBe('2026-05-04T07:00');
+    expect((payload.endpoints as ReservationEndpoint[])[1].local_date).toBe('2026-05-04');
+  });
+
+  it('FE-PLANNER-TRANSPORTEP-025: a departure before the first day and an overnight train or bus keep their dates', () => {
+    const early = overnight({
+      day_id: 1,
+      end_day_id: 1,
+      reservation_time: '2026-04-30T23:00',
+      reservation_end_time: '2026-05-01T06:00',
+      endpoints: [
+        nrtEp({ local_date: '2026-04-30', local_time: '23:00' }),
+        sydEp({ local_date: '2026-05-01', local_time: '06:00' }),
+      ],
+    });
+    const earlyPayload = resave(early, DESKTOP, { ...DESKTOP_SAVE, reservation: early });
+    expect(earlyPayload.reservation_time).toBe('2026-04-30T23:00');
+    expect(earlyPayload.reservation_end_time).toBe('2026-05-01T06:00');
+    expect((earlyPayload.endpoints as ReservationEndpoint[]).map((e) => e.local_date)).toEqual([
+      '2026-04-30',
+      '2026-05-01',
+    ]);
+
+    for (const type of ['train', 'bus', 'car'] as const) {
+      const reservation = overnight({ type, metadata: null as unknown as string });
+      for (const [seedOpts, saveOpts] of [
+        [DESKTOP, DESKTOP_SAVE],
+        [PHONE, PHONE_SAVE],
+      ] as const) {
+        const payload = resave(reservation, seedOpts, { ...saveOpts, reservation });
+        expect(payload.reservation_end_time, type).toBe('2026-05-04T07:00');
+        const eps = payload.endpoints as ReservationEndpoint[];
+        expect(eps.find((e) => e.role === 'to')?.local_date, type).toBe('2026-05-04');
+      }
+    }
+  });
+
+  it('FE-PLANNER-TRANSPORTEP-026: picking another day for the arrival still moves it there', () => {
+    const reservation = overnight();
+    const meta = readTransportMeta(reservation);
+    const route = seedTransportRoute(reservation, meta, 'flight', days, DESKTOP);
+    route.waypoints[1] = { ...route.waypoints[1], arrDayId: 2 };
+    const payload = buildTransportPayload({ form: transportFieldsFrom(reservation, days, 'flight'), ...route }, days, {
+      ...DESKTOP_SAVE,
+      reservation,
+    });
+    expect(payload.end_day_id).toBe(2);
+    expect(payload.reservation_end_time).toBe('2026-05-02T07:00');
+    expect((payload.endpoints as ReservationEndpoint[])[1].local_date).toBe('2026-05-02');
   });
 });
