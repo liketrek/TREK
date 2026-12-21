@@ -305,8 +305,13 @@ export class TripMembersService {
     return { member: { id: guestId, username: display, email, role: 'member', is_guest: true, avatar_url: null } };
   }
 
+  /** The trip's owner, or null for a trip that does not exist. */
+  async ownerIdOf(tripId: number): Promise<number | null> {
+    return this.tripsRepo.getOwnerId(tripId);
+  }
+
   /** Confirms a user id is a guest of THIS trip, so guest mutations stay trip-scoped. */
-  private async guestOfTrip(tripId: string | number, guestUserId: number): Promise<boolean> {
+  async guestOfTrip(tripId: string | number, guestUserId: number): Promise<boolean> {
     return this.tripMembersRepo.isGuestOfTrip(tripId, guestUserId);
   }
 

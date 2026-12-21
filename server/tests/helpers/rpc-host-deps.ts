@@ -82,6 +82,7 @@ export function allRpcControllers(): object[] {
       anyService(),
       anyService(),
       anyService(),
+      anyService(),
     ),
     new CostsRpc(anyService(), anyService(), anyService(), anyService(), anyService()),
     new ReservationsRpc(anyService(), anyService(), anyService()),

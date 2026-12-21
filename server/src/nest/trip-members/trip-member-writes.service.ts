@@ -5,6 +5,7 @@ import type { User } from '../../types';
 import { AddonsService } from '../addons/addons.service';
 import { TripAddonsService } from '../addons/trip-addons.service';
 import { BudgetService } from '../budget/budget.service';
+import { DomainError } from '../common/domain-error';
 import { restTripWriter, type TripWriter } from '../common/trip-writer';
 import { RealtimeService } from '../realtime/realtime.service';
 import { TripMembersService } from './trip-members.service';
@@ -50,8 +51,25 @@ export class TripMemberWritesService {
     return result;
   }
 
-  /** Takes somebody off the trip, the writer themselves included when they leave. */
+  /**
+   * Takes somebody off the trip, the writer themselves included when they leave.
+   * A guest has no account and belongs to this one trip, so taking a guest off
+   * is deleting them: their share of every expense goes to the rest of its split,
+   * as when the guest list deletes them. Taking only the membership away left the
+   * guest on every expense they shared, with nobody left who could change that (#3401).
+   * Deleting a guest is the owner's call, as on the guest list, so member_manage
+   * alone does not reach it.
+   */
   async removeMember(tripId: number, targetUserId: number, writer: TripWriter): Promise<void> {
+    if (await this.roster.guestOfTrip(tripId, targetUserId)) {
+      if ((await this.roster.ownerIdOf(tripId)) !== writer.userId) {
+        throw new DomainError(403, 'Only the owner can manage guests', {
+          mcpMessage: 'Only the trip owner can manage guests.',
+        });
+      }
+      await this.deleteGuest(tripId, targetUserId, writer);
+      return;
+    }
     await this.roster.removeMember(tripId, targetUserId, writer.userId);
     writer.events.emit('member:removed', { userId: targetUserId });
     // After the event, which tells the one taken off to leave: their sockets

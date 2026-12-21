@@ -681,8 +681,11 @@ export default function TripFormModal({
                             await tripsApi.removeMember(trip!.id, m.id);
                             setExistingMembers((prev) => prev.filter((x) => x.id !== m.id));
                             toast.success(t('trips.memberRemoved', { username: m.username }));
-                          } catch {
-                            toast.error(t('trips.memberRemoveError'));
+                          } catch (err: unknown) {
+                            // Taking a guest off deletes them, which a guest who paid for something refuses (#2604).
+                            const refused =
+                              (err as { response?: { status?: number } } | null)?.response?.status === 409;
+                            toast.error(t(refused ? 'members.guestHasPayments' : 'trips.memberRemoveError'));
                           }
                         }}
                         style={{ cursor: m.id === currentUser?.id ? 'default' : 'pointer' }}
