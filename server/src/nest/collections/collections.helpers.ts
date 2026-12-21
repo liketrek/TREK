@@ -82,14 +82,15 @@ type ListingWrite = Partial<{
 /**
  * The fields saving a place accepts and editing it did not until #2646: each one
  * the update names, null clearing it, the rest left out so the stored value stays.
- * The website arrives normalised and checked by the contract, as on save.
+ * The website arrives normalised and checked by the contract, as on save; an
+ * empty one clears it like null (#3460).
  */
 export function listingWriteOf(body: CollectionPlaceUpdateRequest): ListingWrite {
   const write: ListingWrite = {};
   if (body.google_place_id !== undefined) write.google_place_id = body.google_place_id ?? null;
   if (body.google_ftid !== undefined) write.google_ftid = body.google_ftid ?? null;
   if (body.osm_id !== undefined) write.osm_id = body.osm_id ?? null;
-  if (body.website !== undefined) write.website = body.website ?? null;
+  if (body.website !== undefined) write.website = body.website || null;
   if (body.phone !== undefined) write.phone = body.phone ?? null;
   if (body.price !== undefined) write.price = body.price ?? null;
   if (body.currency !== undefined) write.currency = body.currency ?? null;

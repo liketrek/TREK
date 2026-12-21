@@ -209,6 +209,40 @@ describe('Collections e2e (real auth guard + real service + temp SQLite)', () =>
     expect(await countRows(orm, CollectionPlaces, { collection: col.id })).toBe(0);
   });
 
+  // #3460: a trip place edited and saved keeps an empty website as '', and the
+  // "Save to list" toggle sent it on as it is, which the save refused.
+  it('COLLECTIONS-E2E-097: an empty website saves and clears like null, a script link stays a 400', async () => {
+    const col = (
+      await request(server)
+        .post('/api/addons/collections')
+        .set('Cookie', sessionCookie(ownerId))
+        .send({ name: 'Edited places' })
+    ).body;
+    const saved = await request(server)
+      .post('/api/addons/collections/places')
+      .set('Cookie', sessionCookie(ownerId))
+      .send({ collection_id: col.id, name: 'Café de Flore', website: '', address: '', phone: '', force: true });
+    expect(saved.status).toBe(200);
+    expect((await findRow(orm, CollectionPlaces, { id: saved.body.place.id }))?.website).toBeNull();
+
+    const placeId = saved.body.place.id;
+    const patch = (body: Record<string, unknown>) =>
+      request(server)
+        .patch(`/api/addons/collections/places/${placeId}`)
+        .set('Cookie', sessionCookie(ownerId))
+        .send(body);
+    expect((await patch({ website: 'cafedeflore.fr' })).status).toBe(200);
+    expect((await patch({ website: '' })).status).toBe(200);
+    expect((await findRow(orm, CollectionPlaces, { id: placeId }))?.website).toBeNull();
+
+    const refused = await request(server)
+      .post('/api/addons/collections/places')
+      .set('Cookie', sessionCookie(ownerId))
+      .send({ collection_id: col.id, name: 'Hostile', website: 'javascript:alert(1)' });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toMatch(/^website: must be an http or https URL/);
+  });
+
   // #2646: saving took the provider ids, website, phone and price while editing
   // did not, so fixing one meant deleting and re-saving the place, which lost its
   // labels, ratings, position and id.

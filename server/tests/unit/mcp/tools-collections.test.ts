@@ -465,6 +465,25 @@ describe('Tool: save_place_to_collection and a website without a scheme (#2483)'
   });
 });
 
+// #3460: an edited trip place carries '' as its website, and an agent copying it
+// over by its fields must not be refused for it.
+describe('Tool: save_place_to_collection and an empty website (#3460)', () => {
+  it('MCP-COLL-3460-01: saves an empty website as none', async () => {
+    const { user } = await makeUser(orm);
+    const col = await seedCollection(user.id, 'Edited places');
+    await withHarness(user.id, async (h) => {
+      const res = await h.client.callTool({
+        name: 'save_place_to_collection',
+        arguments: { collection_id: col, name: 'Café de Flore', website: '' },
+      });
+      expect(res.isError).toBeFalsy();
+    });
+    expect((await findRows(orm, CollectionPlaces, { collection: col })).map((r) => ({ website: r.website }))).toEqual([
+      { website: null },
+    ]);
+  });
+});
+
 describe('Tool: save_trip_places_to_collection', () => {
   it('copies trip places, skipping duplicates', async () => {
     const { user } = await makeUser(orm);

@@ -1788,3 +1788,51 @@ describe('place tools and a website without a scheme (#2483)', () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// An empty website clears the field, the way the REST place routes read it
+// ---------------------------------------------------------------------------
+
+describe('place tools and an empty website', () => {
+  const websiteOf = async (placeId: number) => (await findRow(orm, Places, { id: placeId }))?.website;
+
+  it('MCP-PLACES-3460-01: create_place, create_and_assign_place, update_place and bulk_update_places take an empty website as none', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const day = await makeDay(orm, trip.id);
+
+    await withHarness(user.id, async (h) => {
+      const created = await h.client.callTool({
+        name: 'create_place',
+        arguments: { tripId: trip.id, name: 'Chapelle', website: '' },
+      });
+      expect(created.isError).toBeFalsy();
+      const createdId = (parseToolResult(created) as { place: { id: number } }).place.id;
+      expect(await websiteOf(createdId)).toBeNull();
+
+      const assigned = await h.client.callTool({
+        name: 'create_and_assign_place',
+        arguments: { tripId: trip.id, dayId: day.id, name: 'Halles', website: '' },
+      });
+      expect(assigned.isError).toBeFalsy();
+      const assignedId = (parseToolResult(assigned) as { place: { id: number } }).place.id;
+      expect(await websiteOf(assignedId)).toBeNull();
+
+      await updateRows(orm, Places, { id: { $in: [createdId, assignedId] } }, { website: 'https://example.fr' });
+      const updated = await h.client.callTool({
+        name: 'update_place',
+        arguments: { tripId: trip.id, placeId: createdId, website: '' },
+      });
+      expect(updated.isError).toBeFalsy();
+      expect(await websiteOf(createdId)).toBeFalsy();
+      expect(await websiteOf(assignedId)).toBe('https://example.fr');
+
+      const bulk = await h.client.callTool({
+        name: 'bulk_update_places',
+        arguments: { tripId: trip.id, placeIds: [assignedId], website: '' },
+      });
+      expect(bulk.isError).toBeFalsy();
+      expect(await websiteOf(assignedId)).toBeFalsy();
+    });
+  });
+});
