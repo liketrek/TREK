@@ -294,3 +294,86 @@ describe('layouts that print more than the legs (#3327)', () => {
     expect(departures()).toEqual(['2026-08-23T10:00', '2026-08-30T18:00']);
   });
 });
+
+describe('an airline that prints its name before the flight number (#3271)', () => {
+  /** A shortened Delta e-receipt: a hotel and car upsell, legs as "DELTA 1294", the route only in the bag table. */
+  const RECEIPT = [
+    'Subject: Your Flight Receipt, JANE DOE 13DEC26',
+    'Delta Air Lines',
+    'Confirmation Number',
+    'QX7K2M',
+    'Sun, 13DEC  DEPART  ARRIVE',
+    'DELTA 1294',
+    'Delta Main Basic (E)',
+    'DETROIT  12:35PM  FT LAUDERDALE  03:45PM',
+    'Tue, 15DEC  DEPART  ARRIVE',
+    'DELTA 1378',
+    'FT LAUDERDALE  02:11PM  DETROIT  05:15PM',
+    'TICKET AMOUNT $236.79 USD',
+    'Checked Bag Allowance',
+    'Sun 13 Dec 2026 DTW-FLL',
+    'Tue 15 Dec 2026 FLL-DTW',
+    'Book Delta Stays And Car Rentals',
+    'Earn miles by booking your travel accommodations with our hotel and car rental partners.',
+  ].join('\n');
+
+  it('lets the model weigh a flight beside the hotel upsell and reads both legs', async () => {
+    expect(detectFlightNumbers(RECEIPT)).toEqual([]);
+    extractEnforced.mockResolvedValueOnce({ type: 'flight', vehicle_number: 'DL1294' }).mockResolvedValueOnce({
+      flights: [
+        { vehicle_number: 'DL1294', from_code: 'DTW', to_code: 'FLL', departure_time: '2026-12-13T12:35:00' },
+        { vehicle_number: 'DL1378', from_code: 'FLL', to_code: 'DTW', departure_time: '2026-12-15T14:11:00' },
+      ],
+    });
+    await routeExtraction(RECEIPT, CTX);
+    expect(extractEnforced.mock.calls[0][0].schema.properties.type.enum).toEqual(['hotel', 'flight']);
+    expect(extractEnforced.mock.calls[1][0].schema).toBe(FLIGHTS_ARRAY_SCHEMA);
+    expect(legs().map((leg) => [leg.type, leg.from_code, leg.to_code])).toEqual([
+      ['flight', 'DTW', 'FLL'],
+      ['flight', 'FLL', 'DTW'],
+    ]);
+  });
+
+  it('keeps a hotel on its own schema when its opening hours read like a route', async () => {
+    extractEnforced.mockResolvedValue({ name: 'Hotel Rio' });
+    const text = 'Hotel Rio\nConfirmation: 88231\nAirport shuttle MON-FRI, tell us your flight';
+    await routeExtraction(text, CTX);
+    expect(extractEnforced).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ schema: FLAT_SCHEMA_BY_TYPE.hotel }),
+    );
+  });
+
+  it('keeps a hotel on its own schema when it names an airport route but no flight', async () => {
+    extractEnforced.mockResolvedValue({ name: 'Hotel Rio' });
+    await routeExtraction('Hotel Rio\nConfirmation: 88231\nShuttle DEN-LAS every hour', CTX);
+    expect(extractEnforced).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ schema: FLAT_SCHEMA_BY_TYPE.hotel }),
+    );
+  });
+});
+
+describe('a receipt for seats bought for a booking (#3446)', () => {
+  const RECEIPT = [
+    'Subject: Seat Selection Receipt',
+    'Booking reference: TEST42',
+    'Passenger A | QF11 | 10 Jun 2027 | Seat 40A | AUD 50',
+    'Passenger A | QF12 | 20 Jun 2027 | Seat 41A | AUD 50',
+    'Passenger B | QF11 | 10 Jun 2027 | Seat 40B | AUD 50',
+    'Passenger B | QF12 | 20 Jun 2027 | Seat 41B | AUD 50',
+    'Total: 200.00 AUD',
+  ].join('\n');
+
+  it('keeps the fee total off the flights', async () => {
+    extractEnforced.mockResolvedValueOnce({
+      flights: [
+        { vehicle_number: 'QF11', from_code: 'SYD', to_code: 'LAX', departure_time: '2027-06-10T10:00:00' },
+        { vehicle_number: 'QF12', from_code: 'LAX', to_code: 'SYD', departure_time: '2027-06-20T22:00:00' },
+      ],
+    });
+    await routeExtraction(RECEIPT, CTX);
+    expect(legs().map((leg) => [leg.vehicle_number, leg.price ?? null, leg.booking_reference])).toEqual([
+      ['QF11', null, 'TEST42'],
+      ['QF12', null, 'TEST42'],
+    ]);
+  });
+});

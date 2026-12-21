@@ -162,6 +162,24 @@ function hasNearbyAirports(text: string, start: number, end: number): boolean {
   return codes.size >= 2;
 }
 
+/** A word that says the document is about flying. */
+const FLIGHT_WORD = /\b(?:flights?|airlines?|boarding\s*pass|flug|vol|vuelo|volo|voo|vlucht)\b/i;
+
+/** Days and months that are airport codes too: "MON-FRI" or "JAN-MAR" is opening hours, not a route. */
+const CALENDAR_CODES = new Set(
+  'MON TUE WED THU FRI SAT SUN JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),
+);
+
+/** Whether the text says it is about a flight and prints a route between two different known airports. */
+function namesFlightRoute(text: string): boolean {
+  if (!FLIGHT_WORD.test(text)) return false;
+  for (const [, from, to] of text.matchAll(AIRPORT_PAIR)) {
+    if (!from || !to || from === to || CALENDAR_CODES.has(from) || CALENDAR_CODES.has(to)) continue;
+    if (airportByCode(from) && airportByCode(to)) return true;
+  }
+  return false;
+}
+
 /** The transport half of the table, for the flight gate in readType. */
 const TRANSPORT_FLAT_TYPES = new Set<FlatType>(['train', 'bus', 'ferry', 'car']);
 
@@ -192,6 +210,12 @@ function readType(text: string): TypeReading {
     const legs = new Set(mentions.map((mention) => mention.code)).size;
     const certain = named.length === 0 || (!transport && (mentions.some((m) => m.airlineCode) || legs >= 2));
     return certain ? { type: 'flight', candidates: [] } : { type: null, candidates: [...named, 'flight'] };
+  }
+  // An airline that prints its name before the number ("DELTA 1294") shows no flight
+  // number the patterns can trust, and its mail still offers hotels and cars. A flight
+  // word and a route of two known airports let the model weigh a flight too (#3271).
+  if (named.length > 0 && namesFlightRoute(text)) {
+    return { type: null, candidates: [...named, 'flight'] };
   }
   if (named.length > 1) return { type: null, candidates: named };
   if (named.length === 1) return { type: named[0], candidates: [] };
@@ -394,8 +418,9 @@ function normalizeDates(flat: FlatLike): FlatLike {
 async function extractFlights(text: string, ctx: RouterContext): Promise<FlatLike[]> {
   const system =
     'Extract EVERY flight segment in the document (each flight number is one segment; a round trip has the ' +
-    'outbound AND the return legs). vehicle_number = the flight number, from_code/to_code = 3-letter IATA codes, ' +
-    "departure_time/arrival_time = full ISO 'YYYY-MM-DDTHH:MM:00' using the date of the section heading each flight is listed under.";
+    'outbound AND the return legs; travellers on the same flight share its one segment). vehicle_number = the flight number, from_code/to_code = 3-letter IATA codes, ' +
+    "departure_time/arrival_time = full ISO 'YYYY-MM-DDTHH:MM:00' using the date of the section heading each flight is listed under. " +
+    'A receipt for extras (seat selection, baggage, an upgrade) is not the fare: leave price empty.';
   const out = await extractEnforced({
     baseUrl: ctx.baseUrl,
     model: ctx.model,
@@ -481,15 +506,20 @@ async function extractSingle(
   return fixArrivalDate(normalizeDates(flat));
 }
 
+/** A receipt for extras bought for a booking, whose total is a fee and not the fare (#3446). */
+const EXTRAS_RECEIPT =
+  /\b(?:seat(?:\s+(?:selection|reservation|assignment))?|(?:extra\s+|excess\s+)?bag(?:gage)?|upgrade)\s+(?:receipt|purchase)\b/i;
+
 /**
  * Schicht 2 — fill the booking-wide fields the per-reservation model call doesn't reliably
  * carry: the confirmation/PNR and the booking total + its currency. The confirmation and a
  * missing price are filled from the document; the currency is taken from the document's own
  * symbol/code (authoritative — small models misread it), correcting the model where needed.
+ * A receipt for extras keeps its total off the flights.
  */
 function fillBookingWideFields(flats: Record<string, unknown>[], text: string): void {
   const ref = extractBookingRef(text);
-  const total = extractTotalPrice(text);
+  const total = EXTRAS_RECEIPT.test(text) ? null : extractTotalPrice(text);
   // A small model sometimes emits an empty string for a price it didn't find, which is
   // not `null` — treat blank/whitespace as "no price" so the deterministic total still wins.
   const priceMissing = (v: unknown) => v == null || (typeof v === 'string' && v.trim() === '');

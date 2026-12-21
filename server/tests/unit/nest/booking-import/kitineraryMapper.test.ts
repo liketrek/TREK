@@ -730,3 +730,54 @@ describe('kitinerary mapper: the reservation status the document states', () => 
     expect(statusOf()).toBeUndefined();
   });
 });
+
+describe('a leg the AI wrote once per traveller (#3446)', () => {
+  const SYD = airport('SYD', -33.95, 151.18);
+  const LAX = airport('LAX', 33.94, -118.41);
+  const DXB = airport('DXB', 25.25, 55.36);
+  const LHR = airport('LHR', 51.47, -0.45);
+  const seated = (node: ReturnType<typeof flight>, seat: string, price?: number) => ({
+    ...node,
+    seat,
+    ...(price === undefined ? {} : { price, priceCurrency: 'AUD' }),
+  });
+  const out = (seat: string, price?: number) =>
+    seated(flight('TEST42', SYD, LAX, '2027-06-10T10:00', undefined, 'QF11'), seat, price);
+  const back = (seat: string) => seated(flight('TEST42', LAX, SYD, '2027-06-20T22:00', undefined, 'QF12'), seat);
+  const first = (seat: string) =>
+    seated(flight('ABC123', SYD, DXB, '2027-06-10T21:00', '2027-06-11T05:00', 'EK413'), seat);
+  const second = (seat: string) =>
+    seated(flight('ABC123', DXB, LHR, '2027-06-11T08:00', '2027-06-11T12:30', 'EK1'), seat);
+  const read = (nodes: unknown[]) => mapReservations(nodes as KiReservation[], 'mail', 'ai').items;
+  const legSeats = (item: { metadata?: Record<string, unknown> }) =>
+    (item.metadata?.legs as { seat?: string }[] | undefined)?.map((leg) => leg.seat);
+
+  it('reads a seat receipt for two travellers on a return flight as two flights with both seats', () => {
+    const items = read([out('40A'), back('41A'), out('40B'), back('41B')]);
+    expect(items.map((item) => [item.metadata?.flight_number, item.metadata?.seat, item.metadata?.price])).toEqual([
+      ['QF11', '40A, 40B', undefined],
+      ['QF12', '41A, 41B', undefined],
+    ]);
+  });
+
+  it('reads a connecting journey listed leg by leg, each leg with its travellers, as one booking', () => {
+    const items = read([first('10A'), first('10B'), second('20A'), second('20B')]);
+    expect(items).toHaveLength(1);
+    expect(legSeats(items[0])).toEqual(['10A, 10B', '20A, 20B']);
+  });
+
+  it('keeps every traveller seat on every leg when the copies come passenger by passenger', () => {
+    const items = read([first('10A'), second('20A'), first('10B'), second('20B')]);
+    expect(items).toHaveLength(1);
+    expect(legSeats(items[0])).toEqual(['10A, 10B', '20A, 20B']);
+  });
+
+  it('adds up a fare stated once per traveller, as the copies did before', () => {
+    const items = read([out('40A', 300), out('40B', 300)]);
+    expect(items.map((item) => [item.metadata?.seat, item.metadata?.price])).toEqual([['40A, 40B', 600]]);
+  });
+
+  it('keeps two flights apart that share a reference but not the leg', () => {
+    expect(read([out('40A'), back('41A')])).toHaveLength(2);
+  });
+});
