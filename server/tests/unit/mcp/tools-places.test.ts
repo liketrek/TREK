@@ -812,6 +812,20 @@ describe('Tool: search_place', () => {
     });
   });
 
+  it('refuses a lang over 35 characters before searching', async () => {
+    const { user } = await makeUser(orm);
+    searchPlacesMock.mockClear();
+
+    await withHarness(user.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'search_place',
+        arguments: { query: 'Central Station', lang: 'a'.repeat(36) },
+      });
+      expect(result.isError).toBe(true);
+      expect(searchPlacesMock).not.toHaveBeenCalled();
+    });
+  });
+
   it('accepts a bias without an explicit radius', async () => {
     const { user } = await makeUser(orm);
     searchPlacesMock.mockResolvedValue({ source: 'google', places: [] });

@@ -8,6 +8,7 @@ import {
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import {
   assignmentCreateScheduleSchema,
+  mapsLangSchema,
   mapsSearchRequestSchema,
   placeImageUrlSchema,
   placeImportListRequestSchema,
@@ -354,7 +355,7 @@ export class PlacesMcp {
     inputSchema: {
       query: z.string().min(1).max(500).describe('One place name or address. Several places in one query match none of them well; search each on its own, the calls can run side by side'),
       locationBias: mapsSearchRequestSchema.shape.locationBias.describe('Centre the search on a coordinate: { lat, lng, radius? } with radius in metres (default 50000). Use where the place should be, such as a stop already planned in that neighbourhood, not the middle of the city: the TREK index ranks by distance from it, OpenStreetMap orders its results by it and Google searches a circle around it'),
-      lang: z.string().max(35).optional().describe('BCP 47 language for the result names, e.g. "de" or "ja". Defaults to English'),
+      lang: mapsLangSchema.optional().describe('BCP 47 language for the result names, e.g. "de" or "ja". Defaults to English'),
       provider: mapsSearchRequestSchema.shape.provider.describe('"google" sends this one search to Google Places alone instead of the TREK index and OpenStreetMap, the same as the "search Google instead" link under the results in the app. Ignored unless Google holds the keyed slot: an instance without a Google key, or one whose admin picked Amap or OpenStreetMap as the places provider, answers from the TREK index and OpenStreetMap as usual'),
     },
     annotations: TOOL_ANNOTATIONS_READONLY,

@@ -19,7 +19,7 @@
     "src/nest/memories/memories.mcp.ts": 8,
     "src/nest/notifications/notifications.mcp.ts": 2,
     "src/nest/packing/packing.mcp.ts": 15,
-    "src/nest/places/places.mcp.ts": 67,
+    "src/nest/places/places.mcp.ts": 66,
     "src/nest/plugins/contributions/plugin-pois.mcp.ts": 4,
     "src/nest/plugins/contributions/plugin-search.mcp.ts": 5,
     "src/nest/reservations/reservations.mcp.ts": 60,
