@@ -33,7 +33,7 @@ interface MCollEditSheetProps {
 export default function MCollEditSheet({ target, onClose, onCreated, onRequestDelete, t }: MCollEditSheetProps) {
   const {
     editing, fileRef, name, setName, color, setColor, icon, setIcon, description, setDescription, links, setLinks,
-    coverPreview, coverQuery, setCoverQuery, coverResults, searchingCover, saving, close, pickCover, searchCover, pickUnsplash, save,
+    coverPreview, coverQuery, setCoverQuery, coverResults, coverSearchError, searchingCover, saving, close, pickCover, searchCover, pickUnsplash, save,
   } = useListEditor({ target, onClose, onCreated, t, defaultColor: SWATCH_COLORS[0], holdLastTarget: true, normalizeLinkUrl })
 
   const title = t(editing ? 'collections.editListTitle' : 'collections.newList')
@@ -98,6 +98,7 @@ export default function MCollEditSheet({ target, onClose, onCreated, onRequestDe
               {searchingCover ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} strokeWidth={2} />} Unsplash
             </button>
           </div>
+          {coverSearchError && <p role="alert" className="mt-1.5 px-1 text-caption font-medium text-danger">{coverSearchError}</p>}
           {coverResults.length > 0 && (
             <div className="mt-2 grid grid-cols-3 gap-2">
               {coverResults.map(photo => (

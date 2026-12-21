@@ -34,7 +34,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
   const labelId = useId()
   const {
     editing, fileRef, name, setName, color, setColor, icon, setIcon, description, setDescription, links, setLinks, setLink,
-    coverPreview, coverQuery, setCoverQuery, coverResults, searchingCover, saving, pickCover, searchCover, pickUnsplash, save,
+    coverPreview, coverQuery, setCoverQuery, coverResults, coverSearchError, searchingCover, saving, pickCover, searchCover, pickUnsplash, save,
   } = useListEditor({ target, onClose, onCreated, t, defaultColor: '#6366f1', normalizeLinkUrl })
   const TileIcon = listIcon(icon)
 
@@ -113,6 +113,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
             {t('dashboard.searchUnsplash')}
           </DialogButton>
         </div>
+        {coverSearchError && <p role="alert" className="mt-1.5 text-caption text-danger">{coverSearchError}</p>}
         {coverResults.length > 0 && (
           <div className="mt-2 grid grid-cols-3 gap-2">
             {coverResults.map(photo => {

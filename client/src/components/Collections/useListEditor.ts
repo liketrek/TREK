@@ -3,9 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { tripsApi } from '../../api/client';
 import { useCollectionStore } from '../../store/collectionStore';
+import { isEffectivelyOffline } from '../../sync/networkMode';
 import type { TranslationFn } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { useToast } from '../shared/Toast';
+import { coverSearchErrorText } from '../Trips/useTripCoverPicker';
 import { DEFAULT_LIST_ICON } from './listIcons';
 
 export interface CoverSearchPhoto {
@@ -72,6 +74,7 @@ export function useListEditor({
   const [coverQuery, setCoverQuery] = useState('');
   const [coverResults, setCoverResults] = useState<CoverSearchPhoto[]>([]);
   const [searchingCover, setSearchingCover] = useState(false);
+  const [coverSearchError, setCoverSearchError] = useState('');
   const coverSeq = useRef(0);
   const [saving, setSaving] = useState(false);
   // Remembers a freshly created list id so a retry after a cover upload failure
@@ -101,6 +104,7 @@ export function useListEditor({
     setPendingUnsplashUrl(null);
     setCoverQuery('');
     setCoverResults([]);
+    setCoverSearchError('');
     setCreatedId(null);
   }, [target, defaultColor, dropObjectUrl]);
 
@@ -127,14 +131,25 @@ export function useListEditor({
   const searchCover = async () => {
     const query = coverQuery.trim() || name.trim();
     if (!query) return;
+    // A search that fails or finds nothing says why, like the trip cover picker,
+    // instead of leaving the button looking dead (#3457).
+    if (isEffectivelyOffline()) {
+      setCoverSearchError(t('common.needsConnection'));
+      return;
+    }
     const seq = ++coverSeq.current;
     setSearchingCover(true);
+    setCoverSearchError('');
     try {
       const data = await tripsApi.searchCoverImages(query);
       if (seq !== coverSeq.current) return;
-      setCoverResults(data.photos || []);
-    } catch {
-      if (seq === coverSeq.current) setCoverResults([]);
+      const photos: CoverSearchPhoto[] = data.photos || [];
+      setCoverResults(photos);
+      if (photos.length === 0) setCoverSearchError(t('dashboard.unsplashNoResults'));
+    } catch (err: unknown) {
+      if (seq !== coverSeq.current) return;
+      setCoverResults([]);
+      setCoverSearchError(coverSearchErrorText(err, t));
     } finally {
       if (seq === coverSeq.current) setSearchingCover(false);
     }
@@ -202,6 +217,7 @@ export function useListEditor({
     coverQuery,
     setCoverQuery,
     coverResults,
+    coverSearchError,
     searchingCover,
     saving,
     close,

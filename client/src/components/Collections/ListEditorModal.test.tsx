@@ -1,4 +1,4 @@
-// FE-COMP-LISTEDITOR-001 to FE-COMP-LISTEDITOR-027
+// FE-COMP-LISTEDITOR-001 to FE-COMP-LISTEDITOR-028
 import React from 'react'
 import type { Mock } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '../../../tests/helpers/render'
@@ -293,6 +293,16 @@ describe('ListEditorModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Search Unsplash/ }))
     await waitFor(() => expect(tripsApi.searchCoverImages).toHaveBeenCalled())
     expect(screen.queryByRole('button', { name: 'Rin' })).not.toBeInTheDocument()
+  })
+
+  it('FE-COMP-LISTEDITOR-028: a cover search Unsplash refuses for a missing key says an admin can add one (#3457)', async () => {
+    vi.mocked(tripsApi.searchCoverImages).mockRejectedValueOnce({
+      response: { status: 502, data: { error: 'Unsplash refused', code: 'unsplash_key_needed' } },
+    })
+    setup()
+    fireEvent.change(screen.getByPlaceholderText('Search destination photos'), { target: { value: 'fjord' } })
+    fireEvent.click(screen.getByRole('button', { name: /Search Unsplash/ }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/add a free Unsplash API Key in the admin settings/)
   })
 
   it('FE-COMP-LISTEDITOR-020: an uploaded file wins over a previously picked Unsplash photo', async () => {
