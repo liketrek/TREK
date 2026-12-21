@@ -62,7 +62,7 @@ import { MikroORM } from '@mikro-orm/core';
 import type { INestApplication } from '@nestjs/common';
 
 import type { Application } from 'express';
-import { authenticator } from 'otplib';
+import { authenticator } from '../../src/nest/auth/totp';
 import request from 'supertest';
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 

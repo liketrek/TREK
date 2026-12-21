@@ -39,7 +39,7 @@ import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import type { Server } from 'http';
 import jwt from 'jsonwebtoken';
-import { authenticator } from 'otplib';
+import { authenticator } from '../../src/nest/auth/totp';
 import request from 'supertest';
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 

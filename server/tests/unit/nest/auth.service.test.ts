@@ -74,7 +74,7 @@ import {
 } from '../../helpers/test-uow';
 
 import { decode as decodeJwt } from 'jsonwebtoken';
-import { authenticator } from 'otplib';
+import { authenticator } from '../../../src/nest/auth/totp';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 
 /**
