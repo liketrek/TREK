@@ -184,10 +184,19 @@ describe('the read thread heap', () => {
   });
 
   it('PIMP-010: with no container limit the machine memory counts instead', () => {
-    // 0 and undefined: no cgroup limit; above the machine: a cgroup without a limit.
-    for (const constrained of [0, undefined, 2 ** 62]) {
+    // 0: no cgroup limit; above the machine: a cgroup without a limit.
+    for (const constrained of [0, 2 ** 62]) {
       expect(importHeapMb(constrained, 1 * GB)).toBe(512);
       expect(importHeapMb(constrained, 16 * GB)).toBe(1536);
+    }
+  });
+
+  it('PIMP-011: reads the container limit from the process', () => {
+    const limit = vi.spyOn(process, 'constrainedMemory').mockReturnValue(512 * MB);
+    try {
+      expect(importHeapMb()).toBe(256);
+    } finally {
+      limit.mockRestore();
     }
   });
 });

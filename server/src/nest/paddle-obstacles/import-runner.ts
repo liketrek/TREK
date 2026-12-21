@@ -27,14 +27,11 @@ const IMPORT_HEAP_MAX_MB = 1536;
  * kernel or the container limit killed the whole server first. With the heap
  * sized to the host, such a read runs out of heap in its thread and fails.
  *
- * `constrainedMemory()` is the cgroup limit. 0, undefined, or a value above the
- * machine's memory (a cgroup without a limit) mean there is none, and the
- * machine's memory counts instead.
+ * `constrainedMemory()` is the cgroup limit. 0 or a value above the machine's
+ * memory (a cgroup without a limit) mean there is none, and the machine's
+ * memory counts instead.
  */
-export function importHeapMb(
-  constrained: number | undefined = process.constrainedMemory?.(),
-  total: number = totalmem(),
-): number {
+export function importHeapMb(constrained: number = process.constrainedMemory(), total: number = totalmem()): number {
   const limit = constrained && constrained > 0 && constrained <= total ? constrained : total;
   return Math.min(IMPORT_HEAP_MAX_MB, Math.floor(limit / 2 / 1024 / 1024));
 }
