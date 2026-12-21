@@ -1,5 +1,5 @@
 /**
- * FE-PDFPREVIEW-001 to FE-PDFPREVIEW-009: the trip PDF's preview and the control
+ * FE-PDFPREVIEW-001 to FE-PDFPREVIEW-010: the trip PDF's preview and the control
  * that saves it. An iPhone or iPad ignores print() in the Home Screen app, so
  * there the preview hands the export to Safari instead of offering a button that
  * does nothing.
@@ -162,5 +162,15 @@ describe('openPdfPreview', () => {
     toggle?.click();
     expect(localStorage.getItem(key)).toBe('1');
     if (body) expect(body.classList.contains(hidden)).toBe(false);
+  });
+  it('FE-PDFPREVIEW-010: the card fits the visible viewport on a phone, so the header stays in reach (#3452)', () => {
+    open();
+    const overlay = document.getElementById('pdf-preview-overlay');
+    const card = overlay?.firstElementChild as HTMLElement | null;
+    // A phone's vh is the viewport without its address bar; the card has to stay inside the overlay,
+    // which only covers what is visible, and an overflow must never push the header up out of view.
+    expect(card?.style.maxHeight).toBe('100%');
+    expect(card?.style.height).toBe('95dvh');
+    expect(overlay?.style.alignItems).toBe('safe center');
   });
 });

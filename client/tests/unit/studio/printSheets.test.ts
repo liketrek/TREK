@@ -348,3 +348,13 @@ describe('closing', () => {
     expect(overlay()).toBeNull()
   })
 })
+
+describe('on a phone', () => {
+  it('fits the card to the visible viewport, so the header with the save button stays in reach (#3452)', () => {
+    open()
+    const el = overlay()
+    const css = el?.querySelector('style')?.textContent ?? ''
+    expect(el?.style.alignItems).toBe('safe center')
+    expect(css).toMatch(/\.bx-card \{[^}]*height:95vh;height:95dvh;max-height:100%;/)
+  })
+})

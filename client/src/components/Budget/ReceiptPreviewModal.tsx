@@ -103,7 +103,11 @@ export function ReceiptPreviewModal({ receipts, initialIndex = 0, onClose }: Rec
         style={{
           width: '100%',
           maxWidth: 950,
+          // A phone's vh ignores the address bar, so 94vh alone is taller than the
+          // screen while it shows and pushes the header off the top. The overlay
+          // covers only the visible area, so max-height keeps the card inside it (#3452).
           height: '94vh',
+          maxHeight: '100%',
           background: 'var(--bg-card)',
           borderRadius: isPhone ? 12 : 22,
           overflow: 'hidden',

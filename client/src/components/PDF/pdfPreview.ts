@@ -105,17 +105,22 @@ export function openPdfPreview({
   details,
 }: PdfPreviewOptions): void {
   // Open in modal with srcdoc iframe (no URL loading = no X-Frame-Options issue)
+  // On a phone, vh is the viewport with the address bar hidden, so a 95vh card is
+  // taller than the screen while the bar shows. dvh follows the bar (browsers
+  // without it keep 95vh), max-height keeps the card inside the overlay, which
+  // covers only what is visible, and "safe center" lets any overflow run off the
+  // bottom rather than pushing the header with "Save as PDF" out of reach (#3452).
   const overlay = document.createElement('div');
   overlay.id = 'pdf-preview-overlay';
   overlay.style.cssText =
-    'position:fixed;inset:0;background:var(--overlay);z-index:var(--z-modal);display:flex;align-items:center;justify-content:center;padding:8px;';
+    'position:fixed;inset:0;background:var(--overlay);z-index:var(--z-modal);display:flex;align-items:center;align-items:safe center;justify-content:center;padding:8px;';
   overlay.onclick = (e) => {
     if (e.target === overlay) overlay.remove();
   };
 
   const card = document.createElement('div');
   card.style.cssText =
-    'width:100%;max-width:1000px;height:95vh;background:var(--bg-card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.3);';
+    'width:100%;max-width:1000px;height:95vh;height:95dvh;max-height:100%;background:var(--bg-card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.3);';
 
   const save = saveControl(tripId, tr);
   const header = document.createElement('div');

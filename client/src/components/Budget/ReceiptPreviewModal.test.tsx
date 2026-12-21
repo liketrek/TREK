@@ -1,4 +1,4 @@
-// FE-BUDGET-PREVIEW-001 to FE-BUDGET-PREVIEW-008: the receipt viewer that opens
+// FE-BUDGET-PREVIEW-001 to FE-BUDGET-PREVIEW-009: the receipt viewer that opens
 // on top of the expense form.
 import { vi } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '../../../tests/helpers/render'
@@ -95,5 +95,12 @@ describe('ReceiptPreviewModal', () => {
     render(<ReceiptPreviewModal receipts={[]} onClose={vi.fn()} />)
     expect(document.body.querySelector('object')).toBeNull()
     expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('FE-BUDGET-PREVIEW-009: the card stays inside the visible overlay, so the header with close stays in reach on a phone (#3452)', async () => {
+    render(<ReceiptPreviewModal receipts={[receipt()]} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog')
+    // A phone's vh ignores the address bar, so 94vh alone is taller than the screen while it shows.
+    expect(dialog.style.maxHeight).toBe('100%')
   })
 })
