@@ -2,6 +2,7 @@ import type { ThreadMessageLike } from '@assistant-ui/react';
 import type { AiStatusResponse, AssistantErrorCode, AssistantMessage, AssistantMessagePart } from '@trek/shared';
 
 import { STEP_LOOKS } from './cards/cardLooks';
+import { withoutChatgptMarkers } from './chatgptMarkers';
 
 /**
  * Pure helpers the assistant's views share, desktop window and phone screen
@@ -20,7 +21,11 @@ const STATUS: Partial<Record<AssistantMessage['status'], ThreadMessageLike['stat
 };
 
 function toPart(part: AssistantMessagePart): LikePart | null {
-  if (part.type === 'text') return part.text ? { type: 'text', text: part.text } : null;
+  if (part.type === 'text') {
+    // The runtime's text is what Copy takes, so an older ChatGPT answer leaves its references behind here too.
+    const text = withoutChatgptMarkers(part.text);
+    return text ? { type: 'text', text } : null;
+  }
   // An attached file is drawn from the stored message; the runtime takes it as one more data part.
   if (part.type === 'attachment') {
     return { type: 'data-trek-attachment', data: { name: part.name, mime: part.mime, size: part.size } };

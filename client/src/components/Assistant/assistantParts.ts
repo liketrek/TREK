@@ -16,6 +16,7 @@ import {
 
 import { CARD_RULES } from './cards/cardLooks';
 import type { CardEntry } from './cards/cardTypes';
+import { withoutChatgptMarkers } from './chatgptMarkers';
 
 /**
  * How an answer is laid out: its stored parts read as blocks. Text stays
@@ -353,7 +354,8 @@ export function messageBlocks(
   const blocks: MessageBlock[] = [];
   message.parts.forEach((part, index) => {
     if (part.type === 'text') {
-      if (part.text.trim()) blocks.push({ kind: 'text', key: `text-${index}`, text: part.text });
+      const text = withoutChatgptMarkers(part.text);
+      if (text.trim()) blocks.push({ kind: 'text', key: `text-${index}`, text });
       return;
     }
     if (part.type === 'data-trek-places' && index === lastPlaces && !placesHidden) {

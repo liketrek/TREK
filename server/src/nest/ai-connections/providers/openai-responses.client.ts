@@ -9,6 +9,7 @@ import type {
   AiSource,
 } from '../ai-chat-client.interface';
 import { AI_BASE_URLS } from '../ai-connections.constants';
+import { ChatgptMarkerFilter } from './chatgpt-markers';
 import { AiProviderError, errorCodeOf, providerFailure } from './provider-errors';
 import {
   asCount,
@@ -164,16 +165,20 @@ export class OpenAiResponsesClient implements AiChatClient {
 
     const items: Record<string, unknown>[] = [];
     const cited = new Set<string>();
+    const markers = new ChatgptMarkerFilter();
     let usage = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
     let completed = false;
     for await (const sse of readSseEvents(events)) {
       const event = parseEventData(sse.data);
       if (!event) continue;
       if (event.type === 'response.output_text.delta' && asText(event.delta)) {
-        yield { type: 'text-delta', delta: asText(event.delta) };
+        const delta = markers.push(asText(event.delta));
+        if (delta) yield { type: 'text-delta', delta };
       } else if (event.type === 'response.output_item.added' && asRecord(event.item).type === 'web_search_call') {
         yield { type: 'web-search', query: null };
       } else if (event.type === 'response.output_item.done') {
+        const rest = markers.flush();
+        if (rest) yield { type: 'text-delta', delta: rest };
         const item = asRecord(event.item);
         items.push(item);
         for (const source of citedSources(item)) {
@@ -200,6 +205,8 @@ export class OpenAiResponsesClient implements AiChatClient {
       }
     }
     if (!completed) throw new AiProviderError('provider_unavailable', 0, true, undefined, 'stream_cut');
+    const rest = markers.flush();
+    if (rest) yield { type: 'text-delta', delta: rest };
     const state: AiProviderState = { adapter: 'openai-responses', items };
     yield { type: 'usage', ...usage };
     yield { type: 'provider-state', state };
