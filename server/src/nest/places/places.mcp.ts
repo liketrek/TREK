@@ -129,7 +129,7 @@ export class PlacesMcp {
   @Tool({
     name: 'create_and_assign_place',
     description:
-      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit.',
+      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit. Needs place editing and day editing permission on the trip.',
     inputSchema: {
       tripId: idSchema,
       dayId: idSchema.describe('Day to assign the place to'),
@@ -174,6 +174,8 @@ export class PlacesMcp {
   ) {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
+    // Putting the new place on the day is what REST's assignment route and assign_place_to_day ask 'day_edit' for.
+    if (!(await this.guards.hasTripPermission('day_edit', tripId, ctx.userId))) return permissionDenied();
     if (!(await this.assignments.dayExists(dayId, tripId))) return { content: [{ type: 'text' as const, text: 'Day not found.' }], isError: true };
     try {
       const result = await this.uow.transactional(async () => {

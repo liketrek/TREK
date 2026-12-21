@@ -7,6 +7,7 @@
  * container's registry (tests/helpers/mcp-test-controllers.ts), so the assertions below
  * exercise the @Tool/@ResourceTemplate path instead of the deleted registrar.
  */
+import { AppSettings } from '../../../src/db/entities/AppSettings.entity';
 import { BudgetItems } from '../../../src/db/entities/BudgetItems.entity';
 import { Categories } from '../../../src/db/entities/Categories.entity';
 import { DayAssignments } from '../../../src/db/entities/DayAssignments.entity';
@@ -17,6 +18,7 @@ import { Places } from '../../../src/db/entities/Places.entity';
 import { DomainError } from '../../../src/nest/common/domain-error';
 import { JourneyDomainService } from '../../../src/nest/journey/journey-domain.service';
 import { MapsService } from '../../../src/nest/maps/maps.service';
+import { invalidatePermissionsCache } from '../../../src/nest/permissions/permissions-cache';
 import { PlacesService } from '../../../src/nest/places/places.service';
 import { StorageService } from '../../../src/nest/storage/storage.service';
 import { makeBudgetItem } from '../../helpers/factories/budget';
@@ -24,8 +26,9 @@ import { makeTripFile } from '../../helpers/factories/files';
 import { makeDayAssignment } from '../../helpers/factories/itinerary';
 import { linkTripToJourney, makeJourney } from '../../helpers/factories/journeys';
 import { makePlace } from '../../helpers/factories/places';
-import { countRows, findRow, findRows, insertRow, updateRows } from '../../helpers/factories/rows';
-import { makeDay, makeTrip } from '../../helpers/factories/trips';
+import { countRows, deleteRows, findRow, findRows, insertRow, updateRows } from '../../helpers/factories/rows';
+import { setAppSetting } from '../../helpers/factories/settings';
+import { addTripMember, makeDay, makeTrip } from '../../helpers/factories/trips';
 import { makeUser } from '../../helpers/factories/users';
 import { FakeRealtimeService } from '../../helpers/fake-realtime';
 import { createMcpHarness, parseToolResult, parseResourceResult, type McpHarness } from '../../helpers/mcp-harness';
@@ -709,6 +712,47 @@ describe('Tool: create_and_assign_place', () => {
         }),
       ) as any;
       expect(await imageOf(result.place.id)).toBe('https://cdn.example.com/day.jpg');
+    });
+  });
+
+  it('refuses a member without day_edit, the right assign_place_to_day asks for, and saves nothing', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id);
+    const day = await makeDay(orm, trip.id);
+    await setAppSetting(orm, 'perm_day_edit', 'trip_owner');
+    await invalidatePermissionsCache();
+    try {
+      await withHarness(member.id, async (h) => {
+        const result = await h.client.callTool({
+          name: 'create_and_assign_place',
+          arguments: { tripId: trip.id, dayId: day.id, name: 'Sneaked in', place_time: '10:00' },
+        });
+        expect(result.isError).toBe(true);
+        expect(await countRows(orm, Places, { trip: trip.id })).toBe(0);
+        expect(await countRows(orm, DayAssignments, { day: day.id })).toBe(0);
+      });
+    } finally {
+      await deleteRows(orm, AppSettings, { key: 'perm_day_edit' });
+      await invalidatePermissionsCache();
+    }
+  });
+
+  it('lets a member with place and day editing rights create and assign the place', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id);
+    const day = await makeDay(orm, trip.id);
+    await withHarness(member.id, async (h) => {
+      const result = parseToolResult(
+        await h.client.callTool({
+          name: 'create_and_assign_place',
+          arguments: { tripId: trip.id, dayId: day.id, name: 'Member stop' },
+        }),
+      ) as { assignment: { id: number } };
+      expect(await findRow(orm, DayAssignments, { id: result.assignment.id })).not.toBeNull();
     });
   });
 });
