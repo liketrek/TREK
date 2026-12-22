@@ -7,7 +7,7 @@ declare global { interface Window { __dragData: DragDataPayload | null } }
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 import { avatarSrc } from '../../utils/avatarSrc'
 import { safeHttpUrl } from '../../utils/safeUrl'
-import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Lock, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, StickyNote, TramFront, Zap, MapPin, Globe } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, StickyNote, TramFront, Zap, MapPin, Globe } from 'lucide-react'
 import type { PlannedTransitLeg } from './transitLeg'
 import { useTransitLegPlanner } from './useTransitLegPlanner'
 import { useDayPlanDragState } from './useDayPlanDragState'
@@ -88,10 +88,11 @@ import type { Trip, Day, Place, Category, Assignment, Accommodation, Reservation
 import type { TourPlannedTimes } from '../Tours/tourPresentation'
 import type { TourListItem } from '@trek/shared'
 import { TourDayRowAvatar } from '../Tours/TourDayRowFacts'
+import { LockOverlay } from './LockOverlay'
 import { StopNumber } from './StopNumber'
 import { stopNumbersOfDay } from './stopNumbers'
 import { DayPlanPlaceSubline } from './DayPlanPlaceSubline'
-import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCK_OVERLAY, LOCK_OVERLAY_HOVER, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
+import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
 import { PlanFlightLiveLine } from './flightLive/FlightLiveStrip'
 
 export interface DayPlanSidebarProps {
@@ -1932,12 +1933,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                               >
                                 {dayRowTour ? <TourDayRowAvatar tour={dayRowTour} size={32} /> : <PlaceAvatar place={place} category={cat} size={32} />}
                                 {/* Hover/locked overlay */}
-                                {(lockHoverId === assignment.id || isLocked) && (
-                                  <span className="absolute inset-0 grid place-items-center rounded-full transition-colors"
-                                    style={{ background: isLocked ? LOCK_OVERLAY : LOCK_OVERLAY_HOVER }}>
-                                    <Lock size={14} strokeWidth={2.5} className="text-accent-text" style={{ color: 'white' }} />
-                                  </span>
-                                )}
+                                {(lockHoverId === assignment.id || isLocked) && <LockOverlay locked={isLocked} />}
                                 <StopNumber value={stopNumbers.get(assignment.id)} />
                               </button>
                             </Tooltip>

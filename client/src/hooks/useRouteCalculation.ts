@@ -5,7 +5,7 @@ import { useTripStore } from '../store/tripStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useTripAddonEnabled } from '../store/tripAddonsStore'
 import { calculateRouteWithRetries, keptChunkRoutes, type RouteProfileKey } from '../components/Map/routeRetry'
-import { buildDayRouteRuns, hotelBookendOf, legLines, TRANSPORT_TYPES, type DayRouteInputs, type DayRouteLeg } from '../components/Map/dayRoutePlan'
+import { buildDayRouteRuns, hotelBookendOf, routedLegs, TRANSPORT_TYPES, type DayRouteInputs, type DayRouteLeg } from '../components/Map/dayRoutePlan'
 import { dayViaLookup, foldViaLegs, threadVias, viaKeyOf, viasOnDayLeg } from '../utils/dayRouteVias'
 import { resolveLegMode } from '../components/Planner/legMode'
 import type { RoadtripVia } from '@trek/shared'
@@ -168,12 +168,6 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
         }
         for (const [chunkIndex, { chunk, mode, waypoints, stopAt }] of chunks.entries()) {
           const straight = (): [number, number][] => chunk.map(p => [p.lat, p.lng] as [number, number])
-          const drawLegs = (coords: [number, number][], segments: RouteSegment[]) => {
-            legLines(coords, chunk).forEach((line, k) => {
-              const [from, to] = [chunk[k], chunk[k + 1]].map(p => [p.lat, p.lng] as [number, number])
-              drawnLegs.push({ line, walks: mode === 'walking', from, to, segment: segments[k] ?? null })
-            })
-          }
           try {
             // A busy router is waited out rather than left as straight lines until the next edit.
             const r = kept[runIndex][chunkIndex]
@@ -187,13 +181,13 @@ export function useRouteCalculation(tripStore: Pick<TripStoreState, 'assignments
               return hotelBookend ? { ...leg, mode, hotelBookend } : { ...leg, mode }
             })
             allLegs.push(...segments)
-            drawLegs(road, segments)
+            drawnLegs.push(...routedLegs(road, chunk, mode === 'walking', segments))
             if (r.vias) allVias.push(...r.vias)
           } catch (err) {
             if (err instanceof Error && err.name === 'AbortError') throw err
             // Routing failed for these legs — fall back to straight lines, no times.
             pushCoords(straight(), mode === 'walking')
-            drawLegs(straight(), [])
+            drawnLegs.push(...routedLegs(straight(), chunk, mode === 'walking'))
           }
         }
         finishPolyline()

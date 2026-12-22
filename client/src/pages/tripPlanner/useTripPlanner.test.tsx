@@ -48,8 +48,7 @@ const updateRouteForDay = vi.fn(async (_dayId: number | null) => {})
 vi.mock('../../hooks/useRouteCalculation', () => ({
   useRouteCalculation: () => ({
     route: null,
-    routeSegments: [],
-    routeLegs: [],
+    routeSegments: [], routeLegs: [],
     routeVias: [],
     routeInfo: null,
     setRoute: vi.fn(),

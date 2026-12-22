@@ -26,6 +26,7 @@ import { attachLocationMarker, type LocationMarkerHandle } from './locationMarke
 import { ReservationMapboxOverlay } from './reservationsMapbox'
 import { useFlightAircraftGL } from './useFlightAircraftGL'
 import { useDayLinesGL } from './useDayLinesGL'
+import { setTripRoute } from './tripRouteSource'
 import { isDayLegHit } from './dayLineLayers'
 import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import { visibleRouteReservations } from '../../utils/reservationRoutes'
@@ -1743,21 +1744,7 @@ export function MapViewGL({
 
   // Update route geojson
   useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-    const src = map.getSource('trip-route') as mapboxgl.GeoJSONSource | undefined
-    if (!src) return
-    const features = (dayLegs?.length ? [] : route || [])
-      .map((seg, i) => ({ seg, colors: routeColors?.[i], walks: !!routeWalking?.[i] }))
-      .filter(({ seg }) => seg && seg.length > 1)
-      .map(({ seg, colors, walks }) => ({
-        type: 'Feature' as const,
-        // Null rather than absent: `coalesce` in the paint expression falls through on
-        // null, and an absent property would make every line the default colour.
-        properties: { color: colors?.line ?? null, casing: colors?.casing ?? null, walks },
-        geometry: { type: 'LineString' as const, coordinates: seg.map(([lat, lng]) => [lng, lat]) },
-      }))
-    src.setData({ type: 'FeatureCollection', features })
+    if (mapRef.current) setTripRoute(mapRef.current, { route, routeColors, routeWalking, dayLegs })
   }, [route, routeColors, routeWalking, dayLegs, mapReady])
 
   // Update access-spur geojson

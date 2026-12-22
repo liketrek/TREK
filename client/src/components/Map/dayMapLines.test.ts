@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildAssignment, buildPlace } from '../../../tests/helpers/factories';
 import type { Accommodation, RouteSegment } from '../../types';
 import { dayLegLines, dayTourTrack, routeLegKey } from './dayMapLines';
-import { legLines, type DayRouteLeg } from './dayRoutePlan';
+import { routedLegs, type DayRouteLeg } from './dayRoutePlan';
 import type { LatLng } from './routeLanes';
 
 const HOTEL: LatLng = [32.65, -16.9];
@@ -38,16 +38,16 @@ const stops = {
   toursEnabled: false,
 };
 
-describe('legLines', () => {
+describe('routedLegs', () => {
   it('FE-MAP-DAYLINES-001: cuts a road at its stops, ends included', () => {
     const road = [...straight(HOTEL, A), ...straight(A, B).slice(1)];
     const points = [HOTEL, A, B].map(([lat, lng]) => ({ lat, lng }));
-    const cut = legLines(road, points);
-    expect(cut).toHaveLength(2);
-    expect(cut[0][0]).toEqual(HOTEL);
-    expect(cut[0][cut[0].length - 1]).toEqual(cut[1][0]);
-    expect(cut[1][cut[1].length - 1]).toEqual(road[road.length - 1]);
-    expect(legLines(road, points.slice(0, 2))).toEqual([road]);
+    const [out, on] = routedLegs(road, points, true);
+    expect(out).toMatchObject({ from: HOTEL, to: A, walks: true, segment: null });
+    expect(out.line[0]).toEqual(HOTEL);
+    expect(out.line[out.line.length - 1]).toEqual(on.line[0]);
+    expect(on.line[on.line.length - 1]).toEqual(road[road.length - 1]);
+    expect(routedLegs(road, points.slice(0, 2), false).map((leg) => leg.line)).toEqual([road]);
   });
 });
 

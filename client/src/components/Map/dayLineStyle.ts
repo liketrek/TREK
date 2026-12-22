@@ -9,7 +9,7 @@ import type { DayTourPoint } from './dayMapLines';
  */
 export const LEG_LINE = '#0a84ff';
 /** The dark outline of the arrows on the drive. */
-export const LEG_EDGE = '#0a5cc2';
+const LEG_EDGE = '#0a5cc2';
 /** The light rim every line of the day runs on, which is what keeps two lanes apart. */
 export const RIM = '#ffffff';
 
