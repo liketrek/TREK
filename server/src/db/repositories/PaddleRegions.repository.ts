@@ -175,12 +175,17 @@ export class PaddleRegionsRepository extends TrekRepository<PaddleRegions> {
       .execute();
   }
 
-  /** Queues every region that has data or a failed read again, for the monthly refresh; returns how many. */
-  async queueReady(): Promise<number> {
+  /**
+   * Queues every region that has data or a failed read again, for the monthly
+   * refresh; returns how many. One that failed with `stoppedMessage`, because
+   * the server stopped twice during its read, waits for an admin instead.
+   */
+  async queueReady(stoppedMessage: string): Promise<number> {
     const result = await this.db()
       .updateTable('paddle_regions')
       .set({ status: PaddleRegionsStatus.QUEUED, error: null, import_attempts: 0 })
       .where('status', 'in', [PaddleRegionsStatus.READY, PaddleRegionsStatus.FAILED])
+      .where((eb) => eb.or([eb('error', 'is', null), eb('error', '!=', stoppedMessage)]))
       .executeTakeFirst();
     return Number(result.numUpdatedRows ?? 0);
   }

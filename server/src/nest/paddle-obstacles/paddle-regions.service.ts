@@ -205,7 +205,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
 
   /** Every region with data queued again, for the monthly refresh; the reads follow in the background. */
   async queueRefresh(): Promise<number> {
-    const queued = await this.regions.queueReady();
+    const queued = await this.regions.queueReady(INTERRUPTED_TWICE_MESSAGE);
     if (queued > 0) this.kick();
     return queued;
   }

@@ -14,7 +14,7 @@ import { PaddleRoutingService } from '../paddle-routing/paddle-routing.service';
 import { SettingsService } from '../settings/settings.service';
 import { GeofabrikClient, type GeofabrikRegion } from './geofabrik.client';
 import { boundaryContains, boxOfBoundary } from './paddle-geo';
-import { PaddleRegionsService, REGION_NOT_FOUND_MESSAGE } from './paddle-regions.service';
+import { INTERRUPTED_TWICE_MESSAGE, PaddleRegionsService, REGION_NOT_FOUND_MESSAGE } from './paddle-regions.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 import {
@@ -195,7 +195,9 @@ export class PaddleRegionLoadService {
   private async decideHeld(row: PaddleRegionRow, retry: boolean): Promise<PaddleRegionLoadState> {
     const region = { id: row.id, name: row.name };
     if (row.status === 'queued' || row.status === 'importing') return await this.loading(region);
-    if (row.status === 'failed' && !retry) return { state: 'failed', region };
+    // A read the server stopped twice is read again only from the admin panel.
+    if (row.status === 'failed' && (!retry || row.error === INTERRUPTED_TWICE_MESSAGE))
+      return { state: 'failed', region };
     // Read before networks were built (or failed and asked again): the next read builds one.
     const networks = await this.routing.networks();
     if (row.status === 'failed' || !networks.has(row.id)) {

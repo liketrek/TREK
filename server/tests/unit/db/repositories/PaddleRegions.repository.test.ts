@@ -36,6 +36,7 @@ afterAll(async () => {
   testDb.close();
 });
 
+const STOPPED_TWICE = 'The server stopped twice during this import';
 const box = { min_lat: 49, min_lng: 12, max_lat: 50, max_lng: 13 };
 const add = (id: string, name = id) => regions.insertRegion({ id, name, boundary: null, ...box });
 
@@ -108,7 +109,7 @@ describe('PaddleRegionsRepository', () => {
     await regions.updateRegion('ready', { status: 'ready' });
     await regions.updateRegion('failed', { status: 'failed', error: 'Geofabrik download 500' });
 
-    expect(await regions.queueReady()).toBe(2);
+    expect(await regions.queueReady(STOPPED_TWICE)).toBe(2);
     expect(await findRows(t, PaddleRegions, {}, { id: 'asc' })).toMatchObject([
       { id: 'failed', status: 'queued', error: null },
       { id: 'queued', status: 'queued' },
@@ -149,8 +150,21 @@ describe('PaddleRegionsRepository: reads that take the server down', () => {
     await add('bayern');
     await regions.startImport('bayern');
     await regions.updateRegion('bayern', { status: 'failed', error: 'kaput' });
-    expect(await regions.queueReady()).toBe(1);
+    expect(await regions.queueReady(STOPPED_TWICE)).toBe(1);
     expect(await findRow(t, PaddleRegions, { id: 'bayern' })).toMatchObject({ status: 'queued', import_attempts: 0 });
+  });
+
+  it('PADREGREPO-013: the monthly refresh leaves a region the server stopped twice on failed, for an admin to read again', async () => {
+    await add('europe');
+    await add('bayern');
+    await regions.updateRegion('europe', { status: 'failed', error: STOPPED_TWICE, import_attempts: 2 });
+    await regions.updateRegion('bayern', { status: 'failed', error: 'kaput', import_attempts: 2 });
+
+    expect(await regions.queueReady(STOPPED_TWICE)).toBe(1);
+    expect(await findRows(t, PaddleRegions, {}, { id: 'asc' })).toMatchObject([
+      { id: 'bayern', status: 'queued', error: null, import_attempts: 0 },
+      { id: 'europe', status: 'failed', error: STOPPED_TWICE, import_attempts: 2 },
+    ]);
   });
 });
 
