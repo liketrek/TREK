@@ -688,7 +688,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Este passeio não tem uma rota salva para exportar.',
   'tours.gpxExport.failed': 'Não foi possível criar o arquivo GPX.',
   'tours.gpxExport.share': 'Compartilhar GPX',
-  'tours.gpxExport.shareShort': 'Compartilhar',
   'tours.gpxExport.shareSaveFirst': 'Salve o passeio primeiro para compartilhá-lo como GPX',
   'tours.gpxExport.shareReady':
     'O arquivo GPX está pronto. Toque em Compartilhar mais uma vez para abrir o menu de compartilhamento.',

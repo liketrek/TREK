@@ -44,7 +44,7 @@ import { BOX } from '../Planner/bookings/bookingParts';
 import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
 import { SoftPill, tintOf } from '../Planner/planParts';
 import DetailShell, { type DetailShellProps } from '../shared/DetailShell';
-import { DeleteButton, DialogButton, DialogSection, FooterSpacer, fs } from '../shared/DialogShell';
+import { DeleteButton, DialogButton, DialogIconButton, DialogSection, FooterSpacer, fs } from '../shared/DialogShell';
 import ElevationProfile from '../shared/ElevationProfile';
 import { NavigationMenu } from '../shared/NavigationMenu';
 import { useToast } from '../shared/Toast';
@@ -826,18 +826,13 @@ function SaveAsNewButton({ onSave }: { onSave: () => Promise<void> | void }) {
     }
   };
   return (
-    <Tooltip label={t('tours.copy.hint')}>
-      <span className="inline-flex">
-        <DialogButton
-          onClick={() => void save()}
-          disabled={saving}
-          icon={saving ? <Loader2 size={14} className="animate-spin" /> : <CopyPlus size={14} strokeWidth={2} />}
-          aria-label={t('tours.copy.action')}
-        >
-          <span className="max-sm:hidden">{t('common.copy')}</span>
-        </DialogButton>
-      </span>
-    </Tooltip>
+    <DialogIconButton
+      label={t('tours.copy.action')}
+      tooltip={t('tours.copy.hint')}
+      onClick={() => void save()}
+      disabled={saving}
+      icon={saving ? <Loader2 size={15} className="animate-spin" /> : <CopyPlus size={15} strokeWidth={2} />}
+    />
   );
 }
 

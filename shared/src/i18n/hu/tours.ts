@@ -688,7 +688,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Ennek a túrának nincs exportálható mentett útvonala.',
   'tours.gpxExport.failed': 'A GPX-fájlt nem sikerült létrehozni.',
   'tours.gpxExport.share': 'GPX megosztása',
-  'tours.gpxExport.shareShort': 'Megosztás',
   'tours.gpxExport.shareSaveFirst': 'Előbb mentsd a túrát, hogy GPX-ként megoszthasd',
   'tours.gpxExport.shareReady': 'A GPX-fájl kész. Koppints még egyszer a Megosztásra a megosztási ablak megnyitásához.',
   'tours.gpxExport.shareFailed': 'A megosztás nem sikerült. A GPX-fájl továbbra is letölthető.',

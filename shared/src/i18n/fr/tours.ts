@@ -701,7 +701,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Cette sortie n’a pas d’itinéraire enregistré à exporter.',
   'tours.gpxExport.failed': 'Le fichier GPX n’a pas pu être créé.',
   'tours.gpxExport.share': 'Partager le GPX',
-  'tours.gpxExport.shareShort': 'Partager',
   'tours.gpxExport.shareSaveFirst': "Enregistre d'abord la sortie pour la partager en GPX",
   'tours.gpxExport.shareReady':
     'Le fichier GPX est prêt. Touche Partager encore une fois pour ouvrir le menu de partage.',

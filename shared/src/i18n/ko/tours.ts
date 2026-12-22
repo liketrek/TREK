@@ -661,7 +661,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': '이 투어에는 내보낼 저장된 경로가 없습니다.',
   'tours.gpxExport.failed': 'GPX 파일을 만들지 못했습니다.',
   'tours.gpxExport.share': 'GPX 공유',
-  'tours.gpxExport.shareShort': '공유',
   'tours.gpxExport.shareSaveFirst': 'GPX로 공유하려면 먼저 투어를 저장하세요',
   'tours.gpxExport.shareReady': 'GPX 파일이 준비되었습니다. 공유 창을 열려면 공유를 한 번 더 누르세요.',
   'tours.gpxExport.shareFailed': '공유하지 못했습니다. GPX 파일은 계속 다운로드할 수 있습니다.',

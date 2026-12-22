@@ -628,7 +628,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': '這個遊程沒有可匯出的已儲存路線。',
   'tours.gpxExport.failed': '無法建立 GPX 檔案。',
   'tours.gpxExport.share': '分享 GPX',
-  'tours.gpxExport.shareShort': '分享',
   'tours.gpxExport.shareSaveFirst': '先儲存行程，再以 GPX 分享',
   'tours.gpxExport.shareReady': 'GPX 檔案已準備好。再點一次分享即可開啟分享面板。',
   'tours.gpxExport.shareFailed': '分享未成功。仍可下載 GPX 檔案。',

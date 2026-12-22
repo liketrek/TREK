@@ -694,7 +694,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Ta trasa nie ma zapisanego przebiegu do eksportu.',
   'tours.gpxExport.failed': 'Nie udało się utworzyć pliku GPX.',
   'tours.gpxExport.share': 'Udostępnij GPX',
-  'tours.gpxExport.shareShort': 'Udostępnij',
   'tours.gpxExport.shareSaveFirst': 'Najpierw zapisz trasę, aby udostępnić ją jako GPX',
   'tours.gpxExport.shareReady':
     'Plik GPX jest gotowy. Stuknij jeszcze raz Udostępnij, aby otworzyć okno udostępniania.',

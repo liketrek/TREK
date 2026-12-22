@@ -632,7 +632,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'ทัวร์นี้ไม่มีเส้นทางที่บันทึกไว้ให้ส่งออก',
   'tours.gpxExport.failed': 'สร้างไฟล์ GPX ไม่สำเร็จ',
   'tours.gpxExport.share': 'แชร์ GPX',
-  'tours.gpxExport.shareShort': 'แชร์',
   'tours.gpxExport.shareSaveFirst': 'บันทึกทริปก่อนเพื่อแชร์เป็น GPX',
   'tours.gpxExport.shareReady': 'ไฟล์ GPX พร้อมแล้ว แตะแชร์อีกครั้งเพื่อเปิดหน้าต่างแชร์',
   'tours.gpxExport.shareFailed': 'แชร์ไม่สำเร็จ ยังดาวน์โหลดไฟล์ GPX ได้ตามปกติ',

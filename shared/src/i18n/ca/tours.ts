@@ -692,7 +692,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Aquesta excursió no té cap ruta desada per exportar.',
   'tours.gpxExport.failed': 'No s’ha pogut crear el fitxer GPX.',
   'tours.gpxExport.share': 'Comparteix el GPX',
-  'tours.gpxExport.shareShort': 'Comparteix',
   'tours.gpxExport.shareSaveFirst': 'Desa primer la ruta per compartir-la com a GPX',
   'tours.gpxExport.shareReady':
     'El fitxer GPX és a punt. Toca Comparteix una altra vegada per obrir el diàleg de compartir.',

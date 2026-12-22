@@ -673,7 +673,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Den här turen har ingen sparad rutt att exportera.',
   'tours.gpxExport.failed': 'GPX-filen kunde inte skapas.',
   'tours.gpxExport.share': 'Dela GPX',
-  'tours.gpxExport.shareShort': 'Dela',
   'tours.gpxExport.shareSaveFirst': 'Spara turen först för att dela den som GPX',
   'tours.gpxExport.shareReady': 'GPX-filen är klar. Tryck på Dela en gång till för att öppna delningsmenyn.',
   'tours.gpxExport.shareFailed': 'Delningen fungerade inte. GPX-filen kan fortfarande laddas ner.',

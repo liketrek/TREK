@@ -126,7 +126,7 @@ The body holds, as far as they apply:
 | Origin | Where the tour came from. |
 | Files | The files kept with the tour. |
 
-The footer holds **Add to Day** or **Remove from Day** (only while a day is open), **Navigation**, the tour's web page, **GPX**, **Share** (only where the device can share files), **Collection** (only with the Collections addon on) and **Copy**.
+The footer holds **Add to Day** or **Remove from Day** (only while a day is open), **Navigation**, the tour's web page, **GPX**, **Share** (only where the device can share files), **Collection** (only with the Collections addon on) and **Copy**. Share, Collection and Copy are icons; hover over one to see what it does.
 
 The card does not edit the route and has no delete. Both are in the **Tours** tab: open it and click the tour under **Tours of this trip**. On a phone the Tours tab is not offered and the card opens as a sheet for reading and taking the tour along.
 

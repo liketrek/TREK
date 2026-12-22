@@ -686,7 +686,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Tur ini tidak punya rute tersimpan untuk diekspor.',
   'tours.gpxExport.failed': 'File GPX tidak dapat dibuat.',
   'tours.gpxExport.share': 'Bagikan GPX',
-  'tours.gpxExport.shareShort': 'Bagikan',
   'tours.gpxExport.shareSaveFirst': 'Simpan tur dulu untuk membagikannya sebagai GPX',
   'tours.gpxExport.shareReady': 'File GPX sudah siap. Ketuk Bagikan sekali lagi untuk membuka lembar berbagi.',
   'tours.gpxExport.shareFailed': 'Berbagi tidak berhasil. File GPX masih bisa diunduh.',

@@ -677,7 +677,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Chuyến đi bộ này không có tuyến đường đã lưu để xuất.',
   'tours.gpxExport.failed': 'Không thể tạo tệp GPX.',
   'tours.gpxExport.share': 'Chia sẻ GPX',
-  'tours.gpxExport.shareShort': 'Chia sẻ',
   'tours.gpxExport.shareSaveFirst': 'Hãy lưu chuyến đi trước để chia sẻ dưới dạng GPX',
   'tours.gpxExport.shareReady': 'Tệp GPX đã sẵn sàng. Chạm Chia sẻ thêm một lần để mở bảng chia sẻ.',
   'tours.gpxExport.shareFailed': 'Không chia sẻ được. Bạn vẫn có thể tải tệp GPX xuống.',

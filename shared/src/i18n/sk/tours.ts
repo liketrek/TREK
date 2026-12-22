@@ -676,7 +676,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Táto túra nemá uloženú trasu na export.',
   'tours.gpxExport.failed': 'Súbor GPX sa nepodarilo vytvoriť.',
   'tours.gpxExport.share': 'Zdieľať GPX',
-  'tours.gpxExport.shareShort': 'Zdieľať',
   'tours.gpxExport.shareSaveFirst': 'Najprv túru ulož, potom ju môžeš zdieľať ako GPX',
   'tours.gpxExport.shareReady': 'Súbor GPX je pripravený. Ťukni ešte raz na Zdieľať a otvorí sa ponuka zdieľania.',
   'tours.gpxExport.shareFailed': 'Zdieľanie sa nepodarilo. Súbor GPX si môžeš ďalej stiahnuť.',

@@ -705,7 +705,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Αυτή η εκδρομή δεν έχει αποθηκευμένη διαδρομή για εξαγωγή.',
   'tours.gpxExport.failed': 'Το αρχείο GPX δεν δημιουργήθηκε.',
   'tours.gpxExport.share': 'Κοινοποίηση GPX',
-  'tours.gpxExport.shareShort': 'Κοινοποίηση',
   'tours.gpxExport.shareSaveFirst': 'Αποθήκευσε πρώτα τη διαδρομή για να την κοινοποιήσεις ως GPX',
   'tours.gpxExport.shareReady':
     'Το αρχείο GPX είναι έτοιμο. Πάτησε ξανά Κοινοποίηση για να ανοίξει το μενού κοινοποίησης.',

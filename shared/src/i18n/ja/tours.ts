@@ -667,7 +667,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'このツアーにはエクスポートできる保存済みルートがありません。',
   'tours.gpxExport.failed': 'GPXファイルを作成できませんでした。',
   'tours.gpxExport.share': 'GPX を共有',
-  'tours.gpxExport.shareShort': '共有',
   'tours.gpxExport.shareSaveFirst': 'GPX として共有するには先にツアーを保存してください',
   'tours.gpxExport.shareReady': 'GPX ファイルの準備ができました。もう一度「共有」をタップすると共有シートが開きます。',
   'tours.gpxExport.shareFailed': '共有できませんでした。GPX ファイルは引き続きダウンロードできます。',

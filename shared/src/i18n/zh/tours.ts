@@ -629,7 +629,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': '这条路线没有可导出的已保存线路。',
   'tours.gpxExport.failed': '无法创建 GPX 文件。',
   'tours.gpxExport.share': '分享 GPX',
-  'tours.gpxExport.shareShort': '分享',
   'tours.gpxExport.shareSaveFirst': '先保存行程，再以 GPX 分享',
   'tours.gpxExport.shareReady': 'GPX 文件已准备好。再点一次分享即可打开分享面板。',
   'tours.gpxExport.shareFailed': '分享未成功。仍可下载 GPX 文件。',

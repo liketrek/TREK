@@ -678,7 +678,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Sellel matkal pole eksportimiseks salvestatud marsruuti.',
   'tours.gpxExport.failed': 'GPX-faili ei õnnestunud luua.',
   'tours.gpxExport.share': 'Jaga GPX-i',
-  'tours.gpxExport.shareShort': 'Jaga',
   'tours.gpxExport.shareSaveFirst': 'Salvesta matk enne, et seda GPX-ina jagada',
   'tours.gpxExport.shareReady': 'GPX-fail on valmis. Puuduta veel kord Jaga, et avada jagamisaken.',
   'tours.gpxExport.shareFailed': 'Jagamine ei õnnestunud. GPX-faili saab endiselt alla laadida.',

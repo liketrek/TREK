@@ -699,7 +699,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'У этого похода нет сохранённого маршрута для экспорта.',
   'tours.gpxExport.failed': 'Не удалось создать файл GPX.',
   'tours.gpxExport.share': 'Поделиться GPX',
-  'tours.gpxExport.shareShort': 'Поделиться',
   'tours.gpxExport.shareSaveFirst': 'Сначала сохрани маршрут, чтобы поделиться им в GPX',
   'tours.gpxExport.shareReady': 'Файл GPX готов. Нажми «Поделиться» ещё раз, чтобы открыть меню отправки.',
   'tours.gpxExport.shareFailed': 'Не удалось поделиться. Файл GPX по-прежнему можно скачать.',

@@ -680,7 +680,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'لا يوجد لهذه الجولة مسار محفوظ للتصدير.',
   'tours.gpxExport.failed': 'تعذّر إنشاء ملف GPX.',
   'tours.gpxExport.share': 'مشاركة GPX',
-  'tours.gpxExport.shareShort': 'مشاركة',
   'tours.gpxExport.shareSaveFirst': 'احفظ الجولة أولًا لمشاركتها بصيغة GPX',
   'tours.gpxExport.shareReady': 'ملف GPX جاهز. اضغط على مشاركة مرة أخرى لفتح نافذة المشاركة.',
   'tours.gpxExport.shareFailed': 'لم تنجح المشاركة. لا يزال بإمكانك تنزيل ملف GPX.',

@@ -679,7 +679,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Bu turun ixrac ediləcək saxlanmış marşrutu yoxdur.',
   'tours.gpxExport.failed': 'GPX faylını yaratmaq olmadı.',
   'tours.gpxExport.share': 'GPX paylaş',
-  'tours.gpxExport.shareShort': 'Paylaş',
   'tours.gpxExport.shareSaveFirst': 'GPX kimi paylaşmaq üçün əvvəlcə turu yadda saxla',
   'tours.gpxExport.shareReady': 'GPX faylı hazırdır. Paylaşma pəncərəsini açmaq üçün Paylaş-a bir daha toxun.',
   'tours.gpxExport.shareFailed': 'Paylaşma alınmadı. GPX faylını yenə də yükləmək olar.',

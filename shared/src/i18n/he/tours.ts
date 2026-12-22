@@ -673,7 +673,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'למסלול הזה אין תוואי שמור לייצוא.',
   'tours.gpxExport.failed': 'לא ניתן היה ליצור את קובץ ה-GPX.',
   'tours.gpxExport.share': 'שיתוף GPX',
-  'tours.gpxExport.shareShort': 'שיתוף',
   'tours.gpxExport.shareSaveFirst': 'שמרו תחילה את המסלול כדי לשתף אותו כקובץ GPX',
   'tours.gpxExport.shareReady': 'קובץ ה-GPX מוכן. לחצו שוב על שיתוף כדי לפתוח את חלונית השיתוף.',
   'tours.gpxExport.shareFailed': 'השיתוף נכשל. עדיין אפשר להוריד את קובץ ה-GPX.',

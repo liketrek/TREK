@@ -691,7 +691,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Deze tocht heeft geen opgeslagen route om te exporteren.',
   'tours.gpxExport.failed': 'Het GPX-bestand kon niet worden gemaakt.',
   'tours.gpxExport.share': 'GPX delen',
-  'tours.gpxExport.shareShort': 'Delen',
   'tours.gpxExport.shareSaveFirst': 'Sla de tocht eerst op om hem als GPX te delen',
   'tours.gpxExport.shareReady': 'Het GPX-bestand staat klaar. Tik nog een keer op Delen om het deelmenu te openen.',
   'tours.gpxExport.shareFailed': 'Delen is niet gelukt. Het GPX-bestand kan nog steeds worden gedownload.',
