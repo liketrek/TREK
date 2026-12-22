@@ -563,6 +563,13 @@ describe('MCollabChat', () => {
     const { container } = await renderChat()
     const scroller = container.querySelector('.overflow-y-auto') as HTMLElement
     const handler = vi.mocked(addListener).mock.calls[0][0]
+    // The scroll runs in an animation frame. Under jsdom 31 no frame is delivered any more after
+    // the long-press tests above have switched to fake timers and back, so the frame runs in
+    // place here instead of waiting on a clock that file order has taken away.
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0)
+      return 0
+    })
     const metric = (name: string, value: number) =>
       Object.defineProperty(scroller, name, { configurable: true, value })
 

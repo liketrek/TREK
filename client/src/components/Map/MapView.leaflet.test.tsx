@@ -348,7 +348,7 @@ describe('MapView on a real Leaflet map', () => {
     expect(map.options.crs?.code).toBe('TREK:GCJ02')
 
     const retainedCenter = L.latLng(39.91, 116.41)
-    act(() => map.setView(retainedCenter, 13))
+    act(() => map.setView(retainedCenter, 13, { animate: false }))
     view.rerender(renderLayer('topo'))
     await waitFor(() => expect(maps[maps.length - 1]).not.toBe(map))
     map = maps[maps.length - 1]

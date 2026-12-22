@@ -111,7 +111,12 @@ describe('MTripLoadingSplash', () => {
     const { container } = render(<MTripLoadingSplash title="Japan 2026" />)
 
     const stage = container.querySelector('.trek--packing')?.parentElement
-    expect(stage).toHaveStyle({ animation: 'm-trek-beat 460ms cubic-bezier(.34,1.56,.64,1) both' })
+    // Read per part: engines order the shorthand differently and spell the easing with a leading zero.
+    const animation = (stage as HTMLElement).style
+    expect(animation.animationName).toBe('m-trek-beat')
+    expect(animation.animationDuration).toBe('460ms')
+    expect(animation.animationFillMode).toBe('both')
+    expect(animation.animationTimingFunction.replace(/\s/g, '')).toBe('cubic-bezier(0.34,1.56,0.64,1)')
   })
 
   it('FE-MOB-SPLASH-008: reduced motion parks on the photo beat and never advances', () => {
@@ -160,6 +165,9 @@ describe('MTripLoadingSplash', () => {
   it('FE-MOB-SPLASH-010: clears its beat interval on unmount', () => {
     const before = vi.getTimerCount()
     const { unmount } = render(<MTripLoadingSplash title="Japan 2026" />)
+    // jsdom 31 queues a zero-delay timer of its own for the <style> the splash renders; let it run
+    // so that only the beat interval is left to count.
+    tick(0)
 
     expect(vi.getTimerCount()).toBe(before + 1)
 
