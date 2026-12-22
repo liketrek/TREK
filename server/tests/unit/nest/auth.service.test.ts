@@ -18,6 +18,7 @@ import { verifyJwtAndLoadUser } from '../../../src/nest/auth-core/jwt-verify';
 import { WebauthnConfigService } from '../../../src/nest/auth-core/webauthn-config.service';
 import { hashBackupCode } from '../../../src/nest/auth/auth.helpers';
 import { AuthService } from '../../../src/nest/auth/auth.service';
+import { authenticator } from '../../../src/nest/auth/totp';
 import { UserCleanupService } from '../../../src/nest/auth/user-cleanup.service';
 import { BudgetService } from '../../../src/nest/budget/budget.service';
 import { ExchangeRatesService } from '../../../src/nest/budget/exchange-rates.service';
@@ -74,7 +75,6 @@ import {
 } from '../../helpers/test-uow';
 
 import { decode as decodeJwt } from 'jsonwebtoken';
-import { authenticator } from '../../../src/nest/auth/totp';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 
 /**

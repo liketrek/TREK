@@ -41,6 +41,7 @@ import { VisitedCountries } from '../../src/db/entities/VisitedCountries.entity'
 import { VisitedRegions } from '../../src/db/entities/VisitedRegions.entity';
 import { oauthClientRef } from '../../src/db/repositories/_shared/oauth-client-ref';
 import { dbNow } from '../../src/db/types';
+import { authenticator } from '../../src/nest/auth/totp';
 import { authCookie, authHeader } from '../helpers/auth';
 import { makeBucketListItem, markCountryVisited } from '../helpers/factories/atlas';
 import { makeBudgetItem } from '../helpers/factories/budget';
@@ -62,7 +63,6 @@ import { MikroORM } from '@mikro-orm/core';
 import type { INestApplication } from '@nestjs/common';
 
 import type { Application } from 'express';
-import { authenticator } from '../../src/nest/auth/totp';
 import request from 'supertest';
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 
