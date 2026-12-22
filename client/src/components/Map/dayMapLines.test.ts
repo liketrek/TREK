@@ -2,7 +2,8 @@ import type { TourWaypoint } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
 import { buildAssignment, buildPlace } from '../../../tests/helpers/factories';
 import type { Accommodation, RouteSegment } from '../../types';
-import { dayLegLines, dayTourTrack, legLines, routeLegKey, type DayRouteLeg } from './dayMapLines';
+import { dayLegLines, dayTourTrack, routeLegKey } from './dayMapLines';
+import { legLines, type DayRouteLeg } from './dayRoutePlan';
 import type { LatLng } from './routeLanes';
 
 const HOTEL: LatLng = [32.65, -16.9];

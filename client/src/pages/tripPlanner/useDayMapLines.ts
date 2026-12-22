@@ -1,12 +1,7 @@
 import type { TourListItem, TourWaypoint } from '@trek/shared';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  dayLegLines,
-  dayTourTrack,
-  type DayLegLine,
-  type DayRouteLeg,
-  type DayTourTrack,
-} from '../../components/Map/dayMapLines';
+import { dayLegLines, dayTourTrack, type DayLegLine, type DayTourTrack } from '../../components/Map/dayMapLines';
+import type { DayRouteLeg } from '../../components/Map/dayRoutePlan';
 import type { TourStageStops } from '../../components/Map/dayTourProjection';
 import { tourPointsRepo } from '../../repo/tourPointsRepo';
 import type { Accommodation, Assignment, AssignmentsMap, Place } from '../../types';

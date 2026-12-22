@@ -38,7 +38,7 @@ interface Pass {
   sample: Sample;
   opposite: boolean;
   /** Metres to the right of the direction of travel, negative on the left. */
-  right: number;
+  across: number;
 }
 
 interface Measured {
@@ -99,11 +99,11 @@ function passFinder(samples: readonly Sample[], step: number): (sample: Sample) 
           const ox = other.x - sample.x;
           const oy = other.y - sample.y;
           // Across the way, not to the sample itself, which may lie half a step further along.
-          const right = ox * sample.dy - oy * sample.dx;
+          const across = ox * sample.dy - oy * sample.dx;
           const along = Math.abs(ox * sample.dx + oy * sample.dy);
-          if (along > step || Math.abs(right) > (self ? SELF_SHARED_M : SHARED_M)) continue;
+          if (along > step || Math.abs(across) > (self ? SELF_SHARED_M : SHARED_M)) continue;
           const parallel = sample.dx * other.dx + sample.dy * other.dy;
-          if (Math.abs(parallel) >= PARALLEL) passes.push({ sample: other, opposite: parallel < 0, right });
+          if (Math.abs(parallel) >= PARALLEL) passes.push({ sample: other, opposite: parallel < 0, across });
         }
       }
     }
@@ -180,8 +180,8 @@ export function laneSections(lines: readonly LatLng[][]): LaneSection[][] {
   const lanes = sampled.map((samples) =>
     samples.map((sample) => {
       const passes = passesOf(sample);
-      for (const { opposite, right } of passes)
-        if (opposite && Math.abs(right) > OWN_CARRIAGEWAY_M) sides += right < 0 ? 1 : -1;
+      for (const { opposite, across } of passes)
+        if (opposite && Math.abs(across) > OWN_CARRIAGEWAY_M) sides += across < 0 ? 1 : -1;
       return laneOf(sample, passes);
     })
   );

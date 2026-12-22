@@ -1,19 +1,10 @@
 import type { TourWaypoint } from '@trek/shared';
-import type { Accommodation, Assignment, Place, RouteSegment } from '../../types';
+import type { Accommodation, Assignment, Place } from '../../types';
 import { stopNumbersOfDay } from '../Planner/stopNumbers';
-import { vertexIndicesOf } from '../Tours/stages/tourStages';
+import type { DayRouteLeg } from './dayRoutePlan';
 import { projectDayItinerary, type TourStageStops } from './dayTourProjection';
 import { laneSections, lineShape, type LaneSection, type LatLng } from './routeLanes';
 import { resolveTrackColor } from './trackColors';
-
-/** One leg of the day's route as it was routed: its road, and its figures where the router gave some. */
-export interface DayRouteLeg {
-  line: LatLng[];
-  walks: boolean;
-  from: LatLng;
-  to: LatLng;
-  segment: RouteSegment | null;
-}
 
 /** A leg as the maps draw it: beside the legs it shares a road with, and named by its two ends. */
 export interface DayLegLine {
@@ -44,14 +35,6 @@ const spot = (lat: number, lng: number) => `${lat.toFixed(5)},${lng.toFixed(5)}`
 /** What the day plan and the map both know a leg by: the two points it was asked for. */
 export function routeLegKey({ from, to }: { from: readonly [number, number]; to: readonly [number, number] }): string {
   return `${spot(...from)}>${spot(...to)}`;
-}
-
-/** The road of a chain of stops cut at its stops; the whole of it for a single leg. */
-export function legLines(line: LatLng[], stops: readonly { lat: number; lng: number }[]): LatLng[][] {
-  if (stops.length <= 2) return [line];
-  const inner = vertexIndicesOf(stops.slice(1, -1), line);
-  const at = [0, ...inner, line.length - 1];
-  return at.slice(1).map((end, i) => line.slice(at[i], end + 1));
 }
 
 /** Time and distance the way the day plan's pill writes them. */

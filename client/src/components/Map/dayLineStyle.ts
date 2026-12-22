@@ -7,11 +7,11 @@ import type { DayTourPoint } from './dayMapLines';
  * for Leaflet), so the two cannot drift. Fixed colours, as all of the map's paint: they
  * sit on tiles, not on a themed surface.
  */
-export const LEG_LINE = '#0a84ff'; // theme-lint-disable: map paint
+export const LEG_LINE = '#0a84ff';
 /** The dark outline of the arrows on the drive. */
-export const LEG_EDGE = '#0a5cc2'; // theme-lint-disable: map paint
+export const LEG_EDGE = '#0a5cc2';
 /** The light rim every line of the day runs on, which is what keeps two lanes apart. */
-export const RIM = '#ffffff'; // theme-lint-disable: map paint
+export const RIM = '#ffffff';
 
 export const WIDTH = { casing: 8, line: 4.5, walk: 4, tourRim: 8, tour: 3.5, hit: 16 } as const;
 /** How much wider the leg or tour being looked at is. */
