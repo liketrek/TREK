@@ -2,15 +2,20 @@ import { Hotel } from 'lucide-react'
 import type { RouteSegment } from '../../types'
 import { fs } from '../shared/DialogShell'
 import { routeModeIcon } from './routeModes'
+import { useLegFocus } from '../Map/useLegFocus'
 
 /** The leg's figures as one quiet pill: mode, time, distance and a router note, side by side. */
-function LegPill({ seg, profile }: { seg: RouteSegment; profile: string }) {
+function LegPill({ seg, profile, focused }: { seg: RouteSegment; profile: string; focused: boolean }) {
   // The leg's own mode (#1281) wins over the day-wide fallback for icon + text.
   const effProfile = seg.mode ?? profile
   const driving = effProfile !== 'walking'
   const Icon = routeModeIcon(effProfile)
   return (
-    <span className="inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-secondary px-2 py-[2px] font-geist font-semibold tabular-nums text-content-muted" style={fs(10)}>
+    <span
+      data-focused={focused || undefined}
+      className={`inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-secondary px-2 py-[2px] font-geist font-semibold tabular-nums ${focused ? 'text-content ring-1 ring-accent' : 'text-content-muted'}`}
+      style={fs(10)}
+    >
       <Icon size={11} strokeWidth={2} className="flex-none" />
       <span>{seg.durationText ?? (driving ? seg.drivingText : seg.walkingText)}</span>
       <span className="text-content-faint">{seg.distanceText}</span>
@@ -23,10 +28,11 @@ const LINE = 'h-px min-w-3 flex-1 bg-edge-faint'
 
 /** Slim travel-time connector shown between two consecutive located stops in a day. */
 export function RouteConnector({ seg, profile }: { seg: RouteSegment; profile: string }) {
+  const { ref, focused, hover } = useLegFocus<HTMLDivElement>(seg)
   return (
-    <div className="flex items-center gap-2 px-3 py-[3px]">
+    <div className="flex items-center gap-2 px-3 py-[3px]" ref={ref} {...hover}>
       <span className={LINE} />
-      <LegPill seg={seg} profile={profile} />
+      <LegPill seg={seg} profile={profile} focused={focused} />
       <span className={LINE} />
     </div>
   )
@@ -49,6 +55,7 @@ export function HotelRouteConnector({
   name: string
   placement: 'top' | 'bottom'
 }) {
+  const { ref, focused, hover } = useLegFocus<HTMLDivElement>(seg)
   const hotelRow = (
     <div className="flex min-w-0 items-center justify-center gap-1.5 px-3">
       <Hotel size={12} strokeWidth={2} className="flex-none text-content-muted" />
@@ -60,12 +67,12 @@ export function HotelRouteConnector({
   const travelRow = (
     <div className="flex items-center gap-2 px-3 py-[3px]">
       <span className={LINE} />
-      <LegPill seg={seg} profile={profile} />
+      <LegPill seg={seg} profile={profile} focused={focused} />
       <span className={LINE} />
     </div>
   )
   return (
-    <div className={`flex flex-col gap-[3px] ${placement === 'top' ? 'pb-1.5 pt-0.5' : 'pb-0.5 pt-1.5'}`}>
+    <div className={`flex flex-col gap-[3px] ${placement === 'top' ? 'pb-1.5 pt-0.5' : 'pb-0.5 pt-1.5'}`} ref={ref} {...hover}>
       {placement === 'top' ? (
         <>
           {hotelRow}

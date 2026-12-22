@@ -88,6 +88,8 @@ import type { Trip, Day, Place, Category, Assignment, Accommodation, Reservation
 import type { TourPlannedTimes } from '../Tours/tourPresentation'
 import type { TourListItem } from '@trek/shared'
 import { TourDayRowAvatar } from '../Tours/TourDayRowFacts'
+import { StopNumber } from './StopNumber'
+import { stopNumbersOfDay } from './stopNumbers'
 import { DayPlanPlaceSubline } from './DayPlanPlaceSubline'
 import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCK_OVERLAY, LOCK_OVERLAY_HOVER, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
 import { PlanFlightLiveLine } from './flightLive/FlightLiveStrip'
@@ -1453,6 +1455,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
           }
           const isExpanded = expandedDays.has(day.id)
           const da = getDayAssignments(day.id)
+          const stopNumbers = stopNumbersOfDay(da)
           const formattedDate = formatDate(day.date, locale)
           const heading = dayHeadingParts(day.title || t('dayplan.dayN', { n: index + 1 }), formattedDate, dateFirst)
           const loc = da.find(a => a.place?.lat && a.place?.lng)
@@ -1935,6 +1938,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                                     <Lock size={14} strokeWidth={2.5} className="text-accent-text" style={{ color: 'white' }} />
                                   </span>
                                 )}
+                                <StopNumber value={stopNumbers.get(assignment.id)} />
                               </button>
                             </Tooltip>
                             <div style={{ flex: 1, minWidth: 0 }}>

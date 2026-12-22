@@ -16,6 +16,7 @@ import {
 } from '../../../tests/helpers/factories'
 import type { Accommodation, Reservation } from '../../types'
 import { calculateRouteWithLegs, generateCoMapsUrl, generateGoogleMapsUrl } from '../Map/RouteCalculator'
+import { stopNumbersOfDay } from './stopNumbers'
 import DayPlanSidebar from './DayPlanSidebar'
 import { makeMarkerDraggable } from '../Map/markerDrag'
 
@@ -67,7 +68,7 @@ vi.mock('../Map/RouteCalculator', () => ({
   calculateRouteWithLegs: vi.fn().mockImplementation((waypoints) => Promise.resolve({
     distanceText: '2 km', durationText: '10 min',
     legs: Array.from({ length: Math.max(0, (waypoints?.length ?? 0) - 1) }, () => ({
-      distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min',
+      from: [0, 0], to: [0, 0], distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min',
     })),
   })),
 }))
@@ -282,6 +283,16 @@ describe('DayPlanSidebar', () => {
 
     expect(screen.getAllByText('Pergamonmuseum').length).toBeGreaterThan(0)
     expect(screen.queryByText('Hotel Adlon')).toBeNull()
+  })
+
+  it('FE-PLANNER-DAYPLAN-002c: each stop wears the number of its pin, a service stop none', () => {
+    const day = buildDay({ id: 10, date: '2025-06-01', title: 'Day One' })
+    const places = [buildPlace({ id: 601, name: 'Pier' }), buildPlace({ id: 602, name: 'Fuel', stop_type: 'fuel' }), buildPlace({ id: 603, name: 'Cape' })]
+    const assignments = { '10': places.map((place, i) => buildAssignment({ id: 401 + i, day_id: 10, order_index: i, place })) }
+    render(<DayPlanSidebar {...makeDefaultProps({ days: [day], places, selectedDayId: 10, assignments })} />)
+    const numbers = stopNumbersOfDay(assignments['10'])
+    expect(screen.getAllByTestId('day-plan-stop-number').map(el => el.textContent)).toEqual([...numbers.values()].map(String))
+    expect(numbers.has(402)).toBe(false)
   })
 
   it('FE-PLANNER-DAYPLAN-003: renders day number when title is null', () => {
@@ -2455,7 +2466,7 @@ describe('DayPlanSidebar', () => {
       return Promise.resolve({
         distanceText: txt, durationText: '1 min',
         legs: Array.from({ length: Math.max(0, (wp?.length ?? 0) - 1) }, () => ({
-          distanceText: txt, durationText: '1 min', drivingText: '1 min', walkingText: '1 min',
+          from: [0, 0], to: [0, 0], distanceText: txt, durationText: '1 min', drivingText: '1 min', walkingText: '1 min',
         })),
       })
     })
@@ -2491,7 +2502,7 @@ describe('DayPlanSidebar', () => {
     vi.mocked(calculateRouteWithLegs as any).mockImplementation((wp: any) => Promise.resolve({
       distanceText: '2 km', durationText: '10 min',
       legs: Array.from({ length: Math.max(0, (wp?.length ?? 0) - 1) }, () => ({
-        distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min',
+        from: [0, 0], to: [0, 0], distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min',
       })),
     }))
     // A rental spanning days 10–12: on day 11 (middle) its row is not rendered in
@@ -2528,7 +2539,7 @@ describe('DayPlanSidebar', () => {
     vi.mocked(calculateRouteWithLegs as any).mockImplementation((wp: any) => Promise.resolve({
       distanceText: '2 km', durationText: '10 min',
       legs: Array.from({ length: Math.max(0, (wp?.length ?? 0) - 1) }, () => ({
-        distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min',
+        from: [0, 0], to: [0, 0], distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min',
       })),
     }))
     // Same trap as the car rental in -106: the parking row is hidden on day 11, so the
@@ -2977,7 +2988,7 @@ describe('DayPlanSidebar', () => {
     vi.mocked(calculateRouteWithLegs as any).mockImplementation(() => new Promise(resolve => {
       release.push(() => resolve({
         coordinates: [], distance: 0, duration: 0,
-        legs: [{ distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min' }],
+        legs: [{ from: [0, 0], to: [0, 0], distanceText: '2 km', durationText: '10 min', drivingText: '10 min', walkingText: '25 min' }],
       }))
     }))
     const day = buildDay({ id: 10, date: '2025-06-01', title: 'Day 1' })

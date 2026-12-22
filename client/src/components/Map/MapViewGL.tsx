@@ -25,6 +25,8 @@ import { applyGl3d, glMapOptions } from './glMapOptions'
 import { attachLocationMarker, type LocationMarkerHandle } from './locationMarkerMapbox'
 import { ReservationMapboxOverlay } from './reservationsMapbox'
 import { useFlightAircraftGL } from './useFlightAircraftGL'
+import { useDayLinesGL } from './useDayLinesGL'
+import { isDayLegHit } from './dayLineLayers'
 import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import { visibleRouteReservations } from '../../utils/reservationRoutes'
 import { safeHexColor } from '../../utils/safeColor'
@@ -366,6 +368,8 @@ export function MapViewGL({
   route = null,
   routeColors = null,
   routeWalking = null,
+  dayLegs,
+  dayTours,
   followSelection = true,
   onToggleFollow,
   routeSegments = NO_ROUTE_SEGMENTS,
@@ -1236,6 +1240,7 @@ export function MapViewGL({
         && typeof map.queryRenderedFeatures === 'function'
         && map.queryRenderedFeatures(e.point, { layers: ['trip-route-hit'] }).length > 0
       ) return
+      if (isDayLegHit(map, e.point)) return // a leg of the day stays lit instead
       if (isTourLayerHit(map, e.point)) return // a picked via ferrata or paddle obstacle opens its card instead
       onClickRefs.current.map?.({ latlng: onRealWorld({ lat: e.lngLat.lat, lng: e.lngLat.lng }) })
     })
@@ -1742,7 +1747,7 @@ export function MapViewGL({
     if (!map) return
     const src = map.getSource('trip-route') as mapboxgl.GeoJSONSource | undefined
     if (!src) return
-    const features = (route || [])
+    const features = (dayLegs?.length ? [] : route || [])
       .map((seg, i) => ({ seg, colors: routeColors?.[i], walks: !!routeWalking?.[i] }))
       .filter(({ seg }) => seg && seg.length > 1)
       .map(({ seg, colors, walks }) => ({
@@ -1753,7 +1758,7 @@ export function MapViewGL({
         geometry: { type: 'LineString' as const, coordinates: seg.map(([lat, lng]) => [lng, lat]) },
       }))
     src.setData({ type: 'FeatureCollection', features })
-  }, [route, routeColors, routeWalking, mapReady])
+  }, [route, routeColors, routeWalking, dayLegs, mapReady])
 
   // Update access-spur geojson
   useEffect(() => {
@@ -1785,6 +1790,8 @@ export function MapViewGL({
     const map = mapRef.current
     if (map && mapReady) selectGpxTrack(map, selectedPlaceId)
   }, [selectedPlaceId, mapReady])
+
+  useDayLinesGL(mapRef, mapReady, gl, { legs: dayLegs, tours: dayTours, selectedPlaceId })
 
   // Reservation overlay — mirrors the Leaflet ReservationOverlay: great-
   // circle arcs for flights/cruises, straight lines for trains/cars,

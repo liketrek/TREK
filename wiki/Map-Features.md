@@ -59,11 +59,17 @@ Markers that [plugins](Places-and-Search#categories-from-plugins) put on the map
 
 ## Route lines
 
-A day's route is drawn as a solid blue line, a bright core over a darker casing in the look Apple Maps uses, through that day's stops in the order you arranged them. It is not on automatically: switch it on with **Route** in the route bar of the selected day (see [Day Plans and Notes](Day-Plans-and-Notes#the-route-bar)), or in the day sheet on a phone. The choice is remembered per trip in your browser, and the phone's map turns it on by default the first time you open a trip you have not decided on.
+A day's route is drawn as a solid blue line on a light rim, with small arrows that show the direction of travel, through that day's stops in the order you arranged them. It is not on automatically: switch it on with **Route** in the route bar of the selected day (see [Day Plans and Notes](Day-Plans-and-Notes#the-route-bar)), or in the day sheet on a phone. The choice is remembered per trip in your browser, and the phone's map turns it on by default the first time you open a trip you have not decided on.
 
 A straight line is drawn immediately, then upgraded to real road geometry from the router, or from a plugin route profile, each leg routed in the travel mode that leg carries: driving, walking or cycling. With the TREK services the router is their [Valhalla](TREK-Places-API#routing), and OSRM draws only a day it cannot answer; without them it is a public OSRM router. See [Road-Trip](Road-Trip#routing-engines). If routing fails, that leg stays a straight line between the two stops.
 
-A leg you walk is drawn as a dotted line in the same colour, without the casing, so the drive stands apart from the stretches on foot.
+A leg you walk is drawn as a dotted line in the same colour, without the rim, so the drive stands apart from the stretches on foot.
+
+Where the day uses the same road or path more than once, the passes run side by side, each on its own side of its direction, so the way there and the way back read as two lines. Further out they close up into one.
+
+**One leg at a time:** point at a line and that leg stays strong while the others fade, with a small label that names its two stops by their numbers and gives its time and distance. Pointing at the leg's connector in the day plan does the same, and the connector of the leg you point at on the map is marked in the day plan. Click a line to keep its leg lit and bring its connector into view; click it again, or an empty spot on the map, to let go. On a phone, tap the line.
+
+**Tours of the day** are drawn as a dashed trail in their own colour with arrows along it. A tour that goes back the way it came shows both ways side by side and a turnaround sign where it turns. From a close zoom, or at any zoom once you pick the tour, the stops it was planned through appear on it with their names.
 
 **Leave out of route**, in the right-click or **…** menu of a stop in the day plan, keeps the place on the day but takes it out of the route: the route runs from the stop before it to the stop after it, as if it were not there. **Add back to route** in the same menu undoes it. On the phone the same switch is in the stop's place sheet.
 

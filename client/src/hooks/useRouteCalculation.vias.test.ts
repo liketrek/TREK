@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { RoadtripVia } from '@trek/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAssignment, buildDay, buildPlace } from '../../tests/helpers/factories';
@@ -92,6 +92,37 @@ describe('useRouteCalculation with the road trip vias (#2580)', () => {
         [50.89, 4.34],
       ],
     ]);
+  });
+
+  it('FE-HOOK-ROUTE-VIA-001b: hands the map the same road cut into its legs, until another route is drawn', async () => {
+    const rome = buildAssignment({
+      id: 105,
+      day_id: 1,
+      order_index: 2,
+      place: buildPlace({ id: 5, lat: 52.4, lng: 4.9 }),
+    });
+    const assignments = seed([rome]);
+    const { result } = renderHook(() => useRouteCalculation({ assignments }, 1, true, 'walking'));
+
+    await waitFor(() => expect(result.current.routeLegs).toHaveLength(2));
+    const [first, second] = result.current.routeLegs;
+    expect(first).toMatchObject({ from: [48.85, 2.29], to: [50.89, 4.34], walks: true });
+    expect(first.line).toEqual([
+      [48.85, 2.29],
+      [50.89, 4.34],
+    ]);
+    expect(second.line[0]).toEqual([50.89, 4.34]);
+    expect(second.segment?.distance).toBe(110_000);
+
+    act(() =>
+      result.current.setRoute([
+        [
+          [1, 1],
+          [2, 2],
+        ],
+      ])
+    );
+    expect(result.current.routeLegs).toEqual([]);
   });
 
   it('FE-HOOK-ROUTE-VIA-002: several vias on one leg keep their sequence', async () => {

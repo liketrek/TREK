@@ -1,4 +1,4 @@
-// FE-PAGE-PLANNER-MAPSTAGE-001 to FE-PAGE-PLANNER-MAPSTAGE-011
+// FE-PAGE-PLANNER-MAPSTAGE-001 to FE-PAGE-PLANNER-MAPSTAGE-012
 //
 // The plan tab's map and its floating controls, rendered on their own. The map
 // and the pills are stubs that record their props, so each mode the stage
@@ -41,7 +41,7 @@ function stageProps(overrides: Partial<Record<keyof PlanMapStageProps, unknown>>
     selectedDayId: 3, selectedPlaceId: null, selectedPlace: null, showDayDetail: null, handleSelectDay: vi.fn(),
     mapPlaces: ['day places'], dayPlaces: [], dayOrderMap: {}, mapTileUrl: 'tiles', fitKey: 1,
     mapLocked: false, toggleMapLocked: vi.fn(), mapFocusPoints: ['day focus'],
-    route: ['day route'], routeWalking: ['walking'], routeSegments: ['day segments'], routeVias: ['day vias'], transitRoutesShown: true,
+    route: ['day route'], routeWalking: ['walking'], dayMapLines: { dayLegs: ['legs'], dayTours: ['tours'] }, routeSegments: ['day segments'], routeVias: ['day vias'], transitRoutesShown: true,
     handleMarkerClick: vi.fn(), handleMapClick: vi.fn(), handleMapContextMenu: vi.fn(), handlePoiClick: vi.fn(),
     visibleConnections: ['day connections'], setMapTransportDetail: vi.fn(), openBookingDetail: vi.fn(),
     roadtripActive: false, roadtripMapPlaces: ['stops'], roadtripMapLines: ['drive'], roadtripLineColors: ['red'],
@@ -236,5 +236,14 @@ describe('PlanMapStage', () => {
     expect(useTourActivityCompareStore.getState().mapAvailable).toBe(true)
     rerender(<PlanMapStage {...stageProps({ ...compared, roadtripActive: true })} />)
     expect(useTourActivityCompareStore.getState().mapAvailable).toBe(false)
+  })
+
+  it('FE-PAGE-PLANNER-MAPSTAGE-012: only the day itself is drawn leg by leg, not the drive or the overview', () => {
+    renderStage()
+    expect(recorded('map')).toMatchObject({ dayLegs: ['legs'], dayTours: ['tours'] })
+    renderStage({ roadtripActive: true })
+    expect(recorded('map').dayLegs).toBeUndefined()
+    renderStage({ overviewActive: true })
+    expect(recorded('map').dayTours).toBeUndefined()
   })
 })

@@ -49,7 +49,9 @@ Putting a tour on a day needs the right to change the trip's days. Without it th
 
 ## Tour times in the day plan
 
-In the days column, a tour is a row like any stop. Open **More options** (the three dots) on it and choose **Edit** to give it a **Start** and, if you like, an **End**.
+In the days column, a tour is a row like any stop. Beside its time, distance and ascent it says **Out and back** when it returns the way it came and **Loop** when it comes back another way. On the map the day draws it with its direction and its turn, see [Route lines](Map-Features#route-lines).
+
+Open **More options** (the three dots) on it and choose **Edit** to give it a **Start** and, if you like, an **End**.
 
 - With a start and no end, TREK works the end out: the start plus the tour's time. The form says so under the fields, and the row shows *start → end* with the worked-out end lighter.
 - `≈` marks an estimate, `≥` an end that is at least that late because a stay along the way has no time yet, and `+1` an end past midnight. Point at the end to see how it was worked out.

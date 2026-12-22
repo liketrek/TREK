@@ -37,6 +37,7 @@ vi.mock('../../hooks/useRouteCalculation', () => ({
   useRouteCalculation: () => ({
     route: null,
     routeSegments: [],
+    routeLegs: [],
     routeVias: [],
     routeInfo: null,
     setRoute: vi.fn(),

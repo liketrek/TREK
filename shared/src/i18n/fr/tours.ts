@@ -94,6 +94,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Altitude minimale',
   'tours.detail.maxAltitude': 'Altitude maximale',
   'tours.detail.ascent': 'Dénivelé positif',
+  'tours.shape.outAndBack': 'Aller-retour',
+  'tours.shape.loop': 'Boucle',
+  'tours.shape.turn': 'Point de demi-tour',
   'tours.detail.descent': 'Dénivelé négatif',
   'tours.detail.navigationHint':
     "La navigation ouvre le point de départ du sentier ; elle ne vous guide pas le long de l'itinéraire.",

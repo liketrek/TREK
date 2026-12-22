@@ -57,6 +57,7 @@ import { useAssistantCompareView, useAssistantMapLink } from './useAssistantMapL
 import { useAssistantPlaceDraft } from './useAssistantPlaceDraft'
 import { usePlannerMapView } from './usePlannerMapView'
 import { useMapPlaces } from './useMapPlaces'
+import { useDayMapLines } from './useDayMapLines'
 import { useRoadtripFeed } from './useRoadtripFeed'
 import { useRoadtripStopEdits } from './useRoadtripStopEdits'
 import { useRoadtripAlternatives } from './useRoadtripAlternatives'
@@ -523,7 +524,11 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   const roadtripVias = useRoadtripVias(tripId, !!enabledAddons.roadtrip)
   // MDT-02: where the stages of the multi-day tours run, so a day holding one routes to and draws that stage.
   const tourStageStops = useMemo(() => tourStageStopsByPlace(tours), [tours])
-  const { route, routeWalking, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay } = useRouteCalculation({ assignments: assistantView.assignments, roadtripVias: roadtripVias.byDay, tourStageStops }, selectedDayId, routeShown, routeProfile, tripAccommodations)
+  const { route, routeWalking, routeLegs, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay } = useRouteCalculation({ assignments: assistantView.assignments, roadtripVias: roadtripVias.byDay, tourStageStops }, selectedDayId, routeShown, routeProfile, tripAccommodations)
+  const dayMapLines = useDayMapLines({
+    tripId, selectedDayId, assignments: assistantView.assignments, mapPlaces, places, accommodations: tripAccommodations,
+    routeLegs, tours, toursEnabled, stageStops: tourStageStops,
+  })
   const overviewVias = useMemo(() => ({ storedAssignments, viasByDay: roadtripVias.byDay }), [storedAssignments, roadtripVias.byDay])
   const tripOverview = useTripRouteOverview(tripId, days, assignments, reservations, tripAccommodations, routeProfile, overviewActive, places, overviewVias, tourStageStops)
 
@@ -837,7 +842,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     visibleConnections, roadtripConnections, toggleConnection, allConnectionsShown, toggleAllConnections, mapTransportDetail, setMapTransportDetail,
     isMobile, isTouch,
     expandedDayIds, setExpandedDayIds, mapPlaces,
-    route, routeWalking, routeSegments, routeInfo, setRoute, setRouteInfo, updateRouteForDay,
+    route, routeWalking, dayMapLines, routeSegments, routeInfo, setRoute, setRouteInfo, updateRouteForDay,
     handleSelectDay, handlePlaceClick, handleMarkerClick, handleMapClick, handleMapContextMenu, openAddPlaceFromPoi, handlePoiClick,
     handleSavePlace, openPlaceEditor, handleDeletePlace, confirmDeletePlace, confirmDeletePlaces, confirmChangeCategory,
     handleDeleteTour,

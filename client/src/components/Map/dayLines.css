@@ -1,0 +1,56 @@
+.trek-tour-mark {
+  position: relative;
+  display: block;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.trek-tour-mark__dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border: 2.5px solid var(--tour-mark);
+  border-radius: 999px;
+  background: #fff; /* theme-lint-disable-line: map paint */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+}
+.trek-tour-mark--turn .trek-tour-mark__dot {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #fff; /* theme-lint-disable-line: map paint */
+  background: var(--tour-mark);
+  color: #fff; /* theme-lint-disable-line: map paint */
+}
+.trek-tour-mark__name {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 10px;
+  max-width: 150px;
+  overflow: hidden;
+  color: #1f2937; /* theme-lint-disable-line: map paint */
+  font: 600 0.6875rem/1.2 var(--font-system);
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff,
+    0 0 4px #fff; /* theme-lint-disable-line: map paint */
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.trek-tour-mark--turn .trek-tour-mark__name {
+  inset-inline-start: 16px;
+}
+
+.trek-leg-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: #111827; /* theme-lint-disable-line: map paint */
+  font: 500 0.75rem/1.3 var(--font-system);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}

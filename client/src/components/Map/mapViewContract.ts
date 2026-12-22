@@ -6,6 +6,7 @@ import type { RouteProfileFocus } from '../../utils/routeGeometry';
 import type { FerrataMapLayer } from '../Ferratas/useFerrataMapLayer';
 import type { AlternativeOverlay } from '../Roadtrip/alternativeOverlays';
 import type { DayBoundaryControls } from './dayBoundaryDrag';
+import type { DayLegLine, DayTourTrack } from './dayMapLines';
 import type { CompassMap } from './MapCompassPill';
 import type { MapPlaceTool, TourBaseLayer, TourLayerOffer } from './MapLayerSwitcher';
 import type { Poi } from './poiCategories';
@@ -62,6 +63,13 @@ export interface MapViewProps {
   routeColors?: ({ line: string; casing: string } | undefined)[] | null;
   /** One flag per entry of `route`: true where the stretch is walked, drawn dashed (#2532). */
   routeWalking?: boolean[] | null;
+  /**
+   * The selected day's route leg by leg, drawn in place of `route` while there is any:
+   * beside each other where they share a road, and one at a time under the pointer.
+   */
+  dayLegs?: readonly DayLegLine[];
+  /** The selected day's tours, drawn over their track with the way they run. */
+  dayTours?: readonly DayTourTrack[];
   /** False while the map is locked (#2010): picking a place leaves the view alone. */
   followSelection?: boolean;
   /** Given, the lock that sets followSelection sits above the layer switcher. */

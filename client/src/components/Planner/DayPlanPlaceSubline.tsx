@@ -8,10 +8,11 @@ import { formatTime } from '../../utils/formatters';
 import { fs } from '../shared/DialogShell';
 import { stageNumberOf } from '../Tours/stages/stageNames';
 import { TourStageDayPills } from '../Tours/stages/TourStageDayPills';
-import { TourDayRowPills } from '../Tours/TourDayRowFacts';
+import { TourDayRowPill, TourDayRowPills } from '../Tours/TourDayRowFacts';
 import { TourDayTimeText } from '../Tours/TourDayTimeParts';
 import { movingTimeLabel } from '../Tours/tourFacts';
 import { formatPlannedTourDuration, plannedTotalText, type TourPlannedTimes } from '../Tours/tourPresentation';
+import { useTourShape } from '../Tours/useTourShape';
 import { WalkProgressPill } from '../Tours/walk/WalkStations';
 import { TimePill } from './planParts';
 
@@ -78,8 +79,14 @@ function PlannedTourPills({ tourTimes }: { tourTimes: DayRowTourTimes }) {
 
 // The tour's own pills, or a stage's where the day holds one stage of a multi-day tour (MDT-02).
 function DayRowTourPills({ tour, stageKey }: { tour: TourListItem; stageKey?: string | null }) {
+  const shape = useTourShape(tour);
   if (stageKey && stageNumberOf(tour, stageKey) !== null) return <TourStageDayPills tour={tour} stageKey={stageKey} />;
-  return <TourDayRowPills tour={tour} />;
+  return (
+    <>
+      <TourDayRowPills tour={tour} />
+      {shape && <TourDayRowPill {...shape} label={shape.value} testId="plan-tour-shape" />}
+    </>
+  );
 }
 
 // Description line, one line like every stop's.

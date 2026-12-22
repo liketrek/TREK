@@ -93,6 +93,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Ελάχιστο υψόμετρο',
   'tours.detail.maxAltitude': 'Μέγιστο υψόμετρο',
   'tours.detail.ascent': 'Υψομετρική άνοδος',
+  'tours.shape.outAndBack': 'Μετ’ επιστροφής',
+  'tours.shape.loop': 'Κυκλική',
+  'tours.shape.turn': 'Σημείο αναστροφής',
   'tours.detail.descent': 'Υψομετρική κάθοδος',
   'tours.detail.navigationHint':
     'Η πλοήγηση ανοίγει την αφετηρία του μονοπατιού· δεν σας καθοδηγεί κατά μήκος της διαδρομής.',

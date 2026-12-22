@@ -17,6 +17,7 @@ import type { Assignment, DayNote, Place, Reservation, RouteSegment, Translation
 import { formatScheduleMinutes } from '../../../../components/Plugins/PluginDaySchedule'
 import type { PluginDayScheduleItem } from '../../../../api/client'
 import type { TourListItem } from '@trek/shared'
+import { useLegFocus } from '../../../../components/Map/useLegFocus'
 import TourDayRowFacts, { TourDayRowIcon } from '../../../../components/Tours/TourDayRowFacts'
 import { WalkLateLine } from '../../../../components/Tours/walk/WalkTransitNote'
 import { TourDayTimeText, TourOverrunLine } from '../../../../components/Tours/TourDayTimeParts'
@@ -466,13 +467,19 @@ export function TransitRow({ res, transit, dayId, open, chrome, reorder, drag, o
 
 /** The leg's own mode (#1281) picks icon and duration. */
 function TravelLine({ seg }: { seg: RouteSegment }) {
+  // The leg tapped on the map is marked here; a tap here still changes how it is travelled.
+  const { ref, focused } = useLegFocus<HTMLSpanElement>(seg)
   const mode = seg.mode
   const Icon = routeModeIcon(mode)
   const durationText = seg.durationText ?? (mode === 'walking' ? seg.walkingText : seg.drivingText)
   return (
     <>
       <span className="h-px flex-1 bg-[color:var(--m-rowbr)]" aria-hidden />
-      <span className="m-glass-elevated inline-flex min-h-6 min-w-0 max-w-[85%] items-center gap-1.5 rounded-2xl border border-m-rowbr bg-[color:var(--m-glass)] px-2.5 py-0.5 text-caption group-active:bg-m-ic">
+      <span
+        ref={ref}
+        data-focused={focused || undefined}
+        className={`m-glass-elevated inline-flex min-h-6 min-w-0 max-w-[85%] items-center gap-1.5 rounded-2xl border bg-[color:var(--m-glass)] px-2.5 py-0.5 text-caption group-active:bg-m-ic ${focused ? 'border-[color:var(--m-act)]' : 'border-m-rowbr'}`}
+      >
         <Icon size={14} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
           {/* Each figure reads in the direction of its own text. */}
