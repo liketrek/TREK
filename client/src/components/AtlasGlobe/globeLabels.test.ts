@@ -1,9 +1,9 @@
 // FE-ATLAS2-PAINT-101 to FE-ATLAS2-PAINT-120: the country and region names placed
 // over the globe, their collision rules and how their elements are reused.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { cssNorm } from '../../../tests/helpers/css';
 import type { AtlasMeshManifest, GlobeEngine, RegionIndex } from './GlobeEngine';
 import { placeLabels, type GlobeLabel } from './globeLabels';
-import { cssNorm } from '../../../tests/helpers/css';
 
 type ManifestCountry = AtlasMeshManifest['countries'][number];
 type Feature = RegionIndex['features'][number];

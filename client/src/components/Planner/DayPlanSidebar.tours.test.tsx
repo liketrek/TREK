@@ -5,6 +5,7 @@
 import userEvent from '@testing-library/user-event';
 import type { TourListItem } from '@trek/shared';
 import { http, HttpResponse } from 'msw';
+import { expectInlineStyle } from '../../../tests/helpers/css';
 import {
   buildAssignment,
   buildDay,
@@ -24,7 +25,6 @@ import { useTripStore } from '../../store/tripStore';
 import type { Reservation } from '../../types';
 import { tourPlannedTimes } from '../Tours/tourPresentation';
 import DayPlanSidebar from './DayPlanSidebar';
-import { expectInlineStyle } from '../../../tests/helpers/css';
 // ── Hoisted mock state (accessible in vi.mock factories) ────────────────────
 const mockDayNotesState = vi.hoisted(() => ({
   noteUi: {} as Record<string, unknown>,
@@ -239,7 +239,7 @@ describe('DayPlanSidebar', () => {
     view.rerender(<DayPlanSidebar {...props} />);
     expect(view.container.querySelector('[data-testid="trip-plan-tour-description"]')).toBeNull();
     expect(view.container.querySelector('[data-testid="trip-plan-tour-planned-duration"]')).toBeNull();
-    expectInlineStyle(screen.getByText(description).closest('.collab-note-md')!, {
+    expectInlineStyle(screen.getByText(description).closest('.collab-note-md'), {
       whiteSpace: 'nowrap',
       maxHeight: '1.3em',
     });

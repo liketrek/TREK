@@ -1,9 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { cssNorm } from '../../tests/helpers/css';
 import { render } from '../../tests/helpers/render';
 import { PanelTab } from './TripPlannerPage';
-import { cssNorm } from '../../tests/helpers/css';
 
 // FE-PAGE-PLANNER-LEFTTAB-001 to FE-PAGE-PLANNER-LEFTTAB-005
 

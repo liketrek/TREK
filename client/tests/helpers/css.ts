@@ -15,9 +15,15 @@ const hex = (n: string) => Number(n).toString(16).padStart(2, '0');
 /** One canonical spelling of a CSS value, for comparing what a component wrote with what the DOM reports. */
 export function cssNorm(value: string): string {
   return value
-    .replace(/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?![0-9a-f])/gi, (_m, r: string, g: string, b: string, a: string) =>
-      `rgba(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)}, ${Number((parseInt(a, 16) / 255).toFixed(2))})`)
-    .replace(/rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)/g, (_m, r: string, g: string, b: string) => `#${hex(r)}${hex(g)}${hex(b)}`)
+    .replace(
+      /#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?![0-9a-f])/gi,
+      (_m, r: string, g: string, b: string, a: string) =>
+        `rgba(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)}, ${Number((parseInt(a, 16) / 255).toFixed(2))})`
+    )
+    .replace(
+      /rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)/g,
+      (_m, r: string, g: string, b: string) => `#${hex(r)}${hex(g)}${hex(b)}`
+    )
     .replace(/(\d)\.0+(px|mm|em|rem)\b/g, '$1$2')
     .replace(/(?<![\w.#-])0(?:\.0+)?(?:px|mm|em|rem)\b/g, '0')
     .replace(/translate\(([^,()]+), 0\)/g, 'translate($1)')
@@ -46,7 +52,8 @@ export function backgroundOf(el: Element): string {
  * getComputedStyle like a browser, so a `var(--x)` that nothing defines in a test never
  * reaches it, and `toHaveStyle({ color: 'var(--accent)' })` has nothing left to compare.
  */
-export function expectInlineStyle(el: Element, expected: Record<string, string>): void {
+export function expectInlineStyle(el: Element | null | undefined, expected: Record<string, string>): void {
+  if (!el) throw new Error('expectInlineStyle: no element to read the style from');
   const actual: Record<string, string> = {};
   for (const prop of Object.keys(expected)) actual[prop] = inlineStyle(el, prop);
   const wanted: Record<string, string> = {};

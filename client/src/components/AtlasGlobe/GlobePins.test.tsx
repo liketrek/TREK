@@ -4,10 +4,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, type RefObject } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { cssNorm } from '../../../tests/helpers/css';
 import type { GlobeEngine } from './GlobeEngine';
 import GlobePins, { type GlobePin, type GlobePinsHandle } from './GlobePins';
 import type { ScreenPoint } from './globeMath';
-import { cssNorm } from '../../../tests/helpers/css';
 
 /** An engine whose projection answers from a table keyed by "lon,lat". */
 function fakeEngine(points: Record<string, ScreenPoint>, width = 800, height = 600) {

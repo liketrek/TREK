@@ -2,8 +2,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { viewState } from '../../../tests/helpers/atlasGlobeViews';
-import AtlasGlobeTravellers from './AtlasGlobeTravellers';
 import { expectInlineStyle } from '../../../tests/helpers/css';
+import AtlasGlobeTravellers from './AtlasGlobeTravellers';
 
 function person(id: number, username: string, over: Record<string, unknown> = {}) {
   return {
