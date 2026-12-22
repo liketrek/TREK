@@ -324,8 +324,8 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
                       refuel={refuel}
                       onAskRefuel={askRefuel}
                       onAcceptRefuel={can('day_edit', trip) ? acceptRefuel : undefined}
-                      collapsedDayIds={collapsedRoadtripDays}
-                      onToggleDay={toggleRoadtripDay}
+                      collapsedDayIds={collapsedRoadtripDays} onToggleDay={toggleRoadtripDay}
+                      selectedDayId={selectedDayId} onSelectDay={handleSelectDay}
                     />
                   </LazyPanel>
                 ) : (

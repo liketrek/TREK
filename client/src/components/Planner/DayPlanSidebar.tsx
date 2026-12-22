@@ -65,7 +65,7 @@ import { useExchangeRates } from '../../hooks/useExchangeRates'
 import { RES_ICONS, getNoteIcon } from './DayPlanSidebar.constants'
 import { withDayPlanDefaults } from './DayPlanSidebar.defaults'
 import { dayBodyStyle, noteSurface } from './noteSurface'
-import { findTodayDayId } from './today'
+import { scrollDayIntoView, useOpenOnToday } from './useOpenOnToday'
 import { markdownLinkComponents } from '../shared/markdownLink'
 import { RouteConnector, HotelRouteConnector } from './DayPlanSidebarRouteConnector'
 import { resolveLegMode } from './legMode'
@@ -272,37 +272,17 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const dayRefs = useRef<Map<number, HTMLElement>>(new Map())
 
-  /** The day that is today, or null when the trip is not running right now. */
-  const todayDayId = useMemo(() => findTodayDayId(days), [days])
-
   const scrollToDay = useCallback((dayId: number) => {
-    const el = dayRefs.current.get(dayId)
-    const container = scrollContainerRef.current
-    if (!el || !container) return
-    // Positioned against the container, not scrollIntoView: the sidebar sits in
-    // a page that also scrolls, and scrollIntoView would drag the whole layout
-    // around to satisfy a scroll inside one column.
-    container.scrollTo({ top: el.offsetTop - container.offsetTop - 8, behavior: 'smooth' })
+    scrollDayIntoView(scrollContainerRef.current, dayRefs.current.get(dayId))
   }, [])
 
-  const jumpToToday = useCallback(() => {
-    if (todayDayId == null) return
-    onSelectDay(todayDayId, true)
-    setExpandedDays(prev => new Set(prev).add(todayDayId))
+  const jumpToDay = useCallback((dayId: number) => {
+    onSelectDay(dayId, true)
+    setExpandedDays(prev => new Set(prev).add(dayId))
     // After the expand has rendered, or the target is measured at its old height.
-    requestAnimationFrame(() => scrollToDay(todayDayId))
-  }, [todayDayId, onSelectDay, scrollToDay])
-
-  // On opening a trip that is running, land on today rather than on day 1 (#1567).
-  // Once per mount, and only while nothing is selected yet: a deep link into a
-  // specific day, or a day the user picked before switching tabs, must win.
-  const autoJumpedRef = useRef(false)
-  useEffect(() => {
-    if (autoJumpedRef.current || todayDayId == null || selectedDayId != null || days.length === 0) return
-    autoJumpedRef.current = true
-    jumpToToday()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayDayId, days.length])
+    requestAnimationFrame(() => scrollToDay(dayId))
+  }, [onSelectDay, scrollToDay])
+  useOpenOnToday(days, selectedDayId, jumpToDay)
   useLayoutEffect(() => {
     if (scrollContainerRef.current && initialScrollTop) {
       scrollContainerRef.current.scrollTop = initialScrollTop

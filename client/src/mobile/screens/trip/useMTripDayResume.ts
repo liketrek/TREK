@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { findFocusDayId } from '../../../components/Planner/today';
 import { useAuthStore } from '../../../store/authStore';
+import { useTripStore } from '../../../store/tripStore';
 import { recentTripDay, rememberTripDay, takeResumeDay } from '../../../utils/resumeRoute';
 import type { TripPlanner } from './MTripShell';
 
@@ -27,7 +28,8 @@ export function useMTripDayResume({ days, isLoading, selectedDayId, trip, tripAc
     // A day that is already active counts as seeded: a later deselect is the
     // user's, and re-seeding it here would be exactly the fight this guard
     // exists to avoid.
-    if (selectedDayId != null) {
+    // The store, not only this render: a ?day= link taken earlier in the same commit has already picked its day.
+    if (selectedDayId != null || useTripStore.getState().selectedDayId != null) {
       seededDayRef.current = true;
       return;
     }

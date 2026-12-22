@@ -31,7 +31,7 @@
   },
   "suppressed": {
     "@typescript-eslint/no-explicit-any": 37,
-    "react-hooks/exhaustive-deps": 44
+    "react-hooks/exhaustive-deps": 43
   },
   "tests": {
     "@typescript-eslint/no-explicit-any": 484,
