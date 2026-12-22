@@ -185,3 +185,10 @@ Element.prototype.releasePointerCapture = function (this: Element, pointerId: nu
 Element.prototype.hasPointerCapture = function (this: Element, pointerId: number) {
   return Boolean(nativeHasPointerCapture?.call(this, pointerId)) || Boolean(capturedPointers.get(this)?.has(pointerId));
 };
+
+// Leaflet decides at load time whether the browser can animate with CSS transforms.
+// jsdom 31 reports transition support, which turns on animated zooms: setView()/fitBounds()
+// then finish in a timer that fires after the test has unmounted the map, and a view set
+// in a test is not in place until that timer runs. jsdom 29 never reported it, so the maps
+// here were always unanimated; keep them that way.
+(window as unknown as { L_DISABLE_3D?: boolean }).L_DISABLE_3D = true;
