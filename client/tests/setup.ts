@@ -153,3 +153,35 @@ vi.mock('@maplibre/maplibre-gl-leaflet', () => ({
     return layer;
   }),
 }));
+
+// Pointer capture. jsdom 31 follows the spec: setPointerCapture() throws NotFoundError
+// unless the pointer id is an active pointer, and a test that fires synthetic
+// pointerdown events never registers one (a real browser registers it with the real
+// press). The capture itself has no effect without a real pointer stream, so what is
+// kept here is the bookkeeping the components read back: has/set/release.
+const capturedPointers = new WeakMap<Element, Set<number>>();
+const nativeSetPointerCapture = Element.prototype.setPointerCapture;
+const nativeReleasePointerCapture = Element.prototype.releasePointerCapture;
+const nativeHasPointerCapture = Element.prototype.hasPointerCapture;
+
+Element.prototype.setPointerCapture = function (this: Element, pointerId: number) {
+  try {
+    nativeSetPointerCapture?.call(this, pointerId);
+  } catch (error) {
+    if ((error as { name?: string } | null)?.name !== 'NotFoundError') throw error;
+  }
+  const ids = capturedPointers.get(this) ?? new Set<number>();
+  ids.add(pointerId);
+  capturedPointers.set(this, ids);
+};
+Element.prototype.releasePointerCapture = function (this: Element, pointerId: number) {
+  try {
+    nativeReleasePointerCapture?.call(this, pointerId);
+  } catch (error) {
+    if ((error as { name?: string } | null)?.name !== 'NotFoundError') throw error;
+  }
+  capturedPointers.get(this)?.delete(pointerId);
+};
+Element.prototype.hasPointerCapture = function (this: Element, pointerId: number) {
+  return Boolean(nativeHasPointerCapture?.call(this, pointerId)) || Boolean(capturedPointers.get(this)?.has(pointerId));
+};
