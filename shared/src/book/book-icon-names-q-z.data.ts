@@ -1,6 +1,6 @@
 /**
  * The lucide drawings the Studio offers, Q to Z: part of BOOK_ICON_NAMES
- * (book-icons.ts). Generated from lucide-react 1.87.0 by
+ * (book-icons.ts). Generated from lucide-react 1.94.0 by
  * scripts/gen-book-icon-names.mjs, never edited by hand; the client's
  * iconLibrary.test.ts fails when the list and the library it ships drift apart.
  */
@@ -166,6 +166,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'ShelvingUnit',
   'Shield',
   'ShieldAlert',
+  'ShieldArrowRightEnter',
   'ShieldBan',
   'ShieldCheck',
   'ShieldClose',
@@ -475,6 +476,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'TableCellsSplit',
   'TableColumnsSplit',
   'TableConfig',
+  'TableDictionary',
   'TableOfContents',
   'TableProperties',
   'TableRowsSplit',
@@ -585,6 +587,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'TrianglesCenterlineDashedHorizontal',
   'TrianglesCenterlineDashedVertical',
   'Trophy',
+  'Trowel',
   'Truck',
   'TruckElectric',
   'TubeLotion',
@@ -635,6 +638,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'UserPen',
   'UserPlus',
   'UserPlus2',
+  'UserQuestionMark',
   'UserRound',
   'UserRoundArrowLeft',
   'UserRoundCheck',
@@ -646,6 +650,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'UserRoundMinus',
   'UserRoundPen',
   'UserRoundPlus',
+  'UserRoundQuestionMark',
   'UserRoundSearch',
   'UserRoundShield',
   'UserRoundStar',
@@ -685,6 +690,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'Virus',
   'VirusOff',
   'Voicemail',
+  'Volcano',
   'Volleyball',
   'Volume',
   'Volume1',
@@ -700,6 +706,7 @@ export const BOOK_ICON_NAMES_Q_Z: readonly string[] = [
   'Wand',
   'Wand2',
   'WandSparkles',
+  'Wardrobe',
   'Warehouse',
   'WarehouseWaves',
   'WashingMachine',
