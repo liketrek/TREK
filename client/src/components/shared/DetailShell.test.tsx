@@ -20,7 +20,7 @@ describe('DetailShell', () => {
     )
 
     const shell = container.firstElementChild as HTMLElement
-    expect(shell.style.left).toBe('calc(240px + 0.5 * (100% - 240px - 320px))')
+    expect(shell.style.left).toBe('calc(50% - 40px)') // 240px + half of (100% - 240px - 320px), folded as a browser does
     expect(screen.getByTestId('detail-scroll')).toHaveTextContent('Detail content')
     expect(screen.getByRole('button', { name: 'Action' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))

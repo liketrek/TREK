@@ -153,7 +153,7 @@ describe('rail rows from a snapshot', () => {
   });
 
   it('FE-ROADTRIP-SNAPSHOT-003: the day wears its colour when the drive had colours, whatever the saved setting', () => {
-    const tinted = /^color-mix\(in srgb, .+ 11%, transparent\)$/;
+    const tinted = /^color-mix\(in srgb, .+ 11%, transparent(?: 89%)?\)$/;
     const { container, unmount } = wrap(<DayHeader day={day()} dayColors />);
     expect(container.querySelector('header')?.style.background).toMatch(tinted);
     unmount();

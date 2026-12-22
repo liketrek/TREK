@@ -130,8 +130,11 @@ describe('ChatMessages', () => {
     ])
     const first = screen.getByText('first').closest('div[style]')!
     const last = screen.getByText('second').closest('div[style]')!
-    expect(first.getAttribute('style')).toContain('border-start-start-radius: 18px; border-start-end-radius: 18px; border-end-end-radius: 18px; border-end-start-radius: 18px')
-    expect(last.getAttribute('style')).toContain('border-start-start-radius: 18px; border-start-end-radius: 18px; border-end-end-radius: 4px; border-end-start-radius: 18px')
+    // Read per corner: jsdom 31 folds the four logical corners into block-start/block-end pairs in the attribute.
+    const corners = (el: Element) =>
+      ['start-start', 'start-end', 'end-end', 'end-start'].map(c => (el as HTMLElement).style.getPropertyValue(`border-${c}-radius`))
+    expect(corners(first)).toEqual(['18px', '18px', '18px', '18px'])
+    expect(corners(last)).toEqual(['18px', '18px', '4px', '18px'])
   })
 
   it('FE-W5CCM-007: the avatar image is rendered for a foreign author who has one', () => {

@@ -203,8 +203,8 @@ describe('PlanMapStage', () => {
     const { props, container } = renderStage({ mapInsetLeft: 330, mapInsetRight: 290, selectedPlace: place, showDayDetail: { id: 3 } })
     const cluster = container.querySelector('div[style*="translateX(-50%)"][style*="z-index: 25"]') as HTMLElement
 
-    // As the browser normalizes it: half the corridor past the left inset, and no wider than the corridor.
-    expect(cluster.style.left).toBe('calc(330px + 0.5 * (100% - 330px - 290px))')
+    // As the browser normalizes it: 330px + half of (100% - 330px - 290px) folds to 50% + 20px, and no wider than the corridor.
+    expect(cluster.style.left).toBe('calc(50% + 20px)')
     expect(cluster.style.maxWidth).toBe('calc(100% - 644px)')
     expect(recorded('map')).toMatchObject({ hasInspector: true, hasDayDetail: false, selectedPlace: place })
     const poi = props.poi as unknown as Record<string, unknown>

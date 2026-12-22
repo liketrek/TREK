@@ -20,7 +20,7 @@ describe('the Collab pieces', () => {
     const { rerender } = render(<ChatBubble own lastInGroup reply={null} text="mine" />);
     const own = screen.getByText('mine');
     expect(own.getAttribute('style')).toContain('background: var(--accent)');
-    expect(own.getAttribute('style')).toContain('border-end-end-radius: 4px');
+    expect(own.style.getPropertyValue('border-end-end-radius')).toBe('4px');
     rerender(<ChatBubble own={false} lastInGroup={false} reply={{ name: 'Anna', text: 'Train?' }} text="yours" />);
     const quoted = screen.getByText('yours');
     expect(quoted.parentElement?.getAttribute('style')).toContain('background: var(--bg-card)');

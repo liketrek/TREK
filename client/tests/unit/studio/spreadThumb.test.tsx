@@ -40,8 +40,9 @@ describe('SpreadThumb', () => {
     expect(sheet.style.width).toBe('200px');
     expect(parseFloat(sheet.style.height)).toBeCloseTo(100, 5);
     expect(scaled.style.width).toBe('420mm');
-    expect(scaled.style.transform).toBe(`scale(${200 / (420 * (96 / 25.4))})`);
-    expect(scaled.style.transformOrigin).toBe('top left');
+    // jsdom 31 rounds the factor to six decimals, as a browser does.
+    expect(parseFloat(scaled.style.transform.replace('scale(', ''))).toBeCloseTo(200 / (420 * (96 / 25.4)), 5);
+    expect(scaled.style.transformOrigin).toBe('left top');
   });
 
   it('FE-STUDIO-THUMB-002: a single page is drawn at its own width, and every sheet reads left to right', () => {
