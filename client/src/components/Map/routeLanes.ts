@@ -225,8 +225,9 @@ export function lineShape(line: readonly LatLng[]): { shape: LineShape; turn: La
     if (back.length === 0) return [];
     // Of several passes the one that mirrors this one: as far from the end as this is from the start.
     const mirror = total - sample.at;
-    const other = back.reduce((best, pass) =>
-      Math.abs(pass.sample.at - mirror) < Math.abs(best.sample.at - mirror) ? pass : best
+    const other = back.reduce(
+      (best, pass) => (Math.abs(pass.sample.at - mirror) < Math.abs(best.sample.at - mirror) ? pass : best),
+      back[0]
     ).sample;
     return [{ apart: Math.abs(other.at - sample.at), middle: (other.at + sample.at) / 2 }];
   });
