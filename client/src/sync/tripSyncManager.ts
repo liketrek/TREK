@@ -8,10 +8,10 @@ import { tripTagRepo } from '../repo/tripTagRepo'
  * Eviction: trips where end_date < today - 7 days.
  * File blobs: all non-photo files (MIME type != image/*) for cached trips.
  *
- * Call syncAll() on:
- *   - login success
- *   - trip list refresh (DashboardPage)
- *   - WS reconnect (phase 7)
+ * syncAll() runs on:
+ *   - every sign-in and the session restored on app start (authStore, once per session)
+ *   - the network coming back or work-offline being lifted (syncTriggers)
+ *   - Re-sync and switching a trip on in the offline settings
  */
 import { tripsApi, tagsApi, categoriesApi, toursApi } from '../api/client'
 import { tourVisitsApi } from '../api/tourVisits'

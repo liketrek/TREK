@@ -8,6 +8,7 @@ import { authApi } from '../../../src/api/client';
 import { resetAllStores } from '../../helpers/store';
 import { buildUser } from '../../helpers/factories';
 import { isAuthed, setAuthed } from '../../../src/sync/authGate';
+import { mutationQueue } from '../../../src/sync/mutationQueue';
 
 // The websocket module is already mocked globally in tests/setup.ts
 import { connect, disconnect } from '../../../src/api/websocket';
@@ -52,6 +53,8 @@ beforeEach(() => {
   resetAllStores();
   useSystemNoticeStore.setState(initialNoticeState, true);
   vi.clearAllMocks();
+  // The trip sync waits for this flush; stubbed so it starts within the test that signed in.
+  vi.spyOn(mutationQueue, 'flush').mockResolvedValue();
   dbControl.reopenFails = false;
   dbControl.reopenedFor = null;
 });
@@ -77,7 +80,7 @@ describe('authStore', () => {
       expect(state.isAuthenticated).toBe(true);
       expect(state.isLoading).toBe(false);
       expect(state.error).toBeNull();
-      expect(tripSync.syncAll).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenCalledOnce());
     });
   });
 
@@ -209,7 +212,7 @@ describe('authStore', () => {
       expect(state.user).toEqual(user);
       expect(state.isAuthenticated).toBe(true);
       expect(state.isLoading).toBe(false);
-      expect(tripSync.syncAll).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenCalledOnce());
     });
   });
 
@@ -289,7 +292,7 @@ describe('authStore', () => {
       expect(state.isAuthenticated).toBe(true);
       expect(state.isLoading).toBe(false);
       expect(connect).toHaveBeenCalledOnce();
-      expect(tripSync.syncAll).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenCalledOnce());
     });
   });
 

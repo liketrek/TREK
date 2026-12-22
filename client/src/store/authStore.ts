@@ -123,6 +123,18 @@ interface AuthState {
 // Sequence counter to prevent stale loadUser responses from overwriting fresh auth state
 let authSequence = 0
 let logoutInFlight: Promise<void> | null = null
+// The authSequence the offline download last started for, so a session runs it once.
+let syncedSequence = -1
+
+function syncTripsOnce(): void {
+  if (syncedSequence === authSequence) return
+  syncedSequence = authSequence
+  // Flush first: syncAll re-seeds Dexie and would drop edits made offline before the app closed.
+  mutationQueue
+    .flush()
+    .catch(console.error)
+    .finally(() => tripSyncManager.syncAll().catch(console.error))
+}
 
 /**
  * Mark the session authenticated and point the offline DB at this user's scoped
@@ -276,7 +288,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      syncTripsOnce()
       if (!data.user?.must_change_password) {
         useSystemNoticeStore.getState().fetch()
       }
@@ -303,7 +315,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      syncTripsOnce()
       if (!data.user?.must_change_password) {
         useSystemNoticeStore.getState().fetch()
       }
@@ -330,7 +342,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      syncTripsOnce()
       useSystemNoticeStore.getState().fetch()
       return data
     } catch (err: unknown) {
@@ -364,6 +376,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
+      syncTripsOnce()
     } catch (err: unknown) {
       if (seq !== authSequence) return // stale response — ignore
       const status = err && typeof err === 'object' && 'response' in err
@@ -502,6 +515,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
+      syncTripsOnce()
       return data
     } catch (err: unknown) {
       const error = getApiErrorMessage(err, 'Demo login failed')
