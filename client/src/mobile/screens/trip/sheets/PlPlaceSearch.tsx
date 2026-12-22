@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronRight, Loader2, RotateCcw, Search } from 'lucide-react'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { offersGoogleRetry } from '../../../../utils/placeSource'
 import { textMatchesSearch } from '../../../../utils/placeSearch'
 import { usePlaceSearch, type MapsPlace } from '../../../../components/Planner/usePlaceSearch'
@@ -120,13 +120,22 @@ export default function PlPlaceSearch({ planner, locationBias, onPick, onSuggest
     if (initialQuery) runInitial(initialQuery)
   }, [initialQuery])
 
+  // A tap can blur the field before its click reaches the suggestion, so the list
+  // closes a moment later instead of under the finger (#3472).
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+  }, [])
+
   const tripMatches = query.trim().length >= 2
     ? tripPlaces?.options.filter(place => textMatchesSearch([place.name, place.address], query)).slice(0, 4)
     : undefined
 
   return (
     <div onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setSuggestions([])
+      if (event.currentTarget.contains(event.relatedTarget)) return
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = setTimeout(() => setSuggestions([]), 150)
     }}>
       <div className={`${AMOUNT_FIELD_CLS} pe-1.5`}>
         <Search size={16} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />

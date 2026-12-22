@@ -457,6 +457,23 @@ describe('PlPlaceSearch', () => {
     await waitFor(() => expect(screen.queryByText('Louvre')).not.toBeInTheDocument())
   })
 
+  it('FE-MOB-PLSRCH-018g: a tap that blurs the field before its click lands still picks the suggestion (#3472)', async () => {
+    server.use(
+      recordAutocomplete(),
+      http.get('/api/maps/details/:placeId', () => HttpResponse.json({ place: LOUVRE })),
+    )
+    const { input, onPick, onSuggestionName } = setup()
+    fireEvent.change(input, { target: { value: 'Lou' } })
+    const row = await screen.findByText('Louvre')
+    fireEvent.pointerDown(row)
+    fireEvent.blur(input)
+    fireEvent.click(row)
+
+    expect(onSuggestionName).toHaveBeenCalledWith('Louvre')
+    await waitFor(() => expect(onPick).toHaveBeenCalledTimes(1))
+    expect(onPick.mock.calls[0][0]).toMatchObject({ name: 'Louvre Museum', lat: '48.8606', lng: '2.3376' })
+  })
+
   it('FE-MOB-PLSRCH-019: a list the index answered offers Google instead, and the line sends the same query there alone', async () => {
     seedStore(useAuthStore, { hasMapsKey: true })
     server.use(recordGoogleRetry())
