@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GlobeEngine } from './GlobeEngine';
 import GlobeSky, { type GlobeSkyHandle } from './GlobeSky';
 import { smoothstep } from './globeMath';
+import { cssNorm } from '../../../tests/helpers/css';
 
 const SYNODIC_MS = 29.530588853 * 86400000;
 const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -108,7 +109,7 @@ describe('GlobeSky moon', () => {
     const d = Math.max(175, 600 * 0.42);
     const x = 400 + Math.cos(-0.65) * d * 1.25;
     const y = 300 + Math.sin(-0.65) * d * 0.62;
-    expect(moon.style.transform).toBe(`translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`);
+    expect(cssNorm(moon.style.transform)).toBe(cssNorm(`translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`));
     expect(moon.style.opacity).toBe('0.95');
   });
 

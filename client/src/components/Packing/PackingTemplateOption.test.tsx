@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '../../../tests/helpers/render';
 import { PackingTemplateOption } from './PackingTemplateOption';
+import { backgroundOf } from '../../../tests/helpers/css';
 
 const t = (key: string, params?: Record<string, string | number | null>) =>
   key === 'admin.packingTemplates.items' ? `items(${params?.count})` : key;
@@ -25,7 +26,7 @@ describe('PackingTemplateOption', () => {
     fireEvent.mouseEnter(row);
     expect(row.style.background).toBe('var(--bg-tertiary)');
     fireEvent.mouseLeave(row);
-    expect(row.style.background).toBe('transparent');
+    expect(backgroundOf(row)).toBe('transparent');
   });
 
   it('fades the hover only when asked', () => {

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GlobeEngine } from './GlobeEngine';
 import GlobePins, { type GlobePin, type GlobePinsHandle } from './GlobePins';
 import type { ScreenPoint } from './globeMath';
+import { cssNorm } from '../../../tests/helpers/css';
 
 /** An engine whose projection answers from a table keyed by "lon,lat". */
 function fakeEngine(points: Record<string, ScreenPoint>, width = 800, height = 600) {
@@ -53,7 +54,7 @@ describe('GlobePins', () => {
     act(() => handle(ref).layout(engine));
     expect(project).toHaveBeenCalledWith(2, 49);
     const pin = screen.getByRole('button', { name: 'Paris' });
-    expect(pin.style.transform).toBe('translate3d(120.0px, 80.4px, 0) translate(-50%, -50%)');
+    expect(cssNorm(pin.style.transform)).toBe(cssNorm('translate3d(120.0px, 80.4px, 0) translate(-50%, -50%)'));
     expect(pin.style.opacity).toBe('1');
     expect(pin.style.pointerEvents).toBe('auto');
   });

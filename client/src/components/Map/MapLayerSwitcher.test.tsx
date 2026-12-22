@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '../../../tests/helpers/render'
 import { MapLayerSwitcher, TourMapLayerSwitcher, MAP_ROUND_CONTROL_SIZE } from './MapLayerSwitcher'
 import type { FerrataMapLayer } from '../Ferratas/useFerrataMapLayer'
 import type { ToggleableRasterOverlay } from './mapRasterOverlay'
+import { backgroundOf } from '../../../tests/helpers/css'
 
 describe('MapLayerSwitcher', () => {
   it('FE-COMP-MAPLAYER-001: on the default layer, offers the switch to satellite', () => {
@@ -40,7 +41,7 @@ describe('MapLayerSwitcher', () => {
     fireEvent.mouseEnter(button)
     expect(button.style.background).toBe('var(--bg-hover)')
     fireEvent.mouseLeave(button)
-    expect(button.style.background).toBe('transparent')
+    expect(backgroundOf(button)).toBe('transparent')
   })
 
   it('FE-COMP-MAPLAYER-006: offers all three Tours-only base layers', () => {
@@ -117,7 +118,7 @@ describe('TourMapLayerSwitcher 3D switch', () => {
     const off = screen.getByRole('button', { name: '3D' })
     expect(off).toHaveAttribute('aria-pressed', 'false')
     expect(off).toHaveClass('text-content-muted')
-    expect(off.style.background).toBe('transparent')
+    expect(backgroundOf(off)).toBe('transparent')
     fireEvent.click(off)
     expect(onToggleTerrain).toHaveBeenCalledTimes(1)
 

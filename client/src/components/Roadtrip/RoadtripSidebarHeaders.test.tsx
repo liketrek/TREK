@@ -7,6 +7,7 @@ import type { RouteSegment } from '../../types'
 import { useSettingsStore } from '../../store/settingsStore'
 import { DayHeader, TripSummary } from './RoadtripSidebarHeaders'
 import { preferences, resetRailStores, seedRailSettings, tooltipOf } from '../../../tests/helpers/roadtripRail'
+import { cssNorm } from '../../../tests/helpers/css'
 
 const wrap = (ui: React.ReactElement) => render(<TranslationProvider>{ui}</TranslationProvider>)
 
@@ -58,7 +59,7 @@ describe('TripSummary', () => {
     // One tile per figure, in as many equal columns.
     const grid = (container.querySelector('header') as HTMLElement).firstElementChild as HTMLElement
     expect(grid.children).toHaveLength(3)
-    expect(grid.style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))')
+    expect(cssNorm(grid.style.gridTemplateColumns)).toBe('repeat(3, minmax(0, 1fr))')
     expect(screen.queryByText('Still working out the rest of the drive')).toBeNull()
   })
 
@@ -233,7 +234,7 @@ describe('DayHeader', () => {
     const { container } = wrap(<DayHeader day={day({ dayNumber: 2 })} />)
     const header = container.querySelector('header')!
     // The DOM spells the hue its own way here, so only the mix is pinned.
-    expect(header.style.background).toMatch(/^color-mix\(in srgb, .+ 11%, transparent\)$/)
-    expect((header.firstElementChild as HTMLElement).style.background).toMatch(/^color-mix\(in srgb, .+ 22%, var\(--bg-card\)\)$/)
+    expect(header.style.background).toMatch(/^color-mix\(in srgb, .+ 11%, transparent(?: 89%)?\)$/)
+    expect((header.firstElementChild as HTMLElement).style.background).toMatch(/^color-mix\(in srgb, .+ 22%, var\(--bg-card\)(?: 78%)?\)$/)
   })
 })

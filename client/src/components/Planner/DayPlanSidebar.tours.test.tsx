@@ -24,6 +24,7 @@ import { useTripStore } from '../../store/tripStore';
 import type { Reservation } from '../../types';
 import { tourPlannedTimes } from '../Tours/tourPresentation';
 import DayPlanSidebar from './DayPlanSidebar';
+import { expectInlineStyle } from '../../../tests/helpers/css';
 // ── Hoisted mock state (accessible in vi.mock factories) ────────────────────
 const mockDayNotesState = vi.hoisted(() => ({
   noteUi: {} as Record<string, unknown>,
@@ -202,7 +203,7 @@ describe('DayPlanSidebar', () => {
     const tourPreview = view.container.querySelector('[data-testid="trip-plan-tour-description"]') as HTMLElement;
     expect(tourPreview).toHaveTextContent(description);
     // The description keeps to one line; the pills beside it wrap rather than run out of the row.
-    expect(tourPreview).toHaveStyle({ whiteSpace: 'nowrap', maxHeight: '1.3em' });
+    expectInlineStyle(tourPreview, { whiteSpace: 'nowrap', maxHeight: '1.3em' });
     expect(tourPreview.parentElement).toHaveClass('flex-wrap', 'overflow-hidden');
     expect(screen.getByTestId('trip-plan-tour-walking-time')).toHaveTextContent('Walk: 1 h');
     expect(screen.getByTestId('trip-plan-tour-breaks')).toHaveTextContent('Breaks: 35 min');
@@ -238,7 +239,7 @@ describe('DayPlanSidebar', () => {
     view.rerender(<DayPlanSidebar {...props} />);
     expect(view.container.querySelector('[data-testid="trip-plan-tour-description"]')).toBeNull();
     expect(view.container.querySelector('[data-testid="trip-plan-tour-planned-duration"]')).toBeNull();
-    expect(screen.getByText(description).closest('.collab-note-md')).toHaveStyle({
+    expectInlineStyle(screen.getByText(description).closest('.collab-note-md')!, {
       whiteSpace: 'nowrap',
       maxHeight: '1.3em',
     });

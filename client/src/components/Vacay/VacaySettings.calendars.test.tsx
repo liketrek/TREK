@@ -9,6 +9,7 @@ import { resetAllStores } from '../../../tests/helpers/store'
 import { useVacayStore } from '../../store/vacayStore'
 import VacaySettings from './VacaySettings'
 import type { VacayHolidayCalendar, VacayPlan } from '../../types'
+import { backgroundOf } from '../../../tests/helpers/css'
 
 const toasts: { type: string; message: string }[] = []
 
@@ -177,7 +178,7 @@ describe('VacaySettings calendars', () => {
     fireEvent.mouseEnter(trash)
     expect(trash.style.background).toBe('rgba(239, 68, 68, 0.1)')
     fireEvent.mouseLeave(trash)
-    expect(trash.style.background).toBe('transparent')
+    expect(backgroundOf(trash)).toBe('transparent')
 
     fireEvent.click(trash)
     expect(deleteHolidayCalendar).toHaveBeenCalledWith(4)

@@ -29,6 +29,7 @@ import { render, screen, fireEvent, act } from '../../../tests/helpers/render'
 import { resetAllStores } from '../../../tests/helpers/store'
 import MobileMapTimeline from './MobileMapTimeline'
 import { DAY_COLORS } from './dayColors'
+import { cssNorm } from '../../../tests/helpers/css'
 
 interface TimelineEntry {
   id: number
@@ -134,11 +135,12 @@ describe('MobileMapTimeline', () => {
     // survives is the colour, on a hairline at the foot of each card.
     const { container } = renderTimeline()
     const { cards } = carouselOf(container)
-    const ring = (card: HTMLElement) => (card.querySelector('button') as HTMLElement).style.boxShadow
+    const ring = (card: HTMLElement) => cssNorm((card.querySelector('button') as HTMLElement).style.boxShadow)
 
     expect(ring(cards[0])).toContain(DAY_COLORS[0])
-    expect(ring(cards[1])).toContain(DAY_COLORS[1])
-    expect(ring(cards[2])).toContain(DAY_COLORS[1])
+    // An inactive card draws its ring at 70 % (the colour plus a b3 alpha byte).
+    expect(ring(cards[1])).toContain(cssNorm(`${DAY_COLORS[1]}b3`))
+    expect(ring(cards[2])).toContain(cssNorm(`${DAY_COLORS[1]}b3`))
   })
 
   it('FE-COMP-JMAPTL-002b: the day bar offers one segment per day and jumps to it', async () => {

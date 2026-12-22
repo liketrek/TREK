@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '../../../tests/helpers/render'
 import VacayMonthCard from './VacayMonthCard'
 import type { HolidaysMap, VacayEntry } from '../../types'
+import { backgroundOf, cssNorm } from '../../../tests/helpers/css'
 
 interface CardProps {
   entryMap?: Record<string, VacayEntry[]>
@@ -80,7 +81,7 @@ describe('VacayMonthCard rings', () => {
       },
     })
 
-    const shadow = cell(10).style.boxShadow
+    const shadow = cssNorm(cell(10).style.boxShadow)
     expect(shadow).toContain('#f59e0b')
     expect(shadow).toContain('#10b981')
     expect(shadow).not.toContain('#3b82f6')
@@ -111,6 +112,6 @@ describe('VacayMonthCard rings', () => {
     expect(plain.style.background).toBe('var(--vg-surf2)')
 
     fireEvent.mouseLeave(plain)
-    expect(plain.style.background).toBe('transparent')
+    expect(backgroundOf(plain)).toBe('transparent')
   })
 })

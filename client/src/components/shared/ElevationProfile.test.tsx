@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import ElevationProfile from './ElevationProfile'
 import type { RouteProfileFocus } from '../../utils/routeGeometry'
 import * as elevationProfileModel from './elevationProfileModel'
+import { expectInlineStyle } from '../../../tests/helpers/css'
 
 const samples = [
   { distanceMeters: 0, elevationMeters: 100, lat: 48, lng: 11 },
@@ -64,9 +65,9 @@ describe('ElevationProfile', () => {
     const readout = profile.parentElement?.querySelector('[data-profile-focus-readout]')
     expect(readout?.textContent).toBe('150 m · 187.5 m')
     expect(readout).toHaveClass('rounded-lg', 'border-edge-faint', 'bg-surface-card', 'text-content', 'shadow-elevated')
-    expect(readout).toHaveStyle({ fontFamily: 'var(--font-system)', fontWeight: '500', pointerEvents: 'none' })
-    expect(readout).toHaveStyle({ maxWidth: 'min(164px, calc(100% - 8px))' })
-    expect(profile).toHaveStyle({ fontFamily: 'var(--font-system)' })
+    expectInlineStyle(readout, { fontFamily: 'var(--font-system)', fontWeight: '500', pointerEvents: 'none' })
+    expectInlineStyle(readout, { maxWidth: 'min(164px, 100% - 8px)' })
+    expectInlineStyle(profile, { fontFamily: 'var(--font-system)' })
     expect(profile.querySelector('[data-profile-focus-line]')).toHaveAttribute('stroke', 'var(--text-muted)')
     expect(profile.parentElement?.querySelector('[data-profile-focus-point]')).toHaveAttribute('stroke', 'var(--bg-card)')
     expect(profile.parentElement?.querySelector('[aria-live="polite"]')?.textContent).toBe('')
