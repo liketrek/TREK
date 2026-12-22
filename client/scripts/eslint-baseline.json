@@ -2,7 +2,7 @@
   "src": {
     "@typescript-eslint/no-non-null-assertion": 332,
     "@typescript-eslint/no-misused-promises": 747,
-    "no-console": 81,
+    "no-console": 80,
     "complexity": 212,
     "@typescript-eslint/no-explicit-any": 113,
     "trek/no-swallowed-catch": 124,
@@ -16,7 +16,7 @@
     "react-hooks/immutability": 26,
     "max-lines-per-function": 125,
     "react-hooks/static-components": 34,
-    "react-hooks/preserve-manual-memoization": 12,
+    "react-hooks/preserve-manual-memoization": 11,
     "no-useless-assignment": 7,
     "no-empty": 18,
     "trek/no-window-globals": 41,
