@@ -6,7 +6,7 @@
   "src/db/repositories/Trips.repository.ts": 1100,
   "src/db/repositories/Users.repository.ts": 1403,
   "src/nest/atlas/atlas.service.ts": 1163,
-  "src/nest/auth/auth.service.ts": 1114,
+  "src/nest/auth/auth.service.ts": 1109,
   "src/nest/budget/budget.service.ts": 1607,
   "src/nest/collections/collections.service.ts": 1380,
   "src/nest/doc-sync/doc-sync.service.ts": 1060,
