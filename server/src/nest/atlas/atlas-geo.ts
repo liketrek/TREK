@@ -509,6 +509,16 @@ const stripMarks = (value: string): string => value.normalize('NFD').replace(/[Ì
 
 let intlNameToCode: Map<string, string> | null = null;
 
+/** Codes the platform names that stand for no country of their own: groupings, parts of a country, test locales. */
+const NOT_A_COUNTRY: ReadonlySet<string> = new Set([
+  'AC', 'CP', 'CQ', 'DG', 'EA', 'EU', 'EZ', 'IC', 'QO', 'TA', 'UN', 'XA', 'XB', 'ZZ',
+]);
+
+/** False for a withdrawn code too: the platform still names NH "Vanuatu", but canonicalises it to VU. */
+function isCurrentCountryCode(code: string): boolean {
+  return !NOT_A_COUNTRY.has(code) && new Intl.Locale(`und-${code}`).region === code;
+}
+
 /** Every country's English and German ICU display name, mapped back to its code. */
 function getIntlNameToCode(): Map<string, string> {
   if (intlNameToCode) return intlNameToCode;
@@ -524,6 +534,7 @@ function getIntlNameToCode(): Map<string, string> {
     for (const a of letters) {
       for (const b of letters) {
         const code = a + b;
+        if (!isCurrentCountryCode(code)) continue;
         const name = display.of(code);
         if (name && name !== code && !map.has(stripMarks(name))) map.set(stripMarks(name), code);
       }
