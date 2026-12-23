@@ -43,11 +43,12 @@ export function usePopoverList(
   };
 
   useEffect(() => {
-    if (!listShown) return;
-    const current = itemsOf(menuRef.current)[startAt.current];
-    current?.focus({ preventScroll: !bounded });
-    // A current choice further down a long list starts in view.
-    current?.scrollIntoView({ block: 'nearest' });
+    const menu = menuRef.current;
+    const current = itemsOf(menu)[startAt.current];
+    if (!listShown || !menu || !current) return;
+    current.focus({ preventScroll: !bounded });
+    // A current choice further down a long list starts in view; only the list scrolls for it.
+    if (!bounded) menu.scrollTop = Math.max(0, current.offsetTop + current.offsetHeight - menu.clientHeight);
   }, [listShown, bounded]);
 
   // The list opens from its button's start; one wider than the room beside a button near the

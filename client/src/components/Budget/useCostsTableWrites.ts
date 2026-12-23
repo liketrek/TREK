@@ -9,7 +9,7 @@ import { useToast } from '../shared/Toast';
  * its first total starts as paid like an expense from the dialog, and the amount
  * they paid follows the total. One left still to pay stays that way.
  */
-export function tableTotalPatch(
+function tableTotalPatch(
   item: BudgetItem | undefined,
   total: number,
   soloPayer: number | null
