@@ -1,7 +1,7 @@
-// FE-COSTS-SOLO-001 to FE-COSTS-SOLO-006: a trip of one has nothing to split (#2689), only paid and still to pay (#3474)
+// FE-COSTS-SOLO-001 to FE-COSTS-SOLO-009: a trip of one has nothing to split (#2689), only paid and still to pay (#3474)
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { buildBudgetItem, buildTrip, buildUser } from '../../../tests/helpers/factories';
 import { server } from '../../../tests/helpers/msw/server';
@@ -130,5 +130,47 @@ describe('CostsPanel on a trip of one (#2689)', () => {
     } finally {
       localStorage.removeItem('trek:costs-view');
     }
+  });
+
+  describe('typing a total in the table', () => {
+    beforeEach(() => localStorage.setItem('trek:costs-view', 'table'));
+    afterEach(() => localStorage.removeItem('trek:costs-view'));
+
+    /** Types `total` into the row's cell and gives back what was sent. */
+    async function typeTotal(item: BudgetItem, shown: string, total: string) {
+      const user = userEvent.setup();
+      const bodies: Record<string, unknown>[] = [];
+      mount([item]);
+      server.use(
+        http.put('/api/trips/1/budget/701', async ({ request }) => {
+          const body = (await request.json()) as Partial<BudgetItem>;
+          bodies.push(body);
+          return HttpResponse.json({ item: { ...item, ...body } });
+        })
+      );
+      await user.click(await screen.findByRole('button', { name: new RegExp(`^Total: ${shown}`) }));
+      const field = screen.getByRole('textbox', { name: 'Total' });
+      await user.clear(field);
+      await user.type(field, `${total}{Enter}`);
+      await waitFor(() => expect(bodies).toHaveLength(1));
+      return bodies[0];
+    }
+
+    it('FE-COSTS-SOLO-007: a row added there is paid by you once it has a total', async () => {
+      const body = await typeTotal(museum({ total_price: 0, payers: [], members: [] }), '0,00', '12');
+      expect(body).toEqual({ total_price: 12, payers: [{ user_id: 1, amount: 12 }] });
+      expect(await screen.findByRole('button', { name: /^Total: 12,00/ })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Still to pay' })).toBeNull();
+    });
+
+    it('FE-COSTS-SOLO-008: a paid total stays editable and what you paid follows it', async () => {
+      const body = await typeTotal(museum(), '40,00', '55.5');
+      expect(body).toEqual({ total_price: 55.5, payers: [{ user_id: 1, amount: 55.5 }] });
+    });
+
+    it('FE-COSTS-SOLO-009: an expense still to pay stays so when its total changes', async () => {
+      const body = await typeTotal(museum({ payers: [] }), '40,00', '50');
+      expect(body).toEqual({ total_price: 50 });
+    });
   });
 });

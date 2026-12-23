@@ -21,7 +21,7 @@ vi.mock('./receiptUploads', () => ({
   ),
 }));
 
-// FE-BUDGET-EXPFORM-001 to FE-BUDGET-EXPFORM-028
+// FE-BUDGET-EXPFORM-001 to FE-BUDGET-EXPFORM-032
 
 const PEOPLE: TripMember[] = [
   { id: 1, username: 'alice', avatar_url: null },
@@ -716,5 +716,97 @@ describe('useExpenseForm: offline', () => {
     await save(plain.result);
     expect(addBudgetItem).toHaveBeenCalledWith(7, expect.objectContaining({ name: 'Lunch', total_price: 12 }));
     expect(plain.onSaved).toHaveBeenCalled();
+  });
+});
+
+describe('useExpenseForm: someone who left the trip', () => {
+  const share = (user_id: number, username: string, amount: number | null = null) => ({
+    user_id,
+    username,
+    amount,
+    paid: 0,
+  });
+  const dinner = (over: Partial<BudgetItem> = {}) =>
+    buildBudgetItem({
+      id: 40,
+      name: 'Dinner',
+      total_price: 90,
+      currency: 'EUR',
+      payers: [{ user_id: 1, amount: 90 }],
+      members: [share(1, 'alice'), share(2, 'bob'), share(3, 'carol')],
+      ...over,
+    });
+  const lines = (...parts: number[][]) =>
+    JSON.stringify({ items: parts.map((ids, i) => ({ name: `Line ${i}`, price: '30', parts: ids })) });
+  const listed = (result: ReturnType<typeof setup>['result']) => result.current.formPeople.map((p) => p.username);
+
+  it('FE-BUDGET-EXPFORM-029: is listed after the members only on an expense that names them', () => {
+    expect(listed(setup({ editing: dinner() }).result)).toEqual(['alice', 'bob', 'carol']);
+    const paid = dinner({
+      payers: [{ user_id: 4, amount: 90, username: 'dave' }],
+      members: [share(1, 'alice'), share(2, 'bob')],
+    });
+    expect(listed(setup({ editing: paid }).result)).toEqual(['alice', 'bob', 'dave']);
+    const without = dinner({ members: [share(1, 'alice'), share(2, 'bob')] });
+    expect(listed(setup({ editing: without }).result)).toEqual(['alice', 'bob']);
+    expect(listed(setup().result)).toEqual(['alice', 'bob']);
+  });
+
+  it('FE-BUDGET-EXPFORM-030: unticked, they leave the split and the rest share the whole', async () => {
+    const { result } = setup({ editing: dinner() });
+    act(() => result.current.toggleParticipant(3));
+    // Still listed, so a slip can be ticked again before saving.
+    expect(listed(result)).toEqual(['alice', 'bob', 'carol']);
+    expect(result.current.equalShares).toEqual({ 1: 45, 2: 45 });
+    await save(result);
+    expect(updateBudgetItem.mock.calls[0][2]).toMatchObject({
+      total_price: 90,
+      member_ids: [1, 2],
+      members: [
+        { user_id: 1, amount: null },
+        { user_id: 2, amount: null },
+      ],
+    });
+  });
+
+  it('FE-BUDGET-EXPFORM-031: taken off every receipt line, they leave the expense too', async () => {
+    const editing = dinner({
+      total_price: 60,
+      payers: [{ user_id: 1, amount: 60 }],
+      members: [share(1, 'alice', 25), share(2, 'bob', 10), share(3, 'carol', 25)],
+      ticket_json: lines([1, 3], [1, 2, 3]),
+    });
+    const { result } = setup({ editing });
+    act(() => {
+      for (const item of result.current.ticketItems) result.current.handleToggleItemParticipant(item.id, 3);
+    });
+    await save(result);
+    const sent = updateBudgetItem.mock.calls[0][2];
+    expect(sent.member_ids).toEqual([1, 2]);
+    expect(sent.members).toEqual([
+      { user_id: 1, amount: 45 },
+      { user_id: 2, amount: 15 },
+    ]);
+    expect(sent.ticket_json).toBe(lines([1], [1, 2]));
+  });
+
+  it('FE-BUDGET-EXPFORM-032: an expense saved untouched keeps them, on a receipt line or not', async () => {
+    const plain = setup({ editing: dinner() });
+    await save(plain.result);
+    expect(updateBudgetItem.mock.calls[0][2].member_ids).toEqual([1, 2, 3]);
+
+    const receipt = dinner({
+      total_price: 30,
+      payers: [{ user_id: 1, amount: 30 }],
+      members: [share(1, 'alice', 15), share(2, 'bob', 15), share(3, 'carol', 0)],
+      ticket_json: lines([1, 2]),
+    });
+    const ticket = setup({ editing: receipt });
+    await save(ticket.result);
+    expect(updateBudgetItem.mock.calls[1][2].members).toEqual([
+      { user_id: 1, amount: 15 },
+      { user_id: 2, amount: 15 },
+      { user_id: 3, amount: 0 },
+    ]);
   });
 });

@@ -15,6 +15,7 @@ import {
   amountPattern,
   calculateTicketShares,
   clampAmountDecimals,
+  formerParticipantsOf,
   hasTicketSplit,
   newExpenseSeed,
   payersBalanced,
@@ -75,6 +76,15 @@ export function useExpenseForm({
   const tripFiles = useTripStore((s) => s.files);
   const totalsOnly = useTripStore((s) => s.trip?.costs_mode) === 'totals';
   const sym = (c: string) => SYMBOLS[c] || c + ' ';
+  // Everybody the form lists: the travellers, then whoever left the trip but is still on
+  // the expense being edited, so they can be taken off it (#3401).
+  const [former] = useState(() =>
+    formerParticipantsOf(
+      editing,
+      people.map((p) => p.id)
+    )
+  );
+  const formPeople = [...people, ...former.filter((f) => !people.some((p) => p.id === f.id))];
   const nameOf = (p: TripMember) => (p.id === me ? t('costs.you') : p.username);
   // A saved expense without a currency opens in the trip's own (#2525).
   const { tripCurrency: tripCur, editingCurrency, preview } = useExpenseFx(base, editing);
@@ -410,9 +420,19 @@ export function useExpenseForm({
     // A receipt line can name somebody who is not ticked as a participant. Sending
     // only the ticked set would drop their share, leaving the member sum short of
     // total_price and handing the settlement a difference it can never clear (#1382).
+    // Somebody who left the trip has no other way off a receipt than its lines, so taken
+    // off the last one they leave the expense as well.
+    const onReceiptBefore = new Set(readTicketItems(editing).flatMap((item) => [...item.participants]));
+    const offReceipt = (id: number) =>
+      former.some((f) => f.id === id) && onReceiptBefore.has(id) && !(id in ticketInfo.shares);
     const memberIds =
       splitMode === 'ticket'
-        ? [...new Set([...participants, ...Object.keys(ticketInfo.shares).map(Number)])].sort((a, b) => a - b)
+        ? [
+            ...new Set([
+              ...[...participants].filter((id) => !offReceipt(id)),
+              ...Object.keys(ticketInfo.shares).map(Number),
+            ]),
+          ].sort((a, b) => a - b)
         : [...participants];
     const memberList = memberIds.map((id) => ({
       user_id: id,
@@ -463,6 +483,7 @@ export function useExpenseForm({
   return {
     sym,
     nameOf,
+    formPeople,
     tripCur,
     name,
     setName,

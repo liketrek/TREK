@@ -20,6 +20,7 @@ import {
   type CostsSettlement as Settlement, type CostsSettlementResponse,
 } from './costsModel'
 import { useCostsLedger } from './useCostsLedger'
+import { useCostsTableWrites } from './useCostsTableWrites'
 import { useExpenseLinks } from './useExpenseLinks'
 import { SettlementModal } from './SettlementModal'
 import type { CustomSplitUnit } from './usePercentSplit'
@@ -57,7 +58,7 @@ const FIELD_H = 40 // shared height for the amount / currency / day row in the m
 const COSTS_VIEW_KEY = 'trek:costs-view'
 
 export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps) {
-  const { trip, budgetItems, deleteBudgetItem, loadBudgetItems, addBudgetItem, updateBudgetItem } = useTripStore()
+  const { trip, budgetItems, deleteBudgetItem, loadBudgetItems } = useTripStore()
   const can = useCanDo()
   const canEdit = can('budget_edit', trip)
   const hasExpenses = budgetItems.length > 0
@@ -169,18 +170,8 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
     } catch { return null }
   }, [trip?.start_date, trip?.end_date, locale])
 
-  // The table's own writes: one cell at a time, and an empty row to type into.
-  const updateFromTable = async (id: number, patch: Partial<BudgetItem>) => {
-    try { await updateBudgetItem(tripId, id, patch); loadSettlement() } catch { toast.error(t('common.unknownError')) }
-  }
-  const addFromTable = async (category: string, expenseDate: string | null) => {
-    try {
-      return await addBudgetItem(tripId, { name: t('budget.newEntry'), category, total_price: 0, expense_date: expenseDate })
-    } catch {
-      toast.error(t('common.unknownError'))
-      return null
-    }
-  }
+  const solo = tracksPaid && people.some(p => p.id === me)
+  const { updateFromTable, addFromTable } = useCostsTableWrites(tripId, solo ? me : null, loadSettlement)
 
   // ── small presentational helpers ────────────────────────────────────────
   const Avatar = ({ id, size = 24 }: { id: number; size?: number }) => {
@@ -303,7 +294,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
             ) : (
               <CostsTable items={filtered} base={base} canEdit={canEdit}
                 baseTotal={baseTotal} toBase={booked} currencyOf={curOf} fmt={v => fmt(v)} personName={personName}
-                onUpdate={updateFromTable} onAdd={addFromTable}
+                solo={solo} onUpdate={updateFromTable} onAdd={addFromTable}
                 onOpen={e => { setEditing(e); setModalOpen(true) }} onDelete={deleteConfirm.askById} />
             )
           ) : dayGroups.length === 0 ? (
@@ -984,7 +975,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
   const isMobile = useIsMobile()
   const titleId = useId()
   const {
-    cat, currency, customAmounts, customBalanced, day, disableMultiPayer, each, enableMultiPayer, equalShares, fx,
+    cat, currency, customAmounts, customBalanced, day, disableMultiPayer, each, enableMultiPayer, equalShares, formPeople, fx,
     handleAddEmptyItem, handleCustomAmountChange, handleLinkReceipt, handleReceiptFileSelect, handleRemoveItem, linkableFiles,
     handleRemovePendingReceipt,
     handleRemoveReceipt, handleToggleItemParticipant, handleUpdateItemName, handleUpdateItemPrice, isTicketMode,
@@ -1052,7 +1043,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
       {!multiPayer ? (
         // One payer: everybody as a chip to pick, and "nobody yet" for a planning entry.
         <div role="radiogroup" aria-label={t('costs.whoPaid')} className="flex flex-wrap gap-1.5">
-          {people.map((p, idx) => {
+          {formPeople.map((p, idx) => {
             const on = payerId === p.id
             return (
               <button key={p.id} type="button" role="radio" aria-checked={on} aria-label={nameOf(p)} onClick={() => setPayerId(p.id)}
@@ -1073,7 +1064,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
         <>
           {modeHint(t('costs.payersHint'))}
           <div className={PERSON_LIST}>
-            {people.map((p, idx) => {
+            {formPeople.map((p, idx) => {
               const on = payerIds.has(p.id)
               return (
                 <div key={p.id} className={PERSON_ROW}>
@@ -1169,7 +1160,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="me-1 font-geist font-bold uppercase tracking-[.08em] text-content-faint" style={fs(9.5)}>{t('costs.ticketSplitting')}</span>
-                  {people.map((p, pIdx) => {
+                  {formPeople.map((p, pIdx) => {
                     const active = item.participants.has(p.id)
                     return (
                       <button
@@ -1198,7 +1189,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
             <div>
               <div className="mb-1.5 font-geist font-bold uppercase tracking-[.08em] text-content-faint" style={fs(9.5)}>{t('costs.ticketShares')}</div>
               <div className="flex flex-wrap gap-1.5">
-                {people.map(p => (
+                {formPeople.map(p => (
                   <span key={p.id}>{badge(<><span className="font-medium text-content-muted">{nameOf(p)}</span><span>{money(ticketInfo.shares[p.id] || 0)}</span></>)}</span>
                 ))}
               </div>
@@ -1208,7 +1199,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
       ) : (
         <>
           <div className={PERSON_LIST}>
-            {people.map((p, idx) => {
+            {formPeople.map((p, idx) => {
               const on = participants.has(p.id)
               return (
                 <div key={p.id} className={PERSON_ROW}>

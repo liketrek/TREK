@@ -34,6 +34,8 @@ export interface CostsTableProps {
   currencyOf: (e: BudgetItem) => string
   fmt: (amount: number) => string
   personName: (userId: number) => string
+  /** A trip of one: the payer is always you and follows the total, so it does not lock it. */
+  solo?: boolean
   onUpdate: (id: number, patch: Partial<BudgetItem>) => Promise<unknown>
   /** Creates an empty expense in a category and resolves with it. */
   onAdd: (category: string, expenseDate: string | null) => Promise<BudgetItem | null | undefined>
@@ -193,7 +195,7 @@ function Row({ e, p, editing, setEditing, numFmt }: {
   const foreign = p.currencyOf(e) !== p.base
   // A total someone paid is the sum of what they paid, and a foreign one is shown
   // converted: both change in the expense itself, where the split and the rate live.
-  const totalLock = hasPayers(e) ? t('costs.table.lockedPayer') : foreign ? t('costs.table.lockedCurrency', { currency: p.currencyOf(e) }) : null
+  const totalLock = hasPayers(e) && !p.solo ? t('costs.table.lockedPayer') : foreign ? t('costs.table.lockedCurrency', { currency: p.currencyOf(e) }) : null
   const isEditing = (field: EditableField) => editing?.id === e.id && editing.field === field
   const save = (patch: Partial<BudgetItem>) => { setEditing(null); void p.onUpdate(e.id, patch) }
   const dateText = e.expense_date
