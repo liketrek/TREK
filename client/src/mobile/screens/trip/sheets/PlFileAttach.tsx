@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { ExternalLink, FileText, Link2, Paperclip, Wallet, X } from 'lucide-react'
 import { openFile } from '../../../../utils/fileDownload'
 import { isWalletPass } from '../../../../components/Files/FileManager.helpers'
+import type { PlaceFileRemovalOf } from '../../../../components/Planner/usePlaceFileRemoval'
 import type { TripFile } from '../../../../types'
+import MRemoveFileButton from './MRemoveFileButton'
 import type { TripPlanner } from '../MTripShell'
 import { AddFieldButton, Eyebrow, FormSheetSection } from './PlSheetChrome'
 
@@ -15,6 +17,8 @@ interface PlFileAttachProps {
   canAttach?: boolean
   /** Files already on the record, listed above the pending ones and opened on tap. */
   attached?: TripFile[]
+  /** What removing an attached file does; without it the rows only open. */
+  removalOf?: PlaceFileRemovalOf
   /** The trip's other files the record could take; empty hides the link pill. */
   linkable?: TripFile[]
   /** Links one; resolves true when it worked, which folds the list away. */
@@ -33,7 +37,7 @@ const ITEM_NAME = 'min-w-0 flex-1 whitespace-normal text-control font-medium tex
  * Clipboard paste is handled by the sheet's onPaste so it works from any
  * focused field.
  */
-export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttach = true, attached = [], linkable = [], onLink, grouped = false }: PlFileAttachProps) {
+export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttach = true, attached = [], removalOf, linkable = [], onLink, grouped = false }: PlFileAttachProps) {
   const { t } = planner
   const inputRef = useRef<HTMLInputElement>(null)
   const [picking, setPicking] = useState(false)
@@ -77,7 +81,9 @@ export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttac
       )}
       {(attached.length > 0 || files.length > 0) && (
         <div className="mt-2 flex flex-col gap-1">
-          {attached.map(file => (
+          {attached.map(file => {
+            const removal = removalOf?.(file)
+            const row = (
             <button key={file.id} type="button" onClick={() => { void openFile(file.url, file.original_name) }} className={ITEM_CLS}>
               {isWalletPass(file.mime_type, file.original_name)
                 ? <Wallet size={16} className="shrink-0 text-m-ink" aria-hidden />
@@ -85,7 +91,14 @@ export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttac
               <span dir="auto" className={ITEM_NAME}>{file.original_name}</span>
               <ExternalLink size={16} className="shrink-0 text-m-muted" aria-hidden />
             </button>
-          ))}
+            )
+            return removal ? (
+              <div key={file.id} className="flex items-center gap-1">
+                {row}
+                <MRemoveFileButton removal={removal} name={file.original_name} />
+              </div>
+            ) : row
+          })}
           {files.map((file, idx) => (
             <div key={`${file.name}-${idx}`} className={ITEM_CLS}>
               <Paperclip size={16} className="shrink-0 text-m-muted" aria-hidden />

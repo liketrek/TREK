@@ -6,7 +6,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { markdownLinkComponents } from '../shared/markdownLink'
-import { Star, Text, NotebookPen, Ticket, Users, Palette, ChartBar, Paperclip, Clock, MapPin, ExternalLink, Pencil, Plus, Minus, ChevronDown, ChevronUp, FileText, Upload, File, FileImage, Navigation, Mountain, Bookmark, BookmarkCheck, Copy, Trash2 } from 'lucide-react'
+import { Star, Text, NotebookPen, Ticket, Users, Palette, ChartBar, Paperclip, Clock, MapPin, ExternalLink, Pencil, Plus, Minus, ChevronDown, ChevronUp, FileText, Upload, Navigation, Mountain, Bookmark, BookmarkCheck, Copy, Trash2 } from 'lucide-react'
 import { hoursLines, periodsFromWeek } from './placeHours'
 import PlaceRating from '../shared/StarRating'
 import TrackColorPicker from '../shared/TrackColorPicker'
@@ -41,7 +41,9 @@ import { closedHoursLines, convertHoursLine } from './placeHoursFormat'
 import type { EndDayControlProps } from '../Roadtrip/EndDayControl'
 import VisitControls, { type RoadtripStayControl } from '../Roadtrip/VisitControls'
 import { DialogButton, DialogIconButton, DialogSection, DeleteButton, FooterSpacer, fs } from '../shared/DialogShell'
-import { BOX, useOpenFile } from './bookings/bookingParts'
+import { BOX } from './bookings/bookingParts'
+import { PlaceFileRows } from './PlaceFileRows'
+import { usePlaceFileRemoval, type PlaceFileRemovalOf } from './usePlaceFileRemoval'
 import TripPlaceVisits from '../Collections/TripPlaceVisits'
 import { MoreButton, SoftPill } from './planParts'
 import { InspectorHead } from './PlaceInspectorHead'
@@ -134,13 +136,6 @@ function usePlaceDetails(googlePlaceId, osmId, language) {
     }).catch(() => {})
   }, [detailId, language])
   return details
-}
-
-function formatFileSize(bytes) {
-  if (!bytes) return ''
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
 interface TripMember {
@@ -291,6 +286,7 @@ export default function PlaceInspector({
   const {
     uploading: isUploading, filesExpanded, setFilesExpanded, fileInputRef, handleUpload: handleFileUpload,
   } = usePlaceFileUpload(place?.id, onFileUpload, toast, true)
+  const removalOf = usePlaceFileRemoval(place?.id, selectedAssignmentId != null ? [selectedAssignmentId] : [])
 
   const startNameEdit = () => {
     if (!onUpdatePlace) return
@@ -437,7 +433,7 @@ export default function PlaceInspector({
           )}
 
           <PlaceExtras openingHours={openingHours} weekdayIndex={weekdayIndex} hoursExpanded={hoursExpanded}
-            setHoursExpanded={setHoursExpanded} timeFormat={timeFormat} place={place} placeFiles={placeFiles}
+            setHoursExpanded={setHoursExpanded} timeFormat={timeFormat} place={place} placeFiles={placeFiles} removalOf={removalOf}
             onFileUpload={onFileUpload} filesExpanded={filesExpanded} setFilesExpanded={setFilesExpanded}
             fileInputRef={fileInputRef} handleFileUpload={handleFileUpload} isUploading={isUploading}
             distanceUnit={distanceUnit} onUpdatePlace={onUpdatePlace}
@@ -850,6 +846,7 @@ interface PlaceExtrasProps {
   timeFormat: string
   place: Place
   placeFiles: TripFile[]
+  removalOf: PlaceFileRemovalOf
   onFileUpload?: (fd: FormData) => Promise<unknown>
   filesExpanded: boolean
   setFilesExpanded: React.Dispatch<React.SetStateAction<boolean>>
@@ -863,10 +860,9 @@ interface PlaceExtrasProps {
 
 /** Opening hours, track details, attached files and visit history. */
 function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpanded, timeFormat, place,
-  placeFiles, onFileUpload, filesExpanded, setFilesExpanded, fileInputRef, handleFileUpload, isUploading, distanceUnit,
+  placeFiles, removalOf, onFileUpload, filesExpanded, setFilesExpanded, fileInputRef, handleFileUpload, isUploading, distanceUnit,
   onUpdatePlace, visits }: PlaceExtrasProps) {
   const { t } = useTranslation()
-  const openFile = useOpenFile()
   const hasHours = !!openingHours && openingHours.length > 0
   const showFiles = placeFiles.length > 0 || !!onFileUpload
   const trackColor = resolveTrackColor(place)
@@ -929,18 +925,7 @@ function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpand
               {filesExpanded ? <ChevronUp size={13} className="flex-none text-content-faint group-disabled:hidden" /> : <ChevronDown size={13} className="flex-none text-content-faint group-disabled:hidden" />}
             </button>
             {filesExpanded && placeFiles.length > 0 && (
-              <div className="flex flex-col gap-0.5 border-t border-edge-faint p-1">
-                {placeFiles.map(f => (
-                  <button type="button" key={f.id} onClick={() => openFile(f)}
-                    className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-start transition-colors hover:bg-surface-hover">
-                    {(f.mime_type || '').startsWith('image/')
-                      ? <FileImage size={12} strokeWidth={2} className="flex-none text-content-muted" />
-                      : <File size={12} strokeWidth={2} className="flex-none text-content-muted" />}
-                    <Tooltip label={f.original_name}><span className="min-w-0 flex-1 truncate text-content-secondary" style={fs(12, 'body')}>{f.original_name}</span></Tooltip>
-                    {f.file_size ? <span className="flex-none tabular-nums text-content-faint" style={fs(11)}>{formatFileSize(f.file_size)}</span> : null}
-                  </button>
-                ))}
-              </div>
+              <div className="border-t border-edge-faint"><PlaceFileRows files={placeFiles} removalOf={removalOf} /></div>
             )}
           </div>
         </DialogSection>

@@ -3,7 +3,7 @@ import { HttpResponse, http } from 'msw'
 import MPlaceEditSheet from '../../../../src/mobile/screens/trip/sheets/MPlaceEditSheet'
 import type { TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
 import type { Assignment, Category, Place } from '../../../../src/types'
-import { buildAssignment, buildDay } from '../../../helpers/factories'
+import { buildAssignment, buildDay, buildTrip, buildTripFile, buildUser } from '../../../helpers/factories'
 import { buildPlanner } from '../../../helpers/mobileTrip'
 import { useAddonStore } from '../../../../src/store/addonStore'
 import { useAuthStore } from '../../../../src/store/authStore'
@@ -815,5 +815,19 @@ describe('MPlaceEditSheet', () => {
     fireEvent.click(submit())
     await waitFor(() => expect(untouched.planner.handleSavePlace).toHaveBeenCalledTimes(1))
     expect(vi.mocked(untouched.planner.handleSavePlace).mock.calls[0][0]).not.toHaveProperty('tags')
+  })
+
+  it('FE-MOB-PLEDIT-059: the files the place has are listed and removable, also without the right to upload (#3480)', async () => {
+    const deleteFile = vi.fn().mockResolvedValue(undefined)
+    seedStore(useAuthStore, { user: buildUser({ id: 1 }), isAuthenticated: true })
+    seedStore(useTripStore, {
+      trip: buildTrip({ id: 1, user_id: 1 }),
+      files: [buildTripFile({ id: 71, trip_id: 1, place_id: EDITED.id, original_name: 'map.pdf' })],
+      deleteFile,
+    })
+    setup({ editingPlace: EDITED, canUploadFiles: false })
+    expect(screen.queryByRole('button', { name: 'files.attach' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /: map\.pdf$/ }))
+    await waitFor(() => expect(deleteFile).toHaveBeenCalledWith(1, 71))
   })
 })

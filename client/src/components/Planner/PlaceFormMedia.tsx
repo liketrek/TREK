@@ -1,22 +1,35 @@
 import { ImagePlus, Paperclip, X } from 'lucide-react';
 import React from 'react';
-import type { TranslationFn } from '../../types';
+import type { TranslationFn, TripFile } from '../../types';
 import { fs } from '../shared/DialogShell';
 import { Tooltip } from '../shared/Tooltip';
 import { CardHead, LABEL } from '../shared/dialogParts';
+import { PlaceFileRows } from './PlaceFileRows';
 import PlaceImagePicker, { type PlaceImageOwn } from './PlaceImagePicker';
+import { BOX } from './bookings/bookingParts';
 import { COLUMN_CARD, WHITE_BUTTON } from './placeDialogParts';
 import { offersPictures, type ChosenImage } from './placeImageChoice';
+import type { PlaceFileRemovalOf } from './usePlaceFileRemoval';
 
-/** Files chosen before the place exists: they are uploaded once the save has given it an id. */
+/**
+ * The files of a place being edited: the ones it has, each to open or remove, and
+ * the ones just chosen, which are uploaded once the save has given it an id.
+ */
 export function PendingFiles({
   files,
+  attached = [],
+  removalOf = () => null,
+  canAttach = true,
   fileRef,
   onAdd,
   onRemove,
   t,
 }: {
   files: File[];
+  attached?: TripFile[];
+  removalOf?: PlaceFileRemovalOf;
+  /** False without the right to upload; what is attached is listed all the same. */
+  canAttach?: boolean;
   fileRef: React.RefObject<HTMLInputElement | null>;
   onAdd: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemove: (index: number) => void;
@@ -25,11 +38,25 @@ export function PendingFiles({
   return (
     <div className="min-w-0">
       <div className={LABEL}>{t('files.title')}</div>
-      <input ref={fileRef} type="file" multiple className="hidden" onChange={onAdd} />
-      <button type="button" onClick={() => fileRef.current?.click()} className={WHITE_BUTTON} style={fs(13, 'body')}>
-        <Paperclip size={14} aria-hidden="true" />
-        {t('files.attach')}
-      </button>
+      {canAttach && (
+        <>
+          <input ref={fileRef} type="file" multiple className="hidden" onChange={onAdd} />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className={WHITE_BUTTON}
+            style={fs(13, 'body')}
+          >
+            <Paperclip size={14} aria-hidden="true" />
+            {t('files.attach')}
+          </button>
+        </>
+      )}
+      {attached.length > 0 && (
+        <div className={`${BOX} ${canAttach ? 'mt-1.5' : ''}`} data-testid="attached-files">
+          <PlaceFileRows files={attached} removalOf={removalOf} />
+        </div>
+      )}
       {files.length > 0 && (
         <div className="mt-1.5 flex flex-col gap-1" data-testid="pending-files">
           {files.map((file, idx) => (

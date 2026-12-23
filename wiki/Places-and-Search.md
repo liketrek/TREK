@@ -59,7 +59,7 @@ Click **Select** (the tick next to the search field) to switch the list into sel
 - **Phone**, **E-mail** and the opening hours are the place's own, see [Phone, e-mail and opening hours](#phone-e-mail-and-opening-hours).
 - **Start**, **End** and **Notes for this day** appear when you edit a place from a day, since they belong to that one visit.
 - **Description** and **Notes** take Markdown and each have a formatting bar.
-- **Website** and **Files** sit side by side; **Attach** picks files.
+- **Website** and **Files** sit side by side; **Attach** picks files, and the files the place already has are listed below it, each to open or remove (see [The place inspector](#the-place-inspector)).
 - **Costs** links the place to expenses, see [Costs for a place](#costs-for-a-place).
 - On a desktop, **Place details** sits on the left (see [Place details while searching](#place-details-while-searching)) and **Saved places** on the right (see [Saved places](#saved-places)).
 
@@ -281,7 +281,7 @@ Click a place in the places column, in a day, or on the map, and its inspector o
 - **Description**, **Notes** and **Notes for this day**, rendered as Markdown.
 - **Bookings** pinned to this stop, as small cards with the status, date, time and booking code. For a hotel, the stays booked there are listed too (see [Accommodations](Accommodations)). Click a card (*Open booking*) to open the booking's detail. Next to them, **Participants** says who joins this stop.
 - **Opening Hours**: today's line, and the whole week a click away.
-- **Files**: the place's files and the files of its bookings, with **Upload**.
+- **Files**: the place's files and the files of its bookings, with **Upload**. The button at the end of a row removes the file: one that only this place has moves to the [trash](Documents-and-Files#trash), where it can be restored, and one that a booking, another place or an expense uses too is only taken off the place. A booking's file is removed on the booking. A tour's card and the phone do the same.
 - For an imported track: its statistics and **Track color**, see [GPX tracks](Map-Features#gpx-tracks).
 
 The footer holds **Add to Day** or **Remove from Day** for the selected day, **Navigation**, **Open Website**, **Save to Collection**, and on the right **Delete** and **Edit**.

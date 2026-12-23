@@ -117,6 +117,19 @@ describe('PlFileAttach', () => {
     expect(openFile).toHaveBeenCalledWith('/uploads/files/voucher.pdf', 'voucher.pdf')
   })
 
+  it('FE-MOB-PLFILE-018: an attached file is removed by its own button where the record offers it (#3480)', () => {
+    const run = vi.fn(async () => undefined)
+    const attached = [
+      { id: 1, original_name: 'map.pdf', url: '/u/map.pdf', mime_type: 'application/pdf' },
+      { id: 2, original_name: 'ticket.pdf', url: '/u/ticket.pdf', mime_type: 'application/pdf' },
+    ] as unknown as TripFile[]
+    setup({ attached, removalOf: f => (f.id === 1 ? { kind: 'trash', label: 'Delete', run } : null) })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: map.pdf' }))
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /ticket\.pdf$/ })).toHaveTextContent('ticket.pdf')
+    expect(screen.getAllByRole('button', { name: /^(Delete|Remove link): / })).toHaveLength(1)
+  })
+
   it('FE-MOB-PLFILE-013: the link pill needs both candidates and a link handler', () => {
     const { unmount } = setup({ linkable: [ticket] })
     expect(screen.queryByRole('button', { name: 'files.link' })).not.toBeInTheDocument()

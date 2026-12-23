@@ -26,6 +26,8 @@ import { safeHttpUrl } from '../../../../utils/safeUrl'
 import { openFile } from '../../../../utils/fileDownload'
 import { MTripPlaceVisits } from '../../collections/MVisitsSection'
 import { filesForPlace } from '../../../../utils/placeFiles'
+import { usePlaceFileRemoval } from '../../../../components/Planner/usePlaceFileRemoval'
+import MRemoveFileButton from './MRemoveFileButton'
 import { navigationTargetLabel, getNavigationTargets, openNavigationTarget } from '../../../../components/Planner/placeNavigation'
 import { addressWithoutCoordinates } from '../../../../components/Planner/placeCoordinates'
 import { NavigationMenu } from '../../../../components/shared/NavigationMenu'
@@ -176,12 +178,9 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
   }
 
   // Its own files plus the ones on the bookings that hang on it (#2217).
-  const placeFiles = filesForPlace(
-    planner.files,
-    place?.id,
-    planner.reservations,
-    assignmentInDay ? [assignmentInDay.id] : [],
-  )
+  const stopIds = assignmentInDay ? [assignmentInDay.id] : []
+  const placeFiles = filesForPlace(planner.files, place?.id, planner.reservations, stopIds)
+  const removalOf = usePlaceFileRemoval(isTourPlace ? null : place?.id, stopIds)
 
   const handleTrackColor = async (color: string | null) => {
     if (!place || isTourPlace) return
@@ -587,19 +586,23 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                   </div>
                   {filesExpanded && placeFiles.length > 0 && (
                     <ul className="divide-y divide-m-rowbr border-t border-m-rowbr">
-                      {placeFiles.map(f => (
-                        <li key={f.id}>
+                      {placeFiles.map(f => {
+                        const removal = removalOf(f)
+                        return (
+                        <li key={f.id} className="flex items-center">
                           <button
                             type="button"
                             onClick={() => openFile(f.url, f.original_name)}
-                            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-start"
+                            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 py-2 text-start"
                           >
                             <FileText size={16} strokeWidth={1.8} className="shrink-0 text-m-muted" aria-hidden />
                             <span dir="auto" className="min-w-0 flex-1 text-caption font-medium [overflow-wrap:anywhere]">{f.original_name}</span>
                             <ExternalLink size={14} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
                           </button>
+                          {removal && <MRemoveFileButton removal={removal} name={f.original_name} />}
                         </li>
-                      ))}
+                        )
+                      })}
                     </ul>
                   )}
                 </div>

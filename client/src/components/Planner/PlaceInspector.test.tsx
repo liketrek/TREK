@@ -1152,6 +1152,19 @@ describe('PlaceInspector', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
   });
 
+  it('FE-PLANNER-INSPECTOR-116: a file row deletes the file of the place, not the file of a booking (#3480)', async () => {
+    const deleteFile = vi.fn().mockResolvedValue(undefined);
+    seedStore(useAuthStore, { user: buildUser({ id: 1 }), isAuthenticated: true });
+    seedStore(useTripStore, { trip: buildTrip({ id: 1, user_id: 1 }), deleteFile });
+    const own = buildTripFile({ id: 7, place_id: defaultProps.place.id, original_name: 'map.pdf' });
+    const booked = buildTripFile({ id: 8, reservation_id: 9, original_name: 'ticket.pdf' });
+    render(<PlaceInspector {...defaultProps} files={[own, booked]} reservations={[buildReservation({ id: 9, place_id: own.place_id })]} />);
+    fireEvent.click(screen.getByText('2 files'));
+    expect(screen.queryByRole('button', { name: 'Delete: ticket.pdf' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: map.pdf' }));
+    await waitFor(() => expect(deleteFile).toHaveBeenCalledWith(1, 7));
+  });
+
   it('FE-PLANNER-INSPECTOR-062: clicking an attached file opens it', async () => {
     const { openFile } = await import('../../utils/fileDownload');
     const spy = vi.spyOn({ openFile }, 'openFile');

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '../../../tests/helpers/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TourListItem } from '@trek/shared'
-import { buildAssignment, buildDay, buildPlace, buildTripFile } from '../../../tests/helpers/factories'
+import { buildAssignment, buildDay, buildPlace, buildTrip, buildTripFile, buildUser } from '../../../tests/helpers/factories'
 import userEvent from '@testing-library/user-event'
 import { paddleBench } from '../../../tests/helpers/paddleCheck'
 import { resetAllStores, seedStore } from '../../../tests/helpers/store'
@@ -10,6 +10,7 @@ import { useSettingsStore } from '../../store/settingsStore'
 import { useTourActivityCompareStore } from '../../store/tourActivityCompareStore'
 import TourDetailDialog from './TourDetailDialog'
 import { useTripStore } from '../../store/tripStore'
+import { useAuthStore } from '../../store/authStore'
 import { tourRepo } from '../../repo/tourRepo'
 
 vi.mock('../../../../server/src/config', () => { throw new Error('Config initialization is forbidden in client tests') })
@@ -476,5 +477,16 @@ describe('TourDetailDialog', () => {
   it('#2812: a paddle tour is not handed to a map app, which would route it by road', () => {
     render(<TourDetailDialog {...defaultProps} tour={{ ...tour, tour_type: 'kayak', paddle_check: paddleBench() }} />)
     expect(screen.queryByRole('button', { name: 'Open the route in a map app' })).not.toBeInTheDocument()
+  })
+
+  it('#3480: a tour file can be removed by who may edit the tour, and by nobody else', () => {
+    seedStore(useTripStore, { trip: buildTrip({ id: place.trip_id, user_id: 1 }) })
+    seedStore(useAuthStore, { user: buildUser({ id: 1 }), isAuthenticated: true })
+    const files = [buildTripFile({ id: 7, place_id: place.id, original_name: 'hut.pdf' })]
+    const { rerender } = render(<TourDetailDialog {...defaultProps} canEdit files={files} />)
+    fireEvent.click(screen.getByRole('button', { name: '1 file' }))
+    expect(screen.getByRole('button', { name: 'Delete: hut.pdf' })).toBeInTheDocument()
+    rerender(<TourDetailDialog {...defaultProps} canEdit readOnly files={files} />)
+    expect(screen.queryByRole('button', { name: 'Delete: hut.pdf' })).not.toBeInTheDocument()
   })
 })

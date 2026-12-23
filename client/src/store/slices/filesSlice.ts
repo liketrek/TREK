@@ -17,6 +17,8 @@ export interface FilesSlice {
   linkFile: (tripId: number | string, id: number, link: FileLinkRequest) => Promise<void>
   /** Takes a file off a booking, whichever way it was attached, and keeps the file. */
   unlinkFileFromReservation: (tripId: number | string, file: TripFile, reservationId: number) => Promise<void>
+  /** Takes a file off a place and the given stops of it, whichever way it was attached, and keeps the file. */
+  unlinkFileFromPlace: (tripId: number | string, file: TripFile, placeId: number, assignmentIds?: number[]) => Promise<void>
 }
 
 export const createFilesSlice = (set: SetState, get: GetState): FilesSlice => ({
@@ -68,6 +70,20 @@ export const createFilesSlice = (set: SetState, get: GetState): FilesSlice => ({
       }
     } catch (err: unknown) {
       throw new Error(getApiErrorMessage(err, 'Error unlinking file'))
+    } finally {
+      await get().loadFiles(tripId)
+    }
+  },
+
+  unlinkFileFromPlace: async (tripId, file, placeId, assignmentIds = []) => {
+    try {
+      if (Number(file.place_id) === placeId) await fileRepo.update(tripId, file.id, { place_id: null })
+      if ((file.linked_place_ids || []).includes(placeId)) {
+        await fileRepo.removeLinkTo(tripId, file.id, l => l.place_id === placeId)
+      }
+      for (const stopId of assignmentIds.filter(id => (file.linked_assignment_ids || []).includes(id))) {
+        await fileRepo.removeLinkTo(tripId, file.id, l => l.assignment_id === stopId)
+      }
     } finally {
       await get().loadFiles(tripId)
     }

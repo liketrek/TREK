@@ -601,12 +601,13 @@ function PlaceSearchFields({ state: S, fieldId }: { state: PlaceFormState; field
 }
 
 function PlaceContactAndFiles({ state: S, fieldId }: { state: PlaceFormState; fieldId: string }) {
-  const { canUploadFiles, form, handleChange, t } = S;
+  const { canUploadFiles, placeFiles, form, handleChange, t } = S;
+  const showFiles = canUploadFiles || placeFiles.attached.length > 0;
   return (
     <div className={PANEL}>
       <CardHead icon={<Paperclip size={16} strokeWidth={2} />} title={t('places.formContactSection')} />
       {/* The link and the files side by side, as on a booking. */}
-      <div className={canUploadFiles ? GRID_2 : ''}>
+      <div className={showFiles ? GRID_2 : ''}>
         <EditorField label={t('places.formWebsite')} htmlFor={`${fieldId}-website`}>
           <input
             id={`${fieldId}-website`}
@@ -617,9 +618,12 @@ function PlaceContactAndFiles({ state: S, fieldId }: { state: PlaceFormState; fi
             className={INPUT}
           />
         </EditorField>
-        {canUploadFiles && (
+        {showFiles && (
           <PendingFiles
             files={S.pendingFiles}
+            attached={placeFiles.attached}
+            removalOf={placeFiles.removalOf}
+            canAttach={!!canUploadFiles}
             fileRef={S.fileRef}
             onAdd={S.handleFileAdd}
             onRemove={S.handleRemoveFile}

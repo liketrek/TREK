@@ -61,8 +61,8 @@ describe('PlaceFormModal, the picture', () => {
     render(<PlaceFormModal {...placeFormProps} place={place} onSave={onSave} />);
 
     expect(screen.getByRole('button', { name: 'Current picture' })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('button', { name: 'hall.jpg' }));
-    expect(screen.getByRole('button', { name: 'hall.jpg' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'hall.jpg', pressed: false }));
+    expect(screen.getByRole('button', { name: 'hall.jpg', pressed: true })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Current picture' })).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(screen.getByRole('button', { name: /^Update$/i }));

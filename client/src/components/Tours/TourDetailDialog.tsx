@@ -11,9 +11,7 @@ import {
   Clock,
   CopyPlus,
   ExternalLink,
-  File,
   FileDown,
-  FileImage,
   FileText,
   Loader2,
   Minus,
@@ -35,14 +33,15 @@ import { translateApiError, useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useTripStore } from '../../store/tripStore';
 import type { Assignment, AssignmentsMap, Day, DistanceUnit, Place, TripFile } from '../../types';
-import { openFile } from '../../utils/fileDownload';
 import { filesForPlace } from '../../utils/placeFiles';
 import { analyzeRouteGeometry } from '../../utils/routeGeometry';
 import { formatDistance, formatElevation } from '../../utils/units';
 import { inheritedTrackColor, resolveTrackColor } from '../Map/trackColors';
+import { PlaceFileRows } from '../Planner/PlaceFileRows';
 import { BOX } from '../Planner/bookings/bookingParts';
 import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
 import { SoftPill, tintOf } from '../Planner/planParts';
+import { usePlaceFileRemoval, type PlaceFileRemovalOf } from '../Planner/usePlaceFileRemoval';
 import DetailShell, { type DetailShellProps } from '../shared/DetailShell';
 import { DeleteButton, DialogButton, DialogIconButton, DialogSection, FooterSpacer, fs } from '../shared/DialogShell';
 import ElevationProfile from '../shared/ElevationProfile';
@@ -123,13 +122,6 @@ interface TourDetailDialogProps extends TourPermissionProps {
 /** The pills of the head band: white like a place's, one fact each. */
 const HEAD_PILL =
   'inline-flex flex-none items-center gap-1 h-[22px] whitespace-nowrap rounded-full px-2 font-geist font-medium tabular-nums text-content-secondary bg-surface-card shadow-sm';
-
-function formatFileSize(bytes: number | null | undefined): string {
-  if (!bytes) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 function assignmentForSelectedDay(
   assignments: AssignmentsMap,
@@ -563,7 +555,9 @@ export default function TourDetailDialog({
   const inheritedColor = inheritedTrackColor(place);
   const assignment = assignmentForSelectedDay(assignments, selectedDayId, selectedAssignmentId, place.id);
   const tourDays = tourDaysOf(place.id, days, assignments);
-  const placeFiles = filesForPlace(files, place.id, [], assignment ? [assignment.id] : []);
+  const stopIds = assignment ? [assignment.id] : [];
+  const placeFiles = filesForPlace(files, place.id, [], stopIds);
+  const removalOf = usePlaceFileRemoval(canEdit ? place.id : null, stopIds);
   const navigationTargets = getNavigationTargets(place);
   const navigationLabel =
     navigationTargets.length === 1 ? navigationTargetLabel(navigationTargets[0], t) : t('inspector.navigation');
@@ -803,7 +797,12 @@ export default function TourDetailDialog({
       )}
 
       <TourProvenanceBlock tripId={place.trip_id} tour={tour} canCheck={canEdit} onReimported={onSourceReimported} />
-      <TourFilesSection placeId={place.id} files={placeFiles} onFileUpload={canEdit ? onFileUpload : undefined} />
+      <TourFilesSection
+        placeId={place.id}
+        files={placeFiles}
+        removalOf={removalOf}
+        onFileUpload={canEdit ? onFileUpload : undefined}
+      />
     </Shell>
   );
 }
@@ -836,10 +835,12 @@ function SaveAsNewButton({ onSave }: { onSave: () => Promise<void> | void }) {
 function TourFilesSection({
   placeId,
   files,
+  removalOf,
   onFileUpload,
 }: {
   placeId: number;
   files: TripFile[];
+  removalOf: PlaceFileRemovalOf;
   /** Given only to someone who may change the tour. */
   onFileUpload?: (formData: FormData) => Promise<unknown>;
 }) {
@@ -913,31 +914,8 @@ function TourFilesSection({
           )}
         </button>
         {filesExpanded && placeFiles.length > 0 && (
-          <div className="flex flex-col gap-0.5 border-t border-edge-faint p-1">
-            {placeFiles.map((file) => (
-              <button
-                type="button"
-                key={file.id}
-                onClick={() => void openFile(file.url)}
-                className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-start transition-colors hover:bg-surface-hover"
-              >
-                {(file.mime_type || '').startsWith('image/') ? (
-                  <FileImage size={12} strokeWidth={2} className="flex-none text-content-muted" />
-                ) : (
-                  <File size={12} strokeWidth={2} className="flex-none text-content-muted" />
-                )}
-                <Tooltip label={file.original_name}>
-                  <span className="min-w-0 flex-1 truncate text-content-secondary" style={fs(12, 'body')}>
-                    {file.original_name}
-                  </span>
-                </Tooltip>
-                {file.file_size ? (
-                  <span className="flex-none tabular-nums text-content-faint" style={fs(11)}>
-                    {formatFileSize(file.file_size)}
-                  </span>
-                ) : null}
-              </button>
-            ))}
+          <div className="border-t border-edge-faint">
+            <PlaceFileRows files={placeFiles} removalOf={removalOf} />
           </div>
         )}
       </div>
