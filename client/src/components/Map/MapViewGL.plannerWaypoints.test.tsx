@@ -330,10 +330,14 @@ describe('MapViewGL', () => {
       lngLat: { lng: 2, lat: 3 },
       originalEvent: { target },
     });
-    act(() => move(over(pin?.firstElementChild ?? undefined)));
+    act(() => {
+      move(over(pin?.firstElementChild ?? undefined));
+    });
     expect(pin).toBeDefined();
     expect(useRouteLegFocusStore.getState().hovered).toBeNull();
-    act(() => move(over(glCanvasContainer)));
+    act(() => {
+      move(over(glCanvasContainer));
+    });
     expect(useRouteLegFocusStore.getState().hovered).toBe('a');
   });
 
