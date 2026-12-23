@@ -563,9 +563,10 @@ export function buildTransportPayload(
   // A date the trip has no day for (a red-eye landing after the last day, a flight
   // leaving before the first) cannot be picked here: the booking sits on the nearest
   // day instead. While an end still sits on that day, it keeps its own date, otherwise
-  // a plain re-save moved the landing before the takeoff (#3445). Only a date right beside
-  // the trip is such an end: one further out was left behind when the trip moved, and the
-  // day the form shows wins. Both ends go together, or one could pass the other.
+  // a plain re-save moved the landing before the takeoff (#3445). A saved booking
+  // that lies apart from the trip as a whole was left behind when the trip moved: there
+  // the day the form shows wins, for both ends. One that touches the trip, such as a car
+  // returned days later, and one an import just read keep the date they name.
   const source = reservation ?? opts.prefill;
   const keptDate = (
     savedDate: string | null | undefined,
@@ -574,13 +575,9 @@ export function buildTransportPayload(
     pickedDayId: string | number | null | undefined
   ): string | null => {
     if (!savedDate || days.some((d) => d.date === savedDate)) return null;
-    const outside = daysOutsideTrip(days, savedDate);
-    const otherOutside = daysOutsideTrip(days, otherEnd);
-    const furthest =
-      Math.sign(outside) === Math.sign(otherOutside)
-        ? Math.max(Math.abs(outside), Math.abs(otherOutside))
-        : Math.abs(outside);
-    if (furthest > MAX_DAYS_OUTSIDE) return null;
+    const ends = [savedDate, otherEnd || savedDate].map((date) => daysOutsideTrip(days, date));
+    const apart = Math.sign(ends[0]) === Math.sign(ends[1]);
+    if (reservation && apart && ends.some((n) => Math.abs(n) > MAX_DAYS_OUTSIDE)) return null;
     const picked = pickedDayId ? Number(pickedDayId) : null;
     const nearest = resolveDayId(days, savedDate);
     const seededOn = [savedDayId ? Number(savedDayId) : null, nearest === '' ? null : Number(nearest)];

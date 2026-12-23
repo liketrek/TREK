@@ -778,17 +778,32 @@ describe('a booking dated outside the trip', () => {
     }
   });
 
-  it('FE-PLANNER-TRANSPORTEP-028: a landing keeps its own date up to two days after the trip, not later', () => {
-    const landing = (date: string) => {
+  it('FE-PLANNER-TRANSPORTEP-028: a booking that starts in the trip keeps its end however far behind it lies', () => {
+    for (const date of ['2026-05-05', '2026-05-12']) {
       const reservation = overnight({
+        type: 'car',
         reservation_end_time: `${date}T07:00`,
         endpoints: [nrtEp(), sydEp({ local_date: date })],
       });
       const payload = resave(reservation, DESKTOP, { ...DESKTOP_SAVE, reservation });
-      return [payload.reservation_end_time, (payload.endpoints as ReservationEndpoint[])[1].local_date];
-    };
-    expect(landing('2026-05-05')).toEqual(['2026-05-05T07:00', '2026-05-05']);
-    expect(landing('2026-05-06')).toEqual(['2026-05-03T07:00', '2026-05-03']);
+      expect(payload.reservation_end_time).toBe(`${date}T07:00`);
+      expect((payload.endpoints as ReservationEndpoint[])[1].local_date).toBe(date);
+    }
+  });
+
+  it('FE-PLANNER-TRANSPORTEP-031: an import keeps the dates the mail names, far outside the trip too', () => {
+    const prefill = {
+      title: 'QF22',
+      type: 'flight',
+      reservation_time: '2026-05-10T19:00',
+      reservation_end_time: '2026-05-11T07:00',
+      metadata: { airline: 'QF', flight_number: 'QF22' },
+      endpoints: [nrtEp({ local_date: '2026-05-10' }), sydEp({ local_date: '2026-05-11' })],
+    } as BookingReviewDraft;
+    const src = prefill as unknown as Reservation;
+    const payload = resave(src, { ...DESKTOP, isEdit: false }, { ...DESKTOP_SAVE, prefill });
+    expect(payload.reservation_time).toBe('2026-05-10T19:00');
+    expect(payload.reservation_end_time).toBe('2026-05-11T07:00');
   });
 
   it('FE-PLANNER-TRANSPORTEP-029: a booking straddling that limit moves as a whole, never landing before takeoff', () => {
