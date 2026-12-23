@@ -58,7 +58,7 @@ export function TourStageSuggestField({
         />
       </div>
       <div id={bodyId} hidden={!expanded} className={expanded ? 'flex min-w-0 flex-col gap-1.5' : undefined}>
-        <fieldset disabled={locked || !route} className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0">
+        <fieldset disabled={locked || !route} className="m-0 flex min-w-0 flex-col items-center gap-1.5 border-0 p-0">
           {options.length > 1 && (
             <Segmented<StageMeasure>
               value={field.measure}
@@ -67,30 +67,36 @@ export function TourStageSuggestField({
               options={options}
             />
           )}
-          <span className="relative w-24 flex-none">
-            <input
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              aria-label={t('tours.stages.suggest.perStage')}
-              value={field.text}
-              onChange={(event) => field.setText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') field.run();
-              }}
-              aria-invalid={!field.valid || undefined}
-              className={`${INPUT} pe-9 tabular-nums`}
-            />
-            <span
-              className="pointer-events-none absolute inset-y-0 end-3 flex items-center font-geist text-content-faint"
-              style={fs(11.5)}
-            >
-              {unitLabel}
+          <div className="flex min-w-0 items-center justify-center gap-1.5">
+            <span className="relative w-24 flex-none">
+              <input
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                aria-label={t('tours.stages.suggest.perStage')}
+                value={field.text}
+                onChange={(event) => field.setText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') field.run();
+                }}
+                aria-invalid={!field.valid || undefined}
+                className={`${INPUT} h-8 pe-9 tabular-nums`}
+              />
+              <span
+                className="pointer-events-none absolute inset-y-0 end-3 flex items-center font-geist text-content-faint"
+                style={fs(11.5)}
+              >
+                {unitLabel}
+              </span>
             </span>
-          </span>
-          <CardAction icon={<WandSparkles size={13} aria-hidden="true" />} onClick={field.run} disabled={!field.valid}>
-            {t('tours.stages.suggest.action')}
-          </CardAction>
+            <CardAction
+              icon={<WandSparkles size={13} aria-hidden="true" />}
+              onClick={field.run}
+              disabled={!field.valid}
+            >
+              {t('tours.stages.suggest.action')}
+            </CardAction>
+          </div>
         </fieldset>
         <p className="m-0 text-content-faint" style={fs(11.5, 'body')}>
           {t(route ? 'tours.stages.suggest.hint' : 'tours.stages.suggest.noRoute')}
