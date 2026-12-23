@@ -46,12 +46,20 @@
   inset-inline-start: 16px;
 }
 
+/* As wide as its text up to what a GL popup holds; past that a hotel's name breaks and the figures go below it. */
 .trek-leg-label {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 2px 8px;
+  width: max-content;
+  max-width: 260px;
   color: #111827;
   font: 500 0.75rem/1.3 var(--font-system);
   font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.trek-leg-label span {
   white-space: pre;
 }
