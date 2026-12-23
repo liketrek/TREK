@@ -101,7 +101,16 @@ describe('BikeWaysCard (BIK-01 to BIK-05)', () => {
     expect(useTourRouteHighlightStore.getState().highlight).toEqual({
       id: 'network-national',
       lines: [LINE.slice(0, 2)],
-      paint: 'way',
+      paint: 'networkNational',
+    });
+  });
+
+  it('FE-TOUR-BIKECARD-012: a kind of way points at its stretches in its own colour', () => {
+    show({});
+    fireEvent.click(screen.getByTestId('route-ways-row-way-cyclePath'));
+    expect(useTourRouteHighlightStore.getState().highlight).toMatchObject({
+      id: 'way-cyclePath',
+      paint: 'wayCyclePath',
     });
   });
 

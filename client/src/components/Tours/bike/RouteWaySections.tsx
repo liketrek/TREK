@@ -7,7 +7,7 @@ import { formatDistance } from '../../../utils/units';
 import { fs } from '../../shared/DialogShell';
 import { ReadStatusNotice } from '../ReadStatusNotice';
 import { InfoDot } from '../tourParts';
-import { bikePaintCss, surfacePaintKey, type BikePaintKey } from './bikePaint';
+import { bikePaintCss, networkPaintKey, surfacePaintKey, wayPaintKey, type BikePaintKey } from './bikePaint';
 import {
   networkSharesOf,
   percent,
@@ -78,8 +78,8 @@ function ShareRow<C extends string>({ id, row, label, paint, dot, ways, inClass 
 
 /**
  * The classes of the route as rows, the largest first. With `paintOf` each
- * row has a dot in its class's colour and points at its stretches in it; a
- * kind of way has no colour and is pointed at in the accent.
+ * row has a dot in its class's colour and points at its stretches in it;
+ * without, a row has no colour and is pointed at in the accent.
  */
 export function ShareList<C extends string>({
   ways,
@@ -190,12 +190,14 @@ export function WaySection({ ways }: { ways: RouteWays }) {
   const rows = useMemo(() => sharesBy<WayClass>(ways, wayClassOf), [ways]);
   return (
     <WaysSection label={t('tours.bike.ways.way')}>
+      <ShareBar rows={rows} paintOf={wayPaintKey} />
       <ShareList
         ways={ways}
         rows={rows}
         idPrefix="way"
         classOf={wayClassOf}
         labelOf={(key) => t(`tours.bike.ways.way.${key}`)}
+        paintOf={wayPaintKey}
       />
     </WaysSection>
   );
@@ -215,12 +217,14 @@ export function NetworkSection({ ways }: { ways: RouteWays }) {
       label={t('tours.bike.ways.network')}
       info={{ label: t('tours.bike.ways.network.infoLabel'), description: t('tours.bike.ways.network.info') }}
     >
+      <ShareBar rows={rows} paintOf={networkPaintKey} />
       <ShareList
         ways={ways}
         rows={rows}
         idPrefix="network"
         classOf={networkOf}
         labelOf={(key) => t(`tours.bike.ways.network.${key}`)}
+        paintOf={networkPaintKey}
       />
     </WaysSection>
   );
