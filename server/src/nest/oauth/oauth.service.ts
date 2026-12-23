@@ -947,7 +947,7 @@ export class OauthService {
   }
 
   /**
-   * Revokes one session's token and withdraws its owner's consent for that
+   * Revokes one session's whole rotation chain and withdraws its owner's consent for that
    * client, so connecting the client again shows the consent screen instead of
    * approving the old scopes on its own. Without this a client whose client_id
    * never changes (a metadata-document client) kept its consent forever: the
@@ -957,7 +957,9 @@ export class OauthService {
    */
   private async revokeTokenAndConsent(tokenId: number, userId: number, clientId: string): Promise<void> {
     await this.uow.transactional(async () => {
-      await this.tokens.revokeById(tokenId);
+      // The list the id came from may be older than the client's last refresh,
+      // so the live token can be a successor of the one named.
+      await this.revokeChain(await this.findChainRoot(tokenId));
       await this.consents.removeGrant(clientId, userId);
     });
   }

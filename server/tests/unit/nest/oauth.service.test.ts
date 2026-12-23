@@ -743,6 +743,34 @@ describe('listOAuthSessions + revokeSession', () => {
     expect(await findRow(t, OauthClients, { client_id: clientId })).not.toBeNull();
   });
 
+  it.each(['user', 'admin'] as const)(
+    'revoking a session by an id from before a refresh ends the rotated token too, not another session of the client (%s)',
+    async (by) => {
+      const { user } = createUser(testDb);
+      const created = await makeClient(user.id);
+      const clientId = created.client?.client_id as string;
+      const rawSecret = created.client?.client_secret as string;
+      const first = await issueTokens(clientId, user.id, ['trips:read']);
+      const [listed] = await listOAuthSessions(user.id);
+      const other = await issueTokens(clientId, user.id, ['trips:read']);
+
+      const second = await refreshTokens(first.refresh_token, clientId, rawSecret);
+      const third = await refreshTokens(second.tokens?.refresh_token ?? '', clientId, rawSecret);
+      const live = third.tokens;
+      if (!live) throw new Error('the token was not refreshed');
+      expect(await getUserByAccessToken(live.access_token)).not.toBeNull();
+
+      if (by === 'user') expect((await revokeSession(user.id, listed.id as number)).success).toBe(true);
+      else await svc.adminRevokeOAuthSession(String(listed.id));
+
+      expect(await getUserByAccessToken(live.access_token)).toBeNull();
+      expect((await refreshTokens(live.refresh_token, clientId, rawSecret)).error).toBe('invalid_grant');
+      // Nor does the revoke reopen the grace a concurrent refresh gets.
+      expect((await refreshTokens(first.refresh_token, clientId, rawSecret)).error).toBe('invalid_grant');
+      expect(await getUserByAccessToken(other.access_token)).not.toBeNull();
+    },
+  );
+
   it("revokeSession keeps the consent when the session is not the caller's", async () => {
     const { user } = createUser(testDb);
     const { user: other } = createUser(testDb);
