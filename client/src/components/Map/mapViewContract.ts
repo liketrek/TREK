@@ -68,7 +68,7 @@ export interface MapViewProps {
    * beside each other where they share a road, and one at a time under the pointer.
    */
   dayLegs?: readonly DayLegLine[];
-  /** The selected day's tours, drawn over their track with the way they run. */
+  /** The selected day's tours, or all of the trip's with no day selected, drawn over their track with the way they run. */
   dayTours?: readonly DayTourTrack[];
   /** False while the map is locked (#2010): picking a place leaves the view alone. */
   followSelection?: boolean;

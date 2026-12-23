@@ -1,5 +1,6 @@
 import type { TourWaypoint } from '@trek/shared';
 import type { Accommodation, Assignment, Place } from '../../types';
+import { parseRenderableRouteGeometry } from '../../utils/routeGeometry';
 import { stopNumbersOfDay } from '../Planner/stopNumbers';
 import type { DayRouteLeg } from './dayRoutePlan';
 import { projectDayItinerary, type TourStageStops } from './dayTourProjection';
@@ -21,7 +22,7 @@ export interface DayTourPoint {
   name: string | null;
 }
 
-/** A tour of the day as the maps draw it, with where it turns round and the points it was planned through. */
+/** A tour as the plan's maps draw it, with where it turns round and the points it was planned through. */
 export interface DayTourTrack {
   placeId: number;
   color: string;
@@ -130,21 +131,42 @@ function tourStops(points: readonly TourWaypoint[], places: readonly Place[], st
     }));
 }
 
-/** A tour's line for the day's map: its two ways side by side where it comes back the way it went. */
+/** What a tour's track alone says of its line: where it turns, and its two ways side by side where it comes back. */
+export interface TourLine {
+  start: LatLng;
+  turn: LatLng | null;
+  sections: LaneSection[];
+}
+
+const MAX_KEPT_LINES = 200;
+const keptLines = new Map<string, TourLine | null>();
+
+/** Kept by the track: with every tour of a trip on the map, an edit elsewhere must not measure them all again. */
+export function tourLine(geometry: string | null | undefined): TourLine | null {
+  if (!geometry) return null;
+  const kept = keptLines.get(geometry);
+  if (kept !== undefined) return kept;
+  const line = parseRenderableRouteGeometry(geometry)?.map(([lat, lng]): LatLng => [lat, lng]);
+  const read = line ? { start: line[0], turn: lineShape(line).turn, sections: laneSections([line])[0] } : null;
+  if (keptLines.size >= MAX_KEPT_LINES) keptLines.clear();
+  keptLines.set(geometry, read);
+  return read;
+}
+
+/** A tour for the plan's map: its line with the stops it was planned through. */
 export function dayTourTrack(
   place: Place,
-  line: LatLng[],
+  { start, turn, sections }: TourLine,
   waypoints: readonly TourWaypoint[],
   places: readonly Place[]
 ): DayTourTrack {
-  const { turn } = lineShape(line);
-  const stops = tourStops(waypoints, places, { lat: line[0][0], lng: line[0][1], name: null });
+  const stops = tourStops(waypoints, places, { lat: start[0], lng: start[1], name: null });
   const turnPoint = turn && { lat: turn[0], lng: turn[1], name: null };
   const atTurn = turnPoint && stops.find((stop) => near(stop, turnPoint));
   return {
     placeId: place.id,
     color: resolveTrackColor(place),
-    sections: laneSections([line])[0],
+    sections,
     turn: turnPoint && { ...turnPoint, name: atTurn?.name ?? null },
     points: stops.filter((stop) => stop !== atTurn),
   };

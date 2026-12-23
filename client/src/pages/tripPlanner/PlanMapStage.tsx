@@ -109,7 +109,7 @@ export function PlanMapStage({
         routeColors={roadtripActive ? roadtripLineColors : overviewActive ? tripOverview.lineColors : compared.routeColors}
         routeWalking={roadtripActive || overviewActive ? undefined : compared.routeWalking}
         // The day leg by leg; the comparison lays its own track into the plain lines instead.
-        {...(roadtripActive || overviewActive || compared.route !== route ? {} : dayMapLines)}
+        {...(roadtripActive || compared.route !== route ? {} : dayMapLines)}
         followSelection={!mapLocked || isMobile}
         onToggleFollow={isMobile ? undefined : toggleMapLocked}
         routeVias={roadtripActive ? roadtripMapVias : routeVias}

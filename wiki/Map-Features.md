@@ -69,7 +69,7 @@ Where the day uses the same road or path more than once, the passes run side by 
 
 **One leg at a time:** point at a line and that leg stays strong while the others fade, with a small label that names its two stops by their numbers and gives its time and distance. Pointing at the leg's connector in the day plan does the same, and the connector of the leg you point at on the map is marked in the day plan. Click a line to keep its leg lit and bring its connector into view; click it again, or an empty spot on the map, to let go. On a phone, tap the line.
 
-**Tours of the day** are drawn as a dashed trail in their own colour with arrows along it. A tour that goes back the way it came shows both ways side by side and a turnaround sign where it turns. From a close zoom, or at any zoom once you pick the tour, the stops it was planned through appear on it with their names.
+**Tours** are drawn as a dashed trail in their own colour with arrows along it. A tour that goes back the way it came shows both ways side by side and a turnaround sign where it turns. From a close zoom, or at any zoom once you pick the tour, the stops it was planned through appear on it with their names. With a day selected, that day's tours are drawn this way and the others as a plain line; with no day selected, or while the whole trip is shown, all of them are.
 
 **Leave out of route**, in the right-click or **…** menu of a stop in the day plan, keeps the place on the day but takes it out of the route: the route runs from the stop before it to the stop after it, as if it were not there. **Add back to route** in the same menu undoes it. On the phone the same switch is in the stop's place sheet.
 

@@ -526,8 +526,8 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   const tourStageStops = useMemo(() => tourStageStopsByPlace(tours), [tours])
   const { route, routeWalking, routeLegs, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay } = useRouteCalculation({ assignments: assistantView.assignments, roadtripVias: roadtripVias.byDay, tourStageStops }, selectedDayId, routeShown, routeProfile, tripAccommodations)
   const dayMapLines = useDayMapLines({
-    tripId, selectedDayId, assignments: assistantView.assignments, mapPlaces, places, accommodations: tripAccommodations,
-    routeLegs, tours, toursEnabled, stageStops: tourStageStops,
+    tripId, selectedDayId, overviewActive, assignments: assistantView.assignments, mapPlaces, places,
+    accommodations: tripAccommodations, routeLegs, tours, toursEnabled, stageStops: tourStageStops,
   })
   const overviewVias = useMemo(() => ({ storedAssignments, viasByDay: roadtripVias.byDay }), [storedAssignments, roadtripVias.byDay])
   const tripOverview = useTripRouteOverview(tripId, days, assignments, reservations, tripAccommodations, routeProfile, overviewActive, places, overviewVias, tourStageStops)

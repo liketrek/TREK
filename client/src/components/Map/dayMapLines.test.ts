@@ -2,7 +2,7 @@ import type { TourWaypoint } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
 import { buildAssignment, buildPlace } from '../../../tests/helpers/factories';
 import type { Accommodation, RouteSegment } from '../../types';
-import { dayLegLines, dayTourTrack, routeLegKey } from './dayMapLines';
+import { dayLegLines, dayTourTrack, routeLegKey, tourLine, type TourLine } from './dayMapLines';
 import { routedLegs, type DayRouteLeg } from './dayRoutePlan';
 import type { LatLng } from './routeLanes';
 
@@ -80,12 +80,13 @@ describe('dayLegLines', () => {
 });
 
 describe('dayTourTrack', () => {
+  const lineOf = (line: LatLng[]) => tourLine(JSON.stringify(line)) as TourLine;
   const place = buildPlace({ id: 9, lat: A[0], lng: A[1], route_color: '#123456' } as never);
   const point = (at: LatLng, extra: Partial<TourWaypoint> = {}) =>
     ({ lat: at[0], lng: at[1], role: 'via', sequence: 0, ...extra }) as TourWaypoint;
 
   it('FE-MAP-DAYLINES-005: turns an out and back at its far stop, which gives the turn its name', () => {
-    const line = [...straight(A, B), ...straight(B, A).slice(1)];
+    const line = lineOf([...straight(A, B), ...straight(B, A).slice(1)]);
     const hut: LatLng = [32.665, -16.9];
     const track = dayTourTrack(
       place,
@@ -105,8 +106,15 @@ describe('dayTourTrack', () => {
   });
 
   it('FE-MAP-DAYLINES-006: a one-way tour has no turn and stays on its way', () => {
-    const track = dayTourTrack(place, straight(A, B), [], []);
+    const track = dayTourTrack(place, lineOf(straight(A, B)), [], []);
     expect(track.turn).toBeNull();
     expect(track.sections[0].lane).toBe(0);
+  });
+
+  it('FE-MAP-DAYLINES-007: measures a track once and has none for a broken one', () => {
+    const geometry = JSON.stringify(straight(A, B));
+    expect(tourLine(geometry)).toBe(tourLine(geometry));
+    expect(tourLine('not a track')).toBeNull();
+    expect(tourLine(null)).toBeNull();
   });
 });

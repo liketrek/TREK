@@ -238,12 +238,12 @@ describe('PlanMapStage', () => {
     expect(useTourActivityCompareStore.getState().mapAvailable).toBe(false)
   })
 
-  it('FE-PAGE-PLANNER-MAPSTAGE-012: only the day itself is drawn leg by leg, not the drive or the overview', () => {
+  it('FE-PAGE-PLANNER-MAPSTAGE-012: the road trip draws its own lines, the overview keeps the tours', () => {
     renderStage()
     expect(recorded('map')).toMatchObject({ dayLegs: ['legs'], dayTours: ['tours'] })
     renderStage({ roadtripActive: true })
     expect(recorded('map').dayLegs).toBeUndefined()
     renderStage({ overviewActive: true })
-    expect(recorded('map').dayTours).toBeUndefined()
+    expect(recorded('map').dayTours).toEqual(['tours'])
   })
 })
