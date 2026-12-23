@@ -68,8 +68,8 @@ const coords: [number, number][] = [
   [32.66, -16.94],
 ];
 const legs: DayLegLine[] = [
-  { key: 'a', walks: false, sections: [{ coords, lane: 1 }], title: '1 → 2', detail: '5 min' },
-  { key: 'b', walks: true, sections: [{ coords, lane: 0 }], title: '', detail: '' },
+  { key: 'a', walks: false, sections: [{ coords, lane: 1 }], ends: ['1', '2'], detail: '5 min' },
+  { key: 'b', walks: true, sections: [{ coords, lane: 0 }], ends: null, detail: '' },
 ];
 const tours: DayTourTrack[] = [
   {
@@ -150,6 +150,29 @@ describe('useDayLinesGL', () => {
     fake.map.queryRenderedFeatures.mockReturnValue([]);
     act(() => fake.handlers.get('click')?.(over));
     expect(focus().pinned).toBeNull();
+    expect(fake.popup.shown).toBeNull();
+  });
+
+  it('FE-MAP-DAYGL-007: a tapped leg’s card follows its new figures and goes with the leg on a change of day', () => {
+    const fake = fakeGl();
+    const { rerender } = mount(fake);
+    fake.map.queryRenderedFeatures.mockReturnValue(over.features);
+    act(() => fake.handlers.get('click')?.(over));
+    rerender({ ...lines, legs: [{ ...legs[0], detail: '20 min' }] });
+    expect(fake.popup.shown?.textContent).toBe('1 → 220 min');
+    expect(focus().pinned).toBe('a');
+    rerender({ ...lines, legs: [{ ...legs[0], key: 'c' }] });
+    expect(fake.popup.shown).toBeNull();
+    expect(focus().pinned).toBeNull();
+  });
+
+  it('FE-MAP-DAYGL-008: moving on to a leg without a name or figures takes the last card away', () => {
+    const fake = fakeGl();
+    mount(fake);
+    const move = fake.handlers.get(`mousemove:${LEG_HIT_LAYER_ID}`);
+    act(() => move?.(over));
+    act(() => move?.({ ...over, features: [{ properties: { leg: 'b' } }] }));
+    expect(focus().hovered).toBe('b');
     expect(fake.popup.shown).toBeNull();
   });
 

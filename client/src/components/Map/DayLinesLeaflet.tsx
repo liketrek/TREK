@@ -28,6 +28,7 @@ import type { DayLegLine, DayTourTrack } from './dayMapLines';
 import { useLngFrame } from './lngFrameContext';
 import { arrowsAlong, offsetLine } from './offsetLine';
 import { laneOffset, type LaneSection, type LatLng } from './routeLanes';
+import { useReleaseLostLeg } from './useLegFocus';
 
 /** Leaflet counts its zoom on 256 px tiles, one step further in than the GL maps the shared zooms are given for. */
 const GL_ZOOM_STEP = 1;
@@ -120,9 +121,15 @@ function LegHitBand({ leg, sections }: { leg: DayLegLine; sections: readonly Dra
     []
   );
   useEffect(() => () => void label.remove(), [label]);
+  useEffect(() => {
+    if (!map.hasLayer(label)) return;
+    const content = legLabelElement(leg);
+    if (content) label.setContent(content);
+    else label.remove();
+  }, [label, leg, map]);
   const show = (at: L.LatLng) => {
-    if (!leg.title && !leg.detail) return;
-    label.setContent(legLabelElement(leg.title, leg.detail)).setLatLng(at).addTo(map);
+    const content = legLabelElement(leg);
+    if (content) label.setContent(content).setLatLng(at).addTo(map);
   };
   const { setHovered, pin } = useRouteLegFocusStore.getState();
   return sections.map(({ positions }, i) => (
@@ -160,6 +167,7 @@ export function DayLegLines({ legs }: { legs: readonly DayLegLine[] }) {
   const shown = legs.some((leg) => leg.key === focused) ? focused : null;
   const { setHovered, pin } = useRouteLegFocusStore.getState();
   useMapEvents({ click: () => pin(null) });
+  useReleaseLostLeg(legs);
   useEffect(
     () => () => {
       setHovered(null);

@@ -7,6 +7,7 @@ import './dayLines.css';
 import { canHover, legLabelElement, TOUR_POINTS_ZOOM, tourMarkHtml } from './dayLineStyle';
 import type { DayLegLine, DayTourTrack } from './dayMapLines';
 import { GPX_HIT_LAYER_ID } from './gpxTrackLayers';
+import { useReleaseLostLeg } from './useLegFocus';
 
 /** What the hook takes of the map library, handed in as the other GL overlays do. */
 interface GlLibrary {
@@ -23,6 +24,14 @@ interface DayLines {
 const NO_LEGS: readonly DayLegLine[] = [];
 const NO_TOURS: readonly DayTourTrack[] = [];
 
+/** Writes the leg's figures into the card, or takes the card away where there are none to show. */
+function fillCard(popup: mapboxgl.Popup, leg: DayLegLine | undefined): boolean {
+  const content = leg ? legLabelElement(leg) : null;
+  if (content) popup.setDOMContent(content);
+  else popup.remove();
+  return content !== null;
+}
+
 /** The leg under the pointer lights up with its two stops and its figures; a click keeps it. */
 function useLegPointer(
   mapRef: { current: mapboxgl.Map | null },
@@ -31,9 +40,15 @@ function useLegPointer(
   legs: readonly DayLegLine[]
 ): void {
   const legsRef = useRef(legs);
+  const cardRef = useRef<{ popup: mapboxgl.Popup; key: string } | null>(null);
   useEffect(() => {
     legsRef.current = legs;
-  });
+    const card = cardRef.current;
+    if (!card) return;
+    const leg = legs.find((item) => item.key === card.key);
+    if (!fillCard(card.popup, leg)) cardRef.current = null;
+  }, [legs]);
+  useReleaseLostLeg(legs);
   const active = legs.length > 0;
   useEffect(() => {
     const map = mapRef.current;
@@ -48,8 +63,16 @@ function useLegPointer(
     });
     const show = (key: string, at: mapboxgl.LngLat) => {
       const leg = legsRef.current.find((item) => item.key === key);
-      if (leg && (leg.title || leg.detail))
-        popup.setLngLat(at).setDOMContent(legLabelElement(leg.title, leg.detail)).addTo(map);
+      if (!fillCard(popup, leg)) {
+        cardRef.current = null;
+        return;
+      }
+      popup.setLngLat(at).addTo(map);
+      cardRef.current = { popup, key };
+    };
+    const hide = () => {
+      popup.remove();
+      cardRef.current = null;
     };
     const onPin = (event: mapboxgl.MapMouseEvent) => {
       const target = event.originalEvent?.target;
@@ -58,7 +81,7 @@ function useLegPointer(
     const onLeave = () => {
       map.getCanvas().style.cursor = '';
       setHovered(null);
-      popup.remove();
+      hide();
     };
     const onMove = (event: mapboxgl.MapMouseEvent) => {
       const key: unknown = event.features?.[0]?.properties?.leg;
@@ -75,7 +98,7 @@ function useLegPointer(
       if (onPin(event)) return;
       if (!isDayLegHit(map, event.point)) {
         pin(null);
-        popup.remove();
+        hide();
         return;
       }
       const key: unknown = map.queryRenderedFeatures(event.point, { layers: [LEG_HIT_LAYER_ID] })[0]?.properties?.leg;
@@ -83,7 +106,7 @@ function useLegPointer(
       pin(key);
       // A finger has no hover: the tap is what shows the figures, and the second one puts them away.
       if (useRouteLegFocusStore.getState().pinned === key) show(key, event.lngLat);
-      else popup.remove();
+      else hide();
     };
     map.on('mousemove', LEG_HIT_LAYER_ID, onMove);
     map.on('mouseleave', LEG_HIT_LAYER_ID, onLeave);

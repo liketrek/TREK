@@ -16,7 +16,7 @@ const leg = (key: string, walks = false): DayLegLine => ({
   key,
   walks,
   sections: [{ coords: key === 'b' ? [...line].reverse() : line, lane: 1 }],
-  title: '1 → 2',
+  ends: ['1', '2'],
   detail: '5 min',
 });
 const tour: DayTourTrack = {
@@ -77,6 +77,23 @@ describe('DayLinesLeaflet', () => {
     fireEvent.click(band, { clientX: 5, clientY: 5 });
     expect(useRouteLegFocusStore.getState().pinned).toBeNull();
     expect(container.querySelector('.trek-leg-label')).toBeNull();
+  });
+
+  it('FE-MAP-DAYLEAF-007: a kept leg follows its new figures, and is let go with its card once another day is drawn', () => {
+    const on = (legs: DayLegLine[]) => (
+      <MapContainer center={[32.66, -16.94]} zoom={14} zoomAnimation={false}>
+        <DayLegLines legs={legs} />
+      </MapContainer>
+    );
+    const { container, rerender } = render(on([leg('a')]));
+    fireEvent.click(container.querySelector('path.leaflet-interactive') as SVGPathElement, { clientX: 5, clientY: 5 });
+    rerender(on([{ ...leg('a'), detail: '20 min' }]));
+    expect(container.querySelector('.trek-leg-label')?.textContent).toBe('1 → 220 min');
+    rerender(on([{ ...leg('a'), ends: null, detail: '' }]));
+    expect(container.querySelector('.trek-leg-label')).toBeNull();
+    expect(useRouteLegFocusStore.getState().pinned).toBe('a');
+    rerender(on([leg('b')]));
+    expect(useRouteLegFocusStore.getState().pinned).toBeNull();
   });
 
   it('FE-MAP-DAYLEAF-005: names a tour’s points and its turn close up, or at any zoom once it is picked', () => {

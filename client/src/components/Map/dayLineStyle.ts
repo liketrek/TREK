@@ -1,6 +1,6 @@
 import { escapeHtml } from '@trek/shared';
 import type { TranslationFn } from '../../types';
-import type { DayTourPoint } from './dayMapLines';
+import type { DayLegLine, DayTourPoint } from './dayMapLines';
 
 /*
  * What both map engines draw the day's lines with (dayLegLayers for GL, DayLinesLeaflet
@@ -96,18 +96,30 @@ export function tourMarkHtml(point: DayTourPoint, kind: 'point' | 'turn', color:
   return `<span class="trek-tour-mark trek-tour-mark--${kind}" style="--tour-mark:${escapeHtml(color)}"><span class="trek-tour-mark__dot">${kind === 'turn' ? TURN_ICON : ''}</span>${name}</span>`;
 }
 
-/** The card a leg answers the pointer with: which stop it leads to, and its figures. */
-export function legLabelElement(title: string, detail: string): HTMLElement {
+/**
+ * The card a leg answers the pointer with: which stop it leads to, and its figures; null
+ * for a leg with neither. The arrow points right in every language, so the ends keep that order.
+ */
+export function legLabelElement({ ends, detail }: Pick<DayLegLine, 'ends' | 'detail'>): HTMLElement | null {
+  if (!ends && !detail) return null;
   const card = document.createElement('div');
   card.className = 'trek-leg-label';
-  for (const [text, tag] of [
-    [title, 'strong'],
-    [detail, 'span'],
-  ] as const) {
-    if (!text) continue;
-    const line = document.createElement(tag);
-    line.textContent = text;
-    card.append(line);
+  if (ends) {
+    const title = document.createElement('strong');
+    title.dir = 'ltr';
+    const [from, to] = ends.map((name) => {
+      const end = document.createElement('bdi');
+      end.textContent = name;
+      return end;
+    });
+    title.append(from, ' → ', to);
+    card.append(title);
+  }
+  if (detail) {
+    const figures = document.createElement('span');
+    figures.dir = 'auto';
+    figures.textContent = detail;
+    card.append(figures);
   }
   return card;
 }

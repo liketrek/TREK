@@ -12,7 +12,8 @@ export interface DayLegLine {
   key: string;
   sections: LaneSection[];
   walks: boolean;
-  title: string;
+  /** What the leg runs between; null where either end has no name. */
+  ends: readonly [string, string] | null;
   detail: string;
 }
 
@@ -107,7 +108,7 @@ export function dayLegLines(legs: readonly DayRouteLeg[], stops: DayStops): DayL
       key: routeLegKey(leg),
       sections: lanes[i],
       walks: leg.walks,
-      title: from && to ? `${from} → ${to}` : '',
+      ends: from && to ? [from, to] : null,
       detail: legDetail(leg),
     };
   });

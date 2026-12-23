@@ -54,15 +54,18 @@ describe('routedLegs', () => {
 describe('dayLegLines', () => {
   it('FE-MAP-DAYLINES-002: names a leg by the numbers of its pins, a place visited twice by the visit', () => {
     const lines = dayLegLines([leg(A, B), leg(B, A)], stops);
-    expect(lines.map((line) => line.title)).toEqual(['1 → 2', '2 → 3']);
+    expect(lines.map((line) => line.ends)).toEqual([
+      ['1', '2'],
+      ['2', '3'],
+    ]);
     expect(lines[0].key).toBe(routeLegKey({ from: A, to: B }));
     expect(lines.map((line) => line.sections[0].lane)).toEqual([1, 1]);
   });
 
   it('FE-MAP-DAYLINES-003: names the hotel a day leaves from and leaves a nameless end out', () => {
     const [out, unknown] = dayLegLines([leg(HOTEL, A, { hotelBookend: 'morning' }), leg([40, 5], [40.01, 5])], stops);
-    expect(out.title).toBe('Casa → 1');
-    expect(unknown.title).toBe('');
+    expect(out.ends).toEqual(['Casa', '1']);
+    expect(unknown.ends).toBeNull();
   });
 
   it('FE-MAP-DAYLINES-004: gives the figures of how the leg is travelled, and none for a straight stand-in', () => {

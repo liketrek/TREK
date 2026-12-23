@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { focusedLegOf, useRouteLegFocusStore } from '../../store/routeLegFocusStore';
 import type { RouteSegment } from '../../types';
-import { routeLegKey } from './dayMapLines';
+import { routeLegKey, type DayLegLine } from './dayMapLines';
 
 /**
  * A leg's row in the day plan, tied to its line on the map: pointing at the row lights
@@ -18,4 +18,12 @@ export function useLegFocus<E extends HTMLElement>(seg: Pick<RouteSegment, 'from
   }, [pinned]);
   const { setHovered } = useRouteLegFocusStore.getState();
   return { ref, focused, hover: { onMouseEnter: () => setHovered(key), onMouseLeave: () => setHovered(null) } };
+}
+
+/** Lets go of a leg kept by a click once the map no longer draws it, as after a change of day. */
+export function useReleaseLostLeg(legs: readonly DayLegLine[]): void {
+  useEffect(() => {
+    const { pinned, pin } = useRouteLegFocusStore.getState();
+    if (pinned !== null && !legs.some((leg) => leg.key === pinned)) pin(null);
+  }, [legs]);
 }
