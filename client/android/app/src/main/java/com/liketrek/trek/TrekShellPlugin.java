@@ -486,6 +486,12 @@ public class TrekShellPlugin extends Plugin {
             .commit();
     }
 
+    /** Whether a kept return (keepOrphanAuthReturn) still waits for the sign-in page. Leaves it in place. */
+    static boolean authReturnPending(Context context) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE);
+        return prefs.getString("url", null) != null && System.currentTimeMillis() - prefs.getLong("at", 0) <= ORPHAN_AUTH_TTL_MS;
+    }
+
     /** The kept return of a sign-in (keepOrphanAuthReturn), once and while fresh; null otherwise. */
     @PluginMethod
     public void takeAuthCallback(PluginCall call) {

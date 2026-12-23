@@ -211,7 +211,8 @@ class TrekWebViewClient extends BridgeWebViewClient {
      * browser hands a sign-in back to an app Android had ended, a Samsung phone
      * may hold its network back for a moment, and the first load fails with the
      * server there all along. With a copy of the UI the copy takes over at once
-     * instead (OfflineTakeover). The error is logged, as a report has nothing else.
+     * instead, unless such a sign-in is waiting (OfflineTakeover). The error is
+     * logged, as a report has nothing else.
      */
     @Override
     public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
@@ -227,7 +228,8 @@ class TrekWebViewClient extends BridgeWebViewClient {
             }
             boolean copyActive = TrekOfflineShell.isActive();
             boolean hasCopy = !copyActive && TrekOfflineShell.hasCopy(view.getContext(), server);
-            switch (OfflineTakeover.afterPageFailed(networkError, retriedMainFrame, hasCopy, copyActive)) {
+            boolean authReturnPending = TrekShellPlugin.authReturnPending(view.getContext());
+            switch (OfflineTakeover.afterPageFailed(networkError, retriedMainFrame, hasCopy, copyActive, authReturnPending)) {
                 case RETRY:
                     retriedMainFrame = true;
                     retryUrl = request.getUrl().toString();
@@ -235,6 +237,8 @@ class TrekWebViewClient extends BridgeWebViewClient {
                         String url = retryUrl;
                         retryUrl = null;
                         view.loadUrl(url);
+                        // With a copy waiting, the second try runs against the deadline too.
+                        watchStart(view, url);
                     }, 1500);
                     return;
                 case COPY:

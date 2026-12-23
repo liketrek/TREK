@@ -13,7 +13,9 @@ import java.net.URISyntaxException;
  * system gives up, minutes later, and the app showed a white page all that
  * time. So with a copy to fall back on, the server's first page gets a short
  * deadline, and a failed load goes to the copy at once instead of trying
- * again first. Without a copy, nothing changes. A server that took the
+ * again first, unless a sign-in just came back from the browser: the server's
+ * own page gets a second try then, as the code it brings works only once.
+ * Without a copy, nothing changes. A server that took the
  * connection is there, only slow (a cold start, weak mobile data): its page
  * is waited for as before, the deadline does not hand it to the copy.
  */
@@ -83,10 +85,12 @@ final class OfflineTakeover {
         }
     }
 
-    static Next afterPageFailed(boolean networkError, boolean retried, boolean hasCopy, boolean copyActive) {
+    static Next afterPageFailed(boolean networkError, boolean retried, boolean hasCopy, boolean copyActive, boolean authReturnPending) {
         if (!networkError) return Next.ADDRESS_SCREEN;
         // A retry would wait for the server a second time, with the copy right here.
-        if (hasCopy && !copyActive) return Next.COPY;
+        // Worth it only for a sign-in to redeem, which the copy would spend on a
+        // network that is still held back.
+        if (hasCopy && !copyActive) return authReturnPending && !retried ? Next.RETRY : Next.COPY;
         return retried ? Next.ADDRESS_SCREEN : Next.RETRY;
     }
 }

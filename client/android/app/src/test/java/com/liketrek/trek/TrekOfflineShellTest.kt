@@ -104,17 +104,27 @@ class TrekOfflineShellTest {
     }
 
     @Test
+    fun aSignInWaitingToBeRedeemedGetsOneMoreTryAtTheServerBeforeTheCopy() {
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, true, false, true))
+        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, true, true, false, true))
+        // Nothing else changes for it.
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, false, true))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, true, true))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(false, false, true, false, true))
+    }
+
+    @Test
     fun aFailedFirstPageGoesStraightToTheCopyWithoutWaitingForARetry() {
-        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, false, true, false))
-        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, true, true, false))
+        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, false, true, false, false))
+        assertEquals(OfflineTakeover.Next.COPY, OfflineTakeover.afterPageFailed(true, true, true, false, false))
         // Without a copy the page is loaded once more, then the address screen says why.
-        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, false))
-        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, false))
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, false, false))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, false, false))
         // The copy already in front fails too: as before, once more and then the address screen.
-        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, true))
-        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, true))
+        assertEquals(OfflineTakeover.Next.RETRY, OfflineTakeover.afterPageFailed(true, false, false, true, false))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(true, true, false, true, false))
         // Anything but the network (a broken certificate): the address screen at once.
-        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(false, false, true, false))
+        assertEquals(OfflineTakeover.Next.ADDRESS_SCREEN, OfflineTakeover.afterPageFailed(false, false, true, false, false))
     }
 
     @Test
