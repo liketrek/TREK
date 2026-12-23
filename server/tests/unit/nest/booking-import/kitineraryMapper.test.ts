@@ -781,3 +781,60 @@ describe('a leg the AI wrote once per traveller (#3446)', () => {
     expect(read([out('40A'), back('41A')])).toHaveLength(2);
   });
 });
+
+describe('numbers a model leaves unquoted', () => {
+  const station = (name: unknown) => ({ name, geo: { latitude: 45.46, longitude: 9.19 } });
+  const read = (node: Record<string, unknown>, by: 'ai' | 'kitinerary' = 'ai') =>
+    mapReservations([node as KiReservation], 'ticket.pdf', by).items;
+  const train = (over: Record<string, unknown> = {}, root: Record<string, unknown> = {}) => ({
+    '@type': 'TrainReservation',
+    reservationNumber: 'PNR123',
+    ...root,
+    reservationFor: {
+      trainNumber: 9612,
+      departureStation: station('Milano Centrale'),
+      arrivalStation: station('Roma Termini'),
+      departureTime: '2027-05-01T08:00',
+      ...over,
+    },
+  });
+
+  it('reads a numeric train number and booking reference as text', () => {
+    const [item] = read(train({}, { reservationNumber: 4471203 }));
+    expect(item.confirmation_number).toBe('4471203');
+    expect(item.metadata?.train_number).toBe('9612');
+    expect(read(train({}, { reservationNumber: 4471203, price: 40 }), 'kitinerary')).toHaveLength(1);
+  });
+
+  it('reads a numeric bus number, stop name and flight number as text', () => {
+    const [bus] = read({
+      '@type': 'BusReservation',
+      reservationNumber: 'BUS1',
+      reservationFor: {
+        busNumber: 42,
+        departureBusStop: station(7),
+        arrivalBusStop: station('Depot'),
+        departureTime: '2027-05-01T08:00',
+      },
+    });
+    expect(bus.metadata?.bus_number).toBe('42');
+    expect(bus.endpoints?.map((endpoint) => endpoint.name)).toEqual(['7', 'Depot']);
+
+    const node = flight('PNR9', FRA, BER, '2027-05-01T08:00', undefined, '');
+    const [air] = read({ ...node, reservationFor: { ...node.reservationFor, flightNumber: 1187 } });
+    expect(air.metadata?.flight_number).toBe('1187');
+  });
+
+  it('merges a numeric and a quoted copy of one leg, and drops a number that is no text at all', () => {
+    const copies = [train({}, { seat: 11 }), train({ trainNumber: '9612' }, { seat: '12' })];
+    const { items } = mapReservations(copies as unknown as KiReservation[], 'ticket.pdf', 'ai');
+    expect(items.map((item) => item.metadata?.seat)).toEqual(['11, 12']);
+    expect(read(train({ trainNumber: { value: 9612 } }))[0].metadata?.train_number).toBeUndefined();
+  });
+
+  it('keeps coordinates and prices as the numbers they are', () => {
+    const [item] = read(train({}, { price: 49.9, priceCurrency: 'EUR' }));
+    expect(item.metadata?.price).toBe(49.9);
+    expect(item.endpoints?.[0]).toMatchObject({ lat: 45.46, lng: 9.19 });
+  });
+});

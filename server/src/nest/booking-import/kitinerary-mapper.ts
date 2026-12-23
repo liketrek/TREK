@@ -17,6 +17,7 @@ import type {
   ParsedEndpoint,
   ParsedVenue,
 } from './kitinerary.types';
+import { withTextFields } from './text-fields';
 import {
   haversineMetres,
   LEG_RESERVATION_TYPES,
@@ -912,7 +913,8 @@ export function mapReservations(
   const items: ParsedBookingItem[] = [];
   const warnings: string[] = [];
 
-  const nodes = extractedBy === 'ai' ? oneNodePerLeg(kiItems) : kiItems;
+  const readable = kiItems.map(withTextFields);
+  const nodes = extractedBy === 'ai' ? oneNodePerLeg(readable) : readable;
   for (let i = 0; i < nodes.length; i++) {
     const r = nodes[i];
     const source = { fileName, index: i };
