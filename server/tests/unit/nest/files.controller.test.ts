@@ -503,7 +503,7 @@ describe('FilesController (parity with the legacy /api/trips/:tripId/files route
       status: 403,
       body: { error: 'No permission' },
     });
-    expect(await rejected(fc(denied()).unlink(user, trip, '5', '9', '3'))).toEqual({
+    expect(await rejected(fc(denied()).unlink(user, trip, '5', '9', '3', {}))).toEqual({
       status: 403,
       body: { error: 'No permission' },
     });
