@@ -56,3 +56,13 @@ export async function fetchImageAsBlob(url: string): Promise<string> {
     }
   })
 }
+
+/** The bytes of one of the instance's own files, to compare rather than to show; null when it cannot be read. */
+export async function fetchFileBytes(url: string, signal?: AbortSignal): Promise<Uint8Array | null> {
+  try {
+    const resp = await fetch(url, { credentials: 'include', signal })
+    return resp.ok ? new Uint8Array(await resp.arrayBuffer()) : null
+  } catch {
+    return null
+  }
+}

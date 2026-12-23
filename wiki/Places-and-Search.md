@@ -307,8 +307,8 @@ Click the round photo in the head band of the place inspector, or the photo in t
 By default a place's thumbnail is fetched automatically (from Google or Wikimedia when the place was imported or matched, otherwise it shows a category icon). The picture is changed in the place editor, under **Pick a picture** (open the place and click **Edit**). It is a grid of tiles:
 
 - **Upload image** takes a picture from your device. It is left out when you may not upload files to the trip. Accepted formats are JPG, PNG, GIF and WebP (HEIC is converted automatically), up to 20 MB. Once you have chosen a file, the tile shows it as a preview.
-- **Current picture** is the picture the place has now. Click it again to drop it.
-- **Images attached to the place**, from the place or one of its bookings (JPG, PNG, GIF or WebP), so a photo already on the trip can be reused without uploading it again.
+- **Current picture** is the picture the place has now. Click it again to drop it. A place has one picture: choosing another replaces it, so a photo you want to keep belongs in the place's **Files**, where it stays on offer.
+- **Images attached to the place**, from the place or one of its bookings (JPG, PNG, GIF or WebP), so a photo already on the trip can be reused without uploading it again. The one the place shows now is left out here, because it is the current picture.
 - **The pictures its sources know**, with their credit line, see [Place details while searching](#place-details-while-searching).
 - **Remove image**, beside the credit line, leaves the place without a picture.
 
