@@ -1,4 +1,4 @@
-// FE-TP-TRIPADDONS-001 to FE-TP-TRIPADDONS-006
+// FE-TP-TRIPADDONS-001 to FE-TP-TRIPADDONS-007
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { TripAddon } from '@trek/shared';
 import { http, HttpResponse } from 'msw';
@@ -199,5 +199,22 @@ describe('useTripPlanner — the trip’s own addons', () => {
 
     act(() => useTripAddonsStore.getState().publish(42, [addon('packing', true, true), addon('budget', false, true)]));
     expect(hydrateActiveTrip).toHaveBeenCalledWith(42);
+  });
+
+  it('FE-TP-TRIPADDONS-007: only pages that request a trip tab appear alongside enabled addons', async () => {
+    seedInstanceAddons([]);
+    tripHas([addon('budget', true, false)]);
+    usePluginStore.setState({
+      plugins: [
+        { id: 'dual', name: 'Dual', type: 'page', icon: null, tripPage: { position: 1 } },
+        { id: 'plain', name: 'Plain', type: 'page', icon: null },
+      ],
+    });
+
+    const { result } = await renderPlanner();
+
+    await waitFor(() => {
+      expect(tabIds(result)).toEqual(['plan', 'plugin:dual', 'transports', 'buchungen', 'finanzplan']);
+    });
   });
 });
