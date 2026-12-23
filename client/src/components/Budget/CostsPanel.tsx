@@ -17,7 +17,7 @@ import { COST_CATEGORY_LIST, catMeta } from './costsCategories'
 import {
   baseTotal as baseTotalOf, booked as bookedAmount, isUnfinished as isUnfinishedModel, lineOf as lineOfModel, memberShareOf,
   myPaidOf as myPaidOfModel, paymentAmount, paymentLineOf, settledShareOf,
-  type CostsSettlement as Settlement, type CostsSettlementResponse,
+  type CostsSettlement as Settlement, type CostsSettlementResponse, isPlainSplit,
 } from './costsModel'
 import { useCostsLedger } from './useCostsLedger'
 import { useCostsTableWrites } from './useCostsTableWrites'
@@ -294,7 +294,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
             ) : (
               <CostsTable items={filtered} base={base} canEdit={canEdit}
                 baseTotal={baseTotal} toBase={booked} currencyOf={curOf} fmt={v => fmt(v)} personName={personName}
-                solo={solo} onUpdate={updateFromTable} onAdd={addFromTable}
+                payerFollows={e => solo && isPlainSplit(e, [me])} onUpdate={updateFromTable} onAdd={addFromTable}
                 onOpen={e => { setEditing(e); setModalOpen(true) }} onDelete={deleteConfirm.askById} />
             )
           ) : dayGroups.length === 0 ? (

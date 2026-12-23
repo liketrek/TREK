@@ -34,6 +34,7 @@ let updateBudgetItem: ReturnType<typeof vi.fn>;
 let addToast: ReturnType<typeof vi.fn>;
 
 interface Options {
+  people?: typeof PEOPLE;
   editing?: BudgetItem | null;
   prefill?: ExpensePrefill;
   oneSaveAtATime?: boolean;
@@ -46,7 +47,7 @@ function setup(options: Options = {}) {
     useExpenseForm({
       tripId: 7,
       base: 'EUR',
-      people: PEOPLE,
+      people: options.people ?? PEOPLE,
       me: 1,
       editing: options.editing ?? null,
       prefill: options.prefill,
@@ -739,6 +740,14 @@ describe('useExpenseForm: someone who left the trip', () => {
   const lines = (...parts: number[][]) =>
     JSON.stringify({ items: parts.map((ids, i) => ({ name: `Line ${i}`, price: '30', parts: ids })) });
   const listed = (result: ReturnType<typeof setup>['result']) => result.current.formPeople.map((p) => p.username);
+
+  it('FE-BUDGET-EXPFORM-033: on a trip of one a table row without a total yet starts as paid, one with a total does not', () => {
+    const people = PEOPLE.slice(0, 1);
+    const row = dinner({ total_price: 0, payers: [], members: [], ticket_json: null });
+    expect(setup({ people, editing: row }).result.current.payerId).toBe(1);
+    expect(setup({ people, editing: { ...row, total_price: 9 } }).result.current.payerId).toBe(0);
+    expect(setup({ editing: row }).result.current.payerId).toBe(0);
+  });
 
   it('FE-BUDGET-EXPFORM-029: is listed after the members only on an expense that names them', () => {
     expect(listed(setup({ editing: dinner() }).result)).toEqual(['alice', 'bob', 'carol']);

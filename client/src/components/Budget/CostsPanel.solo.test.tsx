@@ -1,4 +1,4 @@
-// FE-COSTS-SOLO-001 to FE-COSTS-SOLO-009: a trip of one has nothing to split (#2689), only paid and still to pay (#3474)
+// FE-COSTS-SOLO-001 to FE-COSTS-SOLO-010: a trip of one has nothing to split (#2689), only paid and still to pay (#3474)
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -171,6 +171,14 @@ describe('CostsPanel on a trip of one (#2689)', () => {
     it('FE-COSTS-SOLO-009: an expense still to pay stays so when its total changes', async () => {
       const body = await typeTotal(museum({ payers: [] }), '40,00', '50');
       expect(body).toEqual({ total_price: 50 });
+    });
+
+    it('FE-COSTS-SOLO-010: a paid total split by amount or receipt opens the expense instead', async () => {
+      const mine = { user_id: 1, username: 'alice', amount: 40 };
+      const user = userEvent.setup();
+      mount([museum({ members: [mine] as unknown as BudgetItem['members'] })]);
+      await user.click(await screen.findByRole('button', { name: /^Total: 40,00/ }));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
     });
   });
 });

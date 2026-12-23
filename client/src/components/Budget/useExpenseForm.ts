@@ -126,14 +126,22 @@ export function useExpenseForm({
   // next". The single-payer choice stays the default path; multiPayer swaps in a
   // per-person amount editor. 0 represents "Nobody (planning entry)"; on an
   // existing expense a missing payer is a deliberate choice, so only a brand-new
-  // one defaults to me. A negative payer (the recipient of a refund, #2176) is a
+  // one defaults to me, and on a trip of one the row the table added without a total
+  // yet (#3474). A negative payer (the recipient of a refund, #2176) is a
   // real payer: filtering on > 0 here would silently drop them on save.
   const initialPayers = (editing?.payers || []).filter((p) => p.amount !== 0);
 
+  const [plainSplit] = useState(() =>
+    isPlainSplit(
+      editing,
+      people.map((p) => p.id)
+    )
+  );
   const [payerId, setPayerId] = useState<number>(() => {
     const existingPayer = initialPayers[0];
     if (existingPayer) return existingPayer.user_id;
-    return editing || unsplit ? 0 : me;
+    const startsPaid = !editing || (people.length === 1 && plainSplit && !editing.total_price);
+    return startsPaid && !totalsOnly ? me : 0;
   });
   const [multiPayer, setMultiPayer] = useState(() => initialPayers.length > 1);
   const [payerIds, setPayerIds] = useState<Set<number>>(() => new Set(initialPayers.map((p) => p.user_id)));
@@ -149,12 +157,6 @@ export function useExpenseForm({
   // Who paid and the split stay out of sight on a trip that keeps totals only
   // (#1714) and on a trip of one, which has nothing to split (#2689), unless the
   // expense being edited carries more than that, so nothing on it is hidden.
-  const [plainSplit] = useState(() =>
-    isPlainSplit(
-      editing,
-      people.map((p) => p.id)
-    )
-  );
   const showSplit = (!totalsOnly && people.length > 1) || !plainSplit;
   // A trip of one still says whether an expense is paid (#3474). It is stored as
   // the payer, you or nobody, so it reads the same once somebody joins the trip.
