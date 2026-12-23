@@ -168,7 +168,7 @@ A TREK image without PostgreSQL support cannot read this database at all. It wou
 
 ## After the Update
 
-The first time a user opens TREK on the desktop after an update, a notice headed **Update installed** opens on top of the app: three cards with the headline features of that release, a note from the maintainer, a **Release notes** link to the full notes on GitHub, and links for supporting the project. Every user sees it once per version. Closing it keeps it closed on that version, and the next update brings it back, a patch release included. The phone does not show it.
+The first time a user opens TREK on the desktop after an update, a notice headed **Update installed** opens on top of the app: three cards with the headline features of that release, a note from the maintainer, a **Release notes** link to the full notes on GitHub, and links for supporting the project. Every user sees it once per minor or major version. Closing it keeps it closed for the patch releases that follow, and the next minor or major update brings it back: closed on 5.3.0, it stays closed on 5.3.1 and returns with 5.4.0. The phone does not show it.
 
 The full notes for every version are also in the admin panel under the **GitHub** tab. See [Admin-GitHub-Releases](Admin-GitHub-Releases).
 
