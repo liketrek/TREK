@@ -92,8 +92,9 @@ function placementOf(track: Track, target: number, taken: ReadonlySet<number>): 
   const { points, at, covered } = track;
   const reached = covered.findIndex((value) => value >= target);
   if (reached <= 0) return null;
-  // The vertex nearest the share's end, before or after it.
-  const vertex = target - covered[reached - 1] < covered[reached] - target ? reached - 1 : reached;
+  // The vertex nearest the share's end, before or after it; the tour's end is no place for a new stop.
+  const nearer = target - covered[reached - 1] < covered[reached] - target ? reached - 1 : reached;
+  const vertex = nearer === covered.length - 1 ? reached - 1 : nearer;
   if (vertex === 0) return null;
   // The leg the spot lies in: from the last point at or before it.
   let leg = 0;

@@ -116,6 +116,15 @@ describe('autoStagedPoints', () => {
     expect(result.points.find((point) => point.id === 'turn')?.stageEnd).toBe(true);
   });
 
+  it('MDT-03-32: sets no stop on the end of the tour where the line ends in one long stretch', () => {
+    // Vertices up to 10 km, then one stretch of 40 km to the end, as a ferry or a sparse line draws it.
+    const line = [...northLine(10), [47 + 50 / KM_PER_DEGREE, 11]];
+    const result = autoStagedPoints(ends(50), line, { measure: 'distance', perStage: 20_000 }, newId);
+    if (result.kind !== 'staged') throw new Error(result.kind);
+    expect(stageEndsKm(result.points)).toEqual([10]);
+    expect(result.points[result.points.length - 1].id).toBe('end');
+  });
+
   it('MDT-03-09: gives stages that measure what was asked once the route runs through the new stops', () => {
     const line = northLine(50);
     const result = autoStagedPoints(ends(50), line, { measure: 'distance', perStage: 20_000 }, newId);
