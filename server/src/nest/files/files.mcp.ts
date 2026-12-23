@@ -18,8 +18,8 @@ import { contentTypeFor } from '../storage/content-type';
 import { AllowedFileTypesService } from './allowed-file-types.service';
 import { MAX_FILE_SIZE, isUploadTypeAllowed } from './files.constants';
 import { FilesService, FileContentError, FILE_CONTENT_MAX, attachesFile } from './files.service';
-import { idSchema, fileLinkRequestSchema, fileUpdateRequestSchema } from '@trek/shared';
-import type { FileLinkRequest, FileUpdateRequest } from '@trek/shared';
+import { idSchema, fileLinkRequestSchema, fileUnlinkQuerySchema, fileUpdateRequestSchema } from '@trek/shared';
+import type { FileLinkRequest, FileLinkTarget, FileUpdateRequest } from '@trek/shared';
 
 import { z } from 'zod';
 
@@ -302,17 +302,20 @@ export class FilesMcp {
   @Tool({
     name: 'unlink_trip_file',
     description:
-      'Remove one attachment between a file and a booking, place or day assignment. The file itself stays on the trip and its other attachments are untouched. Take linkId from list_trip_file_links, it is not the booking or place ID.',
+      'Remove one attachment between a file and a booking, place or day assignment. The file itself stays on the trip and its other attachments are untouched. Take linkId from list_trip_file_links, it is not the booking or place ID. When that link names more than one target, pass target so the others stay.',
     inputSchema: {
       tripId: idSchema,
       fileId: idSchema,
       linkId: idSchema.describe('Link ID from list_trip_file_links'),
+      target: fileUnlinkQuerySchema.shape.target.describe(
+        'The one target of the link to remove, such as place_id. Left out, the whole link goes with every target on it',
+      ),
     },
     annotations: TOOL_ANNOTATIONS_DELETE,
     access: { group: 'files', mode: 'write' },
   })
   async unlinkTripFile(
-    { tripId, fileId, linkId }: { tripId: number; fileId: number; linkId: number },
+    { tripId, fileId, linkId, target }: { tripId: number; fileId: number; linkId: number; target?: FileLinkTarget },
     ctx: McpContext,
   ) {
     if (!(await this.files.verifyTripAccess(tripId, ctx.userId))) return noAccess();
@@ -323,7 +326,7 @@ export class FilesMcp {
     const file = await this.files.getFileById(fileId, tripId);
     if (!file) return errorResult('File not found.');
     if (!(await this.reachable(tripId, file))) return errorResult(addonOffMessage(ADDON_IDS.DOCUMENTS));
-    await this.files.unlinkFile(fileId, linkId, await this.guards.tripWriter(tripId, ctx.userId));
+    await this.files.unlinkFile(fileId, linkId, await this.guards.tripWriter(tripId, ctx.userId), target);
     return ok({ success: true });
   }
 

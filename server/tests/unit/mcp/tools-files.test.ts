@@ -970,6 +970,27 @@ describe('Tool: unlink_trip_file', () => {
     expect(left[0].place_id).toBe(place.id);
   });
 
+  it('takes only the named target off a link that names two', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const reservation = await makeReservation(orm, trip.id);
+    const place = await makePlace(orm, trip.id);
+    const file = await insertFile(trip.id);
+    await linkFile(orm, file.id, { reservation: reservation.id, place: place.id });
+    const linkId = (await linkRows(file.id))[0].id;
+
+    await withHarness(user.id, async (h) => {
+      const data = parseToolResult(
+        await h.client.callTool({
+          name: 'unlink_trip_file',
+          arguments: { tripId: trip.id, fileId: file.id, linkId, target: 'place_id' },
+        }),
+      ) as any;
+      expect(data.success).toBe(true);
+    });
+    expect(await linkRows(file.id)).toMatchObject([{ id: linkId, place_id: null, reservation_id: reservation.id }]);
+  });
+
   it('refuses a file id from another trip, so a foreign link survives', async () => {
     const { user } = await makeUser(orm);
     const trip = await makeTrip(orm, user.id);

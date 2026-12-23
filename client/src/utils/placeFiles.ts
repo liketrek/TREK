@@ -9,8 +9,10 @@ export function isOwnPlaceFile(file: TripFile, placeId: number, assignmentIds: n
 
 /**
  * Whether anything besides the place holds the file too: a booking, another
- * place or stop, a note, or an expense it is the receipt of. Such a file comes
- * off the place and stays; one only this place has goes to the trash.
+ * place or stop, a note, a chat message, or an expense it is the receipt of. Such
+ * a file comes off the place and stays; one only this place has goes to the trash.
+ * The file names its expenses itself, so this holds while the budget is not there
+ * (Costs off, a failed load); the budget knows a receipt added since the files loaded.
  */
 export function isHeldElsewhere(
   file: TripFile,
@@ -22,10 +24,12 @@ export function isHeldElsewhere(
     (ids || []).some(id => id != null && !own.includes(id))
   return file.reservation_id != null
     || file.note_id != null
+    || file.message_id != null
     || (file.place_id != null && String(file.place_id) !== String(placeId))
     || others(file.linked_reservation_ids, [])
     || others(file.linked_place_ids, [placeId])
     || others(file.linked_assignment_ids, assignmentIds)
+    || others(file.linked_budget_item_ids, [])
     || budgetItems.some(item => (item.receipts || []).some(receipt => receipt.id === file.id))
 }
 

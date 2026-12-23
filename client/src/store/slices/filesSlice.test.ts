@@ -26,8 +26,8 @@ describe('filesSlice.unlinkFileFromReservation', () => {
         calls.push('GET links');
         return HttpResponse.json(links === undefined ? {} : { links });
       }),
-      http.delete(`/api/trips/1/files/${fileId}/link/:linkId`, ({ params }) => {
-        calls.push(`DELETE link ${String(params.linkId)}`);
+      http.delete(`/api/trips/1/files/${fileId}/link/:linkId`, ({ params, request }) => {
+        calls.push(`DELETE link ${String(params.linkId)} ${new URL(request.url).searchParams.get('target')}`);
         return HttpResponse.json({ success: true });
       }),
     );
@@ -53,7 +53,7 @@ describe('filesSlice.unlinkFileFromReservation', () => {
     await useTripStore.getState().unlinkFileFromReservation(1, file, 9);
 
     // Only the link row of this booking goes; the other booking keeps its link.
-    expect(calls).toEqual(['PUT {"reservation_id":null}', 'GET links', 'DELETE link 3']);
+    expect(calls).toEqual(['PUT {"reservation_id":null}', 'GET links', 'DELETE link 3 reservation_id']);
     expect(reloads).toBe(1);
     expect(useTripStore.getState().files.map(f => f.id)).toEqual([99]);
   });
@@ -64,7 +64,7 @@ describe('filesSlice.unlinkFileFromReservation', () => {
 
     await useTripStore.getState().unlinkFileFromReservation(1, file, 9);
 
-    expect(calls).toEqual(['GET links', 'DELETE link 5']);
+    expect(calls).toEqual(['GET links', 'DELETE link 5 reservation_id']);
     expect(reloads).toBe(1);
   });
 

@@ -835,6 +835,71 @@ describe('createFileLink / deleteFileLink / getFileLinks', () => {
     await svc.deleteFileLink(link.id, file.id);
     expect(await svc.getFileLinks(file.id)).toHaveLength(0);
   });
+
+  /** One row that ties the file to a place, a booking, a stop and an expense, as adopting a receipt leaves it. */
+  async function sharedLink() {
+    const { user, trip } = seedTrip();
+    const place = createPlace(testDb, trip.id);
+    const reservation = createReservation(testDb, trip.id);
+    const stop = createDayAssignment(testDb, createDay(testDb, trip.id).id, place.id);
+    const expense = await insertBudgetItem(trip.id, 'Museum');
+    const file = await makeFile(trip.id, user.id);
+    const targets = {
+      place_id: place.id,
+      reservation_id: reservation.id,
+      assignment_id: stop.id,
+      budget_item_id: expense,
+    };
+    const [link] = await svc.createFileLink(file.id, targets);
+    return { user, trip, file, link, targets };
+  }
+
+  it('FILE-SVC-073: a named target comes off a shared link row alone, the row goes with the last one', async () => {
+    const { user, trip, file, link, targets } = await sharedLink();
+    const other = await makeFile(trip.id, user.id);
+    await svc.deleteFileLink(link.id, other.id, 'place_id'); // wrong file, nothing changes
+    expect(await svc.getFileLinks(file.id)).toMatchObject([targets]);
+
+    const left: Record<string, number | null> = { ...targets };
+    for (const target of ['place_id', 'reservation_id', 'assignment_id'] as const) {
+      await svc.deleteFileLink(link.id, file.id, target);
+      left[target] = null;
+      expect(await svc.getFileLinks(file.id)).toMatchObject([{ id: link.id, ...left }]);
+    }
+    // A target the row no longer has leaves the receipt alone.
+    await svc.deleteFileLink(link.id, file.id, 'place_id');
+    expect(await svc.getFileLinks(file.id)).toHaveLength(1);
+    await svc.deleteFileLink(link.id, file.id, 'budget_item_id');
+    expect(await svc.getFileLinks(file.id)).toEqual([]);
+  });
+
+  it('FILE-SVC-074: without a target the whole link row still goes', async () => {
+    const { file, link } = await sharedLink();
+    await svc.deleteFileLink(link.id, file.id);
+    expect(await svc.getFileLinks(file.id)).toEqual([]);
+  });
+
+  it('FILE-SVC-075: clearing the expense on the file keeps the place on a shared row and drops a pure receipt row', async () => {
+    const { trip, file, targets } = await sharedLink();
+    await svc.createFileLink(file.id, { budget_item_id: await insertBudgetItem(trip.id, 'Audio guide') });
+    await svc.updateFile(file.id, (await svc.getFileById(file.id, trip.id))!, { budget_item_id: null });
+    expect(await svc.getFileLinks(file.id)).toMatchObject([{ ...targets, budget_item_id: null }]);
+  });
+
+  it('FILE-SVC-076: an edited, starred or restored file names everything it is linked to', async () => {
+    const { trip, file, targets } = await sharedLink();
+    const linked = {
+      linked_place_ids: [targets.place_id],
+      linked_reservation_ids: [targets.reservation_id],
+      linked_assignment_ids: [targets.assignment_id],
+      linked_budget_item_ids: [targets.budget_item_id],
+    };
+    const row = (await svc.getFileById(file.id, trip.id))!;
+    expect(await svc.updateFile(file.id, row, { description: 'Gate B' })).toMatchObject(linked);
+    expect(await svc.toggleStarred(file.id, 0)).toMatchObject(linked);
+    await svc.softDeleteFile(file.id);
+    expect(await svc.restoreFile(file.id)).toMatchObject(linked);
+  });
 });
 
 // ── Plan 3e Task 1 — full-key parity on the fully-seeded read models ──────────

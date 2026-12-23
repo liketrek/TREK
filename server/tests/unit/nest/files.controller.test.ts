@@ -127,7 +127,10 @@ describe('FilesController (parity with the legacy /api/trips/:tripId/files route
     const off = { error: 'Documents addon is not enabled' };
     expect(await rejected(fc(svc, addonsOff).update(user, trip, '5', '9', {}))).toEqual({ status: 404, body: off });
     expect(await rejected(fc(svc, addonsOff).link(user, trip, '5', '9', {}))).toEqual({ status: 404, body: off });
-    expect(await rejected(fc(svc, addonsOff).unlink(user, trip, '5', '9', '3'))).toEqual({ status: 404, body: off });
+    expect(await rejected(fc(svc, addonsOff).unlink(user, trip, '5', '9', '3', {}))).toEqual({
+      status: 404,
+      body: off,
+    });
     expect(await rejected(fc(svc, addonsOff).links(user, trip, '5', '9'))).toEqual({ status: 404, body: off });
     expect(svc.updateFile).not.toHaveBeenCalled();
     expect(svc.unlinkFile).not.toHaveBeenCalled();
@@ -458,9 +461,9 @@ describe('FilesController (parity with the legacy /api/trips/:tripId/files route
           unlinkFile,
           restWriter: vi.fn().mockReturnValue(writer),
         } as Partial<FilesService>),
-      ).unlink(user, trip, '5', '9', '3', 'sock'),
+      ).unlink(user, trip, '5', '9', '3', { target: 'place_id' }, 'sock'),
     ).toEqual({ success: true });
-    expect(unlinkFile).toHaveBeenCalledWith('9', '3', writer);
+    expect(unlinkFile).toHaveBeenCalledWith('9', '3', writer, 'place_id');
     const s = fsvc({
       getFileById: vi.fn().mockReturnValue({ id: 9 }),
       getFileLinks: vi.fn().mockReturnValue([{ id: 1 }]),
@@ -476,7 +479,7 @@ describe('FilesController (parity with the legacy /api/trips/:tripId/files route
         getFileLinks: vi.fn(),
       } as Partial<FilesService>);
     const unlinkSvc = foreign();
-    expect(await rejected(fc(unlinkSvc).unlink(user, trip, '5', '9', '3'))).toEqual({
+    expect(await rejected(fc(unlinkSvc).unlink(user, trip, '5', '9', '3', {}))).toEqual({
       status: 404,
       body: { error: 'File not found' },
     });

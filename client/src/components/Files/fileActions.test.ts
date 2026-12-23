@@ -100,8 +100,8 @@ describe('running a link toggle', () => {
     await runFileLinkRecordStep(1, 9, 'place_id', 5, 'removeLink', PHONE_FILE_LINK_RULES);
     await runFileLinkRecordStep(1, 9, 'reservation_id', 7, 'removeLink', PHONE_FILE_LINK_RULES);
     expect(filesApi.getLinks).toHaveBeenCalledWith(1, 9);
-    expect(filesApi.removeLink).toHaveBeenNthCalledWith(1, 1, 9, 50);
-    expect(filesApi.removeLink).toHaveBeenNthCalledWith(2, 1, 9, 70);
+    expect(filesApi.removeLink).toHaveBeenNthCalledWith(1, 1, 9, 50, 'place_id');
+    expect(filesApi.removeLink).toHaveBeenNthCalledWith(2, 1, 9, 70, 'reservation_id');
   });
 
   it('FE-FILES-ACTIONS-009: no matching record or no links array removes nothing', async () => {
@@ -115,7 +115,7 @@ describe('running a link toggle', () => {
     await runFileLinkRecordStep(1, 9, 'place_id', 5, 'removeLink');
     await runFileLinkRecordStep(1, 9, 'reservation_id', 7, 'removeLink');
     expect(filesApi.removeLink).toHaveBeenCalledTimes(1);
-    expect(filesApi.removeLink).toHaveBeenCalledWith(1, 9, 70);
+    expect(filesApi.removeLink).toHaveBeenCalledWith(1, 9, 70, 'reservation_id');
   });
 
   it('FE-FILES-ACTIONS-010: toggleFileLink writes the column or the record, and rethrows', async () => {
@@ -134,7 +134,7 @@ describe('running a link toggle', () => {
       5,
       PHONE_FILE_LINK_RULES
     );
-    expect(filesApi.removeLink).toHaveBeenCalledWith(1, 9, 50);
+    expect(filesApi.removeLink).toHaveBeenCalledWith(1, 9, 50, 'place_id');
 
     vi.mocked(filesApi.update).mockRejectedValue(new Error('nope'));
     await expect(toggleFileLink(1, buildTripFile({ id: 9, reservation_id: 7 }), 'reservation_id', 7)).rejects.toThrow(

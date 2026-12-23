@@ -30,7 +30,7 @@ import { TripAccessService } from '../trip-membership/trip-access.service';
 import { EntityManager } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
-import type { TrekWsPayload, TrekWsTripEventName } from '@trek/shared';
+import type { FileLinkTarget, TrekWsPayload, TrekWsTripEventName } from '@trek/shared';
 
 import { randomUUID } from 'crypto';
 import type { Request } from 'express';
@@ -436,7 +436,7 @@ export class FilesService {
     });
 
     const created = await this.tripFilesRepo.findByIdWithJoins(newId);
-    return formatFile(created!);
+    return this.withLinks(created!);
   }
 
   /**
@@ -510,13 +510,13 @@ export class FilesService {
         if (budgetItemId) {
           await this.fileLinksRepo.insertIgnore({ file_id: idNum, budget_item_id: budgetItemId });
         } else {
-          await this.fileLinksRepo.clearBudgetLink(idNum);
+          await this.dropTarget('budget_item_id', idNum);
         }
       }
     });
 
     const updated = await this.tripFilesRepo.findByIdWithJoins(idNum);
-    return formatFile(updated!);
+    return this.withLinks(updated!);
   }
 
   async toggleStarred(id: string | number, currentStarred: number | undefined) {
@@ -525,7 +525,7 @@ export class FilesService {
     await this.tripFilesRepo.setStarred(idNum, newStarred);
 
     const updated = await this.tripFilesRepo.findByIdWithJoins(idNum);
-    return formatFile(updated!);
+    return this.withLinks(updated!);
   }
 
   async softDeleteFile(id: string | number) {
@@ -536,7 +536,7 @@ export class FilesService {
     const idNum = toRowId(id) ?? -1;
     await this.tripFilesRepo.restore(idNum);
     const restored = await this.tripFilesRepo.findByIdWithJoins(idNum);
-    return formatFile(restored!);
+    return this.withLinks(restored!);
   }
 
   /**
@@ -593,8 +593,21 @@ export class FilesService {
     return await this.fileLinksRepo.listForFile(idNum);
   }
 
-  async deleteFileLink(linkId: string | number, fileId: string | number) {
-    await this.fileLinksRepo.deleteById(toRowId(linkId) ?? -1, toRowId(fileId) ?? -1);
+  /** Without `target` the whole link row goes; with one only that target, and the row once nothing is left on it. */
+  async deleteFileLink(linkId: string | number, fileId: string | number, target?: FileLinkTarget) {
+    const link = toRowId(linkId) ?? -1;
+    const file = toRowId(fileId) ?? -1;
+    if (!target) return await this.fileLinksRepo.deleteById(link, file);
+    await this.uow.transactional(() => this.dropTarget(target, file, link));
+  }
+
+  /**
+   * Takes one target off the file's link rows, or off the one named by `linkId`. A row
+   * can tie the file to a place and an expense at once, and the other one stays.
+   */
+  private async dropTarget(target: FileLinkTarget, fileId: number, linkId?: number): Promise<void> {
+    await this.fileLinksRepo.deleteLinksOnlyTo(target, fileId, linkId);
+    await this.fileLinksRepo.clearTarget(target, fileId, linkId);
   }
 
   async getFileLinks(fileId: string | number) {
@@ -623,8 +636,13 @@ export class FilesService {
   }
 
   /** Removes one attachment of a file; the file stays, and every tab gets it with the links it has left. */
-  async unlinkFile(fileId: string | number, linkId: string | number, writer: TripWriter): Promise<void> {
-    await this.deleteFileLink(linkId, fileId);
+  async unlinkFile(
+    fileId: string | number,
+    linkId: string | number,
+    writer: TripWriter,
+    target?: FileLinkTarget,
+  ): Promise<void> {
+    await this.deleteFileLink(linkId, fileId, target);
     await this.announceLinks(fileId, writer);
   }
 
@@ -632,7 +650,10 @@ export class FilesService {
     const idNum = toRowId(fileId) ?? -1;
     const row = await this.tripFilesRepo.findByIdWithJoins(idNum);
     if (!row) return;
-    const file = withLinkedIds(row, await this.fileLinksRepo.listForFiles([idNum]));
-    writer.events.emit('file:updated', { file });
+    writer.events.emit('file:updated', { file: await this.withLinks(row) });
+  }
+
+  private async withLinks(row: TripFileJoinRow) {
+    return withLinkedIds(row, await this.fileLinksRepo.listForFiles([row.id]));
   }
 }

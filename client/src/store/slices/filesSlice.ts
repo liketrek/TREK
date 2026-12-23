@@ -66,7 +66,7 @@ export const createFilesSlice = (set: SetState, get: GetState): FilesSlice => ({
       // A link row is named by its own id, which only the server can look up. Offline
       // that is needed only when the list says the file has one for this booking.
       if ((file.linked_reservation_ids || []).includes(reservationId) || !isEffectivelyOffline()) {
-        await fileRepo.removeLinkTo(tripId, file.id, l => l.reservation_id === reservationId)
+        await fileRepo.removeLinkTo(tripId, file.id, 'reservation_id', l => l.reservation_id === reservationId)
       }
     } catch (err: unknown) {
       throw new Error(getApiErrorMessage(err, 'Error unlinking file'))
@@ -79,10 +79,10 @@ export const createFilesSlice = (set: SetState, get: GetState): FilesSlice => ({
     try {
       if (Number(file.place_id) === placeId) await fileRepo.update(tripId, file.id, { place_id: null })
       if ((file.linked_place_ids || []).includes(placeId)) {
-        await fileRepo.removeLinkTo(tripId, file.id, l => l.place_id === placeId)
+        await fileRepo.removeLinkTo(tripId, file.id, 'place_id', l => l.place_id === placeId)
       }
       for (const stopId of assignmentIds.filter(id => (file.linked_assignment_ids || []).includes(id))) {
-        await fileRepo.removeLinkTo(tripId, file.id, l => l.assignment_id === stopId)
+        await fileRepo.removeLinkTo(tripId, file.id, 'assignment_id', l => l.assignment_id === stopId)
       }
     } finally {
       await get().loadFiles(tripId)

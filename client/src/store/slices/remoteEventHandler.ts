@@ -84,7 +84,9 @@ function positionsOf(payload: Record<string, unknown>): { id: number; day_plan_p
 }
 
 const putTripFile: DexieWriter = async payload => {
-  await offlineDb.tripFiles.put(payload.file as TripFile)
+  const file = payload.file as TripFile
+  // Not every sender names the file's further links, so the known ones stay.
+  await offlineDb.tripFiles.put({ ...(await offlineDb.tripFiles.get(file.id)), ...file })
 }
 
 /** The key of the day whose plan holds the assignment, if this tab has it. */
@@ -676,7 +678,7 @@ export const STATE_APPLIERS: Partial<Record<TrekWsTripEventName, StateApplier>> 
     return { files: [payload.file as TripFile, ...state.files] }
   },
   'file:updated': (payload, state) => ({
-    files: state.files.map(f => f.id === (payload.file as TripFile).id ? payload.file as TripFile : f),
+    files: state.files.map(f => f.id === (payload.file as TripFile).id ? { ...f, ...(payload.file as TripFile) } : f),
   }),
   'file:deleted': (payload, state) => ({
     files: state.files.filter(f => f.id !== payload.fileId),

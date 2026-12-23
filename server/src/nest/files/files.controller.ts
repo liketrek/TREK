@@ -17,7 +17,7 @@ import { Trip } from '../permissions/trip.decorator';
 import { StorageService } from '../storage/storage.service';
 import { AllowedFileTypesService } from './allowed-file-types.service';
 import { MAX_FILE_SIZE, BLOCKED_EXTENSIONS, isUploadTypeAllowed, isVideoExtension } from './files.constants';
-import { FileUploadDto, FileUpdateDto, FileLinkDto } from './files.dto';
+import { FileUploadDto, FileUpdateDto, FileLinkDto, FileUnlinkQueryDto } from './files.dto';
 import { FilesService, attachesFile } from './files.service';
 import {
   Body,
@@ -439,6 +439,7 @@ export class FilesController {
     @Param('tripId') tripId: string,
     @Param('id') id: string,
     @Param('linkId') linkId: string,
+    @Query() query: FileUnlinkQueryDto,
     @Headers('x-socket-id') socketId?: string,
   ) {
     if (!(await this.files.can('file_edit', trip, user))) {
@@ -452,7 +453,7 @@ export class FilesController {
       throw new HttpException({ error: 'File not found' }, 404);
     }
     await this.assertReachable(trip, file);
-    await this.files.unlinkFile(id, linkId, this.files.restWriter(tripId, user, socketId));
+    await this.files.unlinkFile(id, linkId, this.files.restWriter(tripId, user, socketId), query.target);
     return { success: true };
   }
 

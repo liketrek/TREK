@@ -81,13 +81,16 @@ describe('removing a file from a place (#3480)', () => {
     expect(isOwnPlaceFile(file({ reservation_id: 90 }), 7)).toBe(false)
   })
 
-  it('FE-UTIL-PLACEFILES-010: a booking, another place or stop, a note or an expense holds a file too', () => {
+  it('FE-UTIL-PLACEFILES-010: a booking, another place or stop, a note, a message or an expense holds a file too', () => {
     const held = (over: Partial<TripFile>, budget: BudgetItem[] = []) =>
       isHeldElsewhere(file({ id: 1, place_id: 7, ...over }), 7, [11], budget)
     expect(held({})).toBe(false)
     expect(held({ linked_place_ids: [7], linked_assignment_ids: [11, null], linked_reservation_ids: [] })).toBe(false)
     expect(held({ reservation_id: 90 })).toBe(true)
     expect(held({ note_id: 3 })).toBe(true)
+    expect(held({ message_id: 4 })).toBe(true)
+    expect(held({ linked_budget_item_ids: [5] })).toBe(true)
+    expect(held({ linked_budget_item_ids: [] })).toBe(false)
     expect(held({ place_id: 8, linked_place_ids: [7] })).toBe(true)
     expect(held({ linked_reservation_ids: [90] })).toBe(true)
     expect(held({ linked_place_ids: [8] })).toBe(true)

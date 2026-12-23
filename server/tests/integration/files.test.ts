@@ -410,6 +410,30 @@ describe('File links', () => {
       .set('Cookie', authCookie(user.id));
     expect(unlink.status).toBe(200);
   });
+
+  it('FILE-020b — unlinking with a target keeps what else the link names, and refuses an unknown target', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const resv = await makeReservation(orm, trip.id, { title: 'My Flight', type: 'flight' });
+    const place = await makePlace(orm, trip.id);
+    const upload = await uploadFile(trip.id, user.id, FIXTURE_PDF);
+    const base = `/api/trips/${trip.id}/files/${upload.body.file.id}`;
+    const link = await request(app)
+      .post(`${base}/link`)
+      .set('Cookie', authCookie(user.id))
+      .send({ reservation_id: resv.id, place_id: place.id });
+    const linkId = link.body.links[0].id;
+    const unlink = (target: string) =>
+      request(app).delete(`${base}/link/${linkId}`).query({ target }).set('Cookie', authCookie(user.id));
+
+    expect((await unlink('file_id')).status).toBe(400);
+    const done = await unlink('place_id');
+    expect(done.status).toBe(200);
+    expect(done.body).toEqual({ success: true });
+
+    const links = await request(app).get(`${base}/links`).set('Cookie', authCookie(user.id));
+    expect(links.body.links).toMatchObject([{ id: linkId, reservation_id: resv.id, place_id: null }]);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

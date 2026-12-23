@@ -92,7 +92,7 @@ export async function runFileLinkRecordStep(
     );
     return;
   }
-  await fileRepo.removeLinkTo(tripId, fileId, (l: FileLinkRecord) =>
+  await fileRepo.removeLinkTo(tripId, fileId, field, (l: FileLinkRecord) =>
     rules.matchRecordsByNumber ? Number(l[field]) === targetId : l[field] === targetId
   );
 }

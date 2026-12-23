@@ -1,4 +1,4 @@
-// FE-PLANNER-PLFILEREM-001 to FE-PLANNER-PLFILEREM-007: removing a file from a place (#3480)
+// FE-PLANNER-PLFILEREM-001 to FE-PLANNER-PLFILEREM-009: removing a file from a place (#3480)
 import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
@@ -59,8 +59,8 @@ beforeEach(() => {
         ],
       })
     ),
-    http.delete('/api/trips/1/files/:id/link/:linkId', ({ params }) => {
-      calls.push(`unlink ${params.id} ${params.linkId}`);
+    http.delete('/api/trips/1/files/:id/link/:linkId', ({ params, request }) => {
+      calls.push(`unlink ${params.id} ${params.linkId} ${new URL(request.url).searchParams.get('target')}`);
       return HttpResponse.json({ success: true });
     }),
     http.get('/api/trips/1/files', () => HttpResponse.json({ files: [own] }))
@@ -83,14 +83,14 @@ describe('usePlaceFileRemoval', () => {
     const removal = removalOf(shared);
     expect(removal).toMatchObject({ kind: 'unlink', label: 'Remove link' });
     await act(() => removal?.run());
-    expect(calls).toEqual(['put 8 {"place_id":null}', 'unlink 8 21']);
+    expect(calls).toEqual(['put 8 {"place_id":null}', 'unlink 8 21 place_id']);
     expect(useTripStore.getState().files.map((f) => f.id)).toEqual([7]);
   });
 
   it('FE-PLANNER-PLFILEREM-003: a file pinned to the stop comes off the stop', async () => {
     const removal = removalOf(pinned);
     await act(() => removal?.run());
-    expect(calls).toEqual(['unlink 9 22']);
+    expect(calls).toEqual(['unlink 9 22 assignment_id']);
   });
 
   it('FE-PLANNER-PLFILEREM-004: the file of a booking on the place offers nothing here, nor does a card without a place', () => {
@@ -110,6 +110,19 @@ describe('usePlaceFileRemoval', () => {
     const removal = removalOf(shared);
     await act(() => removal?.run());
     expect(toast.error).toHaveBeenCalledWith('Failed to save');
+  });
+
+  it('FE-PLANNER-PLFILEREM-008: a file a booking holds stays one after another member starred it', () => {
+    const { linked_place_ids: _places, linked_reservation_ids: _bookings, ...starred } = { ...shared, starred: 1 };
+    act(() => useTripStore.getState().handleRemoteEvent({ type: 'file:updated', file: starred }));
+    const file = useTripStore.getState().files.find((f) => f.id === 8);
+    expect(file?.starred).toBe(1);
+    expect(file && removalOf(file)).toMatchObject({ kind: 'unlink' });
+  });
+
+  it('FE-PLANNER-PLFILEREM-009: an expense receipt only comes off the place while the budget is not loaded', () => {
+    seedStore(useTripStore, { budgetItems: [] });
+    expect(removalOf({ ...own, linked_budget_item_ids: [3] })).toMatchObject({ kind: 'unlink' });
   });
 });
 
