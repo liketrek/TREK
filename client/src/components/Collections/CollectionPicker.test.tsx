@@ -438,7 +438,7 @@ describe('CollectionPicker with All places', () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
     render(
-      <DialogShell onClose={onClose} labelledBy="dialog-title">
+      <DialogShell header={null} onClose={onClose} labelledBy="dialog-title">
         <h2 id="dialog-title">Add place</h2>
         <Harness onSelect={vi.fn()} />
       </DialogShell>,

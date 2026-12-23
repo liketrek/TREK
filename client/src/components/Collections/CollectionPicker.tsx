@@ -111,7 +111,7 @@ function FilterDropdown({ label, current, options, onSelect, lead }: {
       </button>
       {open && box && createPortal(
         <div ref={menuRef} id={listId} role="listbox" aria-label={label} onKeyDown={list.onListKey} className="fixed flex flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-edge-faint bg-surface-card p-1 shadow-dropdown"
-          style={{ zIndex: 'var(--z-toast)', top: box.top, bottom: box.bottom, left: box.left, width: box.width, maxHeight: Math.min(LIST_HEIGHT, box.maxHeight) }}>
+          style={{ ...box, zIndex: 'var(--z-toast)', maxHeight: Math.min(LIST_HEIGHT, box.maxHeight) }}>
           {options.map(o => (
             <button key={o.key} type="button" role="option" aria-selected={o.key === current} onClick={() => { list.close(); onSelect(o.key) }}
               className={`flex items-center gap-2 rounded-[8px] px-2 py-1.5 text-start outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--text-primary)] ${o.key === current ? 'bg-surface-tertiary font-semibold text-content' : 'text-content-secondary'}`}
