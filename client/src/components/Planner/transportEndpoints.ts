@@ -528,6 +528,19 @@ function legSchedule(w: LegEnds, next: LegEnds, orig: TransportLegMeta | undefin
   };
 }
 
+/** How far outside the trip a booking may still be dated: an overnight landing, across the date line at most. */
+const MAX_DAYS_OUTSIDE = 2;
+
+/** Days between a date and the trip's dated days: negative before the first, positive after the last. */
+function daysOutsideTrip(days: Day[], date: string | null | undefined): number {
+  const dated = days.flatMap((d) => (d.date ? [d.date] : [])).sort((a, b) => a.localeCompare(b));
+  if (!date || dated.length === 0) return 0;
+  const first = dated[0];
+  const last = dated[dated.length - 1];
+  const edge = date < first ? first : date > last ? last : date;
+  return Math.round((Date.parse(date) - Date.parse(edge)) / 86_400_000);
+}
+
 /** The request body the form saves as. */
 export function buildTransportPayload(
   draft: TransportDraft,
@@ -550,14 +563,24 @@ export function buildTransportPayload(
   // A date the trip has no day for (a red-eye landing after the last day, a flight
   // leaving before the first) cannot be picked here: the booking sits on the nearest
   // day instead. While an end still sits on that day, it keeps its own date, otherwise
-  // a plain re-save moved the landing before the takeoff (#3445).
+  // a plain re-save moved the landing before the takeoff (#3445). Only a date right beside
+  // the trip is such an end: one further out was left behind when the trip moved, and the
+  // day the form shows wins. Both ends go together, or one could pass the other.
   const source = reservation ?? opts.prefill;
   const keptDate = (
     savedDate: string | null | undefined,
+    otherEnd: string | null | undefined,
     savedDayId: number | string | null | undefined,
     pickedDayId: string | number | null | undefined
   ): string | null => {
     if (!savedDate || days.some((d) => d.date === savedDate)) return null;
+    const outside = daysOutsideTrip(days, savedDate);
+    const otherOutside = daysOutsideTrip(days, otherEnd);
+    const furthest =
+      Math.sign(outside) === Math.sign(otherOutside)
+        ? Math.max(Math.abs(outside), Math.abs(otherOutside))
+        : Math.abs(outside);
+    if (furthest > MAX_DAYS_OUTSIDE) return null;
     const picked = pickedDayId ? Number(pickedDayId) : null;
     const nearest = resolveDayId(days, savedDate);
     const seededOn = [savedDayId ? Number(savedDayId) : null, nearest === '' ? null : Number(nearest)];
@@ -566,12 +589,16 @@ export function buildTransportPayload(
   const sourceEnd = (role: 'from' | 'to') => source?.endpoints?.find((e) => e.role === role);
   const savedDepDate = splitReservationDateTime(source?.reservation_time).date;
   const savedArrDate = splitReservationDateTime(source?.reservation_end_time).date;
-  const keptDepDate = (dayId: string | number | null | undefined) => keptDate(savedDepDate, source?.day_id, dayId);
-  const keptArrDate = (dayId: string | number | null | undefined) => keptDate(savedArrDate, source?.end_day_id, dayId);
+  const endpointDepDate = sourceEnd('from')?.local_date ?? savedDepDate;
+  const endpointArrDate = sourceEnd('to')?.local_date ?? savedArrDate;
+  const keptDepDate = (dayId: string | number | null | undefined) =>
+    keptDate(savedDepDate, savedArrDate, source?.day_id, dayId);
+  const keptArrDate = (dayId: string | number | null | undefined) =>
+    keptDate(savedArrDate, savedDepDate, source?.end_day_id, dayId);
   const keptEndpointDate = (role: 'from' | 'to', dayId: string | number | null | undefined) =>
     role === 'from'
-      ? keptDate(sourceEnd('from')?.local_date ?? savedDepDate, source?.day_id, dayId)
-      : keptDate(sourceEnd('to')?.local_date ?? savedArrDate, source?.end_day_id, dayId);
+      ? keptDate(endpointDepDate, endpointArrDate, source?.day_id, dayId)
+      : keptDate(endpointArrDate, endpointDepDate, source?.end_day_id, dayId);
   // Flight route as an ordered list of airports (origin .. stops .. destination).
   const flightWps = form.type === 'flight' ? waypoints.filter((w) => w.airport) : [];
   // A flight without a single airport (one created over MCP with a day and times
