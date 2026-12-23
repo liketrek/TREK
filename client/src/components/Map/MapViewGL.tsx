@@ -243,7 +243,7 @@ function libraryPin(marker: any): PlacePin {
   }
 }
 
-/** A pin we place ourselves, in the map's render cadence. */
+/** A pin we place ourselves, in the map's render cadence; the map's handlers know it by the library's class. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function makePlacePin(map: any, layer: HTMLElement, el: HTMLElement, lng: number, lat: number): PlacePin {
   let position = { lng, lat }
@@ -251,7 +251,7 @@ function makePlacePin(map: any, layer: HTMLElement, el: HTMLElement, lng: number
   el.style.top = '0'
   el.style.left = '0'
   el.style.pointerEvents = 'auto'
-  el.style.willChange = 'transform'
+  el.classList.add('maplibregl-marker')
   layer.appendChild(el)
   const reposition = (): void => {
     // The map is gone the moment the style rebuilds or the component unmounts, and a
