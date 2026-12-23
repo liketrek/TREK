@@ -509,16 +509,16 @@ describe('prefetchTilesForTrip — repeat runs', () => {
   it('goes on with an area whose last run left tiles out', async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error('blip'));
     await prefetchTilesForTrip(1, places, tmpl);
-    expect((await offlineDb.syncMeta.get(1))!.tilesBbox).toBeNull();
+    expect((await offlineDb.syncMeta.get(1))?.tilesBbox).toBeNull();
 
     vi.mocked(fetch).mockClear();
     await prefetchTilesForTrip(1, places, tmpl);
     expect(vi.mocked(fetch)).toHaveBeenCalled();
-    expect((await offlineDb.syncMeta.get(1))!.tilesBbox).not.toBeNull();
+    expect((await offlineDb.syncMeta.get(1))?.tilesBbox).toHaveLength(4);
   });
 
   it('does not call an area stored that was cut short, had no service worker or lacks its basemap', async () => {
-    const bbox = async () => (await offlineDb.syncMeta.get(1))!.tilesBbox;
+    const bbox = async () => (await offlineDb.syncMeta.get(1))?.tilesBbox;
 
     vi.mocked(fetch).mockImplementationOnce(async () => {
       Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
@@ -551,15 +551,13 @@ describe('prefetchTilesForTrip — repeat runs', () => {
     vi.mocked(isIosDevice).mockReturnValue(true);
     expect(await runs('https://other.example.com/{z}/{x}/{y}.png')).toBe(true);
 
-    const { tilesKey: _key, tilesStoredAt: _at, ...older } = (await offlineDb.syncMeta.get(1))!;
-    await upsertSyncMeta(older);
+    await offlineDb.syncMeta.update(1, { tilesKey: undefined, tilesStoredAt: undefined });
     expect(await runs('https://other.example.com/{z}/{x}/{y}.png')).toBe(true);
   });
 
   it('looks after a stored area again after a week, before the caches drop its tiles', async () => {
     await prefetchTilesForTrip(1, places, tmpl);
-    const stored = (await offlineDb.syncMeta.get(1))!;
-    await upsertSyncMeta({ ...stored, tilesStoredAt: Date.now() - 8 * 24 * 60 * 60 * 1000 });
+    await offlineDb.syncMeta.update(1, { tilesStoredAt: Date.now() - 8 * 24 * 60 * 60 * 1000 });
 
     vi.mocked(fetch).mockClear();
     await prefetchTilesForTrip(1, places, tmpl);
@@ -573,6 +571,17 @@ describe('prefetchTilesForTrip — repeat runs', () => {
     await prefetchTilesForTrip(1, places, tmpl, true);
 
     expect(vi.mocked(fetch)).toHaveBeenCalled();
+  });
+
+  it('does not call an area stored whose tiles were cleared while it was downloading', async () => {
+    vi.stubGlobal('caches', { delete: vi.fn().mockResolvedValue(true) });
+    vi.mocked(prefetchVectorForPlaces).mockImplementationOnce(async () => {
+      await clearTileCache();
+      return { tiles: 3, template: null, complete: true };
+    });
+    await prefetchTilesForTrip(1, places, tmpl);
+    expect((await offlineDb.syncMeta.get(1))?.tilesBbox).toBeNull();
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
   it('clearTileCache resets the bboxes so the next sync refills the cache', async () => {

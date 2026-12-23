@@ -357,7 +357,7 @@ function isSettled(res: Response): boolean {
  *
  * Returns the number of tiles actually fetched — tiles already in the cache are
  * skipped without touching the network, and a request the browser refused is not
- * counted at all. `onMissed` is told when tiles are left for a later run.
+ * counted at all.
  */
 export async function prefetchTiles(
   bbox: TileBbox,
@@ -365,18 +365,29 @@ export async function prefetchTiles(
   minZoom = 0,
   maxZoom = 16,
   cartoKey?: string,
-  onMissed: () => void = () => {},
 ): Promise<number> {
-  const isCurrent = trackSyncSession()
+  return (await runPrefetch(bbox, tileUrlTemplate, { minZoom, maxZoom, cartoKey, isCurrent: trackSyncSession() })).fetched
+}
+
+/** `prefetchTiles`, also saying whether no tile was left for a later run. */
+async function runPrefetch(
+  bbox: TileBbox,
+  tileUrlTemplate: string,
+  { minZoom, maxZoom, cartoKey, isCurrent }: {
+    minZoom: number
+    maxZoom: number
+    cartoKey?: string
+    isCurrent: () => boolean
+  },
+): Promise<{ fetched: number; complete: boolean }> {
   // Without service workers no tile is ever kept, so none is missing either.
-  if (!('serviceWorker' in navigator)) return 0
+  if (!('serviceWorker' in navigator)) return { fetched: 0, complete: true }
   if (!navigator.onLine || !isCurrent() || !navigator.serviceWorker.controller) {
-    onMissed()
-    return 0
+    return { fetched: 0, complete: false }
   }
 
   const coords = enumerateTiles(bbox, minZoom, maxZoom)
-  if (coords.length === 0) return 0
+  if (coords.length === 0) return { fetched: 0, complete: true }
 
   const gl = fetchedAsGl(tileUrlTemplate)
   // Checking Cache Storage from here is far cheaper than letting the request
@@ -386,11 +397,15 @@ export async function prefetchTiles(
 
   let cursor = 0
   let fetched = 0
+  let complete = true
 
   async function worker(): Promise<void> {
     while (cursor < coords.length) {
       // Going offline or logging out mid-run abandons the rest of the queue.
-      if (!navigator.onLine || !isCurrent()) return onMissed()
+      if (!navigator.onLine || !isCurrent()) {
+        complete = false
+        return
+      }
 
       const [z, x, y] = coords[cursor++]
       const url = (gl ? buildGlTileUrl : buildTileUrl)(tileUrlTemplate, z, x, y, cartoKey)
@@ -402,9 +417,13 @@ export async function prefetchTiles(
       // refusal, a provider that is down, DNS) leaves nothing in the cache and
       // must not count towards the tally the caller logs as tiles cached: that
       // is what let a fully blocked prefetch still report success (#2180).
-      const res = await fetch(url, { mode: gl ? 'cors' : 'no-cors' }).catch(() => null)
-      if (res) fetched++
-      if (!res || !isSettled(res)) onMissed()
+      try {
+        const res = await fetch(url, { mode: gl ? 'cors' : 'no-cors' })
+        fetched++
+        if (!isSettled(res)) complete = false
+      } catch {
+        complete = false
+      }
     }
   }
 
@@ -412,7 +431,7 @@ export async function prefetchTiles(
     Array.from({ length: Math.min(TILE_CONCURRENCY, coords.length) }, worker),
   )
 
-  return fetched
+  return { fetched, complete }
 }
 
 const TRIM_KEY = 'trek_tile_trim_at'
@@ -463,12 +482,16 @@ export function scheduleTileCacheTrim(delayMs = 15_000): void {
   }, delayMs)
 }
 
+/** Goes up with every clear, so a download that was running then does not count its area as stored. */
+let cacheGeneration = 0
+
 /**
  * Drop the pre-downloaded map-tile cache. Called when the user turns off
  * "store map tiles offline" (#1135 ask 2) so the bulk tile storage — the real
  * "whole world map" concern — is reclaimed immediately.
  */
 export async function clearTileCache(): Promise<void> {
+  cacheGeneration++
   try {
     if (typeof caches !== 'undefined') {
       await caches.delete(TILE_CACHE)
@@ -547,7 +570,9 @@ export async function prefetchTilesForTrip(
   force = false,
   cartoKey?: string,
 ): Promise<void> {
-  const isCurrent = trackSyncSession()
+  const sameSession = trackSyncSession()
+  const generation = cacheGeneration
+  const isCurrent = () => sameSession() && generation === cacheGeneration
   if (!isCurrent()) return
   // Resolved rather than taken raw, so a keyless CARTO template pre-downloads the
   // basemap the map will actually draw instead of a few thousand watermarks.
@@ -575,14 +600,14 @@ export async function prefetchTilesForTrip(
   // Whatever the map is set to, the trip's region of the offline basemap goes
   // along: offline, a Mapbox map or one the device cannot serve switches to it
   // (components/Map/offlineBasemap.ts).
-  let complete = await prefetchOfflineBasemap(places, template, cancelled)
+  const basemapStored = await prefetchOfflineBasemap(places, template, cancelled)
   if (!isCurrent()) return
 
   if (isVectorStyle(template)) {
     const { tiles, complete: styleComplete } = OFFLINE_BASEMAPS.includes(template)
       ? { tiles: 0, complete: true }
       : await prefetchVectorForPlaces(places, template, cancelled)
-    await recordTiles(tripId, complete && styleComplete ? bbox : null, tilesKey, isCurrent)
+    await recordTiles(tripId, basemapStored && styleComplete ? bbox : null, tilesKey, isCurrent)
     if (tiles > 0) console.info(`[tilePrefetch] trip ${tripId}: cached ${tiles} vector tiles`)
     return
   }
@@ -609,14 +634,14 @@ export async function prefetchTilesForTrip(
   // Not for a host whose tiles may not be stored (OSM's tile usage policy), and
   // not inside the iOS app, whose WebView runs no service worker to serve them:
   // the offline basemap above stands in there.
-  const fetched = isOfflineForbiddenTemplate(template) || isNativeIos()
-    ? 0
-    : await prefetchTiles(bbox, template, 0, maxZoom, cartoKey, () => { complete = false })
+  const raster = isOfflineForbiddenTemplate(template) || isNativeIos()
+    ? { fetched: 0, complete: true }
+    : await runPrefetch(bbox, template, { minZoom: 0, maxZoom, cartoKey, isCurrent })
 
-  await recordTiles(tripId, complete ? bbox : null, tilesKey, isCurrent)
+  await recordTiles(tripId, basemapStored && raster.complete ? bbox : null, tilesKey, isCurrent)
 
-  if (fetched > 0) {
-    console.info(`[tilePrefetch] trip ${tripId}: cached ${fetched} tiles`)
+  if (raster.fetched > 0) {
+    console.info(`[tilePrefetch] trip ${tripId}: cached ${raster.fetched} tiles`)
   }
 }
 

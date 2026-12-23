@@ -126,6 +126,11 @@ let logoutInFlight: Promise<void> | null = null
 // The authSequence the offline download last started for, so a session runs it once.
 let syncedSequence = -1
 
+/** Whether this user was signed in before the server confirmed it. */
+function isSignedInAs(state: Pick<AuthState, 'isAuthenticated' | 'user'>, userId: number): boolean {
+  return state.isAuthenticated && state.user?.id === userId
+}
+
 /** `restored`: the session was already there when the app started, nobody signed in just now. */
 function syncTripsOnce(restored = false): void {
   if (syncedSequence === authSequence) return
@@ -368,7 +373,7 @@ export const useAuthStore = create<AuthState>()(
     try {
       const data = await authApi.me()
       if (seq !== authSequence) return // stale response — a login/register happened meanwhile
-      const restored = get().isAuthenticated && get().user?.id === data.user.id
+      const restored = isSignedInAs(get(), data.user.id)
       set({
         user: data.user,
         isAuthenticated: true,

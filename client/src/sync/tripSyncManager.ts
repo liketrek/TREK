@@ -367,9 +367,9 @@ export const tripSyncManager = {
   /**
    * Sync all cache-eligible trips.
    * Evicts stale and user-disabled trips. Caches file blobs + map tiles in the
-   * background. No-ops when offline. `skipRecent` leaves out the trips synced
-   * within the last hour, so app starts and reloads in a row do not download
-   * every trip again.
+   * background. No-ops when offline. `skipRecent` does not download the trips
+   * synced within the last hour again, so app starts in a row stay cheap; their
+   * files, tiles and places still go on where an earlier start was cut short.
    */
   async syncAll({ skipRecent = false }: { skipRecent?: boolean } = {}): Promise<SyncOutcome> {
     const skipped = skipReason()
@@ -382,7 +382,6 @@ export const tripSyncManager = {
       const eligible = await reconcileTrips(trips, archived, isCurrent)
       const toSync = skipRecent ? await withoutRecentlySynced(eligible) : eligible
       if (!isCurrent()) return signedOut
-      if (skipRecent && toSync.length === 0) return { status: 'done', trips: 0 }
 
       for (const trip of toSync) {
         if (!isCurrent()) return signedOut
@@ -399,10 +398,9 @@ export const tripSyncManager = {
       categoriesApi.list().then(d => { if (isCurrent()) return upsertCategories(d.categories) }).catch(() => {})
 
       // Cache file blobs + map tiles in background (don't block syncAll)
-      const cacheTiles = getOfflinePrefs().cacheTiles
       const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
       const cartoKey = useSettingsStore.getState().settings.carto_api_key || undefined
-      for (const trip of toSync) {
+      for (const trip of eligible) {
         if (!isCurrent()) return signedOut
         const files = await offlineDb.tripFiles.where('trip_id').equals(trip.id).toArray()
         cacheFilesForTrip(trip.id, files, isCurrent).catch(console.error)
@@ -422,13 +420,14 @@ export const tripSyncManager = {
       // "prepare for offline" still reported success having stored no place at
       // all.
       whenIdle(async () => {
-        for (const trip of toSync) {
+        for (const trip of eligible) {
           if (!isCurrent() || !navigator.onLine) return
           const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
           if (!isCurrent()) return
           // Tiles first when they are wanted: they are the bigger win, and the
-          // two should not compete for the connection.
-          if (cacheTiles) {
+          // two should not compete for the connection. Read per trip, so turning
+          // them off stops the ones still to come.
+          if (getOfflinePrefs().cacheTiles) {
             await prefetchTilesForTrip(trip.id, places, tileUrl, undefined, cartoKey).catch(console.error)
           }
           if (!isCurrent()) return

@@ -356,7 +356,7 @@ describe('tripSyncManager.syncAll — bundle upsert', () => {
 
     const meta = await offlineDb.syncMeta.get(tripId);
     expect(meta).toMatchObject(area);
-    expect(meta!.lastSyncedAt).toBeGreaterThan(1);
+    expect(meta?.lastSyncedAt).toBeGreaterThan(1);
   });
 
   it("keeps the trip's own tags for offline, and a trip whose tags cannot be read still syncs", async () => {
@@ -412,6 +412,19 @@ describe('tripSyncManager.syncAll: skipRecent, the sync on app start', () => {
 
     await tripSyncManager.syncAll();
     expect(bundles).toEqual([310, 311, 312]);
+  });
+
+  it('goes on with the files an earlier start did not finish, without the bundle', async () => {
+    await syncedAt(310, Date.now() - 5 * MINUTE);
+    await syncedAt(311, Date.now() - 5 * MINUTE);
+    await syncedAt(312, Date.now() - 5 * MINUTE);
+    await offlineDb.tripFiles.put(buildTripFile({ id: 77, trip_id: 311, mime_type: 'application/pdf', url: '/api/trips/311/files/77/download' }));
+    server.use(http.get('/api/trips/311/files/77/download', () => HttpResponse.text('ticket')));
+
+    expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 0 });
+
+    expect(bundles).toEqual([]);
+    await vi.waitFor(async () => expect(await offlineDb.blobCache.count()).toBe(1));
   });
 
   it('still syncs a trip that is new on this device and one synced over an hour ago', async () => {
