@@ -289,6 +289,9 @@ export interface SyncMeta {
    * Optional so a row written before this landed still reads.
    */
   areaPlacesKey?: string;
+  /** The basemap options `tilesBbox` was completely downloaded with, and when that run ended. */
+  tilesKey?: string;
+  tilesStoredAt?: number;
 }
 
 export interface BlobCacheEntry {

@@ -337,6 +337,28 @@ describe('tripSyncManager.syncAll — bundle upsert', () => {
     expect(meta!.lastSyncedAt).toBeLessThanOrEqual(after);
   });
 
+  it('keeps the stored map area, so an unchanged trip does not walk its tiles again', async () => {
+    const tripId = 304;
+    server.use(
+      http.get('/api/trips', () =>
+        HttpResponse.json({ trips: [buildTrip({ id: tripId, end_date: dateOffset(5) })] }),
+      ),
+      http.get(`/api/trips/${tripId}/bundle`, () => HttpResponse.json(makeBundle(tripId))),
+    );
+    const area = {
+      tilesBbox: [2.3, 48.8, 2.4, 48.9] as [number, number, number, number],
+      tilesKey: 'basemap',
+      tilesStoredAt: Date.now(),
+    };
+    await offlineDb.syncMeta.put({ tripId, lastSyncedAt: 1, status: 'idle', filesCachedCount: 0, ...area });
+
+    await tripSyncManager.syncAll();
+
+    const meta = await offlineDb.syncMeta.get(tripId);
+    expect(meta).toMatchObject(area);
+    expect(meta!.lastSyncedAt).toBeGreaterThan(1);
+  });
+
   it("keeps the trip's own tags for offline, and a trip whose tags cannot be read still syncs", async () => {
     const tag = buildTag({ id: 7, trip_id: 302, name: 'Monument' });
     server.use(
@@ -356,6 +378,54 @@ describe('tripSyncManager.syncAll — bundle upsert', () => {
     expect((await offlineDb.tripTags.get(302))?.tags).toEqual([tag]);
     expect(await offlineDb.tripTags.get(303)).toBeUndefined();
     expect(await offlineDb.syncMeta.get(303)).toBeDefined();
+  });
+});
+
+describe('tripSyncManager.syncAll: skipRecent, the sync on app start', () => {
+  const MINUTE = 60 * 1000;
+  let bundles: number[];
+
+  beforeEach(() => {
+    bundles = [];
+    const ids = [310, 311, 312];
+    server.use(
+      http.get('/api/trips', () =>
+        HttpResponse.json({ trips: ids.map(id => buildTrip({ id, end_date: dateOffset(5) })) }),
+      ),
+      http.get('/api/trips/:id/bundle', ({ params }) => {
+        bundles.push(Number(params.id));
+        return HttpResponse.json(makeBundle(Number(params.id)));
+      }),
+    );
+  });
+
+  const syncedAt = (tripId: number, at: number) =>
+    offlineDb.syncMeta.put({ tripId, lastSyncedAt: at, status: 'idle', tilesBbox: null, filesCachedCount: 0 });
+
+  it('downloads nothing again shortly after a sync, but everything without the option', async () => {
+    await tripSyncManager.syncAll();
+    expect(bundles).toEqual([310, 311, 312]);
+
+    bundles = [];
+    expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 0 });
+    expect(bundles).toEqual([]);
+
+    await tripSyncManager.syncAll();
+    expect(bundles).toEqual([310, 311, 312]);
+  });
+
+  it('still syncs a trip that is new on this device and one synced over an hour ago', async () => {
+    await syncedAt(310, Date.now() - 5 * MINUTE);
+    await syncedAt(311, Date.now() - 61 * MINUTE);
+
+    expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 2 });
+    expect(bundles).toEqual([311, 312]);
+  });
+
+  it('does not trust a sync time from the future', async () => {
+    for (const id of [310, 311, 312]) await syncedAt(id, Date.now() + 60 * MINUTE);
+    await tripSyncManager.syncAll({ skipRecent: true });
+    expect(bundles).toEqual([310, 311, 312]);
   });
 });
 

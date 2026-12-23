@@ -126,14 +126,15 @@ let logoutInFlight: Promise<void> | null = null
 // The authSequence the offline download last started for, so a session runs it once.
 let syncedSequence = -1
 
-function syncTripsOnce(): void {
+/** `restored`: the session was already there when the app started, nobody signed in just now. */
+function syncTripsOnce(restored = false): void {
   if (syncedSequence === authSequence) return
   syncedSequence = authSequence
   // Flush first: syncAll re-seeds Dexie and would drop edits made offline before the app closed.
   mutationQueue
     .flush()
     .catch(console.error)
-    .finally(() => tripSyncManager.syncAll().catch(console.error))
+    .finally(() => tripSyncManager.syncAll({ skipRecent: restored }).catch(console.error))
 }
 
 /**
@@ -367,6 +368,7 @@ export const useAuthStore = create<AuthState>()(
     try {
       const data = await authApi.me()
       if (seq !== authSequence) return // stale response — a login/register happened meanwhile
+      const restored = get().isAuthenticated && get().user?.id === data.user.id
       set({
         user: data.user,
         isAuthenticated: true,
@@ -376,7 +378,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      syncTripsOnce()
+      syncTripsOnce(restored)
     } catch (err: unknown) {
       if (seq !== authSequence) return // stale response — ignore
       const status = err && typeof err === 'object' && 'response' in err

@@ -80,4 +80,27 @@ describe('authStore offline download for a restored session', () => {
     release();
     await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenCalledOnce());
   });
+
+  it('FE-STORE-AUTH-SYNC-007: an app start on a kept session spares recently synced trips and still sends queued edits', async () => {
+    // What the persisted snapshot puts into the store before the session check.
+    useAuthStore.setState({ user, isAuthenticated: true });
+    await useAuthStore.getState().loadUser({ silent: true });
+    await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenCalledExactlyOnceWith({ skipRecent: true }));
+    expect(queue.flush).toHaveBeenCalledOnce();
+  });
+
+  it('FE-STORE-AUTH-SYNC-008: a real sign-in downloads every trip, whichever way it came in', async () => {
+    await useAuthStore.getState().loadUser({ silent: true });
+    await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenLastCalledWith({ skipRecent: false }));
+
+    await useAuthStore.getState().login(user.email, 'password');
+    await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenCalledTimes(2));
+    expect(tripSync.syncAll).toHaveBeenLastCalledWith({ skipRecent: false });
+  });
+
+  it('FE-STORE-AUTH-SYNC-009: another account than the kept one counts as a sign-in', async () => {
+    useAuthStore.setState({ user: buildUser(), isAuthenticated: true });
+    await useAuthStore.getState().loadUser({ silent: true });
+    await vi.waitFor(() => expect(tripSync.syncAll).toHaveBeenCalledExactlyOnceWith({ skipRecent: false }));
+  });
 });

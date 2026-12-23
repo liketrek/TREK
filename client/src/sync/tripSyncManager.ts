@@ -9,7 +9,8 @@ import { tripTagRepo } from '../repo/tripTagRepo'
  * File blobs: all non-photo files (MIME type != image/*) for cached trips.
  *
  * syncAll() runs on:
- *   - every sign-in and the session restored on app start (authStore, once per session)
+ *   - every sign-in and the session restored on app start (authStore, once per session;
+ *     the restored one skips the trips synced within the last hour)
  *   - the network coming back or work-offline being lifted (syncTriggers)
  *   - Re-sync and switching a trip on in the offline settings
  */
@@ -145,8 +146,8 @@ async function syncTrip(tripId: number, isCurrent: () => boolean): Promise<void>
   // the cached places for this trip's area are still current. Losing it on every
   // sync meant the prefetch re-downloaded the whole area (megabytes, and a bbox
   // query upstream) on every login, every reconnect and every manual sync, for
-  // data that had not changed. The two fields below keep being reset on purpose,
-  // exactly as before.
+  // data that had not changed. The tile fields stay for the same reason: the
+  // prefetch itself decides whether that area is still stored.
   const previous = await offlineDb.syncMeta.get(tripId)
   if (!isCurrent()) return
   await upsertSyncMeta({
@@ -154,7 +155,7 @@ async function syncTrip(tripId: number, isCurrent: () => boolean): Promise<void>
     tripId,
     lastSyncedAt: Date.now(),
     status: 'idle',
-    tilesBbox: null,
+    tilesBbox: previous?.tilesBbox ?? null,
     filesCachedCount: 0,
   })
 
@@ -325,6 +326,20 @@ async function reconcileTrips(trips: Trip[], archived: Trip[] | null, isCurrent:
   return trips.filter(t => shouldCache(t) && isTripOfflineEnabled(t.id))
 }
 
+/** How long a trip's last sync spares it the one on app start. */
+const START_SYNC_INTERVAL_MS = 60 * 60 * 1000
+
+/** The trips this device has not synced within the interval, the never synced ones included. */
+async function withoutRecentlySynced(trips: Trip[]): Promise<Trip[]> {
+  const metas = await offlineDb.syncMeta.bulkGet(trips.map(t => t.id))
+  const now = Date.now()
+  return trips.filter((_trip, index) => {
+    const age = now - (metas[index]?.lastSyncedAt ?? 0)
+    // A negative age is a clock that was set back: nothing to rely on.
+    return age < 0 || age >= START_SYNC_INTERVAL_MS
+  })
+}
+
 /**
  * Why a sync did nothing. The settings screen shows these: a run that never
  * started used to be indistinguishable from a run that stored everything, so
@@ -352,9 +367,11 @@ export const tripSyncManager = {
   /**
    * Sync all cache-eligible trips.
    * Evicts stale and user-disabled trips. Caches file blobs + map tiles in the
-   * background. No-ops when offline.
+   * background. No-ops when offline. `skipRecent` leaves out the trips synced
+   * within the last hour, so app starts and reloads in a row do not download
+   * every trip again.
    */
-  async syncAll(): Promise<SyncOutcome> {
+  async syncAll({ skipRecent = false }: { skipRecent?: boolean } = {}): Promise<SyncOutcome> {
     const skipped = skipReason()
     if (skipped) return skipped
     const isCurrent = trackSyncSession()
@@ -362,7 +379,10 @@ export const tripSyncManager = {
     try {
       const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
       if (!isCurrent()) return signedOut
-      const toSync = await reconcileTrips(trips, archived, isCurrent)
+      const eligible = await reconcileTrips(trips, archived, isCurrent)
+      const toSync = skipRecent ? await withoutRecentlySynced(eligible) : eligible
+      if (!isCurrent()) return signedOut
+      if (skipRecent && toSync.length === 0) return { status: 'done', trips: 0 }
 
       for (const trip of toSync) {
         if (!isCurrent()) return signedOut
