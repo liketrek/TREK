@@ -108,7 +108,7 @@ const PRICE_SCALE: Readonly<Record<string, number>> = {
   MNT: 5000,
   UZS: 15_000,
   GNF: 15_000,
-  IRR: 50_000,
+  IRR: 2_500_000,
   LBP: 100_000,
   SYP: 100_000,
   XAF: 1000,
@@ -134,7 +134,99 @@ const PRICE_SCALE: Readonly<Record<string, number>> = {
   KMF: 500,
   XPF: 150,
   SOS: 600,
+  AED: 5,
+  AFN: 100,
+  AOA: 1200,
+  ARS: 2500,
+  BOB: 15,
+  BRL: 10,
+  BTN: 100,
+  BWP: 20,
+  BYN: 5,
+  CDF: 3000,
+  CNH: 10,
+  CNY: 10,
+  CUP: 500,
+  CVE: 150,
+  DKK: 10,
+  DOP: 80,
+  DZD: 200,
+  EGP: 80,
+  ERN: 20,
+  ETB: 250,
+  GHS: 20,
+  GMD: 100,
+  GTQ: 10,
+  GYD: 250,
+  HKD: 10,
+  HNL: 40,
+  HTG: 200,
+  ILS: 5,
+  JMD: 200,
+  KES: 200,
+  KGS: 120,
+  KPW: 200,
+  LRD: 250,
+  LSL: 25,
+  LYD: 10,
+  MAD: 15,
+  MDL: 25,
+  MKD: 80,
+  MOP: 10,
+  MRO: 500,
+  MRU: 50,
+  MUR: 60,
+  MVR: 20,
+  MXN: 25,
+  MYR: 6,
+  MZN: 80,
+  NAD: 25,
+  NIO: 50,
+  NOK: 15,
+  PEN: 5,
+  PGK: 6,
+  PHP: 80,
+  PLN: 6,
+  QAR: 5,
+  RON: 6,
+  RUB: 120,
+  SAR: 5,
+  SBD: 10,
+  SCR: 20,
+  SDG: 4000,
+  SEK: 15,
+  SLE: 30,
+  SRD: 50,
+  SSP: 8000,
+  STN: 30,
+  SVC: 10,
+  SZL: 25,
+  THB: 50,
+  TJS: 15,
+  TMT: 25,
+  TND: 5,
+  TRY: 80,
+  TTD: 10,
+  TWD: 50,
+  UAH: 60,
+  UYU: 60,
+  VES: 2000,
+  VUV: 150,
+  WST: 5,
+  YER: 2000,
+  ZAR: 25,
+  ZMW: 30,
+  ZWG: 40,
 };
+/** Currencies whose unit is worth about a third of a euro or more, held to MAX_PRICE itself. */
+const LARGE_UNITS: ReadonlySet<string> = new Set(
+  (
+    'ANG AUD AWG AZN BAM BBD BHD BMD BND BSD BZD CAD CHF EUR FJD FKP GBP GEL GGP GIP IMP JEP JOD ' +
+    'KWD KYD NZD OMR PAB SGD SHP TOP USD XAG XAU XCD XCG XDR XPD XPT'
+  ).split(' '),
+);
+/** For a code in neither list: its unit is not known, so only an absurd amount is refused. */
+const UNKNOWN_UNIT_SCALE = 1000;
 const REFERENCE_RE = /^[A-Z0-9-]{3,40}$/;
 const CURRENCY_RE = /^[A-Z]{3}$/;
 /**
@@ -201,6 +293,11 @@ function tooLong(type: string, ms: number): boolean {
   return hours !== undefined && ms > hours * 60 * 60 * 1000;
 }
 
+function priceScale(unit: string): number {
+  if (!unit || LARGE_UNITS.has(unit)) return 1;
+  return PRICE_SCALE[unit] ?? UNKNOWN_UNIT_SCALE;
+}
+
 /** A price without a currency of its own is read in the trip currency, so the limit follows that one. */
 function plausibleMoney(metadata: Record<string, unknown> | undefined, tripCurrency?: string | null): boolean {
   const currency = metadata?.priceCurrency;
@@ -209,7 +306,7 @@ function plausibleMoney(metadata: Record<string, unknown> | undefined, tripCurre
   if (price == null || price === '') return true;
   const amount = Number(price);
   const unit = typeof currency === 'string' ? currency.toUpperCase() : (tripCurrency ?? '').toUpperCase();
-  const limit = MAX_PRICE * (PRICE_SCALE[unit] ?? 1);
+  const limit = MAX_PRICE * priceScale(unit);
   // A price written with separators is left to the money parser, which marks rather than refuses it.
   return !Number.isFinite(amount) || (amount > 0 && amount < limit);
 }
