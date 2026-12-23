@@ -996,8 +996,10 @@ describe('MCostsTab', () => {
     for (const key of ['costs.yourShare', 'costs.youOwe', 'costs.outstanding', 'costs.settleUp', 'costs.finalBudget', 'costs.filter.mine', 'costs.unfinished']) {
       expect(screen.queryByText(key)).not.toBeInTheDocument()
     }
-    // The souvenirs nobody paid for are an expense like any other here.
+    // The souvenirs nobody paid for are marked, and their sum stands in the summary (#3474).
     expect(screen.getByText('Souvenirs')).toBeInTheDocument()
+    expect(within(budgetSummary()).getByText('costs.stillToPay')).toBeInTheDocument()
+    expect(screen.getAllByText('costs.stillToPay')).toHaveLength(2)
   })
 
   it('FE-MOB-COSTT-057: totals-only trips omit split details and the setting lives outside the ledger', async () => {

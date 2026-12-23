@@ -181,6 +181,11 @@ describe('useExpenseForm: where it starts', () => {
       members: [{ user_id: 1, paid: 0, username: 'alice', amount: 15 }],
     } as Partial<BudgetItem>);
     expect(solo(custom).showSplit).toBe(true);
+    // Paid or not is asked exactly where the payer is not (#3474).
+    expect(solo(null)).toMatchObject({ showPaid: true, paid: true });
+    expect(solo(buildBudgetItem({ payers: [], members: [] }))).toMatchObject({ showPaid: true, paid: false });
+    expect(solo(custom).showPaid).toBe(false);
+    expect(setup().result.current.showPaid).toBe(false);
   });
 
   it('FE-BUDGET-EXPFORM-003: an edited expense reopens with its payer, its custom split, its note and receipts', () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, FileText, Link2, Plus, Trash2, Wallet, Receipt, Paperclip } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import MIconBtn from '../../../components/MIconBtn'
+import MSegmented from '../../../components/MSegmented'
 import CustomSelect from '../../../../components/shared/CustomSelect'
 import { NumericInput } from '../../../../components/shared/NumericInput'
 import { AMOUNT_FIELD_CLS, Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS, SheetDateField } from './PlSheetChrome'
@@ -63,7 +64,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
   const {
     sym, nameOf, tripCur, name, setName, cat, setCat, currency, setCurrency, currencyChoices, day, setDay, note, setNote, total, onTotalChange,
     totalNum, fx, participants, toggleParticipant, payerId, setPayerId, multiPayer, enableMultiPayer, disableMultiPayer,
-    payerIds, payerAmounts, togglePayer, onPayerAmountChange, payersOk, showSplit, splitMode, setSplitMode, isTicketMode, ticketItems,
+    payerIds, payerAmounts, togglePayer, onPayerAmountChange, payersOk, showSplit, showPaid, paid, setPaid, splitMode, setSplitMode, isTicketMode, ticketItems,
     ticketInfo, handleAddEmptyItem, handleUpdateItemName, handleUpdateItemPrice, handleRemoveItem, handleToggleItemParticipant,
     customAmounts, handleCustomAmountChange, splitUnits, splitSum, customBalanced, each, equalShares, placeholderShares,
     receipts, pendingReceiptFiles, uploadingReceipt, handleReceiptFileSelect, handleRemoveReceipt, handleRemovePendingReceipt,
@@ -250,6 +251,21 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
           )}
 
         </FormSheetSection>
+
+        {/* A trip of one has nobody to pick, only whether it is paid (#3474). */}
+        {showPaid && (
+          <FormSheetSection className="mt-4">
+            <Eyebrow className="mb-1.5 uppercase">{t('costs.table.byStatus')}</Eyebrow>
+            <MSegmented<'paid' | 'open'>
+              value={paid ? 'paid' : 'open'}
+              onChange={status => setPaid(status === 'paid')}
+              options={[
+                { value: 'paid', label: t('costs.table.paid') },
+                { value: 'open', label: t('costs.stillToPay') },
+              ]}
+            />
+          </FormSheetSection>
+        )}
 
         {/* WHO PAID and SPLIT: nothing to split on a trip of one (#2689). */}
         {showSplit && (

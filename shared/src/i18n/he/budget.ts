@@ -94,6 +94,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'עדיין אין הוצאות. הוסיפו את הראשונה.',
   'costs.spent': '{amount} הוצאו',
   'costs.noDate': 'ללא תאריך',
+  'costs.stillToPay': 'עוד לא שולם',
+  'costs.stillToPaySub': 'הוצאות שעדיין לא שולמו',
   'costs.noOnePaid': 'אף אחד עוד לא שילם',
   'costs.youLent': 'הלוויתם {amount}',
   'costs.youBorrowed': 'לוויתם {amount}',

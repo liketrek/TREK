@@ -1,11 +1,11 @@
-// FE-COSTS-SOLO-001 to FE-COSTS-SOLO-003: a trip of one has nothing to split (#2689)
+// FE-COSTS-SOLO-001 to FE-COSTS-SOLO-006: a trip of one has nothing to split (#2689), only paid and still to pay (#3474)
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { buildBudgetItem, buildTrip, buildUser } from '../../../tests/helpers/factories';
 import { server } from '../../../tests/helpers/msw/server';
-import { render, screen } from '../../../tests/helpers/render';
+import { render, screen, waitFor, within } from '../../../tests/helpers/render';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -80,5 +80,55 @@ describe('CostsPanel on a trip of one (#2689)', () => {
     mount([shared], [{ from: { user_id: 9, username: 'zoe' }, to: { user_id: 1, username: 'alice' }, amount: 20 }]);
     expect(await screen.findByRole('region', { name: 'Settle up' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'You owe' })).toBeInTheDocument();
+  });
+
+  it('FE-COSTS-SOLO-004: what is still to pay is marked and added up, and gone once everything is paid (#3474)', async () => {
+    const { unmount } = mount([museum({ payers: [] }), museum({ id: 702, name: 'Train', total_price: 15 })]);
+    await screen.findByText('Museum');
+    const open = screen.getByRole('region', { name: 'Still to pay' });
+    expect(open).toHaveTextContent('40');
+    expect(open).toHaveTextContent('1 expense');
+    expect(screen.getAllByRole('img', { name: 'Still to pay' })).toHaveLength(1);
+    unmount();
+
+    mount([museum()]);
+    await screen.findByText('Museum');
+    expect(screen.queryByRole('region', { name: 'Still to pay' })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Still to pay' })).toBeNull();
+  });
+
+  it('FE-COSTS-SOLO-005: the editor marks an open expense as paid, which records you as its payer (#3474)', async () => {
+    const user = userEvent.setup();
+    const bodies: Record<string, unknown>[] = [];
+    mount([museum({ payers: [] })]);
+    server.use(
+      http.put('/api/trips/1/budget/701', async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ item: museum() });
+      })
+    );
+    await screen.findByText('Museum');
+    await user.click(screen.getByRole('button', { name: 'Edit: Museum' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Still to pay' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(dialog).getByRole('button', { name: 'Paid' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ payers: [{ user_id: 1, amount: 40 }], total_price: 40 });
+  });
+
+  it('FE-COSTS-SOLO-006: the table sums up paid against open, without asking by payer (#3474)', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('trek:costs-view', 'table');
+    try {
+      mount([museum({ payers: [] }), museum({ id: 702, name: 'Train', total_price: 15 })]);
+      const summary = await screen.findByRole('region', { name: 'Summary' });
+      expect(within(summary).queryByRole('button', { name: 'Payer' })).toBeNull();
+      await user.click(within(summary).getByRole('button', { name: 'Status' }));
+      expect(within(summary).getByText('Open')).toBeInTheDocument();
+      expect(within(summary).getByText('Paid')).toBeInTheDocument();
+    } finally {
+      localStorage.removeItem('trek:costs-view');
+    }
   });
 });

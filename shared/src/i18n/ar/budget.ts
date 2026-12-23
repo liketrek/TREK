@@ -98,6 +98,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'لا توجد مصروفات بعد. أضف أول مصروف لك.',
   'costs.spent': 'تم إنفاق {amount}',
   'costs.noDate': 'بدون تاريخ',
+  'costs.stillToPay': 'لم يُدفع بعد',
+  'costs.stillToPaySub': 'نفقات لم تدفعها بعد',
   'costs.noOnePaid': 'لم يدفع أحد بعد',
   'costs.youLent': 'أقرضت {amount}',
   'costs.youBorrowed': 'اقترضت {amount}',

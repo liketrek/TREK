@@ -82,6 +82,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': '尚無支出，新增第一筆吧。',
   'costs.spent': '支出 {amount}',
   'costs.noDate': '無日期',
+  'costs.stillToPay': '待付款',
+  'costs.stillToPaySub': '尚未付款的費用',
   'costs.noOnePaid': '尚無人付款',
   'costs.youLent': '你借出 {amount}',
   'costs.youBorrowed': '你借入 {amount}',

@@ -30,6 +30,7 @@ import { useExpenseDeleteConfirm } from './useExpenseDeleteConfirm'
 import { FlowPills } from './FlowPills'
 import { CostsSplitChips } from './CostsSplitChips'
 import { CostsModeCard } from './CostsModeCard'
+import { ExpensePaidSection, StillToPayCard, StillToPayLine, UnfinishedMark } from './CostsPaidParts'
 import { CostsCategoryBreakdown, LeftOutChip } from './CostsCategoryBreakdown'
 import { CostsCurrencyPicker } from './CostsCurrencyPicker'
 import type { BudgetParticipantFinal, ReceiptLine } from '@trek/shared'
@@ -68,7 +69,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
   // Display/base currency, the trip's own, the settlement, totals, filters and
   // the ledger writes: the same ledger the phone tab runs on.
   const {
-    me, base, tripCurrency, ctx, settlement, settlementError, loadSettlement, balancesKnown, knownNames, splitting,
+    me, base, tripCurrency, ctx, settlement, settlementError, loadSettlement, balancesKnown, knownNames, splitting, tracksPaid,
     search, setSearch, segment: filter, setSegment: setFilter, catFilter, setCatFilter, dayFilter, setDayFilter,
     totals, filtered, filteredSettlements, catBreakdown, countedCount, leftOutLabel, toggleLeftOutCat, countAllCats, exportCsv: handleExportCsv,
     deleteExpense: handleDelete, undoSettlement, settleFlow, settleAll, canSettle, setBase, baseOptions, settledUp,
@@ -214,6 +215,8 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
     return <span dir="ltr" className="inline-flex items-baseline">{parts.map((p, i) => <span key={i} style={isBig(p) ? undefined : { fontSize: smallSize, fontWeight: 500, color: mutedColor }}>{p.value}</span>)}</span>
   }
 
+  // A trip of one shows what is still to pay while something is (#3474).
+  const stillToPay = tracksPaid && totals.outstandingCount > 0
   // Who owes and who paid mean nothing with nothing to split (#2689); the count does.
   const totalCard = (
     <SummaryCard label={t('costs.totalSpend')} sub={t('costs.totalSpendSub')} amount={totals.totalSpend} currency={base} locale={locale}
@@ -264,7 +267,10 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
         }} />
 
       {/* ── Summary cards; with nothing to split (#2689) the total stands alone ── */}
-      {!splitting ? (hasExpenses && <div style={{ marginBottom: 36 }}>{totalCard}</div>) : (
+      {!splitting ? (hasExpenses && <div className={stillToPay ? 'grid grid-cols-2 gap-4' : undefined} style={{ marginBottom: 36 }}>
+        {stillToPay && <StillToPayCard amount={totals.outstanding} count={totals.outstandingCount} currency={base} locale={locale} chipClass={CHIP} />}
+        {totalCard}
+      </div>) : (
       <div style={{ display: 'grid', gridTemplateColumns: hasExpenses ? 'repeat(4, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: 16, marginBottom: 36 }} className="costs-summary">
         <SummaryCard label={t('costs.youOwe')} sub={t('costs.youOweSub')} amount={balancesKnown ? totals.owe : null} currency={base} locale={locale}
           icon={<ArrowDown size={18} />} tone="owe" failed={settlementError}
@@ -358,7 +364,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
 
           {/* by category; the table view sums up four ways instead */}
           {hasExpenses && (view === 'table' ? (
-            <CostsTableSummary items={filtered} baseTotal={baseTotal} toBase={booked} fmt={v => fmt(v)} personName={personName} splitting={splitting} />
+            <CostsTableSummary items={filtered} baseTotal={baseTotal} toBase={booked} fmt={v => fmt(v)} personName={personName} splitting={splitting} tracksPaid={tracksPaid} />
           ) : (
             <section aria-label={t('costs.byCategory')} className={SIDE_CARD}>
               {sideHead(t('costs.byCategory'))}
@@ -477,6 +483,7 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
             <span>{t('costs.yourShare')} <b style={{ color: '#fff', fontWeight: 600, marginInlineStart: 4 }}>{fmt0(totals.myShare)}</b></span>
             <span>{t('costs.youPaid')} <b style={{ color: '#fff', fontWeight: 600, marginInlineStart: 4 }}>{fmt0(totals.myPaid)}</b></span>
           </div>}
+          {stillToPay && <StillToPayLine amount={fmt(totals.outstanding)} />}
           {canEdit && (
             <button type="button" onClick={() => { setEditing(null); setModalOpen(true) }} style={{ marginTop: 16, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', padding: 13, borderRadius: 14, fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
               <Plus size={17} /> {t('costs.addExpense')}
@@ -632,10 +639,10 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
     const c = catMeta(e.category)
     const Icon = c.Icon
     const line = lineOf(e.total_price || 0, e, baseTotal(e))
-    // Payers, the split and what is still open say nothing with nothing to split (#2689).
+    // Payers and the split say nothing with nothing to split (#2689).
     const payers = splitting ? (e.payers || []).filter(p => p.amount !== 0) : []
     const net = splitting ? round2(myPaidOf(e) - myShareOf(e)) : 0
-    const unfinished = splitting && isUnfinished(e)
+    const unfinished = (splitting || tracksPaid) && isUnfinished(e)
     const note = readUserNote(e)
 
     // Fixed columns, identical on every row, so the eye can run down the list
@@ -658,24 +665,14 @@ export default function CostsPanel({ tripId, tripMembers = [] }: CostsPanelProps
 
         <span style={{ position: 'relative', width: 46, height: 46, borderRadius: 13, display: 'grid', placeItems: 'center', background: c.color + '22', color: c.color }}>
           <Icon size={21} />
-          {isMobile && unfinished && (
-            <Tooltip label={t('costs.unfinishedHint')}>
-            <span role="img" aria-label={t('costs.unfinishedHint')} style={{ position: 'absolute', bottom: -4, insetInlineEnd: -4, width: 20, height: 20, borderRadius: '50%', background: '#d97706', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 'calc(12px * var(--fs-scale-body, 1))', fontWeight: 800, lineHeight: 1, border: '2px solid var(--bg-card)' }}>!</span>
-            </Tooltip>
-          )}
+          {isMobile && unfinished && <UnfinishedMark tracksPaid={tracksPaid} onIcon />}
         </span>
 
         {/* What it was. */}
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
             <span className="text-content" style={{ fontSize: 'calc(15px * var(--fs-scale-subtitle, 1))', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
-            {unfinished && !isMobile && (
-              <Tooltip label={t('costs.unfinishedHint')}>
-                <span role="img" aria-label={t('costs.unfinished')} className="grid size-5 shrink-0 place-items-center rounded-full bg-warning-soft text-warning">
-                  <AlertCircle size={13} strokeWidth={2.2} aria-hidden="true" />
-                </span>
-              </Tooltip>
-            )}
+            {unfinished && !isMobile && <UnfinishedMark tracksPaid={tracksPaid} />}
             {(e.receipts || []).length > 0 && (
               <Tooltip label={t('costs.viewReceipt')}>
               <button
@@ -993,7 +990,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
     handleRemoveReceipt, handleToggleItemParticipant, handleUpdateItemName, handleUpdateItemPrice, isTicketMode,
     multiPayer, name, nameOf, note, onPayerAmountChange, onTotalChange, participants, payerAmounts, payerId, payerIds,
     payersOk, pendingReceiptFiles, placeholderShares, previewReceipts: modalPreviewReceipts, receipts, save, saving,
-    currencyChoices, setCat, setCurrency, setDay, setName, setNote, setPayerId, showSplit, splitUnits: units,
+    currencyChoices, setCat, setCurrency, setDay, setName, setNote, setPayerId, showSplit, showPaid, paid, setPaid, splitUnits: units,
     setPreviewReceipts: setModalPreviewReceipts, setSplitMode, splitMode, splitShortfall, splitSum, sym, ticketInfo,
     ticketItems, toggleParticipant, togglePayer, total, totalNum, tripCur, uploadingReceipt, valid,
   } = useExpenseForm({ tripId, base, people, me, editing, prefill, onSaved })
@@ -1343,6 +1340,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
           </div>
         </DialogSection>
 
+        {showPaid && <ExpensePaidSection paid={paid} onChange={setPaid} className={GROUP} />}
         {showSplit && payerSection}
         {showSplit && splitSection}
 

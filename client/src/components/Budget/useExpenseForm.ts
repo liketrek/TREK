@@ -146,6 +146,10 @@ export function useExpenseForm({
     )
   );
   const showSplit = (!totalsOnly && people.length > 1) || !plainSplit;
+  // A trip of one still says whether an expense is paid (#3474). It is stored as
+  // the payer, you or nobody, so it reads the same once somebody joins the trip.
+  const showPaid = !totalsOnly && !showSplit;
+  const setPaid = (paid: boolean) => setPayerId(paid ? me : 0);
 
   const [splitMode, setSplitMode] = useState<ExpenseSplitMode>(() => {
     if (hasTicketSplit(editing)) return 'ticket';
@@ -488,6 +492,9 @@ export function useExpenseForm({
     onPayerAmountChange,
     payersOk,
     showSplit,
+    showPaid,
+    paid: payerId > 0,
+    setPaid,
     splitMode,
     setSplitMode,
     isTicketMode,

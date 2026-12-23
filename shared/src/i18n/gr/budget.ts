@@ -88,6 +88,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Δεν υπάρχουν έξοδα ακόμη. Προσθέστε το πρώτο σας.',
   'costs.spent': '{amount} δαπάνη',
   'costs.noDate': 'Χωρίς ημερομηνία',
+  'costs.stillToPay': 'Προς πληρωμή',
+  'costs.stillToPaySub': 'Έξοδα που δεν έχουν πληρωθεί ακόμη',
   'costs.noOnePaid': 'Δεν πλήρωσε κανείς ακόμη',
   'costs.youLent': 'δανείσατε {amount}',
   'costs.youBorrowed': 'δανειστήκατε {amount}',

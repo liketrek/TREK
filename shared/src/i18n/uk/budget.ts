@@ -92,6 +92,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Витрат ще немає. Додайте першу.',
   'costs.spent': 'Витрачено {amount}',
   'costs.noDate': 'Без дати',
+  'costs.stillToPay': 'Ще не сплачено',
+  'costs.stillToPaySub': 'Витрати, які ще не сплачено',
   'costs.noOnePaid': 'Ще ніхто не заплатив',
   'costs.youLent': 'ви позичили {amount}',
   'costs.youBorrowed': 'ви заборгували {amount}',

@@ -83,6 +83,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': '아직 지출이 없습니다. 첫 항목을 추가하세요.',
   'costs.spent': '{amount} 지출',
   'costs.noDate': '날짜 없음',
+  'costs.stillToPay': '미결제',
+  'costs.stillToPaySub': '아직 결제하지 않은 지출',
   'costs.noOnePaid': '아직 아무도 지불하지 않음',
   'costs.youLent': '{amount} 빌려줌',
   'costs.youBorrowed': '{amount} 빌림',

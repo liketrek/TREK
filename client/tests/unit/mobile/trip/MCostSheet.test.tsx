@@ -818,4 +818,14 @@ describe('MCostSheet', () => {
       members: [{ user_id: 1, amount: null }],
     })
   })
+
+  it('FE-MOB-COSTSH-043: on a trip of one an expense can be saved as still to pay (#3474)', async () => {
+    renderSheet({ people: [PEOPLE[0]] })
+    expect(screen.getByRole('tab', { name: 'Paid' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Still to pay' }))
+    fillBasics('Hotel', '80')
+    fireEvent.click(submit())
+    await waitFor(() => expect(addBudgetItem).toHaveBeenCalledTimes(1))
+    expect(addBudgetItem.mock.calls[0][1]).toMatchObject({ payers: [], total_price: 80 })
+  })
 })

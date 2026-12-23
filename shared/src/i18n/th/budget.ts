@@ -86,6 +86,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'ไม่มีค่าใช้จ่ายเลย เพิ่มอันแรกของคุณ',
   'costs.spent': '{amount} ใช้จ่ายไป',
   'costs.noDate': 'ไม่มีวันที่',
+  'costs.stillToPay': 'ยังไม่ได้จ่าย',
+  'costs.stillToPaySub': 'ค่าใช้จ่ายที่ยังไม่ได้จ่าย',
   'costs.noOnePaid': 'ยังไม่มีใครจ่ายเงินเลย',
   'costs.youLent': 'คุณให้ยืม {amount}',
   'costs.youBorrowed': 'คุณยืม {amount}',

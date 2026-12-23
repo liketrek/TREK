@@ -90,6 +90,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Kulusid veel pole. Lisa esimene.',
   'costs.spent': '{amount} kulutatud',
   'costs.noDate': 'Kuupäevata',
+  'costs.stillToPay': 'Veel maksta',
+  'costs.stillToPaySub': 'Veel maksmata kulud',
   'costs.noOnePaid': 'Keegi pole veel maksnud',
   'costs.youLent': 'laenasid välja {amount}',
   'costs.youBorrowed': 'võtsid laenu {amount}',
