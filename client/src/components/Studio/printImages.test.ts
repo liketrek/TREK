@@ -1,5 +1,5 @@
 /**
- * FE-STUDIO-PRINTIMG-001 to FE-STUDIO-PRINTIMG-004
+ * FE-STUDIO-PRINTIMG-001 to FE-STUDIO-PRINTIMG-012
  *
  * The print view hands a book's photographs their sources a few at a time, so
  * a large journey does not ask for every original at once (#3102).
@@ -48,6 +48,39 @@ function answer(imgs: HTMLImageElement[], fails: Record<string, number> = {}) {
     });
   }
   return state;
+}
+
+/** A 2D context that reads back `alpha` for a pixel, by default a photo without transparency. */
+function context(alpha: (x: number, y: number) => number = () => 255) {
+  return {
+    fillRect: vi.fn(),
+    drawImage: vi.fn(),
+    getImageData: vi.fn((_x: number, top: number, w: number, h: number) => {
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0; i < w * h; i++) data[i * 4 + 3] = alpha(i % w, top + Math.floor(i / w));
+      return { data };
+    }),
+  };
+}
+
+/** A loaded photo whose box takes far fewer pixels than it has, and the canvas it is redrawn on. */
+function largePhoto(ctx: ReturnType<typeof context>) {
+  const doc = document.implementation.createHTMLDocument('print');
+  const img = doc.createElement('img');
+  Object.defineProperties(img, {
+    naturalWidth: { value: 6000 },
+    naturalHeight: { value: 4000 },
+    offsetWidth: { value: 794 },
+    offsetHeight: { value: 1123 },
+  });
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext: () => ctx,
+    toDataURL: (type: string) => `data:${type};base64,AAAA`,
+  };
+  vi.spyOn(doc, 'createElement').mockImplementation(() => canvas as unknown as HTMLElement);
+  return { img, canvas };
 }
 
 describe('loadPrintImages', () => {
@@ -104,28 +137,26 @@ describe('printTargetSize', () => {
 
 describe('downsampleForPrint', () => {
   it('FE-STUDIO-PRINTIMG-008: a large photo is redrawn smaller and encoded as JPEG', () => {
-    const doc = document.implementation.createHTMLDocument('print');
-    const img = doc.createElement('img');
-    Object.defineProperties(img, {
-      naturalWidth: { value: 6000 },
-      naturalHeight: { value: 4000 },
-      offsetWidth: { value: 794 },
-      offsetHeight: { value: 1123 },
-    });
-    const drawn: number[][] = [];
-    const canvas = {
-      width: 0,
-      height: 0,
-      getContext: () => ({
-        fillRect: () => {},
-        drawImage: (_i: unknown, _x: number, _y: number, w: number, h: number) => drawn.push([w, h]),
-      }),
-      toDataURL: (type: string) => `data:${type};base64,AAAA`,
-    };
-    vi.spyOn(doc, 'createElement').mockImplementation(() => canvas as unknown as HTMLElement);
+    const ctx = context();
+    const { img, canvas } = largePhoto(ctx);
     expect(downsampleForPrint(img)).toBe('data:image/jpeg;base64,AAAA');
     expect(canvas.width).toBeLessThan(6000);
-    expect(drawn).toEqual([[canvas.width, canvas.height]]);
+    expect(ctx.drawImage).toHaveBeenCalledExactlyOnceWith(img, 0, 0, canvas.width, canvas.height);
+  });
+
+  it('FE-STUDIO-PRINTIMG-011: a cut-out keeps its transparency as a PNG, wherever it is see-through', () => {
+    const ctx = context((x, y) => (x === 3 && y === 3000 ? 0 : 255));
+    const { img, canvas } = largePhoto(ctx);
+    expect(downsampleForPrint(img)).toBe('data:image/png;base64,AAAA');
+    // Read in strips, never the whole sheet at once.
+    for (const [, , w, h] of ctx.getImageData.mock.calls) expect(w * h).toBeLessThanOrEqual(1_000_000);
+    expect(ctx.getImageData.mock.calls.length).toBeGreaterThan(1);
+    expect(canvas.height).toBeGreaterThan(3000);
+  });
+
+  it('FE-STUDIO-PRINTIMG-012: rounding in the resampling does not make a solid photo a PNG', () => {
+    const { img } = largePhoto(context(() => 254));
+    expect(downsampleForPrint(img)).toBe('data:image/jpeg;base64,AAAA');
   });
 
   it('FE-STUDIO-PRINTIMG-009: loadPrintImages swaps a large photo for the smaller one', async () => {
@@ -138,7 +169,7 @@ describe('downsampleForPrint', () => {
       offsetHeight: { value: 530 },
     });
     const canvas = {
-      getContext: () => ({ fillRect: () => {}, drawImage: () => {} }),
+      getContext: () => context(),
       toDataURL: () => 'data:image/jpeg;base64,AAAA',
     };
     vi.spyOn(doc, 'createElement').mockImplementation(() => canvas as unknown as HTMLElement);
@@ -146,13 +177,16 @@ describe('downsampleForPrint', () => {
     expect(imgs[0].getAttribute('src')).toBe('data:image/jpeg;base64,AAAA');
   });
 
-  it('FE-STUDIO-PRINTIMG-010: a photo that fills letters (SVG image) is swapped for the smaller one too', async () => {
+  it('FE-STUDIO-PRINTIMG-010: a photo that fills letters (SVG image) is cut to its size on paper, whatever the preview zoom', async () => {
     const doc = document.implementation.createHTMLDocument('print');
-    doc.body.innerHTML = `<svg><image ${PRINT_SRC_ATTR}="/api/photos/7/original"></image></svg>`;
+    doc.body.innerHTML = `<svg width="210mm" height="105mm" viewBox="0 0 210 105"><image width="210" height="105" ${PRINT_SRC_ATTR}="/api/photos/7/original"></image></svg>`;
     const node = doc.querySelector('image') as unknown as SVGImageElement;
-    node.getBoundingClientRect = () => ({ width: 400, height: 200 }) as DOMRect;
+    // What a phone's preview pane measures: the sheet shrunk to about a quarter.
+    node.getBoundingClientRect = () => ({ width: 183, height: 91 }) as DOMRect;
     const canvas = {
-      getContext: () => ({ fillRect: () => {}, drawImage: () => {} }),
+      width: 0,
+      height: 0,
+      getContext: () => context(),
       toDataURL: () => 'data:image/jpeg;base64,AAAA',
     };
     const probe = document.createElement('img');
@@ -176,5 +210,7 @@ describe('downsampleForPrint', () => {
     await loadPrintImages(doc);
     expect(node.getAttribute('href')).toBe('data:image/jpeg;base64,AAAA');
     expect(node.hasAttribute(PRINT_SRC_ATTR)).toBe(false);
+    // 210 mm at 300 ppi.
+    expect([canvas.width, canvas.height]).toEqual([2480, 1654]);
   });
 });

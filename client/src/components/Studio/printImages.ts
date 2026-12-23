@@ -21,6 +21,10 @@ const PRINT_IMAGES = {
   /** CSS pixels per inch, which is how the print view measures a photo's box. */
   cssPpi: 96,
   jpegQuality: 0.9,
+  /** The least opaque a pixel may be and still count as solid: resampling can round 255 down a little. */
+  solidAlpha: 250,
+  /** Pixels read back at once while looking for transparency, so a full spread is never copied whole. */
+  scanPixels: 1_000_000,
 } as const;
 
 /**
@@ -56,11 +60,22 @@ export function printTargetSize(
   };
 }
 
+/** Whether anything drawn on the canvas lets the page show through. */
+function hasTransparency(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
+  const rows = Math.max(1, Math.floor(PRINT_IMAGES.scanPixels / width));
+  for (let y = 0; y < height; y += rows) {
+    const { data } = ctx.getImageData(0, y, width, Math.min(rows, height - y));
+    for (let i = 3; i < data.length; i += 4) if (data[i] < PRINT_IMAGES.solidAlpha) return true;
+  }
+  return false;
+}
+
 /**
- * Redraw a loaded photo at its print size as a JPEG and return it as a data
- * URL, or null when it is not larger than needed or cannot be redrawn. The
- * print engine otherwise re-rasterises a cropped or shaped photo losslessly at
- * camera resolution, tens of megabytes each (#3431).
+ * Redraw a loaded photo at its print size and return it as a data URL: a JPEG,
+ * or a PNG when the page shows through it. Null when it is not larger than
+ * needed or cannot be redrawn. The print engine otherwise re-rasterises a
+ * cropped or shaped photo losslessly at camera resolution, tens of megabytes
+ * each (#3431).
  */
 export function downsampleForPrint(
   img: HTMLImageElement,
@@ -81,10 +96,9 @@ export function downsampleForPrint(
   canvas.height = size.height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  // JPEG has no alpha: paper is white behind a transparent PNG.
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, size.width, size.height);
   ctx.drawImage(img, 0, 0, size.width, size.height);
+  // JPEG has no alpha, so a cut-out would print as a box over the page behind it.
+  if (hasTransparency(ctx, size.width, size.height)) return canvas.toDataURL('image/png');
   return canvas.toDataURL('image/jpeg', PRINT_IMAGES.jpegQuality);
 }
 
@@ -113,7 +127,7 @@ function loadOne(img: HTMLImageElement, src: string, timeoutMs: number): Promise
   });
 }
 
-/** Swap a loaded photo for its print-size JPEG; the original stays if anything goes wrong. */
+/** Swap a loaded photo for its print-size copy; the original stays if anything goes wrong. */
 async function shrink(img: HTMLImageElement, original: string, timeoutMs: number): Promise<void> {
   let small: string | null;
   try {
@@ -128,7 +142,9 @@ async function shrink(img: HTMLImageElement, original: string, timeoutMs: number
 /**
  * A photo that fills letters is an SVG `<image>` sliced into its box, not an
  * `<img>`. Load it through an `<img>` of its own, then point the SVG image at
- * the print-size JPEG, or at the original when it is not larger than needed.
+ * the print-size copy, or at the original when it is not larger than needed.
+ * Its box is read from its own attributes, in millimetres like the drawing's
+ * viewBox: a measured one shrinks with the preview's zoom, the paper does not.
  */
 async function loadSvgPhoto(node: Element, src: string, timeoutMs: number): Promise<void> {
   const probe = node.ownerDocument.createElement('img');
@@ -140,8 +156,8 @@ async function loadSvgPhoto(node: Element, src: string, timeoutMs: number): Prom
   let small: string | null = null;
   if (ok) {
     try {
-      const rect = node.getBoundingClientRect();
-      small = downsampleForPrint(probe, { width: rect.width, height: rect.height, fit: 'cover' });
+      const cssPx = (name: string) => (Number(node.getAttribute(name)) * PRINT_IMAGES.cssPpi) / 25.4;
+      small = downsampleForPrint(probe, { width: cssPx('width'), height: cssPx('height'), fit: 'cover' });
     } catch {
       small = null;
     }
