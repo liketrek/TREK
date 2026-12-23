@@ -43,6 +43,7 @@ import { inheritedTrackColor, resolveTrackColor } from '../Map/trackColors';
 import { BOX } from '../Planner/bookings/bookingParts';
 import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
 import { SoftPill, tintOf } from '../Planner/planParts';
+import { useCardFold } from '../shared/CardFold';
 import DetailShell, { type DetailShellProps } from '../shared/DetailShell';
 import { DeleteButton, DialogButton, DialogIconButton, DialogSection, FooterSpacer, fs } from '../shared/DialogShell';
 import ElevationProfile from '../shared/ElevationProfile';
@@ -52,8 +53,8 @@ import { Tooltip } from '../shared/Tooltip';
 import TrackColorPicker from '../shared/TrackColorPicker';
 import { focusRevealedEditor } from '../shared/dialogFocus';
 import { markdownLinkComponents } from '../shared/markdownLink';
-import { TourDayRowAvatar } from './TourDayRowFacts';
 import { TourGpxExportButton } from './TourGpxExportButton';
+import TourHeadAvatar from './TourHeadAvatar';
 import { TourRouteAppsButton } from './TourRouteAppsButton';
 import { TourTypeSections } from './TourTypeSections';
 import TourActivitySection from './activity/TourActivitySection';
@@ -435,9 +436,11 @@ function useTourNameEditor(place: Place, onUpdatePlace?: TourDetailDialogProps['
 function TourNameHeading({
   place,
   onUpdatePlace,
+  collapsed,
 }: {
   place: Place;
   onUpdatePlace?: TourDetailDialogProps['onUpdatePlace'];
+  collapsed: boolean;
 }) {
   const { t } = useTranslation();
   const { editingName, setEditingName, nameDraft, setNameDraft, savingName, saveName } = useTourNameEditor(
@@ -480,12 +483,12 @@ function TourNameHeading({
   return (
     <div className="flex min-w-0 items-center gap-1.5">
       <h2
-        className="m-0 min-w-0 break-words font-bold leading-snug tracking-[-0.01em] text-content"
+        className={`m-0 min-w-0 font-bold leading-snug tracking-[-0.01em] text-content ${collapsed ? 'truncate' : 'break-words'}`}
         style={fs(17, 'subtitle')}
       >
         {place.name}
       </h2>
-      {onUpdatePlace && (
+      {onUpdatePlace && !collapsed && (
         <Tooltip label={t('common.edit')}>
           <button
             type="button"
@@ -544,6 +547,8 @@ export default function TourDetailDialog({
   });
   const { t } = useTranslation();
   const distanceUnit = useSettingsStore((state) => state.settings.distance_unit) ?? 'metric';
+  // Over the map it folds to its head like the place's card; the sheets it also opens in are drawn away instead.
+  const { collapsed, toggle: toggleCollapsed } = useCardFold(place.id);
   const [colorOpen, setColorOpen] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationAnchorRef = useRef<HTMLSpanElement>(null);
@@ -585,35 +590,24 @@ export default function TourDetailDialog({
 
   const header = (
     <>
-      <div className="relative flex-none">
-        <div className="rounded-full bg-surface-card p-[2.5px] shadow-sm">
-          <TourDayRowAvatar tour={tour} size={52} />
-        </div>
-        {/* The track colour, picked where it shows: a dot on the tile, the picker below the head. */}
-        <Tooltip label={t('tours.detail.trackColor')}>
-          <button
-            type="button"
-            onClick={() => {
-              if (canEdit && onUpdatePlace) setColorOpen((open) => !open);
-            }}
-            disabled={!canEdit || !onUpdatePlace}
-            aria-label={t('tours.detail.trackColor')}
-            aria-expanded={colorOpen}
-            className="absolute -bottom-0.5 -end-0.5 grid h-[20px] w-[20px] place-items-center rounded-full bg-surface-card shadow-sm ring-1 ring-edge-faint transition-transform enabled:hover:scale-110 disabled:cursor-default"
-          >
-            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: trackColor }} />
-          </button>
-        </Tooltip>
-      </div>
+      <TourHeadAvatar
+        tour={tour}
+        trackColor={trackColor}
+        collapsed={collapsed}
+        colorOpen={colorOpen}
+        onToggleColor={canEdit && onUpdatePlace ? () => setColorOpen((open) => !open) : undefined}
+      />
       <div className="min-w-0 flex-1 pt-0.5">
-        <TourNameHeading place={place} onUpdatePlace={canEdit ? onUpdatePlace : undefined} />
-        <TourHeadPills
-          tour={tour}
-          trackColor={trackColor}
-          timeFields={timeFields}
-          times={times}
-          metrics={{ distanceKm: plan.distanceKm, gain: plan.gain, loss: plan.loss }}
-        />
+        <TourNameHeading place={place} onUpdatePlace={canEdit ? onUpdatePlace : undefined} collapsed={collapsed} />
+        {!collapsed && (
+          <TourHeadPills
+            tour={tour}
+            trackColor={trackColor}
+            timeFields={timeFields}
+            times={times}
+            metrics={{ distanceKm: plan.distanceKm, gain: plan.gain, loss: plan.loss }}
+          />
+        )}
       </div>
     </>
   );
@@ -717,6 +711,8 @@ export default function TourDetailDialog({
       header={header}
       footer={footer}
       onClose={onClose}
+      collapsed={collapsed}
+      onToggleCollapsed={desktopNonModal ? toggleCollapsed : undefined}
       closeLabel={t('common.close')}
       leftWidth={leftWidth}
       rightWidth={rightWidth}

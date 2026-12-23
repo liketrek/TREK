@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { CARD_HEAD_BUTTON, CardFoldButton } from './CardFold'
 import { NEUTRAL_TINT } from './DialogShell'
 import { Tooltip } from './Tooltip'
 import { centredMapCard } from '../Map/centredMapCard'
@@ -18,6 +19,10 @@ export interface DetailShellProps {
   tint?: string
   closeButtonClassName?: string
   testId?: string
+  /** Folded to the head band; the body and the footer stay mounted and keep their state. */
+  collapsed?: boolean
+  /** Absent where the card may not fold: the button goes with it. */
+  onToggleCollapsed?: () => void
 }
 
 /**
@@ -37,6 +42,8 @@ export default function DetailShell({
   tint = NEUTRAL_TINT,
   closeButtonClassName = '',
   testId,
+  collapsed = false,
+  onToggleCollapsed,
 }: DetailShellProps) {
   const mapCard = centredMapCard(leftWidth, rightWidth, { clearPill: clearMapPill })
   return (
@@ -52,20 +59,21 @@ export default function DetailShell({
       }}
     >
       <div className="flex max-h-[60vh] flex-col overflow-hidden rounded-[20px] border border-edge-faint bg-surface-elevated text-content shadow-popover backdrop-blur-[40px] backdrop-saturate-[1.8]">
-        <header className="flex flex-none items-start gap-3.5 border-b border-edge-faint px-4 pb-3 pt-3.5" style={{ background: tint }}>
+        <header className={`flex flex-none gap-3.5 px-4 ${collapsed ? 'items-center py-2.5' : 'items-start border-b border-edge-faint pb-3 pt-3.5'}`} style={{ background: tint }}>
           {header}
+          {onToggleCollapsed && <CardFoldButton collapsed={collapsed} onToggle={onToggleCollapsed} className={closeButtonClassName} />}
           <Tooltip label={closeLabel}>
             <button type="button" onClick={onClose} aria-label={closeLabel}
-              className={`grid h-8 w-8 flex-none place-items-center rounded-full bg-surface-card text-content-muted shadow-sm transition-colors hover:text-content ${closeButtonClassName}`}>
+              className={`${CARD_HEAD_BUTTON} ${closeButtonClassName}`}>
               <X size={15} strokeWidth={2.2} />
             </button>
           </Tooltip>
         </header>
-        <div data-testid={testId} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 py-3.5">
+        <div data-testid={testId} className={`${collapsed ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 py-3.5`}>
           {children}
         </div>
         {footer && (
-          <footer className="flex flex-none flex-wrap items-center gap-2 border-t border-edge-faint px-4 py-2.5">
+          <footer className={`${collapsed ? 'hidden' : 'flex'} flex-none flex-wrap items-center gap-2 border-t border-edge-faint px-4 py-2.5`}>
             {footer}
           </footer>
         )}

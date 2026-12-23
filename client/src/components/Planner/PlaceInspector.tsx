@@ -20,6 +20,7 @@ import { useSettingsStore } from '../../store/settingsStore'
 import { useAddonStore } from '../../store/addonStore'
 import { useSaveToCollectionStore } from '../../store/saveToCollectionStore'
 import { placeToSaveTarget } from '../Collections/saveTarget'
+import { useCardFold } from '../shared/CardFold'
 import { Tooltip } from '../shared/Tooltip'
 import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
@@ -253,10 +254,7 @@ export default function PlaceInspector({
   const saveVersion = useSaveToCollectionStore(s => s.version)
   const [savedInCollection, setSavedInCollection] = useState(false)
   const [hoursExpanded, setHoursExpanded] = useState(false)
-  // Folded for the place on show only; any other selected, coming back included, opens in full.
-  const [foldedId, setFoldedId] = useState<number | null>(null)
-  if (foldedId !== null && foldedId !== place?.id) setFoldedId(null)
-  const collapsed = foldedId === place?.id
+  const { collapsed, toggle: toggleCollapsed } = useCardFold(place?.id)
   const [editingName, setEditingName] = useState(false)
   const [nameValue, setNameValue] = useState('')
   const nameInputRef = useRef<HTMLInputElement>(null)
@@ -390,7 +388,7 @@ export default function PlaceInspector({
           editingName={editingName} nameInputRef={nameInputRef} nameValue={nameValue} setNameValue={setNameValue}
           commitNameEdit={commitNameEdit} handleNameKeyDown={handleNameKeyDown} startNameEdit={startNameEdit}
           photoCredit={<PhotoCredit imageUrl={place.image_url} />} onUpdatePlace={onUpdatePlace} collapsed={collapsed}
-          onToggleCollapsed={collapsible ? () => setFoldedId(collapsed ? null : place.id) : undefined}
+          onToggleCollapsed={collapsible ? toggleCollapsed : undefined}
           onClose={onClose} />
 
         {/* The body scrolls inside the capped card; each block keeps its natural height (#1195). */}

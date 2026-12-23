@@ -1,21 +1,11 @@
-import {
-  Banknote,
-  ChevronDown,
-  ChevronUp,
-  Mail,
-  MapPin,
-  MapPinOff,
-  Phone,
-  Star,
-  Tag as TagIcon,
-  X,
-} from 'lucide-react';
+import { Banknote, Mail, MapPin, MapPinOff, Phone, Star, Tag as TagIcon, X } from 'lucide-react';
 import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 
 import { useTranslation } from '../../i18n';
 import type { Category, Place } from '../../types';
 import { tagChoices } from '../../utils/placeTags';
 import AssistantAskButton from '../Assistant/AssistantAskButton';
+import { CARD_HEAD_BUTTON, CardFoldButton } from '../shared/CardFold';
 import DawarichIcon from '../shared/DawarichIcon';
 import { NEUTRAL_TINT, fs } from '../shared/DialogShell';
 import PlaceAvatar from '../shared/PlaceAvatar';
@@ -23,10 +13,6 @@ import { Tooltip } from '../shared/Tooltip';
 import PlacePhotoGallery from './PlacePhotoGallery';
 import { addressWithoutCoordinates } from './placeCoordinates';
 import { SoftPill, TimePill, tintOf } from './planParts';
-
-/** The round buttons at the end of the band. */
-const ROUND_BUTTON =
-  'grid h-8 w-8 flex-none place-items-center rounded-full bg-surface-card text-content-muted shadow-sm transition-colors hover:text-content';
 
 /** The small pill of the head band, the size of a SoftPill but raised on the tint. */
 const HEAD_PILL =
@@ -256,22 +242,9 @@ export function InspectorHead({
         </div>
 
         {!collapsed && <AssistantAskButton place={place} />}
-        {/* Folding is not closing: the place stays selected, and only the close deselects it. */}
-        {onToggleCollapsed && (
-          <Tooltip label={collapsed ? t('common.expand') : t('common.collapse')}>
-            <button
-              type="button"
-              onClick={onToggleCollapsed}
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? t('common.expand') : t('common.collapse')}
-              className={ROUND_BUTTON}
-            >
-              {collapsed ? <ChevronUp size={15} strokeWidth={2.2} /> : <ChevronDown size={15} strokeWidth={2.2} />}
-            </button>
-          </Tooltip>
-        )}
+        {onToggleCollapsed && <CardFoldButton collapsed={collapsed} onToggle={onToggleCollapsed} />}
         <Tooltip label={t('common.close')}>
-          <button type="button" onClick={onClose} aria-label={t('common.close')} className={ROUND_BUTTON}>
+          <button type="button" onClick={onClose} aria-label={t('common.close')} className={CARD_HEAD_BUTTON}>
             <X size={15} strokeWidth={2.2} />
           </button>
         </Tooltip>

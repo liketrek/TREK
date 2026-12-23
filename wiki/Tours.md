@@ -108,7 +108,7 @@ A tour opens a card of its own over the map on the **Plan** tab, the counterpart
 - click the tour's row inside a day,
 - click the tour's line or pin on the map.
 
-The map stays usable while the card is open, and **Escape** or the **X** in the head closes it.
+The map stays usable while the card is open, and **Escape** or the **X** in the head closes it. The chevron (**Collapse**) folds the card to a slim bar with the tour's tile and name, so the tour stays selected while you look at the map; **Expand** unfolds it again, and the next tour you pick opens in full.
 
 ![Tour card of the Via ferrata Ivano Dibona open over the map: type, time, distance, ascent and descent pills in the head, Trip days with Day 9, the measures, the elevation profile and the footer buttons](assets/TourCard.png)
 

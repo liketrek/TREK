@@ -104,6 +104,34 @@ describe('TourDetailDialog', () => {
     document.body.removeChild(opener)
   })
 
+  it('folds to its head over the map like the card of a place, and the next tour opens in full', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const { container, rerender } = render(<TourDetailDialog {...defaultProps} desktopNonModal onClose={onClose} />)
+
+    await user.click(screen.getByRole('button', { name: 'Collapse' }))
+    expect(screen.getByRole('heading', { name: 'Ridge walk' })).toBeInTheDocument()
+    // Hidden, not unmounted: what was typed or unfolded in the card is still there afterwards.
+    expect(screen.getByTestId('tour-detail')).toHaveClass('hidden')
+    expect(container.querySelector('footer')).toHaveClass('hidden')
+    expect(screen.queryByRole('button', { name: 'Track color' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute('aria-expanded', 'false')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Expand' }))
+    expect(screen.getByTestId('tour-detail')).toHaveClass('flex')
+    expect(screen.getByRole('button', { name: 'Track color' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Collapse' }))
+    rerender(<TourDetailDialog {...defaultProps} desktopNonModal tour={{ ...tour, place_id: 43 }} place={{ ...place, id: 43 }} />)
+    expect(screen.getByTestId('tour-detail')).toHaveClass('flex')
+  })
+
+  it('offers no folding outside the map, where the card is a sheet', () => {
+    render(<TourDetailDialog {...defaultProps} />)
+    expect(screen.queryByRole('button', { name: 'Collapse' })).toBeNull()
+  })
+
   it('shows only curated tour content and uses live geometry instead of cached tour metrics', () => {
     render(<TourDetailDialog {...defaultProps} />)
 
