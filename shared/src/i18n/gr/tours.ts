@@ -1592,8 +1592,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Ανάβαση',
   'tours.stages.suggest.perStage': 'Ανά σκέλος το πολύ',
   'tours.stages.suggest.action': 'Πρόταση',
-  'tours.stages.suggest.hint':
-    'Μοιράζει τη διαδρομή ισομερώς. Κάθε σκέλος τελειώνει σε μια κοντινή στάση ή σε νέα στάση που τοποθετείται εκεί. Βλέπετε πρώτα τα σκέλη, και τίποτα δεν αλλάζει μέχρι να τα εφαρμόσετε. Τα τέλη σκελών που έχουν οριστεί αντικαθίστανται· η Αναίρεση τα επαναφέρει.',
+  'tours.stages.suggest.hint': 'Μοιράζει τη διαδρομή ισομερώς. Πρώτα βλέπετε μια προεπισκόπηση.',
   'tours.stages.suggest.noRoute': 'Τα σκέλη μπορούν να προταθούν μόλις σχεδιαστεί η διαδρομή.',
   'tours.stages.suggest.tooShort': 'Όλη η εκδρομή χωράει σε ένα σκέλος.',
   'tours.stages.suggest.preview': 'Προτεινόμενα σκέλη',

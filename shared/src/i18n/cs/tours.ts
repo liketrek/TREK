@@ -1545,8 +1545,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Stoupání',
   'tours.stages.suggest.perStage': 'Na etapu nejvýše',
   'tours.stages.suggest.action': 'Navrhnout',
-  'tours.stages.suggest.hint':
-    'Rozdělí trasu rovnoměrně. Každá etapa končí na zastávce poblíž nebo na nové zastávce, která se tam umístí. Etapy nejdřív uvidíte a nic se nezmění, dokud je nepoužijete. Dosavadní konce etap se nahradí; Zpět je vrátí.',
+  'tours.stages.suggest.hint': 'Rozdělí trasu rovnoměrně. Nejdřív uvidíte náhled.',
   'tours.stages.suggest.noRoute': 'Etapy lze navrhnout, jakmile je trasa naplánovaná.',
   'tours.stages.suggest.tooShort': 'Celý výlet se vejde do jedné etapy.',
   'tours.stages.suggest.preview': 'Navržené etapy',

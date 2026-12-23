@@ -1580,8 +1580,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Anstieg',
   'tours.stages.suggest.perStage': 'Pro Etappe höchstens',
   'tours.stages.suggest.action': 'Vorschlagen',
-  'tours.stages.suggest.hint':
-    'Teilt die Route gleichmäßig auf. Jede Etappe endet an einem Stopp in der Nähe oder an einem neuen Stopp, der dort gesetzt wird. Du siehst die Etappen zuerst; geändert wird erst, wenn du sie übernimmst. Bisher gesetzte Etappenenden werden ersetzt; Rückgängig holt sie zurück.',
+  'tours.stages.suggest.hint': 'Teilt die Route gleichmäßig auf. Du bekommst zuerst eine Vorschau.',
   'tours.stages.suggest.noRoute': 'Etappen lassen sich vorschlagen, sobald die Route geplant ist.',
   'tours.stages.suggest.tooShort': 'Die ganze Tour passt in eine Etappe.',
   'tours.stages.suggest.preview': 'Vorgeschlagene Etappen',

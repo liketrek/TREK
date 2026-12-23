@@ -1567,8 +1567,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Klim',
   'tours.stages.suggest.perStage': 'Per etappe hoogstens',
   'tours.stages.suggest.action': 'Voorstellen',
-  'tours.stages.suggest.hint':
-    'Verdeelt de route gelijkmatig. Elke etappe eindigt bij een stop in de buurt of bij een nieuwe stop die daar wordt gezet. Je ziet de etappes eerst, en er verandert niets tot je ze toepast. De tot nu toe gezette etappe-eindes worden vervangen; Ongedaan maken haalt ze terug.',
+  'tours.stages.suggest.hint': 'Verdeelt de route gelijkmatig. Je krijgt eerst een voorbeeld.',
   'tours.stages.suggest.noRoute': 'Etappes kunnen worden voorgesteld zodra de route is gepland.',
   'tours.stages.suggest.tooShort': 'De hele tocht past in één etappe.',
   'tours.stages.suggest.preview': 'Voorgestelde etappes',

@@ -1517,8 +1517,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Độ cao leo',
   'tours.stages.suggest.perStage': 'Tối đa mỗi chặng',
   'tours.stages.suggest.action': 'Gợi ý',
-  'tours.stages.suggest.hint':
-    'Chia lộ trình đều nhau. Mỗi chặng kết thúc tại một điểm dừng gần đó hoặc tại một điểm dừng mới đặt ở đó. Bạn xem các chặng trước, và không có gì thay đổi cho đến khi bạn áp dụng. Các điểm kết thúc chặng đã đặt trước đó sẽ được thay thế; Hoàn tác sẽ khôi phục chúng.',
+  'tours.stages.suggest.hint': 'Chia lộ trình đều nhau. Bạn sẽ thấy bản xem trước trước tiên.',
   'tours.stages.suggest.noRoute': 'Có thể gợi ý chặng khi lộ trình đã được lên kế hoạch.',
   'tours.stages.suggest.tooShort': 'Toàn bộ chuyến đi nằm gọn trong một chặng.',
   'tours.stages.suggest.preview': 'Các chặng được gợi ý',

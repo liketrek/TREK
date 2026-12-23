@@ -1524,8 +1524,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Climb',
   'tours.stages.suggest.perStage': 'Per stage at most',
   'tours.stages.suggest.action': 'Suggest',
-  'tours.stages.suggest.hint':
-    'Splits the route evenly. Each stage ends at a stop near the spot or at a new stop set there. You see the stages first, and nothing changes until you apply them. The stage ends set so far are replaced; undo brings them back.',
+  'tours.stages.suggest.hint': 'Splits the route evenly. You get a preview first.',
   'tours.stages.suggest.noRoute': 'Stages can be suggested once the route is planned.',
   'tours.stages.suggest.tooShort': 'The whole tour fits into one stage.',
   'tours.stages.suggest.preview': 'Suggested stages',

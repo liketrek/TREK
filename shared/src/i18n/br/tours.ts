@@ -1560,8 +1560,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Subida',
   'tours.stages.suggest.perStage': 'No máximo por etapa',
   'tours.stages.suggest.action': 'Sugerir',
-  'tours.stages.suggest.hint':
-    'Divide a rota de forma uniforme. Cada etapa termina em uma parada próxima ou em uma nova parada colocada ali. Você vê as etapas primeiro, e nada muda até aplicá-las. Os fins de etapa marcados até agora são substituídos; Desfazer os traz de volta.',
+  'tours.stages.suggest.hint': 'Divide a rota de forma uniforme. Você vê uma prévia primeiro.',
   'tours.stages.suggest.noRoute': 'As etapas podem ser sugeridas quando a rota estiver planejada.',
   'tours.stages.suggest.tooShort': 'O passeio inteiro cabe em uma etapa.',
   'tours.stages.suggest.preview': 'Etapas sugeridas',

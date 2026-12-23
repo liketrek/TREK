@@ -1557,8 +1557,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Desnivel',
   'tours.stages.suggest.perStage': 'Por etapa como máximo',
   'tours.stages.suggest.action': 'Sugerir',
-  'tours.stages.suggest.hint':
-    'Divide la ruta de forma uniforme. Cada etapa termina en una parada cercana o en una parada nueva colocada allí. Primero ves las etapas, y nada cambia hasta que las aplicas. Los finales de etapa marcados hasta ahora se sustituyen; Deshacer los recupera.',
+  'tours.stages.suggest.hint': 'Divide la ruta de forma uniforme. Primero ves una vista previa.',
   'tours.stages.suggest.noRoute': 'Las etapas se pueden sugerir cuando la ruta esté planificada.',
   'tours.stages.suggest.tooShort': 'Toda la excursión cabe en una etapa.',
   'tours.stages.suggest.preview': 'Etapas sugeridas',

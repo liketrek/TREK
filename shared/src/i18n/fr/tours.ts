@@ -1593,8 +1593,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Dénivelé',
   'tours.stages.suggest.perStage': 'Par étape au plus',
   'tours.stages.suggest.action': 'Proposer',
-  'tours.stages.suggest.hint':
-    "Répartit l'itinéraire de façon égale. Chaque étape se termine à un arrêt proche ou à un nouvel arrêt placé à cet endroit. Vous voyez d'abord les étapes, et rien ne change avant que vous les appliquiez. Les fins d'étape déjà posées sont remplacées ; Annuler les rétablit.",
+  'tours.stages.suggest.hint': "Répartit l'itinéraire de façon égale. Vous voyez d'abord un aperçu.",
   'tours.stages.suggest.noRoute': "Les étapes peuvent être proposées une fois l'itinéraire planifié.",
   'tours.stages.suggest.tooShort': 'Toute la sortie tient en une seule étape.',
   'tours.stages.suggest.preview': 'Étapes proposées',

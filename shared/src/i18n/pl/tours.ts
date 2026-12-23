@@ -1604,8 +1604,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Podejście',
   'tours.stages.suggest.perStage': 'Na etap najwyżej',
   'tours.stages.suggest.action': 'Zaproponuj',
-  'tours.stages.suggest.hint':
-    'Dzieli trasę równomiernie. Każdy etap kończy się na pobliskim przystanku albo na nowym przystanku ustawionym w tym miejscu. Najpierw widzisz etapy i nic się nie zmienia, dopóki ich nie zastosujesz. Dotychczasowe końce etapów zostają zastąpione; Cofnij je przywraca.',
+  'tours.stages.suggest.hint': 'Dzieli trasę równomiernie. Najpierw zobaczysz podgląd.',
   'tours.stages.suggest.noRoute': 'Etapy można zaproponować, gdy trasa zostanie zaplanowana.',
   'tours.stages.suggest.tooShort': 'Cała wycieczka mieści się w jednym etapie.',
   'tours.stages.suggest.preview': 'Proponowane etapy',

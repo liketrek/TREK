@@ -1549,8 +1549,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Stúpanie',
   'tours.stages.suggest.perStage': 'Na etapu najviac',
   'tours.stages.suggest.action': 'Navrhnúť',
-  'tours.stages.suggest.hint':
-    'Rozdelí trasu rovnomerne. Každá etapa končí na zastávke nablízku alebo na novej zastávke, ktorá sa tam umiestni. Etapy najprv uvidíte a nič sa nezmení, kým ich nepoužijete. Doterajšie konce etáp sa nahradia; Späť ich vráti.',
+  'tours.stages.suggest.hint': 'Rozdelí trasu rovnomerne. Najprv uvidíte náhľad.',
   'tours.stages.suggest.noRoute': 'Etapy možno navrhnúť, keď je trasa naplánovaná.',
   'tours.stages.suggest.tooShort': 'Celá túra sa zmestí do jednej etapy.',
   'tours.stages.suggest.preview': 'Navrhnuté etapy',

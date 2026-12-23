@@ -1530,8 +1530,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Tõus',
   'tours.stages.suggest.perStage': 'Etapi kohta kõige rohkem',
   'tours.stages.suggest.action': 'Paku',
-  'tours.stages.suggest.hint':
-    'Jagab marsruudi ühtlaselt. Iga etapp lõpeb lähedal oleva peatuse juures või sinna pandud uues peatuses. Esmalt näed etappe ja midagi ei muutu enne, kui need rakendad. Seni määratud etapi lõpud asendatakse; Võta tagasi toob need tagasi.',
+  'tours.stages.suggest.hint': 'Jagab marsruudi ühtlaselt. Esmalt näed eelvaadet.',
   'tours.stages.suggest.noRoute': 'Etappe saab pakkuda, kui marsruut on planeeritud.',
   'tours.stages.suggest.tooShort': 'Kogu retk mahub ühte etappi.',
   'tours.stages.suggest.preview': 'Soovitatud etapid',

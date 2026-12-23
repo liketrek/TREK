@@ -1592,8 +1592,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'الصعود',
   'tours.stages.suggest.perStage': 'بحد أقصى لكل مرحلة',
   'tours.stages.suggest.action': 'اقتراح',
-  'tours.stages.suggest.hint':
-    'يقسّم المسار بالتساوي. تنتهي كل مرحلة عند محطة قريبة أو عند محطة جديدة توضع هناك. ترى المراحل أولًا، ولا يتغيّر شيء حتى تطبّقها. تُستبدل نهايات المراحل المحددة حتى الآن، والتراجع يعيدها.',
+  'tours.stages.suggest.hint': 'يقسّم المسار بالتساوي. ترى معاينة أولًا.',
   'tours.stages.suggest.noRoute': 'يمكن اقتراح المراحل بعد تخطيط المسار.',
   'tours.stages.suggest.tooShort': 'الجولة كلها تتسع في مرحلة واحدة.',
   'tours.stages.suggest.preview': 'المراحل المقترحة',

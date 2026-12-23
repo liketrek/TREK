@@ -1575,8 +1575,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Dislivello',
   'tours.stages.suggest.perStage': 'Per tappa al massimo',
   'tours.stages.suggest.action': 'Suggerisci',
-  'tours.stages.suggest.hint':
-    'Divide il percorso in modo uniforme. Ogni tappa termina a una sosta vicina o a una nuova sosta posta lì. Prima vedi le tappe, e nulla cambia finché non le applichi. Le fine tappa impostate finora vengono sostituite; Annulla le ripristina.',
+  'tours.stages.suggest.hint': "Divide il percorso in modo uniforme. Prima vedi un'anteprima.",
   'tours.stages.suggest.noRoute': 'Le tappe si possono suggerire quando il percorso è pianificato.',
   'tours.stages.suggest.tooShort': "L'intera escursione sta in una tappa.",
   'tours.stages.suggest.preview': 'Tappe suggerite',

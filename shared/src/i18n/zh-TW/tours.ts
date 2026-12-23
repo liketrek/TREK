@@ -1420,8 +1420,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': '爬升',
   'tours.stages.suggest.perStage': '每階段最多',
   'tours.stages.suggest.action': '建議',
-  'tours.stages.suggest.hint':
-    '將路線平均劃分。每個階段在附近的停靠點或在該處新設的停靠點結束。你會先看到各階段，套用之前不會有任何變更。先前設定的階段終點會被取代；復原可以找回。',
+  'tours.stages.suggest.hint': '將路線平均劃分。你會先看到預覽。',
   'tours.stages.suggest.noRoute': '路線規劃完成後即可建議階段。',
   'tours.stages.suggest.tooShort': '整個遊程一個階段就能完成。',
   'tours.stages.suggest.preview': '建議的階段',

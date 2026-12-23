@@ -1560,8 +1560,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Emelkedés',
   'tours.stages.suggest.perStage': 'Szakaszonként legfeljebb',
   'tours.stages.suggest.action': 'Javaslat',
-  'tours.stages.suggest.hint':
-    'Egyenletesen felosztja az útvonalat. Minden szakasz egy közeli megállónál vagy egy ott elhelyezett új megállónál ér véget. Előbb látod a szakaszokat, és semmi sem változik, amíg nem alkalmazod őket. Az eddig megadott szakaszvégeket lecseréli; a Visszavonás visszahozza őket.',
+  'tours.stages.suggest.hint': 'Egyenletesen felosztja az útvonalat. Előbb egy előnézetet látsz.',
   'tours.stages.suggest.noRoute': 'Szakaszokat akkor lehet javasolni, ha az útvonal már meg van tervezve.',
   'tours.stages.suggest.tooShort': 'Az egész túra belefér egy szakaszba.',
   'tours.stages.suggest.preview': 'Javasolt szakaszok',

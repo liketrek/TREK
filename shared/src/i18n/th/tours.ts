@@ -1423,8 +1423,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'ระยะไต่ขึ้น',
   'tours.stages.suggest.perStage': 'สูงสุดต่อช่วง',
   'tours.stages.suggest.action': 'แนะนำ',
-  'tours.stages.suggest.hint':
-    'แบ่งเส้นทางเท่า ๆ กัน แต่ละช่วงจะจบที่จุดแวะใกล้ ๆ หรือที่จุดแวะใหม่ที่วางไว้ตรงนั้น คุณจะเห็นช่วงต่าง ๆ ก่อน และจะไม่มีอะไรเปลี่ยนจนกว่าคุณจะนำไปใช้ จุดจบช่วงที่ตั้งไว้ก่อนหน้าจะถูกแทนที่ และเลิกทำจะนำกลับมา',
+  'tours.stages.suggest.hint': 'แบ่งเส้นทางเท่า ๆ กัน คุณจะเห็นตัวอย่างก่อน',
   'tours.stages.suggest.noRoute': 'แนะนำช่วงได้เมื่อวางแผนเส้นทางแล้ว',
   'tours.stages.suggest.tooShort': 'ทั้งทัวร์อยู่ในช่วงเดียวได้',
   'tours.stages.suggest.preview': 'ช่วงที่แนะนำ',

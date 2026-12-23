@@ -1530,8 +1530,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Stigning',
   'tours.stages.suggest.perStage': 'Högst per etapp',
   'tours.stages.suggest.action': 'Föreslå',
-  'tours.stages.suggest.hint':
-    'Delar rutten jämnt. Varje etapp slutar vid ett stopp i närheten eller vid ett nytt stopp som sätts där. Du ser etapperna först, och inget ändras förrän du tillämpar dem. De etappslut som satts hittills ersätts; Ångra tar tillbaka dem.',
+  'tours.stages.suggest.hint': 'Delar rutten jämnt. Du får först en förhandsvisning.',
   'tours.stages.suggest.noRoute': 'Etapper kan föreslås när rutten är planerad.',
   'tours.stages.suggest.tooShort': 'Hela turen ryms i en etapp.',
   'tours.stages.suggest.preview': 'Föreslagna etapper',

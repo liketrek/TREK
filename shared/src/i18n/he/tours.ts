@@ -1537,8 +1537,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'עלייה',
   'tours.stages.suggest.perStage': 'לכל מקטע לכל היותר',
   'tours.stages.suggest.action': 'הצעה',
-  'tours.stages.suggest.hint':
-    'מחלק את המסלול באופן שווה. כל מקטע מסתיים בעצירה קרובה או בעצירה חדשה שמוצבת שם. קודם רואים את המקטעים, ושום דבר לא משתנה עד שמחילים אותם. סופי המקטעים שהוגדרו עד כה מוחלפים; ביטול מחזיר אותם.',
+  'tours.stages.suggest.hint': 'מחלק את המסלול באופן שווה. קודם רואים תצוגה מקדימה.',
   'tours.stages.suggest.noRoute': 'אפשר להציע מקטעים אחרי שהמסלול מתוכנן.',
   'tours.stages.suggest.tooShort': 'כל המסלול נכנס במקטע אחד.',
   'tours.stages.suggest.preview': 'מקטעים מוצעים',

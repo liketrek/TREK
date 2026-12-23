@@ -1494,8 +1494,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': '登り',
   'tours.stages.suggest.perStage': '1ステージの上限',
   'tours.stages.suggest.action': '提案',
-  'tours.stages.suggest.hint':
-    'ルートを均等に分けます。各ステージは近くの立ち寄り地点、またはそこに置く新しい地点で終わります。まずステージを確認でき、適用するまで何も変わりません。これまでのステージの終点は置き換えられ、元に戻すで復元できます。',
+  'tours.stages.suggest.hint': 'ルートを均等に分けます。まずプレビューが表示されます。',
   'tours.stages.suggest.noRoute': 'ルートが計画されると、ステージを提案できます。',
   'tours.stages.suggest.tooShort': 'ツアー全体が1つのステージに収まります。',
   'tours.stages.suggest.preview': '提案されたステージ',

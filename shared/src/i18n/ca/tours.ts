@@ -1562,8 +1562,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Desnivell',
   'tours.stages.suggest.perStage': 'Per etapa com a màxim',
   'tours.stages.suggest.action': 'Suggereix',
-  'tours.stages.suggest.hint':
-    "Divideix la ruta de manera uniforme. Cada etapa acaba en una parada propera o en una parada nova posada allà. Primer veus les etapes, i no canvia res fins que les apliques. Els finals d'etapa marcats fins ara se substitueixen; Desfés els recupera.",
+  'tours.stages.suggest.hint': 'Divideix la ruta de manera uniforme. Primer veus una vista prèvia.',
   'tours.stages.suggest.noRoute': 'Les etapes es poden suggerir quan la ruta estigui planificada.',
   'tours.stages.suggest.tooShort': "Tota l'excursió cap en una etapa.",
   'tours.stages.suggest.preview': 'Etapes suggerides',

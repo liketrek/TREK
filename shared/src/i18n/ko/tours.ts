@@ -1488,8 +1488,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': '오르막',
   'tours.stages.suggest.perStage': '구간당 최대',
   'tours.stages.suggest.action': '제안',
-  'tours.stages.suggest.hint':
-    '경로를 고르게 나눕니다. 각 구간은 가까운 정류 지점이나 그 자리에 새로 놓은 지점에서 끝납니다. 먼저 구간을 미리 보고, 적용하기 전에는 아무것도 바뀌지 않습니다. 지금까지 정한 구간 끝은 바뀌며, 실행 취소로 되돌릴 수 있습니다.',
+  'tours.stages.suggest.hint': '경로를 고르게 나눕니다. 먼저 미리보기가 표시됩니다.',
   'tours.stages.suggest.noRoute': '경로가 계획되면 구간을 제안할 수 있습니다.',
   'tours.stages.suggest.tooShort': '투어 전체가 한 구간에 들어갑니다.',
   'tours.stages.suggest.preview': '제안된 구간',

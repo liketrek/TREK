@@ -1541,8 +1541,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Tırmanış',
   'tours.stages.suggest.perStage': 'Etap başına en fazla',
   'tours.stages.suggest.action': 'Öner',
-  'tours.stages.suggest.hint':
-    'Rotayı eşit böler. Her etap yakındaki bir durakta ya da oraya konan yeni bir durakta biter. Önce etapları görürsünüz; uygulayana kadar hiçbir şey değişmez. Şimdiye kadar belirlenen etap sonları değiştirilir; Geri al onları geri getirir.',
+  'tours.stages.suggest.hint': 'Rotayı eşit böler. Önce bir önizleme görürsünüz.',
   'tours.stages.suggest.noRoute': 'Rota planlandığında etap önerilebilir.',
   'tours.stages.suggest.tooShort': 'Turun tamamı tek bir etaba sığıyor.',
   'tours.stages.suggest.preview': 'Önerilen etaplar',

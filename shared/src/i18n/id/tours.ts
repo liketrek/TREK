@@ -1536,8 +1536,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Tanjakan',
   'tours.stages.suggest.perStage': 'Paling banyak per etape',
   'tours.stages.suggest.action': 'Sarankan',
-  'tours.stages.suggest.hint':
-    'Membagi rute secara merata. Setiap etape berakhir di perhentian terdekat atau di perhentian baru yang dipasang di sana. Anda melihat etapenya dulu, dan tidak ada yang berubah sampai Anda menerapkannya. Akhir etape yang sudah diatur akan diganti; Urungkan mengembalikannya.',
+  'tours.stages.suggest.hint': 'Membagi rute secara merata. Anda melihat pratinjau terlebih dahulu.',
   'tours.stages.suggest.noRoute': 'Etape dapat disarankan setelah rute direncanakan.',
   'tours.stages.suggest.tooShort': 'Seluruh tur muat dalam satu etape.',
   'tours.stages.suggest.preview': 'Etape yang disarankan',

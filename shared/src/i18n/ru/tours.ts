@@ -1612,8 +1612,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': 'Набор высоты',
   'tours.stages.suggest.perStage': 'Не больше на этап',
   'tours.stages.suggest.action': 'Предложить',
-  'tours.stages.suggest.hint':
-    'Делит маршрут равномерно. Каждый этап заканчивается на ближайшей остановке или на новой остановке, поставленной в этом месте. Сначала вы видите этапы, и ничего не меняется, пока вы их не примените. Уже заданные концы этапов заменяются; Отменить возвращает их.',
+  'tours.stages.suggest.hint': 'Делит маршрут равномерно. Сначала вы увидите предпросмотр.',
   'tours.stages.suggest.noRoute': 'Этапы можно предложить, когда маршрут будет спланирован.',
   'tours.stages.suggest.tooShort': 'Весь тур умещается в один этап.',
   'tours.stages.suggest.preview': 'Предлагаемые этапы',

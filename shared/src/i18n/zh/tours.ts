@@ -1421,8 +1421,7 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.byGain': '爬升',
   'tours.stages.suggest.perStage': '每阶段最多',
   'tours.stages.suggest.action': '建议',
-  'tours.stages.suggest.hint':
-    '将路线均匀划分。每个阶段在附近的停靠点或在该处新设的停靠点结束。你会先看到各阶段，应用之前不会有任何改动。之前设定的阶段终点会被替换；撤销可恢复。',
+  'tours.stages.suggest.hint': '将路线均匀划分。你会先看到预览。',
   'tours.stages.suggest.noRoute': '路线规划完成后即可建议阶段。',
   'tours.stages.suggest.tooShort': '整个游览一个阶段就能完成。',
   'tours.stages.suggest.preview': '建议的阶段',
