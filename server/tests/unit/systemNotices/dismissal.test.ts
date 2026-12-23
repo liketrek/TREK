@@ -28,6 +28,14 @@ describe('isDismissalCurrent', () => {
     expect(isDismissalCurrent('per-minor', '5.4.0', '5.4.1')).toBe(true);
   });
 
+  it('keeps a per-minor notice dismissed on the prerelease it was closed on', () => {
+    expect(isDismissalCurrent('per-minor', '5.4.0-pre.2', '5.4.0-pre.2')).toBe(true);
+    expect(isDismissalCurrent('per-minor', '6.0.0-pre.1', '6.0.0-pre.1')).toBe(true);
+    expect(isDismissalCurrent('per-minor', '5.4.0-pre.2', '5.4.0-pre.3')).toBe(false);
+    expect(isDismissalCurrent('per-minor', '5.3.2', '5.4.0-pre.2')).toBe(false);
+    expect(isDismissalCurrent('per-minor', '5.4.0', '5.4.1-pre.1')).toBe(true);
+  });
+
   it('treats a missing or unreadable dismissal version as 0.0.0', () => {
     expect(isDismissalCurrent('per-minor', null, '5.3.2')).toBe(false);
     expect(isDismissalCurrent('per-minor', 'garbage', '5.3.2')).toBe(false);

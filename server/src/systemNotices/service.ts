@@ -45,7 +45,7 @@ function fullVersion(v: string | null | undefined): string {
  * `appVersion`. A one-time notice stays dismissed for good. A per-version notice comes
  * back once the app moves past the version it was closed on, and a per-minor notice
  * only once the app reaches a newer minor or major line. The prerelease part counts in
- * both: whoever closed it on 5.4.0-pre.2 still gets it on 5.4.0.
+ * both: whoever closed it on 5.4.0-pre.2 still gets it on 5.4.0, but not again on 5.4.0-pre.2.
  */
 export function isDismissalCurrent(
   recurring: SystemNotice['recurring'],
@@ -54,7 +54,8 @@ export function isDismissalCurrent(
 ): boolean {
   if (!recurring) return true;
   const app = fullVersion(appVersion);
-  const covers = recurring === 'per-minor' ? `${semver.major(app)}.${semver.minor(app)}.0` : app;
+  const lineStart = `${semver.major(app)}.${semver.minor(app)}.0`;
+  const covers = recurring === 'per-minor' && semver.gte(app, lineStart) ? lineStart : app;
   return semver.gte(fullVersion(dismissedVersion), covers);
 }
 
