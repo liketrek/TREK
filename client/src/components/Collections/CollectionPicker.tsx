@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Search, Bookmark, Loader2, ChevronDown, Check, Layers, Plus, SearchX, Globe2 } from 'lucide-react'
 import PlaceAvatar from '../shared/PlaceAvatar'
@@ -12,6 +12,7 @@ import type { TranslationFn } from '../../types'
 import { textMatchesSearch } from '../../utils/placeSearch'
 import { fs } from '../shared/DialogShell'
 import { EditorField, INPUT, LABEL } from '../shared/dialogParts'
+import { usePopoverList } from '../shared/usePopoverList'
 import { ColumnHead, HintCard, SIDE_COLUMN, WHITE_BUTTON } from '../Planner/placeDialogParts'
 
 interface LocationBias {
@@ -74,15 +75,13 @@ const libraryRow = (p: PickerLibraryPlace): Row => ({
   pick: pickedFromLibrary(p),
 })
 
+/** The tallest a filter's list gets before it scrolls. */
+const LIST_HEIGHT = 240
+
 /**
- * Compact click-away dropdown (Tailwind, this panel lives outside .trek-dash).
- *
- * The panel is positioned against the FILTER ROW rather than against this
- * button, so it opens across the full width of the row instead of the half its
- * own trigger occupies. The two filters sit side by side and only one can be
- * open at a time, so the wider panel costs nothing and stops list names being
- * truncated at roughly ten characters. The row carries the `relative` this
- * needs; there is no other call site.
+ * Compact filter dropdown (Tailwind, this panel lives outside .trek-dash). Its
+ * list hangs in a portal at its button: the column around it clips what
+ * overflows it. usePopoverList places it and carries the keyboard.
  */
 function FilterDropdown({ label, current, options, onSelect, lead }: {
   /** What the filter filters, as the small label over it and as the name of its list. */
@@ -94,57 +93,15 @@ function FilterDropdown({ label, current, options, onSelect, lead }: {
 }): React.ReactElement {
   const labelId = useId()
   const valueId = useId()
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  // The list hangs in a portal under its button: the column around it clips what
-  // overflows it, and a short result list left no room for the list inside. Placed
-  // before paint, and above the button when the window has no room below.
-  useLayoutEffect(() => {
-    const button = buttonRef.current
-    const list = listRef.current
-    if (!open || !button || !list) return
-    const anchor = button.getBoundingClientRect()
-    const gap = 4
-    const below = anchor.bottom + gap
-    const top = below + list.offsetHeight > window.innerHeight - 8 ? Math.max(8, anchor.top - list.offsetHeight - gap) : below
-    list.style.top = `${top}px`
-    list.style.left = `${anchor.left}px`
-    list.style.width = `${anchor.width}px`
-  }, [open])
-  useEffect(() => {
-    if (!open) return
-    const inside = (target: EventTarget | null) =>
-      !!target && (!!ref.current?.contains(target as Node) || !!listRef.current?.contains(target as Node))
-    const onDoc = (e: MouseEvent) => { if (!inside(e.target)) setOpen(false) }
-    // A scroll outside the list moves the button out from under it, so the list closes.
-    const onScroll = (e: Event) => { if (!listRef.current?.contains(e.target as Node)) setOpen(false) }
-    const onResize = () => setOpen(false)
-    // Captured and marked handled, so the key closes this list and not the dialog around it.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      setOpen(false)
-    }
-    document.addEventListener('mousedown', onDoc)
-    document.addEventListener('keydown', onKey, true)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', onResize)
-    return () => {
-      document.removeEventListener('mousedown', onDoc)
-      document.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [open])
+  const list = usePopoverList(options.findIndex(o => o.key === current), { estimatedHeight: LIST_HEIGHT, matchWidth: true })
+  const { open, box, triggerRef, menuRef, listId } = list
   const cur = options.find(o => o.key === current) ?? options[0]
   return (
-    <div className="min-w-0 flex-1" ref={ref}>
+    <div className="min-w-0 flex-1">
       <span id={labelId} className={LABEL}>{label}</span>
       {/* A white pill, like the pickers on the dialog's head band. Named by the
           label over it and the value it shows, so "All" says what it is all of. */}
-      <button ref={buttonRef} type="button" onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open}
+      <button ref={triggerRef} type="button" onClick={list.toggle} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
         aria-labelledby={`${labelId} ${valueId}`}
         className={`flex w-full items-center gap-1.5 rounded-full bg-surface-card px-2.5 py-1.5 font-semibold text-content shadow-sm ring-1 transition-colors hover:bg-surface-hover ${open ? 'ring-content-faint' : 'ring-edge-faint'}`}
         style={fs(12, 'body')}>
@@ -152,12 +109,12 @@ function FilterDropdown({ label, current, options, onSelect, lead }: {
         <span id={valueId} className="min-w-0 flex-1 truncate text-start">{cur.label}</span>
         <ChevronDown size={13} strokeWidth={2.2} className={`flex-none text-content-faint transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && createPortal(
-        <div ref={listRef} role="listbox" aria-label={label} className="fixed flex max-h-[240px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-edge-faint bg-surface-card p-1 shadow-dropdown"
-          style={{ zIndex: 'var(--z-toast)' }}>
+      {open && box && createPortal(
+        <div ref={menuRef} id={listId} role="listbox" aria-label={label} onKeyDown={list.onListKey} className="fixed flex flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-edge-faint bg-surface-card p-1 shadow-dropdown"
+          style={{ zIndex: 'var(--z-toast)', top: box.top, bottom: box.bottom, left: box.left, width: box.width, maxHeight: Math.min(LIST_HEIGHT, box.maxHeight) }}>
           {options.map(o => (
-            <button key={o.key} type="button" role="option" aria-selected={o.key === current} onClick={() => { onSelect(o.key); setOpen(false) }}
-              className={`flex items-center gap-2 rounded-[8px] px-2 py-1.5 text-start transition-colors hover:bg-surface-hover ${o.key === current ? 'bg-surface-tertiary font-semibold text-content' : 'text-content-secondary'}`}
+            <button key={o.key} type="button" role="option" aria-selected={o.key === current} onClick={() => { list.close(); onSelect(o.key) }}
+              className={`flex items-center gap-2 rounded-[8px] px-2 py-1.5 text-start outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--text-primary)] ${o.key === current ? 'bg-surface-tertiary font-semibold text-content' : 'text-content-secondary'}`}
               style={fs(12.5, 'body')}>
               <span className="flex flex-none text-content-faint">{o.icon}</span>
               <span className="min-w-0 flex-1 truncate">{o.label}</span>
