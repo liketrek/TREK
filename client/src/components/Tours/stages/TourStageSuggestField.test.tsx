@@ -10,7 +10,7 @@ import { climbTyped, typedClimb } from './useStageSuggestion';
 import { noticeableChange, type StageRouting, type StageSuggestionOutcome } from './useStageSuggestionApply';
 import { useTourStages, type StagePreview, type TourStagesController } from './useTourStages';
 
-// MDT-03-10 to MDT-03-30: the field that suggests stages, its preview, and the step it takes.
+// MDT-03-10 to MDT-03-31: the field that suggests stages, its preview, and the step it takes.
 
 const tourPoints: TourPlannerWaypoint[] = [
   { id: 'a', lat: 47, lng: 11, role: 'start', name: 'Basel' },
@@ -60,11 +60,16 @@ function stagesOf(overrides: Partial<TourStagesController> = {}): TourStagesCont
   };
 }
 
-function field(stages: TourStagesController, locked = false, undo = vi.fn()) {
-  return render(
+/** The field, unfolded unless `folded`. */
+function field(stages: TourStagesController, locked = false, undo = vi.fn(), folded = false) {
+  const view = render(
     <TourStageSuggestField planner={{ tourType: 'bike', stages, undo, waypoints: tourPoints }} locked={locked} />
   );
+  if (!folded) fireEvent.click(foldButton());
+  return view;
 }
+
+const foldButton = () => screen.getByRole('button', { name: 'Suggest stages' });
 
 const perStage = () => screen.getByRole('textbox', { name: 'Per stage at most' });
 const suggestButton = () => screen.getByRole('button', { name: 'Suggest' });
@@ -72,6 +77,15 @@ const previewBox = () => screen.queryByTestId('tour-stage-suggest-preview');
 
 describe('TourStageSuggestField', () => {
   beforeEach(() => seedStore(useSettingsStore, { settings: { distance_unit: 'metric' } }));
+
+  it('MDT-03-31: starts folded and unfolds on its chevron', () => {
+    field(stagesOf(), false, vi.fn(), true);
+    expect(foldButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('textbox', { name: 'Per stage at most' })).not.toBeInTheDocument();
+    fireEvent.click(foldButton());
+    expect(foldButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(perStage()).toBeVisible();
+  });
 
   it('MDT-03-10: starts from a day of the tour type and previews by distance, changing nothing', () => {
     const stages = stagesOf();
