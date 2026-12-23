@@ -166,6 +166,22 @@ describe('PaddleRegionsRepository: reads that take the server down', () => {
       { id: 'europe', status: 'failed', error: STOPPED_TWICE, import_attempts: 2 },
     ]);
   });
+
+  it('PADREGREPO-014: an orderly stop queues the read again and takes only its own start back', async () => {
+    await add('oberpfalz');
+    await add('bayern');
+    await regions.startImport('oberpfalz');
+    await regions.startImport('oberpfalz');
+    await regions.startImport('bayern');
+
+    await regions.requeueStopped('oberpfalz');
+    // Already back in the queue: a second stop takes nothing more.
+    await regions.requeueStopped('oberpfalz');
+    expect(await findRows(t, PaddleRegions, {}, { id: 'asc' })).toMatchObject([
+      { id: 'bayern', status: 'importing', import_attempts: 1 },
+      { id: 'oberpfalz', status: 'queued', import_attempts: 1 },
+    ]);
+  });
 });
 
 describe('PaddleFeaturesRepository', () => {

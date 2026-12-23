@@ -176,6 +176,20 @@ export class PaddleRegionsRepository extends TrekRepository<PaddleRegions> {
   }
 
   /**
+   * Puts a region whose read an orderly shutdown stopped back in the queue and
+   * takes its start back, so only a read the server died in stays counted. A
+   * read that finished in the meantime is left as it is.
+   */
+  async requeueStopped(id: string): Promise<void> {
+    await this.db()
+      .updateTable('paddle_regions')
+      .set((eb) => ({ status: PaddleRegionsStatus.QUEUED, import_attempts: eb('import_attempts', '-', 1) }))
+      .where('id', '=', id)
+      .where('status', '=', PaddleRegionsStatus.IMPORTING)
+      .execute();
+  }
+
+  /**
    * Queues every region that has data or a failed read again, for the monthly
    * refresh; returns how many. One that failed with `stoppedMessage`, because
    * the server stopped twice during its read, waits for an admin instead.
@@ -191,9 +205,9 @@ export class PaddleRegionsRepository extends TrekRepository<PaddleRegions> {
   }
 
   /**
-   * A region left half read by a restart goes back to the queue once. One whose
-   * read was cut off twice, which is what a read that takes the server down
-   * looks like, fails with `failMessage` instead of running again on every boot.
+   * A region left half read by a server that died goes back to the queue once.
+   * One whose read was cut off twice, which is what a read that takes the server
+   * down looks like, fails with `failMessage` instead of running again on every boot.
    */
   async requeueInterrupted(failMessage: string): Promise<void> {
     await this.db()
