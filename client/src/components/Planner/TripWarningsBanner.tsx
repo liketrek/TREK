@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Info, AlertCircle } from 'lucide-react'
 import { pluginsApi } from '../../api/client'
-import { usePluginStore } from '../../store/pluginStore'
+import { hasTripTab, usePluginStore } from '../../store/pluginStore'
 import { useIsPhone } from '../../mobile/useIsPhone'
 
 /**
@@ -44,7 +44,7 @@ export default function TripWarningsBanner({ tripId, onOpenPluginTab }: { tripId
 
   if (warnings.length === 0) return null
 
-  const tripPageIds = new Set(plugins.filter((p) => p.type === 'trip-page').map((p) => p.id))
+  const tripPageIds = new Set(plugins.filter(hasTripTab).map((p) => p.id))
   const chips = navSlot && isDesktop ? warnings.filter((w) => tripPageIds.has(w.pluginId)) : []
   const floating = warnings.filter((w) => !chips.includes(w))
 

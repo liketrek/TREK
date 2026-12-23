@@ -102,6 +102,11 @@ function withPoiCategories(plugin: ActivePlugin): ActivePlugin {
   return poiCategories.length ? { ...rest, poiCategories } : rest
 }
 
+/** A standalone page can also request a tab by declaring a tripPage position. */
+export function hasTripTab(plugin: ActivePlugin): boolean {
+  return plugin.type === 'trip-page' || (plugin.type === 'page' && plugin.tripPage?.position != null)
+}
+
 interface PluginState {
   plugins: ActivePlugin[]
   loaded: boolean
@@ -138,7 +143,7 @@ export const usePluginStore = create<PluginState>((set, get) => ({
   pages: () => get().plugins.filter((p) => p.type === 'page'),
   widgets: () => get().plugins.filter((p) => p.type === 'widget' && p.slot !== 'hero' && p.slot !== 'place-detail' && p.slot !== 'day-detail' && p.slot !== 'reservation-detail'),
   heroWidgets: () => get().plugins.filter((p) => p.type === 'widget' && p.slot === 'hero'),
-  tripPages: () => get().plugins.filter((p) => p.type === 'trip-page'),
+  tripPages: () => get().plugins.filter(hasTripTab),
   placeDetailWidgets: () => get().plugins.filter((p) => p.type === 'widget' && p.slot === 'place-detail'),
   routeProviders: () => get().plugins.filter((p) => !!p.routeProfiles?.length),
 }))

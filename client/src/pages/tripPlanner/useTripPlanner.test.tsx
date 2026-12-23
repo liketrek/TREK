@@ -393,6 +393,21 @@ describe('useTripPlanner — tabs', () => {
     expect(sessionStorage.getItem('trip-tab-42')).toBe('plan')
   })
 
+  it('adds only standalone pages that requested a trip tab', async () => {
+    usePluginStore.setState({
+      plugins: [
+        { id: 'dual', name: 'Dual', type: 'page', icon: null, tripPage: { position: 1 } },
+        { id: 'plain', name: 'Plain', type: 'page', icon: null },
+      ],
+      loaded: true,
+    })
+    seedTrip()
+    const { result } = await renderPlanner()
+    await waitFor(() => {
+      expect(result.current.TRIP_TABS.map(t => t.id)).toEqual(['plan', 'plugin:dual', 'transports', 'buchungen'])
+    })
+  })
+
   it('FE-TP-HOOK-019: a positioned trip-page plugin splices its tab and can replace a core tab', async () => {
     usePluginStore.setState({
       plugins: [

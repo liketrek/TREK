@@ -18,6 +18,7 @@ describe('pluginStore', () => {
           plugins: [
             { id: 'flights', name: 'Flights', type: 'widget', icon: 'Plane' },
             { id: 'report', name: 'Report', type: 'page', icon: 'FileText' },
+            { id: 'dual', name: 'Dual', type: 'page', icon: null, tripPage: { position: 0 } },
             { id: 'diary', name: 'Diary', type: 'trip-page', icon: 'Book' },
           ],
         }),
@@ -28,10 +29,10 @@ describe('pluginStore', () => {
 
     const s = usePluginStore.getState();
     expect(s.loaded).toBe(true);
-    expect(s.plugins).toHaveLength(3);
-    expect(s.pages().map((p) => p.id)).toEqual(['report']);
+    expect(s.plugins).toHaveLength(4);
+    expect(s.pages().map((p) => p.id)).toEqual(['report', 'dual']);
     expect(s.widgets().map((p) => p.id)).toEqual(['flights']);
-    expect(s.tripPages().map((p) => p.id)).toEqual(['diary']);
+    expect(s.tripPages().map((p) => p.id)).toEqual(['dual', 'diary']);
     expect(s.getById('flights')?.name).toBe('Flights');
     expect(s.getById('nope')).toBeUndefined();
   });

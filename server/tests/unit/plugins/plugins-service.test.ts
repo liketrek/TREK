@@ -15,7 +15,7 @@ import type { RuntimeEnvService } from '../../../src/nest/app-config/runtime-env
 import { PluginsFeedController } from '../../../src/nest/plugins/plugins-feed.controller';
 import { PluginsController } from '../../../src/nest/plugins/plugins.controller';
 import { PluginsService } from '../../../src/nest/plugins/plugins.service';
-import { deleteRows, findRow, insertRow, updateRows } from '../../helpers/factories/rows';
+import { deleteRows, findRow, insertRow, insertRows, updateRows } from '../../helpers/factories/rows';
 import { createTestAddonsService } from '../../helpers/test-addons';
 import type { TestOrm } from '../../helpers/test-orm';
 import { sharedTestOrm } from '../../helpers/test-uow';
@@ -404,6 +404,28 @@ describe('PluginsFeedController (client feed)', () => {
     );
   });
 
+  it('keeps a standalone page in navigation when it opts into an additional planner tab', async () => {
+    await insertRows(orm, Plugins, [
+      {
+        id: 'dual',
+        name: 'Dual',
+        type: 'page',
+        status: 'active',
+        capabilities: '{"tripPage":{"position":0,"replaces":["transports"]}}',
+      },
+      { id: 'plain', name: 'Plain', type: 'page', status: 'active' },
+      { id: 'bad', name: 'Bad', type: 'page', status: 'active', capabilities: '{"tripPage":{"position":51}}' },
+      { id: 'other', name: 'Other', type: 'widget', status: 'active', capabilities: '{"tripPage":{"position":2}}' },
+    ]);
+    process.env.TREK_PLUGINS_ENABLED = 'true';
+    const { plugins } = await (await makeFeedController()).list();
+    expect(plugins.find((p) => p.id === 'dual')).toMatchObject({ type: 'page', tripPage: { position: 0 } });
+    expect(plugins.find((p) => p.id === 'dual')?.tripPage?.replaces).toBeUndefined();
+    for (const id of ['plain', 'bad', 'other']) {
+      expect(plugins.find((p) => p.id === id)?.tripPage).toBeUndefined();
+    }
+  });
+
   it('exposes tripPage for trip-page plugins, re-validated against the replaceable-tab whitelist', async () => {
     await insertRow(orm, Plugins, {
       id: 't',
@@ -422,7 +444,7 @@ describe('PluginsFeedController (client feed)', () => {
       status: 'active',
       capabilities: '{"tripPage":{"replaces":["plan","nope"],"position":-3}}',
     });
-    // the capability is meaningless off a trip-page and must not leak onto widgets
+    // widgets cannot contribute planner tabs
     await insertRow(orm, Plugins, {
       id: 'w2',
       name: 'W2',

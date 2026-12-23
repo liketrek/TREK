@@ -30,7 +30,7 @@ import { LinkedJournalIcon } from '../../components/Trips/LinkedJournalIcon'
 import { useTripJournal } from '../../components/Trips/useTripJournalLink'
 import { usePlannerHistory } from '../../hooks/usePlannerHistory'
 import { useIsTouch } from '../../hooks/useIsTouch'
-import { usePluginStore } from '../../store/pluginStore'
+import { hasTripTab, usePluginStore } from '../../store/pluginStore'
 import type { Assignment, TripMember, Day, Reservation } from '../../types'
 import { OFM_POSITRON, DEFAULT_MAP_LAT, DEFAULT_MAP_LNG, DEFAULT_MAP_ZOOM } from '../../constants/mapDefaults'
 import { useTileUrl } from '../../hooks/useTileUrl'
@@ -224,7 +224,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   }, [])
 
 
-  const tripPagePlugins = allPlugins.filter(p => p.type === 'trip-page')
+  const tripPagePlugins = allPlugins.filter(hasTripTab)
   const tripPluginIds = tripPagePlugins.map(p => p.id).join(',')
 
   // A trip-page plugin may replace core tabs while it's active (its manifest names
