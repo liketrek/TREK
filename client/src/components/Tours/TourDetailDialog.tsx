@@ -879,7 +879,7 @@ function TourFilesSection({
       action={
         onFileUpload && (
           <label
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-card px-2 py-[2px] font-geist font-semibold text-content-muted shadow-sm transition-colors focus-within:ring-2 focus-within:ring-accent hover:text-content"
+            className="relative inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-card px-2 py-[2px] font-geist font-semibold text-content-muted shadow-sm transition-colors focus-within:ring-2 focus-within:ring-accent hover:text-content"
             style={fs(10.5)}
           >
             <input ref={fileInputRef} type="file" multiple className="sr-only" onChange={uploadFiles} />

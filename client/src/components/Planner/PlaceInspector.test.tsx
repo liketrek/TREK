@@ -423,6 +423,13 @@ describe('PlaceInspector', () => {
     expect(fileInput).toBeTruthy();
   });
 
+  it('FE-PLANNER-INSPECTOR-114: the hidden file input is held by its button, not by the card (#3479)', () => {
+    // Placed against the card it lies below the card's edge, and taking the focus after an
+    // upload scrolls the whole card to it: the head is gone and no scrolling brings it back.
+    const { container } = render(<PlaceInspector {...defaultProps} />);
+    expect(container.querySelector('input[type="file"]')?.parentElement).toHaveClass('relative');
+  });
+
   // ── Reservation chip ───────────────────────────────────────────────────────
 
   it('FE-PLANNER-INSPECTOR-030: linked reservation shown when selectedAssignmentId has a reservation', () => {

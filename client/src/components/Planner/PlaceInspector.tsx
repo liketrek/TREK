@@ -912,7 +912,7 @@ function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpand
         <DialogSection icon={Paperclip}
           label={t('inspector.files')}
           action={onFileUpload && (
-            <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-3 font-semibold text-accent-text transition-colors focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 hover:bg-accent-hover" style={fs(12, 'body')}>
+            <label className="relative inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-3 font-semibold text-accent-text transition-colors focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 hover:bg-accent-hover" style={fs(12, 'body')}>
               <input ref={fileInputRef} type="file" multiple className="sr-only" onChange={handleFileUpload} />
               <Upload size={14} strokeWidth={2} aria-hidden />
               <span aria-live="polite">{t(isUploading ? 'files.uploading' : 'common.upload')}</span>

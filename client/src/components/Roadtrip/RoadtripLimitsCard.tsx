@@ -537,7 +537,7 @@ export default function RoadtripLimitsCard({ onSave, onResetDayBoundaries, loadi
                     <legend className="sr-only">{t('roadtrip.limit.vehicleLabel')}</legend>
                     <div className="grid grid-cols-3 gap-0.5 rounded-[10px] bg-surface-input p-[3px]">
                       {VEHICLES.map(({ key, labelKey, Icon }) => (
-                        <label key={key ?? 'unset'} className="min-w-0">
+                        <label key={key ?? 'unset'} className="relative min-w-0">
                           <input
                             type="radio"
                             name="roadtrip-vehicle"

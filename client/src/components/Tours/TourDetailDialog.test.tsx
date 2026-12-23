@@ -127,6 +127,11 @@ describe('TourDetailDialog', () => {
     expect(screen.getByTestId('tour-detail')).toHaveClass('flex')
   })
 
+  it('holds the hidden file input by its button, so an upload never scrolls the head out of the card (#3479)', () => {
+    const { container } = render(<TourDetailDialog {...defaultProps} onFileUpload={vi.fn()} />)
+    expect(container.querySelector('input[type="file"]')?.parentElement).toHaveClass('relative')
+  })
+
   it('offers no folding outside the map, where the card is a sheet', () => {
     render(<TourDetailDialog {...defaultProps} />)
     expect(screen.queryByRole('button', { name: 'Collapse' })).toBeNull()
