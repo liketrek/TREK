@@ -12,7 +12,7 @@ import {
   clearUploadsUnfinished,
   isRestoredDatabase,
   markSqliteFile,
-  markUploadsUnfinished,
+  markRestoreUnfinished,
   readUploadsUnfinished,
 } from './unfinished-uploads';
 
@@ -78,6 +78,10 @@ export type BootRestoreOutcome =
 
 export class BootRestoreError extends Error {}
 
+function report(level: 'log' | 'warn' | 'error', message: string): void {
+  console[level](message);
+}
+
 /**
  * A database is there already: on a file, the file; on Postgres, any table in
  * its schema but a lone migration history that records nothing, which a first
@@ -126,21 +130,43 @@ async function putDatabaseInPlace(plan: BootRestorePlan, staging: string, mark: 
   fs.renameSync(tmp, plan.dbFile);
 }
 
+/** Left in the unpacked archive once its key and plugin trees are out of it. */
+const PLACED_FILE = '.placed';
+
+/**
+ * The archive's key and plugin trees, which have to be there before anything
+ * opens the database. Once only: a later start must not put the archive's
+ * plugins over what ran since.
+ */
+function placeKeyAndPlugins(plan: BootRestorePlan, staging: string): void {
+  const placed = path.join(staging, PLACED_FILE);
+  if (fs.existsSync(placed)) return;
+  // The key the archive's secrets were encrypted with. An ENCRYPTION_KEY in the
+  // environment still wins over the file, exactly as on any other start.
+  const key = path.join(staging, '.encryption_key');
+  if (fs.existsSync(key)) fs.copyFileSync(key, path.join(plan.dataDir, '.encryption_key'));
+  // Plugin trees are swapped in by the runtime's own boot reconcile.
+  stageExtractedPluginTrees(staging);
+  fs.writeFileSync(placed, '');
+}
+
 /**
  * The restore an earlier start did not finish, when the database there is the
- * one it put in place. For any other database the uploads stay where they are.
+ * one it put in place. For any other database the archive stays where it is.
  */
 async function unfinishedRestore(plan: BootRestorePlan): Promise<BootRestoreOutcome | null> {
   const unfinished = readUploadsUnfinished(plan.dataDir);
   if (!unfinished) return null;
-  const uploads = path.join(unfinished.staging, 'uploads');
-  if (fs.existsSync(uploads)) {
+  const { staging } = unfinished;
+  if (fs.existsSync(staging)) {
     if (await isRestoredDatabase(plan, unfinished)) {
-      console.log(`[restore] Copying the uploads an earlier start did not finish restoring, from ${uploads}`);
-      return { restored: true, uploads, staging: unfinished.staging };
+      report('log', `[restore] Finishing the restore an earlier start did not complete, from ${staging}`);
+      placeKeyAndPlugins(plan, staging);
+      return { restored: true, uploads: uploadsIn(staging), staging };
     }
-    console.warn(
-      `[restore] An earlier restore did not finish copying its uploads, but its database is no longer the one in use. The uploads are left in ${uploads}.`,
+    report(
+      'warn',
+      `[restore] An earlier restore did not finish, but its database is no longer the one in use. The rest of the backup is left in ${staging}.`,
     );
   }
   clearUploadsUnfinished(plan.dataDir);
@@ -162,7 +188,8 @@ export async function finishBootRestore(
     if (restore.uploads) await copyUploads(restore.uploads);
     clearUploadsUnfinished(dataDir);
   } catch (err) {
-    console.error(
+    report(
+      'error',
       `[restore] The database was restored, but the uploads could not be copied (${describeError(err)}). They are still in ${restore.staging}, and the next start tries again.`,
     );
     return;
@@ -170,9 +197,14 @@ export async function finishBootRestore(
   try {
     fs.rmSync(restore.staging, { recursive: true, force: true });
   } catch (err) {
-    console.warn(`[restore] Could not remove ${restore.staging}, which is no longer needed (${describeError(err)}).`);
+    report('warn', `[restore] Could not remove ${restore.staging}, which is no longer needed (${describeError(err)}).`);
   }
-  console.log('[restore] Backup restored. Sign in with an account from the backup.');
+  report('log', '[restore] Backup restored. Sign in with an account from the backup.');
+}
+
+function uploadsIn(staging: string): string | null {
+  const uploads = path.join(staging, 'uploads');
+  return fs.existsSync(uploads) ? uploads : null;
 }
 
 export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRestoreOutcome> {
@@ -181,7 +213,8 @@ export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRes
   if (!plan.archive) return { restored: false, reason: 'unset' };
   const existing = await existingDatabase(plan);
   if (existing) {
-    console.warn(
+    report(
+      'warn',
       `[restore] RESTORE_FROM_BACKUP is set, but ${existing} already exists. The backup is only restored on a first start; remove the variable to silence this.`,
     );
     return { restored: false, reason: 'database-exists' };
@@ -192,7 +225,7 @@ export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRes
 
   if (plan.postgres) await refuseRestoreTarget(plan.postgres);
 
-  console.log(`[restore] Restoring ${plan.archive} before the first start`);
+  report('log', `[restore] Restoring ${plan.archive} before the first start`);
   const staging = path.join(plan.dataDir, `restore-boot-${Date.now()}`);
   const refused = await extractBackupArchive(plan.archive, staging);
   if (refused) throw new BootRestoreError(`RESTORE_FROM_BACKUP: ${refused.error}`);
@@ -205,14 +238,11 @@ export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRes
 
   // Storage reclaim drops what the restored database knew about its storage on
   // the start that follows, even when the backup is this installation's own.
-  const uploads = path.join(staging, 'uploads');
-  const hasUploads = fs.existsSync(uploads);
   let marked = false;
   try {
     markReclaimResetPending(plan.reclaimResetFile);
     marked = true;
-    const mark = hasUploads ? markUploadsUnfinished(plan.dataDir, staging).id : undefined;
-    await putDatabaseInPlace(plan, staging, mark);
+    await putDatabaseInPlace(plan, staging, markRestoreUnfinished(plan.dataDir, staging).id);
   } catch (err) {
     // The next start extracts the archive again, so this one's copy must not stay behind.
     fs.rmSync(staging, { recursive: true, force: true });
@@ -221,13 +251,7 @@ export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRes
     throw err;
   }
 
-  // The key the archive's secrets were encrypted with. An ENCRYPTION_KEY in the
-  // environment still wins over the file, exactly as on any other start.
-  const key = path.join(staging, '.encryption_key');
-  if (fs.existsSync(key)) fs.copyFileSync(key, path.join(plan.dataDir, '.encryption_key'));
+  placeKeyAndPlugins(plan, staging);
 
-  // Plugin trees are swapped in by the runtime's own boot reconcile.
-  stageExtractedPluginTrees(staging);
-
-  return { restored: true, uploads: hasUploads ? uploads : null, staging };
+  return { restored: true, uploads: uploadsIn(staging), staging };
 }

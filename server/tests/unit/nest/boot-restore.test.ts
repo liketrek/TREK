@@ -1,5 +1,5 @@
 /**
- * BOOT-RESTORE-001..014 — restoring a backup on a first start (#1089).
+ * BOOT-RESTORE-001..016 — restoring a backup on a first start (#1089).
  *
  * Real files, a real archive and a real SQLite file: what is being protected is
  * the order of things on disk, and a mocked filesystem would only confirm the
@@ -380,7 +380,7 @@ describe('restoreOnFirstBoot', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual({ restored: false, reason: 'unset' });
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining(out.uploads ?? 'no uploads'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(out.staging));
       expect(fs.existsSync(unfinishedFile)).toBe(false);
       expect(fs.existsSync(path.join(out.staging, 'uploads', 'covers', 'c.jpg'))).toBe(true);
     });
@@ -397,16 +397,38 @@ describe('restoreOnFirstBoot', () => {
       expect(await restoreOnFirstBoot(plan)).toEqual(again);
     });
 
-    it('BOOT-RESTORE-014: a marker that is cut short, or whose files are gone, leaves the start an ordinary one', async () => {
+    it('BOOT-RESTORE-016: a start cut short before the key and the plugins were placed catches up on them, once', async () => {
+      const plan = { archive: await goodArchive(), dbFile, dataDir, reclaimResetFile };
+      stageMock.mockImplementationOnce(() => {
+        throw new Error('disk full');
+      });
+      await expect(restoreOnFirstBoot(plan)).rejects.toThrow('disk full');
+      const key = path.join(dataDir, '.encryption_key');
+      const keyOfTheArchive = fs.readFileSync(key, 'utf8');
+      fs.rmSync(key);
+
+      expect(await restoreOnFirstBoot(plan)).toMatchObject({ restored: true });
+      expect(fs.readFileSync(key, 'utf8')).toBe(keyOfTheArchive);
+      expect(stageMock).toHaveBeenCalledTimes(2);
+
+      expect(await restoreOnFirstBoot(plan)).toMatchObject({ restored: true });
+      expect(stageMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('BOOT-RESTORE-014: a marker whose files are gone leaves the start an ordinary one', async () => {
       const { plan, out } = await cutRestore();
       fs.rmSync(out.staging, { recursive: true });
       expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual({ restored: false, reason: 'unset' });
       expect(fs.existsSync(unfinishedFile)).toBe(false);
+    });
 
-      for (const content of ['{"staging":"resto', 'null', '{"staging":"../elsewhere","id":1}']) {
+    it.each(['{"staging":"resto', 'null', '{"staging":"../elsewhere","id":1}'])(
+      'BOOT-RESTORE-015: a marker reading %s leaves the start an ordinary one',
+      async (content) => {
+        const { plan } = await cutRestore();
         fs.writeFileSync(unfinishedFile, content);
         expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual({ restored: false, reason: 'unset' });
-      }
-    });
+      },
+    );
   });
 });

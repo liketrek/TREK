@@ -146,16 +146,17 @@ async function bootstrap(): Promise<void> {
   else server.listen(PORT, onListen);
 }
 
+const bootRestore = () => require('./nest/backup/boot-restore') as typeof import('./nest/backup/boot-restore');
+
 /**
  * RESTORE_FROM_BACKUP on a first start (#1089), before anything opens the
  * database. See nest/backup/boot-restore.ts for when it runs and why it fails
  * the start rather than coming up empty.
  */
 async function restoreBeforeTheDatabaseOpens() {
-  const { restoreOnFirstBoot } = require('./nest/backup/boot-restore') as typeof import('./nest/backup/boot-restore');
   const env = readEnv();
   const paths = resolveDataPaths(env);
-  return restoreOnFirstBoot({
+  return bootRestore().restoreOnFirstBoot({
     archive: env.backup.restoreFromBackup,
     dbFile: resolveDbPath(),
     dataDir: paths.dataDir,
@@ -175,8 +176,7 @@ async function finishFirstBootRestore(
   const { StorageService } =
     require('./nest/storage/storage.service') as typeof import('./nest/storage/storage.service');
   const { rehydrateUploads } = require('./nest/backup/backup.impl') as typeof import('./nest/backup/backup.impl');
-  const { finishBootRestore } = require('./nest/backup/boot-restore') as typeof import('./nest/backup/boot-restore');
-  await finishBootRestore(resolveDataPaths().dataDir, restore, (uploads) =>
+  await bootRestore().finishBootRestore(resolveDataPaths().dataDir, restore, (uploads) =>
     rehydrateUploads(app.get(StorageService), uploads),
   );
 }

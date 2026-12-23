@@ -5,14 +5,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * The uploads a first-start restore still has to copy.
+ * What a first-start restore still has to put in place.
  *
- * The database goes in before TREK opens it, the uploads only once storage is
- * up. A start that ends in between (a migration that refuses the database, a
+ * The database goes in before TREK opens it, then the key and the plugin trees,
+ * the uploads only once storage is up. A start that ends in between (a migration that refuses the database, a
  * kill, storage that cannot be reached) leaves a database in place, so the next
  * one restores nothing. `data/.trek-restore-uploads`, written before the
  * database is put in place and removed once the uploads are copied, tells that
- * next start where the unpacked uploads are.
+ * next start where the unpacked archive is.
  *
  * The restored database carries the same id as the file, so the uploads never
  * land in another one: on SQLite in the file header's application id, which
@@ -38,7 +38,7 @@ export interface RestoredDatabase {
   postgres?: { url: string; binDir: string | undefined };
 }
 
-export function markUploadsUnfinished(dataDir: string, staging: string): UnfinishedUploads {
+export function markRestoreUnfinished(dataDir: string, staging: string): UnfinishedUploads {
   const unfinished = { staging, id: randomInt(1, 2 ** 31) };
   const content = JSON.stringify({ staging: path.basename(staging), id: unfinished.id });
   fs.writeFileSync(path.join(dataDir, MARKER_FILE), `${content}\n`, { mode: 0o600 });
