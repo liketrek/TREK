@@ -35,7 +35,8 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
-.claude/
+.claude/*
+!.claude/skills/
 
 # Logs
 logs
@@ -66,3 +67,6 @@ test-data
 
 .run
 .full-review
+
+# Local CodeGraph index
+.codegraph/
