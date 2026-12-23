@@ -68,3 +68,13 @@ export function filesForPlace(
     }),
   ]
 }
+
+/** The files after an expense changed or went: the ones no longer among its receipts stop naming it. */
+export function withReceiptsOf(files: TripFile[], itemId: number, receipts: { id: number }[]): TripFile[] {
+  const kept = new Set(receipts.map(receipt => receipt.id))
+  const stale = (file: TripFile) => !kept.has(file.id) && !!file.linked_budget_item_ids?.includes(itemId)
+  if (!files.some(stale)) return files
+  return files.map(file => stale(file)
+    ? { ...file, linked_budget_item_ids: file.linked_budget_item_ids?.filter(id => id !== itemId) }
+    : file)
+}

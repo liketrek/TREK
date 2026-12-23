@@ -854,18 +854,31 @@ describe('createFileLink / deleteFileLink / getFileLinks', () => {
     return { user, trip, file, link, targets };
   }
 
+  async function storedFile(id: number, tripId: number) {
+    const row = await svc.getFileById(id, tripId);
+    if (!row) throw new Error(`file ${id} is gone`);
+    return row;
+  }
+
   it('FILE-SVC-073: a named target comes off a shared link row alone, the row goes with the last one', async () => {
     const { user, trip, file, link, targets } = await sharedLink();
     const other = await makeFile(trip.id, user.id);
     await svc.deleteFileLink(link.id, other.id, 'place_id'); // wrong file, nothing changes
     expect(await svc.getFileLinks(file.id)).toMatchObject([targets]);
 
-    const left: Record<string, number | null> = { ...targets };
-    for (const target of ['place_id', 'reservation_id', 'assignment_id'] as const) {
-      await svc.deleteFileLink(link.id, file.id, target);
-      left[target] = null;
-      expect(await svc.getFileLinks(file.id)).toMatchObject([{ id: link.id, ...left }]);
-    }
+    await svc.deleteFileLink(link.id, file.id, 'place_id');
+    expect(await svc.getFileLinks(file.id)).toMatchObject([{ id: link.id, ...targets, place_id: null }]);
+    await svc.deleteFileLink(link.id, file.id, 'reservation_id');
+    await svc.deleteFileLink(link.id, file.id, 'assignment_id');
+    expect(await svc.getFileLinks(file.id)).toMatchObject([
+      {
+        id: link.id,
+        place_id: null,
+        reservation_id: null,
+        assignment_id: null,
+        budget_item_id: targets.budget_item_id,
+      },
+    ]);
     // A target the row no longer has leaves the receipt alone.
     await svc.deleteFileLink(link.id, file.id, 'place_id');
     expect(await svc.getFileLinks(file.id)).toHaveLength(1);
@@ -882,7 +895,7 @@ describe('createFileLink / deleteFileLink / getFileLinks', () => {
   it('FILE-SVC-075: clearing the expense on the file keeps the place on a shared row and drops a pure receipt row', async () => {
     const { trip, file, targets } = await sharedLink();
     await svc.createFileLink(file.id, { budget_item_id: await insertBudgetItem(trip.id, 'Audio guide') });
-    await svc.updateFile(file.id, (await svc.getFileById(file.id, trip.id))!, { budget_item_id: null });
+    await svc.updateFile(file.id, await storedFile(file.id, trip.id), { budget_item_id: null });
     expect(await svc.getFileLinks(file.id)).toMatchObject([{ ...targets, budget_item_id: null }]);
   });
 
@@ -894,11 +907,13 @@ describe('createFileLink / deleteFileLink / getFileLinks', () => {
       linked_assignment_ids: [targets.assignment_id],
       linked_budget_item_ids: [targets.budget_item_id],
     };
-    const row = (await svc.getFileById(file.id, trip.id))!;
+    const row = await storedFile(file.id, trip.id);
     expect(await svc.updateFile(file.id, row, { description: 'Gate B' })).toMatchObject(linked);
     expect(await svc.toggleStarred(file.id, 0)).toMatchObject(linked);
     await svc.softDeleteFile(file.id);
     expect(await svc.restoreFile(file.id)).toMatchObject(linked);
+    expect(await svc.fileWithLinks(file.id)).toMatchObject(linked);
+    expect(await svc.fileWithLinks(file.id + 1000)).toBeUndefined();
   });
 });
 

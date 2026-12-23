@@ -985,7 +985,7 @@ describe('Tool: unlink_trip_file', () => {
           name: 'unlink_trip_file',
           arguments: { tripId: trip.id, fileId: file.id, linkId, target: 'place_id' },
         }),
-      ) as any;
+      ) as { success: boolean };
       expect(data.success).toBe(true);
     });
     expect(await linkRows(file.id)).toMatchObject([{ id: linkId, place_id: null, reservation_id: reservation.id }]);

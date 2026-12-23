@@ -653,6 +653,12 @@ export class FilesService {
     writer.events.emit('file:updated', { file: await this.withLinks(row) });
   }
 
+  /** One file as the list shows it, everything it is linked to included. */
+  async fileWithLinks(id: number) {
+    const row = await this.tripFilesRepo.findByIdWithJoins(id);
+    return row && this.withLinks(row);
+  }
+
   private async withLinks(row: TripFileJoinRow) {
     return withLinkedIds(row, await this.fileLinksRepo.listForFiles([row.id]));
   }

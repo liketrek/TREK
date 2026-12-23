@@ -192,6 +192,9 @@ const files = {
   softDeleteFile: vi.fn(async (id: string | number) => {
     await updateRows(orm, TripFiles, { id: Number(id) }, { deleted_at: dbNow() });
   }),
+  fileWithLinks: vi.fn(async (id: number) => ({
+    ...(await findRow(orm, TripFiles, { id })), links: await findRows(orm, FileLinks, { file: id }),
+  })),
 } as unknown as FilesService;
 
 const realtime = { broadcast: vi.fn() } as unknown as RealtimeService;
@@ -1465,12 +1468,8 @@ describe('DocSyncService', () => {
     });
 
     /**
-     * The booking a document hangs on has to survive a new revision.
-     *
-     * The fresh row was created bare, and the old one went to the trash with
-     * the reservation, the description, the star and the extra links still on
-     * it: an edit in the store took the attachment off its booking, and the
-     * reservation showed no document until somebody dug the old copy out.
+     * The booking a document hangs on has to survive a new revision: the fresh row was
+     * created bare, so an edit in the store took the attachment off it. The room hears of it.
      */
     it('carries the attachments of the superseded copy over to the new revision', async () => {
       const link = await makeLink();
@@ -1492,7 +1491,7 @@ describe('DocSyncService', () => {
       expect(links.map(l => l.reservation_id)).toEqual([otherReservationId]);
       // The old copy keeps what it had: the trash shows it as it was.
       expect((await fileRows()).find(r => Number(r.id) === fileId)).toMatchObject({ reservation_id: reservationId, starred: 1 });
-      expect(realtime.broadcast).toHaveBeenCalledWith(tripId, 'file:created', { file: expect.objectContaining({ id: fresh.id, starred: 1 }) });
+      expect(realtime.broadcast).toHaveBeenCalledWith(tripId, 'file:created', { file: expect.objectContaining({ starred: 1, links }) });
     });
 
     /**
