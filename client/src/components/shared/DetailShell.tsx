@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { CARD_HEAD_BUTTON, CardFoldButton } from './CardFold'
+import CardFoldButton from './CardFoldButton'
+import { CARD_HEAD_BUTTON } from './useCardFold'
 import { NEUTRAL_TINT } from './DialogShell'
 import { Tooltip } from './Tooltip'
 import { centredMapCard } from '../Map/centredMapCard'
