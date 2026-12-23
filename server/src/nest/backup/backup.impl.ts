@@ -17,6 +17,7 @@ import type { StorageService } from '../storage/storage.service';
 import { OWNER_ONLY_FILE_MODE, StorageInvalidKeyError } from '../storage/storage.types';
 import { VALID_INTERVALS } from './auto-backup.settings';
 import { extractBackupArchive, markReclaimResetPending } from './backup-archive';
+import { clearUploadsUnfinished } from './unfinished-uploads';
 import { RequestContext } from '@mikro-orm/core';
 
 import archiver from 'archiver';
@@ -489,6 +490,8 @@ export async function restoreFromZip({ storage, database }: BackupDeps, zipPath:
       // reopen failure comes back here instead of propagating, because the
       // files already landed and that has to be reported as "restart required".
       ({ reopenError: reinitFailed } = await database.replace(path.join(extractDir, database.archiveEntry)));
+      // Uploads a first-start restore still owed belong to the database just replaced.
+      clearUploadsUnfinished(dataDir);
 
       // Restore the bundled at-rest encryption key (if the archive carries one)
       // so the restored DB's encrypted secrets can be decrypted. Only the file

@@ -1,5 +1,5 @@
 /**
- * BOOT-RESTORE-001..009 — restoring a backup on a first start (#1089).
+ * BOOT-RESTORE-001..014 — restoring a backup on a first start (#1089).
  *
  * Real files, a real archive and a real SQLite file: what is being protected is
  * the order of things on disk, and a mocked filesystem would only confirm the
@@ -7,10 +7,11 @@
  * it moves trees under the plugin roots of the machine running the tests.
  */
 import { knownMigrationNames } from '../../../src/db/known-migrations';
-import { BootRestoreError, restoreOnFirstBoot } from '../../../src/nest/backup/boot-restore';
+import { BootRestoreError, finishBootRestore, restoreOnFirstBoot } from '../../../src/nest/backup/boot-restore';
 import {
   answersSchema,
   answersHistoryRows,
+  answersRestoreMark,
   answersTables,
   failsWith,
   installFakeTool,
@@ -34,6 +35,7 @@ let root: string;
 let dataDir: string;
 let dbFile: string;
 let reclaimResetFile: string;
+let unfinishedFile: string;
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'trek-boot-restore-'));
@@ -41,6 +43,7 @@ beforeEach(() => {
   fs.mkdirSync(dataDir);
   dbFile = path.join(dataDir, 'travel.db');
   reclaimResetFile = path.join(dataDir, '.trek-reclaim-reset');
+  unfinishedFile = path.join(dataDir, '.trek-restore-uploads');
   stageMock.mockClear();
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -248,6 +251,25 @@ describe('restoreOnFirstBoot', () => {
       expect(fs.existsSync(reclaimResetFile)).toBe(false);
     });
 
+    it('BOOT-RESTORE-004j: the uploads of a cut restore are finished only into the database it loaded', async () => {
+      const entries = { 'travel.pgdump': 'dump', 'uploads/covers/c.jpg': 'jpeg' };
+      const first = await restoreOnFirstBoot(postgresPlan(await archive(entries)));
+      if (!first.restored) throw new Error('unreachable');
+      const { id } = JSON.parse(fs.readFileSync(unfinishedFile, 'utf8')) as { id: number };
+
+      const next = { ...postgresPlan('', ['users', 'trips']), archive: null };
+      const answer = (mark: string) =>
+        installFakeTool(next.postgres.binDir, 'psql', { snippets: [answersRestoreMark(mark)] });
+      answer(`trek-restore:${id}`);
+      expect(await restoreOnFirstBoot(next)).toEqual(first);
+
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      answer('');
+      expect(await restoreOnFirstBoot(next)).toEqual({ restored: false, reason: 'unset' });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('no longer the one in use'));
+      expect(fs.existsSync(unfinishedFile)).toBe(false);
+    });
+
     it('BOOT-RESTORE-004d: a SQLite backup is refused before anything is loaded, leaving no scratch', async () => {
       const plan = postgresPlan(await goodArchive());
       await expect(restoreOnFirstBoot(plan)).rejects.toThrow(
@@ -305,5 +327,86 @@ describe('restoreOnFirstBoot', () => {
     fs.mkdirSync(reclaimResetFile);
     await expect(restoreOnFirstBoot({ archive: zipPath, dbFile, dataDir, reclaimResetFile })).rejects.toThrow();
     expect(fs.existsSync(dbFile)).toBe(false);
+  });
+
+  describe('a start that ends before the uploads are copied', () => {
+    /** The first start: the database is in place, then the process is gone. */
+    async function cutRestore() {
+      const plan = { archive: await goodArchive(), dbFile, dataDir, reclaimResetFile };
+      const out = await restoreOnFirstBoot(plan);
+      if (!out.restored || !out.uploads) throw new Error('unreachable');
+      return { plan, out };
+    }
+
+    it('BOOT-RESTORE-010: the next start finishes them, with or without the variable, and the one after is an ordinary one', async () => {
+      const { plan, out } = await cutRestore();
+      // What the first open does to the file, and what a later migration does.
+      const db = new Database(dbFile);
+      db.pragma('journal_mode = WAL');
+      db.exec('CREATE TABLE later (id INTEGER)');
+      db.close();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual(out);
+      expect(await restoreOnFirstBoot(plan)).toEqual(out);
+      expect(warn).not.toHaveBeenCalled();
+      expect(stageMock).toHaveBeenCalledTimes(1);
+
+      const copied = vi.fn(async (uploads: string) => {
+        expect(fs.readFileSync(path.join(uploads, 'covers', 'c.jpg'), 'utf8')).toBe('jpeg');
+        expect(fs.existsSync(unfinishedFile)).toBe(true);
+      });
+      await finishBootRestore(dataDir, out, copied);
+      expect(copied).toHaveBeenCalledTimes(1);
+      expect(fs.existsSync(unfinishedFile)).toBe(false);
+      expect(fs.existsSync(out.staging)).toBe(false);
+      expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual({ restored: false, reason: 'unset' });
+    });
+
+    it('BOOT-RESTORE-011: a copy that fails keeps the files and is tried again on the next start', async () => {
+      const { plan, out } = await cutRestore();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await finishBootRestore(dataDir, out, () => Promise.reject(new Error('bucket unreachable')));
+
+      expect(error).toHaveBeenCalledWith(expect.stringMatching(/bucket unreachable.*the next start tries again/));
+      expect(await restoreOnFirstBoot(plan)).toEqual(out);
+    });
+
+    it('BOOT-RESTORE-012: they never go into another database put in its place', async () => {
+      const { plan, out } = await cutRestore();
+      fs.rmSync(dbFile);
+      trekDb(dbFile);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual({ restored: false, reason: 'unset' });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(out.uploads ?? 'no uploads'));
+      expect(fs.existsSync(unfinishedFile)).toBe(false);
+      expect(fs.existsSync(path.join(out.staging, 'uploads', 'covers', 'c.jpg'))).toBe(true);
+    });
+
+    it('BOOT-RESTORE-013: with the database deleted the archive is restored whole again', async () => {
+      const { plan } = await cutRestore();
+      fs.rmSync(dbFile);
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const again = await restoreOnFirstBoot(plan);
+
+      expect(again.restored).toBe(true);
+      expect(stageMock).toHaveBeenCalledTimes(2);
+      expect(await restoreOnFirstBoot(plan)).toEqual(again);
+    });
+
+    it('BOOT-RESTORE-014: a marker that is cut short, or whose files are gone, leaves the start an ordinary one', async () => {
+      const { plan, out } = await cutRestore();
+      fs.rmSync(out.staging, { recursive: true });
+      expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual({ restored: false, reason: 'unset' });
+      expect(fs.existsSync(unfinishedFile)).toBe(false);
+
+      for (const content of ['{"staging":"resto', 'null', '{"staging":"../elsewhere","id":1}']) {
+        fs.writeFileSync(unfinishedFile, content);
+        expect(await restoreOnFirstBoot({ ...plan, archive: null })).toEqual({ restored: false, reason: 'unset' });
+      }
+    });
   });
 });

@@ -196,14 +196,35 @@ export async function pgRestoreTarget(url: string, binDir: string | undefined): 
  * one transaction, so a restore that fails leaves the database as it was. No
  * other schema of the database is touched. Refused before anything is cleared,
  * by {@link pgPrepareRestore}. The work files are removed whatever happens.
+ * With `mark`, the restored database carries that number for `pgRestoreMark`.
  */
 export async function pgRestore(
   url: string,
   source: string,
   binDir: string | undefined,
   maxScriptBytes: number,
+  mark?: number,
 ): Promise<void> {
-  await pgRunRestore(url, await pgPrepareRestore(url, source, binDir, maxScriptBytes), binDir);
+  await pgRunRestore(url, await pgPrepareRestore(url, source, binDir, maxScriptBytes, mark), binDir);
+}
+
+const RESTORE_MARK = /^trek-restore:(\d+)$/;
+
+/** The number the last marked restore left on the database at `url`, or null. */
+export async function pgRestoreMark(url: string, binDir: string | undefined): Promise<number | null> {
+  const out = await run(
+    'psql',
+    binDir,
+    [
+      '--no-psqlrc',
+      '--no-align',
+      '--tuples-only',
+      `--command=select obj_description(to_regclass('${HISTORY_TABLE}'), 'pg_class') as restore_mark`,
+    ],
+    pgConnectionEnv(url),
+  );
+  const mark = RESTORE_MARK.exec(out.trim())?.[1];
+  return mark === undefined ? null : Number(mark);
 }
 
 /** A restore whose script pg_restore has written and checked, ready for psql to run. */
@@ -233,6 +254,7 @@ export async function pgPrepareRestore(
   source: string,
   binDir: string | undefined,
   maxScriptBytes: number,
+  mark?: number,
 ): Promise<PreparedPgRestore> {
   const { schema, major } = await pgRestoreTarget(url, binDir);
   const workDir = fs.mkdtempSync(path.join(path.dirname(source), '.pg-restore-'));
@@ -255,6 +277,10 @@ export async function pgPrepareRestore(
     });
     if (!(await scriptHoldsTrekSchema(script, schema))) {
       throw new Error(`The backup holds no TREK tables in the schema "${schema.name}"; nothing was replaced.`);
+    }
+    if (mark !== undefined) {
+      const comment = `COMMENT ON TABLE ${schema.quoted}.${HISTORY_TABLE} IS 'trek-restore:${mark}';`;
+      fs.appendFileSync(script, `\n${comment}\n`);
     }
     return { source, workDir, clear, script };
   } catch (err) {

@@ -110,6 +110,8 @@ let nestApp: INestApplication;
 let database: DatabaseLifecycle | undefined;
 let databaseLabel: string | undefined;
 
+type SignalClosable = INestApplication & { close(signal?: string): Promise<void> };
+
 // Strangler toggle: prefixes served by Nest (env-overridable, instant rollback).
 async function bootstrap(): Promise<void> {
   // The whole surface runs on the single NestJS app now (Express decommissioned):
@@ -164,9 +166,7 @@ async function restoreBeforeTheDatabaseOpens() {
 
 /**
  * The uploads go in once storage is up, through the same driver every upload
- * uses, so an instance on S3 gets them in S3. A failure here leaves the restored
- * database running and says where the files are, rather than stopping a start
- * whose data is already in place.
+ * uses, so an instance on S3 gets them in S3.
  */
 async function finishFirstBootRestore(
   app: INestApplication,
@@ -175,15 +175,10 @@ async function finishFirstBootRestore(
   const { StorageService } =
     require('./nest/storage/storage.service') as typeof import('./nest/storage/storage.service');
   const { rehydrateUploads } = require('./nest/backup/backup.impl') as typeof import('./nest/backup/backup.impl');
-  try {
-    if (restore.uploads) await rehydrateUploads(app.get(StorageService), restore.uploads);
-    fs.rmSync(restore.staging, { recursive: true, force: true });
-    console.log('[restore] Backup restored. Sign in with an account from the backup.');
-  } catch (err) {
-    console.error(
-      `[restore] The database was restored, but the uploads could not be copied (${err instanceof Error ? err.message : String(err)}). They are still in ${restore.staging}.`,
-    );
-  }
+  const { finishBootRestore } = require('./nest/backup/boot-restore') as typeof import('./nest/backup/boot-restore');
+  await finishBootRestore(resolveDataPaths().dataDir, restore, (uploads) =>
+    rehydrateUploads(app.get(StorageService), uploads),
+  );
 }
 
 bootstrap().catch((err) => {
@@ -219,7 +214,9 @@ function shutdown(signal: string, code = 0): void {
     // nestApp.close() stops every cron via the scheduling registrar's shutdown
     // hook, and tears the plugin supervisor's forked children down.
     closeNestApp: async () => {
-      await nestApp?.close();
+      // With the signal, so a hook can tell an operator's stop from a fatal error.
+      // Nest's close() takes it, but INestApplication declares it without.
+      await (nestApp as SignalClosable | undefined)?.close(signal);
     },
     getWsClients: () => getServer()?.clients ?? null,
     closeMcpSessions,

@@ -1097,6 +1097,8 @@ describe('BACKUP-061 restoreFromZip extraction', () => {
     // torn/unavailable connection — already reported as "restart required".
     expect(storage.reloadConfig).not.toHaveBeenCalled();
     expect(storage.put).not.toHaveBeenCalled();
+    // The database was swapped all the same, so uploads a first-start restore still owed it are not finished any more.
+    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringMatching(/\.trek-restore-uploads$/), { force: true });
     // Plugin-tree staging is pure filesystem (plugin-backup.ts), has no DB
     // dependency, and is the archive's ONLY copy of that data — it must still
     // run even when the DB reopen failed, or extractDir's cleanup right after

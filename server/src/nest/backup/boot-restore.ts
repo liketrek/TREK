@@ -8,6 +8,13 @@ import {
   MAX_BACKUP_DECOMPRESSED_SIZE,
 } from './backup-archive';
 import { checkPostgresDump, PG_ARCHIVE_ENTRY } from './postgres-database-backup';
+import {
+  clearUploadsUnfinished,
+  isRestoredDatabase,
+  markSqliteFile,
+  markUploadsUnfinished,
+  readUploadsUnfinished,
+} from './unfinished-uploads';
 
 import fs from 'fs';
 import path from 'path';
@@ -25,7 +32,9 @@ import path from 'path';
  *
  * Only while there is no database yet. The variable is typically left in the
  * compose file after the move, and a restart must not roll the instance back to
- * the day it moved; with a database present it is ignored with a warning.
+ * the day it moved; with a database present it is ignored with a warning. The
+ * one thing a later start still does is finish the uploads of a restore that
+ * was cut short after its database was in place (unfinished-uploads.ts).
  *
  * It runs before the database is opened, not after: the archive's database is
  * migrated on the normal open, the admin seed finds its users and adds none, and
@@ -98,21 +107,77 @@ async function refuseRestoreTarget(target: { url: string; binDir: string | undef
   }
 }
 
-/** Puts the archive's database in place: renamed in beside the file, or loaded into Postgres in one transaction. */
-async function putDatabaseInPlace(plan: BootRestorePlan, staging: string): Promise<void> {
+/**
+ * Puts the archive's database in place: renamed in beside the file, or loaded
+ * into Postgres in one transaction. With `mark` it carries that id from the
+ * moment it is there.
+ */
+async function putDatabaseInPlace(plan: BootRestorePlan, staging: string, mark: number | undefined): Promise<void> {
   if (plan.postgres) {
     const dump = path.join(staging, PG_ARCHIVE_ENTRY);
-    await pgRestore(plan.postgres.url, dump, plan.postgres.binDir, MAX_BACKUP_DECOMPRESSED_SIZE);
+    await pgRestore(plan.postgres.url, dump, plan.postgres.binDir, MAX_BACKUP_DECOMPRESSED_SIZE, mark);
     return;
   }
   fs.mkdirSync(path.dirname(plan.dbFile), { recursive: true });
   // Copied in beside the target and renamed, so a crash leaves either nothing or a whole file.
   const tmp = `${plan.dbFile}.restore-tmp`;
   fs.copyFileSync(path.join(staging, 'travel.db'), tmp);
+  if (mark !== undefined) markSqliteFile(tmp, mark);
   fs.renameSync(tmp, plan.dbFile);
 }
 
+/**
+ * The restore an earlier start did not finish, when the database there is the
+ * one it put in place. For any other database the uploads stay where they are.
+ */
+async function unfinishedRestore(plan: BootRestorePlan): Promise<BootRestoreOutcome | null> {
+  const unfinished = readUploadsUnfinished(plan.dataDir);
+  if (!unfinished) return null;
+  const uploads = path.join(unfinished.staging, 'uploads');
+  if (fs.existsSync(uploads)) {
+    if (await isRestoredDatabase(plan, unfinished)) {
+      console.log(`[restore] Copying the uploads an earlier start did not finish restoring, from ${uploads}`);
+      return { restored: true, uploads, staging: unfinished.staging };
+    }
+    console.warn(
+      `[restore] An earlier restore did not finish copying its uploads, but its database is no longer the one in use. The uploads are left in ${uploads}.`,
+    );
+  }
+  clearUploadsUnfinished(plan.dataDir);
+  return null;
+}
+
+/**
+ * Copies the restored uploads with `copyUploads` and clears up. A failure
+ * leaves the restored database running and says where the files are, rather
+ * than stopping a start whose data is already in place; the next start tries
+ * again.
+ */
+export async function finishBootRestore(
+  dataDir: string,
+  restore: { uploads: string | null; staging: string },
+  copyUploads: (uploads: string) => Promise<void>,
+): Promise<void> {
+  try {
+    if (restore.uploads) await copyUploads(restore.uploads);
+    clearUploadsUnfinished(dataDir);
+  } catch (err) {
+    console.error(
+      `[restore] The database was restored, but the uploads could not be copied (${describeError(err)}). They are still in ${restore.staging}, and the next start tries again.`,
+    );
+    return;
+  }
+  try {
+    fs.rmSync(restore.staging, { recursive: true, force: true });
+  } catch (err) {
+    console.warn(`[restore] Could not remove ${restore.staging}, which is no longer needed (${describeError(err)}).`);
+  }
+  console.log('[restore] Backup restored. Sign in with an account from the backup.');
+}
+
 export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRestoreOutcome> {
+  const unfinished = await unfinishedRestore(plan);
+  if (unfinished) return unfinished;
   if (!plan.archive) return { restored: false, reason: 'unset' };
   const existing = await existingDatabase(plan);
   if (existing) {
@@ -140,15 +205,19 @@ export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRes
 
   // Storage reclaim drops what the restored database knew about its storage on
   // the start that follows, even when the backup is this installation's own.
+  const uploads = path.join(staging, 'uploads');
+  const hasUploads = fs.existsSync(uploads);
   let marked = false;
   try {
     markReclaimResetPending(plan.reclaimResetFile);
     marked = true;
-    await putDatabaseInPlace(plan, staging);
+    const mark = hasUploads ? markUploadsUnfinished(plan.dataDir, staging).id : undefined;
+    await putDatabaseInPlace(plan, staging, mark);
   } catch (err) {
     // The next start extracts the archive again, so this one's copy must not stay behind.
     fs.rmSync(staging, { recursive: true, force: true });
     if (marked) fs.rmSync(plan.reclaimResetFile, { force: true });
+    clearUploadsUnfinished(plan.dataDir);
     throw err;
   }
 
@@ -160,6 +229,5 @@ export async function restoreOnFirstBoot(plan: BootRestorePlan): Promise<BootRes
   // Plugin trees are swapped in by the runtime's own boot reconcile.
   stageExtractedPluginTrees(staging);
 
-  const uploads = path.join(staging, 'uploads');
-  return { restored: true, uploads: fs.existsSync(uploads) ? uploads : null, staging };
+  return { restored: true, uploads: hasUploads ? uploads : null, staging };
 }
