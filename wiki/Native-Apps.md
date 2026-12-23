@@ -4,7 +4,7 @@
 
 The browser keeps working as before, and installing TREK from the browser as a web app is still possible; see [Offline-Mode-and-PWA](Offline-Mode-and-PWA).
 
-Without Google Play, the Android app is also published as an APK at [liketrek/trek-android](https://github.com/liketrek/trek-android), for example for [Obtainium](https://github.com/ImranR98/Obtainium). It is the build Google Play distributes, with the same signature, so a phone can move between the two without uninstalling. Push notifications and TREK Cloud subscriptions need Google Play services; without them the app works without those two. The app adds what a browser cannot do well on a phone: signing in with single sign-on and passkeys, the system share sheet for exports, haptics, and on iOS a start without network.
+Without Google Play, the Android app is also published as an APK at [liketrek/trek-android](https://github.com/liketrek/trek-android), for example for [Obtainium](https://github.com/ImranR98/Obtainium). It is the build Google Play distributes, with the same signature, so a phone can move between the two without uninstalling. Push notifications need Google Play services; without them, everything else in the app works. The app adds what a browser cannot do well on a phone: signing in with single sign-on and passkeys, the system share sheet for exports, haptics, and on iOS a start without network.
 
 ## Connecting to a server
 

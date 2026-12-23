@@ -110,7 +110,7 @@ jobs:
           BUILD: ${{ steps.build.outputs.code }}
         run: |
           apk="$RUNNER_TEMP/trek-$VERSION.apk"
-          notes="TREK $VERSION for Android (build $BUILD): the build Google Play distributes, with the same signature. Connect it to your own TREK server; push and TREK Cloud need Google Play services. Changes: https://github.com/liketrek/TREK/releases"
+          notes="TREK $VERSION for Android (build $BUILD): the build Google Play distributes, with the same signature. Connect it to your own TREK server; push notifications need Google Play services. Changes: https://github.com/liketrek/TREK/releases"
           if gh release view "v$VERSION" -R liketrek/trek-android > /dev/null 2>&1; then
             gh release upload "v$VERSION" -R liketrek/trek-android --clobber "$apk" "$apk.sha256"
             gh release edit "v$VERSION" -R liketrek/trek-android --notes "$notes"
