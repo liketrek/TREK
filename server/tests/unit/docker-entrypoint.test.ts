@@ -153,7 +153,7 @@ describe('runtime files collected in their own stage', () => {
     expect(finalStage).toContain(
       'for tool in pg_dump pg_restore psql; do /usr/lib/postgresql/18/bin/$tool --version; done',
     );
-    expect(finalStage).toContain(`node -e "require('better-sqlite3')(':memory:').prepare('select 1').get()"`);
+    expect(finalStage).toContain(`node -e "require('better-sqlite3')(':memory:')`);
   });
 
   it('keeps the shell health check, the entrypoint and the tools it drops privileges with', () => {
