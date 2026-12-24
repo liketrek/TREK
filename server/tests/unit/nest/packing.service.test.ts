@@ -654,6 +654,32 @@ describe('private items (#858)', () => {
 
 // ── Three-tier sharing (#858 follow-up) ───────────────────────────────────────
 
+describe('reorderItems with a list that is not the whole trip (#3511)', () => {
+  it("PACK-SVC-140: a member who cannot see the owner's private item reorders the rest, and no positions tie", async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id);
+    const tent = await addItem(trip.id, 'Tent', 'Gear', 0);
+    const gift = await insertRow(await orm(), PackingItems, {
+      trip: trip.id,
+      name: 'Gift',
+      checked: 0,
+      sort_order: 1,
+      is_private: 1,
+      owner: user.id,
+    });
+    const stove = await addItem(trip.id, 'Stove', 'Gear', 2);
+
+    await svc.reorderItems(trip.id, [stove, tent, stove, 99999]);
+
+    const rows = (await tripItems(trip.id)).map((r) => [r.id, r.sort_order]);
+    expect(rows.sort((x, y) => Number(x[1]) - Number(y[1]))).toEqual([
+      [stove, 0],
+      [tent, 1],
+      [gift, 2],
+    ]);
+  });
+});
+
 describe('three-tier packing sharing (#858)', () => {
   const names = (rows: any[]) => rows.map((r) => r.name).sort();
 

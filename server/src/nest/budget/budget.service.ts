@@ -6,6 +6,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { avatarUrl } from '../common/avatarUrl';
 import { byCodeUnit } from '../common/compare';
+import { storeOrder } from '../common/store-order';
 import type { User, BudgetItem, BudgetItemMember, BudgetItemPayer, BudgetItemReceipt } from '../../types';
 import { ExchangeRatesService } from './exchange-rates.service';
 import { UnitOfWork } from '../database/unit-of-work';
@@ -1516,17 +1517,16 @@ export class BudgetService {
 
   async reorderItems(tripId: string, orderedIds: number[]): Promise<void> {
     await this.uow.transactional(async () => {
-      for (let index = 0; index < orderedIds.length; index++) {
-        await this.budgetItemsRepo.setSortOrder(orderedIds[index], tripId, index);
-      }
+      const current = await this.budgetItemsRepo.listWithCategoryOrder(tripId);
+      await storeOrder(orderedIds, current, (id, index) => this.budgetItemsRepo.setSortOrder(id, tripId, index));
     });
   }
 
   async reorderCategories(tripId: string, orderedCategories: string[]): Promise<void> {
     await this.uow.transactional(async () => {
-      for (let index = 0; index < orderedCategories.length; index++) {
-        await this.budgetCategoryOrderRepo.upsertSortOrder(tripId, orderedCategories[index], index);
-      }
+      const stored = await this.budgetCategoryOrderRepo.listForTrip(tripId);
+      const order = new Set([...orderedCategories, ...stored.map((row) => row.category)]);
+      for (const [i, name] of [...order].entries()) await this.budgetCategoryOrderRepo.upsertSortOrder(tripId, name, i);
     });
   }
 

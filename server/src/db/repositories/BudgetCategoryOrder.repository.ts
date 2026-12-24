@@ -54,12 +54,13 @@ export class BudgetCategoryOrderRepository extends TrekRepository<BudgetCategory
       .execute();
   }
 
-  /** TP74 (`TripsService.copy`) — `SELECT category, sort_order FROM budget_category_order WHERE trip_id = ?`. */
+  /** TP74 (`TripsService.copy`, `BudgetService.reorderCategories`) — `SELECT category, sort_order FROM budget_category_order WHERE trip_id = ? ORDER BY sort_order ASC`. */
   async listForTrip(trip_id: number | string): Promise<{ category: string; sort_order: number }[]> {
     return await this.kysely<BudgetCategoryOrderKyselyDB>()
       .selectFrom('budget_category_order')
       .select(['category', 'sort_order'])
       .where('trip_id', '=', trip_id as number)
+      .orderBy('sort_order', 'asc')
       .execute();
   }
 

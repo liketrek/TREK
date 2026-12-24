@@ -4,12 +4,13 @@
  */
 import { buildApp } from '../../src/bootstrap';
 import { AppSettings } from '../../src/db/entities/AppSettings.entity';
+import { BudgetCategoryOrder } from '../../src/db/entities/BudgetCategoryOrder.entity';
 import { BudgetItems } from '../../src/db/entities/BudgetItems.entity';
 import { Reservations } from '../../src/db/entities/Reservations.entity';
 import { authCookie } from '../helpers/auth';
 import { makeBudgetItem } from '../helpers/factories/budget';
 import { makeReservation } from '../helpers/factories/reservations';
-import { deleteRows, findRow, insertRow } from '../helpers/factories/rows';
+import { deleteRows, findRow, findRows, insertRow } from '../helpers/factories/rows';
 import { setAppSetting } from '../helpers/factories/settings';
 import { addTripMember, makeTrip } from '../helpers/factories/trips';
 import { makeUser } from '../helpers/factories/users';
@@ -422,6 +423,27 @@ describe('Reorder budget items', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
   });
+
+  it('BUDGET-019: a list with repeats, unknown ids and items left out leaves one position per item (#3511)', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const first = await makeBudgetItem(orm, trip.id, { name: 'First', category: 'Food', sort_order: 0 });
+    const second = await makeBudgetItem(orm, trip.id, { name: 'Second', category: 'Food', sort_order: 1 });
+    const third = await makeBudgetItem(orm, trip.id, { name: 'Third', category: 'Food', sort_order: 2 });
+
+    const res = await request(app)
+      .put(`/api/trips/${trip.id}/budget/reorder/items`)
+      .set('Cookie', authCookie(user.id))
+      .send({ orderedIds: [third.id, 99999, third.id] });
+    expect(res.status).toBe(200);
+
+    const rows = await findRows(orm, BudgetItems, { trip: trip.id }, { sort_order: 'asc' });
+    expect(rows.map((r) => [r.id, r.sort_order])).toEqual([
+      [third.id, 0],
+      [first.id, 1],
+      [second.id, 2],
+    ]);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -453,6 +475,26 @@ describe('Reorder budget categories', () => {
       .send({ orderedCategories: ['Accommodation', 'Transport'] });
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+  });
+
+  it('BUDGET-020: a category the list does not name keeps its place behind the named ones (#3511)', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const reorder = (orderedCategories: string[]) =>
+      request(app)
+        .put(`/api/trips/${trip.id}/budget/reorder/categories`)
+        .set('Cookie', authCookie(user.id))
+        .send({ orderedCategories });
+    await reorder(['Transport', 'Food', 'Fun']);
+    expect((await reorder(['Fun', 'Fun', 'New'])).status).toBe(200);
+
+    const rows = await findRows(orm, BudgetCategoryOrder, { trip: trip.id }, { sort_order: 'asc' });
+    expect(rows.map((r) => [r.category, r.sort_order])).toEqual([
+      ['Fun', 0],
+      ['New', 1],
+      ['Transport', 2],
+      ['Food', 3],
+    ]);
   });
 });
 

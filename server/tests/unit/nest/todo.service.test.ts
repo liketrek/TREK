@@ -254,6 +254,32 @@ describe('reorderItems', () => {
   });
 });
 
+// ── reorder with a partial list ───────────────────────────────────────────────
+
+describe('reorderItems with a list that is not the whole trip (#3511)', () => {
+  it('TODO-SVC-028: ignores repeats and unknown ids and puts the items left out behind, without ties', async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id);
+    const other = createTrip(testDb, user.id);
+    const add = async (tripId: number, name: string) => ((await svc.createItem(tripId, { name })) as { id: number }).id;
+    const a = await add(trip.id, 'A');
+    const b = await add(trip.id, 'B');
+    const c = await add(trip.id, 'C');
+    const d = await add(trip.id, 'D');
+    const foreign = await add(other.id, 'Elsewhere');
+
+    await svc.reorderItems(trip.id, [d, foreign, b, d, 99999]);
+
+    const rows = await findRows(await sharedTestOrm(testDb), TodoItems, { trip: trip.id }, { sort_order: 'asc' });
+    expect(rows.map((r) => [r.id, r.sort_order])).toEqual([
+      [d, 0],
+      [b, 1],
+      [a, 2],
+      [c, 3],
+    ]);
+  });
+});
+
 // ── reorder (the use case) ────────────────────────────────────────────────────
 
 describe('reorder', () => {
