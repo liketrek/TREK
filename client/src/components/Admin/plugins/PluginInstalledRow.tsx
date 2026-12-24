@@ -166,7 +166,8 @@ export default function PluginInstalledRow(props: InstalledRowProps) {
   const caps = deriveCaps(
     parseJson<string[]>(p.permissions, []),
     parseJson<{ widget?: { slot?: string } }>(p.capabilities, {}),
-    t
+    t,
+    p.type
   );
   const deps = deriveDeps(p, t);
   const menuOpen = menu === `row:${p.id}`;

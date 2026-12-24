@@ -95,14 +95,15 @@ const OUTBOUND = 'http:outbound:'
  * A plugin's declared permissions and capabilities as the at-a-glance chips that
  * make its real reach legible without opening the detail view.
  */
-export function deriveCaps(perms: readonly string[], caps: PluginCapsSlice, t: Translate): PluginCap[] {
+export function deriveCaps(perms: readonly string[], caps: PluginCapsSlice, t: Translate, type?: string): PluginCap[] {
   const chip = (rule: ChipRule): PluginCap => ({ icon: rule.icon, label: t(rule.key) })
   const out = DATA_CHIPS.filter(rule => rule.held(perms)).map(chip)
   if (caps.widget) {
     out.push({ icon: LayoutDashboard, label: t(WIDGET_SLOT_KEYS.get(caps.widget.slot ?? '') ?? 'admin.plugins.cap.widget') })
   }
   // Replacing planner tabs is the one capability that hides core UI, so it always gets a chip.
-  if (caps.tripPage?.replaces?.length) out.push({ icon: LayoutDashboard, label: t('admin.plugins.cap.replacesTabs') })
+  // A standalone page may add a tab but replaces none.
+  if (type !== 'page' && caps.tripPage?.replaces?.length) out.push({ icon: LayoutDashboard, label: t('admin.plugins.cap.replacesTabs') })
   out.push(...HOOK_CHIPS.filter(rule => rule.held(perms)).map(chip))
   for (const perm of perms) {
     const host = perm.startsWith(OUTBOUND) ? perm.slice(OUTBOUND.length) : ''

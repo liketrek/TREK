@@ -19,7 +19,7 @@ A plugin declares one `type` in its manifest, which decides where it surfaces:
 | Type | Where it shows | Typical use |
 |---|---|---|
 | **widget** | On the dashboard — in the sidebar, as a boarding-pass style hero overlay (`slot: "hero"`), or docked into a **detail panel** inside the trip planner: the open place (`slot: "place-detail"`), day (`slot: "day-detail"`), or reservation (`slot: "reservation-detail"`) | At-a-glance info like flight status or weather; a detail-panel widget is scoped to just the one place/day/reservation you have open |
-| **page** | As its own entry in the top navigation | A full self-contained tool |
+| **page** | As its own entry in the top navigation, and as a tab inside every trip planner if the plugin asks for one | A full self-contained tool |
 | **trip-page** | As a tab **inside every trip planner** (alongside Plan / Transports / Files), scoped to the open trip | A tool that works against one trip at a time |
 | **integration** | Nowhere visible — registers into TREK via hooks (e.g. a photo provider, a calendar source, or a **notification channel**) | Feed data into existing TREK features |
 
@@ -98,6 +98,9 @@ replaces — its manifest can shape the tab bar via `capabilities.tripPage`:
   tab's place rather than sit beside it. The **Plan** tab can never be replaced:
   a trip always keeps its planner view, so a plugin can take over individual
   tabs, never the whole trip.
+
+A **page** plugin can use `position` too: it then has a tab in the planner next to
+its own navigation entry. It cannot replace any tab.
 
 Hidden tabs come back the moment the plugin is deactivated or removed — the
 takeover lasts only as long as the plugin is on.

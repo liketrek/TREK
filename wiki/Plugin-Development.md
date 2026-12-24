@@ -165,6 +165,11 @@ permissions still requires explicit re-consent).
   A plugin that replaces tabs gets a "Replaces planner tabs" chip in the admin list,
   so the takeover is visible before activation.
 
+A `page` plugin can have both: with `capabilities.tripPage.position` set it keeps its
+navigation entry and also gets a tab in every trip planner. Both load `client/index.html`;
+in the tab `ctx.viewport.surface` is `'trip-tab'` and `ctx.tripId` names the trip. A page
+only adds a tab, its `replaces` is ignored. Older TREK versions show the page alone.
+
 ## The SDK package
 
 `trek-plugin-sdk` is **injected at runtime** — the host makes
@@ -615,7 +620,7 @@ after a click or tap; popups stay blocked.
 
 | Field | Type |
 |---|---|
-| `tripId` | `string \| null` — the trip in view (a `trip-page` tab, or a widget on a trip), else `null`. **IDs arrive as strings** — compare with `String(id)` |
+| `tripId` | `string \| null` — the trip in view (a plugin's planner tab, or a widget on a trip), else `null`. **IDs arrive as strings** — compare with `String(id)` |
 | `placeId` | `string \| null` — the place in view (a `place-detail` slot), else `null` |
 | `dayId` | `string \| null` — the day in view (a `day-detail` slot), else `null` |
 | `reservationId` | `string \| null` — the reservation in view (a `reservation-detail` slot), else `null` |
@@ -1451,7 +1456,7 @@ both scopes get the acting-user ctx, exactly as the host gives both the clicker'
 | `permissions` | string[] | see below. |
 | `egress` | string[] | allowed outbound hosts; required (non-empty, no bare `*`) when any `http:outbound` permission is present — **unless** `operatorEgress` is `true`, in which case it may be empty/omitted and the admin supplies the hosts. |
 | `capabilities.widget` | object | `{ title, slot, defaultSize }` — `slot` is `sidebar` (default), `hero`, `place-detail`, `day-detail`, or `reservation-detail`. |
-| `capabilities.tripPage` | object | `{ replaces?, position? }` for `trip-page` plugins — `replaces` names core planner tabs to hide while active (`transports`, `buchungen`, `listen`, `finanzplan`, `dateien`, `collab`; never `plan`), `position` is the tab's 0-based index in the bar (0–50; omitted = appended). |
+| `capabilities.tripPage` | object | `{ replaces?, position? }` for `trip-page` plugins; a `page` plugin that sets `position` gets a planner tab as well, and its `replaces` is ignored. `replaces` names core planner tabs to hide while active (`transports`, `buchungen`, `listen`, `finanzplan`, `dateien`, `collab`; never `plan`), `position` is the tab's 0-based index in the bar (0–50; omitted = appended). |
 | `actions` | array | Buttons on the plugin's settings form — `{ key, label, hint?, danger?, scope? }` (max 8 across both scopes, keys unique across them). Implement each as `actions[key](ctx)` on the definition. `scope` is `user` (default — renders under **Settings → Plugins**) or `instance` (renders in **Admin → Plugins → ⋯ → Instance settings**, needs `trek` ≥ 4.2.0). Either way the action is **initiated by the person who clicked it** and runs as them, so `ctx.settings.get()` returns *that* user's value. See [Settings-page actions](#settings-page-actions). |
 | `operatorEgress` | boolean | The plugin talks to a **self-hosted** service whose hostname only the operator knows. The admin adds the real hosts after install (Admin → Plugins → Allowed hosts) and the runtime unions them into the egress allow-list. Requires an `http:outbound` permission, and is the only way to declare one with an empty `egress[]`. See [Operator-supplied egress hosts](#operator-supplied-egress-hosts-operatoregress). |
 | `capabilities.notificationChannel` | object | `{ title?, events? }` for a plugin implementing the `notificationChannel` hook — `title` names the column in the notification preferences matrix (default: the plugin's `name`), `events` **narrows** which events the channel carries (default: all ten plugin-deliverable events; `events` may only narrow that set). Requires the `hook:notification-channel` permission. See [Notification channels](#notification-channels). |

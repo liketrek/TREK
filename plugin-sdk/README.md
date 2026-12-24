@@ -80,7 +80,7 @@ trek.notify('success', 'Saved')
 
 A `page` plugin can keep its navigation entry and also appear in the trip planner.
 Set `"capabilities": { "tripPage": { "position": 5 } }` in the manifest. The
-zero-based position (0–50) opts the page in. Only dedicated `trip-page` plugins
+zero-based position (0 to 50) opts the page in. Only dedicated `trip-page` plugins
 can replace core tabs. Older hosts keep showing the standalone page.
 
 Both entries load `client/index.html`. In `trek.onContext`, check
