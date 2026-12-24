@@ -94,4 +94,20 @@ describe('MSwipeRow', () => {
     touch(row, 'touchend');
     expect(onDelete).toHaveBeenCalledOnce();
   });
+
+  it('FE-MOB-SWIPE-007: right to left, the back gesture owns the right edge and the left one swipes the row', () => {
+    const { row } = setup();
+    row.style.direction = 'rtl';
+    const right = window.innerWidth - 10;
+    touch(row, 'touchstart', right);
+    touch(row, 'touchmove', right - 110);
+    touch(row, 'touchend');
+    expect(screen.queryByLabelText('Done')).toBeNull();
+
+    touch(row, 'touchstart', 10);
+    touch(row, 'touchmove', 50);
+    touch(row, 'touchmove', 90);
+    touch(row, 'touchend');
+    expect(screen.getByLabelText('Delete')).toBeInTheDocument();
+  });
 });
