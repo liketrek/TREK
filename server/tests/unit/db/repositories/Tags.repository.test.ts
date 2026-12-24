@@ -609,3 +609,27 @@ describe('TagsRepository.listPlaceTagsForTrip (TP46)', () => {
     expect(await placeTagIds(place.id)).toEqual([]);
   });
 });
+
+describe('TagsRepository.listPersonalOfOthers', () => {
+  it("PLACETAGSREPO-009: the personal tags of others on the trip's places, each once and by name", async () => {
+    const { user } = createUser(testDb);
+    const { user: other } = createUser(testDb);
+    const trip = createTrip(testDb, user.id);
+    const elsewhere = createTrip(testDb, user.id);
+    const first = createPlace(testDb, trip.id);
+    const second = createPlace(testDb, trip.id);
+    const beach = await makeTag(t, other.id, { name: 'beach', color: '#ff0000' });
+    const art = await makeTag(t, other.id, { name: 'art' });
+    const mine = await makeTag(t, user.id, { name: 'mine' });
+    const ofTrip = await makeTag(t, other.id, { name: 'of the trip', trip: trip.id });
+    const unused = await makeTag(t, other.id, { name: 'elsewhere' });
+    await tagPlace(t, first.id, [beach.id, art.id, mine.id, ofTrip.id]);
+    await tagPlace(t, second.id, [beach.id]);
+    await tagPlace(t, createPlace(testDb, elsewhere.id).id, [unused.id]);
+
+    expect(await tags.listPersonalOfOthers(trip.id, user.id)).toEqual([
+      { id: art.id, name: 'art', color: '#10b981' },
+      { id: beach.id, name: 'beach', color: '#ff0000' },
+    ]);
+  });
+});

@@ -1,4 +1,5 @@
 import { ValidationError } from '../common/domain-errors';
+import { inOrder } from '../common/in-order';
 import {
   addIsoDays,
   MAX_TRIP_DAYS,
@@ -36,6 +37,26 @@ export function patchTripTags(current: string[], add: string[] = [], remove: str
   const tags = uniqueTripTags([...current.filter((tag) => !removed.has(tripTagKey(tag))), ...add]);
   if (tags.length > MAX_TRIP_TAGS) throw new ValidationError(`A trip can have up to ${MAX_TRIP_TAGS} tags.`);
   return tags;
+}
+
+/**
+ * Writes each tag again through `makeTag` and answers the new id of every old
+ * one. A name stands once per trip whatever its case, so two tags of the same
+ * name end up on the first one's copy.
+ */
+export async function copyTagsByName(
+  tags: { id: number; name: string; color: string | null }[],
+  makeTag: (name: string, color: string | null) => Promise<number>,
+): Promise<Map<number, number>> {
+  const idByName = new Map<string, number>();
+  const copies = new Map<number, number>();
+  await inOrder(tags, async ({ id, name, color }) => {
+    const key = tripTagKey(name);
+    const copyId = idByName.get(key) ?? (await makeTag(name.trim(), color));
+    idByName.set(key, copyId);
+    copies.set(id, copyId);
+  });
+  return copies;
 }
 
 /**
