@@ -97,6 +97,9 @@ COPY server/package.json ./server/
 # TREK_DB_PG_BIN_DIR=/usr/lib/postgresql/18/bin (the old .env.example value)
 # would lose backups and the pre-migrate snapshot after updating, so that path
 # stays as a link to the 19 tools, which handle every supported server.
+# pg_dump, pg_restore and psql are linked into /usr/bin as well, where Debian's
+# postgresql-client-common put them in earlier images, so `docker exec trek
+# psql ...` keeps working. TREK itself runs them by their absolute path.
 #
 # kitinerary and the PostgreSQL tools are not copied as packages but as what
 # they link: server/scripts/collect-runtime-files.sh lays each binary, the
@@ -122,7 +125,8 @@ RUN dpkg-query -W -f '${Package} ${Version}\n' > /base-packages && \
       /usr/lib/postgresql/19/bin/pg_dump /usr/lib/postgresql/19/bin/pg_restore /usr/lib/postgresql/19/bin/psql \
       "$qt/platforms/libqoffscreen.so" "$qt"/imageformats/*.so "$qt"/tls/*.so \
       /usr/share/mime /usr/share/iso-codes && \
-    mkdir -p /rootfs/usr/local/bin /rootfs/usr/lib/postgresql/18 && \
+    mkdir -p /rootfs/usr/bin /rootfs/usr/local/bin /rootfs/usr/lib/postgresql/18 && \
+    for tool in pg_dump pg_restore psql; do ln -s /usr/lib/postgresql/19/bin/$tool /rootfs/usr/bin/$tool; done && \
     ln -s "$extractor" /rootfs/usr/local/bin/kitinerary-extractor && \
     ln -s /usr/lib/postgresql/19/bin /rootfs/usr/lib/postgresql/18/bin && \
     npm ci --workspace=server --omit=dev --ignore-scripts && \

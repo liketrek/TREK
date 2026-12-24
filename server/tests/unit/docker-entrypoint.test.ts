@@ -120,6 +120,12 @@ describe('postgres client tools in the image', () => {
     expect(dockerfile).toMatch(/\bpostgresql-client-19\b/);
     expect(dockerfile).toContain('ln -s /usr/lib/postgresql/19/bin /rootfs/usr/lib/postgresql/18/bin');
   });
+
+  it('keeps pg_dump, pg_restore and psql on the PATH, as earlier images had them', () => {
+    expect(dockerfile).toContain(
+      'for tool in pg_dump pg_restore psql; do ln -s /usr/lib/postgresql/19/bin/$tool /rootfs/usr/bin/$tool; done',
+    );
+  });
 });
 
 // kitinerary and the PostgreSQL tools reach the final stage as the files they
