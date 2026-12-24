@@ -1,5 +1,5 @@
 /**
- * FE-HOOK-TOURWIND-001 to FE-HOOK-TOURWIND-010: the wind forecast for a paddle
+ * FE-HOOK-TOURWIND-001 to FE-HOOK-TOURWIND-011: the wind forecast for a paddle
  * tour on its day, at its start (PAD-08).
  *
  * Pinned: without a day, a date or a start place it says which is missing and
@@ -266,5 +266,24 @@ describe('useTourWind (PAD-08)', () => {
     // The rejection the abort causes reaches the hook after it is gone, and nothing is set from it.
     await settle();
     expect(repo.forecast).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['Asia/Seoul', `${TODAY}T20:00:00Z`, '2026-07-02'],
+    ['America/Los_Angeles', '2026-07-02T03:00:00Z', TODAY],
+  ])("FE-HOOK-TOURWIND-011: in %s at %s, today is the device's own date", async (zone, now, expected) => {
+    const runnerTimeZone = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      vi.setSystemTime(new Date(now));
+      seedTour([buildDay({ date: TODAY }), buildDay({ date: '2026-07-02' })]);
+      const { result } = renderHook(() => useTourWind(tour.id, START));
+      expect(result.current.day?.day.date).toBe(expected);
+      await waitFor(() => expect(result.current.state).toEqual({ kind: 'ready', forecast: forecastFor(expected) }));
+      expect(repo.forecast).toHaveBeenCalledTimes(1);
+    } finally {
+      if (runnerTimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = runnerTimeZone;
+    }
   });
 });
