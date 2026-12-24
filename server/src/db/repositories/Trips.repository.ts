@@ -6,7 +6,7 @@ import { TrekRepository } from './_shared/trek-repository';
 import { tripAccessExpr } from './_shared/trip-access';
 import type { DB } from '../kysely/db';
 import { toRowId } from '../row-id';
-import { decodeTags, encodeTags, type TripDatabaseRow, type TripRawRow } from './tripRows';
+import { decodeTags, encodeTags, type TripDatabaseRow, type TripRawRow, type TripRowPatch } from './tripRows';
 
 export type { TripRawRow } from './tripRows';
 
@@ -546,6 +546,7 @@ export class TripsRepository extends TrekRepository<Trips> {
     cover_image: string | null;
     reminder_days: number;
     costs_mode: TTripsCostsMode;
+    route_excluded_by_default: number;
   }): Promise<number> {
     return await this.insert({
       user: input.user_id,
@@ -559,6 +560,7 @@ export class TripsRepository extends TrekRepository<Trips> {
       is_archived: 0,
       reminder_days: input.reminder_days,
       costs_mode: input.costs_mode,
+      route_excluded_by_default: input.route_excluded_by_default,
     });
   }
 
@@ -582,11 +584,7 @@ export class TripsRepository extends TrekRepository<Trips> {
    * here would tempt a caller to paper over that with its own `?? 0`, the
    * exact regression the review found.
    */
-  async updateTripRow(
-    id: number,
-    data: Partial<Pick<TripRawRow, 'title' | 'description' | 'start_date' | 'end_date' | 'is_archived' | 'cover_image' | 'costs_mode' | 'route_excluded_by_default'>
-      & { currency: string; reminder_days: number; tags: string[] }>,
-  ): Promise<void> {
+  async updateTripRow(id: number, data: TripRowPatch): Promise<void> {
     const platform = this.getEntityManager().getPlatform();
     const { tags, ...fields } = data;
     await this.nativeUpdate({ id }, { ...fields, ...encodeTags(tags), updated_at: currentTimestamp(platform) });

@@ -2849,7 +2849,7 @@ describe('useTripPlanner road trip: a hit handed to the full form', () => {
     act(() => { result.current.setPlaceFormDayId(6); result.current.setShowPlaceForm(true) })
     await act(async () => { await result.current.handleSavePlace({ name: 'Museum' }) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 6, 900, null, { onRoute: false })
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 6, 900, null, { onRoute: true })
   })
 })
 

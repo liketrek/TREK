@@ -51,7 +51,7 @@ When **creating** a new trip the cover image field is always visible. When **edi
 
 ### Leave places out of route by default
 
-When **editing** a trip, with the `trip_edit` permission, this switch makes every place put on one of the trip's days from then on start out of that day's route, as if **Leave out of route** were chosen for it. Use **Add back to route** on the places the drive goes to. Places already on a day keep their setting. A booked night's stay, a stop added in [Road Trip](Road-Trip), and the stops of an imported Google Maps route always start on the route. See [Leaving a stop out of the route](Day-Plans-and-Notes#leaving-a-stop-out-of-the-route).
+When **editing** a trip, with the `trip_edit` permission, this switch makes every place put on one of the trip's days from then on start out of that day's route, as if **Leave out of route** were chosen for it. Use **Add back to route** on the places the drive goes to. Places already on a day keep their setting. A stop a booked night puts on the day, a stop added in [Road Trip](Road-Trip), and the stops of an imported Google Maps route always start on the route. A copy of the trip keeps the switch and what each place was set to. See [Leaving a stop out of the route](Day-Plans-and-Notes#leaving-a-stop-out-of-the-route).
 
 ### Reminder
 

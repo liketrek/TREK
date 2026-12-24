@@ -123,7 +123,7 @@ export function useDayPlanEdits(options: DayPlanEditsOptions) {
         const capturedDayId = dayId
         pushUndo(t('undo.removeAssignment'), async () => {
           // Back with its times, note and travellers, not as a bare stop.
-          const restored = await tripActions.assignPlaceToDay(tripId, capturedDayId, capturedPlaceId, capturedVisit.orderIndex)
+          const restored = await tripActions.assignPlaceToDay(tripId, capturedDayId, capturedPlaceId, capturedVisit.orderIndex, { onRoute: !capturedVisit.routeExcluded })
           if (restored?.id) await restoreVisit(tripId, tripActions, capturedVisit, restored.id)
           if (removedTour) await reloadTourPlaceIds()
         }, [capturedDayId], [capturedPlaceId])

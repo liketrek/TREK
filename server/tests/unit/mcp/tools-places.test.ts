@@ -15,6 +15,7 @@ import { JourneyEntries } from '../../../src/db/entities/JourneyEntries.entity';
 import { PlaceRatings } from '../../../src/db/entities/PlaceRatings.entity';
 import { PlaceRegions } from '../../../src/db/entities/PlaceRegions.entity';
 import { Places } from '../../../src/db/entities/Places.entity';
+import { Trips } from '../../../src/db/entities/Trips.entity';
 import { DomainError } from '../../../src/nest/common/domain-error';
 import { JourneyDomainService } from '../../../src/nest/journey/journey-domain.service';
 import { MapsService } from '../../../src/nest/maps/maps.service';
@@ -696,6 +697,27 @@ describe('Tool: create_and_assign_place', () => {
         'assignment:reordered',
         expect.objectContaining({ dayId: day.id, orderedIds: order }),
       );
+    });
+  });
+
+  it('puts a stop of the drive on the route where the trip leaves new places out of it', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const day = await makeDay(orm, trip.id);
+    await updateRows(orm, Trips, { id: trip.id }, { route_excluded_by_default: 1 });
+
+    await withHarness(user.id, async (h) => {
+      const add = async (args: Record<string, unknown>) =>
+        (
+          parseToolResult(
+            await h.client.callTool({
+              name: 'create_and_assign_place',
+              arguments: { tripId: trip.id, dayId: day.id, ...args },
+            }),
+          ) as { assignment: { route_excluded: boolean } }
+        ).assignment.route_excluded;
+      expect(await add({ name: 'Charger', stop_type: 'charging' })).toBe(false);
+      expect(await add({ name: 'Museum' })).toBe(true);
     });
   });
 

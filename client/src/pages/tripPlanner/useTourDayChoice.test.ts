@@ -191,7 +191,7 @@ describe('useTourDayChoice', () => {
       [42, 2, 902],
       [42, 1, 901],
     ]);
-    expect(writes.assignPlaceToDay).toHaveBeenCalledWith(42, 2, 9, 0, { tourStageKey: undefined });
+    expect(writes.assignPlaceToDay).toHaveBeenCalledWith(42, 2, 9, 0, { tourStageKey: undefined, onRoute: true });
   });
 
   it('FE-TOUR-STAGE-SPREAD-014: fewer days left than stages: the rest stay on no day, and the toast says so', async () => {
@@ -270,7 +270,7 @@ describe('useTourDayChoice', () => {
     });
     // Stage 2 comes off the end of day 2 with no via behind it, then the whole tour goes back
     // second, and the via is counted from where the spread left it, not where it started.
-    expect(writes.assignPlaceToDay).toHaveBeenLastCalledWith(42, 2, 9, 1, { tourStageKey: undefined });
+    expect(writes.assignPlaceToDay).toHaveBeenLastCalledWith(42, 2, 9, 1, { tourStageKey: undefined, onRoute: true });
     expect(options.roadtripVias.reanchor).toHaveBeenCalledTimes(1);
     expect(options.roadtripVias.reanchor).toHaveBeenCalledWith(2, {
       vias: [{ id: 700, after_order_index: 2 }],

@@ -137,8 +137,8 @@ describe('Google route import', () => {
       expect.objectContaining({ transport_mode: 'car', duration_minutes: 0 }),
     );
     expect(assignments.createAssignment.mock.calls).toEqual([
-      [3, 'Munich'],
-      [3, 'Rome'],
+      [3, 'Munich', undefined, { onRoute: true }],
+      [3, 'Rome', undefined, { onRoute: true }],
     ]);
     expect(permissions.checkPermission).toHaveBeenCalledWith('day_edit', 'user', 7, 7, false);
     expect(assignments.reconcile).toHaveBeenCalledWith(1, undefined);

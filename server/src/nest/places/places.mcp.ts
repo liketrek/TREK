@@ -129,7 +129,7 @@ export class PlacesMcp {
   @Tool({
     name: 'create_and_assign_place',
     description:
-      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit. Needs place editing and day editing permission on the trip.',
+      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit. On a trip with route_excluded_by_default on, the visit starts out of the day route unless stop_type is set; set_assignment_route_excluded changes it. Needs place editing and day editing permission on the trip.',
     inputSchema: {
       tripId: idSchema,
       dayId: idSchema.describe('Day to assign the place to'),
@@ -180,10 +180,10 @@ export class PlacesMcp {
     try {
       const result = await this.uow.transactional(async () => {
         const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes: place_notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type, tags });
-        const times =
-          place_time !== undefined || end_time !== undefined ? { startTime: place_time, endTime: end_time } : undefined;
+        // A stop of the drive is on the route whatever the trip's default for new places.
+        const visit = { startTime: place_time, endTime: end_time, onRoute: stop_type !== undefined };
         const note = assignment_notes ?? null;
-        const { assignment, reordered, vias } = await this.assignments.createTimedAssignment(dayId, place.id, note, times);
+        const { assignment, reordered, vias } = await this.assignments.createTimedAssignment(dayId, place.id, note, visit);
         return { place, assignment, reordered, vias };
       });
       this.guards.safeBroadcast(tripId, 'place:created', { place: result.place });

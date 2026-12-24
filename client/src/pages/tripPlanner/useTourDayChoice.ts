@@ -153,7 +153,10 @@ async function runStep(tripId: number, placeId: number, step: SpreadStep, road: 
     const actions = useTripStore.getState();
     const key = item.tour_stage_key ?? undefined;
     const restored = await back.putOn(step.dayId, visit.orderIndex, item.place, () =>
-      actions.assignPlaceToDay(tripId, step.dayId, placeId, visit.orderIndex, { tourStageKey: key })
+      actions.assignPlaceToDay(tripId, step.dayId, placeId, visit.orderIndex, {
+        tourStageKey: key,
+        onRoute: !visit.routeExcluded,
+      })
     );
     if (restored?.id) await restoreVisit(tripId, actions, visit, restored.id);
   };

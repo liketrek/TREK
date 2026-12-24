@@ -88,8 +88,8 @@ describe('useDayClear', () => {
     });
 
     expect(writes.assignPlaceToDay.mock.calls).toEqual([
-      [42, 10, 1, 0],
-      [42, 10, 2, 1],
+      [42, 10, 1, 0, { onRoute: true }],
+      [42, 10, 2, 1, { onRoute: true }],
     ]);
     expect(writes.setAssignmentTimes).toHaveBeenCalledWith(42, 10, 501, { place_time: '09:00', end_time: '10:00' });
     expect(writes.setAssignmentLegMode).toHaveBeenCalledWith(42, 10, 501, 'driving');

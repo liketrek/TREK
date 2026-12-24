@@ -98,10 +98,21 @@ beforeEach(() => {
     roadtripRoutes: { days: [] } as unknown as RoadtripFeed['roadtripRoutes'],
     roadtripVias: vias as unknown as RoadtripFeed['roadtripVias'],
     viaLiesBefore: () => via => via.lng < 10.5,
+    driveShown: false,
   }
 })
 
 describe('usePlaceEdits', () => {
+  it('FE-TP-PLACEEDITS-021: a place added to a day while the drive is on screen is a stop of it, at the end of the day', async () => {
+    const save = async (driveShown: boolean) => {
+      const { result } = renderEdits({ placeFormDayId: 11, driveShown })
+      await act(async () => { await result.current.handleSavePlace({ name: 'Pass', lat: 47, lng: 10 }) })
+      return actions.assignPlaceToDay.mock.lastCall
+    }
+    expect(await save(true)).toEqual([42, 11, 900, null, { onRoute: true }])
+    expect(await save(false)).toEqual([42, 11, 900, null, { onRoute: false }])
+  })
+
   it('FE-TP-PLACEEDITS-001: the delete question names the booked nights at stake, and only those', () => {
     const { result } = renderEdits({
       tripAccommodations: [
@@ -318,7 +329,7 @@ describe('usePlaceEdits', () => {
     expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Lake', category_id: 3 }))
     // Day 12 is gone, so only day 10 takes it back.
     expect(actions.assignPlaceToDay).toHaveBeenCalledTimes(1)
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 900, 2)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 900, 2, { onRoute: true })
 
     vi.mocked(fixed.pushUndo).mockClear()
     act(() => { result.current.setDeletePlaceId(99) })
@@ -391,7 +402,7 @@ describe('usePlaceEdits', () => {
       email: 'info@museum.example', opening_hours: '[]', duration_minutes: 90, place_time: '09:00', currency: 'EUR',
       image_url: 'https://images.example/museum.jpg', google_place_id: 'g-5', tags: [7],
     }))
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 900, 0)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 900, 0, { onRoute: false })
     expect(actions.setAssignmentTimes).toHaveBeenCalledWith(42, 10, 555, { place_time: '10:00', end_time: '11:00' })
     expect(actions.setAssignmentNotes).toHaveBeenCalledWith(42, 10, 555, 'Tagesnotiz')
     expect(actions.setAssignmentEndDay).toHaveBeenCalledWith(42, 10, 555, true)
@@ -444,8 +455,8 @@ describe('usePlaceEdits', () => {
     await act(async () => { await lastUndo()() })
     expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Museum', notes: 'Meine Notiz' }))
     expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Castle' }))
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 900, 0)
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 11, 901, 0)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 900, 0, { onRoute: false })
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 11, 901, 0, { onRoute: true })
     expect(actions.assignPlaceToDay).toHaveBeenCalledTimes(2)
     expect(actions.setAssignmentNotes).toHaveBeenCalledWith(42, 11, 555, 'Burg')
 

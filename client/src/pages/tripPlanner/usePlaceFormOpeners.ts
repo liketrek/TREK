@@ -176,8 +176,7 @@ export function usePlaceFormOpeners(options: PlaceFormOpenersOptions) {
     }
     const selected = roadtripRoutes.days.find(d => d.dayId === roadtripDayId)
     const target = selected && roadtripInsertion(selected, selected.stops.length)
-    if (!roadtripFeedActive) return openAddPlaceFromPoi(poi)
-    openAddPlaceFromPoi(poi, target?.dayId ?? roadtripDayId, target?.position)
+    openAddPlaceFromPoi(poi, roadtripFeedActive ? target?.dayId ?? roadtripDayId : undefined)
   }, [openAddPlaceFromPoi, roadtripFeedActive, roadtripDayId, roadtripDayNumber, roadtripInsertIndexFor, roadtripRoutes.days, overnightOptions, can, trip, setStopDraft])
 
   /**

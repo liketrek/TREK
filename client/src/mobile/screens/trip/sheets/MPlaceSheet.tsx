@@ -383,7 +383,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                           <ArrowLeftRight size={14} strokeWidth={2} aria-hidden className="shrink-0 text-m-muted" />
                         </button>
                       ) : <span className="min-w-0 flex-1 truncate">{dayLabel(day)}</span>}
-                      {canEditDays && !isTourPlace && place.lat != null && place.lng != null && (
+                      {canEditDays && place.lat != null && place.lng != null && (
                         // In or out of that day's route (#2532); the icon says which it is.
                         <button
                           type="button"

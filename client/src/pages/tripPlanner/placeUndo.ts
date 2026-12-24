@@ -149,7 +149,9 @@ export async function restorePlace(
   const live = new Set(useTripStore.getState().days.map((d) => d.id));
   for (const visit of visits) {
     if (visit.placeId !== place.id || !live.has(visit.dayId)) continue;
-    const assignment = await actions.assignPlaceToDay(tripId, visit.dayId, restored.id, visit.orderIndex);
+    const assignment = await actions.assignPlaceToDay(tripId, visit.dayId, restored.id, visit.orderIndex, {
+      onRoute: !visit.routeExcluded,
+    });
     if (assignment?.id) await restoreVisit(tripId, actions, visit, assignment.id);
   }
   const ownVote = (place.ratings ?? []).find((vote) => vote.user_id === userId);
@@ -157,7 +159,10 @@ export async function restorePlace(
   return restored;
 }
 
-/** Gives a visit planned again the times, note, end of day, stay, travellers and legs it had. */
+/**
+ * Gives a visit planned again the times, note, end of day, stay, travellers and legs it had.
+ * It was planned with `onRoute` where it was on the route, so only one left out is set here.
+ */
 export async function restoreVisit(
   tripId: number | string,
   actions: Omit<RestoreActions, 'addPlace' | 'assignPlaceToDay' | 'ratePlace'>,
@@ -171,8 +176,7 @@ export async function restoreVisit(
   if (visit.notes) await actions.setAssignmentNotes(tripId, dayId, assignmentId, visit.notes);
   if (visit.endDay) await actions.setAssignmentEndDay(tripId, dayId, assignmentId, true);
   if (visit.stayMinutes !== null) await actions.setAssignmentStay(tripId, dayId, assignmentId, visit.stayMinutes);
-  if (visit.routeExcluded !== !!useTripStore.getState().trip?.route_excluded_by_default)
-    await actions.setAssignmentRouteExcluded(tripId, dayId, assignmentId, visit.routeExcluded);
+  if (visit.routeExcluded) await actions.setAssignmentRouteExcluded(tripId, dayId, assignmentId, true);
   if (visit.participantIds.length > 0)
     await actions.setAssignmentParticipants(tripId, dayId, assignmentId, visit.participantIds);
   if (visit.legMode) await actions.setAssignmentLegMode(tripId, dayId, assignmentId, visit.legMode);

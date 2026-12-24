@@ -638,6 +638,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     toursEnabled, tourPlaceIds, invalidateTourPlaceIds, reloadTourPlaceIds, selectedPlaceId, setSelectedPlaceId,
     selectedDayId, updateRouteForDay, pushUndo, forgetPlace,
     editingPlace, editingAssignmentId, placeFormDayId, placeFormPosition, roadtripRoutes, roadtripVias, viaLiesBefore,
+    driveShown: roadtripActive || (roadtripFeedActive && activeTab === 'roadtrip'),
   })
 
   const {
