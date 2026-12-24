@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
+import { encodePolyline6 } from '@trek/shared'
 import { server } from '../../../tests/helpers/msw/server'
 import { useSettingsStore } from '../../store/settingsStore'
 import { valhallaBase, valhallaAvailable, valhallaTurn, resetValhallaTurns, valhallaRouteAvoiding, valhallaRun, valhallaRunOnFoot, valhallaAlternates, alternatesFrom, runFrom, legAvoids, valhallaTraceAttributes } from './valhallaRoute'
@@ -688,6 +689,52 @@ describe('valhallaTraceAttributes (BIK-01)', () => {
     controller.abort()
     await expect(valhallaTraceAttributes(SHAPE_POINTS, controller.signal)).resolves.toBeNull()
     expect(asked).toBe(false)
+  })
+
+  describe('a line past the 200 km one description takes', () => {
+    const OWN = 'https://valhalla.example.org'
+    /** About 445 km due north, a point every 111 m or so. */
+    const LONG = Array.from({ length: 4001 }, (_, i): [number, number] => [47 + i / 1000, 11])
+    type Asked = { shape: { lat: number; lon: number }[] }
+
+    it('VALHALLA-TRACE-007: is asked in pieces one after another, each thinned on its own, and answered as one', async () => {
+      setSettings({ routing_valhalla_provider: 'custom', valhalla_base_url: OWN })
+      const asked: Asked['shape'][] = []
+      let open = 0
+      let atOnce = 0
+      server.use(http.post(`${OWN}/trace_attributes`, async ({ request }) => {
+        atOnce = Math.max(atOnce, ++open)
+        const { shape } = await request.json() as Asked
+        asked.push(shape)
+        await new Promise(resolve => setTimeout(resolve, 5))
+        open -= 1
+        return HttpResponse.json({
+          shape: encodePolyline6(shape),
+          edges: [{ begin_shape_index: 0, end_shape_index: shape.length - 1, length: 148, way_id: asked.length }],
+        })
+      }))
+      const answer = await valhallaTraceAttributes(LONG) as { shape: string; edges: unknown[] }
+      expect(atOnce).toBe(1)
+      expect(asked).toHaveLength(3)
+      // Thinned as one line every second point would be gone.
+      expect(asked.flat()).toHaveLength(LONG.length + 2)
+      expect(answer.shape).toBe(encodePolyline6(LONG.map(([lat, lon]) => ({ lat, lon }))))
+      expect(answer.edges).toHaveLength(3)
+      expect(answer.edges[2]).toMatchObject({ way_id: 3, end_shape_index: LONG.length - 1 })
+    })
+
+    it('VALHALLA-TRACE-008: a caller gone during a piece is asked no further one', async () => {
+      setSettings({ routing_valhalla_provider: 'custom', valhalla_base_url: OWN })
+      const controller = new AbortController()
+      let asked = 0
+      server.use(http.post(`${OWN}/trace_attributes`, () => {
+        asked += 1
+        controller.abort()
+        return HttpResponse.json({ shape: SHAPE, edges: [] })
+      }))
+      await expect(valhallaTraceAttributes(LONG, controller.signal)).resolves.toBeNull()
+      expect(asked).toBe(1)
+    })
   })
 })
 

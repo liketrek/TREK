@@ -14,6 +14,8 @@ import { ferrySpansOf, type ValhallaManeuver } from './valhallaFerries'
 import { haversineKm } from '../../utils/geo'
 import { routerAnswer } from './routerAsks'
 import { keepRelayRest, keptRelayRest } from './valhallaRelayRest'
+import { traceInPieces } from './valhallaTracePieces'
+import { traceShape } from './valhallaTraceShape'
 import type { Waypoint, SnappedWaypoint, RouteAvoidClass } from '../../types'
 
 /**
@@ -708,8 +710,6 @@ async function refusesTheWay(response: Response): Promise<boolean> {
   }
 }
 
-/** The most points a description of a line asks about; a longer line is thinned evenly, its ends kept. */
-const TRACE_MAX_POINTS = 4000
 /** How long a description may take before it counts as failed, so a router that hangs does not leave its card waiting. */
 const TRACE_TIMEOUT_MS = 30_000
 
@@ -749,17 +749,26 @@ function traceAttributesFor(matching: TraceMatching): string[] {
  * hike shows (MAP-03) comes from OpenStreetMap itself, since the router's
  * reading may be normalised or derived, so it is not asked for there. Null for
  * every failure: the description is an addition beside a route that already
- * exists.
+ * exists. A line past the router's limit is asked in pieces (`traceInPieces`).
  */
 export async function valhallaTraceAttributes(
   line: readonly [number, number][],
   signal?: AbortSignal,
   matching: TraceMatching = 'bike'
 ): Promise<unknown> {
+  if (line.length < 2) return null
+  return traceInPieces(line, (piece) => tracePiece(piece, signal, matching))
+}
+
+/** One description, with its own deadline and the base read anew: the relay may rest since the piece before. */
+async function tracePiece(
+  line: readonly [number, number][],
+  signal: AbortSignal | undefined,
+  matching: TraceMatching
+): Promise<unknown> {
   const base = valhallaBase()
-  if (!base || line.length < 2) return null
-  const step = Math.max(1, Math.ceil(line.length / TRACE_MAX_POINTS))
-  const shape = line.filter((_, index) => index % step === 0 || index === line.length - 1).map(([lat, lon]) => ({ lat, lon }))
+  if (!base) return null
+  const shape = traceShape(line)
   const bounded = signal ? AbortSignal.any([signal, AbortSignal.timeout(TRACE_TIMEOUT_MS)]) : AbortSignal.timeout(TRACE_TIMEOUT_MS)
   try {
     const response = await valhallaPost(base, 'trace_attributes', {
