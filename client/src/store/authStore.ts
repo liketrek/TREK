@@ -398,8 +398,8 @@ export const useAuthStore = create<AuthState>()(
           isLoading: false,
           authCheckFailed: false,
         })
-      } else if (status === undefined && typeof navigator !== 'undefined' && !navigator.onLine) {
-        // Genuinely offline — keep the persisted session so the PWA serves cached
+      } else if (status === undefined && isEffectivelyOffline()) {
+        // Offline, or working offline by choice: keep the persisted session so the PWA serves cached
         // data without a scary error. This is the offline-first happy path.
         set({ isLoading: false })
         // ...but the session still has to be marked live. onAuthSuccess is the

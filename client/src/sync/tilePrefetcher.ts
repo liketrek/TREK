@@ -26,6 +26,7 @@
 import type { Place } from '../types'
 import { offlineDb, upsertSyncMeta, type SyncMeta } from '../db/offlineDb'
 import { trackSyncSession } from './authGate'
+import { isEffectivelyOffline } from './networkMode'
 import { isStoragePersisted } from './persistentStorage'
 import { isOfflineForbiddenTemplate, isVectorStyle, normalizeTileUrl, resolveTileUrl, withTileApiKey } from '../utils/tileUrl'
 import { OFM_DARK, OFM_POSITRON } from '../constants/mapDefaults'
@@ -370,7 +371,7 @@ async function runPrefetch(
 ): Promise<{ fetched: number; complete: boolean }> {
   // Without service workers no tile is ever kept, so none is missing either.
   if (!('serviceWorker' in navigator)) return { fetched: 0, complete: true }
-  if (!navigator.onLine || !isCurrent() || !navigator.serviceWorker.controller) {
+  if (isEffectivelyOffline() || !isCurrent() || !navigator.serviceWorker.controller) {
     return { fetched: 0, complete: false }
   }
 
@@ -390,7 +391,7 @@ async function runPrefetch(
   async function worker(): Promise<void> {
     while (cursor < coords.length) {
       // Going offline or logging out mid-run abandons the rest of the queue.
-      if (!navigator.onLine || !isCurrent()) {
+      if (isEffectivelyOffline() || !isCurrent()) {
         complete = false
         return
       }
@@ -584,7 +585,7 @@ export async function prefetchTilesForTrip(
   // The default basemap is a vector style, and walking a {z}/{x}/{y} template
   // over one would fetch nothing the map ever asks for. A user who configured
   // their own raster template keeps the path below unchanged.
-  const cancelled = () => !navigator.onLine || !isCurrent()
+  const cancelled = () => isEffectivelyOffline() || !isCurrent()
   // Whatever the map is set to, the trip's region of the offline basemap goes
   // along: offline, a Mapbox map or one the device cannot serve switches to it
   // (components/Map/offlineBasemap.ts).

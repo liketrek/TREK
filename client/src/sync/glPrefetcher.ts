@@ -17,6 +17,7 @@
  */
 import { computeBbox, tileRange, type TileBbox } from './tilePrefetcher'
 import type { Place } from '../types'
+import { isEffectivelyOffline } from './networkMode'
 import { openCacheStorage } from './openCacheStorage'
 import { isNativeIos } from '../native/platform'
 
@@ -300,7 +301,7 @@ export async function prefetchVectorForPlaces(
   isCancelled: () => boolean = () => false,
 ): Promise<VectorPrefetchResult> {
   const nothing: VectorPrefetchResult = { tiles: 0, template: null, complete: false }
-  if (!navigator.onLine) return nothing
+  if (isEffectivelyOffline()) return nothing
   // The iOS app has no service worker: with Cache Storage given up on, nothing
   // would keep what is downloaded, so nothing is downloaded.
   if (isNativeIos() && !(await openVectorCache())) return nothing
@@ -322,7 +323,7 @@ export async function prefetchVectorForPlaces(
 
   async function worker(): Promise<void> {
     while (cursor < urls.length) {
-      if (isCancelled() || !navigator.onLine || bytes >= MAX_RUN_BYTES) return
+      if (isCancelled() || isEffectivelyOffline() || bytes >= MAX_RUN_BYTES) return
       const url = urls[cursor++]
       if (!url) return
       const size = await warm(cache, url)

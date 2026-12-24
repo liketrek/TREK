@@ -29,6 +29,7 @@ import { isIosDevice } from '../../../src/utils/iosDevice';
 import { offlineDb, clearAll, upsertSyncMeta } from '../../../src/db/offlineDb';
 import { requestPersistentStorage, _resetPersistentStorage } from '../../../src/sync/persistentStorage';
 import { setAuthed } from '../../../src/sync/authGate';
+import { setForcedOffline } from '../../../src/sync/networkMode';
 import { buildPlace } from '../../helpers/factories';
 import { prefetchStyleAssets, prefetchVectorForPlaces } from '../../../src/sync/glPrefetcher';
 import { isNativeIos } from '../../../src/native/platform';
@@ -229,6 +230,25 @@ describe('prefetchTiles — offline guard', () => {
     const count = await prefetchTiles(bbox, 'https://{s}.example.com/{z}/{x}/{y}.png', 10, 10);
     expect(count).toBe(0);
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
+
+  it('stops mid-run when the user switches to work-offline (#3511)', async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        if (++calls === TILE_CONCURRENCY) setForcedOffline(true);
+        return Promise.resolve({ ok: true });
+      })
+    );
+    const bbox: TileBbox = { minLat: 48.0, maxLat: 49.0, minLng: 2.0, maxLng: 3.0 };
+    const count = await prefetchTiles(bbox, 'https://{s}.example.com/{z}/{x}/{y}.png', 10, 12);
+    expect(count).toBe(TILE_CONCURRENCY);
+
+    // And a run started under the switch fetches nothing at all.
+    await prefetchTiles(bbox, 'https://{s}.example.com/{z}/{x}/{y}.png', 10, 12);
+    setForcedOffline(false);
+    expect(calls).toBe(TILE_CONCURRENCY);
   });
 
   it('returns 0 when no service worker controller', async () => {

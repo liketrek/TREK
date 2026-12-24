@@ -17,6 +17,8 @@ function setReachable(v: boolean): void {
 }
 
 async function probe(): Promise<ProbeState> {
+  // The physical network on purpose: the probe asks whether the server can be
+  // reached, which working offline by choice does not change.
   if (!navigator.onLine) { setReachable(false); return 'offline' }
   try {
     const ctrl = new AbortController()

@@ -12,6 +12,7 @@ import {
   clearVectorCache,
 } from '../../../src/sync/glPrefetcher';
 import { buildPlace } from '../../helpers/factories';
+import { setForcedOffline } from '../../../src/sync/networkMode';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const TILE_TEMPLATE = 'https://tiles.openfreemap.org/planet/20260101_001001055/{z}/{x}/{y}.pbf';
@@ -175,6 +176,14 @@ describe('prefetchVectorForPlaces', () => {
   it('FE-SYNC-GLPF-008: does nothing offline', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
     await expect(prefetchVectorForPlaces(places, STYLE_URL)).resolves.toEqual({ tiles: 0, template: null, complete: false });
+    expect(requested).toHaveLength(0);
+  });
+
+  it('FE-SYNC-GLPF-008b: does nothing while the user works offline by choice (#3511)', async () => {
+    setForcedOffline(true);
+    const result = await prefetchVectorForPlaces(places, STYLE_URL);
+    setForcedOffline(false);
+    expect(result).toEqual({ tiles: 0, template: null, complete: false });
     expect(requested).toHaveLength(0);
   });
 

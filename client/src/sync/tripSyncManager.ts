@@ -421,7 +421,7 @@ export const tripSyncManager = {
       // all.
       whenIdle(async () => {
         for (const trip of eligible) {
-          if (!isCurrent() || !navigator.onLine) return
+          if (!isCurrent() || isEffectivelyOffline()) return
           const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
           if (!isCurrent()) return
           // Tiles first when they are wanted: they are the bigger win, and the
@@ -430,7 +430,7 @@ export const tripSyncManager = {
           if (getOfflinePrefs().cacheTiles) {
             await prefetchTilesForTrip(trip.id, places, tileUrl, undefined, cartoKey).catch(console.error)
           }
-          if (!isCurrent()) return
+          if (!isCurrent() || isEffectivelyOffline()) return
           await prefetchPlacesForTrip(trip.id, places).catch(console.error)
         }
       })
