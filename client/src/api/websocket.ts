@@ -59,15 +59,16 @@ function getWsUrl(wsToken: string): string {
   return `${protocol}://${location.host}/ws?token=${wsToken}`
 }
 
-async function fetchWsToken(): Promise<string | null> {
+async function fetchWsToken(started: number): Promise<string | null> {
   try {
     const resp = await fetch('/api/auth/ws-token', {
       method: 'POST',
       credentials: 'include',
     })
     if (resp.status === 401) {
-      // Session expired — stop reconnecting
-      shouldReconnect = false
+      // Session expired, stop reconnecting. A late answer to a session that has
+      // been signed out says nothing about the one signed in since.
+      if (started === generation) shouldReconnect = false
       return null
     }
     if (!resp.ok) return null
@@ -113,11 +114,13 @@ async function connectInternal(_isReconnect = false): Promise<void> {
 
   connecting = true
   const started = generation
-  const wsToken = await fetchWsToken()
-  connecting = false
+  const wsToken = await fetchWsToken(started)
   // Logged out while the token was on its way: opening now would leave a socket
-  // authenticated as the previous user, which the next login would reuse.
-  if (started !== generation || !shouldReconnect) return
+  // authenticated as the previous user, which the next login would reuse. The
+  // flag is left alone too, it may belong to that login's own request by now.
+  if (started !== generation) return
+  connecting = false
+  if (!shouldReconnect) return
 
   if (!wsToken) {
     if (shouldReconnect) scheduleReconnect()
@@ -211,6 +214,9 @@ export function disconnect(): void {
   shouldReconnect = false
   if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', sendPresence)
   generation++
+  // A token request still out belongs to the old generation and is ignored when
+  // it answers, so it must not hold back the next login's connect.
+  connecting = false
   if (reconnectTimer) {
     clearTimeout(reconnectTimer)
     reconnectTimer = null
