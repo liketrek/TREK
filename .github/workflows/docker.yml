@@ -362,6 +362,12 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           outputs: type=image,name=mauriceboe/trek,push-by-digest=true,name-canonical=true,push=true
+          # Attach an SBOM (from the image's package records) and full SLSA
+          # provenance to each platform image. Provenance was already added by
+          # the action's default; stating it keeps the level from changing with
+          # that default. imagetools create carries both into the index.
+          sbom: true
+          provenance: mode=max
           no-cache: true
           build-args: |
             APP_VERSION=${{ needs.version.outputs.version }}
