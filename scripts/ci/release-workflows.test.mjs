@@ -26,6 +26,16 @@ describe('the version a release is derived from', () => {
   }
 });
 
+describe('the published image', () => {
+  for (const workflow of ['docker.yml', 'docker-dev.yml']) {
+    it(`${workflow} attaches the package list and the full provenance`, () => {
+      const step = /^ {6}- name: Build and push by digest\n((?: {8}.*\n)+)/m.exec(read(workflow))?.[1] ?? '';
+      assert.match(step, /^ {10}sbom: true$/m);
+      assert.match(step, /^ {10}provenance: mode=max$/m);
+    });
+  }
+});
+
 describe('the Helm chart of a release', () => {
   const job = /^ {2}release-helm:\n((?: {4}.*\n|\n)+)/m.exec(read('docker.yml'))?.[1] ?? '';
 
