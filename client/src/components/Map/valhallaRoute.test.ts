@@ -617,7 +617,8 @@ describe('valhallaTraceAttributes (BIK-01)', () => {
       bodies.push(await request.json() as Record<string, unknown>)
       return HttpResponse.json({ shape: SHAPE, edges: [] })
     }))
-    await expect(valhallaTraceAttributes(SHAPE_POINTS)).resolves.toEqual({ shape: SHAPE, edges: [] })
+    const line: [number, number][] = [[53.5511, 9.9937], [53.556, 9.996], [53.56, 10.002]]
+    await expect(valhallaTraceAttributes(line)).resolves.toEqual({ shape: SHAPE, edges: [] })
     expect(bodies[0]).toMatchObject({
       costing: 'bicycle',
       costing_options: { bicycle: { bicycle_type: 'Mountain' } },
@@ -625,7 +626,7 @@ describe('valhallaTraceAttributes (BIK-01)', () => {
       filters: { action: 'include' },
     })
     expect((bodies[0].filters as { attributes: string[] }).attributes).toContain('edge.bicycle_network')
-    expect(bodies[0].shape).toEqual(SHAPE_POINTS.map(([lat, lon]) => ({ lat, lon })))
+    expect(bodies[0].shape).toEqual(line.map(([lat, lon]) => ({ lat, lon })))
   })
 
   it('VALHALLA-TRACE-005: a run is matched on foot without a hiking limit, and every line is asked its hiking grades (RUN-02)', async () => {
