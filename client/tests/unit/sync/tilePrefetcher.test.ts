@@ -18,13 +18,13 @@ import {
   prefetchTilesForTrip,
   UNPERSISTED_MAX_ZOOM,
   clearTileCache,
-  MAX_TILES,
   IOS_MAX_TILES,
   TILE_CONCURRENCY,
   tileBudget,
   trimTileCacheForIos,
   type TileBbox,
 } from '../../../src/sync/tilePrefetcher';
+import { MAX_TILES } from '../../../src/sync/tileBudget';
 import { isIosDevice } from '../../../src/utils/iosDevice';
 import { offlineDb, clearAll, upsertSyncMeta } from '../../../src/db/offlineDb';
 import { requestPersistentStorage, _resetPersistentStorage } from '../../../src/sync/persistentStorage';

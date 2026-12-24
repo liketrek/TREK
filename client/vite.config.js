@@ -6,6 +6,7 @@ import { plyrSpriteAlias } from './plyrSpriteAlias.js';
 import { withoutRuntimeFonts } from './bookFontPrecache.js';
 import { ICON_CHUNK } from './iconChunk.js';
 import { GL_TILE_CACHE, isGlRasterTileRequest } from './src/sync/glTileCache.ts';
+import { MAX_TILES } from './src/sync/tileBudget.ts';
 import { readFileSync } from 'node:fs';
 
 // The version this bundle is built as, baked in at build time. The Docker build
@@ -122,12 +123,12 @@ export default defineConfig(({ mode }) => ({
             // Leaflet rules below, which match the same hosts: their cache holds
             // the opaque answers of Leaflet's images and the no-cors prefetch,
             // which a CORS fetch cannot read (src/sync/glTileCache.ts). Only real
-            // 200s are kept here, and maxEntries is MAX_TILES as for map-tiles.
+            // 200s are kept here.
             urlPattern: isGlRasterTileRequest,
             handler: 'CacheFirst',
             options: {
               cacheName: GL_TILE_CACHE,
-              expiration: { maxEntries: 12288, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: MAX_TILES, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -147,8 +148,8 @@ export default defineConfig(({ mode }) => ({
           },
           {
             // Carto map tiles (default provider)
-            // maxEntries MUST stay >= MAX_TILES in src/sync/tilePrefetcher.ts
-            // (both are 12288) so prefetched tiles aren't evicted on arrival.
+            // Every rule on a tile cache takes MAX_TILES (src/sync/tileBudget.ts):
+            // the lowest cap would trim the whole cache.
             // The apex host counts too: a template without {s} points straight at
             // basemaps.cartocdn.com, and matching only the shards left those tiles
             // uncached, so the map went blank offline.
@@ -156,14 +157,13 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 12288, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: MAX_TILES, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
           {
             // OpenStreetMap tiles (fallback / alternative)
-            // Shares the 'map-tiles' cache; keep maxEntries equal to the Carto
-            // rule above and MAX_TILES in src/sync/tilePrefetcher.ts (12288).
+            // Shares the 'map-tiles' cache.
             // Both spellings have to stay in the pattern: templates are rewritten
             // onto the apex host (src/utils/tileUrl.ts), but caches filled before
             // that still hold a/b/c URLs and must keep serving offline.
@@ -171,7 +171,7 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 12288, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: MAX_TILES, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
@@ -183,7 +183,7 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 12288, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: MAX_TILES, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
@@ -193,7 +193,7 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 12288, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: MAX_TILES, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
@@ -204,7 +204,7 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 1000, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              expiration: { maxEntries: MAX_TILES, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
@@ -216,7 +216,7 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 12288, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: MAX_TILES, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

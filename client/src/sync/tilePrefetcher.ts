@@ -34,23 +34,11 @@ import { isNativeIos } from '../native/platform'
 import { isIosDevice } from '../utils/iosDevice'
 import { openCacheStorage } from './openCacheStorage'
 import { GL_TILE_CACHE, hasGlRasterCache } from './glTileCache'
+import { MAX_TILES } from './tileBudget'
 import { useSettingsStore } from '../store/settingsStore'
 import { MAPLIBRE_FROM_TEMPLATE } from '@trek/shared'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-
-/** Estimated average tile size in KB (raster basemap tiles ~15 KB). */
-const AVG_TILE_KB = 15
-
-/**
- * Hard cap on prefetched tiles (~180 MB).
- *
- * MUST stay in sync with the Workbox 'map-tiles' `maxEntries` in
- * client/vite.config.js (kept equal). If this budget exceeds the SW cache size,
- * the LRU evicts freshly-prefetched tiles on arrival and the offline map goes
- * blank — which is exactly the bug this value was raised (from ~3413) to fix.
- */
-export const MAX_TILES = Math.floor((180 * 1024) / AVG_TILE_KB) // = 12288
 
 /**
  * The tile budget on an iPhone or iPad. WebKit reads the origin's Cache Storage

@@ -806,7 +806,7 @@ export async function deleteImportFiles(jobId: string): Promise<void> {
 /**
  * Upper bounds for the offline file-blob cache. Kept conservative so trip
  * documents never starve the map-tile cache (sized at MAX_TILES in
- * tilePrefetcher.ts) for the origin's storage quota.
+ * sync/tileBudget.ts) for the origin's storage quota.
  */
 export const BLOB_CACHE_MAX_ENTRIES = 200;
 export const BLOB_CACHE_MAX_BYTES = 100 * 1024 * 1024; // 100 MB
