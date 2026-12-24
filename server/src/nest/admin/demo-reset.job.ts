@@ -42,7 +42,7 @@ export class DemoResetJob implements OnApplicationBootstrap {
     if (this.registrar.isEnabled()) {
       // D6: the tick runs inside a request context, via CronRegistrarService's
       // one wrapper around every onTick.
-      this.registrar.register('demo-reset', '0 * * * *', () => void this.tick(), { timezone: 'none' });
+      this.registrar.register('demo-reset', '0 * * * *', () => this.tick(), { timezone: 'none' });
       logInfo('Demo hourly reset scheduled');
     }
     this.lifecycle.onReopened(() => this.saveFirstBaselineIfSeeded());

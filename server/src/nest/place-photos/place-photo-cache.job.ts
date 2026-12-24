@@ -25,9 +25,7 @@ export class PlacePhotoCacheJob implements OnApplicationBootstrap {
     // the wrap belongs at the entrypoint so it stays safe once this
     // dependency graph goes repository-backed too, same as journey-thumbs).
     void this.registrar.runOnBoot('place-photo-cache-boot', () => this.sweep());
-    this.registrar.register('place-photo-cache', '30 3 * * *', () => {
-      void this.sweep();
-    });
+    this.registrar.register('place-photo-cache', '30 3 * * *', () => this.sweep());
   }
 
   async sweep(): Promise<void> {
