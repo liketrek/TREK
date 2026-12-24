@@ -448,11 +448,12 @@ jobs:
       - name: Inspect manifest
         run: docker buildx imagetools inspect mauriceboe/trek:latest
 
+  # After merge: the chart points at this version's image tag, which exists only then.
   release-helm:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    needs: version-bump
-    if: ${{ !cancelled() && needs.version-bump.result == 'success' }}
+    needs: [version-bump, merge]
+    if: ${{ !cancelled() && needs.merge.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
