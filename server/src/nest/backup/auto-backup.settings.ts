@@ -73,9 +73,9 @@ export function saveSettings(settings: BackupSettings): void {
 }
 
 function autoBackupTimestampMs(filename: string): number | null {
-  // auto-backup-2026-04-27T00-00-00.zip → 2026-04-27T00:00:00
+  // auto-backup-2026-04-27T00-00-00.zip → 2026-04-27T00:00:00Z: createBackup names the archive in UTC.
   const stamp = filename.slice('auto-backup-'.length, -'.zip'.length);
-  const iso = stamp.replace(/T(\d{2})-(\d{2})-(\d{2})$/, 'T$1:$2:$3');
+  const iso = stamp.replace(/T(\d{2})-(\d{2})-(\d{2})$/, 'T$1:$2:$3Z');
   const ms = Date.parse(iso);
   return Number.isNaN(ms) ? null : ms;
 }

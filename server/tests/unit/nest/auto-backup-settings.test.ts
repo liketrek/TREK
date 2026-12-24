@@ -251,6 +251,25 @@ describe('cleanupOldBackups', () => {
     expect(storage.delete).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['Asia/Tokyo', -540],
+    ['America/New_York', 240],
+  ])('reads the name as UTC when the server runs in %s', async (zone, offset) => {
+    const previous = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      expect(new Date(NOW).getTimezoneOffset()).toBe(offset);
+      const kept = isoFilename(23 / 24);
+      const expired = isoFilename(25 / 24);
+      const storage = storageWith([{ key: kept }, { key: expired }]);
+      await cleanupOldBackups(storage, 1, NOW);
+      expect(deletedKeys(storage)).toEqual([expired]);
+    } finally {
+      if (previous === undefined) delete process.env.TZ;
+      else process.env.TZ = previous;
+    }
+  });
+
   it('malformed filename falls back to mtimeMs: keeps recent file', async () => {
     const storage = storageWith([{ key: 'auto-backup-garbage.zip', mtimeMs: NOW - 1 * DAY }]);
     await cleanupOldBackups(storage, 7, NOW);
