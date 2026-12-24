@@ -28,7 +28,7 @@ import { VacayUserSettings as VacayUserSettingsEntity } from '../../db/entities/
 import type { VacayUserSettingsRepository } from '../../db/repositories/VacayUserSettings.repository';
 import { SchoolHolidayRegions } from '../../db/entities/SchoolHolidayRegions.entity';
 import type { SchoolHolidayRegionsRepository } from '../../db/repositories/SchoolHolidayRegions.repository';
-import { normalizeNagerHolidays, type Holiday } from './vacay.holidays';
+import { eachDayOnce, holidaysMarkedBy, normalizeNagerHolidays, type Holiday } from './vacay.holidays';
 import {
   daysAlwaysInMonth, isBlockedWeekend, normalizeFraction, normalizeKind, normalizeYearType, pad2, parseAsUtcMillis,
   shiftIsoDate, windowEndYear, CACHE_TTL, COLORS, COUNTRY_RE, FETCH_TIMEOUT_MS, MAX_HOLIDAY_BYTES, YEAR_RE,
@@ -462,7 +462,6 @@ export class VacayService {
 
   /** The dates the plan's public-holiday calendars clear. Fetched first, outside any transaction. */
   private async holidayDatesToClear(planId: number): Promise<string[]> {
-    const dates = new Set<string>();
     const holidaysEnabled = await this.plans.getHolidaysEnabled(planId);
     if (!holidaysEnabled) return [];
     const calendars = await this.holidayCalendars.listPublicForPlan(planId);
@@ -477,20 +476,16 @@ export class VacayService {
       calendarYears.add(year);
       for (const m of members) calendarYears.add(windowEndYear((await this.resolveYearWindow(m.id, year)).end));
     }
-    for (const cal of calendars) {
-      const country = cal.region.split('-')[0];
-      const region = cal.region.includes('-') ? cal.region : null;
-      for (const year of calendarYears) {
-        const holidays = await this.fetchPublicHolidays(year, country);
-        if (!holidays) continue;
-        const hasRegions = holidays.some((h: Holiday) => h.counties && h.counties.length > 0);
-        if (hasRegions && !region) continue;
-        for (const h of holidays) {
-          if (h.global || !h.counties || (region && h.counties.includes(region))) dates.add(h.date);
-        }
-      }
-    }
-    return [...dates];
+    const codes = calendars.map(c => c.region);
+    const marked = await holidaysMarkedBy(codes, [...calendarYears], (y, country) => this.fetchPublicHolidays(y, country));
+    return [...new Set(marked.map(h => h.date))];
+  }
+
+  /** The public holidays the plan's calendars mark in a year, by date, each once. */
+  async getPlanHolidays(plan: VacayPlan, year: string): Promise<Holiday[]> {
+    if (!plan.holidays_enabled || !YEAR_RE.test(year)) return [];
+    const codes = (await this.holidayCalendars.listPublicForPlan(plan.id)).map(c => c.region);
+    return eachDayOnce(await holidaysMarkedBy(codes, [Number(year)], (y, country) => this.fetchPublicHolidays(y, country)));
   }
 
   /** Outside the fetch's catch: a failing delete is a real error, not an unanswered API. */

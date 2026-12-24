@@ -458,7 +458,7 @@ Resources provide read-only access via `trek://` URIs. The following resources r
 | `trek://trips/{tripId}/collab/messages` | Collab | `collab:read` | Most recent 100 chat messages for a trip |
 | `trek://vacay/plan` | Vacay | `vacay:read` | Full snapshot of your active vacation plan (members, years, config) |
 | `trek://vacay/entries/{year}` | Vacay | `vacay:read` | All vacation day entries for the active plan and a specific year |
-| `trek://vacay/holidays/{year}` | Vacay | `vacay:read` | Public holidays for the plan's configured region and year |
+| `trek://vacay/holidays/{year}` | Vacay | `vacay:read` | Public holidays the plan's holiday calendars mark in a calendar year |
 | `trek://journeys` | Journey | `journey:read` | All journeys owned or contributed to by the current user |
 | `trek://journeys/{journeyId}` | Journey | `journey:read` | Single journey with entries, contributors, and linked trips |
 | `trek://journeys/{journeyId}/entries` | Journey | `journey:read` | All entries in a journey (date, text, mood, linked trip) |
