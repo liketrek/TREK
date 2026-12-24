@@ -365,10 +365,10 @@ function ReminderField({ enabled, days, custom, onPreset, onCustom, onDays }: {
                 max={30}
                 value={days}
                 onChange={e => onDays(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
-                aria-label={t('trips.reminderDaysBefore')}
+                aria-label={t('trips.reminderDaysBefore', { count: days })}
                 className={`${FIELD_CLS} !w-20`}
               />
-              <span className="font-geist text-[length:calc(11px*var(--fs-scale-caption,1))] text-m-muted">{t('trips.reminderDaysBefore')}</span>
+              <span className="font-geist text-[length:calc(11px*var(--fs-scale-caption,1))] text-m-muted">{t('trips.reminderDaysBefore', { count: days })}</span>
             </div>
           )}
         </>

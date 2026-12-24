@@ -7,10 +7,11 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Det gick inte att lägga till',
   'trips.reminder': 'Påminnelse',
   'trips.reminderNone': 'Ingen',
-  'trips.reminderDay': 'dag',
-  'trips.reminderDays': 'dagar',
+  'trips.reminderDays': '{count} dagar',
+  'trips.reminderDays.one': '{count} dag',
   'trips.reminderCustom': 'Anpassad',
   'trips.reminderDaysBefore': 'dagar innan avresa',
+  'trips.reminderDaysBefore.one': 'dag innan avresa',
   'trips.reminderDisabledHint':
     'Resepåminnelser är inaktiverade. Aktivera dem under Admin > Meddelanden > Påminnelser inför resan.',
 };

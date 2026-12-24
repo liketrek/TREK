@@ -7,10 +7,11 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Toevoegen mislukt',
   'trips.reminder': 'Herinnering',
   'trips.reminderNone': 'Geen',
-  'trips.reminderDay': 'dag',
-  'trips.reminderDays': 'dagen',
+  'trips.reminderDays': '{count} dagen',
+  'trips.reminderDays.one': '{count} dag',
   'trips.reminderCustom': 'Aangepast',
   'trips.reminderDaysBefore': 'dagen voor vertrek',
+  'trips.reminderDaysBefore.one': 'dag voor vertrek',
   'trips.reminderDisabledHint':
     'Reisherinneringen zijn uitgeschakeld. Schakel ze in via Admin > Meldingen > Reisherinneringen.',
 };

@@ -7,10 +7,11 @@ const trips: TranslationStrings = {
   'trips.memberAddError': "Échec de l'ajout",
   'trips.reminder': 'Rappel',
   'trips.reminderNone': 'Aucun',
-  'trips.reminderDay': 'jour',
-  'trips.reminderDays': 'jours',
+  'trips.reminderDays': '{count} jours',
+  'trips.reminderDays.one': '{count} jour',
   'trips.reminderCustom': 'Personnalisé',
   'trips.reminderDaysBefore': 'jours avant le départ',
+  'trips.reminderDaysBefore.one': 'jour avant le départ',
   'trips.reminderDisabledHint':
     'Les rappels de voyage sont désactivés. Activez-les dans Admin > Notifications > Rappels de voyage.',
 };

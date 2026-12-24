@@ -7,10 +7,11 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Αποτυχία προσθήκης',
   'trips.reminder': 'Ειδοποίηση',
   'trips.reminderNone': 'Κανένα',
-  'trips.reminderDay': 'ημέρα',
-  'trips.reminderDays': 'ημέρες',
+  'trips.reminderDays': '{count} ημέρες',
+  'trips.reminderDays.one': '{count} ημέρα',
   'trips.reminderCustom': 'Προσαρμοσμένη',
   'trips.reminderDaysBefore': 'ημέρες πριν από την αναχώση',
+  'trips.reminderDaysBefore.one': 'ημέρα πριν από την αναχώση',
   'trips.reminderDisabledHint':
     'Η ειδοποίηση για τις υπενθυμήσεις είναι απενεργοποιημένη. Ενεργοποιήστε την στο Διαχείριση > Ειδοποιήσεις > Υπενθυμίσεις Ταξιδιού.',
 };

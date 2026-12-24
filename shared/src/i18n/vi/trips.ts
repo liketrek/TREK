@@ -7,8 +7,7 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Không thể thêm',
   'trips.reminder': 'Lời nhắc nhở',
   'trips.reminderNone': 'Không có',
-  'trips.reminderDay': 'ngày',
-  'trips.reminderDays': 'ngày',
+  'trips.reminderDays': '{count} ngày',
   'trips.reminderCustom': 'Tùy chọn',
   'trips.reminderDaysBefore': 'ngày trước khi khởi hành',
   'trips.reminderDisabledHint':

@@ -7,10 +7,13 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'ההוספה נכשלה',
   'trips.reminder': 'תזכורת',
   'trips.reminderNone': 'ללא',
-  'trips.reminderDay': 'יום',
-  'trips.reminderDays': 'ימים',
+  'trips.reminderDays': '{count} ימים',
+  'trips.reminderDays.one': 'יום אחד',
+  'trips.reminderDays.two': 'יומיים',
   'trips.reminderCustom': 'מותאם אישית',
   'trips.reminderDaysBefore': 'ימים לפני היציאה',
+  'trips.reminderDaysBefore.one': 'יום לפני היציאה',
+  'trips.reminderDaysBefore.two': 'ימים לפני היציאה',
   'trips.reminderDisabledHint': 'תזכורות טיול כבויות. הפעילו אותן בניהול > התראות > תזכורות טיול.',
 };
 

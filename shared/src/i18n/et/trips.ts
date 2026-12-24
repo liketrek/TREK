@@ -7,10 +7,11 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Lisamine ebaõnnestus',
   'trips.reminder': 'Meeldetuletus',
   'trips.reminderNone': 'Puudub',
-  'trips.reminderDay': 'päev',
-  'trips.reminderDays': 'päeva',
+  'trips.reminderDays': '{count} päeva',
+  'trips.reminderDays.one': '{count} päev',
   'trips.reminderCustom': 'Kohandatud',
   'trips.reminderDaysBefore': 'päeva enne väljumist',
+  'trips.reminderDaysBefore.one': 'päev enne väljumist',
   'trips.reminderDisabledHint':
     'Reisimeeldetuletused on keelatud. Luba need jaotises Haldus > Teavitused > Reisi meeldetuletused.',
 };

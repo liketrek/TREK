@@ -7,8 +7,7 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Gagal menambahkan',
   'trips.reminder': 'Pengingat',
   'trips.reminderNone': 'Tidak ada',
-  'trips.reminderDay': 'hari',
-  'trips.reminderDays': 'hari',
+  'trips.reminderDays': '{count} hari',
   'trips.reminderCustom': 'Kustom',
   'trips.reminderDaysBefore': 'hari sebelum keberangkatan',
   'trips.reminderDisabledHint':

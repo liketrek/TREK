@@ -7,8 +7,7 @@ const trips: TranslationStrings = {
   'trips.memberAddError': '추가 실패',
   'trips.reminder': '리마인더',
   'trips.reminderNone': '없음',
-  'trips.reminderDay': '일',
-  'trips.reminderDays': '일',
+  'trips.reminderDays': '{count}일',
   'trips.reminderCustom': '직접 설정',
   'trips.reminderDaysBefore': '일 전 출발',
   'trips.reminderDisabledHint':

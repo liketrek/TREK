@@ -7,10 +7,15 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Nie udało się dodać',
   'trips.reminder': 'Przypomnienie',
   'trips.reminderNone': 'Brak',
-  'trips.reminderDay': 'dzień',
-  'trips.reminderDays': 'dni',
+  'trips.reminderDays': '{count} dnia',
+  'trips.reminderDays.one': '{count} dzień',
+  'trips.reminderDays.few': '{count} dni',
+  'trips.reminderDays.many': '{count} dni',
   'trips.reminderCustom': 'Niestandardowe',
-  'trips.reminderDaysBefore': 'dni przed wyjazdem',
+  'trips.reminderDaysBefore': 'dnia przed wyjazdem',
+  'trips.reminderDaysBefore.one': 'dzień przed wyjazdem',
+  'trips.reminderDaysBefore.few': 'dni przed wyjazdem',
+  'trips.reminderDaysBefore.many': 'dni przed wyjazdem',
   'trips.reminderDisabledHint':
     'Przypomnienia o podróżach są wyłączone. Włącz je w Administracja > Powiadomienia > Przypomnienia o podróżach.',
 };

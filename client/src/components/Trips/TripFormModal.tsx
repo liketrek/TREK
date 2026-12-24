@@ -647,10 +647,12 @@ export default function TripFormModal({
                             onValueChange={(raw) =>
                               update('reminder_days', Math.max(1, Math.min(30, Number(raw) || 1)))
                             }
-                            aria-label={t('trips.reminderDaysBefore')}
+                            aria-label={t('trips.reminderDaysBefore', { count: formData.reminder_days })}
                             className={`${inputCls} !w-20`}
                           />
-                          <span className="text-caption text-content-muted">{t('trips.reminderDaysBefore')}</span>
+                          <span className="text-caption text-content-muted">
+                            {t('trips.reminderDaysBefore', { count: formData.reminder_days })}
+                          </span>
                         </div>
                       )}
                     </>

@@ -7,10 +7,11 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Failed to add',
   'trips.reminder': 'Reminder',
   'trips.reminderNone': 'None',
-  'trips.reminderDay': 'day',
-  'trips.reminderDays': 'days',
+  'trips.reminderDays': '{count} days',
+  'trips.reminderDays.one': '{count} day',
   'trips.reminderCustom': 'Custom',
   'trips.reminderDaysBefore': 'days before departure',
+  'trips.reminderDaysBefore.one': 'day before departure',
   'trips.reminderDisabledHint': 'Trip reminders are disabled. Enable them in Admin > Notifications > Trip Reminders.',
 };
 export default trips;

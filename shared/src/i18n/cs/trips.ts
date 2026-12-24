@@ -7,10 +7,13 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Přidání se nezdařilo',
   'trips.reminder': 'Připomínka',
   'trips.reminderNone': 'Žádná',
-  'trips.reminderDay': 'den',
-  'trips.reminderDays': 'dní',
+  'trips.reminderDays': '{count} dní',
+  'trips.reminderDays.one': '{count} den',
+  'trips.reminderDays.few': '{count} dny',
   'trips.reminderCustom': 'Vlastní',
   'trips.reminderDaysBefore': 'dní před odjezdem',
+  'trips.reminderDaysBefore.one': 'den před odjezdem',
+  'trips.reminderDaysBefore.few': 'dny před odjezdem',
   'trips.reminderDisabledHint': 'Připomínky výletů jsou zakázány. Povolte je v Správa > Oznámení > Připomínky výletů.',
 };
 export default trips;
