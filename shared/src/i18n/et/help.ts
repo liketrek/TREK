@@ -7311,7 +7311,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Märked salvestatakse päeva kaupa: ava jalutuskäik plaanis selle päeva alt, mitte retkede loendist.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Jaotise „Teekonnapunktid“ all olev kaart „Kate ja teed“ näitab marsruudi pinnast: katteid, teede liike ja teadaolevalt katteta osa. Klõpsa real, et selle lõigud kaardil esile tõsta. Jaotis Tähistatud rattateed näitab, kui suur osa marsruudist kulgeb riiklikel, piirkondlikel, kohalikel või maastikuratta marsruutidel.',
+    'Jaotise „Teekonnapunktid“ all olev kaart „Kate ja teed“ näitab marsruudi pinnast: katteid, teede liike ja teadaolevalt katteta osa. Klõpsa real, et selle lõigud kaardil esile tõsta. Jaotis Tähistatud rattamarsruudid näitab, kui suur osa marsruudist mõnel neist kulgeb.',
   'help.guide.tour-bike-profile.step.5':
     'Vaata paremal jaotises „Retke kokkuvõte“ väärtust „Sõiduaeg“. Vii kursor selle infotäpile, et näha, kuidas see arvutatakse.',
   'help.guide.tour-bike-surfaces.title': 'Rattaretke katete vaatamine',

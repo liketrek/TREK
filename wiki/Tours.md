@@ -734,9 +734,10 @@ While a bike tour is open in the editor and its route is calculated, the **Surfa
 - **The badge in the header** gives the share of the route known to be unpaved (compacted, gravel or natural ground).
 - **Surface**: a bar of the shares, then one row per surface with its length and share: **Asphalt**, **Rough paving**, **Compacted**, **Gravel**, **Natural ground** and **Not in the data**.
 - **Kind of way**: **Cycle path**, **Cycle lane beside traffic**, **Quiet street**, **Road with traffic**, **Farm or forest track**, **Path**, **Ferry** and **Other**.
+- **Signed cycle routes**: how much of the route runs on a cycle route mapped in OpenStreetMap, whether national, regional, local or for mountain bikes, and how much does not. The rows keep this order. The section is left out when the router says nothing about cycle routes.
 - **On the Road profile** a warning above the bars says how far is known to be unpaved, and **Show on the map** marks those stretches.
 
-Click a row and its stretches light up on the map. Click the row again, or another row, to let them go. Only the classes the route actually has get a row, the largest first.
+Click a row and its stretches light up on the map. Click the row again, or another row, to let them go. Only the classes the route actually has get a row, for the surface and the kind of way the largest first.
 
 "Not in the data" means OpenStreetMap records no surface there. That is unknown, not fine. Reading the ways needs a connection: offline the card says "Surfaces and trail grades need a connection.", and when the reading fails the route itself is unaffected. The card folds from its header and stays folded in this browser after a reload.
 

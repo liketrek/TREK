@@ -91,17 +91,11 @@ describe('routeWaysFrom (BIK-01 to BIK-04)', () => {
     for (const value of [7, -1, 2.5, '2', null]) expect(sacClassOf(value)).toBe('none');
   });
 
-  it('FE-TOUR-WAYS-015: reads the signed cycle routes of each edge by their highest level, a missing value as unknown', () => {
+  it('FE-TOUR-WAYS-015: reads each edge as on a signed cycle route or not, a missing value as unknown', () => {
     const ways = routeWaysFrom(
-      answer([
-        edge(0, 1, { bicycle_network: 1 }),
-        edge(1, 2, { bicycle_network: 6 }),
-        edge(2, 3, { bicycle_network: 0 }),
-        edge(3, 4),
-      ])
+      answer([edge(0, 1, { bicycle_network: 1 }), edge(1, 2, { bicycle_network: 0 }), edge(2, 3)])
     );
-    expect(ways?.edges.map((e) => e.network)).toEqual(['national', 'regional', 'none', 'unknown']);
-    expect([4, 8, 12, 9, 16].map(networkClassOf)).toEqual(['local', 'mtb', 'local', 'national', 'none']);
+    expect(ways?.edges.map((e) => e.network)).toEqual(['signed', 'none', 'unknown']);
     for (const value of [-1, 2.5, '1', null, undefined]) expect(networkClassOf(value)).toBe('unknown');
   });
 
@@ -118,9 +112,9 @@ describe('routeWaysFrom (BIK-01 to BIK-04)', () => {
     });
     const ways = {
       line: LINE,
-      edges: [at(0, 500, 'none'), at(1, 50, 'unknown'), at(2, 300, 'mtb'), at(3, 100, 'national'), at(4, 200, 'local')],
+      edges: [at(0, 500, 'none'), at(1, 50, 'unknown'), at(2, 300, 'signed')],
     };
-    expect(networkSharesOf(ways)?.map((row) => row.key)).toEqual(['national', 'local', 'mtb', 'none', 'unknown']);
+    expect(networkSharesOf(ways)?.map((row) => row.key)).toEqual(['signed', 'none', 'unknown']);
     expect(networkSharesOf({ line: LINE, edges: [at(0, 100, 'unknown')] })).toBeNull();
     expect(networkSharesOf({ line: LINE, edges: [] })).toBeNull();
   });

@@ -156,8 +156,9 @@ export interface BikeWaysSubject {
  * BIK-01 to BIK-05: what a bike tour runs on, its surfaces, its kinds of
  * way and the signed cycle routes it follows, and on a mountain bike tour
  * the trail grades. Read off the router's description of the route as
- * OpenStreetMap maps it; where the data says nothing the card says unknown. Nothing here changes the tour. The editor's
- * card and the tour's detail card on the Plan tab are this same view.
+ * OpenStreetMap maps it; where the data says nothing the card says unknown.
+ * Nothing here changes the tour. The editor's card and the tour's detail card
+ * on the Plan tab are this same view.
  */
 export function BikeWaysView({ tripId, route, bikeProfile, active }: BikeWaysSubject) {
   const { t } = useTranslation();

@@ -7607,7 +7607,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Markierungen gehören zum Tag: Öffne den Spaziergang über seinen Tag im Plan, nicht über die Tourenliste.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Die Karte „Belag und Wege“ unter Wegpunkte zeigt, worüber die Route führt: die Beläge, die Wegarten und den Anteil, der bekanntermaßen unbefestigt ist. Klicke auf eine Zeile, um die zugehörigen Abschnitte auf der Karte hervorzuheben. Unter „Ausgeschilderte Radrouten“ steht, wie viel der Route auf nationalen, regionalen, lokalen oder Mountainbike-Routen liegt.',
+    'Die Karte „Belag und Wege“ unter Wegpunkte zeigt, worüber die Route führt: die Beläge, die Wegarten und den Anteil, der bekanntermaßen unbefestigt ist. Klicke auf eine Zeile, um die zugehörigen Abschnitte auf der Karte hervorzuheben. Unter „Ausgeschilderte Radrouten“ steht, wie viel der Route auf einer solchen Route liegt.',
   'help.guide.tour-bike-profile.step.5':
     'Lies in der Tourenübersicht rechts die „Fahrzeit“ ab. Halte den Mauszeiger auf den Info-Punkt daneben, um zu sehen, wie sie berechnet wird.',
   'help.guide.tour-bike-surfaces.title': 'Sehen, worüber eine Radtour führt',

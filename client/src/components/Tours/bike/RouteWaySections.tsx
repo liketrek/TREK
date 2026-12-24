@@ -204,8 +204,7 @@ export function WaySection({ ways }: { ways: RouteWays }) {
 }
 
 /**
- * How much of the route runs on signed cycle routes, by their highest level.
- * Left out where the router says nothing of them along the whole route, so a
+ * How much of the route runs on signed cycle routes. Left out where the router says nothing of them along the whole route, so a
  * router that does not read them shows no route as off every signed one.
  */
 export function NetworkSection({ ways }: { ways: RouteWays }) {

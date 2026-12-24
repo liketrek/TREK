@@ -7477,7 +7477,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'İşarələr hər gün üçün ayrıca saxlanır: gəzintini turlar siyahısından deyil, plandakı öz günündən açın.',
   'help.ctx.trip-tour-bike.bullet.3':
-    '«Yol nöqtələri» altındakı «Səth və yollar» kartı marşrutun zəminini göstərir: örtüklər, yol növləri və asfaltsız olduğu məlum olan pay. Xəritədə onun hissələrini vurğulamaq üçün sətrə klikləyin. İşarələnmiş velosiped marşrutları bölməsində marşrutun nə qədərinin milli, regional, yerli və ya dağ velosipedi marşrutları ilə getdiyi görünür.',
+    '«Yol nöqtələri» altındakı «Səth və yollar» kartı marşrutun zəminini göstərir: örtüklər, yol növləri və asfaltsız olduğu məlum olan pay. Xəritədə onun hissələrini vurğulamaq üçün sətrə klikləyin. İşarələnmiş velosiped marşrutları bölməsində marşrutun nə qədərinin belə marşrutlarla getdiyi görünür.',
   'help.guide.tour-bike-profile.step.5':
     'Sağdakı «Turun xülasəsi»ndə «Sürüş vaxtı»nı oxuyun. Necə hesablandığını görmək üçün kursoru onun məlumat nöqtəsinin üzərinə gətirin.',
   'help.guide.tour-bike-surfaces.title': 'Velosiped turunun örtüklərini görmək',

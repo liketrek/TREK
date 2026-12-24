@@ -27,10 +27,7 @@ const BIKE_PAINT_TOKENS = {
   wayPath: '--bike-way-path',
   wayFerry: '--bike-way-ferry',
   wayOther: '--bike-way-other',
-  networkNational: '--bike-network-national',
-  networkRegional: '--bike-network-regional',
-  networkLocal: '--bike-network-local',
-  networkMtb: '--bike-network-mtb',
+  networkSigned: '--bike-network-signed',
   networkNone: '--bike-network-none',
   networkUnknown: '--bike-network-unknown',
   way: '--accent',
@@ -61,10 +58,7 @@ const WAY_PAINT: Record<WayClass, BikePaintKey> = {
 };
 
 const NETWORK_PAINT: Record<NetworkClass, BikePaintKey> = {
-  national: 'networkNational',
-  regional: 'networkRegional',
-  local: 'networkLocal',
-  mtb: 'networkMtb',
+  signed: 'networkSigned',
   none: 'networkNone',
   unknown: 'networkUnknown',
 };
@@ -74,7 +68,7 @@ export function wayPaintKey(key: WayClass): BikePaintKey {
   return WAY_PAINT[key];
 }
 
-/** The paint of a signed cycle route's level. */
+/** The paint of being on a signed cycle route or off one. */
 export function networkPaintKey(key: NetworkClass): BikePaintKey {
   return NETWORK_PAINT[key];
 }

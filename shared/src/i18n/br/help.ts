@@ -7475,7 +7475,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'As marcações ficam salvas por dia: abra a caminhada pelo dia dela no plano, não pela lista de passeios.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'O cartão “Piso e vias”, abaixo de “Pontos de caminho”, mostra o chão da rota: os pisos, os tipos de via e a parte que com certeza não é pavimentada. Clique em uma linha para destacar os trechos dela no mapa. Em Rotas cicláveis sinalizadas, mostra quanto da rota segue rotas nacionais, regionais, locais ou de mountain bike.',
+    'O cartão “Piso e vias”, abaixo de “Pontos de caminho”, mostra o chão da rota: os pisos, os tipos de via e a parte que com certeza não é pavimentada. Clique em uma linha para destacar os trechos dela no mapa. Em Rotas cicláveis sinalizadas, mostra quanto da rota segue uma delas.',
   'help.guide.tour-bike-profile.step.5':
     'Veja o “Tempo pedalando” no “Resumo do passeio”, à direita. Passe o mouse sobre o pontinho de informação para ver como ele é calculado.',
   'help.guide.tour-bike-surfaces.title': 'Ver os pisos de um passeio de bicicleta',

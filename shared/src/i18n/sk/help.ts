@@ -7345,7 +7345,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Označenia sa ukladajú pre každý deň zvlášť: otvorte prechádzku z jej dňa v pláne, nie zo zoznamu túr.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Karta Povrch a cesty pod Trasové body ukazuje, po čom trasa vedie: povrchy, druhy ciest a podiel, o ktorom je známe, že je nespevnený. Kliknutím na riadok zvýrazníte jeho úseky na mape. V časti Značené cyklotrasy ukazuje, aká časť trasy vedie po národných, regionálnych, miestnych alebo MTB trasách.',
+    'Karta Povrch a cesty pod Trasové body ukazuje, po čom trasa vedie: povrchy, druhy ciest a podiel, o ktorom je známe, že je nespevnený. Kliknutím na riadok zvýrazníte jeho úseky na mape. V časti Značené cyklotrasy ukazuje, aká časť trasy po niektorej z nich vedie.',
   'help.guide.tour-bike-profile.step.5':
     'Prečítajte si Čas jazdy v Prehľad túry vpravo. Ak ukážete na informačnú bodku vedľa neho, zobrazí sa, ako sa počíta.',
   'help.guide.tour-bike-surfaces.title': 'Zobrazenie povrchov cyklotúry',

@@ -30,12 +30,12 @@ export type TrailClass = 's0' | 's1' | 's2' | 's3' | 's4' | 'none' | 'unasked';
 export type SacClass = 't1' | 't2' | 't3' | 't4' | 't5' | 't6' | 'none';
 
 /**
- * The signed cycle routes a way belongs to, as OpenStreetMap's route relations
- * give them: national (EuroVelo and national routes), regional, local, a
- * mountain bike route; `none` where the router says the way is on no signed
- * route, `unknown` where it says nothing (a router that does not read them).
+ * Whether a way is part of a signed cycle route, as OpenStreetMap's route
+ * relations give it: `none` where the router says it is on no such route,
+ * `unknown` where it says nothing (a router that does not read them). The
+ * router does not tell a national route from a local one.
  */
-export type NetworkClass = 'national' | 'regional' | 'local' | 'mtb' | 'none' | 'unknown';
+export type NetworkClass = 'signed' | 'none' | 'unknown';
 
 /** Surfaces a road bike's rider calls unpaved (BIK-02): what is no paving of any kind. */
 export const UNPAVED: ReadonlySet<SurfaceClass> = new Set(['compacted', 'gravel', 'ground']);
@@ -125,22 +125,10 @@ export function sacClassOf(value: unknown): SacClass {
     : 'none';
 }
 
-/** The router's bits for the cycle route levels, the highest first, as Valhalla's `bicycle_network` sets them. */
-const NETWORK_BITS: readonly [number, Exclude<NetworkClass, 'none' | 'unknown'>][] = [
-  [1, 'national'],
-  [2, 'regional'],
-  [4, 'local'],
-  [8, 'mtb'],
-];
-
-/**
- * The router's cycle route bits as the highest level the way is signed on: a
- * way on a national and a local route reads national. 0 is no signed route;
- * no value, or anything but a whole number, is unknown, never none.
- */
+/** The router's 0 or 1 for a signed cycle route; no value, or anything but a whole number, is unknown, never none. */
 export function networkClassOf(value: unknown): NetworkClass {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return 'unknown';
-  return NETWORK_BITS.find(([bit]) => (value & bit) !== 0)?.[1] ?? 'none';
+  return value > 0 ? 'signed' : 'none';
 }
 
 /**
@@ -200,13 +188,13 @@ export function sharesBy<C extends string>(ways: RouteWays, classOf: (edge: Rout
     .sort((a, b) => b.lengthM - a.lengthM);
 }
 
-/** The order a route's signed cycle route rows keep on every tour, the highest level first; unknown last. */
-const NETWORK_ORDER: readonly NetworkClass[] = ['national', 'regional', 'local', 'mtb', 'none', 'unknown'];
+/** The order a route's signed cycle route rows keep on every tour; unknown last. */
+const NETWORK_ORDER: readonly NetworkClass[] = ['signed', 'none', 'unknown'];
 
 /**
- * How much of the line runs on each level of signed cycle route, in the fixed
- * NETWORK_ORDER rather than by size, so the rows stand in the same place from
- * tour to tour. Null where no edge says anything of cycle routes at all.
+ * How much of the line runs on signed cycle routes and how much off them, in
+ * the fixed NETWORK_ORDER rather than by size, so the rows stand in the same
+ * place from tour to tour. Null where no edge says anything of cycle routes at all.
  */
 export function networkSharesOf(ways: RouteWays): ClassShare<NetworkClass>[] | null {
   const rows = sharesBy(ways, (edge) => edge.network);

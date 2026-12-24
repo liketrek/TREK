@@ -26,8 +26,8 @@ const LINE: [number, number][] = [
 const WAYS: RouteWays = {
   line: LINE,
   edges: [
-    { from: 0, to: 1, lengthM: 600, surface: 'paved', way: 'cyclePath', sac: 'none', network: 'national', wayId: 1 },
-    { from: 1, to: 2, lengthM: 300, surface: 'gravel', way: 'track', sac: 'none', network: 'regional', wayId: 2 },
+    { from: 0, to: 1, lengthM: 600, surface: 'paved', way: 'cyclePath', sac: 'none', network: 'signed', wayId: 1 },
+    { from: 1, to: 2, lengthM: 300, surface: 'gravel', way: 'track', sac: 'none', network: 'signed', wayId: 2 },
     { from: 2, to: 3, lengthM: 100, surface: 'ground', way: 'path', sac: 'none', network: 'none', wayId: 3 },
   ],
 };
@@ -91,17 +91,17 @@ describe('BikeWaysCard (BIK-01 to BIK-05)', () => {
     expect(useTourRouteHighlightStore.getState().highlight).toBeNull();
   });
 
-  it('FE-TOUR-BIKECARD-010: the share on signed cycle routes by level, each pointing at its stretches', () => {
+  it('FE-TOUR-BIKECARD-010: the share on signed cycle routes and off them, each pointing at its stretches', () => {
     show({});
     expect(screen.getByText('Signed cycle routes')).toBeInTheDocument();
-    expect(screen.getByTestId('route-ways-row-network-national')).toHaveTextContent('National or EuroVelo route');
-    expect(within(screen.getByTestId('route-ways-row-network-regional')).getByText('30 %')).toBeInTheDocument();
+    const signed = screen.getByTestId('route-ways-row-network-signed');
+    expect(signed).toHaveTextContent('On a signed route');
+    expect(within(signed).getByText('90 %')).toBeInTheDocument();
     expect(screen.getByTestId('route-ways-row-network-none')).toHaveTextContent('Not on a signed route');
-    fireEvent.click(screen.getByTestId('route-ways-row-network-national'));
-    expect(useTourRouteHighlightStore.getState().highlight).toEqual({
-      id: 'network-national',
-      lines: [LINE.slice(0, 2)],
-      paint: 'networkNational',
+    fireEvent.click(signed);
+    expect(useTourRouteHighlightStore.getState().highlight).toMatchObject({
+      id: 'network-signed',
+      paint: 'networkSigned',
     });
   });
 

@@ -7576,7 +7576,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'A jelölések naponként mentődnek: a sétát a tervben a napjáról nyisd meg, ne a túralistából.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Az „Útpontok” alatti „Burkolat és utak” kártya megmutatja, milyen talajon halad az útvonal: a burkolatokat, az úttípusokat és az ismerten burkolatlan rész arányát. Egy sorra kattintva kiemelheted a hozzá tartozó szakaszokat a térképen. A Kitáblázott kerékpárutak részben látszik, az útvonal mekkora része halad országos, regionális, helyi vagy MTB-útvonalon.',
+    'Az „Útpontok” alatti „Burkolat és utak” kártya megmutatja, milyen talajon halad az útvonal: a burkolatokat, az úttípusokat és az ismerten burkolatlan rész arányát. Egy sorra kattintva kiemelheted a hozzá tartozó szakaszokat a térképen. A Kitáblázott kerékpárútvonalak részben látszik, az útvonal mekkora része halad ilyenen.',
   'help.guide.tour-bike-profile.step.5':
     'Nézd meg a jobb oldali „Túra összefoglalója” részben a „Kerékpáros idő” értéket. Ha az információs pontja fölé viszed az egeret, látod, hogyan számolja a TREK.',
   'help.guide.tour-bike-surfaces.title': 'Egy kerékpártúra burkolatainak megtekintése',
