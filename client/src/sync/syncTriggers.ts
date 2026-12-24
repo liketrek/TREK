@@ -4,6 +4,7 @@
  *
  * Trigger matrix:
  *   window 'online'          → flush mutations + full syncAll (network truly back)
+ *   work-offline lifted      → the same
  *   visibilitychange visible → flush mutations only (avoid hammering server on tab switch)
  *   periodic 30s             → flush mutations only
  *   WS reconnect             → flush mutations only (no syncAll — avoids rate-limiter
@@ -14,7 +15,7 @@
  */
 import { mutationQueue } from './mutationQueue'
 import { tripSyncManager } from './tripSyncManager'
-import { isEffectivelyOnline, onNetworkModeChange } from './networkMode'
+import { isEffectivelyOnline, isForcedOffline, onNetworkModeChange } from './networkMode'
 import { setPreReconnectHook, setRefetchCallback, getActiveTrips, reconnectNow } from '../api/websocket'
 import { useTripStore } from '../store/tripStore'
 import { reloadTourVisits } from '../store/tourVisitStore'
@@ -26,7 +27,7 @@ const PERIODIC_MS = 30_000
 
 let _intervalId: ReturnType<typeof setInterval> | null = null
 let _unsubscribeNetworkMode: (() => void) | null = null
-let _wasEffectivelyOnline = isEffectivelyOnline()
+let _wasForcedOffline = isForcedOffline()
 let _registered = false
 
 /**
@@ -64,7 +65,7 @@ function onOnline() {
   // A real browser reconnect must NOT override a user-forced offline session:
   // syncAll would re-seed Dexie from the server and wipe un-flushed optimistic
   // edits from the cache/UI. Stay put until the user lifts the switch (which
-  // routes through onNetworkMode → here with the force flag already cleared).
+  // routes through onNetworkMode to here with the force flag already cleared).
   if (!isEffectivelyOnline()) return
   ensureSettingsLoaded()
   reconnectNow()
@@ -94,15 +95,14 @@ function onPeriodic() {
 }
 
 /**
- * The force-offline toggle (or a browser online/offline event) changed the
- * effective network mode. Coming back online — whether the network returned or
- * the user lifted the force-offline switch — behaves like a real reconnection:
- * flush queued writes, then re-seed and re-hydrate.
+ * Lifting the force-offline switch behaves like a real reconnection: flush
+ * queued writes, then re-seed and re-hydrate. The browser's own online event
+ * notifies here too, but has its listener on window, so it is left to that one.
  */
 function onNetworkMode() {
-  const nowOnline = isEffectivelyOnline()
-  if (nowOnline && !_wasEffectivelyOnline) onOnline()
-  _wasEffectivelyOnline = nowOnline
+  const forced = isForcedOffline()
+  if (_wasForcedOffline && !forced) onOnline()
+  _wasForcedOffline = forced
 }
 
 export function registerSyncTriggers(): void {
@@ -124,9 +124,9 @@ export function registerSyncTriggers(): void {
 
   window.addEventListener('online', onOnline)
   document.addEventListener('visibilitychange', onVisibility)
-  // React to the force-offline toggle (and browser online/offline) so lifting
-  // the switch immediately flushes + re-seeds like a real reconnection.
-  _wasEffectivelyOnline = isEffectivelyOnline()
+  // React to the force-offline toggle, so lifting the switch immediately
+  // flushes + re-seeds like a real reconnection.
+  _wasForcedOffline = isForcedOffline()
   _unsubscribeNetworkMode = onNetworkModeChange(onNetworkMode)
   _intervalId = setInterval(onPeriodic, PERIODIC_MS)
 }

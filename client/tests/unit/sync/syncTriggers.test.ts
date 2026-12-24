@@ -48,6 +48,12 @@ vi.mock('../../../src/store/authStore', () => ({
 }));
 
 import { registerSyncTriggers, unregisterSyncTriggers } from '../../../src/sync/syncTriggers';
+import { setForcedOffline } from '../../../src/sync/networkMode';
+
+const setBrowserOnline = (value: boolean) => {
+  Object.defineProperty(navigator, 'onLine', { value, writable: true, configurable: true });
+  window.dispatchEvent(new Event(value ? 'online' : 'offline'));
+};
 
 const flushMicrotasks = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -62,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   unregisterSyncTriggers();
+  setForcedOffline(false);
 });
 
 describe('syncTriggers', () => {
@@ -111,6 +118,37 @@ describe('syncTriggers', () => {
     // CW-03: the walk visits are read again only once the queued marks went out.
     expect(reloadVisits).toHaveBeenCalledWith('7');
     expect(flush.mock.invocationCallOrder[0]).toBeLessThan(reloadVisits.mock.invocationCallOrder[0]);
+  });
+
+  it('runs once when the browser loses the network and gets it back (#3511)', async () => {
+    registerSyncTriggers();
+    setBrowserOnline(false);
+    await flushMicrotasks();
+    expect(flush).not.toHaveBeenCalled();
+
+    setBrowserOnline(true);
+    await flushMicrotasks();
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(syncAll).toHaveBeenCalledTimes(1);
+    expect(hydrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs once when work-offline is lifted, and not while the network is still gone (#3511)', async () => {
+    setForcedOffline(true);
+    registerSyncTriggers();
+    setForcedOffline(false);
+    await flushMicrotasks();
+    expect(syncAll).toHaveBeenCalledTimes(1);
+
+    setForcedOffline(true);
+    setBrowserOnline(false);
+    setForcedOffline(false);
+    await flushMicrotasks();
+    expect(syncAll).toHaveBeenCalledTimes(1);
+
+    setBrowserOnline(true);
+    await flushMicrotasks();
+    expect(syncAll).toHaveBeenCalledTimes(2);
   });
 
   it('online event and a tab coming back reconnect the socket right away instead of waiting out its backoff', async () => {
